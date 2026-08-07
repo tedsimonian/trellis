@@ -1,0 +1,15 @@
+name: location_source
+scope: database
+value_type: string
+postgres_type: location_source
+ordered: false
+summary: >-
+  Where the coordinates came from. Recorded because location must be a
+  first-class editable field rather than implicitly the device, which is both a
+  documented category-wide complaint and the thing that makes testing a North
+  American garden from another continent work.
+values:
+  - value: gps
+    rationale: A device fix the user confirmed.
+  - value: manual
+    rationale: The user typed a place. A first-class path, never a fallback.

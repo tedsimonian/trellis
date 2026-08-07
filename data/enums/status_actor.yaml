@@ -1,0 +1,24 @@
+name: status_actor
+scope: database
+value_type: string
+postgres_type: status_actor
+ordered: false
+summary: >-
+  Who caused a status change. A closed vocabulary because an unknown actor is a
+  bug rather than a new kind of actor. This is what makes the difference between
+  a fact and an assumption legible in the diary, per plan section 5.10.
+values:
+  - value: user
+    rationale: The gardener acted in the app. The only actor whose events carry an `actor_profile_id`, enforced by a check constraint.
+  - value: engine
+    rationale: The deterministic pipeline acted. Revalidation, expiry, rain auto-satisfy. Every engine expiry is an assumption, not a fact.
+  - value: agent
+    rationale: >-
+      A model verdict caused it. Veto only, and a check constraint forbids this
+      actor from ever completing a task.
+  - value: curator
+    rationale: >-
+      A crop-record correction invalidated the task. Kept separate from `engine`
+      so the blast radius of a bad record can be measured after the fact.
+  - value: system
+    rationale: Migration, backfill or account purge. Never appears in normal operation.

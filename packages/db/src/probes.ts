@@ -1,0 +1,547 @@
+import { PGlite } from '@electric-sql/pglite';
+
+import { loadAuthShim, loadMigrations } from './migrations.js';
+
+/**
+ * What a probe expected the database to do.
+ *
+ * `allowed` means the statement should succeed. `rejected` means the database
+ * itself should refuse it, by privilege, trigger, constraint or policy. A probe
+ * that expects `rejected` and gets `allowed` is a hole in a guarantee the
+ * product states outright.
+ */
+export type ProbeExpectation = 'allowed' | 'rejected';
+
+/** The result of running one probe. */
+export interface ProbeResult {
+  readonly name: string;
+  readonly expected: ProbeExpectation;
+  readonly actual: ProbeExpectation;
+  /** The database's own message when it refused, trimmed to its first line. */
+  readonly message: string | null;
+  readonly passed: boolean;
+}
+
+/** One row of the window-state table the probe report prints. */
+export interface WindowStateRow {
+  readonly status: string;
+  readonly before: string;
+  readonly inside: string;
+  readonly lastDay: string;
+  readonly past: string;
+}
+
+/** One status event, as the probe report prints it. */
+export interface StatusEventRow {
+  readonly toStatus: string;
+  readonly actor: string;
+  readonly backdatedHours: number;
+  readonly reason: string | null;
+}
+
+/** Everything one probe run produced. */
+export interface ProbeReport {
+  readonly serverVersion: string;
+  readonly probes: readonly ProbeResult[];
+  readonly windowStates: readonly WindowStateRow[];
+  readonly statusEvents: readonly StatusEventRow[];
+}
+
+/** Fixed identifiers, so the probe SQL reads as prose rather than as plumbing. */
+const PROFILE_A = '11111111-1111-1111-1111-111111111111';
+const PROFILE_B = '22222222-2222-2222-2222-222222222222';
+const TASK_A = '33333333-3333-3333-3333-333333333333';
+const TASK_B = '44444444-4444-4444-4444-444444444444';
+
+/** How far back the completed task is backdated, in hours. Inside its own window and in the past. */
+const BACKDATE_HOURS = 20;
+
+/**
+ * The naive status function, reproduced so the defect can be demonstrated
+ * rather than described.
+ *
+ * This is a lab artefact and it is deliberately not in any migration. It is the
+ * version anyone would write from the recommendation alone: SECURITY DEFINER,
+ * no explicit ownership check, no pinned search path. It lets any signed-in
+ * caller complete any other caller's task, because SECURITY DEFINER runs as the
+ * function owner and therefore bypasses row level security. Probe 10 asserts
+ * that it does, which is what makes probe 11 worth anything.
+ */
+const NAIVE_STATUS_FUNCTION = `
+CREATE FUNCTION naive_set_task_status(p_task uuid, p_status task_status)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $naive$
+BEGIN
+  UPDATE tasks SET status = p_status, status_changed_at = now() WHERE id = p_task;
+END;
+$naive$;
+`;
+
+/**
+ * Seed data for the probes: two profiles who do not know each other, one space
+ * each, and one task each.
+ */
+const SEED = `
+INSERT INTO profiles (id, auth_user_id, timezone, first_auth_provider) VALUES
+  ('${PROFILE_A}', '${PROFILE_A}', 'America/Chicago', 'google'),
+  ('${PROFILE_B}', '${PROFILE_B}', 'America/Chicago', 'google');
+
+INSERT INTO climate_cells (
+  cell_key, latitude, longitude, hardiness_zone, zone_source,
+  mean_annual_extreme_min_c,
+  last_frost_doy_p10, last_frost_doy_p50, last_frost_doy_p90,
+  first_frost_doy_p10, first_frost_doy_p50, first_frost_doy_p90,
+  growing_season_days, source_note, computed_at
+) VALUES (
+  'probe', 44.98, -93.26, '5a', 'usda_phzm', -29.2,
+  105, 115, 125, 275, 285, 295, 167, 'probe fixture', now()
+);
+
+INSERT INTO locations (id, profile_id, label, latitude, longitude, timezone, country, source, climate_cell_key)
+VALUES
+  ('55555555-5555-5555-5555-555555555555', '${PROFILE_A}', 'A', 44.98, -93.26, 'America/Chicago', 'US', 'manual', 'probe'),
+  ('66666666-6666-6666-6666-666666666666', '${PROFILE_B}', 'B', 44.98, -93.26, 'America/Chicago', 'US', 'manual', 'probe');
+
+INSERT INTO garden_spaces (id, profile_id, name, exposure, placement, location_id, sun_hours_estimate, shade_level)
+VALUES
+  ('77777777-7777-7777-7777-777777777777', '${PROFILE_A}', 'A bed', 'outdoor', 'backyard', '55555555-5555-5555-5555-555555555555', 6, 'none'),
+  ('88888888-8888-8888-8888-888888888888', '${PROFILE_B}', 'B bed', 'outdoor', 'backyard', '66666666-6666-6666-6666-666666666666', 6, 'none');
+
+INSERT INTO task_candidates (id, garden_space_id, rule_id, template_id, slot_values, urgency, weather_dependent, window_start, window_end, justification, status)
+VALUES
+  ('99999999-9999-9999-9999-999999999999', '77777777-7777-7777-7777-777777777777', 'probe', 'probe', '{}', 2, false, now() - interval '2 days', now() + interval '5 days', '{}', 'approved'),
+  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '88888888-8888-8888-8888-888888888888', 'probe', 'probe', '{}', 2, false, now() - interval '2 days', now() + interval '5 days', '{}', 'approved');
+
+INSERT INTO tasks (id, garden_space_id, candidate_id, template_id, slot_values, headline, instructions, urgency, weather_dependent, window_start, window_end, created_at)
+VALUES
+  ('${TASK_A}', '77777777-7777-7777-7777-777777777777', '99999999-9999-9999-9999-999999999999', 'probe',
+   '{"volume_ml": 1000}', 'Water the radish', 'Give each pot about 1000 ml.', 2, false,
+   now() - interval '2 days', now() + interval '5 days', now() - interval '2 days'),
+  ('${TASK_B}', '88888888-8888-8888-8888-888888888888', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'probe',
+   '{"volume_ml": 1000}', 'Water the radish', 'Give each pot about 1000 ml.', 2, false,
+   now() - interval '2 days', now() + interval '5 days', now() - interval '2 days');
+
+INSERT INTO task_status_events (task_id, to_status, actor, effective_at)
+VALUES ('${TASK_A}', 'released', 'engine', now() - interval '2 days');
+`;
+
+/**
+ * Starts an in-process PostgreSQL, applies the real migrations, and seeds it.
+ *
+ * The probes run against `supabase/migrations/*.sql` and not against a copy, so
+ * a migration that drifts away from the design fails here rather than in
+ * production.
+ *
+ * @returns A ready database. The caller closes it.
+ */
+export async function createProbeDatabase(): Promise<PGlite> {
+  const db = new PGlite();
+  await db.exec(await loadAuthShim());
+  for (const migration of await loadMigrations()) {
+    try {
+      await db.exec(migration.sql);
+    } catch (error) {
+      throw new Error(
+        `${migration.name}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+  await db.exec(NAIVE_STATUS_FUNCTION);
+  await db.exec(SEED);
+  return db;
+}
+
+/**
+ * Runs one statement and reports whether the database allowed or refused it.
+ *
+ * Every probe goes through here, so "rejected" always means the database itself
+ * refused rather than the harness deciding it should have.
+ *
+ * @param db - The probe database.
+ * @param name - What the probe is called in the report.
+ * @param expected - What the design says should happen.
+ * @param sql - The statement to attempt.
+ * @returns The probe result.
+ */
+async function probe(
+  db: PGlite,
+  name: string,
+  expected: ProbeExpectation,
+  sql: string,
+): Promise<ProbeResult> {
+  try {
+    await db.exec(sql);
+    return { name, expected, actual: 'allowed', message: null, passed: expected === 'allowed' };
+  } catch (error) {
+    const message = (error instanceof Error ? error.message : String(error)).split('\n')[0] ?? '';
+    return {
+      name,
+      expected,
+      actual: 'rejected',
+      message,
+      passed: expected === 'rejected',
+    };
+  }
+}
+
+/** Signs a caller in as the given profile, in the role a mobile client connects as. */
+async function signIn(db: PGlite, profileId: string): Promise<void> {
+  await db.exec(`RESET ROLE;`);
+  await db.exec(`SELECT set_config('request.jwt.claim.sub', '${profileId}', false);`);
+  await db.exec(`SET ROLE authenticated;`);
+}
+
+/** Returns to the owning role, which is how a migration or a psql session connects. */
+async function asOwner(db: PGlite): Promise<void> {
+  await db.exec(`RESET ROLE;`);
+  await db.exec(`SELECT set_config('request.jwt.claim.sub', '', false);`);
+}
+
+/** Layer 1: the column grant, which the application role cannot talk its way past. */
+async function probeColumnGrant(db: PGlite): Promise<ProbeResult[]> {
+  await db.exec('SET ROLE trellis_app;');
+  const results = [
+    await probe(
+      db,
+      'app role edits instructions (column grant)',
+      'rejected',
+      `UPDATE tasks SET instructions = 'rewritten' WHERE id = '${TASK_A}';`,
+    ),
+    await probe(
+      db,
+      'app role edits slot_values (added column, same guard)',
+      'rejected',
+      `UPDATE tasks SET slot_values = '{"volume_ml": 9999}' WHERE id = '${TASK_A}';`,
+    ),
+  ];
+  await asOwner(db);
+  return results;
+}
+
+/** Layer 2: the trigger, which the owning role cannot talk its way past either. */
+async function probeTrigger(db: PGlite): Promise<ProbeResult[]> {
+  return [
+    await probe(
+      db,
+      'owner edits headline (trigger)',
+      'rejected',
+      `UPDATE tasks SET headline = 'rewritten' WHERE id = '${TASK_A}';`,
+    ),
+    await probe(
+      db,
+      'owner edits weather_dependent (added column, trigger)',
+      'rejected',
+      `UPDATE tasks SET weather_dependent = true WHERE id = '${TASK_A}';`,
+    ),
+    await probe(
+      db,
+      'owner edits status (trigger allows)',
+      'allowed',
+      `UPDATE tasks SET status = 'released' WHERE id = '${TASK_A}';`,
+    ),
+  ];
+}
+
+/** Layer 3: the append-only log, and the one escape hatch deletion is allowed through. */
+async function probeAppendOnlyLog(db: PGlite): Promise<ProbeResult[]> {
+  return [
+    await probe(
+      db,
+      'UPDATE a status event (append-only)',
+      'rejected',
+      `UPDATE task_status_events SET to_status = 'completed' WHERE task_id = '${TASK_A}';`,
+    ),
+    await probe(
+      db,
+      'DELETE a status event (append-only)',
+      'rejected',
+      `DELETE FROM task_status_events WHERE task_id = '${TASK_A}';`,
+    ),
+    await probe(
+      db,
+      'DELETE a task, cascading into the append-only log',
+      'rejected',
+      `DELETE FROM tasks WHERE id = '${TASK_A}';`,
+    ),
+    await probe(
+      db,
+      'purge a task with trellis.allow_purge set (deletion path)',
+      'allowed',
+      `BEGIN;
+         SELECT set_config('trellis.allow_purge', 'on', true);
+         DELETE FROM tasks WHERE id = '${TASK_B}';
+         COMMIT;`,
+    ),
+  ];
+}
+
+/**
+ * The status function, naive against hardened.
+ *
+ * The naive version is kept in the migrations purely so this probe can show the
+ * defect it has: any signed-in user can complete another user's task. The
+ * hardened one re-checks ownership inside the function and pins its search path.
+ */
+async function probeStatusFunction(db: PGlite): Promise<ProbeResult[]> {
+  await db.exec(`
+      INSERT INTO tasks (id, garden_space_id, candidate_id, template_id, slot_values, headline, instructions, urgency, weather_dependent, window_start, window_end, created_at)
+      VALUES ('${TASK_B}', '88888888-8888-8888-8888-888888888888', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'probe',
+              '{}', 'B task', 'B instructions', 2, false,
+              now() - interval '2 days', now() + interval '5 days', now() - interval '2 days');
+    `);
+
+  await signIn(db, PROFILE_B);
+  const naive = await probe(
+    db,
+    'NAIVE set_task_status: B completes A task (the defect)',
+    'allowed',
+    `SELECT naive_set_task_status('${TASK_A}', 'completed');`,
+  );
+
+  await asOwner(db);
+  await db.exec(`UPDATE tasks SET status = 'released' WHERE id = '${TASK_A}';`);
+
+  await signIn(db, PROFILE_B);
+  const asStranger = [
+    await probe(
+      db,
+      'HARDENED set_task_status: B completes A task',
+      'rejected',
+      `SELECT set_task_status('${TASK_A}', 'completed', 'user', 'user_completed', NULL, now() - interval '1 hour');`,
+    ),
+    await probe(
+      db,
+      "status_actor: a signed-in caller passing actor => 'engine'",
+      'rejected',
+      `SELECT set_task_status('${TASK_B}', 'cancelled', 'engine', 'precondition_false', NULL, now() - interval '1 hour');`,
+    ),
+  ];
+
+  await signIn(db, PROFILE_A);
+  const asOwnerOfTask = [
+    await probe(
+      db,
+      'HARDENED set_task_status: effective_at in the future',
+      'rejected',
+      `SELECT set_task_status('${TASK_A}', 'completed', 'user', 'user_completed', NULL, now() + interval '1 hour');`,
+    ),
+    await probe(
+      db,
+      'HARDENED set_task_status: effective_at before the task',
+      'rejected',
+      `SELECT set_task_status('${TASK_A}', 'completed', 'user', 'user_completed', NULL, now() - interval '10 days');`,
+    ),
+    await probe(
+      db,
+      `HARDENED set_task_status: owner completes, backdated ${BACKDATE_HOURS}h`,
+      'allowed',
+      `SELECT set_task_status('${TASK_A}', 'completed', 'user', 'user_completed', 'did it on Saturday', now() - interval '${BACKDATE_HOURS} hours');`,
+    ),
+  ];
+
+  return [naive, ...asStranger, ...asOwnerOfTask];
+}
+
+/**
+ * Row level security, which fails by returning nothing rather than by erroring.
+ *
+ * That is why these two are counted rather than run through `probe`: a policy
+ * that silently hides a row looks exactly like a query that found none.
+ */
+async function probeRowLevelSecurity(db: PGlite): Promise<ProbeResult[]> {
+  const countVisible = async (profileId: string): Promise<boolean> => {
+    await signIn(db, profileId);
+    const rows = await db.query<{ count: string }>(
+      `SELECT count(*)::text AS count FROM tasks WHERE id = '${TASK_A}';`,
+    );
+    return (rows.rows[0]?.count ?? '0') !== '0';
+  };
+
+  const strangerSaw = await countVisible(PROFILE_B);
+  const ownerSaw = await countVisible(PROFILE_A);
+
+  return [
+    {
+      name: 'RLS: profile B reads profile A task',
+      expected: 'rejected',
+      actual: strangerSaw ? 'allowed' : 'rejected',
+      message: strangerSaw ? null : 'RLS returned 0 rows to profile B',
+      passed: !strangerSaw,
+    },
+    {
+      name: 'RLS: profile A reads its own task',
+      expected: 'allowed',
+      actual: ownerSaw ? 'allowed' : 'rejected',
+      message: ownerSaw ? null : 'RLS returned 0 rows to the owner',
+      passed: ownerSaw,
+    },
+  ];
+}
+
+/** The two check constraints the typed actor added. */
+async function probeActorConstraints(db: PGlite): Promise<ProbeResult[]> {
+  await asOwner(db);
+  return [
+    await probe(
+      db,
+      "actor_profile_iff_user: an 'engine' event with a profile id",
+      'rejected',
+      `INSERT INTO task_status_events (task_id, to_status, actor, actor_profile_id, effective_at)
+         VALUES ('${TASK_A}', 'cancelled', 'engine', '${PROFILE_A}', now());`,
+    ),
+    await probe(
+      db,
+      "agent_cannot_complete: an 'agent' event with to_status completed",
+      'rejected',
+      `INSERT INTO task_status_events (task_id, to_status, actor, effective_at)
+         VALUES ('${TASK_A}', 'completed', 'agent', now());`,
+    ),
+  ];
+}
+
+/** The clock-parameterised window state function, read at four supplied times. */
+async function readWindowStates(db: PGlite): Promise<ProbeReport['windowStates']> {
+  const rows = await db.query<{
+    status: string;
+    before: string;
+    inside: string;
+    last_day: string;
+    past: string;
+  }>(`
+      SELECT t.status::text AS status,
+             task_window_state(t, t.window_start - interval '1 day')  AS before,
+             task_window_state(t, t.window_start + interval '1 hour') AS inside,
+             task_window_state(t, t.window_end   - interval '2 hours') AS last_day,
+             task_window_state(t, t.window_end   + interval '1 day')  AS past
+        FROM tasks t
+       ORDER BY t.status::text, t.id;
+    `);
+  return rows.rows.map((row) => ({
+    status: row.status,
+    before: row.before,
+    inside: row.inside,
+    lastDay: row.last_day,
+    past: row.past,
+  }));
+}
+
+/** The status history the probes wrote, which is what the append-only log is for. */
+async function readStatusEvents(db: PGlite): Promise<ProbeReport['statusEvents']> {
+  const rows = await db.query<{
+    to_status: string;
+    actor: string;
+    backdated_hours: number;
+    reason: string | null;
+  }>(`
+      SELECT e.to_status::text AS to_status,
+             e.actor::text AS actor,
+             round(extract(epoch FROM (e.occurred_at - e.effective_at)) / 3600)::int AS backdated_hours,
+             e.reason_detail AS reason
+        FROM task_status_events e
+       WHERE e.task_id = '${TASK_A}'
+       ORDER BY e.id;
+    `);
+  return rows.rows.map((row) => ({
+    toStatus: row.to_status,
+    actor: row.actor,
+    backdatedHours: row.backdated_hours,
+    reason: row.reason,
+  }));
+}
+
+/**
+ * Runs the whole probe suite.
+ *
+ * The suite is the sixteen probes the schema design was originally verified
+ * with, plus the three the typed actor added. Each one names a guarantee the
+ * product states, and each one fails loudly if the migrations stop providing it.
+ *
+ * The stages run in order and are not independent: each leaves the database in
+ * the state the next one expects, which is why they are composed here rather
+ * than gathered with `Promise.all`.
+ *
+ * @returns Every probe result plus the two derived tables the report prints.
+ */
+export async function runProbes(): Promise<ProbeReport> {
+  const db = await createProbeDatabase();
+  try {
+    const versionRow = await db.query<{ version: string }>('SELECT version() AS version');
+
+    const results = [
+      ...(await probeColumnGrant(db)),
+      ...(await probeTrigger(db)),
+      ...(await probeAppendOnlyLog(db)),
+      ...(await probeStatusFunction(db)),
+      ...(await probeRowLevelSecurity(db)),
+      ...(await probeActorConstraints(db)),
+    ];
+
+    return {
+      serverVersion: versionRow.rows[0]?.version ?? 'unknown',
+      probes: results,
+      windowStates: await readWindowStates(db),
+      statusEvents: await readStatusEvents(db),
+    };
+  } finally {
+    await db.close();
+  }
+}
+
+/** Width of the probe name column, so `expected=` lines up down the report. */
+const PROBE_NAME_COLUMN = 65;
+
+/** Width of the status and state columns in the window-state table. */
+const WINDOW_COLUMN_WIDTHS = { status: 11, state: 11, lastDay: 13 } as const;
+
+/** Width of the status and actor columns in the status-event table. */
+const EVENT_COLUMN_WIDTHS = { status: 11, actor: 14 } as const;
+
+/**
+ * Renders a probe report as the text the command prints.
+ *
+ * Every probe prints whether it passed, what it expected, what happened, and
+ * the database's own words when it refused. A probe that says only "failed"
+ * would send the next person back to the SQL to work out what it was checking.
+ *
+ * @param report - What one probe run produced.
+ * @returns The report as printable lines.
+ */
+export function formatProbeReport(report: ProbeReport): string {
+  const lines: string[] = [report.serverVersion, ''];
+
+  for (const result of report.probes) {
+    const verdict = result.passed ? 'PASS' : 'FAIL';
+    lines.push(
+      `${verdict}  ${result.name.padEnd(PROBE_NAME_COLUMN, ' ')}expected=${result.expected.padEnd(9, ' ')}actual=${result.actual}`,
+    );
+    if (result.message !== null) lines.push(`      -> ${result.message}`);
+  }
+
+  const passed = report.probes.filter((result) => result.passed).length;
+  lines.push('');
+  lines.push(`${String(passed)}/${String(report.probes.length)} probes matched the design.`);
+
+  lines.push('');
+  lines.push('task_window_state at four supplied clock values:');
+  lines.push(
+    `  ${'status'.padEnd(WINDOW_COLUMN_WIDTHS.status, ' ')}${'before'.padEnd(WINDOW_COLUMN_WIDTHS.state, ' ')}${'inside'.padEnd(WINDOW_COLUMN_WIDTHS.state, ' ')}${'last 24h'.padEnd(WINDOW_COLUMN_WIDTHS.lastDay, ' ')}past`,
+  );
+  for (const row of report.windowStates) {
+    lines.push(
+      `  ${row.status.padEnd(WINDOW_COLUMN_WIDTHS.status, ' ')}${row.before.padEnd(WINDOW_COLUMN_WIDTHS.state, ' ')}${row.inside.padEnd(WINDOW_COLUMN_WIDTHS.state, ' ')}${row.lastDay.padEnd(WINDOW_COLUMN_WIDTHS.lastDay, ' ')}${row.past}`,
+    );
+  }
+
+  lines.push('');
+  lines.push('status events for the completed task:');
+  for (const event of report.statusEvents) {
+    const actor = `actor=${event.actor}`;
+    lines.push(
+      `  ${event.toStatus.padEnd(EVENT_COLUMN_WIDTHS.status, ' ')}${actor.padEnd(EVENT_COLUMN_WIDTHS.actor, ' ')}backdated=${String(event.backdatedHours)}h reason=${event.reason ?? '-'}`,
+    );
+  }
+
+  return lines.join('\n');
+}

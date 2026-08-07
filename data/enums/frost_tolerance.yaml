@@ -1,0 +1,29 @@
+name: frost_tolerance
+scope: crop
+value_type: string
+postgres_type: frost_tolerance
+ordered: true
+summary: >-
+  How much frost the plant survives during a growing season. Ordered from most
+  to least tolerant so the consistency linter can compare within a family. This
+  is not winter hardiness: that question lives in the `perennial` group and is a
+  different field with different data, per plan section 7.4.2.
+values:
+  - value: very_hardy
+    rationale: Survives a hard freeze in the open and often overwinters. Kale, garlic.
+    reserved: Declared for crop tiers 2 and 3. Nothing in v1 uses it.
+  - value: hardy
+    rationale: Survives light to moderate frost undamaged. Radish, spring onion, chives.
+  - value: half_hardy
+    rationale: >-
+      Survives a light air frost but is checked by it. Distinct from `hardy`
+      because the engine still issues protection at the high frost band for this
+      value and does not for `hardy`.
+    reserved: Declared for lettuce and spring onion in crop tier 1, which are checked by a frost the radish shrugs off.
+  - value: tender
+    rationale: Damaged at or slightly above 0 C. Tomato, bean, marigold.
+  - value: very_tender
+    rationale: >-
+      Damaged well above freezing, in the 8 to 12 C range. Basil is the v1
+      example and the reason this value is not merged into `tender`: basil
+      blackens at temperatures a tomato shrugs off.

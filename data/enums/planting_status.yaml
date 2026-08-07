@@ -1,0 +1,30 @@
+name: planting_status
+scope: database
+value_type: string
+postgres_type: planting_status
+ordered: false
+summary: What state a planting is in. The last two values exist for the perennial work in plan section 7.4 and are unused in v1.
+values:
+  - value: planned
+    rationale: >-
+      The user has chosen the crop and the space but nothing is in the ground
+      yet. This is the state a `sow.direct` or `sow.indoor` task is generated
+      for, and without it a planting would have to claim it was already sown
+      before anything told the user to sow it.
+  - value: active
+    rationale: Growing. Generates tasks.
+  - value: harvested
+    rationale: Finished and taken. Terminal for an annual.
+  - value: failed
+    rationale: Died or never produced. Terminal, and the diary must carry why.
+  - value: removed
+    rationale: Pulled out deliberately. Distinct from `failed` because one is an outcome and the other is a decision.
+  - value: overwintering
+    rationale: Alive through winter and expected to resume. Generates protection tasks and no growth tasks.
+    reserved: Declared for garlic in crop tier 3 and the post-v1 perennial pass.
+  - value: dormant
+    rationale: >-
+      Alive, above-ground growth gone, generating nothing at all. Distinct from
+      `overwintering` because that one still needs looking after and this one
+      does not.
+    reserved: Declared for the post-v1 perennial pass.

@@ -1,0 +1,22 @@
+name: difficulty
+scope: crop
+value_type: integer
+postgres_type: null
+ordered: true
+summary: >-
+  How hard the crop is for someone who has never gardened, on a fixed five-point
+  scale. An integer enumeration rather than a free scale, so a 6 is a bug rather
+  than a harder crop.
+values:
+  - value: 1
+    rationale: Almost unkillable. Germinates readily, tolerates neglect, forgives wrong timing. Radish, chives.
+  - value: 2
+    rationale: Easy, with one thing to get right. Lettuce needs thinning, rocket bolts if left.
+  - value: 3
+    rationale: 'Several steps that each have to happen. Cherry tomato: sow indoors, pot on, harden off, transplant, support, pinch.'
+  - value: 4
+    rationale: Needs judgement or conditions a beginner may not have. Cucumber under cover, chilli in a short season.
+    reserved: Declared for crop tiers 2 and 3. Nothing in v1 uses it.
+  - value: 5
+    rationale: Reliably fails without experience or equipment. Nothing recommended to a beginner carries this.
+    reserved: Declared so the scale is complete and closed. Nothing in v1 uses it.

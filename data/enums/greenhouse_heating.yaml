@@ -1,0 +1,19 @@
+name: greenhouse_heating
+scope: database
+value_type: string
+postgres_type: greenhouse_heating
+ordered: true
+summary: >-
+  What heating the greenhouse has. This is the single most safety-relevant
+  greenhouse field: it decides whether the frost rule applies an offset at all.
+values:
+  - value: none
+    rationale: >-
+      Unheated. Gets no frost offset whatsoever. An unheated structure loses
+      heat to a clear sky all night and by dawn sits close to outside air, so an
+      offset that is right most nights and wrong on the calm clear night that
+      actually produces the frost is worse than no offset.
+  - value: frost_free_heater
+    rationale: A heater set to hold just above freezing. An offset applies above the user-supplied set point and not below it.
+  - value: thermostatic_heater
+    rationale: A heater held at a chosen temperature. Same rule, at the set point the user gave.

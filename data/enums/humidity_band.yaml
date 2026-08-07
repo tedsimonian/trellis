@@ -1,0 +1,24 @@
+name: humidity_band
+scope: crop
+value_type: string
+postgres_type: humidity_band
+ordered: false
+summary: >-
+  The relative-humidity band a crop wants under cover, as a band rather than a
+  percentage. Plan section 6.3 refuses a percentage deliberately: no reference
+  agrees to that resolution and nobody without a hygrometer can observe it.
+values:
+  - value: dry
+    rationale: Below about 45 percent. Mediterranean herbs under glass.
+    reserved: Declared for a greenhouse crop that suffers in damp air. Nothing in the v1 greenhouse set wants it.
+  - value: moderate
+    rationale: About 45 to 70 percent. What most vegetable crops want.
+  - value: humid
+    rationale: About 70 to 85 percent. Propagation and germination.
+    reserved: Declared for greenhouse cucumber in crop tier 2.
+  - value: avoid_high
+    rationale: >-
+      Keep below about 85 percent. Phrased as a ceiling and not as a target
+      band, because the risk it encodes is fungal disease above the line rather
+      than a preference for any value below it.
+    reserved: Declared for the greenhouse crops whose disease pressure rises with humidity, which joins the set with basil downy mildew guidance in slice 6b.

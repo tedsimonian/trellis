@@ -1,0 +1,18 @@
+{
+  "name": "@trellis/weather",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint src"
+  },
+  "dependencies": {
+    "@trellis/climate": "workspace:*",
+    "@trellis/config": "workspace:*",
+    "@trellis/domain": "workspace:*",
+    "zod": "^4.1.12"
+  }
+}

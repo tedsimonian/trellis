@@ -1,0 +1,46 @@
+name: crop_category
+scope: crop
+value_type: string
+postgres_type: crop_category
+ordered: false
+summary: >-
+  What the plant is grown for. This is the axis that lets the recommendation
+  balance a first garden, and the axis plan section 7.4 needs so that fruit and
+  ornamentals are a data change rather than a rewrite.
+values:
+  - value: vegetable_leaf
+    rationale: The harvested part is foliage. Lettuce, rocket, chard, microgreens.
+    reserved: Declared for lettuce and rocket in crop tier 1. The first three records do not reach it.
+  - value: vegetable_root
+    rationale: The harvested part is below ground. Radish, carrot, beetroot.
+  - value: vegetable_fruit
+    rationale: >-
+      The harvested part is the botanical fruit of a non-legume. Tomato, chilli,
+      courgette. Separate from `legume` because the nitrogen and support models
+      differ.
+  - value: legume
+    rationale: Fabaceae grown for pods or seeds. Bush bean, pea.
+    reserved: Declared for bush bean in crop tier 1.
+  - value: herb
+    rationale: Grown in small quantity for flavour, and picked continuously rather than harvested once.
+  - value: flowering_annual
+    rationale: >-
+      Grown for flowers and raised from seed on a frost-anchored calendar.
+      The seven flowers plan section 7.5 admits to v1.
+    reserved: Declared for marigold in crop tier 1.
+  - value: soft_fruit
+    rationale: >-
+      Perennial fruit on canes, bushes or runners. Distinct from `tree_fruit`
+      because it fruits in years two or three rather than years three to five.
+    reserved: Declared for strawberry in crop tier 3 and for the wider soft-fruit pass after v1.
+  - value: tree_fruit
+    rationale: >-
+      Perennial fruit on a woody framework, with a multi-year establishment
+      phase and a chill-hour requirement.
+    reserved: Declared for the post-v1 fruit pass. Nothing in v1 uses it.
+  - value: ornamental
+    rationale: >-
+      Grown for appearance and not eaten, and not an annual raised from seed.
+      Distinct from `flowering_annual` because the question becomes winter
+      survival rather than sowing date.
+    reserved: Declared for the post-v1 ornamental pass. Plan section 7.5 keeps it out of v1.

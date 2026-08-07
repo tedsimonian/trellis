@@ -1,0 +1,27 @@
+name: frost_probability_resolution
+scope: shared
+value_type: string
+postgres_type: frost_probability_resolution
+ordered: true
+summary: >-
+  How a frost probability was computed, which is what selects the band threshold
+  table. Recorded on every forecast day so the engine can never compare a
+  quantised share against a threshold meant for a continuous one.
+values:
+  - value: multi_model
+    rationale: >-
+      The share of four independent national models below freezing. Available on
+      the Open-Meteo free tier. Quantises probability to 0, 25, 50, 75 and 100
+      percent, so it supports three bands and not four.
+  - value: ensemble
+    rationale: >-
+      The share of the 50-member ECMWF ensemble below freezing. Resolves about 2
+      percent and supports every band. Requires a paid Open-Meteo plan, which is
+      a purchase and not a code change.
+  - value: observed
+    rationale: >-
+      Not a forecast at all. A reanalysis archive reports what the temperature
+      actually was, so the probability is 0 or 1 and the member count is 1. The
+      value exists because a recorded past day replayed as a stand-in must never
+      be mistaken for a forecast, and because the band table has to be able to
+      say what an observed frost maps to.

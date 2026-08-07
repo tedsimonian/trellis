@@ -1,0 +1,345 @@
+import {
+  ENUM_DEFINITIONS,
+  TASK_VOLUME_CAPS,
+  WINDOW_BOUNDS_BY_FAMILY,
+  type JudgedCandidate,
+  type SlotValue,
+  type TaskCandidate,
+} from '@trellis/domain';
+import { fieldConfidence, type CropRecord } from '@trellis/crop-schema';
+
+import type { GenerationContext } from './context.js';
+import { TEMPLATES_BY_ID, type TaskTemplate } from './templates.js';
+
+/** Milliseconds in one hour, for checking a window against its family's bounds in hours. */
+const MILLISECONDS_PER_HOUR = 60 * 60 * 1000;
+
+/**
+ * Slots whose value must be a member of a named enumeration.
+ *
+ * New in this revision of the plan, and the check that keeps the closed
+ * vocabularies honest at the point they reach a user. A slot carrying a value
+ * that was valid last week and has since been renamed produces a task that
+ * reads correctly and means nothing.
+ */
+const ENUM_TYPED_SLOTS: Readonly<Record<string, string>> = {
+  support_kind: 'support_required',
+};
+
+/**
+ * Numeric slots that must sit inside a range the crop record itself states.
+ *
+ * The check reads the record rather than a table here, so a corrected record
+ * immediately tightens the check. Plan section 5.3, unit and range.
+ */
+const RANGE_CHECKED_SLOTS: Readonly<
+  Record<string, (crop: CropRecord) => { min: number; max: number } | undefined>
+> = {
+  sow_depth_mm: (crop) => crop.sowing.sow_depth_mm,
+  spacing_cm: (crop) => crop.sowing.spacing_in_row_cm,
+};
+
+/** Why a candidate was refused, in the words the simulator and the diary print. */
+export interface Rejection {
+  readonly candidate: TaskCandidate;
+  readonly reason: string;
+}
+
+/** What the validator returns. Nothing is dropped silently. */
+export interface ValidationResult {
+  readonly validated: readonly TaskCandidate[];
+  readonly judged: readonly JudgedCandidate[];
+}
+
+function numericSlot(slots: Readonly<Record<string, SlotValue>>, name: string): number | undefined {
+  const value = slots[name];
+  return typeof value === 'number' ? value : undefined;
+}
+
+/**
+ * Resolves the field group a dotted justification path points at.
+ *
+ * @returns The group's effective confidence for that field, or null when the
+ *          path names something the record does not have.
+ */
+function confidenceOfField(crop: CropRecord, path: string): 'high' | 'medium' | 'low' | null {
+  const [group, ...rest] = path.split('.');
+  const field = rest.join('.');
+  switch (group) {
+    case 'suitability':
+      return fieldConfidence(crop.suitability, field);
+    case 'sowing':
+      return fieldConfidence(crop.sowing, field);
+    case 'water':
+      return fieldConfidence(crop.water, field);
+    case 'harvest':
+      return fieldConfidence(crop.harvest, field);
+    case 'greenhouse': {
+      const stageKey = rest[rest.length - 1];
+      const target = crop.greenhouse.targets.find((row) => row.stage_key === stageKey);
+      return target?.confidence ?? null;
+    }
+    case 'stages': {
+      // A stage field inherits the confidence of the group that governs it.
+      // `water_mm_per_week` on a stage is a water figure and is gated by the
+      // water group, and a stage frost tolerance is gated by suitability.
+      if (field.endsWith('water_mm_per_week'))
+        return fieldConfidence(crop.water, 'water_mm_per_week');
+      if (field.endsWith('frost_tolerance_at_stage'))
+        return fieldConfidence(crop.suitability, 'frost_tolerance');
+      return crop.suitability.confidence;
+    }
+    default:
+      return null;
+  }
+}
+
+/** Every check, in the order they run. The first failure is the reason reported. */
+function reject(
+  context: GenerationContext,
+  candidate: TaskCandidate,
+  accepted: readonly TaskCandidate[],
+): string | null {
+  const template = TEMPLATES_BY_ID.get(candidate.template_id);
+  if (template === undefined) {
+    return `template ${candidate.template_id} is not in the catalogue`;
+  }
+
+  const entity = rejectForEntity(context, candidate);
+  if (entity !== null) return entity;
+
+  const crop = cropFor(context, candidate);
+  if (crop === null) return 'the planting points at a crop record that is not loaded';
+
+  const slots = rejectForSlots(candidate, template, crop);
+  if (slots !== null) return slots;
+
+  const window = rejectForWindow(candidate);
+  if (window !== null) return window;
+
+  const confidence = rejectForConfidence(candidate, crop);
+  if (confidence !== null) return confidence;
+
+  const safety = rejectForSafety(candidate, template);
+  if (safety !== null) return safety;
+
+  const provenance = rejectForGreenhouseProvenance(candidate, crop);
+  if (provenance !== null) return provenance;
+
+  const duplicate = rejectForDuplicate(context, candidate, accepted);
+  if (duplicate !== null) return duplicate;
+
+  return rejectForVolume(context, accepted);
+}
+
+function cropFor(context: GenerationContext, candidate: TaskCandidate): CropRecord | null {
+  const planting = context.space.plantings.find((row) => row.id === candidate.planting_id);
+  if (planting === undefined) return null;
+  return context.crops.get(planting.crop_slug) ?? null;
+}
+
+/** Entity existence: a planting in this space, and a container that still exists. */
+function rejectForEntity(context: GenerationContext, candidate: TaskCandidate): string | null {
+  if (candidate.garden_space_id !== context.space.id) {
+    return 'the candidate names a garden space that is not the one being generated for';
+  }
+  if (candidate.planting_id === null) return null;
+  const planting = context.space.plantings.find((row) => row.id === candidate.planting_id);
+  if (planting === undefined) return `no planting ${candidate.planting_id} in this space`;
+  const container = context.space.containers.find((row) => row.id === planting.container_id);
+  if (container === undefined)
+    return `the planting's container ${planting.container_id} is not in this space`;
+  return null;
+}
+
+/** Every slot the template names was supplied, because a blank in the copy is a defect. */
+function rejectForMissingSlots(candidate: TaskCandidate, template: TaskTemplate): string | null {
+  for (const slot of template.required_slots) {
+    if (!(slot in candidate.slot_values))
+      return `template ${template.id} needs a ${slot} slot and none was supplied`;
+  }
+  return null;
+}
+
+/** An enumerated slot still carries a value the catalogue declares. */
+function rejectForEnumSlots(candidate: TaskCandidate): string | null {
+  for (const [slot, enumName] of Object.entries(ENUM_TYPED_SLOTS)) {
+    const value = candidate.slot_values[slot];
+    if (value === undefined) continue;
+    const definition = ENUM_DEFINITIONS[enumName];
+    if (definition === undefined)
+      return `slot ${slot} is typed as the ${enumName} enumeration, which does not exist`;
+    if (!definition.values.some((entry) => String(entry.value) === String(value))) {
+      return `slot ${slot} carries "${String(value)}", which is not a value of the ${enumName} enumeration`;
+    }
+  }
+  return null;
+}
+
+/** A numeric slot sits inside the range the crop record itself states. */
+function rejectForRangeSlots(candidate: TaskCandidate, crop: CropRecord): string | null {
+  for (const [slot, lookup] of Object.entries(RANGE_CHECKED_SLOTS)) {
+    const value = numericSlot(candidate.slot_values, slot);
+    const range = lookup(crop);
+    if (value === undefined || range === undefined) continue;
+    if (value < range.min || value > range.max) {
+      return `slot ${slot} is ${String(value)}, outside the ${String(range.min)} to ${String(range.max)} the crop record states`;
+    }
+  }
+  return null;
+}
+
+/** Slots present, ranges respected, and enumerated values still in the catalogue. */
+function rejectForSlots(
+  candidate: TaskCandidate,
+  template: TaskTemplate,
+  crop: CropRecord,
+): string | null {
+  return (
+    rejectForMissingSlots(candidate, template) ??
+    rejectForEnumSlots(candidate) ??
+    rejectForRangeSlots(candidate, crop)
+  );
+}
+
+/** Window sanity: a length its family permits, and a start before its end. */
+function rejectForWindow(candidate: TaskCandidate): string | null {
+  const bounds = WINDOW_BOUNDS_BY_FAMILY[candidate.family];
+  const hours =
+    (candidate.window_end.getTime() - candidate.window_start.getTime()) / MILLISECONDS_PER_HOUR;
+  if (hours <= 0) return 'the window ends before it starts';
+  if (hours < bounds.minHours || hours > bounds.maxHours) {
+    return `a ${candidate.family} window must be ${String(bounds.minHours)} to ${String(bounds.maxHours)} hours and this one is ${hours.toFixed(0)}`;
+  }
+  return null;
+}
+
+/**
+ * The confidence gate, which is what gives plan section 7.6 its teeth.
+ *
+ * A candidate whose justification cites a crop field the record marks `low` is
+ * rejected outright. Silence is safe and invention is not, so an incomplete
+ * record ships without generating anything from the incomplete part.
+ */
+function rejectForConfidence(candidate: TaskCandidate, crop: CropRecord): string | null {
+  for (const path of candidate.justification.crop_fields) {
+    if (confidenceOfField(crop, path) === 'low') {
+      return `crop field ${crop.slug}.${path} is marked low confidence, so no task may be built from it`;
+    }
+  }
+  return null;
+}
+
+/** The safety carve-out: a safety-critical template has no model-writable slot at all. */
+function rejectForSafety(candidate: TaskCandidate, template: TaskTemplate): string | null {
+  if (!template.safety_critical) return null;
+  if (template.model_writable_slots.length > 0) {
+    return `template ${template.id} is safety critical and must have no model-writable slot`;
+  }
+  if (Object.keys(candidate.slot_values).some((slot) => slot === 'connective_weather_clause')) {
+    return `template ${template.id} is safety critical and a connective clause slot was supplied`;
+  }
+  return null;
+}
+
+/** Greenhouse provenance: every target number must come from a curated row. */
+function rejectForGreenhouseProvenance(candidate: TaskCandidate, crop: CropRecord): string | null {
+  if (candidate.family !== 'greenhouse.condition') return null;
+  const cited = candidate.justification.crop_fields.find((path) =>
+    path.startsWith('greenhouse.targets.'),
+  );
+  if (cited === undefined) {
+    return 'a greenhouse condition task must cite the curated target row its numbers came from';
+  }
+  const stageKey = cited.slice('greenhouse.targets.'.length);
+  const target = crop.greenhouse.targets.find((row) => row.stage_key === stageKey);
+  if (target === undefined) return `the cited greenhouse target ${cited} is not in the crop record`;
+  const day = numericSlot(candidate.slot_values, 'day_temp_max_c');
+  const night = numericSlot(candidate.slot_values, 'night_temp_min_c');
+  if (day !== target.air_temp_day_c.max || night !== target.air_temp_night_c.min) {
+    return 'the greenhouse temperatures in the task do not match the curated target row';
+  }
+  return null;
+}
+
+/** Duplicate suppression: one open task of a family per planting per overlapping window. */
+function rejectForDuplicate(
+  context: GenerationContext,
+  candidate: TaskCandidate,
+  accepted: readonly TaskCandidate[],
+): string | null {
+  const overlaps = (start: Date, end: Date): boolean =>
+    candidate.window_start.getTime() < end.getTime() &&
+    start.getTime() < candidate.window_end.getTime();
+
+  const openMatch = context.openTasks.find(
+    (task) =>
+      task.planting_id === candidate.planting_id &&
+      task.template_id === candidate.template_id &&
+      overlaps(task.window_start, task.window_end),
+  );
+  if (openMatch !== undefined) {
+    return `a ${candidate.family} task for this planting is already open in an overlapping window`;
+  }
+  const acceptedMatch = accepted.find(
+    (other) =>
+      other.planting_id === candidate.planting_id &&
+      other.family === candidate.family &&
+      overlaps(other.window_start, other.window_end),
+  );
+  return acceptedMatch === undefined
+    ? null
+    : `this pass already produced a ${candidate.family} task for this planting`;
+}
+
+/** The volume cap, which makes reasonable task volume a guarantee rather than a judgement. */
+function rejectForVolume(
+  context: GenerationContext,
+  accepted: readonly TaskCandidate[],
+): string | null {
+  if (accepted.length >= TASK_VOLUME_CAPS.maxCandidatesPerPass) {
+    return `the pass cap of ${String(TASK_VOLUME_CAPS.maxCandidatesPerPass)} candidates is already met`;
+  }
+  if (context.releasedToday + accepted.length >= TASK_VOLUME_CAPS.maxReleasedPerSpacePerDay) {
+    return `this space has already had ${String(TASK_VOLUME_CAPS.maxReleasedPerSpacePerDay)} tasks released today`;
+  }
+  if (context.openTasks.length + accepted.length >= TASK_VOLUME_CAPS.maxOpenPerSpace) {
+    return `this space already has ${String(TASK_VOLUME_CAPS.maxOpenPerSpace)} open tasks`;
+  }
+  return null;
+}
+
+/**
+ * Everything checkable, checked by code.
+ *
+ * Code is free, instant, reproducible and testable, and a model asked to check
+ * whether a task references a plant that exists is a worse EXISTS query. When
+ * the cap binds, candidates are dropped by ascending urgency and every drop is
+ * recorded: silent truncation would read as "we covered everything" when it did
+ * not.
+ *
+ * @param context - The same context the generator ran against.
+ * @param candidates - Candidates in generation order.
+ * @returns The candidates that survived, and a judgement for every one.
+ */
+export function validateCandidates(
+  context: GenerationContext,
+  candidates: readonly TaskCandidate[],
+): ValidationResult {
+  // Highest urgency first, so the cap drops the least important candidate
+  // rather than whichever rule happened to run last.
+  const ordered = [...candidates].sort((left, right) => right.urgency - left.urgency);
+  const validated: TaskCandidate[] = [];
+  const judged: JudgedCandidate[] = [];
+
+  for (const candidate of ordered) {
+    const reason = reject(context, candidate, validated);
+    if (reason === null) {
+      validated.push(candidate);
+      judged.push({ candidate, status: 'validated', reason: null });
+    } else {
+      judged.push({ candidate, status: 'rejected', reason });
+    }
+  }
+  return { validated, judged };
+}

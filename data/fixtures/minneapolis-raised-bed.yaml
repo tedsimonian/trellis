@@ -1,0 +1,107 @@
+# A real garden, in a real place, on a real date.
+#
+# One raised bed and three grow bags in a Minneapolis back yard. The plantings
+# are the ones a gardener would actually have in mid April in zone 5a: radish
+# already in the ground from a March sowing, a second radish sowing waiting to
+# go in, and the tender crops still on the list.
+#
+# The early radish was sown on 19 March, which is a few days before the window
+# the crop record recommends. That is deliberate. A planting records what the
+# gardener did, not what they were advised to do, and the engine has to work
+# either way.
+
+id: space-minneapolis-raised-bed
+name: Back yard raised bed
+exposure: outdoor
+placement: backyard
+location:
+  label: Minneapolis, MN
+  latitude: 44.98
+  longitude: -93.26
+  timezone: America/Chicago
+  country: US
+  admin1: Minnesota
+  source: manual
+aspect_degrees: 180
+sun_hours_estimate: 7
+shade_level: light
+grow_light: none
+
+containers:
+  - id: back-raised-bed
+    kind: raised_bed
+    label: back raised bed
+    depth_cm: 30
+    volume_l: 340
+    quantity: 1
+  - id: grow-bags
+    kind: grow_bag
+    label: grow bags by the fence
+    depth_cm: 35
+    volume_l: 40
+    quantity: 3
+
+plantings:
+  # Sown 19 March. Twenty seven days on, the roots are shouldering up.
+  - id: planting-radish-march
+    container_id: back-raised-bed
+    crop_slug: radish
+    cultivar: French Breakfast
+    quantity: 40
+    source: seed
+    status: active
+    current_stage_key: harvest
+    stage_entered_on: '2027-04-14'
+    started_on: '2027-03-19'
+    last_watered_on: '2027-04-13'
+    planting_year_index: 1
+
+  # Sown 5 April, and still crowded.
+  - id: planting-radish-april
+    container_id: back-raised-bed
+    crop_slug: radish
+    cultivar: Cherry Belle
+    quantity: 40
+    source: seed
+    status: active
+    current_stage_key: seedling
+    stage_entered_on: '2027-04-12'
+    started_on: '2027-04-05'
+    last_watered_on: '2027-04-12'
+    planting_year_index: 1
+
+  # The succession sowing, chosen but not yet in the ground.
+  - id: planting-radish-succession
+    container_id: back-raised-bed
+    crop_slug: radish
+    cultivar: Cherry Belle
+    quantity: 40
+    source: seed
+    status: planned
+    current_stage_key: sown
+    stage_entered_on: '2027-04-15'
+    planting_year_index: 1
+
+  # Chosen, and far too early for Minneapolis.
+  - id: planting-basil
+    container_id: grow-bags
+    crop_slug: basil
+    cultivar: Genovese
+    quantity: 3
+    source: seed
+    status: planned
+    current_stage_key: sown
+    stage_entered_on: '2027-04-15'
+    planting_year_index: 1
+
+  # Chosen, and the indoor sowing window has already gone past.
+  - id: planting-cherry-tomato
+    container_id: grow-bags
+    crop_slug: cherry-tomato
+    cultivar: Sungold
+    quantity: 3
+    source: seed
+    status: planned
+    current_stage_key: sown
+    stage_entered_on: '2027-04-15'
+    planting_year_index: 1

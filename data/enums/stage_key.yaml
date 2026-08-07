@@ -1,0 +1,43 @@
+name: stage_key
+scope: crop
+value_type: string
+postgres_type: stage_key
+ordered: true
+summary: >-
+  The growth stage spine. Ordered, because the engine advances a planting along
+  it and the linter checks that stage durations sum consistently with
+  `days_to_maturity`. The last three values exist for the recurring perennial
+  cycle in plan section 7.4.3.
+values:
+  - value: sown
+    rationale: Seed is in the ground or the tray and nothing is visible yet.
+  - value: germinated
+    rationale: First shoots visible. The first stage a user can confirm by eye, which is what makes it a separate stage from `sown`.
+  - value: seedling
+    rationale: True leaves present, plant still fragile and frost-sensitive at its most tender.
+  - value: vegetative
+    rationale: Growing leaf and stem, established. For a leaf or root crop this is also the run-up to harvest.
+  - value: flowering
+    rationale: Flowers open. Separate from `fruiting` because pollination advice and water demand differ between them.
+  - value: fruiting
+    rationale: Fruit setting and swelling. Peak water demand for a tomato.
+  - value: harvest
+    rationale: Ready to pick or lift. Its duration is the harvest window rather than a growth period.
+  - value: senescence
+    rationale: Declining and past useful production. What triggers the `end_of_life` task family.
+    reserved: Declared for the end-of-life family. The v1 records stop at harvest, and the stage joins when `end_of_life` is generated.
+  - value: establishment
+    rationale: >-
+      A perennial's first-year phase, before it produces anything. Distinct from
+      `vegetative` because it recurs never and carries tasks (staking, watering
+      in) that later years do not.
+    reserved: Declared for the post-v1 perennial pass, per plan section 7.4.3.
+  - value: dormant
+    rationale: Above-ground growth has stopped for winter and the plant is alive but idle.
+    reserved: Declared for the post-v1 perennial pass.
+  - value: bud_break
+    rationale: >-
+      Spring resumption of growth. It is a stage rather than an event because
+      a perennial's whole recurring calendar is anchored to it, the way an
+      annual's is anchored to last frost.
+    reserved: Declared for the post-v1 perennial pass.

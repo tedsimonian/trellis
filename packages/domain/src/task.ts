@@ -1,0 +1,170 @@
+import { APPROACHING_WINDOW_HOURS } from './constants.js';
+import type {
+  TaskCandidateStatus,
+  TaskFamily,
+  TaskStatus,
+  TaskWindowState,
+  Urgency,
+} from './generated/enums.js';
+
+/** Milliseconds in one hour. */
+const MILLISECONDS_PER_HOUR = 60 * 60 * 1000;
+
+/**
+ * Why a candidate exists, in a form that can be re-run.
+ *
+ * This block is not decoration. It is what lets the validator check a
+ * template's preconditions, what lets the diary explain a decision months
+ * later, what makes a wrong task traceable to the crop field that caused it,
+ * and what revalidation re-runs each day against a fresh forecast. A task that
+ * does not carry the test that justified it cannot be revalidated, and
+ * "cancel and reissue" then becomes something an engineer remembers to do
+ * rather than a stage that runs.
+ */
+export interface Justification {
+  /** Dotted paths into the crop record, such as `sowing.sow_depth_mm`. */
+  readonly crop_fields: readonly string[];
+  /** The published version of the crop record the values were read from. */
+  readonly crop_version: number;
+  /** Keys identifying the weather rows used, such as `cell:44.98,-93.26:2027-04-15`. */
+  readonly weather_rows: readonly string[];
+  /** Keys identifying observations used, in the same form. */
+  readonly observations: readonly string[];
+  /**
+   * The precondition, in words, that must still hold for this task to be worth
+   * doing. Revalidation re-tests it; the diary quotes it when it stops holding.
+   */
+  readonly precondition: string;
+}
+
+/** A slot value a template may substitute. Validated before it ever reaches a template. */
+export type SlotValue = string | number | boolean;
+
+/**
+ * What the deterministic generator produces.
+ *
+ * A candidate carries no language at all: a template identifier, slot values
+ * and a justification. Language is added later, from a written template, with
+ * the model allowed to write at most one connective sentence and nothing else.
+ */
+export interface TaskCandidate {
+  readonly id: string;
+  readonly garden_space_id: string;
+  readonly planting_id: string | null;
+  readonly family: TaskFamily;
+  readonly rule_id: string;
+  readonly template_id: string;
+  readonly slot_values: Readonly<Record<string, SlotValue>>;
+  readonly urgency: Urgency;
+  readonly weather_dependent: boolean;
+  readonly window_start: Date;
+  readonly window_end: Date;
+  readonly justification: Justification;
+}
+
+/** A candidate after the pipeline has judged it. */
+export interface JudgedCandidate {
+  readonly candidate: TaskCandidate;
+  readonly status: TaskCandidateStatus;
+  /** Why it was refused, in plain words. Null when it was not refused. */
+  readonly reason: string | null;
+}
+
+/**
+ * A released task.
+ *
+ * Immutable except for `status` and `status_changed_at`, enforced in the
+ * database by a column grant, a row trigger and an append-only event log rather
+ * than by convention in application code.
+ */
+export interface Task {
+  readonly id: string;
+  readonly garden_space_id: string;
+  readonly planting_id: string | null;
+  readonly candidate_id: string;
+  readonly template_id: string;
+  readonly slot_values: Readonly<Record<string, SlotValue>>;
+  readonly crop_version: number | null;
+  readonly headline: string;
+  readonly instructions: string;
+  readonly urgency: Urgency;
+  readonly weather_dependent: boolean;
+  readonly window_start: Date;
+  readonly window_end: Date;
+  readonly status: TaskStatus;
+  readonly created_at: Date;
+}
+
+/** The parts of a task the window-state function reads. Anything task-shaped will do. */
+export interface WindowBearing {
+  readonly status: TaskStatus;
+  readonly window_start: Date;
+  readonly window_end: Date;
+}
+
+/**
+ * Where a task sits relative to its own window at a supplied time.
+ *
+ * The clock is a parameter and never the wall clock. That single indirection is
+ * what makes a season replayable, and replay is the only way to test a seasonal
+ * product. The SQL function `task_window_state(task, at_time)` is the same
+ * function in the database, with the view as the thin wrapper that passes
+ * `now()`; the two must agree, and a test asserts that they do.
+ *
+ * Nothing is written when a deadline passes. The state is derived, so there is
+ * no sweep, no scheduled job and nothing to fall behind.
+ *
+ * @param task - The task, or anything carrying a status and a window.
+ * @param at - The instant to evaluate the window at.
+ * @returns The derived window state.
+ */
+export function taskWindowState(task: WindowBearing, at: Date): TaskWindowState {
+  if (task.status !== 'released') {
+    return 'inactive';
+  }
+  if (at.getTime() > task.window_end.getTime()) {
+    return 'overdue';
+  }
+  if (at.getTime() > task.window_end.getTime() - APPROACHING_WINDOW_HOURS * MILLISECONDS_PER_HOUR) {
+    return 'approaching';
+  }
+  if (at.getTime() >= task.window_start.getTime()) {
+    return 'open';
+  }
+  return 'scheduled';
+}
+
+/**
+ * The order the dashboard lists tasks in.
+ *
+ * Overdue first, then approaching, then open. This single ordering satisfies
+ * the vision's "listed and ordered by urgency, to-do state, and priority" with
+ * no background job at all.
+ */
+const WINDOW_STATE_ORDER: readonly TaskWindowState[] = [
+  'overdue',
+  'approaching',
+  'open',
+  'scheduled',
+  'inactive',
+];
+
+/**
+ * Compares two tasks for display order at a supplied time.
+ *
+ * @param left - The first task.
+ * @param right - The second task.
+ * @param at - The instant to derive window state at.
+ * @returns A negative number when `left` sorts first, positive when `right` does.
+ */
+export function compareTasksForDisplay(left: Task, right: Task, at: Date): number {
+  const leftState = WINDOW_STATE_ORDER.indexOf(taskWindowState(left, at));
+  const rightState = WINDOW_STATE_ORDER.indexOf(taskWindowState(right, at));
+  if (leftState !== rightState) {
+    return leftState - rightState;
+  }
+  if (left.urgency !== right.urgency) {
+    return right.urgency - left.urgency;
+  }
+  return left.window_end.getTime() - right.window_end.getTime();
+}

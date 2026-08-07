@@ -1,0 +1,25 @@
+name: sun_requirement
+scope: crop
+value_type: string
+postgres_type: sun_requirement
+ordered: true
+summary: >-
+  How much direct sun the crop needs, as the standard horticultural band. Shared
+  with `greenhouse.targets[].light_requirement` so a crop cannot want one thing
+  outdoors and a different thing under glass.
+values:
+  - value: full_sun
+    rationale: Six or more hours of direct sun. The band nearly every fruiting crop needs.
+  - value: partial_sun
+    rationale: >-
+      Four to six hours, preferring the brighter end. Distinct from
+      `partial_shade` because the two published bands overlap but the preference
+      differs, and a curator reading a source that says one must not silently
+      record the other.
+    reserved: Declared for lettuce in crop tier 1, which takes the brighter end of the partial band.
+  - value: partial_shade
+    rationale: Four to six hours, preferring the cooler end. Leafy crops that bolt in heat.
+    reserved: Declared for the leafy crops that bolt in full summer sun, which join at crop tier 2.
+  - value: full_shade
+    rationale: Under four hours of direct sun. Nothing in the v1 edible set wants this.
+    reserved: Declared so the band scale is complete. Nothing in v1 uses it.

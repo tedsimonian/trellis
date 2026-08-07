@@ -1,0 +1,29 @@
+name: support_required
+scope: crop
+value_type: string
+postgres_type: support_required
+ordered: false
+summary: What physical support the crop needs, which is also a space-planning input at recommendation time.
+values:
+  - value: none
+    rationale: Stands up on its own.
+  - value: stake
+    rationale: A single short upright per plant.
+  - value: cane
+    rationale: >-
+      A tall single upright, usually bamboo, that the plant is tied to as it
+      grows. Distinct from `stake` because it implies repeated tying-in tasks
+      through the season rather than one job at planting.
+    reserved: Declared for climbing bean in crop tier 1.
+  - value: cage
+    rationale: A rigid surround the plant grows up through with no tying.
+    reserved: Declared for the bush tomato types in crop tier 2. The cherry type in this set is staked.
+  - value: trellis
+    rationale: A flat frame for a climber.
+    reserved: Declared for cucumber and pea in crop tier 2.
+  - value: netting
+    rationale: Mesh for a scrambling plant such as pea.
+    reserved: Declared for the soft fruit in crop tier 3.
+  - value: wires
+    rationale: Horizontal wires on posts or a wall, for trained fruit.
+    reserved: Declared for the post-v1 fruit pass.

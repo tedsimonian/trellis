@@ -1,0 +1,43 @@
+{
+  "name": "trellis",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.18.0",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --build --force",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --check .",
+    "format:fix": "prettier --write .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "enums:generate": "tsx tools/codegen/src/cli.ts generate",
+    "enums:check": "tsx tools/codegen/src/cli.ts check",
+    "crops:validate": "tsx packages/crop-schema/src/cli.ts",
+    "climate:derive": "tsx packages/climate/src/cli.ts",
+    "weather:record": "tsx packages/weather/src/cli.ts",
+    "db:verify": "tsx packages/db/src/cli.ts",
+    "simulate": "tsx tools/simulate/src/cli.ts",
+    "curator": "tsx apps/curator/src/cli.ts",
+    "check": "pnpm run enums:check && pnpm run typecheck && pnpm run lint && pnpm run format"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.1",
+    "@types/node": "^24.9.2",
+    "@vitest/coverage-istanbul": "^3.2.7",
+    "eslint": "^9.39.1",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-import-x": "^4.16.1",
+    "globals": "^16.5.0",
+    "prettier": "^3.6.2",
+    "tsx": "^4.20.6",
+    "turbo": "^2.5.8",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.46.2",
+    "vitest": "^3.2.4"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "@trellis/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint src"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.3.14",
+    "@trellis/config": "workspace:*",
+    "@trellis/domain": "workspace:*"
+  }
+}

@@ -1,0 +1,480 @@
+# Cherry tomato. Curated from tier 1 extension sources only.
+#
+# Pulled forward into the first three records so the greenhouse field group is
+# exercised on the crop that will find its problems. Every number in
+# `greenhouse.targets` is curated and cited, and nothing there is ever derived
+# from the outdoor forecast or written by a model.
+#
+# Cherry tomato is `tender`, so the generator anchors its frost-relative offsets
+# on the later of the average last frost plus the stated offset and the late
+# (p90) last frost date.
+
+slug: cherry-tomato
+version: 1
+common_name: Cherry tomato
+scientific_name: Solanum lycopersicum var. cerasiforme
+gbif_usage_key: 2930137
+crop_family: solanaceae
+crop_category: vegetable_fruit
+lifecycle: annual
+difficulty: 3
+
+suitability:
+  sun_requirement: full_sun
+  sun_hours_min: 6
+  frost_tolerance: tender
+  container_suitable: true
+  # NC State Table 18-1: minimum container depth 12 to 24 inches. The bottom of
+  # the published minimum range, which is also the reading that stays coherent
+  # with the 5 gallon volume in the same row. 12 inches is 30.5 cm.
+  container_depth_min_cm: 30.5
+  # NC State Table 18-1, 5 gallon. Five US gallons is 18.9 L.
+  container_volume_min_l: 18.9
+  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  indoor_viable: 'no'
+  daylength_sensitivity: day_neutral
+  support_required: stake
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Tomatoes in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/tomatoes-in-the-garden
+      read_on: 2026-08-07
+      curator: ted
+      locator: How to grow, site selection and staking
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-08-07
+      curator: ted
+      locator: Warm Season Vegetables, Very Tender Vegetables
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-07
+      curator: ted
+      locator: Table 18-1, Minimum container size needed for vegetables, tomato row
+    - tier: 1
+      publisher: University of Georgia Extension
+      title: 'Commercial Tomato Production Handbook, Bulletin 1312'
+      url: https://fieldreport.caes.uga.edu/publications/B1312/
+      read_on: 2026-08-07
+      curator: ted
+      locator: Plant growth and development, temperature
+  conflicts:
+    - field: frost_tolerance
+      resolution: higher_tier_won
+      note: >-
+        Colorado State classes tomato "very tender" on its own scale, which is a
+        growth scale defined by needing daytime temperatures above 60 F. Trellis
+        reserves `very_tender` for tissue damage well above freezing, which is
+        basil rather than tomato. The two sources agree on every fact and differ
+        only in the word, so the record uses the Trellis scale and the caution
+        Colorado State is describing is carried by the planting date instead.
+
+sowing:
+  propagation_methods: [sow_indoor_transplant]
+  # Utah State allows 6 to 8 weeks to grow transplants, NC State Table 16-3
+  # gives 5 to 7 weeks.
+  sow_indoor_weeks_before_transplant: { min: 5, max: 8 }
+  # Colorado State: "Typically 2+ weeks after the average last spring frost
+  # date." Utah State: after all frost danger has passed and soil above 60 F.
+  transplant_weeks_relative_to_last_frost: { min: 2, max: 2 }
+  # University of Georgia tabulates emergence from 59 F upward, and 59 F is the
+  # lowest temperature the table carries.
+  soil_temp_germination_min_c: 15.0
+  # Utah State germinates at 80 F, University of Georgia gives 85 F as the
+  # optimum.
+  soil_temp_germination_optimal_c: { min: 26.7, max: 29.4 }
+  # Utah State: half an inch.
+  sow_depth_mm: { min: 12.7, max: 12.7 }
+  # University of Georgia: 14 days at 59 F, 8 at 68 F, 6 at 77 F, 5 to 6 at 85 F.
+  germination_days: { min: 5, max: 14 }
+  # NC State: start hardening off at least two weeks before planting out.
+  hardening_off_days: { min: 14, max: 14 }
+  days_to_maturity: { min: 55, max: 70 }
+  days_to_maturity_basis: transplant
+  # Utah State: 18 inches in the row from seed, 2 feet apart for transplants.
+  spacing_in_row_cm: { min: 45.7, max: 61.0 }
+  confidence: high
+  field_confidence:
+    days_to_maturity: low
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Tomatoes in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/tomatoes-in-the-garden
+      read_on: 2026-08-07
+      curator: ted
+      locator: How to grow, transplants, seeding depth and spacing
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-08-07
+      curator: ted
+      locator: Very Tender Vegetables, When to plant
+    - tier: 1
+      publisher: University of Georgia Extension
+      title: 'Commercial Tomato Production Handbook, Bulletin 1312'
+      url: https://fieldreport.caes.uga.edu/publications/B1312/
+      read_on: 2026-08-07
+      curator: ted
+      locator: Transplant production, days to emergence by soil temperature
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-07
+      curator: ted
+      locator: Table 16-3, Temperatures and time required to grow plants for transplanting
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 13: Propagation'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/13-propagation
+      read_on: 2026-08-07
+      curator: ted
+      locator: Hardening off
+  conflicts:
+    - field: sow_indoor_weeks_before_transplant
+      resolution: widened_range
+      note: >-
+        Utah State gives 6 to 8 weeks and NC State Table 16-3 gives 5 to 7. Both
+        are tier 1, so the range covers both.
+    - field: days_to_maturity
+      resolution: unresolved
+      note: >-
+        No consulted tier 1 source publishes days to maturity for a cherry type.
+        Utah State gives 25 to 35 days from flower to ripe fruit, which is a
+        different quantity and cannot be added to an unstated time from
+        transplant to first flower. The range here is the curator's estimate, so
+        the field alone is marked low. Everything else in this group is well
+        supported, which is why the group stays high.
+    - field: soil_temp_germination_min_c
+      resolution: unresolved
+      note: >-
+        University of Georgia tabulates emergence down to 59 F but does not call
+        it a minimum. The record takes the lowest tabulated temperature as the
+        floor, which is conservative for a sowing gate.
+
+water:
+  water_need: high
+  # Utah State gives 1 to 2 inches a week, NC State an inch for vegetable
+  # gardens generally. One inch is 25.4 mm.
+  water_mm_per_week: { min: 25.4, max: 50.8 }
+  # NC State Table 18-1 puts a tomato in a 5 gallon container, and a plant at
+  # 1 to 2 inches a week over that footprint is roughly 2 L a watering.
+  water_l_per_plant_per_watering: 2.0
+  confidence: medium
+  field_confidence:
+    water_l_per_plant_per_watering: low
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Tomatoes in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/tomatoes-in-the-garden
+      read_on: 2026-08-07
+      curator: ted
+      locator: How to grow, irrigation
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-07
+      curator: ted
+      locator: Watering
+    - tier: 1
+      publisher: University of Georgia Extension
+      title: 'Commercial Tomato Production Handbook, Bulletin 1312'
+      url: https://fieldreport.caes.uga.edu/publications/B1312/
+      read_on: 2026-08-07
+      curator: ted
+      locator: Irrigation
+  conflicts:
+    - field: water_mm_per_week
+      resolution: widened_range
+      note: >-
+        Utah State gives 1 to 2 inches a week for tomato and NC State gives an
+        inch a week for vegetable gardens generally. The range covers both.
+    - field: water_l_per_plant_per_watering
+      resolution: unresolved
+      note: >-
+        No consulted source states a per-plant volume. The figure here is the
+        curator's arithmetic over the container size, so the field alone is
+        marked low and no container watering task will cite it.
+
+harvest:
+  harvest_method: successive_pick
+  harvest_window_days: { min: 30, max: 90 }
+  confidence: medium
+  field_confidence:
+    harvest_window_days: low
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Tomatoes in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/tomatoes-in-the-garden
+      read_on: 2026-08-07
+      curator: ted
+      locator: Harvest and storage
+    - tier: 1
+      publisher: University of Georgia Extension
+      title: 'Commercial Tomato Production Handbook, Bulletin 1312'
+      url: https://fieldreport.caes.uga.edu/publications/B1312/
+      read_on: 2026-08-07
+      curator: ted
+      locator: Harvesting and handling
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Why Did My Tomatoes Stop Producing Fruit?
+      url: https://hgic.clemson.edu/why-did-my-tomatoes-stop-producing-fruit/
+      read_on: 2026-08-07
+      curator: ted
+      locator: Temperature and fruit set
+  conflicts:
+    - field: harvest_window_days
+      resolution: unresolved
+      note: >-
+        No consulted tier 1 source publishes a picking period in days for a home
+        garden cherry type. All three describe picking as fruit ripens until the
+        plant is killed by cold, which makes the real end date the first autumn
+        frost rather than a crop constant. The number here is the curator's
+        estimate, so the field is marked low and generates no task.
+
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.indoor }
+    typical_duration_days: { min: 5, max: 14 }
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 2
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Have the first two rounded seed leaves opened above the compost?
+    typical_duration_days: { min: 10, max: 21 }
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 2
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition:
+      kind: user_observation
+      prompt: Does the plant have two pairs of proper jagged leaves above the seed leaves?
+    typical_duration_days: { min: 21, max: 35 }
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 2
+    actions: [water, pot_on, harden_off]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition: { kind: task_completed, family: transplant }
+    typical_duration_days: { min: 21, max: 35 }
+    water_mm_per_week: 38.1
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water, support, pinch, protect]
+    recurring: false
+    year_index: 1
+  - stage_key: flowering
+    entry_condition:
+      kind: user_observation
+      prompt: Are there small yellow flowers open on the plant?
+    typical_duration_days: { min: 14, max: 21 }
+    water_mm_per_week: 50.8
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water, support, pinch]
+    recurring: false
+    year_index: 1
+  - stage_key: fruiting
+    entry_condition:
+      kind: user_observation
+      prompt: Are there small green fruits behind the flowers?
+    typical_duration_days: { min: 20, max: 35 }
+    water_mm_per_week: 50.8
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water, support, pinch]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition:
+      kind: user_observation
+      prompt: Has the first fruit turned fully red and does it come away with a gentle twist?
+    water_mm_per_week: 50.8
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water, harvest, support]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  # Every row here is a curated pair of bands with a damage floor, and the
+  # ventilation trigger is the top of the stage's own day band because that is
+  # the only figure the sources state. Nothing in this group is inferred from an
+  # outdoor forecast.
+  targets:
+    # NC State Table 16-3, tomato: day 65 to 75 F, night 60 to 65 F. Alabama
+    # agrees on the night floor, at 60 F "but no lower".
+    - stage_key: sown
+      air_temp_day_c: { min: 18.3, max: 23.9 }
+      air_temp_night_c: { min: 15.6, max: 18.3 }
+      damage_temp_min_c: 12.8
+      humidity_band: moderate
+      light_requirement: full_sun
+      daily_light_hours_min: 6
+      ventilation_trigger_temp_c: 23.9
+      confidence: medium
+    - stage_key: germinated
+      air_temp_day_c: { min: 18.3, max: 23.9 }
+      air_temp_night_c: { min: 15.6, max: 18.3 }
+      damage_temp_min_c: 12.8
+      humidity_band: moderate
+      light_requirement: full_sun
+      daily_light_hours_min: 6
+      ventilation_trigger_temp_c: 23.9
+      confidence: medium
+    - stage_key: seedling
+      air_temp_day_c: { min: 18.3, max: 23.9 }
+      air_temp_night_c: { min: 15.6, max: 18.3 }
+      damage_temp_min_c: 12.8
+      humidity_band: moderate
+      light_requirement: full_sun
+      daily_light_hours_min: 6
+      ventilation_trigger_temp_c: 23.9
+      confidence: medium
+    # University of Georgia gives 70 to 85 F day and 65 to 70 F night, Alabama
+    # gives 80 to 85 F day and 60 to 65 F night, Clemson gives 70 to 85 F day.
+    # Widened across all three. The damage floor is 55 F, which University of
+    # Georgia and Clemson both give as the point below which fruit set fails.
+    - stage_key: vegetative
+      air_temp_day_c: { min: 21.1, max: 29.4 }
+      air_temp_night_c: { min: 15.6, max: 21.1 }
+      damage_temp_min_c: 12.8
+      humidity_band: moderate
+      light_requirement: full_sun
+      daily_light_hours_min: 6
+      ventilation_trigger_temp_c: 29.4
+      confidence: high
+    - stage_key: flowering
+      air_temp_day_c: { min: 21.1, max: 29.4 }
+      air_temp_night_c: { min: 15.6, max: 21.1 }
+      damage_temp_min_c: 12.8
+      humidity_band: moderate
+      light_requirement: full_sun
+      daily_light_hours_min: 6
+      ventilation_trigger_temp_c: 29.4
+      confidence: high
+    - stage_key: fruiting
+      air_temp_day_c: { min: 21.1, max: 29.4 }
+      air_temp_night_c: { min: 15.6, max: 21.1 }
+      damage_temp_min_c: 12.8
+      humidity_band: moderate
+      light_requirement: full_sun
+      daily_light_hours_min: 6
+      ventilation_trigger_temp_c: 29.4
+      confidence: high
+    - stage_key: harvest
+      air_temp_day_c: { min: 21.1, max: 29.4 }
+      air_temp_night_c: { min: 15.6, max: 21.1 }
+      damage_temp_min_c: 12.8
+      humidity_band: moderate
+      light_requirement: full_sun
+      daily_light_hours_min: 6
+      ventilation_trigger_temp_c: 29.4
+      confidence: high
+  sources:
+    - tier: 1
+      publisher: University of Georgia Extension
+      title: 'Commercial Tomato Production Handbook, Bulletin 1312'
+      url: https://fieldreport.caes.uga.edu/publications/B1312/
+      read_on: 2026-08-07
+      curator: ted
+      locator: Plant growth and development, ideal day and night temperatures
+    - tier: 1
+      publisher: Alabama Cooperative Extension System
+      title: 'Greenhouse Tomato Production, ANR-2955'
+      url: https://www.aces.edu/blog/topics/home-grounds-news/greenhouse-tomato-production/
+      read_on: 2026-08-07
+      curator: ted
+      locator: Temperature and humidity management
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-07
+      curator: ted
+      locator: Table 16-3, Temperatures and time required to grow plants for transplanting
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Why Did My Tomatoes Stop Producing Fruit?
+      url: https://hgic.clemson.edu/why-did-my-tomatoes-stop-producing-fruit/
+      read_on: 2026-08-07
+      curator: ted
+      locator: Optimum daytime range and the thresholds that abort flowers
+  conflicts:
+    - field: air_temp_night_c
+      resolution: widened_range
+      note: >-
+        University of Georgia gives 65 to 70 F, Alabama gives 60 to 65 F "but no
+        lower", and Clemson warns that above 70 F the plant drops its flowers.
+        The band covers 60 to 70 F, which is every figure the three give, and no
+        midpoint is stated because nobody states one.
+    - field: air_temp_day_c
+      resolution: widened_range
+      note: >-
+        Alabama's 80 to 85 F sits inside University of Georgia's and Clemson's
+        70 to 85 F. The band covers all three.
+    - field: damage_temp_min_c
+      resolution: higher_tier_won
+      note: >-
+        University of Georgia and Clemson both give 55 F as the point below
+        which pollination and seed set fail. Alabama's "60 F but no lower" is a
+        management floor rather than a damage point, and the record keeps the
+        two apart: 60 F is the bottom of the night band and 55 F is the damage
+        temperature.
+
+perennial: null
+
+problems:
+  - kind: disorder
+    name: Blossom end rot
+    symptoms:
+      - A sunken leathery brown patch on the bottom of the fruit
+      - Fruit affected while still green, usually the first ones to set
+    stages_affected: [fruiting, harvest]
+    conditions_that_favour_it: Uneven watering, which stops the plant moving calcium into the fruit
+    severity: moderate
+  - kind: pest
+    name: Tomato hornworm
+    symptoms:
+      - Whole leaves and growing tips stripped overnight
+      - Dark green droppings on the leaves below the damage
+    stages_affected: [vegetative, flowering, fruiting]
+    conditions_that_favour_it: Midsummer, and plants left unchecked for a week or more
+    severity: high
+  - kind: pest
+    name: Aphid
+    symptoms:
+      - Clusters of small soft insects on the growing tips and under the leaves
+      - Sticky shine on the leaves below the cluster
+    stages_affected: [seedling, vegetative, flowering]
+    conditions_that_favour_it: Warm still weather and soft growth from heavy feeding
+    severity: moderate
+  - kind: disorder
+    name: Blossom drop
+    symptoms:
+      - Flowers turn yellow at the base and fall without setting fruit
+    stages_affected: [flowering]
+    conditions_that_favour_it: Nights above 70 F or days above 85 F, and nights below 55 F
+    severity: moderate
+
+regional_overrides: []
+last_reviewed: 2026-08-07

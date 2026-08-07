@@ -1,0 +1,7 @@
+node_modules
+dist
+coverage
+.turbo
+pnpm-lock.yaml
+supabase/migrations/0001_enums.sql
+data/fixtures/weather

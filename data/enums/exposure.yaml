@@ -1,0 +1,19 @@
+name: exposure
+scope: database
+value_type: string
+postgres_type: exposure
+ordered: false
+summary: >-
+  What the growing space is exposed to. This value gates which task families
+  fire at all, so the three exposures share one pipeline rather than forking it.
+values:
+  - value: outdoor
+    rationale: Open to weather. Joins the frost, rain and forecast-driven watering rules.
+  - value: greenhouse
+    rationale: >-
+      Under cover, joined to the weather tables but reading them differently. A
+      first-class third model and not outdoor with an offset: an unheated
+      structure gives no frost protection at dawn and can overheat by an amount
+      nobody can predict.
+  - value: indoor
+    rationale: Inside a dwelling. Never joins the weather tables at all, so it has no frost, no rain and no forecast-driven watering.

@@ -1,0 +1,295 @@
+# Radish. Curated from tier 1 extension sources only.
+#
+# Every date-shaped field is an offset from the local last spring frost or a
+# soil temperature, never a calendar month. Radish is `hardy`, so the generator
+# anchors its offsets on the average (p50) last frost date, which is the anchor
+# every source that gives a number uses.
+
+slug: radish
+version: 1
+common_name: Radish
+scientific_name: Raphanus sativus
+gbif_usage_key: 3042782
+crop_family: brassica
+crop_category: vegetable_root
+lifecycle: annual
+difficulty: 1
+
+suitability:
+  sun_requirement: full_sun
+  sun_hours_min: 6
+  frost_tolerance: hardy
+  container_suitable: true
+  # NC State Table 18-1: minimum container depth 4 to 6 inches. The record takes
+  # the bottom of the published minimum range, because that is the figure the
+  # source calls the minimum and because it is the reading that stays coherent
+  # with the 2 quart volume the same row gives. 4 inches is 10.2 cm.
+  container_depth_min_cm: 10.2
+  # NC State Table 18-1, 2 quart. Two US quarts is 1.9 L.
+  container_volume_min_l: 1.9
+  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag, windowsill_tray]
+  indoor_viable: 'no'
+  daylength_sensitivity: day_neutral
+  support_required: none
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Radishes in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/radishes-in-the-garden
+      read_on: 2026-08-07
+      curator: ted
+      locator: Recommended varieties, and the how-to-grow section
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Radishes
+      url: https://extension.umd.edu/resource/radishes/
+      read_on: 2026-08-07
+      curator: ted
+      locator: Planting and growing, and the sun requirement note
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-08-07
+      curator: ted
+      locator: Cool Season Vegetables, Hardy Vegetables
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-07
+      curator: ted
+      locator: Table 18-1, Minimum container size needed for vegetables, radish row
+  conflicts: []
+
+sowing:
+  propagation_methods: [direct_sow]
+  # Colorado State: "As early as 2-4 weeks before the date of the average last
+  # spring frost." That phrasing bounds how early sowing may start and says
+  # nothing about when it stops, so the opening is the source's figure and the
+  # closing is the unsupported half. See the conflict note below.
+  sow_outdoor_weeks_relative_to_last_frost: { min: -4, max: 6 }
+  # Utah State: 40 F.
+  soil_temp_germination_min_c: 4.4
+  # Utah State: 55 to 75 F. A band, and never collapsed to a midpoint.
+  soil_temp_germination_optimal_c: { min: 12.8, max: 23.9 }
+  # Maryland says a quarter to a half inch, Utah State says a half inch.
+  sow_depth_mm: { min: 6.4, max: 12.7 }
+  germination_days: { min: 5, max: 10 }
+  days_to_maturity: { min: 25, max: 45 }
+  days_to_maturity_basis: sowing
+  # Utah State thins to 1 to 2 inches, Maryland to 2 to 4 inches.
+  spacing_in_row_cm: { min: 2.5, max: 10.2 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Radishes in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/radishes-in-the-garden
+      read_on: 2026-08-07
+      curator: ted
+      locator: How to grow, soil temperature and seeding depth
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Radishes
+      url: https://extension.umd.edu/resource/radishes/
+      read_on: 2026-08-07
+      curator: ted
+      locator: Planting, seed depth and spacing
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-08-07
+      curator: ted
+      locator: Hardy Vegetables, When to plant
+  conflicts:
+    - field: sow_depth_mm
+      resolution: widened_range
+      note: >-
+        Maryland gives a quarter to a half inch and Utah State gives a half
+        inch. The range covers both rather than picking one, and no midpoint is
+        stated because no source states one.
+    - field: days_to_maturity
+      resolution: widened_range
+      note: >-
+        Utah State gives 25 to 45 days from seeding and Maryland gives 25 to 35.
+        Both are tier 1, so the range widens to cover both.
+    - field: spacing_in_row_cm
+      resolution: widened_range
+      note: >-
+        Utah State thins to 1 to 2 inches and Maryland to 2 to 4 inches
+        depending on the type. The range covers both.
+    - field: sow_outdoor_weeks_relative_to_last_frost
+      resolution: unresolved
+      note: >-
+        The opening is Colorado State's figure of 2 to 4 weeks before the
+        average last spring frost, and the record takes the earlier end because
+        radish survives a frosty nip. No consulted source states when the spring
+        window closes. Utah State says only that the crop grows best below 80 F
+        and turns hot and hollow above it, which is early summer at any
+        latitude, so the closing is six weeks after the last frost. That half of
+        the field is unsupported by a number, which is why this group is medium
+        rather than high. The soil temperature gate in the same group is the
+        check that actually protects the sowing.
+
+water:
+  water_need: moderate
+  # NC State: "On average, vegetable gardens need 1 inch of water per week."
+  # One inch is 25.4 mm.
+  water_mm_per_week: { min: 25.4, max: 25.4 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-07
+      curator: ted
+      locator: Watering
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Radishes in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/radishes-in-the-garden
+      read_on: 2026-08-07
+      curator: ted
+      locator: How to grow, irrigation
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Radishes
+      url: https://extension.umd.edu/resource/radishes/
+      read_on: 2026-08-07
+      curator: ted
+      locator: Care, "Keep evenly moist but not wet"
+  conflicts:
+    - field: water_mm_per_week
+      resolution: widened_range
+      note: >-
+        Only NC State states a number, and it is a figure for vegetable gardens
+        generally rather than for radish. Utah State and Maryland agree in words
+        that radish wants steady moisture but publish no rate. The group is
+        marked medium for that reason rather than high.
+
+harvest:
+  harvest_method: lift_whole
+  harvest_window_days: { min: 7, max: 14 }
+  confidence: medium
+  field_confidence:
+    harvest_window_days: low
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Radishes in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/radishes-in-the-garden
+      read_on: 2026-08-07
+      curator: ted
+      locator: Harvest and storage
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Radishes
+      url: https://extension.umd.edu/resource/radishes/
+      read_on: 2026-08-07
+      curator: ted
+      locator: Harvesting
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-08-07
+      curator: ted
+      locator: Hardy Vegetables
+  conflicts:
+    - field: harvest_window_days
+      resolution: unresolved
+      note: >-
+        No consulted tier 1 source publishes a harvest window in days. All three
+        give a size criterion instead, and both Utah State and Maryland warn
+        that a root left too long turns woody and hot. The number here is the
+        curator's estimate, so the field is marked low and no harvest task will
+        be generated from it until a source is found.
+
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.direct }
+    typical_duration_days: { min: 5, max: 10 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Can you see a line of small green shoots along the row?
+    typical_duration_days: { min: 7, max: 14 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 3
+    actions: [water, thin]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition: { kind: elapsed_days, days: 7 }
+    typical_duration_days: { min: 7, max: 14 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 3
+    actions: [water, thin]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition: { kind: elapsed_days, days: 7 }
+    typical_duration_days: { min: 10, max: 20 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition:
+      kind: user_observation
+      prompt: Is the shoulder of a root showing at the soil surface, about as wide as a coin?
+    frost_tolerance_at_stage: hardy
+    actions: [harvest]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial: null
+
+problems:
+  - kind: pest
+    name: Cabbage root maggot
+    symptoms:
+      - Tunnels bored through the root, often with a brown trail
+      - Plants wilt in the middle of the day even though the soil is wet
+    stages_affected: [vegetative, harvest]
+    conditions_that_favour_it: A cool wet spring, and ground that grew a brassica last year
+    severity: high
+  - kind: pest
+    name: Flea beetle
+    eppo_code: PHYSSP
+    symptoms:
+      - Small round shot holes in the leaves
+      - Tiny dark beetles that jump away when the leaf is touched
+    stages_affected: [seedling, vegetative]
+    conditions_that_favour_it: Warm dry weather early in the season
+    severity: moderate
+  - kind: disease
+    name: Root rot
+    symptoms:
+      - Soft brown patches on the root
+      - A sour smell when the root is pulled
+    stages_affected: [vegetative, harvest]
+    conditions_that_favour_it: Ground that stays wet, and heavy soil that drains slowly
+    severity: moderate
+
+regional_overrides: []
+last_reviewed: 2026-08-07

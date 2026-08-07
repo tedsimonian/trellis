@@ -1,0 +1,84 @@
+# The same garden's small unheated greenhouse.
+#
+# This fixture exists to exercise the greenhouse field group on the record it
+# was pulled forward for. Every number the greenhouse condition task states
+# comes from a curated `greenhouse.targets` row on the cherry tomato record, and
+# the validator rejects the task outright if it does not.
+#
+# The structure is unheated, which is the case section 6.6 of the plan cares
+# about most: no frost offset is applied to an unheated greenhouse, because by
+# dawn its air temperature is close to outside and an offset that is right at
+# dusk and wrong at dawn kills plants.
+
+id: space-minneapolis-greenhouse
+name: Small greenhouse
+exposure: greenhouse
+placement: greenhouse_interior
+location:
+  label: Minneapolis, MN
+  latitude: 44.98
+  longitude: -93.26
+  timezone: America/Chicago
+  country: US
+  admin1: Minnesota
+  source: manual
+aspect_degrees: 180
+sun_hours_estimate: 6
+shade_level: none
+grow_light: none
+
+greenhouse:
+  structure: freestanding_polycarbonate
+  heating: none
+  ventilation: manual_vents_only
+  shading: none
+  thermometer: min_max_thermometer
+  glazing_layers: 1
+  floor_area_m2: 6
+
+greenhouse_readings:
+  - kind: air_temp_min
+    value: 4.5
+    observed_at: '2027-04-14T07:00:00-05:00'
+    source: user_reported
+  - kind: air_temp_max
+    value: 27.5
+    observed_at: '2027-04-14T15:00:00-05:00'
+    source: user_reported
+
+containers:
+  - id: greenhouse-bench
+    kind: pot
+    label: pots on the bench
+    depth_cm: 32
+    volume_l: 20
+    quantity: 3
+
+plantings:
+  # Sown indoors on 15 March, potted on, and now growing on under glass.
+  - id: planting-greenhouse-tomato
+    container_id: greenhouse-bench
+    crop_slug: cherry-tomato
+    cultivar: Sungold
+    quantity: 3
+    source: seed
+    status: active
+    current_stage_key: seedling
+    stage_entered_on: '2027-04-08'
+    started_on: '2027-03-15'
+    last_watered_on: '2027-04-14'
+    planting_year_index: 1
+
+  # Sown indoors on 1 April and only just up.
+  - id: planting-greenhouse-basil
+    container_id: greenhouse-bench
+    crop_slug: basil
+    cultivar: Genovese
+    quantity: 6
+    source: seed
+    status: active
+    current_stage_key: germinated
+    stage_entered_on: '2027-04-12'
+    started_on: '2027-04-01'
+    last_watered_on: '2027-04-14'
+    planting_year_index: 1

@@ -1,0 +1,15 @@
+name: auth_provider
+scope: database
+value_type: string
+postgres_type: auth_provider
+ordered: false
+summary: >-
+  Which provider created the account. The first provider is sticky and the
+  sign-in screen tells a returning user which one they used, so this is a column
+  from the first user onward rather than a later feature.
+values:
+  - value: google
+    rationale: Google native sign-in. The only provider in the MVP.
+  - value: apple
+    rationale: Sign in with Apple. Required alongside Google at store submission, and deferred until then.
+    reserved: Declared and unused until store submission.

@@ -1,0 +1,346 @@
+import type {
+  FrostBand,
+  FrostProbabilityResolution,
+  TaskFamily,
+  Urgency,
+} from './generated/enums.js';
+
+/*
+ * Every tunable number in the engine lives here.
+ *
+ * The rule from the coding standards is that a non-obvious literal becomes a
+ * named constant with a one-line comment saying what it tunes and where it came
+ * from. In this product the rule earns its keep twice over: these are exactly
+ * the numbers the season simulator exists to change, and they are the numbers
+ * that decide how much the product asks of a person.
+ *
+ * Citations are to the build plan (`data/trellis-plan-r2/report.md`) and, where
+ * the plan itself cites a measurement, to the measurement.
+ */
+
+// ---------------------------------------------------------------------------
+// Forecast horizon
+// ---------------------------------------------------------------------------
+
+/**
+ * How many days of forecast the engine is allowed to see.
+ *
+ * Open-Meteo returns 16 days. Ensemble spread measured across six sites doubles
+ * by day 3, doubles again by day 7, and then sits flat at about 1.9 C from day
+ * 8 onward. A flat spread curve means the forecast has converged on
+ * climatology, so days 8 to 16 add horizon without adding information. Plan
+ * section 5.4, from [data section 5.5.2].
+ *
+ * The truncation is hard and happens in the weather client, so no caller can
+ * reason over a fact-shaped object that is not a fact.
+ */
+export const FORECAST_HORIZON_DAYS = 7;
+
+/**
+ * How many decimal places coordinates are rounded to before they become a
+ * weather cache key. Two places is roughly 1 km, which costs nothing against a
+ * 9 to 11 km reanalysis grid and makes distinct locations rather than distinct
+ * users the billing unit. Plan section 3.2, from [data section 5.4].
+ */
+export const WEATHER_CELL_COORDINATE_PRECISION = 2;
+
+// ---------------------------------------------------------------------------
+// Frost
+// ---------------------------------------------------------------------------
+
+/** The air temperature at which frost is counted, in degrees Celsius. */
+export const FROST_THRESHOLD_C = 0;
+
+/**
+ * Frost probability band thresholds, as the lowest probability that reaches
+ * each band, per resolution.
+ *
+ * Both frost providers produce a probability and the band is derived from it in
+ * exactly one place, which is what makes moving to the paid ensemble a
+ * configuration change rather than a rewrite.
+ *
+ * `ensemble` reproduces the thresholds in plan section 5.6: 60 percent and
+ * above acts now, 30 to 60 percent issues a task without interrupting, and 10
+ * to 30 percent silently narrows a sowing window.
+ *
+ * `multi_model` is the free-tier fallback. Four national models quantise the
+ * share below freezing to 0, 25, 50, 75 and 100 percent, so a `watch` band is
+ * arithmetically unreachable and the product ships three bands rather than
+ * four. That is the documented cost of the free tier, recorded in the weather
+ * tier decision of 2026-08-07, and it is why the thresholds are a table indexed
+ * by resolution rather than four literals in a comparison chain.
+ */
+export const FROST_BAND_THRESHOLDS: Readonly<
+  Record<FrostProbabilityResolution, Readonly<Record<Exclude<FrostBand, 'none'>, number>>>
+> = {
+  ensemble: { watch: 0.1, elevated: 0.3, high: 0.6 },
+  // 0.25 is one model of four. 0.75 is three of four. Nothing sits between 0
+  // and 0.25, so `watch` can never be reached on this resolution.
+  multi_model: { watch: 0.1, elevated: 0.25, high: 0.75 },
+  // A reanalysis archive is one realisation of a day that has already
+  // happened, so the probability is 0 or 1. Every threshold sits at 1, which
+  // maps an observed frost straight to `high` and everything else to `none`.
+  observed: { watch: 1, elevated: 1, high: 1 },
+};
+
+/**
+ * How far ahead each frost band is looked for, in days.
+ *
+ * A high band only matters inside the act-now horizon; a watch band is a
+ * week-scale signal that narrows a sowing window and never produces a task.
+ * Plan section 5.6.
+ */
+export const FROST_BAND_LOOKAHEAD_DAYS: Readonly<Record<Exclude<FrostBand, 'none'>, number>> = {
+  high: 2,
+  elevated: 3,
+  watch: FORECAST_HORIZON_DAYS,
+};
+
+/**
+ * The temperature offset applied to an unheated greenhouse's night minimum, in
+ * degrees Celsius.
+ *
+ * Zero, deliberately. An unheated structure loses heat to a clear sky all night
+ * and by dawn its air temperature is close to outside. An offset that is right
+ * most nights and wrong on the calm clear night that actually produces the
+ * frost is worse than no offset, because the night it is wrong is the only
+ * night it mattered. Plan section 6.6.
+ */
+export const UNHEATED_GREENHOUSE_FROST_OFFSET_C = 0;
+
+// ---------------------------------------------------------------------------
+// Frost climatology derivation
+// ---------------------------------------------------------------------------
+
+/**
+ * The temperature crossing that marks the last spring frost, in degrees Celsius.
+ *
+ * Zero. Measured against NOAA NCEI 1991-2020 freeze normals at five US
+ * stations, a 0 C crossing in the ERA5-Land archive gives a mean bias of -2.0
+ * days and a worst case of 4 days, and the bias is early, which is the safe
+ * direction for a sowing recommendation. [data section 4.2].
+ */
+export const SPRING_FROST_DERIVATION_THRESHOLD_C = 0;
+
+/**
+ * The temperature crossing that marks the first autumn frost, in degrees Celsius.
+ *
+ * At a 0 C crossing the derived autumn date is biased late by 2 to 14 days,
+ * which is the unsafe direction: it would tell a Minneapolis gardener their
+ * tomatoes have two more weeks than they do. Raising the crossing to 1.5 C
+ * removes most of that bias. [data section 4.2] measured 1.0 C at +2.2 days
+ * mean and 2.0 C at -4.6 days mean, so 1.5 C sits between the two.
+ */
+export const AUTUMN_FROST_DERIVATION_THRESHOLD_C = 1.5;
+
+/**
+ * Extra days subtracted from the derived first-autumn-frost date.
+ *
+ * A further safety margin of about a week on top of the raised threshold, per
+ * the recommendation in [data section 4.2]. Applied because the cost of being
+ * late is a lost crop and the cost of being early is a week.
+ */
+export const AUTUMN_FROST_SAFETY_MARGIN_DAYS = 7;
+
+/**
+ * The climatological window used to derive frost bands and hardiness, in years.
+ *
+ * Thirty years is the standard climate-normal period and is what NOAA and ECCC
+ * publish against, so a derived value can be compared with an official one.
+ */
+export const CLIMATE_NORMAL_PERIOD_YEARS = 30;
+
+/**
+ * Which soil depth the germination gate reads, in centimetres.
+ *
+ * Seeds in this crop set are sown between 5 and 25 mm deep. Open-Meteo's
+ * shallowest published soil layer is 6 cm, which is the closest available
+ * measurement to seed depth and is the standard depth extension services quote
+ * soil-temperature sowing guidance at.
+ */
+export const SOIL_TEMPERATURE_DEPTH_CM = 6;
+
+// ---------------------------------------------------------------------------
+// Windows
+// ---------------------------------------------------------------------------
+
+/** Hours in one day, so window tables can be written in the unit each family is stated in. */
+const HOURS_PER_DAY = 24;
+
+/**
+ * How long before a window closes a task starts reading as `approaching`.
+ *
+ * Twenty-four hours. This is the threshold at which a task becomes worth
+ * putting in a digest, and it is the same number the derived window state uses
+ * in SQL, so the two cannot drift. Plan section 4.8.
+ */
+export const APPROACHING_WINDOW_HOURS = 24;
+
+/** The permitted window length for one task family, in hours. */
+export interface WindowBounds {
+  readonly minHours: number;
+  readonly maxHours: number;
+}
+
+/**
+ * Permitted window length per task family, in hours.
+ *
+ * Two rules produce this table, and they are the reason immutability and
+ * weather-awareness do not fight each other. Window length comes from
+ * climatology; window validity comes from the seven-day forecast. So a
+ * weather-dependent task gets a window short enough that it expires naturally
+ * before the forecast can make it wrong, and a weather-independent task gets
+ * the fortnight the vision asks for. Plan section 5.4.
+ *
+ * The validator rejects any candidate whose window falls outside its family's
+ * bounds, which is what makes this a guarantee rather than a convention.
+ */
+export const WINDOW_BOUNDS_BY_FAMILY: Readonly<Record<TaskFamily, WindowBounds>> = {
+  // The frost event itself. Long enough to act this evening, short enough that
+  // it cannot survive the forecast that justified it.
+  'frost.protect': { minHours: 6, maxHours: 18 },
+  // Crop water need at stage, and days since the last watering.
+  'water.outdoor': { minHours: 24, maxHours: 36 },
+  // Rain never lands on the plants, so only interior temperature shortens it.
+  'water.greenhouse': { minHours: 24, maxHours: 24 },
+  // Room conditions change slowly and there is no weather to invalidate it.
+  'water.indoor': { minHours: 48, maxHours: 48 },
+  // Crop `hardening_off_days`.
+  harden_off: { minHours: 5 * HOURS_PER_DAY, maxHours: 10 * HOURS_PER_DAY },
+  // Soil-temperature climatology plus the last-frost band.
+  transplant: { minHours: 5 * HOURS_PER_DAY, maxHours: 10 * HOURS_PER_DAY },
+  // The vision's own example: sow these seeds any time in the next two weeks.
+  // Three weeks is the ceiling because the frost band itself is that wide.
+  'sow.direct': { minHours: 7 * HOURS_PER_DAY, maxHours: 21 * HOURS_PER_DAY },
+  // Weeks before last frost, from the crop record. Nothing weather-related invalidates it.
+  'sow.indoor': { minHours: 10 * HOURS_PER_DAY, maxHours: 14 * HOURS_PER_DAY },
+  // Stage-model jobs. A fortnight is comfortable and nothing makes them urgent.
+  thin: { minHours: 7 * HOURS_PER_DAY, maxHours: 14 * HOURS_PER_DAY },
+  pot_on: { minHours: 7 * HOURS_PER_DAY, maxHours: 14 * HOURS_PER_DAY },
+  support: { minHours: 7 * HOURS_PER_DAY, maxHours: 14 * HOURS_PER_DAY },
+  'prune.pinch': { minHours: 7 * HOURS_PER_DAY, maxHours: 14 * HOURS_PER_DAY },
+  // Daylength arithmetic from latitude, date and aspect. Changes slowly.
+  'light.adjust': { minHours: 3 * HOURS_PER_DAY, maxHours: 7 * HOURS_PER_DAY },
+  // Stage duration, or a fortnight, whichever is shorter. A stage change
+  // supersedes it, so the ceiling only bounds a long stage.
+  'greenhouse.condition': { minHours: HOURS_PER_DAY, maxHours: 14 * HOURS_PER_DAY },
+  // The daylight period of the excursion.
+  'greenhouse.vent': { minHours: 6, maxHours: 12 },
+  // How stale a reading may be before it stops being useful.
+  'greenhouse.read': { minHours: 48, maxHours: 48 },
+  // Bounded by the crop's own `harvest_window_days`, which is why the ceiling
+  // here is generous: the record supplies the real number.
+  harvest: { minHours: 3 * HOURS_PER_DAY, maxHours: 28 * HOURS_PER_DAY },
+  // The grace period the ignored-task path allows before it assumes anything.
+  'observe.confirm': { minHours: HOURS_PER_DAY, maxHours: 7 * HOURS_PER_DAY },
+  end_of_life: { minHours: 7 * HOURS_PER_DAY, maxHours: 14 * HOURS_PER_DAY },
+};
+
+// ---------------------------------------------------------------------------
+// Volume
+// ---------------------------------------------------------------------------
+
+/**
+ * The caps that make "the number of tasks being assigned is reasonable" a
+ * guarantee rather than a model judgement.
+ *
+ * This is the vision's own requirement and the one genuinely unclaimed
+ * position in the category, so it is enforced by the blocking validator rather
+ * than left to the review pass. Plan sections 5.3 and 2.4.
+ *
+ * The captain's post-release-cancellation decision sets the shape of these
+ * numbers: the cap must be conservative enough that cancelling an already
+ * assigned task stays rare, because every cancellation spends user trust.
+ */
+export const TASK_VOLUME_CAPS = {
+  /** New tasks released into one space on one day. */
+  maxReleasedPerSpacePerDay: 3,
+  /** Tasks left open in one space at once, across all days. */
+  maxOpenPerSpace: 8,
+  /** Candidates promoted out of a single generation pass. */
+  maxCandidatesPerPass: 4,
+} as const;
+
+/**
+ * The share of released tasks the engine may cancel before the generator is
+ * considered wrong.
+ *
+ * Five percent. Above it the fix is the generator or the validator, never more
+ * use of the cancel path. Plan section 5.7.
+ */
+export const ENGINE_CANCEL_RATE_THRESHOLD = 0.05;
+
+// ---------------------------------------------------------------------------
+// Notification
+// ---------------------------------------------------------------------------
+
+/**
+ * The whole anti-fatigue design, as four numbers.
+ *
+ * Sixty-four percent of users abandon an app that sends more than five pushes a
+ * week, so the budget is one digest a day plus a frost interrupt class and
+ * nothing else. Plan section 2.4.
+ */
+export const NOTIFICATION_POLICY = {
+  /** The lowest urgency that appears in the daily digest at all. */
+  minimumDigestUrgency: 3,
+  /** The urgency at which a task is allowed to bypass the daily cap. */
+  interruptUrgency: 5,
+  /** Digest pushes per profile per day. */
+  maxDigestsPerDay: 1,
+  /** Quiet hours in the profile timezone, never the device timezone. */
+  quietHoursStartLocal: 21,
+  quietHoursEndLocal: 7,
+} as const;
+
+/**
+ * Urgency per task family, before the crop's own frost tolerance modifies it.
+ *
+ * Note where the greenhouse families land: a condition statement at 2 and a
+ * thermometer reading at 1, so neither ever notifies. A greenhouse generates
+ * more condition-shaped tasks than an outdoor bed does, and letting them push
+ * would blow the whole budget. Plan sections 5.5 and 2.4.
+ */
+export const BASE_URGENCY_BY_FAMILY: Readonly<Record<TaskFamily, Urgency>> = {
+  'frost.protect': 5,
+  'sow.direct': 3,
+  'sow.indoor': 3,
+  transplant: 3,
+  harden_off: 3,
+  harvest: 3,
+  'water.outdoor': 2,
+  'water.indoor': 2,
+  'water.greenhouse': 2,
+  thin: 2,
+  pot_on: 2,
+  support: 2,
+  'prune.pinch': 2,
+  'light.adjust': 2,
+  'greenhouse.condition': 2,
+  'greenhouse.vent': 3,
+  'observe.confirm': 2,
+  end_of_life: 1,
+  'greenhouse.read': 1,
+};
+
+// ---------------------------------------------------------------------------
+// Entitlements
+// ---------------------------------------------------------------------------
+
+/**
+ * What an account is allowed to do.
+ *
+ * Pricing, billing and metering are all deferred. These constants exist anyway
+ * because retrofitting them is the expensive part: every cap the engine
+ * enforces reads from here, so adding entitlements later is one implementation
+ * swap rather than a hunt through the codebase. Plan section 13.
+ *
+ * The MVP sets them generously. The point is that the numbers already have
+ * names and already have a single home.
+ */
+export const ENTITLEMENT_LIMITS = {
+  maxGardenSpaces: Number.POSITIVE_INFINITY,
+  maxPlantingsPerSpace: Number.POSITIVE_INFINITY,
+  maxOpenTasksPerSpace: TASK_VOLUME_CAPS.maxOpenPerSpace,
+  maxReviewCyclesPerMonth: Number.POSITIVE_INFINITY,
+} as const;

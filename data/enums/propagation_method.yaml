@@ -1,0 +1,49 @@
+name: propagation_method
+scope: crop
+value_type: string
+postgres_type: propagation_method
+ordered: false
+summary: >-
+  How a planting is started. An array field on the crop record: a crop may
+  legitimately support several. Six values exist for the perennial, soft-fruit
+  and tree-fruit work in plan section 7.4 and are unused in v1.
+values:
+  - value: direct_sow
+    rationale: Seed goes straight into its final position outdoors.
+  - value: sow_indoor_transplant
+    rationale: Seed starts under cover and the plant is moved out later. Implies hardening off.
+  - value: seedling_purchase
+    rationale: >-
+      The user buys a young plant. Distinct from `sow_indoor_transplant` because
+      the stage spine starts partway through and no germination task is generated.
+    reserved: Declared for the user who buys a plant rather than sowing it, which the app supports from slice 10 onward.
+  - value: division
+    rationale: An established clump is split. Chives, rhubarb.
+    reserved: Declared for chives in crop tier 1 and the perennial pass.
+  - value: cutting
+    rationale: A severed shoot is rooted. Mint, soft fruit.
+    reserved: Declared for the post-v1 perennial pass.
+  - value: tuber
+    rationale: A storage stem is planted. Potato.
+    reserved: Declared for potato in crop tier 3.
+  - value: set
+    rationale: A part-grown bulb is planted rather than sown. Onion sets.
+    reserved: Declared for bulb onion in crop tier 3.
+  - value: bulb
+    rationale: A true bulb or clove is planted. Garlic.
+    reserved: Declared for garlic in crop tier 3.
+  - value: crown
+    rationale: A dormant root crown is planted. Rhubarb, asparagus.
+    reserved: Declared for the post-v1 perennial pass.
+  - value: bare_root
+    rationale: A dormant woody plant is planted with no soil. Cane fruit, trees.
+    reserved: Declared for the post-v1 fruit pass.
+  - value: runner
+    rationale: A rooted daughter plant on a stolon. Strawberry.
+    reserved: Declared for strawberry in crop tier 3.
+  - value: grafted
+    rationale: >-
+      A named variety on a chosen rootstock, which is what actually sets the
+      final size of a fruit tree. Kept separate from `bare_root` because the
+      rootstock, not the variety, drives spacing and yield.
+    reserved: Declared for the post-v1 tree-fruit pass.

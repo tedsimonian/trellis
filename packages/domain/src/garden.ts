@@ -1,0 +1,196 @@
+import { z } from 'zod';
+
+import {
+  containerKindSchema,
+  exposureSchema,
+  greenhouseHeatingSchema,
+  greenhouseReadingKindSchema,
+  greenhouseReadingSourceSchema,
+  greenhouseShadingSchema,
+  greenhouseStructureSchema,
+  greenhouseThermometerSchema,
+  greenhouseVentilationSchema,
+  growLightSchema,
+  locationSourceSchema,
+  plantingSourceSchema,
+  plantingStatusSchema,
+  shadeLevelSchema,
+  spacePlacementSchema,
+  stageKeySchema,
+} from './generated/enums.js';
+
+/** Degrees in a full turn, used to bound a compass aspect. */
+const DEGREES_IN_A_TURN = 360;
+
+/** Hours of daylight at the summer solstice at high latitude, as a sanity ceiling on sun hours. */
+const MAX_PLAUSIBLE_SUN_HOURS = 24;
+
+/**
+ * Where a garden space is, in the world and in the climate reference.
+ *
+ * Location is a first-class editable field and never implicitly the device.
+ * That is what makes it possible to test a Minneapolis garden from anywhere,
+ * and it is also the fix for a documented category-wide complaint about users
+ * who move and cannot find the setting.
+ */
+export const locationSchema = z.strictObject({
+  label: z.string().min(1),
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+  /** IANA timezone. Taken from the location, never from the device. */
+  timezone: z.string().min(1),
+  country: z.string().length(2),
+  admin1: z.string().min(1).optional(),
+  source: locationSourceSchema,
+});
+export type Location = z.infer<typeof locationSchema>;
+
+/** What the plants are growing in, and how deep it is. */
+export const containerSchema = z.strictObject({
+  id: z.string().min(1),
+  kind: containerKindSchema,
+  label: z.string().min(1),
+  /**
+   * Usable rooting depth. This is the number a crop's
+   * `container_depth_min_cm` is checked against, and the check is a hard gate
+   * rather than a warning: a radish in a 5 cm tray does not grow a radish.
+   */
+  depth_cm: z.number().positive(),
+  volume_l: z.number().positive().optional(),
+  quantity: z.number().int().positive(),
+});
+export type Container = z.infer<typeof containerSchema>;
+
+/**
+ * What the user told us about their greenhouse.
+ *
+ * Every field here is deterministic user-supplied context, which the vision
+ * explicitly permits. Nothing in this record is inferred, and the interior
+ * conditions it implies are still not derivable: see the greenhouse honesty
+ * rules in plan section 6.1.
+ */
+export const greenhouseProfileSchema = z.strictObject({
+  structure: greenhouseStructureSchema,
+  heating: greenhouseHeatingSchema,
+  /**
+   * The temperature the heater holds, in degrees Celsius. Required whenever
+   * heating is not `none`, because the frost rule reasons over the set point
+   * the user gave rather than over a model of the structure.
+   */
+  heater_set_point_c: z.number().optional(),
+  ventilation: greenhouseVentilationSchema,
+  shading: greenhouseShadingSchema,
+  thermometer: greenhouseThermometerSchema,
+  glazing_layers: z.number().int().positive().optional(),
+  floor_area_m2: z.number().positive().optional(),
+});
+export type GreenhouseProfile = z.infer<typeof greenhouseProfileSchema>;
+
+/**
+ * One number the user read off an instrument, or a sensor reported.
+ *
+ * Both doors exist from record one so that when sensors land they enter through
+ * the same one a user reading does and every downstream rule keeps working.
+ */
+export const greenhouseReadingSchema = z.strictObject({
+  kind: greenhouseReadingKindSchema,
+  value: z.number(),
+  observed_at: z.string().min(1),
+  source: greenhouseReadingSourceSchema,
+});
+export type GreenhouseReading = z.infer<typeof greenhouseReadingSchema>;
+
+/** One plant or group of plants of a single crop, in one container. */
+export const plantingSchema = z.strictObject({
+  id: z.string().min(1),
+  container_id: z.string().min(1),
+  crop_slug: z.string().min(1),
+  cultivar: z.string().min(1).optional(),
+  quantity: z.number().int().positive(),
+  source: plantingSourceSchema,
+  status: plantingStatusSchema,
+  /** Where on the crop's stage spine this planting currently sits. */
+  current_stage_key: stageKeySchema,
+  /** When it entered that stage, as a calendar date. */
+  stage_entered_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  started_on: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+  /**
+   * When this planting was last watered, as a calendar date. Absent means it
+   * has never been watered, which for a sown-but-not-germinated planting is the
+   * normal state on day one.
+   */
+  last_watered_on: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+  /** Which year of a perennial's life this is. Always 1 for an annual. */
+  planting_year_index: z.number().int().positive().default(1),
+});
+export type Planting = z.infer<typeof plantingSchema>;
+
+/**
+ * A garden space: the unit tasks belong to and the unit the user manages.
+ *
+ * `exposure` is the field that gates which rules fire at all, so the three
+ * exposures share one pipeline rather than forking it.
+ */
+export const gardenSpaceSchema = z
+  .strictObject({
+    id: z.string().min(1),
+    name: z.string().min(1),
+    exposure: exposureSchema,
+    placement: spacePlacementSchema,
+    location: locationSchema,
+    /** Compass bearing the space faces, in degrees clockwise from north. */
+    aspect_degrees: z.number().min(0).max(DEGREES_IN_A_TURN).optional(),
+    sun_hours_estimate: z.number().min(0).max(MAX_PLAUSIBLE_SUN_HOURS),
+    shade_level: shadeLevelSchema,
+    grow_light: growLightSchema,
+    greenhouse: greenhouseProfileSchema.optional(),
+    greenhouse_readings: z.array(greenhouseReadingSchema).default([]),
+    containers: z.array(containerSchema).min(1),
+    plantings: z.array(plantingSchema).default([]),
+  })
+  .superRefine((space, ctx) => {
+    if (space.exposure === 'greenhouse' && space.greenhouse === undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['greenhouse'],
+        message:
+          'A greenhouse space must carry a greenhouse profile. Without one the engine cannot tell whether a frost offset applies, and guessing is the failure that kills plants.',
+      });
+    }
+    if (space.exposure !== 'greenhouse' && space.greenhouse !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['greenhouse'],
+        message: 'Only a greenhouse space may carry a greenhouse profile.',
+      });
+    }
+    if (
+      space.greenhouse !== undefined &&
+      space.greenhouse.heating !== 'none' &&
+      space.greenhouse.heater_set_point_c === undefined
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['greenhouse', 'heater_set_point_c'],
+        message:
+          'A heated greenhouse must state the set point the user gave. The frost rule reasons over that number and has nothing else to reason over.',
+      });
+    }
+    const containerIds = new Set(space.containers.map((container) => container.id));
+    for (const [index, planting] of space.plantings.entries()) {
+      if (!containerIds.has(planting.container_id)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['plantings', index, 'container_id'],
+          message: `No container "${planting.container_id}" in this space.`,
+        });
+      }
+    }
+  });
+export type GardenSpace = z.infer<typeof gardenSpaceSchema>;

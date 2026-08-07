@@ -1,0 +1,522 @@
+-- GENERATED FILE. DO NOT EDIT.
+-- Source of truth: data/enums/*.yaml
+-- Regenerate with: pnpm enums:generate
+-- Adding a value is the extension procedure in docs/enum-extension.md,
+-- not an edit to this file.
+
+-- Who paid for a model call. One column, recorded from the first run, because it is the difference
+-- between "this call cost four tenths of a cent" and "this call cost four tenths of a cent and the
+-- user paid for it".
+CREATE TYPE agent_key_owner AS ENUM (
+  'platform',
+  'user'
+);
+
+-- Which provider created the account. The first provider is sticky and the sign-in screen tells a
+-- returning user which one they used, so this is a column from the first user onward rather than a
+-- later feature.
+CREATE TYPE auth_provider AS ENUM (
+  'google',
+  'apple'
+);
+
+-- The minimum capability contract a purpose needs. The routing key is the tier and never the model,
+-- so which model serves a tier is registry data.
+CREATE TYPE capability_tier AS ENUM (
+  'full',
+  'reduced'
+);
+
+-- How well supported a field group is. This enumeration has teeth: `low` blocks task generation
+-- outright, per plan section 7.6. It is the mechanism behind the rule that silence is always safe
+-- and invention never is.
+CREATE TYPE confidence AS ENUM (
+  'high',
+  'medium',
+  'low'
+);
+
+-- How a disagreement between sources was settled. Recorded rather than erased, so the next curation
+-- pass does not re-litigate it and so a user asking why gets a real answer.
+CREATE TYPE conflict_resolution AS ENUM (
+  'higher_tier_won',
+  'widened_range',
+  'regional_override',
+  'unresolved'
+);
+
+-- What the plants are growing in. Shared between the crop record's `container_kinds` allow-list and
+-- the `containers.kind` column, so a crop cannot declare suitability for something a user cannot
+-- own.
+CREATE TYPE container_kind AS ENUM (
+  'ground',
+  'raised_bed',
+  'pot',
+  'plastic_container',
+  'grow_bag',
+  'windowsill_tray'
+);
+
+-- How far a wrong crop fact reaches. This is what triage sorts on, because one report of a wrong
+-- frost tolerance outranks twenty reports of a wrong mature height.
+CREATE TYPE correction_blast_radius AS ENUM (
+  'cosmetic',
+  'single_planting',
+  'single_space',
+  'zone_wide',
+  'all_users'
+);
+
+-- What the plant is grown for. This is the axis that lets the recommendation balance a first
+-- garden, and the axis plan section 7.4 needs so that fruit and ornamentals are a data change
+-- rather than a rewrite.
+CREATE TYPE crop_category AS ENUM (
+  'vegetable_leaf',
+  'vegetable_root',
+  'vegetable_fruit',
+  'legume',
+  'herb',
+  'flowering_annual',
+  'soft_fruit',
+  'tree_fruit',
+  'ornamental'
+);
+
+-- Where a reported data problem has got to. Triage is by blast radius, not by report count.
+CREATE TYPE crop_correction_status AS ENUM (
+  'reported',
+  'triaged',
+  'fixed',
+  'declined'
+);
+
+-- The practical rotation and pest family, which is the botanical family where the two agree. It
+-- drives the cross-crop consistency linter in plan section 7.7.
+CREATE TYPE crop_family AS ENUM (
+  'brassica',
+  'solanaceae',
+  'fabaceae',
+  'apiaceae',
+  'asteraceae',
+  'amaranthaceae',
+  'cucurbit',
+  'allium',
+  'lamiaceae',
+  'poaceae',
+  'rosaceae',
+  'ericaceae',
+  'other'
+);
+
+-- Whether the crop's development is triggered by photoperiod, which is the one case where a
+-- frost-anchored calendar is not enough and a latitude rule is needed as well.
+CREATE TYPE daylength_sensitivity AS ENUM (
+  'day_neutral',
+  'long_day',
+  'short_day',
+  'intermediate'
+);
+
+-- What `days_to_maturity` is counted from. Seed houses and extension services count from different
+-- events for the same crop, so recording the basis is the difference between a usable number and a
+-- misleading one.
+CREATE TYPE days_to_maturity_basis AS ENUM (
+  'sowing',
+  'transplant',
+  'last_frost',
+  'bud_break',
+  'planting_year'
+);
+
+-- What a diary entry is about. The diary is written rather than derived, so that correcting a crop
+-- record cannot retroactively change what the user was told.
+CREATE TYPE diary_entry_kind AS ENUM (
+  'task_released',
+  'task_completed',
+  'task_cancelled',
+  'task_expired',
+  'stage_change',
+  'weather_event',
+  'engine_assumption',
+  'crop_correction',
+  'user_note'
+);
+
+-- What the growing space is exposed to. This value gates which task families fire at all, so the
+-- three exposures share one pipeline rather than forking it.
+CREATE TYPE exposure AS ENUM (
+  'outdoor',
+  'greenhouse',
+  'indoor'
+);
+
+-- How a frost probability was computed, which is what selects the band threshold table. Recorded on
+-- every forecast day so the engine can never compare a quantised share against a threshold meant
+-- for a continuous one.
+CREATE TYPE frost_probability_resolution AS ENUM (
+  'multi_model',
+  'ensemble',
+  'observed'
+);
+
+-- How much frost the plant survives during a growing season. Ordered from most to least tolerant so
+-- the consistency linter can compare within a family. This is not winter hardiness: that question
+-- lives in the `perennial` group and is a different field with different data, per plan section
+-- 7.4.2.
+CREATE TYPE frost_tolerance AS ENUM (
+  'very_hardy',
+  'hardy',
+  'half_hardy',
+  'tender',
+  'very_tender'
+);
+
+-- What heating the greenhouse has. This is the single most safety-relevant greenhouse field: it
+-- decides whether the frost rule applies an offset at all.
+CREATE TYPE greenhouse_heating AS ENUM (
+  'none',
+  'frost_free_heater',
+  'thermostatic_heater'
+);
+
+-- What quantity a greenhouse reading carries. One row per quantity, so a min-max thermometer
+-- produces two rows.
+CREATE TYPE greenhouse_reading_kind AS ENUM (
+  'air_temp_min',
+  'air_temp_max',
+  'air_temp_current',
+  'relative_humidity'
+);
+
+-- Who supplied a greenhouse reading. Both doors exist from record one so that adding sensors
+-- changes nothing downstream.
+CREATE TYPE greenhouse_reading_source AS ENUM (
+  'user_reported',
+  'sensor'
+);
+
+-- What reduces incoming solar gain, which raises the outdoor temperature at which an excursion
+-- becomes likely.
+CREATE TYPE greenhouse_shading AS ENUM (
+  'none',
+  'shade_paint',
+  'shade_cloth',
+  'automatic'
+);
+
+-- What kind of structure the greenhouse is. User-supplied at space creation, which is deterministic
+-- context the vision explicitly permits.
+CREATE TYPE greenhouse_structure AS ENUM (
+  'freestanding_glass',
+  'freestanding_polycarbonate',
+  'polytunnel',
+  'lean_to',
+  'cold_frame',
+  'window_greenhouse'
+);
+
+-- What instrument is in the greenhouse. The interior temperature is the one quantity the app cannot
+-- derive from anything, so this field decides whether the engine can ever know it.
+CREATE TYPE greenhouse_thermometer AS ENUM (
+  'none',
+  'min_max_thermometer',
+  'digital_hygrometer',
+  'connected_sensor'
+);
+
+-- How the greenhouse sheds heat, which decides whether a ventilation task is an instruction to the
+-- user or a note that it will happen by itself.
+CREATE TYPE greenhouse_ventilation AS ENUM (
+  'manual_vents_only',
+  'automatic_vent_openers',
+  'powered_fan'
+);
+
+-- What artificial light the space has, which decides whether a `yes_with_grow_light` crop is viable
+-- in it.
+CREATE TYPE grow_light AS ENUM (
+  'none',
+  'supplemental',
+  'primary'
+);
+
+-- How the crop is taken, which decides whether `harvest` is one task or a repeating one and
+-- therefore how the task volume for the crop behaves.
+CREATE TYPE harvest_method AS ENUM (
+  'single_cut',
+  'cut_and_come_again',
+  'successive_pick',
+  'lift_whole',
+  'dig'
+);
+
+-- The relative-humidity band a crop wants under cover, as a band rather than a percentage. Plan
+-- section 6.3 refuses a percentage deliberately: no reference agrees to that resolution and nobody
+-- without a hygrometer can observe it.
+CREATE TYPE humidity_band AS ENUM (
+  'dry',
+  'moderate',
+  'humid',
+  'avoid_high'
+);
+
+-- Whether the crop can be grown indoors, and on what terms. This enumeration also closes a real
+-- YAML footgun: unquoted `no` parses as boolean false, and a downstream truth test then reads it
+-- correctly by accident. Typed as a closed string vocabulary, the parse fails loudly instead.
+CREATE TYPE indoor_viable AS ENUM (
+  'no',
+  'yes',
+  'yes_with_grow_light'
+);
+
+-- How long the plant lives and therefore what shape its calendar has. This is the field that
+-- decides whether a record needs the `perennial` group.
+CREATE TYPE lifecycle AS ENUM (
+  'annual',
+  'biennial',
+  'tender_perennial',
+  'herbaceous_perennial',
+  'woody_perennial',
+  'bulb'
+);
+
+-- Where the coordinates came from. Recorded because location must be a first-class editable field
+-- rather than implicitly the device, which is both a documented category-wide complaint and the
+-- thing that makes testing a North American garden from another continent work.
+CREATE TYPE location_source AS ENUM (
+  'gps',
+  'manual'
+);
+
+-- Whether the user started from seed or bought a plant, which decides where on the stage spine the
+-- planting begins.
+CREATE TYPE planting_source AS ENUM (
+  'seed',
+  'seedling'
+);
+
+-- What state a planting is in. The last two values exist for the perennial work in plan section 7.4
+-- and are unused in v1.
+CREATE TYPE planting_status AS ENUM (
+  'planned',
+  'active',
+  'harvested',
+  'failed',
+  'removed',
+  'overwintering',
+  'dormant'
+);
+
+-- What kind of thing is going wrong, which decides the shape of the response.
+CREATE TYPE problem_kind AS ENUM (
+  'pest',
+  'disease',
+  'disorder'
+);
+
+-- How much a problem costs if it is left alone, which is how the correction queue triages.
+CREATE TYPE problem_severity AS ENUM (
+  'low',
+  'moderate',
+  'high'
+);
+
+-- How a planting is started. An array field on the crop record: a crop may legitimately support
+-- several. Six values exist for the perennial, soft-fruit and tree-fruit work in plan section 7.4
+-- and are unused in v1.
+CREATE TYPE propagation_method AS ENUM (
+  'direct_sow',
+  'sow_indoor_transplant',
+  'seedling_purchase',
+  'division',
+  'cutting',
+  'tuber',
+  'set',
+  'bulb',
+  'crown',
+  'bare_root',
+  'runner',
+  'grafted'
+);
+
+-- What a regional override is keyed on. Every override list is empty at launch and the shape exists
+-- so adding one later touches no record.
+CREATE TYPE region_scope AS ENUM (
+  'country',
+  'admin1',
+  'hardiness_zone',
+  'climate_cell'
+);
+
+-- How much the space is shaded by things the sun-hours estimate does not already capture, such as a
+-- wall, a fence or a tree. The vision asks for it explicitly as user-supplied context.
+CREATE TYPE shade_level AS ENUM (
+  'none',
+  'light',
+  'partial',
+  'heavy'
+);
+
+-- Where the space physically sits. The vision names these directly: balcony, backyard, front yard,
+-- greenhouse or indoors, and indoors means a windowsill, a room or a rooftop.
+CREATE TYPE space_placement AS ENUM (
+  'balcony',
+  'backyard',
+  'front_yard',
+  'rooftop',
+  'patio',
+  'windowsill',
+  'room',
+  'greenhouse_interior'
+);
+
+-- What the gardener does during a stage. An array field. This is the vocabulary the generator maps
+-- onto task families, so a value with no family is a crop that carries an instruction nothing will
+-- ever say.
+CREATE TYPE stage_action AS ENUM (
+  'water',
+  'feed',
+  'thin',
+  'pot_on',
+  'harden_off',
+  'transplant',
+  'support',
+  'prune',
+  'pinch',
+  'harvest',
+  'protect',
+  'vent',
+  'observe',
+  'mulch',
+  'divide'
+);
+
+-- What causes a planting to move into a stage. Each kind carries its own extra fields.
+CREATE TYPE stage_entry_condition_kind AS ENUM (
+  'task_completed',
+  'user_observation',
+  'elapsed_days',
+  'date_relative_to_frost',
+  'soil_temp_reached',
+  'photoperiod_reached'
+);
+
+-- The growth stage spine. Ordered, because the engine advances a planting along it and the linter
+-- checks that stage durations sum consistently with `days_to_maturity`. The last three values exist
+-- for the recurring perennial cycle in plan section 7.4.3.
+CREATE TYPE stage_key AS ENUM (
+  'sown',
+  'germinated',
+  'seedling',
+  'vegetative',
+  'flowering',
+  'fruiting',
+  'harvest',
+  'senescence',
+  'establishment',
+  'dormant',
+  'bud_break'
+);
+
+-- Who caused a status change. A closed vocabulary because an unknown actor is a bug rather than a
+-- new kind of actor. This is what makes the difference between a fact and an assumption legible in
+-- the diary, per plan section 5.10.
+CREATE TYPE status_actor AS ENUM (
+  'user',
+  'engine',
+  'agent',
+  'curator',
+  'system'
+);
+
+-- Why a status changed. Enumerated rather than free text because the cancel rate is a tracked
+-- metric with a threshold, and a string reason cannot be counted. The human sentence lives beside
+-- it in `reason_detail`, which nothing branches on.
+CREATE TYPE status_reason AS ENUM (
+  'user_completed',
+  'user_declined',
+  'rain_satisfied',
+  'hard_freeze_in_window',
+  'frost_risk_cleared',
+  'precondition_false',
+  'window_elapsed_no_response',
+  'superseded_by_new_task',
+  'crop_record_corrected',
+  'agent_vetoed',
+  'planting_removed',
+  'space_archived',
+  'account_purged'
+);
+
+-- How much direct sun the crop needs, as the standard horticultural band. Shared with
+-- `greenhouse.targets[].light_requirement` so a crop cannot want one thing outdoors and a different
+-- thing under glass.
+CREATE TYPE sun_requirement AS ENUM (
+  'full_sun',
+  'partial_sun',
+  'partial_shade',
+  'full_shade'
+);
+
+-- What physical support the crop needs, which is also a space-planning input at recommendation
+-- time.
+CREATE TYPE support_required AS ENUM (
+  'none',
+  'stake',
+  'cane',
+  'cage',
+  'trellis',
+  'netting',
+  'wires'
+);
+
+-- How far a candidate got through the pipeline. Every drop is recorded rather than silently
+-- truncated, because silent truncation reads as "we covered everything" when it did not.
+CREATE TYPE task_candidate_status AS ENUM (
+  'proposed',
+  'rejected',
+  'validated',
+  'approved',
+  'vetoed'
+);
+
+-- The only mutable field on a task. Five values, of which the MVP writes four.
+CREATE TYPE task_status AS ENUM (
+  'pending',
+  'released',
+  'completed',
+  'cancelled',
+  'expired'
+);
+
+-- How quantities are shown to the user. Storage is always metric; this decides presentation only,
+-- which is why no curated record ever carries an imperial number.
+CREATE TYPE unit_system AS ENUM (
+  'metric',
+  'imperial'
+);
+
+-- Coarse water demand, used for recommendation and for the container watering cadence. The actual
+-- volume is a number in the record and is range-checked, not enumerated: plan section 7.2.5 is
+-- explicit that a magnitude is not a vocabulary.
+CREATE TYPE water_need AS ENUM (
+  'low',
+  'moderate',
+  'high'
+);
+
+-- Where an observation came from. The user's answer overrides the grid for their own space, which
+-- is how the product closes the micro-climate gap without turning the user into a data-entry clerk.
+CREATE TYPE weather_observation_source AS ENUM (
+  'grid',
+  'user_confirmed'
+);
+
+-- Where a hardiness zone came from. Ordered by authority. An official map beats a derived value
+-- wherever one exists, because a reanalysis grid cannot see an urban heat island and runs about
+-- half a zone cold.
+CREATE TYPE zone_source AS ENUM (
+  'usda_phzm',
+  'nrcan',
+  'derived'
+);

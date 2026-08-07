@@ -1,0 +1,409 @@
+import {
+  confidenceSchema,
+  conflictResolutionSchema,
+  containerKindSchema,
+  cropCategorySchema,
+  cropFamilySchema,
+  daylengthSensitivitySchema,
+  daysToMaturityBasisSchema,
+  difficultySchema,
+  frostToleranceSchema,
+  harvestMethodSchema,
+  humidityBandSchema,
+  indoorViableSchema,
+  lifecycleSchema,
+  problemKindSchema,
+  problemSeveritySchema,
+  propagationMethodSchema,
+  regionScopeSchema,
+  sourceTierSchema,
+  stageActionSchema,
+  stageKeySchema,
+  sunRequirementSchema,
+  supportRequiredSchema,
+  taskFamilySchema,
+  waterNeedSchema,
+  type Confidence,
+} from '@trellis/domain';
+import { z } from 'zod';
+
+/** The tier a field group must reach at least once. See the citation gate below. */
+const TIER_1 = 1;
+
+/** How many independent references every field group needs. */
+export const REQUIRED_SOURCES_PER_FIELD_GROUP = 3;
+
+/**
+ * A curated range.
+ *
+ * Ranges rather than points, everywhere two sources disagree. Widening is
+ * honest and a point is a false precision the engine would then reason over as
+ * though it were exact. Averaging is forbidden outright: two sources saying 22
+ * and 30 do not justify a record saying 26, because nobody said 26, and
+ * synthesising a value no source states is generating plant data whether a
+ * model does it or a person does.
+ */
+export const rangeSchema = z
+  .strictObject({ min: z.number(), max: z.number() })
+  .refine((range) => range.min <= range.max, { message: 'min must not exceed max' });
+export type CuratedRange = z.infer<typeof rangeSchema>;
+
+/**
+ * One reference behind one field group.
+ *
+ * A locator and never a quotation. Facts are not copyrightable and expression
+ * is, so the record stores the number and where it came from. That is what
+ * every gardening book author has always done, and it is also why scraping is
+ * neither needed nor recommended.
+ */
+export const sourceSchema = z.strictObject({
+  tier: sourceTierSchema,
+  publisher: z.string().min(1),
+  title: z.string().min(1),
+  url: z.url(),
+  read_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  curator: z.string().min(1),
+  /** Where in the source the value is, such as "Table 2, spring vegetables". */
+  locator: z.string().min(1),
+});
+export type CropSource = z.infer<typeof sourceSchema>;
+
+/** A disagreement between sources and how it was settled. */
+export const conflictSchema = z.strictObject({
+  field: z.string().min(1),
+  resolution: conflictResolutionSchema,
+  note: z.string().min(1),
+});
+
+/** The provenance fields added to every field group, before the gate is applied. */
+const PROVENANCE_SHAPE = {
+  confidence: confidenceSchema,
+  field_confidence: z.record(z.string(), confidenceSchema).default({}),
+  sources: z.array(sourceSchema),
+  conflicts: z.array(conflictSchema).default([]),
+};
+
+/** The provenance every field group carries, on its own. */
+type Provenance = z.output<z.ZodObject<typeof PROVENANCE_SHAPE>>;
+
+/**
+ * Reads the provenance fields off a parsed field group.
+ *
+ * The schema below guarantees the fields are present, but TypeScript cannot see
+ * that through a generic shape: Zod's output type stays an unresolved mapped
+ * type while `T` is still a type parameter. Narrowing happens here, in one
+ * place, rather than at every read inside the check.
+ */
+function provenanceOf(group: object): Provenance {
+  return group as Provenance;
+}
+
+/**
+ * The citation gate, applied to every field group.
+ *
+ * Three independent references, at least one of them tier 1. Independent means
+ * not derived from each other: two bulletins that both cite the same source are
+ * one reference. This is what replaces the horticulturist the project does not
+ * have, and it is deliberately a hard gate rather than a warning, because
+ * backfilling citations onto forty crops later is worse than writing them once.
+ *
+ * `field_confidence` narrows the group's confidence for one named field.
+ *
+ * Plan section 7.6 puts confidence on the group, and plan section 5.3 has the
+ * validator reject a candidate that cites a low-confidence group. Those two do
+ * not meet in the middle: a justification names individual fields, so one
+ * unsourced number drags down every other field in its group and blocks tasks
+ * that never touched it. Cherry tomato is the case that proved it. Its sowing
+ * group is well supported except for `days_to_maturity`, which no consulted
+ * tier 1 source publishes, and a group-wide `low` would have blocked the
+ * sowing window as well. The override keeps the mechanism and stops it
+ * over-reaching. A field may only be narrowed, never widened.
+ *
+ * @param shape - The field group's own fields.
+ * @returns The group's schema, with provenance attached and the gate applied.
+ */
+function withProvenance<T extends z.ZodRawShape>(shape: T) {
+  return z.strictObject({ ...shape, ...PROVENANCE_SHAPE }).superRefine((raw, ctx) => {
+    const group = provenanceOf(raw);
+    if (group.sources.length < REQUIRED_SOURCES_PER_FIELD_GROUP) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['sources'],
+        message: `A field group needs ${REQUIRED_SOURCES_PER_FIELD_GROUP} independent references and has ${String(group.sources.length)}.`,
+      });
+    }
+    if (!group.sources.some((source) => source.tier === TIER_1)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['sources'],
+        message:
+          'A field group needs at least one tier 1 reference, meaning a national or state agricultural authority.',
+      });
+    }
+    for (const [field, confidence] of Object.entries(group.field_confidence)) {
+      if (CONFIDENCE_RANK[confidence] < CONFIDENCE_RANK[group.confidence]) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['field_confidence', field],
+          message: `A field override may only narrow the group, never widen it. The group is ${group.confidence} and the override claims ${confidence}.`,
+        });
+      }
+    }
+  });
+}
+
+/**
+ * Confidence as a comparable number, most supported first.
+ *
+ * The enumeration is declared ordered, and this is that order made usable so
+ * the schema and the validator can both ask "is this weaker than that" without
+ * either of them restating the scale.
+ */
+export const CONFIDENCE_RANK: Readonly<Record<Confidence, number>> = { high: 0, medium: 1, low: 2 };
+
+/**
+ * The effective confidence of one named field.
+ *
+ * @param group - Any field group carrying provenance.
+ * @param field - The field name as it appears in a justification.
+ * @returns The narrower of the group's confidence and any override for the field.
+ */
+export function fieldConfidence(
+  group: {
+    readonly confidence: Confidence;
+    readonly field_confidence: Readonly<Record<string, Confidence>>;
+  },
+  field: string,
+): Confidence {
+  return group.field_confidence[field] ?? group.confidence;
+}
+
+/** What the plant needs from a space, which drives recommendation and the difficulty warning. */
+export const suitabilitySchema = withProvenance({
+  sun_requirement: sunRequirementSchema,
+  /**
+   * Hours of direct sun the crop needs. Where no source states hours for this
+   * crop, this is the floor of the `sun_requirement` band, and the consistency
+   * linter enforces that the two agree.
+   */
+  sun_hours_min: z.number().min(0).max(24),
+  frost_tolerance: frostToleranceSchema,
+  container_suitable: z.boolean(),
+  /** Usable rooting depth the crop needs. A hard gate at recommendation time. */
+  container_depth_min_cm: z.number().positive().optional(),
+  container_volume_min_l: z.number().positive().optional(),
+  container_kinds: z.array(containerKindSchema),
+  indoor_viable: indoorViableSchema,
+  daylength_sensitivity: daylengthSensitivitySchema,
+  support_required: supportRequiredSchema,
+});
+
+/**
+ * How the crop is started and how long it takes.
+ *
+ * Every date-shaped field is an offset from a local frost date or a soil
+ * temperature threshold, never a calendar month. One record then serves every
+ * temperate region and adding a country costs no crop-data work at all, where a
+ * calendar-per-zone approach costs a hand-curated cell per crop per zone.
+ * Retrofitting this later would mean rewriting every record.
+ */
+export const sowingSchema = withProvenance({
+  propagation_methods: z.array(propagationMethodSchema).min(1),
+  /** Negative is before the last spring frost. Absent where the crop is never direct sown. */
+  sow_outdoor_weeks_relative_to_last_frost: rangeSchema.optional(),
+  /**
+   * How long before it is set out the seed is started under cover.
+   *
+   * Stated relative to transplanting rather than to the last frost, because
+   * that is what sources publish. Combining it with
+   * `transplant_weeks_relative_to_last_frost` to get a weeks-before-frost
+   * figure is arithmetic the engine does, so the record never has to state a
+   * number no source published.
+   */
+  sow_indoor_weeks_before_transplant: rangeSchema.optional(),
+  /** When the plant is set out, relative to the last spring frost. */
+  transplant_weeks_relative_to_last_frost: rangeSchema.optional(),
+  /** The soil temperature at or above which germination is possible at all. */
+  soil_temp_germination_min_c: z.number().optional(),
+  /** The band sources call optimum. A range, because sources publish a band. */
+  soil_temp_germination_optimal_c: rangeSchema.optional(),
+  sow_depth_mm: rangeSchema,
+  germination_days: rangeSchema,
+  /** How many days of gradual outdoor exposure before an indoor-raised plant is set out. */
+  hardening_off_days: rangeSchema.optional(),
+  days_to_maturity: rangeSchema,
+  days_to_maturity_basis: daysToMaturityBasisSchema,
+  spacing_in_row_cm: rangeSchema.optional(),
+});
+
+/**
+ * Water, in a unit comparable to forecast precipitation.
+ *
+ * Millimetres per week so it can be set against rainfall directly, plus a
+ * per-plant volume for containers where millimetres are meaningless.
+ */
+export const waterSchema = withProvenance({
+  water_need: waterNeedSchema,
+  water_mm_per_week: rangeSchema,
+  water_l_per_plant_per_watering: z.number().positive().optional(),
+});
+
+export const harvestSchema = withProvenance({
+  harvest_method: harvestMethodSchema,
+  harvest_window_days: rangeSchema,
+});
+
+/** What causes a planting to move into a stage. */
+export const stageEntryConditionSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('task_completed'), family: taskFamilySchema }),
+  z.strictObject({
+    kind: z.literal('user_observation'),
+    /** Written for someone who has never gardened, because it is what they answer. */
+    prompt: z.string().min(1),
+  }),
+  z.strictObject({ kind: z.literal('elapsed_days'), days: z.number().positive() }),
+  z.strictObject({
+    kind: z.literal('date_relative_to_frost'),
+    weeks_after_last_frost: z.number().optional(),
+    weeks_after_first_frost: z.number().optional(),
+  }),
+  z.strictObject({ kind: z.literal('soil_temp_reached'), soil_temp_c: z.number() }),
+  z.strictObject({ kind: z.literal('photoperiod_reached'), daylight_hours: z.number() }),
+]);
+
+/**
+ * One stage on the spine the task engine walks.
+ *
+ * `recurring` and `year_index` are the whole of what makes a perennial work.
+ * An annual sets `recurring: false` and `year_index: 1` on every stage and
+ * behaves exactly as it does today, so the two columns cost nothing now and
+ * save a migration later.
+ */
+export const stageSchema = z.strictObject({
+  stage_key: stageKeySchema,
+  entry_condition: stageEntryConditionSchema,
+  typical_duration_days: rangeSchema.optional(),
+  water_mm_per_week: z.number().positive().optional(),
+  frost_tolerance_at_stage: frostToleranceSchema,
+  /** How often this stage wants attention. Task volume as a property of data. */
+  task_cadence_days: z.number().positive().optional(),
+  actions: z.array(stageActionSchema).default([]),
+  recurring: z.boolean().default(false),
+  year_index: z.number().int().positive().nullable().default(1),
+});
+
+/**
+ * What this crop needs at this stage inside a greenhouse.
+ *
+ * Every number here is curated and cited. Nothing in this group is ever derived
+ * from the outdoor forecast, and nothing in it is ever written by a model: no
+ * provider's structured-output schema layer supports numeric constraints, so a
+ * model-emitted temperature could not be constrained even in principle. That
+ * settles it permanently rather than as a preference.
+ *
+ * Empty is legal and means no greenhouse condition tasks for this crop. Silence
+ * is safe; invention is not.
+ */
+export const greenhouseTargetSchema = z
+  .strictObject({
+    stage_key: stageKeySchema,
+    air_temp_day_c: rangeSchema,
+    air_temp_night_c: rangeSchema,
+    /** Below this, this crop at this stage suffers. Stated in a task, never inferred. */
+    damage_temp_min_c: z.number(),
+    humidity_band: humidityBandSchema,
+    light_requirement: sunRequirementSchema,
+    daily_light_hours_min: z.number().min(0).max(24),
+    /**
+     * Above this outdoor-driven interior temperature, open up. Set to the top
+     * of the stage's own optimum day band, because that is the one thing the
+     * sources state and the one thing the rule needs.
+     */
+    ventilation_trigger_temp_c: z.number(),
+    confidence: confidenceSchema,
+  })
+  .refine((target) => target.damage_temp_min_c <= target.air_temp_night_c.min, {
+    message: 'The damage temperature must sit at or below the bottom of the night band.',
+  });
+
+export const greenhouseSchema = z.strictObject({
+  targets: z.array(greenhouseTargetSchema).default([]),
+  sources: z.array(sourceSchema).default([]),
+  conflicts: z.array(conflictSchema).default([]),
+  notes_template_id: z.string().min(1).optional(),
+});
+
+/**
+ * The perennial group, defined now and null for every annual.
+ *
+ * Nothing in v1 grows a perennial. The group exists so that adding one is a
+ * data change rather than a migration, and the four fields that make a
+ * perennial a different product rather than a longer annual are named here:
+ * hardiness is not frost tolerance, chill hours decide geography rather than
+ * calendar, the annual cycle anchors on bud break rather than on last frost,
+ * and a productive life gives the engine an end.
+ */
+export const perennialSchema = z.strictObject({
+  years_to_first_harvest: rangeSchema,
+  productive_life_years: rangeSchema.optional(),
+  /** Winter survival, which is a completely different question from frost tolerance. */
+  hardiness_zone_min: z.number().int().optional(),
+  hardiness_zone_max: z.number().int().optional(),
+  chill_hours_required: rangeSchema.optional(),
+  winter_protection: z.string().min(1).optional(),
+  dormancy_entry: z.string().min(1).optional(),
+  annual_cycle_anchor: z.string().min(1).optional(),
+  pollination_requirement: z.string().min(1).optional(),
+  confidence: confidenceSchema,
+  sources: z.array(sourceSchema),
+});
+
+export const problemSchema = z.strictObject({
+  kind: problemKindSchema,
+  name: z.string().min(1),
+  eppo_code: z.string().min(1).optional(),
+  /** Plain language, because this is what a first-time gardener matches against. */
+  symptoms: z.array(z.string().min(1)).min(1),
+  stages_affected: z.array(stageKeySchema).default([]),
+  conditions_that_favour_it: z.string().min(1).optional(),
+  response_template_id: z.string().min(1).optional(),
+  severity: problemSeveritySchema,
+});
+
+export const regionalOverrideSchema = z.strictObject({
+  scope: regionScopeSchema,
+  key: z.string().min(1),
+  field: z.string().min(1),
+  note: z.string().min(1),
+  sources: z.array(sourceSchema).min(1),
+});
+
+/** One curated crop record, as it exists at `data/crops/<slug>.yaml`. */
+export const cropRecordSchema = z.strictObject({
+  slug: z.string().regex(/^[a-z][a-z0-9-]*$/),
+  version: z.number().int().positive(),
+  common_name: z.string().min(1),
+  scientific_name: z.string().min(1),
+  /** Validated against GBIF, which owns that vocabulary, rather than against a local list. */
+  gbif_usage_key: z.number().int().positive().optional(),
+  crop_family: cropFamilySchema,
+  crop_category: cropCategorySchema,
+  lifecycle: lifecycleSchema,
+  difficulty: difficultySchema,
+  suitability: suitabilitySchema,
+  sowing: sowingSchema,
+  water: waterSchema,
+  harvest: harvestSchema,
+  stages: z.array(stageSchema).min(1),
+  greenhouse: greenhouseSchema.default({ targets: [], sources: [], conflicts: [] }),
+  perennial: perennialSchema.nullable().default(null),
+  problems: z.array(problemSchema).default([]),
+  /** Empty at launch. The shape exists because adding it later means touching every record. */
+  regional_overrides: z.array(regionalOverrideSchema).default([]),
+  last_reviewed: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+});
+
+export type CropRecord = z.infer<typeof cropRecordSchema>;
+export type CropStage = z.infer<typeof stageSchema>;
+export type GreenhouseTarget = z.infer<typeof greenhouseTargetSchema>;
+export type CropProblem = z.infer<typeof problemSchema>;

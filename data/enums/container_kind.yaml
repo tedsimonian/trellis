@@ -1,0 +1,24 @@
+name: container_kind
+scope: shared
+value_type: string
+postgres_type: container_kind
+ordered: false
+summary: >-
+  What the plants are growing in. Shared between the crop record's
+  `container_kinds` allow-list and the `containers.kind` column, so a crop
+  cannot declare suitability for something a user cannot own.
+values:
+  - value: ground
+    rationale: Open soil. Effectively unlimited depth, so it never fails a depth check.
+  - value: raised_bed
+    rationale: A contained bed above the soil line. Depth is finite and is the number that matters for a root crop.
+  - value: pot
+    rationale: A rigid container, usually terracotta or thick plastic, with drainage.
+  - value: plastic_container
+    rationale: >-
+      A thin-walled container, often a repurposed one. Kept separate from `pot`
+      because it heats and dries faster, which changes the watering cadence.
+  - value: grow_bag
+    rationale: A shallow bag of compost laid flat. Shallow, so it fails depth checks a pot would pass.
+  - value: windowsill_tray
+    rationale: A shallow indoor tray. The only container that suits microgreens and nothing that roots.

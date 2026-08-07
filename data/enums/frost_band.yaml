@@ -1,0 +1,23 @@
+name: frost_band
+scope: engine
+value_type: string
+postgres_type: null
+ordered: true
+summary: >-
+  How likely frost is, as a band rather than a raw probability. Both frost
+  providers produce a probability and this band is derived from it in exactly
+  one place, so switching from the multi-model fallback to the 50-member
+  ensemble changes a threshold table and nothing else.
+values:
+  - value: none
+    rationale: Nothing sees frost. No task and no window change.
+  - value: watch
+    rationale: >-
+      A small minority sees frost. Narrow or hold a sowing window silently, and
+      issue no task. Unreachable on the multi-model fallback, because four
+      members cannot express a share between zero and a quarter. That is the
+      documented cost of the free tier and not a bug.
+  - value: elevated
+    rationale: Some see frost. A protection task, urgency 4 on a tender crop and 3 otherwise, carried by the daily digest.
+  - value: high
+    rationale: Most see frost. A protection task at urgency 5, which is the one thing allowed to interrupt.

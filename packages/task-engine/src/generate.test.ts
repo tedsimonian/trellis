@@ -1,0 +1,356 @@
+import { WINDOW_BOUNDS_BY_FAMILY, formatIsoDate, parseIsoDate } from '@trellis/domain';
+import { describe, expect, it } from 'vitest';
+
+import { dateFromLastFrost } from './frost-anchor.js';
+import { generateCandidates } from './generate.js';
+import {
+  APRIL_DATES,
+  MINNEAPOLIS,
+  contextAt,
+  day,
+  forecastFrom,
+  planting,
+} from './fixtures.test-helper.js';
+
+/** Milliseconds in one hour, for asserting a window against its family's bounds. */
+const MILLISECONDS_PER_HOUR = 60 * 60 * 1000;
+
+describe('the frost anchor', () => {
+  it('offsets a hardy crop from the average last frost', () => {
+    // Radish: 4 weeks before the average. 21 April minus 28 days is 24 March.
+    const date = dateFromLastFrost(MINNEAPOLIS, 2027, -4, 'hardy');
+    expect(formatIsoDate(date)).toBe('2027-03-24');
+  });
+
+  it('holds a tender crop back to the late frost date when the average would be earlier', () => {
+    // Basil states zero weeks from the last frost. The average is 21 April and
+    // the ninetieth percentile is 3 May, so the safety margin wins.
+    const date = dateFromLastFrost(MINNEAPOLIS, 2027, 0, 'very_tender');
+    expect(formatIsoDate(date)).toBe('2027-05-03');
+  });
+
+  it('lets a tender crop past the late frost date when its own offset is later still', () => {
+    // Cherry tomato states two weeks after the average, which is 5 May, later
+    // than the 3 May ninetieth percentile. The record's own figure wins.
+    const date = dateFromLastFrost(MINNEAPOLIS, 2027, 2, 'tender');
+    expect(formatIsoDate(date)).toBe('2027-05-05');
+  });
+
+  it('never applies the margin to a hardy crop, even when it would be later', () => {
+    const date = dateFromLastFrost(MINNEAPOLIS, 2027, 0, 'hardy');
+    expect(formatIsoDate(date)).toBe('2027-04-21');
+  });
+});
+
+describe('sow.direct', () => {
+  it('produces a candidate inside the window with the record values in its slots', async () => {
+    const context = await contextAt('2027-04-15', [planting({ id: 'p1', crop_slug: 'radish' })]);
+    const { candidates } = generateCandidates(context);
+    const sow = candidates.find((candidate) => candidate.family === 'sow.direct');
+
+    expect(sow).toBeDefined();
+    expect(sow?.template_id).toBe('sow.direct.open_window');
+    // Straight from the crop record: Utah State's half inch, and the widened
+    // thinning distance.
+    expect(sow?.slot_values['sow_depth_mm']).toBe(12.7);
+    expect(sow?.slot_values['spacing_cm']).toBe(10.2);
+    expect(sow?.justification.crop_fields).toContain(
+      'sowing.sow_outdoor_weeks_relative_to_last_frost',
+    );
+  });
+
+  it('holds when the soil is colder than the crop record allows', async () => {
+    const context = await contextAt('2027-04-15', [planting({ id: 'p1', crop_slug: 'radish' })], {
+      forecast: forecastFrom(APRIL_DATES, [{ soil_temperature_c: 2 }]),
+    });
+    const { candidates, held } = generateCandidates(context);
+
+    expect(candidates.some((candidate) => candidate.family === 'sow.direct')).toBe(false);
+    expect(held.find((item) => item.family === 'sow.direct')?.reason).toContain(
+      'below the 4.4C minimum',
+    );
+  });
+
+  it('holds a very tender crop until the late frost date, not the average', async () => {
+    const context = await contextAt('2027-04-15', [planting({ id: 'p1', crop_slug: 'basil' })]);
+    const { held } = generateCandidates(context);
+    const reason = held.find((item) => item.family === 'sow.direct')?.reason ?? '';
+
+    expect(reason).toContain('2027-05-03');
+    expect(reason).toContain('nine years in ten');
+  });
+
+  it('holds once the window has closed', async () => {
+    // Radish closes six weeks after the average last frost, which is 2 June.
+    const context = await contextAt('2027-06-10', [planting({ id: 'p1', crop_slug: 'radish' })], {
+      forecast: forecastFrom(['2027-06-10']),
+    });
+    const { held } = generateCandidates(context);
+
+    expect(held.find((item) => item.family === 'sow.direct')?.reason).toContain(
+      'closed on 2027-06-02',
+    );
+  });
+
+  it('never emits language, only a template identifier and slots', async () => {
+    const context = await contextAt('2027-04-15', [planting({ id: 'p1', crop_slug: 'radish' })]);
+    const { candidates } = generateCandidates(context);
+
+    for (const candidate of candidates) {
+      expect(Object.keys(candidate)).not.toContain('headline');
+      expect(Object.keys(candidate)).not.toContain('instructions');
+    }
+  });
+});
+
+describe('sow.indoor', () => {
+  it('counts back from the planting-out date rather than from the frost date', async () => {
+    // Cherry tomato plants out on 5 May and starts 5 to 8 weeks before that, so
+    // the window runs 10 March to 31 March.
+    const context = await contextAt(
+      '2027-03-20',
+      [planting({ id: 'p1', crop_slug: 'cherry-tomato' })],
+      {
+        forecast: forecastFrom(['2027-03-20']),
+      },
+    );
+    const { candidates } = generateCandidates(context);
+    const sow = candidates.find((candidate) => candidate.family === 'sow.indoor');
+
+    expect(sow).toBeDefined();
+    expect(sow?.justification.precondition).toContain('2027-05-05');
+  });
+
+  it('holds after the window has closed, naming the date', async () => {
+    const context = await contextAt('2027-04-15', [
+      planting({ id: 'p1', crop_slug: 'cherry-tomato' }),
+    ]);
+    const { held } = generateCandidates(context);
+
+    expect(held.find((item) => item.family === 'sow.indoor')?.reason).toContain(
+      'closed on 2027-03-31',
+    );
+  });
+});
+
+describe('watering', () => {
+  it('is satisfied by forecast rain rather than cancelled by it', async () => {
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'radish',
+          status: 'active',
+          current_stage_key: 'seedling',
+          last_watered_on: '2027-04-11',
+        }),
+      ],
+      { forecast: forecastFrom(APRIL_DATES, [{ precipitation_mm: 20 }]) },
+    );
+    const { candidates, held } = generateCandidates(context);
+
+    expect(candidates.some((candidate) => candidate.family === 'water.outdoor')).toBe(false);
+    expect(held.find((item) => item.family === 'water.outdoor')?.reason).toContain(
+      'mm of rain is forecast',
+    );
+  });
+
+  it('produces a candidate in a dry spell, citing every weather row it read', async () => {
+    const context = await contextAt('2027-04-15', [
+      planting({
+        id: 'p1',
+        crop_slug: 'radish',
+        status: 'active',
+        current_stage_key: 'seedling',
+        last_watered_on: '2027-04-11',
+      }),
+    ]);
+    const { candidates } = generateCandidates(context);
+    const water = candidates.find((candidate) => candidate.family === 'water.outdoor');
+
+    expect(water).toBeDefined();
+    expect(water?.weather_dependent).toBe(true);
+    expect(water?.justification.weather_rows).toHaveLength(3);
+  });
+});
+
+describe('frost protection', () => {
+  it('fires for a tender crop inside the band lookahead', async () => {
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'basil',
+          status: 'active',
+          current_stage_key: 'vegetative',
+        }),
+      ],
+      {
+        forecast: forecastFrom(APRIL_DATES, [
+          {},
+          { frost_probability: 0.75, frost_band: 'high', temperature_min_c: -1 },
+        ]),
+      },
+    );
+    const { candidates } = generateCandidates(context);
+    const frost = candidates.find((candidate) => candidate.family === 'frost.protect');
+
+    expect(frost?.urgency).toBe(5);
+    expect(frost?.slot_values['frost_probability_percent']).toBe(75);
+  });
+
+  it('never fires for a hardy crop, whatever the forecast says', async () => {
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'radish',
+          status: 'active',
+          current_stage_key: 'seedling',
+        }),
+      ],
+      {
+        forecast: forecastFrom(APRIL_DATES, [
+          { frost_probability: 1, frost_band: 'high', temperature_min_c: -3 },
+        ]),
+      },
+    );
+    const { candidates, held } = generateCandidates(context);
+
+    expect(candidates.some((candidate) => candidate.family === 'frost.protect')).toBe(false);
+    expect(held.some((item) => item.family === 'frost.protect')).toBe(false);
+  });
+
+  it('holds a frost beyond its band lookahead rather than acting on it early', async () => {
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'basil',
+          status: 'active',
+          current_stage_key: 'vegetative',
+        }),
+      ],
+      {
+        forecast: forecastFrom(APRIL_DATES, [
+          {},
+          {},
+          {},
+          {},
+          {},
+          { frost_probability: 1, frost_band: 'high' },
+        ]),
+      },
+    );
+    const { candidates, held } = generateCandidates(context);
+
+    expect(candidates.some((candidate) => candidate.family === 'frost.protect')).toBe(false);
+    expect(held.find((item) => item.family === 'frost.protect')?.reason).toContain(
+      'beyond the 2 day lookahead',
+    );
+  });
+});
+
+describe('every candidate', () => {
+  it('carries a window its own family permits', async () => {
+    const context = await contextAt('2027-04-15', [
+      planting({ id: 'p1', crop_slug: 'radish' }),
+      planting({ id: 'p2', crop_slug: 'radish', status: 'active', current_stage_key: 'seedling' }),
+      planting({ id: 'p3', crop_slug: 'radish', status: 'active', current_stage_key: 'harvest' }),
+    ]);
+    const { candidates } = generateCandidates(context);
+
+    expect(candidates.length).toBeGreaterThan(0);
+    for (const candidate of candidates) {
+      const bounds = WINDOW_BOUNDS_BY_FAMILY[candidate.family];
+      const hours =
+        (candidate.window_end.getTime() - candidate.window_start.getTime()) / MILLISECONDS_PER_HOUR;
+      expect(hours).toBeGreaterThanOrEqual(bounds.minHours);
+      expect(hours).toBeLessThanOrEqual(bounds.maxHours);
+    }
+  });
+
+  it('is reproducible: the same context produces the same candidates', async () => {
+    const build = async () =>
+      generateCandidates(
+        await contextAt('2027-04-15', [
+          planting({ id: 'p1', crop_slug: 'radish' }),
+          planting({
+            id: 'p2',
+            crop_slug: 'radish',
+            status: 'active',
+            current_stage_key: 'seedling',
+          }),
+        ]),
+      );
+    const first = await build();
+    const second = await build();
+
+    expect(JSON.stringify(second.candidates)).toBe(JSON.stringify(first.candidates));
+    expect(JSON.stringify(second.held)).toBe(JSON.stringify(first.held));
+  });
+
+  it('reads no clock of its own', async () => {
+    // Two runs a day apart must differ, which proves the date came from the
+    // context and not from the wall clock.
+    const one = generateCandidates(
+      await contextAt('2027-04-15', [planting({ id: 'p1', crop_slug: 'radish' })]),
+    );
+    const two = generateCandidates(
+      await contextAt('2027-04-16', [planting({ id: 'p1', crop_slug: 'radish' })], {
+        forecast: forecastFrom(APRIL_DATES.slice(1).concat('2027-04-22')),
+      }),
+    );
+    const first = one.candidates[0];
+    const second = two.candidates[0];
+
+    expect(first).toBeDefined();
+    expect(second).toBeDefined();
+    expect(formatIsoDate(second?.window_start ?? parseIsoDate('1970-01-01'))).toBe('2027-04-16');
+    expect(second?.id).not.toBe(first?.id);
+  });
+});
+
+describe('the greenhouse rule', () => {
+  it('says nothing at all when the record carries no target for the stage', async () => {
+    const greenhouseSpace = {
+      ...(await contextAt('2027-04-15', [])).space,
+      exposure: 'greenhouse' as const,
+      greenhouse: {
+        structure: 'freestanding_polycarbonate' as const,
+        heating: 'none' as const,
+        heater_set_point_c: undefined,
+        ventilation: 'manual_vents_only' as const,
+        shading: 'none' as const,
+        thermometer: 'min_max_thermometer' as const,
+        glazing_layers: 1,
+        floor_area_m2: 6,
+      },
+      plantings: [
+        planting({
+          id: 'p1',
+          crop_slug: 'basil',
+          status: 'active',
+          current_stage_key: 'germinated',
+        }),
+      ],
+    };
+    const context = await contextAt('2027-04-15', [], { space: greenhouseSpace });
+    const { candidates, held } = generateCandidates(context);
+
+    expect(candidates.some((candidate) => candidate.family === 'greenhouse.condition')).toBe(false);
+    expect(held.find((item) => item.family === 'greenhouse.condition')?.reason).toContain(
+      'no curated greenhouse target',
+    );
+  });
+});
+
+describe('the forecast day helper', () => {
+  it('defaults to a day with no frost, so a test that wants one has to say so', () => {
+    expect(day('2027-04-15').frost_band).toBe('none');
+  });
+});

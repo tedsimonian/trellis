@@ -1,0 +1,253 @@
+import { CROP_DIR } from '@trellis/config';
+import { describe, expect, it } from 'vitest';
+
+import { describeEntryCondition, formatLintIssues, lintCropSet, type LintIssue } from './lint.js';
+import { loadCropRecords, parseCropRecord } from './load.js';
+import type { CropRecord } from './schema.js';
+
+async function records(): Promise<readonly CropRecord[]> {
+  const { records: loaded, failures } = await loadCropRecords(CROP_DIR);
+  expect(failures).toHaveLength(0);
+  return loaded;
+}
+
+/** Deep-clones a record so a test can break one field without touching the file. */
+function mutate(record: CropRecord, change: (draft: CropRecord) => void): CropRecord {
+  const draft = structuredClone(record);
+  change(draft);
+  return draft;
+}
+
+describe('the curated set', () => {
+  it('loads every record and passes every rule', async () => {
+    const all = await records();
+    expect(all.map((record) => record.slug).sort()).toEqual(['basil', 'cherry-tomato', 'radish']);
+    expect(lintCropSet(all)).toEqual([]);
+  });
+
+  it('cites three independent references with at least one tier 1 on every group', async () => {
+    for (const record of await records()) {
+      for (const group of [record.suitability, record.sowing, record.water, record.harvest]) {
+        expect(group.sources.length).toBeGreaterThanOrEqual(3);
+        expect(group.sources.some((source) => source.tier === 1)).toBe(true);
+      }
+    }
+  });
+
+  it('anchors every date-shaped field on a frost date or a temperature, never a month', async () => {
+    for (const record of await records()) {
+      const keys = Object.keys(record.sowing);
+      expect(keys.some((key) => key.includes('month'))).toBe(false);
+      expect(
+        keys.some(
+          (key) => key.includes('frost') || key.includes('soil_temp') || key.includes('transplant'),
+        ),
+      ).toBe(true);
+    }
+  });
+});
+
+describe('the citation gate', () => {
+  it('rejects a group with fewer than three references', async () => {
+    const [record] = await records();
+    const broken = mutate(record!, (draft) => {
+      (draft.water as { sources: unknown[] }).sources = draft.water.sources.slice(0, 2);
+    });
+    const result = parseCropRecord('radish.yaml', JSON.stringify(broken));
+    expect(result.ok).toBe(false);
+  });
+});
+
+describe('bounds checking', () => {
+  it('catches a Fahrenheit figure recorded in a Celsius field', async () => {
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const broken = mutate(radish!, (draft) => {
+      (draft.sowing as { soil_temp_germination_min_c?: number }).soil_temp_germination_min_c = 55;
+    });
+    const issues = lintCropSet([broken]);
+    expect(issues.some((issue) => issue.message.includes('Fahrenheit'))).toBe(true);
+  });
+
+  it('catches a sowing depth that does not scale with the seed', async () => {
+    const basil = (await records()).find((row) => row.slug === 'basil');
+    const broken = mutate(basil!, (draft) => {
+      (draft.sowing.sow_depth_mm as { max: number }).max = 60;
+    });
+    const issues = lintCropSet([broken]);
+    expect(
+      issues.some((issue) => issue.rule === 'bounds' && issue.path.includes('sow_depth_mm')),
+    ).toBe(true);
+  });
+});
+
+describe('the consistency linter', () => {
+  it('catches a sun band that disagrees with the hours beside it', async () => {
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const broken = mutate(radish!, (draft) => {
+      (draft.suitability as { sun_hours_min: number }).sun_hours_min = 2;
+    });
+    expect(lintCropSet([broken]).some((issue) => issue.rule === 'sun-band-agreement')).toBe(true);
+  });
+
+  it('catches a very tender crop sown before the last frost', async () => {
+    const basil = (await records()).find((row) => row.slug === 'basil');
+    const broken = mutate(basil!, (draft) => {
+      (
+        draft.sowing as { sow_outdoor_weeks_relative_to_last_frost?: { min: number; max: number } }
+      ).sow_outdoor_weeks_relative_to_last_frost = { min: -3, max: 0 };
+    });
+    expect(lintCropSet([broken]).some((issue) => issue.rule === 'frost-safety')).toBe(true);
+  });
+
+  it('catches stage durations that cannot produce the stated days to maturity', async () => {
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const broken = mutate(radish!, (draft) => {
+      for (const stage of draft.stages) {
+        if (stage.typical_duration_days === undefined) continue;
+        stage.typical_duration_days.min = 100;
+        stage.typical_duration_days.max = 120;
+      }
+    });
+    expect(lintCropSet([broken]).some((issue) => issue.rule === 'stage-duration-sum')).toBe(true);
+  });
+
+  it('catches a greenhouse group that leaves a reachable stage silent', async () => {
+    const tomato = (await records()).find((row) => row.slug === 'cherry-tomato');
+    const broken = mutate(tomato!, (draft) => {
+      (draft.greenhouse as { targets: unknown[] }).targets = draft.greenhouse.targets.slice(0, 3);
+    });
+    expect(lintCropSet([broken]).some((issue) => issue.rule === 'greenhouse-coverage')).toBe(true);
+  });
+
+  it('catches a ventilation trigger that is not the top of the stage day band', async () => {
+    const tomato = (await records()).find((row) => row.slug === 'cherry-tomato');
+    const broken = mutate(tomato!, (draft) => {
+      const target = draft.greenhouse.targets[0];
+      if (target !== undefined)
+        (target as { ventilation_trigger_temp_c: number }).ventilation_trigger_temp_c = 40;
+    });
+    expect(lintCropSet([broken]).some((issue) => issue.rule === 'ventilation-trigger')).toBe(true);
+  });
+
+  it('catches an annual carrying a perennial group', async () => {
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const broken = mutate(radish!, (draft) => {
+      (draft as { perennial: unknown }).perennial = {
+        years_to_first_harvest: { min: 2, max: 3 },
+        confidence: 'high',
+        sources: [],
+      };
+    });
+    expect(lintCropSet([broken]).some((issue) => issue.rule === 'lifecycle-perennial')).toBe(true);
+  });
+
+  it('catches a support requirement with no stage that installs it', async () => {
+    const tomato = (await records()).find((row) => row.slug === 'cherry-tomato');
+    const broken = mutate(tomato!, (draft) => {
+      for (const stage of draft.stages) {
+        (stage as { actions: string[] }).actions = stage.actions.filter(
+          (action) => action !== 'support',
+        );
+      }
+    });
+    expect(lintCropSet([broken]).some((issue) => issue.rule === 'support-path')).toBe(true);
+  });
+
+  it('catches two records claiming the same species', async () => {
+    const all = await records();
+    const twin = mutate(all[0]!, (draft) => {
+      (draft as { slug: string }).slug = 'radish-twin';
+    });
+    expect(lintCropSet([...all, twin]).some((issue) => issue.rule === 'unique-species')).toBe(true);
+  });
+
+  it('catches one reference recorded at two different tiers', async () => {
+    const all = await records();
+    const broken = mutate(all[0]!, (draft) => {
+      (draft as { slug: string }).slug = 'radish-variant';
+      (draft as { scientific_name: string }).scientific_name =
+        'Raphanus sativus var. longipinnatus';
+      const source = draft.water.sources[0];
+      if (source !== undefined) (source as { tier: number }).tier = 3;
+    });
+    expect(lintCropSet([...all, broken]).some((issue) => issue.rule === 'source-identity')).toBe(
+      true,
+    );
+  });
+
+  it('catches a value used in a record that the enumeration marks reserved', async () => {
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const broken = mutate(radish!, (draft) => {
+      (draft as { crop_family: string }).crop_family = 'other';
+    });
+    expect(lintCropSet([broken]).some((issue) => issue.rule === 'enum-reserved')).toBe(true);
+  });
+});
+
+describe('the record loader', () => {
+  it('refuses a record whose slug and filename disagree', async () => {
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const result = parseCropRecord('turnip.yaml', JSON.stringify(radish));
+    expect(result.ok).toBe(false);
+    expect(result.ok ? '' : result.error.problem).toContain('must agree');
+  });
+
+  it('reports a malformed file without throwing', () => {
+    const result = parseCropRecord('broken.yaml', 'slug: [unclosed');
+    expect(result.ok).toBe(false);
+  });
+});
+
+describe('the issue report', () => {
+  const issue = (crop: string, rule: string): LintIssue => ({
+    rule,
+    crop,
+    path: 'suitability.sun_hours_min',
+    message: 'A message the curator has to be able to act on.',
+  });
+
+  it('says so plainly when there is nothing to report', () => {
+    expect(formatLintIssues([])).toBe('No consistency issues.');
+  });
+
+  it('groups by crop so a curator works through one file at a time', () => {
+    const report = formatLintIssues([
+      issue('radish', 'bounds'),
+      issue('basil', 'sun-band-agreement'),
+      issue('radish', 'stage-spine'),
+    ]);
+    const lines = report.split('\n').filter((line) => line.endsWith(':'));
+
+    expect(lines).toStrictEqual(['radish:', 'basil:']);
+    expect(report).toContain('3 issues.');
+  });
+
+  it('counts one issue in the singular', () => {
+    expect(formatLintIssues([issue('radish', 'bounds')])).toContain('1 issue.');
+  });
+});
+
+describe('the entry condition description', () => {
+  it('describes every kind the schema allows', () => {
+    expect(describeEntryCondition({ kind: 'task_completed', family: 'sow.direct' })).toContain(
+      'sow.direct',
+    );
+    expect(describeEntryCondition({ kind: 'user_observation', prompt: 'Any leaves?' })).toContain(
+      'Any leaves?',
+    );
+    expect(describeEntryCondition({ kind: 'elapsed_days', days: 7 })).toContain('7 days');
+    expect(describeEntryCondition({ kind: 'soil_temp_reached', soil_temp_c: 10 })).toContain('10');
+    expect(describeEntryCondition({ kind: 'photoperiod_reached', daylight_hours: 14 })).toContain(
+      '14',
+    );
+  });
+
+  it('names the frost the weeks are counted from, since both anchors exist', () => {
+    expect(
+      describeEntryCondition({ kind: 'date_relative_to_frost', weeks_after_last_frost: 2 }),
+    ).toContain('last spring frost');
+    expect(
+      describeEntryCondition({ kind: 'date_relative_to_frost', weeks_after_first_frost: -3 }),
+    ).toContain('first autumn frost');
+  });
+});

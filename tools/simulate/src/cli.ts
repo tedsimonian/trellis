@@ -1,0 +1,169 @@
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+
+import { climateCellKey, loadClimateCells } from '@trellis/climate';
+import { DATA_DIR, argument, loadEnv, required } from '@trellis/config';
+import { indexCropsBySlug, lintCropSet, loadCropRecords } from '@trellis/crop-schema';
+import {
+  fromDayOfYear,
+  gardenSpaceSchema,
+  parseIsoDate,
+  taskWindowState,
+  type ClimateCell,
+  type Forecast,
+  type GardenSpace,
+  type JudgedCandidate,
+  type Task,
+  type TaskCandidate,
+} from '@trellis/domain';
+import {
+  generateCandidates,
+  synthesise,
+  validateCandidates,
+  type HeldCandidate,
+} from '@trellis/task-engine';
+import { frostProviderFor, resolveForecast } from '@trellis/weather';
+import { parse as parseYaml } from 'yaml';
+
+/** Column width for the status word at the start of each block, so the output lines up. */
+const STATUS_COLUMN_WIDTH = 10;
+
+/** Percent, for printing a probability the way a person reads one. */
+const PERCENT = 100;
+
+/** Resolves `fixtures/x.yaml` against `data/`, and leaves an absolute path alone. */
+function resolveSpacePath(given: string): string {
+  return path.isAbsolute(given) ? given : path.join(DATA_DIR, given);
+}
+
+function pad(word: string): string {
+  return word.padEnd(STATUS_COLUMN_WIDTH, ' ');
+}
+
+/** Formats a day of year as the month and day a gardener would say. */
+function shortDate(year: number, dayOfYearValue: number): string {
+  const date = fromDayOfYear(year, dayOfYearValue);
+  return `${String(date.getUTCMonth() + 1).padStart(2, '0')}/${String(date.getUTCDate()).padStart(2, '0')}`;
+}
+
+function windowLabel(task: Task): string {
+  const format = (date: Date): string =>
+    `${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`;
+  return `${format(task.window_start)} -> ${format(task.window_end)}`;
+}
+
+function printHeader(space: GardenSpace, climate: ClimateCell, forecast: Forecast, at: Date): void {
+  const today = forecast.days.find((day) => day.date === required('date'));
+  const year = at.getUTCFullYear();
+  const parts = [
+    required('date'),
+    space.location.label,
+    `zone ${climate.hardiness_zone}`,
+    `last frost p50 ${shortDate(year, climate.last_spring_frost.p50_day_of_year)}`,
+  ];
+  if (today !== undefined) {
+    parts.push(
+      `tmin ${today.temperature_min_c.toFixed(1)}C`,
+      `P(frost) ${String(Math.round(today.frost_probability * PERCENT))}%`,
+    );
+  }
+  console.log(parts.join('  '));
+  console.log('');
+  console.log(`weather: ${forecast.provenance}`);
+  console.log('');
+}
+
+function printTask(task: Task, candidate: TaskCandidate, at: Date, slug: string): void {
+  console.log(
+    `${pad('RELEASED')}urgency ${String(task.urgency)}  window ${windowLabel(task)}  ${taskWindowState(task, at)}`,
+  );
+  console.log(`  ${task.headline}`);
+  for (const line of task.instructions.split('\n')) console.log(`  ${line}`);
+  console.log(
+    `  [ template ${task.template_id} | crop ${slug} v${String(candidate.justification.crop_version)} ` +
+      `| ${candidate.justification.precondition} ]`,
+  );
+  console.log('');
+}
+
+function printHeld(held: HeldCandidate): void {
+  console.log(`${pad('HELD')}${held.family} ${held.crop_slug}`);
+  console.log(`  ${held.reason}`);
+  console.log('');
+}
+
+function printRejected(judged: JudgedCandidate): void {
+  console.log(`${pad('REJECTED')}${judged.candidate.rule_id}`);
+  console.log(`  ${judged.reason ?? 'no reason recorded'}`);
+  console.log('');
+}
+
+const env = loadEnv();
+const dateArgument = required('date');
+const at = parseIsoDate(dateArgument);
+// The wall clock is read exactly once, here at the edge, and injected
+// everywhere below. Nothing inside the engine reads it, which is what makes a
+// season replayable and what an ESLint rule enforces.
+const now = argument('now') === undefined ? new Date() : parseIsoDate(required('now'));
+
+const spaceFile = resolveSpacePath(required('space'));
+const space = gardenSpaceSchema.parse(parseYaml(await readFile(spaceFile, 'utf8')));
+
+const { records, failures } = await loadCropRecords();
+if (failures.length > 0) {
+  for (const failure of failures) console.error(`${failure.file}: ${failure.problem}`);
+  throw new Error('Crop records failed to load. Run pnpm crops:validate.');
+}
+const lintIssues = lintCropSet(records);
+if (lintIssues.length > 0) {
+  throw new Error(`${String(lintIssues.length)} crop consistency issues. Run pnpm crops:validate.`);
+}
+const crops = indexCropsBySlug(records);
+
+const cellKey = climateCellKey(space.location.latitude, space.location.longitude);
+const climate = (await loadClimateCells()).get(cellKey);
+if (climate === undefined) {
+  throw new Error(
+    `No climate cell for ${cellKey}. Derive one with:\n` +
+      `  pnpm climate:derive -- --latitude ${String(space.location.latitude)} ` +
+      `--longitude ${String(space.location.longitude)} --timezone ${space.location.timezone} ` +
+      `--today ${dateArgument}`,
+  );
+}
+
+const { forecast } = await resolveForecast(
+  {
+    host: env.TRELLIS_FORECAST_HOST,
+    latitude: space.location.latitude,
+    longitude: space.location.longitude,
+    timezone: space.location.timezone,
+    cellKey,
+    timeoutMs: env.TRELLIS_REQUEST_TIMEOUT_MS,
+    provider: frostProviderFor(env.TRELLIS_FROST_PROVIDER),
+    apiKey: env.TRELLIS_OPEN_METEO_API_KEY,
+  },
+  { source: env.TRELLIS_WEATHER_SOURCE, today: now, requested: at },
+);
+
+const context = { at, space, crops, climate, forecast, openTasks: [], releasedToday: 0 };
+const { candidates, held } = generateCandidates(context);
+const { validated, judged } = validateCandidates(context, candidates);
+
+printHeader(space, climate, forecast, at);
+
+const slugFor = (plantingId: string | null): string =>
+  space.plantings.find((planting) => planting.id === plantingId)?.crop_slug ?? 'unknown';
+
+for (const candidate of validated) {
+  printTask(synthesise(candidate, at), candidate, at, slugFor(candidate.planting_id));
+}
+for (const item of held) printHeld(item);
+for (const item of judged) {
+  if (item.status === 'rejected') printRejected(item);
+}
+
+const rejected = judged.filter((item) => item.status === 'rejected').length;
+console.log(
+  `${String(validated.length)} released, ${String(held.length)} held, ${String(rejected)} rejected, ` +
+    `from ${String(candidates.length)} candidates over ${String(space.plantings.length)} plantings.`,
+);

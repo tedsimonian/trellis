@@ -1,0 +1,311 @@
+# Basil. Curated from tier 1 extension sources only.
+#
+# Basil is `very_tender`, so the generator anchors its frost-relative offsets on
+# the late (p90) last frost date rather than the average. Every source says the
+# same thing in words: not until all danger of frost has passed. That is a later
+# date than the average last frost, and the difference is the whole plant.
+
+slug: basil
+version: 1
+common_name: Basil
+scientific_name: Ocimum basilicum
+gbif_usage_key: 2927096
+crop_family: lamiaceae
+crop_category: herb
+lifecycle: annual
+difficulty: 2
+
+suitability:
+  sun_requirement: full_sun
+  sun_hours_min: 6
+  frost_tolerance: very_tender
+  container_suitable: true
+  # NC State chapter 18: most herbs grow in a 4 inch to 6 inch pot. The record
+  # takes the bottom of that range, as it does for every other crop. 4 inches is
+  # 10.2 cm.
+  container_depth_min_cm: 10.2
+  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag, windowsill_tray]
+  indoor_viable: yes_with_grow_light
+  daylength_sensitivity: day_neutral
+  support_required: none
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Basil in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/basil-in-the-garden
+      read_on: 2026-08-07
+      curator: ted
+      locator: How to grow, site and soil
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1327: Basil'
+      url: https://hgic.clemson.edu/factsheet/basil/
+      read_on: 2026-08-07
+      curator: ted
+      locator: Planting, and the part-sun definition
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Basil
+      url: https://extension.umd.edu/resource/basil/
+      read_on: 2026-08-07
+      curator: ted
+      locator: Growing conditions, sun and frost
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-07
+      curator: ted
+      locator: Table 18-5 and the herb container note
+  conflicts:
+    - field: container_depth_min_cm
+      resolution: widened_range
+      note: >-
+        NC State states a pot diameter for herbs rather than a rooting depth.
+        The record reads the smaller published diameter as a depth, because a
+        standard pot is about as deep as it is wide. That reading is why the
+        group is medium rather than high.
+
+sowing:
+  propagation_methods: [sow_indoor_transplant, direct_sow]
+  # Maryland: sown after all danger of frost has passed. Clemson: not until
+  # nights are above 50 F and days are consistently in the 70s. Utah State:
+  # after the last frost of the season. All three describe the p90 date, so the
+  # offset from it is zero.
+  sow_outdoor_weeks_relative_to_last_frost: { min: 0, max: 0 }
+  # Utah State: allow 4 to 6 weeks to grow transplants.
+  sow_indoor_weeks_before_transplant: { min: 4, max: 6 }
+  transplant_weeks_relative_to_last_frost: { min: 0, max: 0 }
+  # Utah State: 75 to 85 F.
+  soil_temp_germination_optimal_c: { min: 23.9, max: 29.4 }
+  # Utah State says an eighth of an inch, Clemson says a quarter.
+  sow_depth_mm: { min: 3.2, max: 6.4 }
+  # Clemson gives 5 to 10 days at 70 F, Utah State gives 10 to 14 days.
+  germination_days: { min: 5, max: 14 }
+  # NC State: start hardening off at least two weeks before planting out.
+  hardening_off_days: { min: 14, max: 14 }
+  days_to_maturity: { min: 42, max: 42 }
+  days_to_maturity_basis: transplant
+  # Utah State and Maryland both give 12 inches, Clemson gives 2 feet.
+  spacing_in_row_cm: { min: 30.5, max: 61.0 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Basil in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/basil-in-the-garden
+      read_on: 2026-08-07
+      curator: ted
+      locator: How to grow, transplants and seeding
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1327: Basil'
+      url: https://hgic.clemson.edu/factsheet/basil/
+      read_on: 2026-08-07
+      curator: ted
+      locator: Planting, seed depth, germination and spacing
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Basil
+      url: https://extension.umd.edu/resource/basil/
+      read_on: 2026-08-07
+      curator: ted
+      locator: Planting and spacing
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 13: Propagation'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/13-propagation
+      read_on: 2026-08-07
+      curator: ted
+      locator: Hardening off
+  conflicts:
+    - field: sow_depth_mm
+      resolution: widened_range
+      note: >-
+        Utah State gives an eighth of an inch and Clemson a quarter. Both are
+        tier 1, so the range covers both.
+    - field: germination_days
+      resolution: widened_range
+      note: >-
+        Clemson gives 5 to 10 days at 70 F and Utah State gives 10 to 14 days
+        without stating a temperature. The range covers both, and the spread is
+        why the group is medium.
+    - field: spacing_in_row_cm
+      resolution: widened_range
+      note: >-
+        Utah State and Maryland both give 12 inches, Clemson gives 2 feet for
+        Genovese types. The range covers both.
+    - field: hardening_off_days
+      resolution: unresolved
+      note: >-
+        NC State says the process should start at least two weeks before
+        planting out, which is a floor and not a range. No consulted source
+        gives an upper bound, so the record states the floor twice rather than
+        inventing a ceiling.
+
+water:
+  water_need: high
+  # Utah State gives an inch and a half a week, NC State an inch for vegetable
+  # gardens generally. One inch is 25.4 mm.
+  water_mm_per_week: { min: 25.4, max: 38.1 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Basil in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/basil-in-the-garden
+      read_on: 2026-08-07
+      curator: ted
+      locator: How to grow, irrigation
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-07
+      curator: ted
+      locator: Watering
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1327: Basil'
+      url: https://hgic.clemson.edu/factsheet/basil/
+      read_on: 2026-08-07
+      curator: ted
+      locator: Culture, soil moisture
+  conflicts:
+    - field: water_mm_per_week
+      resolution: widened_range
+      note: >-
+        Utah State gives an inch and a half a week for basil specifically and NC
+        State gives an inch a week for vegetable gardens generally. The range
+        covers both. Clemson agrees in words, calling for a relatively constant
+        supply of soil moisture, but publishes no rate.
+
+harvest:
+  harvest_method: cut_and_come_again
+  harvest_window_days: { min: 60, max: 120 }
+  confidence: medium
+  field_confidence:
+    harvest_window_days: low
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Basil in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/basil-in-the-garden
+      read_on: 2026-08-07
+      curator: ted
+      locator: Harvest, cutting back to two to four leaves
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Basil
+      url: https://extension.umd.edu/resource/basil/
+      read_on: 2026-08-07
+      curator: ted
+      locator: Harvesting, six weeks after planting
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1327: Basil'
+      url: https://hgic.clemson.edu/factsheet/basil/
+      read_on: 2026-08-07
+      curator: ted
+      locator: Harvesting
+  conflicts:
+    - field: harvest_window_days
+      resolution: unresolved
+      note: >-
+        No consulted tier 1 source publishes a productive period in days. All
+        three describe repeated cutting from about six weeks after planting
+        until the plant is killed by cold, which makes the real end date the
+        first autumn frost rather than a crop constant. The number here is the
+        curator's estimate, so the field is marked low and generates no task.
+
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.indoor }
+    typical_duration_days: { min: 5, max: 14 }
+    frost_tolerance_at_stage: very_tender
+    task_cadence_days: 2
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Have the first two rounded seed leaves opened above the compost?
+    typical_duration_days: { min: 10, max: 21 }
+    frost_tolerance_at_stage: very_tender
+    task_cadence_days: 2
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition:
+      kind: user_observation
+      prompt: Does the plant have two pairs of proper pointed leaves above the seed leaves?
+    typical_duration_days: { min: 14, max: 28 }
+    frost_tolerance_at_stage: very_tender
+    task_cadence_days: 2
+    actions: [water, pot_on, harden_off]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition: { kind: task_completed, family: transplant }
+    typical_duration_days: { min: 30, max: 50 }
+    water_mm_per_week: 38.1
+    frost_tolerance_at_stage: very_tender
+    task_cadence_days: 3
+    actions: [water, pinch, protect]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition: { kind: elapsed_days, days: 42 }
+    water_mm_per_week: 38.1
+    frost_tolerance_at_stage: very_tender
+    task_cadence_days: 7
+    actions: [water, harvest, pinch]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial: null
+
+problems:
+  - kind: disease
+    name: Basil downy mildew
+    symptoms:
+      - Yellowing between the leaf veins, starting on the lower leaves
+      - A grey or purple fuzz on the underside of the leaf
+    stages_affected: [vegetative, harvest]
+    conditions_that_favour_it: Warm wet humid weather, and leaves that stay damp overnight
+    severity: high
+  - kind: pest
+    name: Japanese beetle
+    symptoms:
+      - Leaves eaten down to a lace of veins
+      - Metallic green and copper beetles feeding in groups in full sun
+    stages_affected: [vegetative, harvest]
+    conditions_that_favour_it: Midsummer, near lawns where the grubs develop
+    severity: moderate
+  - kind: pest
+    name: Slug
+    symptoms:
+      - Ragged holes chewed out of the middle of a leaf overnight
+      - Silvery slime trails on the soil or the pot
+    stages_affected: [seedling, vegetative]
+    conditions_that_favour_it: Wet weather and dense planting that holds moisture
+    severity: moderate
+  - kind: disease
+    name: Root rot
+    symptoms:
+      - Soft brown patches on the root
+      - A sour smell when the root is pulled
+    stages_affected: [seedling, vegetative]
+    conditions_that_favour_it: Compost that stays wet, and pots with no drainage
+    severity: moderate
+
+regional_overrides: []
+last_reviewed: 2026-08-07

@@ -1,0 +1,13 @@
+name: unit_system
+scope: database
+value_type: string
+postgres_type: unit_system
+ordered: false
+summary: >-
+  How quantities are shown to the user. Storage is always metric; this decides
+  presentation only, which is why no curated record ever carries an imperial number.
+values:
+  - value: metric
+    rationale: Celsius, millimetres, litres. The storage unit and the default.
+  - value: imperial
+    rationale: Fahrenheit, inches, US quarts. What most of the launch market expects to read.

@@ -1,0 +1,38 @@
+name: status_reason
+scope: database
+value_type: string
+postgres_type: status_reason
+ordered: false
+summary: >-
+  Why a status changed. Enumerated rather than free text because the cancel rate
+  is a tracked metric with a threshold, and a string reason cannot be counted.
+  The human sentence lives beside it in `reason_detail`, which nothing branches on.
+values:
+  - value: user_completed
+    rationale: The user said they did it.
+  - value: user_declined
+    rationale: The user said they did not do it and will not. A fact, unlike an unanswered expiry.
+  - value: rain_satisfied
+    rationale: Rain fell, so a watering task no longer needed doing. Auto-satisfaction rather than cancellation of a mistake.
+  - value: hard_freeze_in_window
+    rationale: A hard freeze entered the trustworthy forecast band and closed a sowing or transplanting window.
+  - value: frost_risk_cleared
+    rationale: The frost that justified a protection task is no longer forecast.
+  - value: precondition_false
+    rationale: The task's own recorded precondition failed on revalidation. The generic case of which the two above are named instances.
+  - value: window_elapsed_no_response
+    rationale: >-
+      The window closed with no answer. The one reason that marks an assumption
+      rather than a fact, which is why it is never written with `actor = user`.
+  - value: superseded_by_new_task
+    rationale: A later task covers the same work.
+  - value: crop_record_corrected
+    rationale: The curated record changed and the task was built from the old value.
+  - value: agent_vetoed
+    rationale: The review pass rejected the candidate. Only ever reached before a task exists.
+  - value: planting_removed
+    rationale: The plant the task referred to is gone.
+  - value: space_archived
+    rationale: The garden space was archived.
+  - value: account_purged
+    rationale: Account deletion. The only reason written with `actor = system` in normal operation.

@@ -1,0 +1,33 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+/**
+ * The repository root, resolved from this file rather than from the working
+ * directory, so every tool behaves the same however it was invoked.
+ *
+ * One definition, imported everywhere. Three copies of this line drifted the
+ * first time a package moved a directory level, which is exactly the failure
+ * mode a shared constant exists to prevent.
+ */
+export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+
+/** The enumeration catalogue, which is the source of truth for four generated artefacts. */
+export const ENUM_SOURCE_DIR = path.join(REPO_ROOT, 'data/enums');
+
+/** The curated crop records, one YAML file per crop. */
+export const CROP_DIR = path.join(REPO_ROOT, 'data/crops');
+
+/** Precomputed climate cells, holding zone and frost bands for a rounded coordinate. */
+export const CLIMATE_DIR = path.join(REPO_ROOT, 'data/climate');
+
+/** Committed weather recordings, replayed so a simulator run is reproducible. */
+export const WEATHER_FIXTURE_DIR = path.join(REPO_ROOT, 'data/fixtures/weather');
+
+/** Example gardens, which is what `--space fixtures/...` resolves against. */
+export const DATA_DIR = path.join(REPO_ROOT, 'data');
+
+/** The Supabase migrations, in filename order. */
+export const MIGRATIONS_DIR = path.join(REPO_ROOT, 'supabase/migrations');
+
+/** The test-only `auth.uid()` shim, applied before the migrations on a plain PostgreSQL. */
+export const AUTH_SHIM_PATH = path.join(REPO_ROOT, 'supabase/probes/auth-shim.sql');

@@ -1,0 +1,13 @@
+name: grow_light
+scope: database
+value_type: string
+postgres_type: grow_light
+ordered: true
+summary: What artificial light the space has, which decides whether a `yes_with_grow_light` crop is viable in it.
+values:
+  - value: none
+    rationale: Daylight only, so crop viability rests entirely on the window.
+  - value: supplemental
+    rationale: Added light extending a real daylight period.
+  - value: primary
+    rationale: Light is the only source. A windowless room or a cupboard.

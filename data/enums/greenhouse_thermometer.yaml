@@ -1,0 +1,25 @@
+name: greenhouse_thermometer
+scope: database
+value_type: string
+postgres_type: greenhouse_thermometer
+ordered: true
+summary: >-
+  What instrument is in the greenhouse. The interior temperature is the one
+  quantity the app cannot derive from anything, so this field decides whether
+  the engine can ever know it.
+values:
+  - value: none
+    rationale: >-
+      Nothing to read. The engine runs conservatively and says so once, and
+      never nags about equipment the user has not bought.
+  - value: min_max_thermometer
+    rationale: Records the extremes since it was last reset, which is exactly the pair the condition rules need.
+  - value: digital_hygrometer
+    rationale: Temperature and relative humidity. The only instrument that makes the humidity band observable.
+  - value: connected_sensor
+    rationale: >-
+      Reports on its own. Declared from record one so that when sensors land
+      they enter through the same door as a user reading and every downstream
+      rule keeps working unchanged.
+    reserved: >-
+      Declared and unused. The vision puts sensors in "later, explicitly not now".
