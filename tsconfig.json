@@ -5,5 +5,8 @@
     "types": ["node"]
   },
   "include": ["apps/**/*.ts", "packages/**/*.ts", "tools/**/*.ts", "*.ts", "*.mjs"],
-  "exclude": ["node_modules", "**/node_modules"]
+  // `apps/app` is bundled by Metro rather than resolved by Node, so it needs
+  // `moduleResolution: bundler` and JSX, neither of which belongs in this
+  // program. It has its own tsconfig and the root `typecheck` script runs both.
+  "exclude": ["node_modules", "**/node_modules", "apps/app"]
 }

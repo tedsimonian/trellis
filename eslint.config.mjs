@@ -1,6 +1,7 @@
 import js from '@eslint/js';
 import prettier from 'eslint-config-prettier';
 import importX from 'eslint-plugin-import-x';
+import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
@@ -93,6 +94,31 @@ export default tseslint.config(
     rules: {
       'no-console': 'off',
       'no-restricted-syntax': 'off',
+    },
+  },
+  {
+    // The phone app. Metro is a bundler, not Node: it resolves an extensionless
+    // path itself, and React Native code omits the extension everywhere. The
+    // `.js` rule above exists for Node's ESM resolver, which never sees this
+    // code, so applying it here would be enforcing a constraint that does not
+    // hold on this side of the boundary.
+    files: ['apps/app/**/*.ts', 'apps/app/**/*.tsx'],
+    extends: [reactHooks.configs.flat.recommended],
+    languageOptions: {
+      globals: { ...globals.node, ...globals.browser },
+    },
+    rules: {
+      'import-x/extensions': ['error', 'never', { ignorePackages: true }],
+    },
+  },
+  {
+    // The exception inside that exception. Expo transpiles `app.config.ts` and
+    // then hands its imports to Node, which resolves a path exactly as written,
+    // so the two build-time modules at the root of the app must carry the
+    // extension Node needs.
+    files: ['apps/app/app.config.ts', 'apps/app/build-env.ts'],
+    rules: {
+      'import-x/extensions': 'off',
     },
   },
   {

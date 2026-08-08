@@ -1,0 +1,91 @@
+import type { ConfigContext, ExpoConfig } from 'expo/config';
+
+// The `.ts` extension is required here, because Expo transpiles this one file
+// and then lets Node resolve whatever it imports. See build-env.ts.
+import { resolveBuildEnv } from './build-env.ts';
+import { PUBLIC_ENV_EXTRA_KEY } from './src/env-contract.ts';
+
+/**
+ * The application identifier, used for the Android package and the iOS bundle
+ * identifier alike.
+ *
+ * Settled by the captain on 2026-08-08 and permanent. EAS stamps it into the
+ * Android upload keystore on the first build, and the Google OAuth client that
+ * authorises sign-in names this string together with that keystore's SHA-1
+ * fingerprint. Changing it invalidates the key and the OAuth client together.
+ */
+const APP_ID = 'com.tedsimonian.trellis';
+
+/** The Expo project slug. Part of the EAS project's identity, so it is as permanent as the app id. */
+const SLUG = 'trellis';
+
+/**
+ * The Expo account that owns the EAS project, its builds and its Android
+ * keystore.
+ *
+ * Named rather than inferred from whoever is logged in, so a build from a
+ * second machine or from a token cannot quietly create a second project with a
+ * second signing key.
+ */
+const EXPO_ACCOUNT = 'tedsimoniandev';
+
+/**
+ * The EAS project this app builds under, at
+ * https://expo.dev/accounts/tedsimoniandev/projects/trellis.
+ *
+ * Written here rather than discovered, because it is what ties a build to the
+ * Android keystore EAS generated on the first one. A different id means a
+ * different key, and a different key means Google stops accepting the sign-in.
+ * `eas init` cannot write it into a dynamic config, so it is set by hand.
+ */
+const EAS_PROJECT_ID = '61a93337-44d8-4bdd-8fc0-59f3444d23f8';
+
+/**
+ * The deep link scheme the development client uses to reopen the app.
+ *
+ * Distinct from the Google sign-in redirect, which native sign-in does not use
+ * at all: Google Play Services returns the ID token in process rather than
+ * through a browser redirect.
+ */
+const SCHEME = 'trellis';
+
+/** Marketing version. EAS owns the Android version code, per `appVersionSource: remote` in eas.json. */
+const APP_VERSION = '0.1.0';
+
+export default ({ projectRoot }: ConfigContext): ExpoConfig => {
+  // Zod strips what it does not declare, so this is both the validation and the
+  // barrier: only the declared public values can reach `extra`, whatever else
+  // happens to be in the environment.
+  const publicEnv = resolveBuildEnv(projectRoot, 'the build environment');
+
+  return {
+    name: 'Trellis',
+    slug: SLUG,
+    owner: EXPO_ACCOUNT,
+    version: APP_VERSION,
+    scheme: SCHEME,
+    orientation: 'portrait',
+    userInterfaceStyle: 'automatic',
+    // No web target: the app has no react-dom and the product is a phone app.
+    platforms: ['android', 'ios'],
+    android: {
+      package: APP_ID,
+    },
+    ios: {
+      bundleIdentifier: APP_ID,
+      supportsTablet: false,
+    },
+    // `@react-native-google-signin/google-signin` is deliberately not listed.
+    // Without Firebase its config plugin does one thing, append the iOS URL
+    // scheme, and it refuses to run without an `iosUrlScheme` derived from an
+    // iOS OAuth client. iOS is deferred (plan section 2.5) so no such client
+    // exists, and Android needs nothing from the plugin: the native module
+    // autolinks, and Google Play Services resolves its OAuth client from the
+    // package name and signing certificate. Add the plugin with the iOS client.
+    plugins: ['expo-status-bar'],
+    extra: {
+      eas: { projectId: EAS_PROJECT_ID },
+      [PUBLIC_ENV_EXTRA_KEY]: publicEnv,
+    },
+  };
+};

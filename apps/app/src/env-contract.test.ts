@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest';
+
+import { PUBLIC_ENV_EXTRA_KEY, PUBLIC_ENV_KEYS, readPublicEnv } from './env-contract';
+
+/**
+ * A plausible environment. Shaped like the real one, with values that are not.
+ */
+const VALID_ENV = {
+  EXPO_PUBLIC_SUPABASE_URL: 'https://example-project.supabase.co',
+  EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_notarealkey',
+  EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: '1-web.apps.googleusercontent.com',
+} as const;
+
+describe('readPublicEnv', () => {
+  it('accepts the three values a build needs', () => {
+    expect(readPublicEnv(VALID_ENV, 'a test')).toStrictEqual(VALID_ENV);
+  });
+
+  it('drops everything it does not declare, so a secret cannot travel with the public values', () => {
+    const withSecrets = {
+      ...VALID_ENV,
+      SUPABASE_SECRET_KEY: 'sb_secret_notarealkey',
+      GOOGLE_WEB_CLIENT_SECRET: 'notarealsecret',
+      AI_GATEWAY_API_KEY: 'notarealkey',
+    };
+
+    const parsed = readPublicEnv(withSecrets, 'a test');
+
+    expect(parsed).toStrictEqual(VALID_ENV);
+    expect(Object.keys(parsed)).toStrictEqual(Object.keys(VALID_ENV));
+  });
+
+  it('rejects the Supabase secret key pasted where the publishable key belongs', () => {
+    expect(() =>
+      readPublicEnv(
+        { ...VALID_ENV, EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_secret_notarealkey' },
+        'a test',
+      ),
+    ).toThrow(/EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY/);
+  });
+
+  it('rejects a Google client id that is not one', () => {
+    expect(() =>
+      readPublicEnv({ ...VALID_ENV, EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: '1-web' }, 'a test'),
+    ).toThrow(/EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID/);
+  });
+
+  it('names where the values came from, so the failing half of the contract is obvious', () => {
+    expect(() => readPublicEnv({}, 'the Expo manifest')).toThrow(/the Expo manifest/);
+  });
+
+  it('accepts the Android client id once it exists', () => {
+    const withAndroid = {
+      ...VALID_ENV,
+      EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID: '1-android.apps.googleusercontent.com',
+    };
+
+    expect(readPublicEnv(withAndroid, 'a test')).toStrictEqual(withAndroid);
+  });
+});
+
+describe('the shared constants', () => {
+  it('lists every declared variable, so the sync to EAS cannot fall behind', () => {
+    expect(PUBLIC_ENV_KEYS).toStrictEqual([
+      'EXPO_PUBLIC_SUPABASE_URL',
+      'EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY',
+      'EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID',
+      'EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID',
+    ]);
+  });
+
+  it('names the manifest key both halves agree on', () => {
+    expect(PUBLIC_ENV_EXTRA_KEY).toBe('publicEnv');
+  });
+});

@@ -8,3 +8,7 @@ coverage/
 !.env.example
 .DS_Store
 supabase/.temp/
+
+# Agent-local settings. The shared .claude/settings.json is repository content;
+# this one is per-machine and is excluded so the format gate does not read it.
+.claude/settings.local.json

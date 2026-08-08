@@ -4,6 +4,7 @@
   "workspaces": {
     "patterns": ["apps/*", "packages/*", "tools/*"]
   },
+  "ignoreDependencies": ["expo-dev-client"],
   "rules": {
     "private-type-leaks": "warn"
   }

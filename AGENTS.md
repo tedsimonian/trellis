@@ -3,7 +3,8 @@
 A gardening assistant that tells one gardener what to do in their own garden this week, from curated crop data and real local weather.
 
 At this point the repository holds slices 1 to 4 of the build plan: the monorepo and migrations, the enumeration catalogue and crop schema, climate and weather, and a command line season simulator.
-There is no app, no sign-in, no AI model and no job scheduler yet.
+`apps/app` is pulled forward out of that order: it is the phone app shell and Google sign-in, and nothing else.
+There is no AI model and no job scheduler yet, and the app shows no gardens or tasks.
 
 ## Gate policy
 
@@ -44,6 +45,9 @@ Other commands:
 | `pnpm climate:derive --lat .. --lon ..` | Derives a climate cell from the ERA5-Land archive into `data/climate`.                                  |
 | `pnpm weather:record --lat .. --lon ..` | Records a forecast, or replays observed weather, into `data/fixtures/weather`.                          |
 | `pnpm db:verify`                        | The Appendix A immutability probes, against the real migrations.                                        |
+| `pnpm app:start`                        | The Expo dev server for the development build. The phone attaches over the network.                     |
+| `pnpm app:build:android`                | An installable Android APK on EAS. See "The phone app".                                                 |
+| `pnpm app:env:push`                     | Copies the public half of the root `.env` up to EAS, so a cloud build can read it.                      |
 
 ## Where the data lives
 
@@ -68,6 +72,47 @@ That is the same SQL Supabase would run, so a probe failure is a real failure.
 There is no `supabase/config.toml` yet, and no `db:migrate` or `db:seed` script.
 Both belong to slice 5, which is the first slice that reads or writes the database at runtime.
 
+## The phone app
+
+`apps/app` is an Expo app on SDK 57, owned by the EAS project `@tedsimoniandev/trellis`.
+It signs in with Google and shows which account it signed in as.
+Nothing else: spaces, tasks and the design system belong to build stretch 9 proper.
+
+**Getting it onto a phone.**
+Google native sign-in cannot work in Expo Go, so a development build is required from the start.
+`pnpm app:build:android` produces an installable APK and prints a download link, which opens straight from the phone's browser.
+Install it once, then `pnpm app:start` and the phone attaches to this machine over the network.
+From then on JavaScript changes reload instantly; only a new native module needs another build.
+React Native Skia arrives in build stretch 9b and is exactly that case.
+
+**The signing key and the OAuth client are a pair.**
+EAS created the Android keystore on the first build and keeps it.
+`eas credentials` prints its SHA-1, and Google's Android OAuth client names that fingerprint together with the package name `com.tedsimonian.trellis`.
+Changing either one breaks sign-in, which is why the app id is fixed in `app.config.ts` with a comment saying so.
+
+**Sign-in needs three things to agree.**
+The Android OAuth client authorises this build to ask Google.
+The web client id is the audience Google mints the ID token for, and it is what `GoogleSignin.configure` is given, on both platforms.
+Supabase accepts the token only because that same web client is registered on its Google provider.
+
+**iOS is deferred**, per plan section 2.5, so `@react-native-google-signin/google-signin` has no config plugin entry.
+Without Firebase its only job is the iOS URL scheme, which needs an iOS OAuth client that does not exist.
+`app.config.ts` says this where the plugin list is.
+
+## The app's environment
+
+The repository has one environment file, `.env` at the root, and it is not in git.
+
+Expo reads `.env` from the project directory rather than the workspace root, so `apps/app/build-env.ts` reads the root file explicitly and `app.config.ts` publishes the result into the Expo manifest's `extra`.
+`apps/app/src/env-contract.ts` is the Zod schema both halves use, and it is the allow list: it strips everything it does not declare, so a secret in the same file cannot reach the app.
+Adding a value to the app means adding it there and nowhere else.
+
+The file is parsed rather than loaded into `process.env`, deliberately.
+The root `.env` also holds an `EXPO_TOKEN` for a robot account on a different Expo organisation, and pushing it into the process changes which account `expo` and `eas` authenticate as.
+
+An EAS worker cannot read the file, so `pnpm app:env:push` copies the same declared values up to the EAS `development` environment, which `eas.json` names.
+Run it after changing any of them.
+
 ## Things that are load bearing
 
 **Never read the clock inside the engine.**
@@ -86,6 +131,16 @@ Nothing averages two sources, and nothing substitutes a constant for a value tha
 **The free tier of Open-Meteo is non-commercial.**
 See `docs/licensing.md`.
 It is a release gate, not a preference.
+
+**The app bundle carries only the Supabase address and its publishable key.**
+Plan section 11.4.
+Provider keys, the gateway key and the Supabase secret key belong to `apps/engine`, because anything that costs money is called from where the money is spent.
+`apps/app/src/env-contract.ts` is what enforces it.
+
+**`apps/app` is bundled by Metro, not resolved by Node.**
+It has its own `tsconfig.json` and is excluded from the root one, and its local imports carry no `.js` extension.
+The two build-time modules at the app's root are the exception and carry `.ts`, because Expo hands their imports to Node.
+`eslint.config.mjs` states the rule for each side, and `pnpm typecheck` runs both programs.
 
 ## Maintaining this file
 

@@ -1,0 +1,19 @@
+# Expo
+.expo/
+expo-env.d.ts
+.metro-health-check*
+
+# Generated native projects. Continuous native generation rebuilds them from
+# app.config.ts, so a copy in git is a copy that drifts.
+/android
+/ios
+.kotlin/
+
+# Signing material. The Android keystore lives on EAS and is never checked out
+# here, but a stray `eas credentials` export must not be committable.
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.orig.*

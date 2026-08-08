@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Everything below overrides the repository base for one reason: Metro is a
+    // bundler, not Node, so the module settings the rest of the workspace needs
+    // are the wrong ones here. The strictness flags are inherited rather than
+    // restated, so there is still one place where this repository's TypeScript
+    // bar is set. These values match `expo/tsconfig.base`.
+    "jsx": "react-jsx",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "moduleDetection": "force",
+    "customConditions": ["react-native"],
+    "esModuleInterop": true,
+    "allowJs": true,
+    // Only `app.config.ts` uses it, and it has to: Expo transpiles that one
+    // file and hands the rest to Node, which resolves a path exactly as
+    // written. Safe here because nothing in this project emits JavaScript.
+    "allowImportingTsExtensions": true,
+    "lib": ["ESNext", "DOM"],
+    "target": "ESNext",
+    // `app.config.ts` and the EAS environment sync run in Node at build time,
+    // which is the only reason Node's types are here.
+    "types": ["node"]
+  },
+  "include": [
+    "index.ts",
+    "app.config.ts",
+    "expo-env.d.ts",
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "scripts/**/*.ts"
+  ]
+}

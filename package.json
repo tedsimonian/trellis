@@ -8,7 +8,7 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "typecheck": "tsc --build --force",
+    "typecheck": "tsc --build --force && tsc --noEmit -p apps/app/tsconfig.json",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --check .",
@@ -23,6 +23,9 @@
     "db:verify": "tsx packages/db/src/cli.ts",
     "simulate": "tsx tools/simulate/src/cli.ts",
     "curator": "tsx apps/curator/src/cli.ts",
+    "app:start": "pnpm --filter @trellis/app exec expo start --dev-client",
+    "app:build:android": "pnpm --filter @trellis/app exec eas build --profile development --platform android",
+    "app:env:push": "tsx apps/app/scripts/push-eas-env.ts",
     "check": "pnpm run enums:check && pnpm run typecheck && pnpm run lint && pnpm run format"
   },
   "devDependencies": {
@@ -32,6 +35,7 @@
     "eslint": "^9.39.1",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-import-x": "^4.16.1",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^16.5.0",
     "prettier": "^3.6.2",
     "tsx": "^4.20.6",
