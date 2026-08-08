@@ -12,3 +12,11 @@ supabase/.temp/
 # Agent-local settings. The shared .claude/settings.json is repository content;
 # this one is per-machine and is excluded so the format gate does not read it.
 .claude/settings.local.json
+
+# Expo config scaffolded at the wrong level. Running an EAS command from this
+# directory instead of apps/app silently writes an app.json and an eas.json here,
+# and the app.json invents an Android package from the Expo account name rather
+# than reading apps/app/app.config.ts. The leading slash anchors these to the
+# repository root, so apps/app/eas.json is unaffected.
+/app.json
+/eas.json
