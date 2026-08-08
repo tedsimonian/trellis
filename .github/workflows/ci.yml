@@ -1,0 +1,82 @@
+name: CI
+
+# The repository's gate policy is "merge green-lit code": the checks run once
+# over a branch before it merges, not on every commit. So this is a branch gate.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# A newer push to the same branch makes the running check obsolete.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Pinned so a fallow release cannot change the verdict without a commit here.
+  FALLOW_VERSION: 3.10.0
+
+jobs:
+  gate:
+    name: Gate
+    runs-on: ubuntu-latest
+    # Every step below runs offline against committed data, so no service and no
+    # credential is needed. The database checks apply the migrations to an
+    # in-process PostgreSQL, which is why there is no Docker step.
+    timeout-minutes: 20
+    steps:
+      - name: Check out the branch
+        uses: actions/checkout@v4
+        with:
+          # fallow audit compares against a base commit, so it needs the history.
+          fetch-depth: 0
+
+      - name: Install pnpm
+        # No version here on purpose: the action reads the pinned packageManager
+        # field out of package.json.
+        uses: pnpm/action-setup@v4
+
+      - name: Install Node
+        uses: actions/setup-node@v4
+        with:
+          # Matches the engines field, which requires 22.12 or newer.
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Work out the base commit
+        id: base
+        run: |
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            base="${{ github.event.pull_request.base.sha }}"
+          else
+            base=$(git rev-parse HEAD~1 2>/dev/null || git rev-parse HEAD)
+          fi
+          echo "sha=$base" >> "$GITHUB_OUTPUT"
+
+      - name: Audit the change
+        run: pnpm dlx fallow@"$FALLOW_VERSION" audit --base "${{ steps.base.outputs.sha }}"
+
+      - name: Check the generated enumeration artefacts
+        run: pnpm run enums:check
+
+      - name: Typecheck
+        run: pnpm run typecheck
+
+      - name: Lint
+        run: pnpm run lint
+
+      - name: Check formatting
+        run: pnpm run format
+
+      - name: Test
+        run: pnpm test
+
+      - name: Verify the migrations
+        run: pnpm run db:verify

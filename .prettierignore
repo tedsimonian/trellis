@@ -5,3 +5,4 @@ coverage
 pnpm-lock.yaml
 supabase/migrations/0001_enums.sql
 data/fixtures/weather
+.claude

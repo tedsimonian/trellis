@@ -1,77 +1,72 @@
 # Trellis
 
-A gardening assistant that tells one gardener what to do in their own garden this week.
+Trellis tells one gardener what to do in their own garden this week, from curated crop data and real local weather.
+The person using it does the gardening and makes the choices.
+Trellis does the horticultural research so they never have to.
 
-Every instruction it gives is built from a curated crop record with citations behind it and from real weather for the gardener's own coordinates.
-It does not invent numbers, and where it does not know something it says so instead of guessing.
+Nothing it says is invented.
+Every figure in every instruction comes from a curated crop record with three independent references behind it, and every date comes from thirty years of weather history for the gardener's own patch of ground.
+Where it does not know something, it says so instead of guessing.
 
-Right now this is a command line season simulator.
-There is no app and no sign-in yet.
+## What exists today, and what does not
 
-## Try it
+Today the growing brain works, and you can watch it think.
+
+- The crop data, curated by hand, with references behind every claim and a validator that refuses a record without them.
+- The growing rules, which turn a crop record and a local forecast into a dated instruction, and which say out loud what they held back and why.
+- The shape of the database, along with a checker that proves the rules it enforces still hold.
+- A season simulator you can run from a terminal, which plays a whole season out of archived weather so the same day always gives the same answer.
+
+Not yet:
+
+- The phone app is being built right now, and so far it only signs you in with your Google account; it shows no gardens and no tasks yet.
+- Nothing runs on a schedule, so today's advice only appears when you ask for it.
+- There is no writing assistant yet, so the wording you see is assembled from the crop data rather than composed.
+
+## Running it
+
+A new machine starts here.
+
+```
+./scripts/dev-setup.sh
+```
+
+That walkthrough checks the tools you need, proves the engine runs, and collects the accounts and keys the phone app will want.
+It never asks for anything twice, so it is safe to run again, and `./scripts/dev-setup.sh --check` reports what is already in place without changing anything.
+Values you give it are saved to a local file that is never committed.
+
+Then a real garden on a real day:
 
 ```
 pnpm install
 pnpm simulate --space fixtures/minneapolis-raised-bed.yaml --date 2027-04-15
 ```
 
-You get the day's tasks for a real raised bed in Minneapolis, each one showing the crop record and the precondition it came from, along with everything the engine decided **not** to say and why.
+You get that day's tasks for a raised bed in Minneapolis, each one naming the crop and the condition it came from, followed by everything the engine decided **not** to say and the reason.
 
-```
-2027-04-15  Minneapolis, MN  zone 5a  last frost p50 04/21  tmin 7.1C  P(frost) 0%
+The rest of the commands, for curating a crop, deriving a location's frost dates, recording weather or checking the database, are listed with the contributor notes in [AGENTS.md](AGENTS.md).
 
-RELEASED  urgency 3  window 04-15 -> 05-06  open
-  Sow radish in the back raised bed
-  The ground is warm enough now, at 11.3 C against the 4.4 C this crop needs.
-  Make a shallow drill about 12.7 mm deep and sow thinly along the row.
-  ...
+## The design system
 
-HELD      sow.direct basil
-  the outdoor sowing window opens on 2027-05-03, which is the date nine years in
-  ten have finished frosting rather than the average
+**The design system is the source of truth for anything a user sees.**
+Components, interactions, tokens, copy voice, spacing, colour, states, screens.
+It is not a reference and it is not an inspiration.
 
-REJECTED  harvest.pick
-  crop field radish.harvest.harvest_window_days is marked low confidence, so no
-  task may be built from it
-```
+Nobody invents a component, a colour, a spacing step or a piece of product voice that the system does not already define.
+Where a genuine need is not covered, the system gets extended on purpose: name the addition, define its tokens, say why the existing components could not do the job, and take it back into the system.
+A quiet one-off is the exact failure the system exists to prevent.
 
-`data/fixtures/minneapolis-greenhouse.yaml` is the same garden's unheated greenhouse.
+Two things are worth saying plainly so nobody goes hunting.
+The design system is not in this repository yet; it is held in its own design workspace for now.
+Bringing it in here, so the app can read its tokens directly instead of retyping the values, is separate work that is already queued.
 
-## How it decides things
+## Where the decisions live
 
-**Dates are never calendar months.**
-A crop record says "four weeks before the last spring frost", and the local frost dates come from thirty years of reanalysis for the gardener's own grid cell.
-One record then works in every temperate region.
+[AGENTS.md](AGENTS.md) carries the working notes: the commands, where the data lives, and the handful of rules that everything else rests on.
 
-**A tender crop waits longer than a hardy one.**
-Radish is anchored on the average last frost date.
-Basil and tomato are held to the date nine years in ten have finished frosting, because the cost of being early is the whole planting.
+Two of those rules are worth knowing before you touch anything.
+The free plan of the weather service, [Open-Meteo](https://open-meteo.com/), is for non-commercial use only, which is a gate on releasing rather than a preference; the [licensing note](docs/licensing.md) has the detail.
+The closed vocabularies the whole system shares are declared in one place and generated from there, so a new value follows [its own short procedure](docs/enum-extension.md) rather than being typed in by hand.
 
-**Nothing is said without a source.**
-Every field group on a crop record carries three independent references, at least one of them from a national or state agricultural authority.
-A field nobody publishes is marked low confidence, and a low confidence field blocks the task that would have quoted it.
-That is why the run above refuses to write a harvest task.
-
-**Weather is truncated at seven days.**
-A fourteen day forecast is not information, so the engine never sees one.
-
-## What is here
-
-| Directory              | What is in it                                                                    |
-| ---------------------- | -------------------------------------------------------------------------------- |
-| `packages/domain`      | Shared types, the enumeration unions, and the window state rule.                 |
-| `packages/crop-schema` | The crop record schema, the bounds, and the cross-crop consistency linter.       |
-| `packages/climate`     | Hardiness zone and frost percentiles, derived from the reanalysis archive.       |
-| `packages/weather`     | The forecast client and the frost probability providers.                         |
-| `packages/task-engine` | The deterministic generator, the blocking validator, and template synthesis.     |
-| `packages/db`          | The immutability probes, run against the real migrations.                        |
-| `apps/curator`         | A local tool for writing crop records, with no framework and no deployment.      |
-| `tools/simulate`       | The command line above.                                                          |
-| `data/`                | The enumeration catalogue, the crop records, the climate cells and the fixtures. |
-| `supabase/migrations`  | The schema.                                                                      |
-
-## Working on it
-
-See [AGENTS.md](AGENTS.md) for the commands, where the data lives and what is load bearing.
-See [docs/licensing.md](docs/licensing.md) before any release: the weather API's free tier is non-commercial and that is a gate on shipping.
-See [docs/enum-extension.md](docs/enum-extension.md) before adding a value to any closed vocabulary.
+The outside tools Trellis leans on are [Expo](https://expo.dev/) for the phone app, [Supabase](https://supabase.com/) for the database and sign-in, [Inngest](https://www.inngest.com/) for the daily pass that will decide what a garden needs, the [Vercel AI Gateway](https://vercel.com/ai-gateway) so a model can be swapped without touching the code, and [Maestro](https://maestro.dev/) for testing on a real phone.
+The first two are in use today; the rest arrive with the parts that need them.

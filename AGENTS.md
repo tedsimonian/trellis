@@ -144,6 +144,30 @@ It has its own `tsconfig.json` and is excluded from the root one, and its local 
 The two build-time modules at the app's root are the exception and carry `.ts`, because Expo hands their imports to Node.
 `eslint.config.mjs` states the rule for each side, and `pnpm typecheck` runs both programs.
 
+## The design system
+
+**The design system is the source of truth for anything a user sees.**
+Components, interactions, tokens, copy voice, spacing, colour, states, screens.
+It is not a reference and it is not an inspiration.
+Recorded 2026-08-08, and it is standing policy.
+
+Never invent a component, a colour, a spacing step or a piece of product voice that the system does not already define.
+Where a genuine need is not covered, extend the system deliberately: name the addition, define its tokens, say why the existing components could not do the job, and take it back into the system.
+A silent one-off is the exact failure the system exists to prevent.
+
+The system is not in this repository yet; it lives in its own design workspace.
+Bringing it in, so the app reads its tokens instead of retyping the values, is queued as separate work.
+Until then, ask for the current tokens rather than approximating them.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs the gate above on every pull request and on a push to `main`, in the same fail-fast order, then `pnpm test` and `pnpm db:verify`.
+It needs no service and no credential, because every check reads committed data and the migrations are applied to an in-process PostgreSQL.
+Keep it that way: a step that needs a secret does not belong in this workflow.
+
+`scripts/dev-setup.sh` is the prerequisites walkthrough for a new machine, and `--check` reports what is in place without changing anything.
+Everything above its `STAGES` marker is a shared library that is identical across every script of its kind, so never hand-edit that part.
+
 ## Maintaining this file
 
 Keep this file for knowledge useful to almost every future agent session in this project.
