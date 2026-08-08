@@ -1,0 +1,50 @@
+# Builds a throwaway APK and drives it with Maestro on a cloud emulator.
+#
+# Manual for now, and that is not a cost preference. `eas workflow:validate`
+# refuses this file on the account's current plan with "Running maestro_test
+# jobs requires a paid plan", so an automatic trigger would pay for an Android
+# build on every pull request and then fail at the job the build exists for.
+# Manual runs cost the same build but only when somebody asks for one.
+#
+# Once the Expo account is on a paid plan, replace `workflow_dispatch` with the
+# trigger this was written for. The paths filter is the cost control: it keeps
+# the build off pull requests that never touch the app. The concurrency group
+# is the other half, cancelling a run the moment a newer commit lands on the
+# same pull request, so a branch pushed three times in a row costs one build.
+#
+#   on:
+#     pull_request:
+#       branches: ['main']
+#       paths:
+#         - apps/app/**
+#         - '!apps/app/**/*.md'
+#
+# Android only. There is no Apple developer account, and an iOS simulator build
+# would double the cost to test the same JavaScript.
+name: E2E test (Android)
+
+on:
+  workflow_dispatch: {}
+
+# EAS does not accept a custom group yet. This exact placeholder is the value
+# its documentation asks for, so the workflow keeps working when it does.
+concurrency:
+  cancel_in_progress: true
+  group: ${{ workflow.filename }}-${{ github.ref }}
+
+jobs:
+  build_android_for_e2e:
+    name: Build the test APK
+    type: build
+    params:
+      platform: android
+      profile: e2e-test
+
+  maestro_test:
+    name: Run the Maestro flows
+    needs: [build_android_for_e2e]
+    type: maestro
+    params:
+      build_id: ${{ needs.build_android_for_e2e.outputs.build_id }}
+      flow_path:
+        - .maestro/sign-in-screen.yml

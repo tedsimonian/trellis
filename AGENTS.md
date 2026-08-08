@@ -46,8 +46,12 @@ Other commands:
 | `pnpm weather:record --lat .. --lon ..` | Records a forecast, or replays observed weather, into `data/fixtures/weather`.                          |
 | `pnpm db:verify`                        | The Appendix A immutability probes, against the real migrations.                                        |
 | `pnpm app:start`                        | The Expo dev server for the development build. The phone attaches over the network.                     |
-| `pnpm app:build:android`                | An installable Android APK on EAS. See "The phone app".                                                 |
-| `pnpm app:env:push`                     | Copies the public half of the root `.env` up to EAS, so a cloud build can read it.                      |
+| `pnpm app:build:android`                | An installable Android APK on EAS, on the `development` profile. See "The phone app".                   |
+| `pnpm app:build:preview`                | The same, on the `preview` profile.                                                                     |
+| `pnpm app:update`                       | Publishes a JavaScript-only update to the `preview` branch.                                             |
+| `pnpm app:env:push`                     | Copies the public half of the root `.env` up to all three EAS environments.                             |
+| `pnpm eas <command>`                    | Any EAS command, run inside `apps/app`. See "Expo commands run inside the app".                         |
+| `pnpm expo <command>`                   | Any Expo command, run inside `apps/app`.                                                                |
 
 ## Where the data lives
 
@@ -78,6 +82,11 @@ Both belong to slice 5, which is the first slice that reads or writes the databa
 It signs in with Google and shows which account it signed in as.
 Nothing else: spaces, tasks and the design system belong to build stretch 9 proper.
 
+**Expo commands run inside the app, never at the repository root.**
+`expo` resolves from `apps/app` and does not resolve from the root, so a bare `npx expo` or `eas` command at the root fails with `ConfigError: Cannot determine the project's Expo SDK version because the module 'expo' is not installed`, or with `eas.json could not be found at <repo root>/eas.json`.
+Either run the command from `apps/app`, or use the root passthroughs `pnpm eas <command>` and `pnpm expo <command>`, which delegate with `pnpm --filter @trellis/app exec`.
+Add a new root script the same way rather than reaching for a bare command.
+
 **Getting it onto a phone.**
 Google native sign-in cannot work in Expo Go, so a development build is required from the start.
 `pnpm app:build:android` produces an installable APK and prints a download link, which opens straight from the phone's browser.
@@ -85,9 +94,28 @@ Install it once, then `pnpm app:start` and the phone attaches to this machine ov
 From then on JavaScript changes reload instantly; only a new native module needs another build.
 React Native Skia arrives in build stretch 9b and is exactly that case.
 
+**Four build profiles, in `apps/app/eas.json`.**
+`development` is the one on the phone: a development client, internal distribution, an APK.
+`preview` is an internal-distribution APK of the real app, with no development client, and it is what a merge to `main` refreshes.
+`production` is the store shape, an app bundle, and nothing submits it yet.
+`e2e-test` is the throwaway APK the Maestro run drives: `withoutCredentials`, so EAS signs it with a debug key rather than the project keystore.
+That last point is why the end-to-end flows cannot sign in even once the OAuth client exists, because Google matches the signing certificate.
+
+**Updates, not rebuilds, for JavaScript.**
+`expo-updates` is installed and `app.config.ts` points it at `https://u.expo.dev/<project id>`.
+Each build profile names a channel of the same name, and the runtime version is the fingerprint policy, so a build only accepts an update whose native side matches its own.
+`pnpm app:update` publishes to the `preview` branch by hand; the workflow below does it on a merge.
+
+**The pipeline lives on EAS, not in GitHub Actions.**
+`apps/app/.eas/workflows/` holds the workflow files, beside `eas.json` as Expo requires, and the Expo GitHub App triggers them.
+Because the app is not at the repository root, the project's GitHub settings on expo.dev need `Base directory` set to `apps/app`, otherwise nothing is found.
+`preview-android.yml` runs on a push to `main` that touched `apps/app/**`: it fingerprints the native project, and publishes an update when a matching build already exists rather than building again.
+`e2e-test-android.yml` builds an APK and runs the flows in `apps/app/.maestro/`, and it is manual because a `maestro` job needs a paid Expo plan.
+Validate either with `pnpm eas workflow:validate .eas/workflows/<file>`.
+
 **The signing key and the OAuth client are a pair.**
 EAS created the Android keystore on the first build and keeps it.
-`eas credentials -p android` prints its SHA-1, and Google's Android OAuth client names that fingerprint together with the package name `com.tedsimonian.trellis`.
+`pnpm eas credentials -p android` prints its SHA-1, and Google's Android OAuth client names that fingerprint together with the package name `com.tedsimonian.trellis`.
 Changing either one breaks sign-in, which is why the app id is fixed in `app.config.ts` with a comment saying so.
 Reading the fingerprint off a built APK instead needs `apksigner`, not `keytool`: the APK carries an APK Signature Scheme v2 signature and no legacy JAR signature, so `keytool -printcert -jarfile` answers "not a signed jar file".
 
@@ -112,8 +140,10 @@ Adding a value to the app means adding it there and nowhere else.
 The file is parsed rather than loaded into `process.env`, deliberately.
 The root `.env` also holds an `EXPO_TOKEN` for a robot account on a different Expo organisation, and pushing it into the process changes which account `expo` and `eas` authenticate as.
 
-An EAS worker cannot read the file, so `pnpm app:env:push` copies the same declared values up to the EAS `development` environment, which `eas.json` names.
-Run it after changing any of them.
+An EAS worker cannot read the file, so `pnpm app:env:push` copies the same declared values up to the EAS `development`, `preview` and `production` environments, which the build profiles name.
+All three hold the same values, because all three are the same app against the same Supabase project.
+They are separate so that a value which does differ later has somewhere to differ.
+Run it after changing any of them, and run it before the first `preview` or `production` build, because `app.config.ts` refuses to return a config when a required value is missing.
 
 ## Things that are load bearing
 
@@ -164,6 +194,10 @@ Until then, ask for the current tokens rather than approximating them.
 `.github/workflows/ci.yml` runs the gate above on every pull request and on a push to `main`, in the same fail-fast order, then `pnpm test` and `pnpm db:verify`.
 It needs no service and no credential, because every check reads committed data and the migrations are applied to an in-process PostgreSQL.
 Keep it that way: a step that needs a secret does not belong in this workflow.
+
+That workflow checks the code, and the EAS workflows build and ship the app.
+The split is deliberate and there is no Expo token in GitHub: EAS runs its own workflows on its own infrastructure, triggered by the Expo GitHub App watching this repository.
+Anything that builds, tests on a device or publishes an update belongs in `apps/app/.eas/workflows/`, never in `.github/workflows/`.
 
 `scripts/dev-setup.sh` is the prerequisites walkthrough for a new machine, and `--check` reports what is in place without changing anything.
 Everything above its `STAGES` marker is a shared library that is identical across every script of its kind, so never hand-edit that part.

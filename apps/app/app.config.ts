@@ -52,6 +52,15 @@ const SCHEME = 'trellis';
 /** Marketing version. EAS owns the Android version code, per `appVersionSource: remote` in eas.json. */
 const APP_VERSION = '0.1.0';
 
+/**
+ * Where `expo-updates` asks for a new JavaScript bundle.
+ *
+ * The address is the EAS project id, so it moves with the project rather than
+ * being a second thing to keep in step. Which updates a given build is offered
+ * is decided by the channel its build profile names in eas.json, not here.
+ */
+const EAS_UPDATE_URL = `https://u.expo.dev/${EAS_PROJECT_ID}`;
+
 export default ({ projectRoot }: ConfigContext): ExpoConfig => {
   // Zod strips what it does not declare, so this is both the validation and the
   // barrier: only the declared public values can reach `extra`, whatever else
@@ -68,6 +77,18 @@ export default ({ projectRoot }: ConfigContext): ExpoConfig => {
     userInterfaceStyle: 'automatic',
     // No web target: the app has no react-dom and the product is a phone app.
     platforms: ['android', 'ios'],
+    updates: {
+      url: EAS_UPDATE_URL,
+    },
+    // The fingerprint policy, not `appVersion`. This project uses continuous
+    // native generation, so the native side is derived from this file and its
+    // dependencies rather than checked in, and the fingerprint is the only
+    // runtime version that notices when that derivation changes. An SDK bump or
+    // a new native module then produces a runtime a stale build cannot claim,
+    // which is what stops an update reaching a binary that cannot run it.
+    runtimeVersion: {
+      policy: 'fingerprint',
+    },
     android: {
       package: APP_ID,
     },
