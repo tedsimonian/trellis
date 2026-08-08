@@ -87,13 +87,15 @@ React Native Skia arrives in build stretch 9b and is exactly that case.
 
 **The signing key and the OAuth client are a pair.**
 EAS created the Android keystore on the first build and keeps it.
-`eas credentials` prints its SHA-1, and Google's Android OAuth client names that fingerprint together with the package name `com.tedsimonian.trellis`.
+`eas credentials -p android` prints its SHA-1, and Google's Android OAuth client names that fingerprint together with the package name `com.tedsimonian.trellis`.
 Changing either one breaks sign-in, which is why the app id is fixed in `app.config.ts` with a comment saying so.
+Reading the fingerprint off a built APK instead needs `apksigner`, not `keytool`: the APK carries an APK Signature Scheme v2 signature and no legacy JAR signature, so `keytool -printcert -jarfile` answers "not a signed jar file".
 
 **Sign-in needs three things to agree.**
 The Android OAuth client authorises this build to ask Google.
 The web client id is the audience Google mints the ID token for, and it is what `GoogleSignin.configure` is given, on both platforms.
 Supabase accepts the token only because that same web client is registered on its Google provider.
+Until the Android client exists in Google Cloud, sign-in fails on the device with `DEVELOPER_ERROR` however correct the code is; that is a missing credential, not a defect.
 
 **iOS is deferred**, per plan section 2.5, so `@react-native-google-signin/google-signin` has no config plugin entry.
 Without Firebase its only job is the iOS URL scheme, which needs an iOS OAuth client that does not exist.
