@@ -23,8 +23,12 @@
     "db:verify": "tsx packages/db/src/cli.ts",
     "simulate": "tsx tools/simulate/src/cli.ts",
     "curator": "tsx apps/curator/src/cli.ts",
+    "eas": "pnpm --filter @trellis/app exec eas",
+    "expo": "pnpm --filter @trellis/app exec expo",
     "app:start": "pnpm --filter @trellis/app exec expo start --dev-client",
     "app:build:android": "pnpm --filter @trellis/app exec eas build --profile development --platform android",
+    "app:build:preview": "pnpm --filter @trellis/app exec eas build --profile preview --platform android",
+    "app:update": "pnpm --filter @trellis/app exec eas update --branch preview",
     "app:env:push": "tsx apps/app/scripts/push-eas-env.ts",
     "check": "pnpm run enums:check && pnpm run typecheck && pnpm run lint && pnpm run format"
   },

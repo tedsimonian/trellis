@@ -1,0 +1,57 @@
+# Keeps the installed preview build current after a merge.
+#
+# The shape is the one Expo documents for a deployment: fingerprint the native
+# project, look for a build that already matches it, and only build when none
+# does. A merge that changed JavaScript alone therefore costs an over-the-air
+# update rather than an Android build, which is the whole reason `expo-updates`
+# is installed.
+#
+# Android only, for the reason given in e2e-test-android.yml.
+name: Preview (Android)
+
+on:
+  push:
+    branches: ['main']
+    paths:
+      - apps/app/**
+      - '!apps/app/**/*.md'
+
+jobs:
+  fingerprint:
+    name: Fingerprint the native project
+    # The environment is needed even here: `app.config.ts` validates the public
+    # environment before it will return a config, and the fingerprint is taken
+    # from that config.
+    environment: preview
+    type: fingerprint
+
+  get_android_build:
+    name: Look for a build that already matches
+    needs: [fingerprint]
+    type: get-build
+    params:
+      fingerprint_hash: ${{ needs.fingerprint.outputs.android_fingerprint_hash }}
+      profile: preview
+
+  build_android:
+    name: Build a new preview APK
+    needs: [get_android_build]
+    # No matching build, so the native side moved and an update could not reach
+    # the installed app anyway.
+    if: ${{ !needs.get_android_build.outputs.build_id }}
+    type: build
+    params:
+      platform: android
+      profile: preview
+
+  publish_android_update:
+    name: Publish the update
+    needs: [get_android_build]
+    # A matching build exists, so the change is JavaScript and the installed app
+    # can take it as an update.
+    if: ${{ needs.get_android_build.outputs.build_id }}
+    environment: preview
+    type: update
+    params:
+      platform: android
+      branch: preview
