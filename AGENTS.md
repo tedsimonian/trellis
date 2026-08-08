@@ -63,6 +63,25 @@ Other commands:
 | `data/fixtures/weather/`        | Committed weather recordings, so a simulator run is reproducible.                 |
 | `data/fixtures/*.yaml`          | Example gardens, which is what `--space fixtures/...` resolves against.           |
 
+## Branches and environments
+
+Two long-lived branches, one environment each.
+`develop` is development and takes the work.
+`main` is production and takes a release merge from `develop`.
+Open a pull request against `develop` unless you are cutting a release.
+
+| Branch    | EAS environment and build profile | Update branch and channel | Supabase project                            |
+| --------- | --------------------------------- | ------------------------- | ------------------------------------------- |
+| `develop` | `preview`                         | `preview`                 | `eqexvbkgkutxjahrywve`, the development one |
+| `main`    | `production`                      | `production`              | the production one, created 2026-08-08      |
+
+The third EAS environment, `development`, holds the same values as `preview`, because both are the development pipeline.
+It is what the `development` profile on the phone reads.
+
+**Nothing from development may reach production data, and nothing from production may reach a development build.**
+Production values live in the repository `.env` under a `PROD_` prefix and reach EAS only through `pnpm app:env:push`, which reads the prefixed names alone and skips a production value that is missing rather than falling back.
+A build takes updates only from the channel its build profile names, and each channel is linked to the update branch of its own name, so a `preview` build cannot receive a `production` update or the reverse.
+
 ## The database
 
 The migrations in `supabase/migrations` are the schema, in filename order.
@@ -96,7 +115,7 @@ React Native Skia arrives in build stretch 9b and is exactly that case.
 
 **Four build profiles, in `apps/app/eas.json`.**
 `development` is the one on the phone: a development client, internal distribution, an APK.
-`preview` is an internal-distribution APK of the real app, with no development client, and it is what a merge to `main` refreshes.
+`preview` is an internal-distribution APK of the real app, with no development client, and it is what a merge to `develop` refreshes.
 `production` is the store shape, an app bundle, and nothing submits it yet.
 `e2e-test` is the throwaway APK the Maestro run drives: `withoutCredentials`, so EAS signs it with a debug key rather than the project keystore.
 That last point is why the end-to-end flows cannot sign in even once the OAuth client exists, because Google matches the signing certificate.
@@ -104,14 +123,16 @@ That last point is why the end-to-end flows cannot sign in even once the OAuth c
 **Updates, not rebuilds, for JavaScript.**
 `expo-updates` is installed and `app.config.ts` points it at `https://u.expo.dev/<project id>`.
 Each build profile names a channel of the same name, and the runtime version is the fingerprint policy, so a build only accepts an update whose native side matches its own.
-`pnpm app:update` publishes to the `preview` branch by hand; the workflow below does it on a merge.
+That channel is baked into the binary, which is what keeps the two environments apart: see "Branches and environments".
+`pnpm app:update` publishes to the `preview` branch by hand; the workflows below do it on a merge.
 
 **The pipeline lives on EAS, not in GitHub Actions.**
 `apps/app/.eas/workflows/` holds the workflow files, beside `eas.json` as Expo requires, and the Expo GitHub App triggers them.
 Because the app is not at the repository root, the project's GitHub settings on expo.dev need `Base directory` set to `apps/app`, otherwise nothing is found.
-`preview-android.yml` runs on a push to `main` that touched `apps/app/**`: it fingerprints the native project, and publishes an update when a matching build already exists rather than building again.
+`preview-android.yml` runs on a push to `develop` that touched `apps/app/**`, and `production-android.yml` is the same file against `main`: each fingerprints the native project, and publishes an update when a matching build already exists rather than building again.
+They differ only in the branch, the environment, the profile and the update branch, so change one and change the other.
 `e2e-test-android.yml` builds an APK and runs the flows in `apps/app/.maestro/`, and it is manual because a `maestro` job needs a paid Expo plan.
-Validate either with `pnpm eas workflow:validate .eas/workflows/<file>`.
+Validate any of them with `pnpm eas workflow:validate .eas/workflows/<file>`.
 
 **The signing key and the OAuth client are a pair.**
 EAS created the Android keystore on the first build and keeps it.
@@ -132,6 +153,7 @@ Without Firebase its only job is the iOS URL scheme, which needs an iOS OAuth cl
 ## The app's environment
 
 The repository has one environment file, `.env` at the root, and it is not in git.
+`.env.example` is its shape, is in git, and holds no real value.
 
 Expo reads `.env` from the project directory rather than the workspace root, so `apps/app/build-env.ts` reads the root file explicitly and `app.config.ts` publishes the result into the Expo manifest's `extra`.
 `apps/app/src/env-contract.ts` is the Zod schema both halves use, and it is the allow list: it strips everything it does not declare, so a secret in the same file cannot reach the app.
@@ -140,9 +162,9 @@ Adding a value to the app means adding it there and nowhere else.
 The file is parsed rather than loaded into `process.env`, deliberately.
 The root `.env` also holds an `EXPO_TOKEN` for a robot account on a different Expo organisation, and pushing it into the process changes which account `expo` and `eas` authenticate as.
 
-An EAS worker cannot read the file, so `pnpm app:env:push` copies the same declared values up to the EAS `development`, `preview` and `production` environments, which the build profiles name.
-All three hold the same values, because all three are the same app against the same Supabase project.
-They are separate so that a value which does differ later has somewhere to differ.
+An EAS worker cannot read the file, so `pnpm app:env:push` copies the declared values up to the EAS `development`, `preview` and `production` environments, which the build profiles name.
+It is the only thing that writes them, and it is where the two environments part: the unprefixed names fill `development` and `preview`, and the `PROD_` names fill `production`.
+Every value goes up as `plaintext` in every environment, because each one ships inside the installed app, and hiding it from the maintainer would not hide it from anybody holding the app.
 Run it after changing any of them, and run it before the first `preview` or `production` build, because `app.config.ts` refuses to return a config when a required value is missing.
 
 ## Things that are load bearing
@@ -191,7 +213,7 @@ Until then, ask for the current tokens rather than approximating them.
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs the gate above on every pull request and on a push to `main`, in the same fail-fast order, then `pnpm test` and `pnpm db:verify`.
+`.github/workflows/ci.yml` runs the gate above on every pull request and on a push to `develop` or `main`, in the same fail-fast order, then `pnpm test` and `pnpm db:verify`.
 It needs no service and no credential, because every check reads committed data and the migrations are applied to an in-process PostgreSQL.
 Keep it that way: a step that needs a secret does not belong in this workflow.
 
