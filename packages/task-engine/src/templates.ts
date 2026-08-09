@@ -102,6 +102,9 @@ const TEMPERATURE: MeasurementSlot = { unit: 'C', rendering: 'figure' };
 /** A depth of water, stated as the volume it is over one unit of area. */
 const WATER_OVER_AREA: MeasurementSlot = { unit: 'mm', rendering: 'water_over_area' };
 
+/** A volume a container holds, which the gardener states about their own space. */
+const LITRES: MeasurementSlot = { unit: 'l', rendering: 'figure' };
+
 /**
  * The template catalogue.
  *
@@ -335,6 +338,51 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     ].join('\n'),
     model_writable_slots: [],
     safety_critical: true,
+    fallback_clauses: {},
+  },
+  // The two acquisition templates.
+  //
+  // The verb is "find", never "buy". Design system amendment A10: the product
+  // says what is needed and by when, and where it comes from is the gardener's
+  // business. No price, no shop, no link, and no wording that implies one.
+  //
+  // Both are one job about a stretch of the season rather than one job per
+  // item: the seed slot counts every plant of one crop the space has planned,
+  // and the fill slot is the whole container and not one planting's share.
+  {
+    id: 'acquire.seed',
+    family: 'acquire',
+    // A count of plants is the same figure in every unit system, and a date is
+    // too, so neither goes through the conversion layer.
+    required_slots: ['plant_name', 'plant_count', 'needed_by'],
+    measurement_slots: {},
+    headline: 'Find seed for the {plant_name}',
+    card_body:
+      'Enough for {plant_count} plants, by {needed_by}. The sowing window opens soon after and does not wait for the post.',
+    instructions: [
+      'Get enough {plant_name} seed for {plant_count} plants.',
+      'Have it by {needed_by}. That is not the sowing date: it is the day the sowing job appears, and from then on the window is open.',
+      'Mark it off once it is here, and this job closes.',
+    ].join('\n'),
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
+    id: 'acquire.growing_medium',
+    family: 'acquire',
+    required_slots: ['plant_name', 'medium_name', 'medium_volume', 'container_label', 'needed_by'],
+    measurement_slots: { medium_volume: LITRES },
+    headline: 'Find {medium_name} for the {plant_name}',
+    card_body:
+      'The {container_label} takes about {medium_volume} of {medium_name}. Have it by {needed_by}, before anything is sown into it.',
+    instructions: [
+      'The {container_label} holds about {medium_volume}, so that is how much {medium_name} it takes to fill.',
+      'Have it by {needed_by}, which is before the first sowing into it.',
+      'Garden soil out of the ground is not a substitute in a container. It packs down and leaves the roots no air, which is the failure this fill exists to prevent.',
+    ].join('\n'),
+    model_writable_slots: [],
+    safety_critical: false,
     fallback_clauses: {},
   },
   {

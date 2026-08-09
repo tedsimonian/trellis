@@ -100,6 +100,7 @@ export function planting(
     started_on: undefined,
     last_watered_on: undefined,
     planting_year_index: 1,
+    supply_marks: [],
     ...overrides,
   };
 }

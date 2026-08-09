@@ -257,6 +257,13 @@ The gate is `packages/task-engine/src/copy-length.test.ts`, a test rather than a
 It reads both caps from `@trellis/design-tokens`, so moving one in the design system moves the gate with it.
 No headline carries a slot the gardener typed, such as a container label, because free text has no length a cap can hold it to; the card body carries it instead.
 
+**A task that says "get this" is dated backwards from the job that needs it.**
+`packages/task-engine/src/acquire.ts` is the `acquire` family, and it is the one rule that reasons over the whole space rather than over a single planting, so it runs after the others in `SPACE_RULES`.
+The lead time is derived and never picked: the item has to be here by the day the sowing task is first offered, which is `SOWING_LOOKAHEAD_DAYS`, and the task opens one acquisition window before that, so it appears four weeks ahead of the job.
+It groups the way the design system's container readiness card does, one job per crop's seed and one per container's fill, and never one card per plant.
+**No price, no shop and no link, ever.** Design system amendment A10, gated by a test over the whole template catalogue.
+The have-or-need mark lives on the planting in `packages/domain/src/garden.ts`, and `readinessMarkFor` is its only reader.
+
 **The free tier of Open-Meteo is non-commercial.**
 See `docs/licensing.md`.
 It is a release gate, not a preference.
