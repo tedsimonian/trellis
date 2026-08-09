@@ -218,6 +218,12 @@ export const ENUM_JSON_SCHEMA_DEFS = {
     type: 'string',
     enum: ['garden_soil', 'raised_bed_mix', 'soilless_potting_mix'],
   },
+  growth_habit: {
+    description:
+      'Whether a fruiting crop keeps extending from its growing tip or stops at a set size. It is the fact that decides whether side shoots are pinched and how much support the plant needs, and it is the reason pinching cannot be a rule about tomatoes in general. Absent on every crop the distinction does not describe, which is every crop that is not trained.',
+    type: 'string',
+    enum: ['indeterminate', 'determinate'],
+  },
   harvest_method: {
     description:
       'How the crop is taken, which decides whether `harvest` is one task or a repeating one and therefore how the task volume for the crop behaves.',
@@ -266,6 +272,12 @@ export const ENUM_JSON_SCHEMA_DEFS = {
       'Where the coordinates came from. Recorded because location must be a first-class editable field rather than implicitly the device, which is both a documented category-wide complaint and the thing that makes testing a North American garden from another continent work.',
     type: 'string',
     enum: ['gps', 'manual'],
+  },
+  pinch_style: {
+    description:
+      'What is taken off when a crop is pinched. The `pinch` stage action says the job happens and this says which job it is, because the two kinds are opposite instructions: one removes a shoot the gardener must learn to recognise and leaves the tip alone, and the other removes the tip itself. A record carrying neither is a crop that is never pinched, which is most of them.',
+    type: 'string',
+    enum: ['side_shoot', 'growing_tip'],
   },
   planting_source: {
     description:
@@ -362,6 +374,7 @@ export const ENUM_JSON_SCHEMA_DEFS = {
       'support',
       'prune',
       'pinch',
+      'pollinate',
       'harvest',
       'protect',
       'vent',
@@ -443,7 +456,7 @@ export const ENUM_JSON_SCHEMA_DEFS = {
     description:
       'The kinds of thing a gardener has to get hold of before a coming job can happen. Closed because the acquisition rule switches exhaustively on it: a value with no rule and no template would be a need the product knows about and never states. It is deliberately about supplies and never about where they come from, per design system amendment A10.',
     type: 'string',
-    enum: ['seed', 'growing_medium', 'container'],
+    enum: ['seed', 'growing_medium', 'support', 'container'],
   },
   support_required: {
     description:
@@ -476,6 +489,7 @@ export const ENUM_JSON_SCHEMA_DEFS = {
       'thin',
       'support',
       'prune.pinch',
+      'pollinate',
       'light.adjust',
       'greenhouse.condition',
       'greenhouse.vent',

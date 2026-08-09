@@ -412,6 +412,18 @@ export type GrowingMedium = (typeof GROWING_MEDIUM_VALUES)[number];
 export const growingMediumSchema = z.enum(GROWING_MEDIUM_VALUES);
 
 /**
+ * Whether a fruiting crop keeps extending from its growing tip or stops at a set size. It is the
+ * fact that decides whether side shoots are pinched and how much support the plant needs, and it is
+ * the reason pinching cannot be a rule about tomatoes in general. Absent on every crop the
+ * distinction does not describe, which is every crop that is not trained.
+ */
+export const GROWTH_HABIT_VALUES = ['indeterminate', 'determinate'] as const;
+
+export type GrowthHabit = (typeof GROWTH_HABIT_VALUES)[number];
+
+export const growthHabitSchema = z.enum(GROWTH_HABIT_VALUES);
+
+/**
  * How the crop is taken, which decides whether `harvest` is one task or a repeating one and
  * therefore how the task volume for the crop behaves.
  */
@@ -500,6 +512,18 @@ export const LOCATION_SOURCE_VALUES = ['gps', 'manual'] as const;
 export type LocationSource = (typeof LOCATION_SOURCE_VALUES)[number];
 
 export const locationSourceSchema = z.enum(LOCATION_SOURCE_VALUES);
+
+/**
+ * What is taken off when a crop is pinched. The `pinch` stage action says the job happens and this
+ * says which job it is, because the two kinds are opposite instructions: one removes a shoot the
+ * gardener must learn to recognise and leaves the tip alone, and the other removes the tip itself.
+ * A record carrying neither is a crop that is never pinched, which is most of them.
+ */
+export const PINCH_STYLE_VALUES = ['side_shoot', 'growing_tip'] as const;
+
+export type PinchStyle = (typeof PINCH_STYLE_VALUES)[number];
+
+export const pinchStyleSchema = z.enum(PINCH_STYLE_VALUES);
 
 /**
  * Whether the user started from seed or bought a plant, which decides where on the stage spine the
@@ -648,6 +672,7 @@ export const STAGE_ACTION_VALUES = [
   'support',
   'prune',
   'pinch',
+  'pollinate',
   'harvest',
   'protect',
   'vent',
@@ -770,7 +795,7 @@ export const sunRequirementSchema = z.enum(SUN_REQUIREMENT_VALUES);
  * need the product knows about and never states. It is deliberately about supplies and never about
  * where they come from, per design system amendment A10.
  */
-export const SUPPLY_KIND_VALUES = ['seed', 'growing_medium', 'container'] as const;
+export const SUPPLY_KIND_VALUES = ['seed', 'growing_medium', 'support', 'container'] as const;
 
 export type SupplyKind = (typeof SUPPLY_KIND_VALUES)[number];
 
@@ -830,6 +855,7 @@ export const TASK_FAMILY_VALUES = [
   'thin',
   'support',
   'prune.pinch',
+  'pollinate',
   'light.adjust',
   'greenhouse.condition',
   'greenhouse.vent',
@@ -1976,6 +2002,30 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       },
     ],
   },
+  growth_habit: {
+    name: 'growth_habit',
+    scope: 'crop',
+    valueType: 'string',
+    postgresType: 'growth_habit',
+    ordered: false,
+    summary:
+      'Whether a fruiting crop keeps extending from its growing tip or stops at a set size. It is the fact that decides whether side shoots are pinched and how much support the plant needs, and it is the reason pinching cannot be a rule about tomatoes in general. Absent on every crop the distinction does not describe, which is every crop that is not trained.',
+    values: [
+      {
+        value: 'indeterminate',
+        rationale:
+          'The stem keeps extending and keeps setting fruit until frost stops it, so it needs support all season and its side shoots are pinched out to hold it to one or two stems. The cordon tomato.',
+        reserved: null,
+      },
+      {
+        value: 'determinate',
+        rationale:
+          'The stem stops at a set size, flowers, and ripens most of its fruit together, so pinching side shoots off it removes fruit rather than making room. Kept separate because the same crop under the same common name behaves in these two opposite ways.',
+        reserved:
+          'Declared for the bush tomato types in crop tier 2, which are caged rather than staked. The cherry type in this set is the indeterminate one.',
+      },
+    ],
+  },
   harvest_method: {
     name: 'harvest_method',
     scope: 'crop',
@@ -2198,6 +2248,29 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'manual',
         rationale: 'The user typed a place. A first-class path, never a fallback.',
+        reserved: null,
+      },
+    ],
+  },
+  pinch_style: {
+    name: 'pinch_style',
+    scope: 'crop',
+    valueType: 'string',
+    postgresType: 'pinch_style',
+    ordered: false,
+    summary:
+      'What is taken off when a crop is pinched. The `pinch` stage action says the job happens and this says which job it is, because the two kinds are opposite instructions: one removes a shoot the gardener must learn to recognise and leaves the tip alone, and the other removes the tip itself. A record carrying neither is a crop that is never pinched, which is most of them.',
+    values: [
+      {
+        value: 'side_shoot',
+        rationale:
+          'Remove the shoot that forms in the V where a leaf meets the main stem, and leave the growing tip. The tomato job. A beginner does not know the shoot exists, and left alone each one becomes a stem of its own.',
+        reserved: null,
+      },
+      {
+        value: 'growing_tip',
+        rationale:
+          'Remove the tip of the stem itself, back to a pair of leaves, so the plant branches instead of running up. The basil job, and the exact opposite of `side_shoot`, which is why one value could not cover both.',
         reserved: null,
       },
     ],
@@ -2626,6 +2699,12 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         reserved: null,
       },
       {
+        value: 'pollinate',
+        rationale:
+          'Say what has to reach the flowers for fruit to form. Only ever carried by a crop whose record lists male and female flowers, because on a crop with perfect flowers there is nothing to say and saying it anyway would invent a worry.',
+        reserved: null,
+      },
+      {
         value: 'harvest',
         rationale: 'Pick or lift the crop, whether once or repeatedly.',
         reserved: null,
@@ -2975,6 +3054,12 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         reserved: null,
       },
       {
+        value: 'support',
+        rationale:
+          "The stake, cane or trellis the crop's `support_required` names, counted one per plant. Kept apart from `container` because it is not what the plant grows in: it is what holds the plant up, and it has to be in the ground on the day the plant goes in rather than on the day the plant starts to lean, which is what makes it an acquisition rather than a later job.",
+        reserved: null,
+      },
+      {
         value: 'container',
         rationale:
           'The pot, bag or bed itself, against the depth and volume the crop record states as a floor. Kept apart from `growing_medium` because the container is bought once and the fill is bought every season.',
@@ -3130,6 +3215,12 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       },
       { value: 'support', rationale: 'Stake, cane or tie in.', reserved: null },
       { value: 'prune.pinch', rationale: 'Remove side shoots or a growing tip.', reserved: null },
+      {
+        value: 'pollinate',
+        rationale:
+          'Say what has to reach the flowers before any fruit forms, on the crops that carry their two sexes in separate flowers. It is a family of its own rather than a line in the harvest family because it fires at flowering, weeks before there is anything to pick, and because it must never fire on a crop whose flowers are perfect.',
+        reserved: null,
+      },
       {
         value: 'light.adjust',
         rationale:

@@ -35,6 +35,41 @@ import {
 } from './bounds.js';
 import { fieldConfidence, type CropRecord, type CuratedRange } from './schema.js';
 
+/**
+ * Any field group that carries its own three references and its own confidence.
+ *
+ * Structural rather than a union of the six, because every reader below wants
+ * the provenance and none of them wants the fields the groups differ in.
+ */
+type CitedGroup = Pick<
+  CropRecord['suitability'],
+  'confidence' | 'field_confidence' | 'sources' | 'conflicts'
+>;
+
+/**
+ * Every field group on a record that carries the full provenance shape, in reading order.
+ *
+ * One list, so a new group is added in one place and every check that walks the
+ * groups picks it up. `training` and `heat` are absent from most records, which
+ * is what a null group means, and they drop out here rather than at each caller.
+ * The greenhouse and perennial groups are not here because they carry a subset
+ * of the shape; `collectPartialProvenanceEnums` reads those.
+ *
+ * @param record - The curated record.
+ * @returns The groups the citation gate applies to.
+ */
+function citedGroups(record: CropRecord): readonly CitedGroup[] {
+  return [
+    record.suitability,
+    record.medium,
+    record.sowing,
+    record.water,
+    record.harvest,
+    ...(record.training === null ? [] : [record.training]),
+    ...(record.heat === null ? [] : [record.heat]),
+  ];
+}
+
 /** One thing wrong with a record, or with the set of records taken together. */
 export interface LintIssue {
   readonly rule: string;
@@ -715,6 +750,94 @@ function checkMediumCoherence(record: CropRecord, push: Push): void {
 }
 
 /**
+ * A crop that opens male and female flowers says so at the flowering stage, and
+ * a crop whose flowers are perfect never does.
+ *
+ * Both halves matter and the second one is the point. A tomato flower carries
+ * both halves, so every flower it opens can set fruit on its own and there is
+ * nothing to tell the gardener; a task saying otherwise would invent a worry the
+ * plant does not have. The two crops are genuinely different and this is what
+ * stops the difference being flattened into one instruction for everything that
+ * fruits.
+ */
+function checkPollinationPath(record: CropRecord, push: Push): void {
+  const sexes = new Set(record.flower_sexes);
+  const separate = sexes.has('male') && sexes.has('female');
+  const stages = record.stages.filter((stage) => stage.actions.includes('pollinate'));
+
+  if (separate && stages.length === 0) {
+    push(
+      'pollination-path',
+      'stages',
+      'The crop carries male and female flowers, so a flower only sets fruit once pollen reaches it from another one, and no stage carries a pollinate action to say so.',
+    );
+  }
+  if (!separate && stages.length > 0) {
+    push(
+      'pollination-path',
+      `stages.${stages[0]?.stage_key ?? ''}.actions`,
+      'Every flower this crop opens carries both halves, so there is nothing about pollination to tell the gardener and a pollinate action would invent a worry.',
+    );
+  }
+}
+
+/**
+ * A crop that is pinched says which pinch, and a crop that says so is pinched.
+ *
+ * The two kinds are opposite instructions, so an action with no
+ * `training.pinch_style` behind it is a job the engine cannot describe, and a
+ * `training` group no stage reaches is a curated fact nothing will ever say.
+ */
+function checkTrainingPath(record: CropRecord, push: Push): void {
+  const pinched = record.stages.some((stage) => stage.actions.includes('pinch'));
+  if (pinched && record.training === null) {
+    push(
+      'training-path',
+      'training',
+      'A stage carries a pinch action and the record states no training group, so nothing says whether the job is a side shoot or the growing tip.',
+    );
+  }
+  if (!pinched && record.training !== null) {
+    push(
+      'training-path',
+      'stages',
+      'The record states how the crop is pinched and no stage carries a pinch action, so no task would ever tell the gardener to do it.',
+    );
+  }
+}
+
+/**
+ * Every watering fault the water group names is a problem this record carries.
+ *
+ * The watering task states the fault by name while the water is going on, so a
+ * name with no problem behind it would be the product asserting a disorder it
+ * has curated nothing about. The kind check is the honest half: blossom end rot
+ * is a `disorder` because the response is to change what the gardener is doing,
+ * and a pest or a disease named here would be a miscuration rather than a
+ * watering fault.
+ */
+function checkWaterConsistencyFaults(record: CropRecord, push: Push): void {
+  for (const name of record.water.consistency_faults) {
+    const problem = record.problems.find((row) => row.name === name);
+    if (problem === undefined) {
+      push(
+        'water-consistency-faults',
+        'water.consistency_faults',
+        `"${name}" is named as a fault uneven watering causes and the record carries no problem of that name.`,
+      );
+      continue;
+    }
+    if (problem.kind !== 'disorder') {
+      push(
+        'water-consistency-faults',
+        'water.consistency_faults',
+        `"${name}" is a ${problem.kind} on this record. A fault uneven watering causes is a disorder, because the response is to change what the gardener is doing.`,
+      );
+    }
+  }
+}
+
+/**
  * A support kind without an action that installs it leaves the user with a
  * plant and no instruction.
  */
@@ -973,6 +1096,9 @@ function checkIndoorLightPath(record: CropRecord, push: Push): void {
 const RECORD_RULES: readonly ((record: CropRecord, push: Push) => void)[] = [
   checkFlowerSexes,
   checkFlowerSexPath,
+  checkPollinationPath,
+  checkTrainingPath,
+  checkWaterConsistencyFaults,
   checkSunBandAgreement,
   checkStageSpine,
   checkStageFrostTolerance,
@@ -1026,21 +1152,12 @@ function collectTopLevelEnums(record: CropRecord, use: Use): void {
   use('succession_habit', record.sowing.succession_habit);
   use('water_need', record.water.water_need);
   use('harvest_method', record.harvest.harvest_method);
-}
 
-/**
- * A field group as the enumeration collector reads it.
- *
- * Structural rather than a union of the five group types, because the collector
- * only ever asks for the four provenance fields and a union would have to be
- * widened every time a group is added. Adding one to `provenanceGroups` is then
- * the only edit a new group needs.
- */
-interface ProvenanceCarrier {
-  readonly confidence: string;
-  readonly field_confidence: Readonly<Record<string, string>>;
-  readonly sources: readonly { readonly tier: number }[];
-  readonly conflicts: readonly { readonly resolution: string }[];
+  if (record.training !== null) {
+    use('pinch_style', record.training.pinch_style);
+    const habit = record.training.growth_habit;
+    if (habit !== undefined) use('growth_habit', habit);
+  }
 }
 
 /** The enumerations on the stage spine. */
@@ -1084,23 +1201,12 @@ function collectCollectionEnums(record: CropRecord, use: Use): void {
   for (const override of record.regional_overrides) use('region_scope', override.scope);
 }
 
-/**
- * Every field group that carries the full provenance shape.
- *
- * The greenhouse and perennial groups are absent because they carry a subset of
- * it, and the heat group is absent from a record whose sources publish no
- * threshold for that crop.
- */
-function provenanceGroups(record: CropRecord): readonly ProvenanceCarrier[] {
-  const groups: ProvenanceCarrier[] = [
-    record.suitability,
-    record.medium,
-    record.sowing,
-    record.water,
-    record.harvest,
-  ];
-  if (record.heat !== null) groups.push(record.heat);
-  return groups;
+/** One field group's own provenance: its confidence, every override, every tier, every resolution. */
+function collectGroupProvenance(group: CitedGroup, use: Use): void {
+  use('confidence', group.confidence);
+  for (const confidence of Object.values(group.field_confidence)) use('confidence', confidence);
+  for (const source of group.sources) use('source_tier', source.tier);
+  for (const conflict of group.conflicts) use('conflict_resolution', conflict.resolution);
 }
 
 /** The two provenance-shaped groups that carry only part of it. */
@@ -1115,12 +1221,7 @@ function collectPartialProvenanceEnums(record: CropRecord, use: Use): void {
 
 /** The enumerations every field group carries as provenance: confidence, tier, resolution. */
 function collectProvenanceEnums(record: CropRecord, use: Use): void {
-  for (const group of provenanceGroups(record)) {
-    use('confidence', group.confidence);
-    for (const confidence of Object.values(group.field_confidence)) use('confidence', confidence);
-    for (const source of group.sources) use('source_tier', source.tier);
-    for (const conflict of group.conflicts) use('conflict_resolution', conflict.resolution);
-  }
+  for (const group of citedGroups(record)) collectGroupProvenance(group, use);
   collectPartialProvenanceEnums(record, use);
 }
 
@@ -1200,11 +1301,7 @@ function checkIdentity(record: CropRecord, registry: CrossSetRegistry): LintIssu
 function checkSourceIdentity(record: CropRecord, registry: CrossSetRegistry): LintIssue[] {
   const issues: LintIssue[] = [];
   const allSources = [
-    ...record.suitability.sources,
-    ...record.medium.sources,
-    ...record.sowing.sources,
-    ...record.water.sources,
-    ...record.harvest.sources,
+    ...citedGroups(record).flatMap((group) => group.sources),
     ...record.greenhouse.sources,
     ...(record.perennial?.sources ?? []),
   ];

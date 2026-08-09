@@ -314,6 +314,10 @@ export const WINDOW_BOUNDS_BY_FAMILY: Readonly<Record<TaskFamily, WindowBounds>>
   pot_on: { minHours: 7 * HOURS_PER_DAY, maxHours: 14 * HOURS_PER_DAY },
   support: { minHours: 7 * HOURS_PER_DAY, maxHours: 14 * HOURS_PER_DAY },
   'prune.pinch': { minHours: 7 * HOURS_PER_DAY, maxHours: 14 * HOURS_PER_DAY },
+  // What has to reach the flowers. Nothing about it changes inside a fortnight
+  // and there is nothing to do about it on a given day, so it gets the same
+  // patient window every other stage-model job gets.
+  pollinate: { minHours: 7 * HOURS_PER_DAY, maxHours: 14 * HOURS_PER_DAY },
   // Daylength arithmetic from latitude, date and aspect. Changes slowly.
   'light.adjust': { minHours: 3 * HOURS_PER_DAY, maxHours: 7 * HOURS_PER_DAY },
   // Stage duration, or a fortnight, whichever is shorter. A stage change
@@ -432,6 +436,10 @@ export const BASE_URGENCY_BY_FAMILY: Readonly<Record<TaskFamily, Urgency>> = {
   pot_on: 2,
   support: 2,
   'prune.pinch': 2,
+  // Low, and deliberately so. It tells the gardener what is already happening
+  // rather than asking for anything, and a task that interrupts to say "leave
+  // this alone" is the kind that gets notifications switched off.
+  pollinate: 1,
   'light.adjust': 2,
   'greenhouse.condition': 2,
   'greenhouse.vent': 3,

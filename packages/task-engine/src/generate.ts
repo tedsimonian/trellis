@@ -7,6 +7,7 @@ import {
   SOWING_LOOKAHEAD_DAYS,
   WINDOW_BOUNDS_BY_FAMILY,
   addDays,
+  assertNever,
   differenceInDays,
   formatIsoDate,
   formatMeasurement,
@@ -14,6 +15,7 @@ import {
   type ForecastDay,
   type FrostBand,
   type MeasurementUnit,
+  type PinchStyle,
   type Planting,
   type SlotValue,
   type StageAction,
@@ -21,7 +23,13 @@ import {
   type TaskFamily,
   type Urgency,
 } from '@trellis/domain';
-import type { CropHeat, CropRecord, CropStage, GreenhouseTarget } from '@trellis/crop-schema';
+import {
+  fieldConfidence,
+  type CropHeat,
+  type CropRecord,
+  type CropStage,
+  type GreenhouseTarget,
+} from '@trellis/crop-schema';
 
 import {
   ACQUISITION_LEAD_DAYS,
@@ -29,6 +37,7 @@ import {
   collectSupplyNeeds,
   type SupplyNeed,
 } from './acquire.js';
+import { consistencyFaultPhraseAtStage, ripenessDetail } from './crop-copy.js';
 import { resolvePlantings, type GenerationContext, type ResolvedPlanting } from './context.js';
 import { indoorSowingOpens, plantOutDate, sowDirectWindow, type SowWindow } from './dates.js';
 import { dateOfFirstAutumnFrost } from './frost-anchor.js';
@@ -794,6 +803,83 @@ function ruleHardenOff(builder: Builder, item: ResolvedPlanting): void {
   });
 }
 
+/**
+ * The watering template this crop wants at this stage, and the fault it names.
+ *
+ * A crop whose record names a fault uneven watering causes gets the template
+ * that says so, but only once the planting has reached a stage that fault
+ * reaches. Blossom end rot is a fruiting fault, and a gardener told about it
+ * while the plant is a seedling has been given a worry rather than a cause.
+ */
+function wateringCopy(
+  crop: CropRecord,
+  planting: Planting,
+): { templateId: string; faultNames: string | null } {
+  const faultNames = consistencyFaultPhraseAtStage(crop, planting.current_stage_key);
+  return {
+    templateId: faultNames === null ? 'water.outdoor.dry_spell' : 'water.outdoor.keep_it_even',
+    faultNames,
+  };
+}
+
+/** Everything the watering rule reasons over, worked once from the record and the forecast. */
+interface WaterFacts {
+  /** How often this stage wants water, in days. */
+  readonly cadence: number;
+  /** What the crop needs over that many days, in millimetres. */
+  readonly needOverCadence: number;
+  /** What the forecast offers over the same days. */
+  readonly rainMm: number;
+  readonly horizon: readonly ForecastDay[];
+}
+
+/**
+ * The four figures, or null when the stage states no cadence to work them from.
+ *
+ * Task volume is a property of the crop record, so a stage that names no
+ * cadence is a stage the record does not want watering tasks for.
+ */
+function waterFacts(
+  context: GenerationContext,
+  crop: CropRecord,
+  stage: CropStage,
+): WaterFacts | null {
+  const cadence = stage.task_cadence_days;
+  if (cadence === undefined) return null;
+  const horizon = context.forecast.days.slice(0, cadence);
+  const needMm = stage.water_mm_per_week ?? crop.water.water_mm_per_week.min;
+  return {
+    cadence,
+    needOverCadence: (needMm * cadence) / DAYS_PER_WEEK,
+    rainMm: horizon.reduce((total, day) => total + day.precipitation_mm, 0),
+    horizon,
+  };
+}
+
+/**
+ * Why watering is not wanted today, or null when it is.
+ *
+ * Two answers, and rain is the second because the first is about this planting
+ * and the second is about the week. Rain auto-satisfies rather than cancels,
+ * per plan 5.4.
+ */
+function waterOutdoorHold(
+  context: GenerationContext,
+  planting: Planting,
+  facts: WaterFacts,
+): string | null {
+  if (planting.last_watered_on !== undefined) {
+    const since = differenceInDays(parseIsoDate(planting.last_watered_on), context.at);
+    if (since < facts.cadence) {
+      return `it was watered ${String(since)} days ago and this stage wants water every ${String(facts.cadence)} days`;
+    }
+  }
+  if (facts.rainMm >= facts.needOverCadence) {
+    return `${stated(context, facts.rainMm, 'mm')} of rain is forecast over the next ${String(facts.cadence)} days, which covers the ${stated(context, facts.needOverCadence, 'mm')} this crop needs`;
+  }
+  return null;
+}
+
 /** Watering, which the forecast can satisfy instead of the user. */
 function ruleWaterOutdoor(builder: Builder, item: ResolvedPlanting): void {
   const { context } = builder;
@@ -802,43 +888,30 @@ function ruleWaterOutdoor(builder: Builder, item: ResolvedPlanting): void {
   const stage = stageWanting(crop, planting, 'water');
   if (stage === null) return;
 
-  const needMm = stage.water_mm_per_week ?? crop.water.water_mm_per_week.min;
-  const cadence = stage.task_cadence_days;
-  if (cadence === undefined) return;
+  const facts = waterFacts(context, crop, stage);
+  if (facts === null) return;
 
-  if (planting.last_watered_on !== undefined) {
-    const since = differenceInDays(parseIsoDate(planting.last_watered_on), context.at);
-    if (since < cadence) {
-      hold(
-        builder,
-        'water.outdoor',
-        item,
-        `it was watered ${String(since)} days ago and this stage wants water every ${String(cadence)} days`,
-      );
-      return;
-    }
-  }
-
-  // Rain auto-satisfies rather than cancels, per plan 5.4.
-  const horizon = context.forecast.days.slice(0, cadence);
-  const rainMm = horizon.reduce((total, day) => total + day.precipitation_mm, 0);
-  const needOverCadence = (needMm * cadence) / DAYS_PER_WEEK;
-  if (rainMm >= needOverCadence) {
-    hold(
-      builder,
-      'water.outdoor',
-      item,
-      `${stated(context, rainMm, 'mm')} of rain is forecast over the next ${String(cadence)} days, which covers the ${stated(context, needOverCadence, 'mm')} this crop needs`,
-    );
+  const reason = waterOutdoorHold(context, planting, facts);
+  if (reason !== null) {
+    hold(builder, 'water.outdoor', item, reason);
     return;
   }
+  pushWaterOutdoor(builder, item, facts);
+}
+
+/** Emits the watering task, in the shape the crop's own record asks for. */
+function pushWaterOutdoor(builder: Builder, item: ResolvedPlanting, facts: WaterFacts): void {
+  const { context } = builder;
+  const { crop, planting } = item;
+  const { cadence, needOverCadence, rainMm, horizon } = facts;
 
   const bounds = windowFor('water.outdoor', context.at, 1);
+  const copy = wateringCopy(crop, planting);
   push(builder, {
     planting_id: planting.id,
     family: 'water.outdoor',
-    rule_id: 'water.outdoor.dry_spell',
-    template_id: 'water.outdoor.dry_spell',
+    rule_id: copy.templateId,
+    template_id: copy.templateId,
     slot_values: {
       plant_name: crop.common_name.toLowerCase(),
       container_label: containerLabel(context, planting.container_id),
@@ -846,6 +919,7 @@ function ruleWaterOutdoor(builder: Builder, item: ResolvedPlanting): void {
       // The same figure again, which the template states as the volume it is.
       water_per_area: Number(needOverCadence.toFixed(1)),
       rain_depth: Number(rainMm.toFixed(1)),
+      ...(copy.faultNames === null ? {} : { fault_names: copy.faultNames }),
     },
     weather_dependent: true,
     window_start: bounds.start,
@@ -854,6 +928,7 @@ function ruleWaterOutdoor(builder: Builder, item: ResolvedPlanting): void {
       crop_fields: [
         'water.water_mm_per_week',
         `stages.${planting.current_stage_key}.water_mm_per_week`,
+        ...(copy.faultNames === null ? [] : ['water.consistency_faults']),
       ],
       crop_version: crop.version,
       weather_rows: horizon.map((day) => weatherRowKey(context, day.date)),
@@ -918,6 +993,84 @@ function ruleSupport(builder: Builder, item: ResolvedPlanting): void {
       observations: [],
       precondition:
         'the plant is tall enough to need holding up and short enough to tie in without damage',
+    },
+  });
+}
+
+/** The pinching template each curated style asks for. Adding a style breaks the compile here. */
+const PINCH_TEMPLATE_BY_STYLE: Readonly<Record<PinchStyle, string>> = {
+  side_shoot: 'prune.pinch.side_shoots',
+  growing_tip: 'prune.pinch.growing_tip',
+};
+
+/**
+ * Pinching, which is two opposite jobs and never one.
+ *
+ * The stage says the job happens and `training.pinch_style` says which job it
+ * is. A crop with no training group produces nothing here, which is the safe
+ * outcome and the ordinary one: most crops are never pinched, and the two that
+ * are want the opposite thing done to them.
+ */
+function rulePinch(builder: Builder, item: ResolvedPlanting): void {
+  const { context } = builder;
+  const { crop, planting } = item;
+  if (stageWanting(crop, planting, 'pinch') === null) return;
+  if (crop.training === null) return;
+
+  const bounds = windowFor('prune.pinch', context.at, DAYS_PER_WEEK);
+  push(builder, {
+    planting_id: planting.id,
+    family: 'prune.pinch',
+    rule_id: `prune.pinch.${crop.training.pinch_style}`,
+    template_id: PINCH_TEMPLATE_BY_STYLE[crop.training.pinch_style],
+    slot_values: {
+      plant_name: crop.common_name.toLowerCase(),
+      container_label: containerLabel(context, planting.container_id),
+    },
+    weather_dependent: false,
+    window_start: bounds.start,
+    window_end: bounds.end,
+    justification: {
+      crop_fields: ['training.pinch_style'],
+      crop_version: crop.version,
+      weather_rows: [],
+      observations: [],
+      precondition: 'the plant is still growing and has not been cut back this week',
+    },
+  });
+}
+
+/**
+ * Pollination, on the crops where a flower cannot set fruit on its own.
+ *
+ * Gated on the record's own botany rather than on the stage alone, so a crop
+ * whose flowers are perfect can never reach it however its stages are written.
+ * A tomato needs nothing said and saying it would invent a worry; the crop
+ * linter holds the same rule from the data side.
+ */
+function rulePollinate(builder: Builder, item: ResolvedPlanting): void {
+  const { context } = builder;
+  const { crop, planting } = item;
+  if (stageWanting(crop, planting, 'pollinate') === null) return;
+  const sexes = new Set(crop.flower_sexes);
+  if (!sexes.has('male') || !sexes.has('female')) return;
+
+  const bounds = windowFor('pollinate', context.at, DAYS_PER_WEEK);
+  push(builder, {
+    planting_id: planting.id,
+    family: 'pollinate',
+    rule_id: 'pollinate.separate_flowers',
+    template_id: 'pollinate.by_insects',
+    slot_values: { plant_name: crop.common_name.toLowerCase() },
+    weather_dependent: false,
+    window_start: bounds.start,
+    window_end: bounds.end,
+    justification: {
+      crop_fields: ['flower_sexes'],
+      crop_version: crop.version,
+      weather_rows: [],
+      observations: [],
+      precondition: 'the plant is in flower and no fruit has set yet',
     },
   });
 }
@@ -1152,13 +1305,34 @@ function ruleGreenhouseCondition(builder: Builder, item: ResolvedPlanting): void
   });
 }
 
-/** Harvesting, which needs the crop record to state how long the crop stays good. */
+/**
+ * How long the picking window runs, and whether the record may be cited for it.
+ *
+ * Not every record can say. `harvest_window_days` is the curator's estimate on
+ * every crop in the set, because no consulted source publishes a picking period
+ * in days for a home garden: they all end the season at the first autumn frost
+ * instead. Citing it would have the confidence gate reject the whole harvest
+ * task, which is how the product came to tell nobody to pick anything.
+ *
+ * So a low-confidence figure is not used and not cited, and the window falls
+ * back to the family's own floor. The gardener still gets told the crop is
+ * ready and still gets the curated cues; what they do not get is a number
+ * nobody published dressed up as a deadline.
+ */
+function harvestWindow(crop: CropRecord): { days: number; citable: boolean } {
+  const citable = fieldConfidence(crop.harvest, 'harvest_window_days') !== 'low';
+  const floorDays = WINDOW_BOUNDS_BY_FAMILY.harvest.minHours / HOURS_PER_DAY;
+  return { days: citable ? crop.harvest.harvest_window_days.min : floorDays, citable };
+}
+
+/** Harvesting, and what a ready one looks like on this crop. */
 function ruleHarvest(builder: Builder, item: ResolvedPlanting): void {
   const { context } = builder;
   const { crop, planting } = item;
   if (stageWanting(crop, planting, 'harvest') === null) return;
 
-  const bounds = windowFor('harvest', context.at, crop.harvest.harvest_window_days.min);
+  const window = harvestWindow(crop);
+  const bounds = windowFor('harvest', context.at, window.days);
   push(builder, {
     planting_id: planting.id,
     family: 'harvest',
@@ -1167,12 +1341,17 @@ function ruleHarvest(builder: Builder, item: ResolvedPlanting): void {
     slot_values: {
       plant_name: crop.common_name.toLowerCase(),
       container_label: containerLabel(context, planting.container_id),
+      ripeness_detail: ripenessDetail(crop),
     },
     weather_dependent: false,
     window_start: bounds.start,
     window_end: bounds.end,
     justification: {
-      crop_fields: ['harvest.harvest_window_days', 'harvest.harvest_method'],
+      crop_fields: [
+        'harvest.ripeness_cues',
+        'harvest.harvest_method',
+        ...(window.citable ? ['harvest.harvest_window_days'] : []),
+      ],
       crop_version: crop.version,
       weather_rows: [],
       observations: [],
@@ -1181,9 +1360,25 @@ function ruleHarvest(builder: Builder, item: ResolvedPlanting): void {
   });
 }
 
-/** What the item is called in a sentence, which for a fill is the catalogue's own word. */
+/**
+ * What the item is called in a held reason, which is the one place the engine
+ * names it outside a template.
+ *
+ * A support is named by its own enumerated value rather than by a word for it,
+ * because the value is already the English word a gardener uses: a stake is a
+ * stake. A fill is not, so that one is looked up.
+ */
 function supplyLabel(need: SupplyNeed): string {
-  return need.supply === 'seed' ? 'seed' : GROWING_MEDIUM_NAMES[need.medium];
+  switch (need.supply) {
+    case 'seed':
+      return 'seed';
+    case 'support':
+      return need.supportKind;
+    case 'growing_medium':
+      return GROWING_MEDIUM_NAMES[need.medium];
+    default:
+      return assertNever(need, 'supply need');
+  }
 }
 
 /** The template a need fills, its slots, and the crop fields it stands on. */
@@ -1212,6 +1407,19 @@ function acquisitionCopy(need: SupplyNeed, inHandBy: Date): AcquisitionCopy {
       slots: { plant_name, plant_count: need.plantCount, needed_by },
       cropFields: ['sowing.propagation_methods', need.citedField],
       precondition: `the ${plant_name} is still planned rather than sown, and nobody has said the seed is already here`,
+    };
+  }
+  if (need.supply === 'support') {
+    return {
+      templateId: 'acquire.support',
+      slots: {
+        plant_name,
+        support_kind: need.supportKind,
+        plant_count: need.plantCount,
+        needed_by,
+      },
+      cropFields: ['suitability.support_required', need.citedField],
+      precondition: `the ${plant_name} is not in the ground yet, and nobody has said the ${need.supportKind} is already here`,
     };
   }
   return {
@@ -1307,6 +1515,8 @@ const RULES: readonly ((builder: Builder, item: ResolvedPlanting) => void)[] = [
   ruleWaterOutdoor,
   ruleThin,
   ruleSupport,
+  rulePinch,
+  rulePollinate,
   ruleHarvest,
   // Last on purpose. The validator drops candidates by ascending urgency when
   // the cap binds, and rule order is what breaks a tie between two candidates

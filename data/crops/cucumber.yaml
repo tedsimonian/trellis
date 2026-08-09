@@ -373,6 +373,21 @@ water:
 harvest:
   harvest_method: successive_pick
   harvest_window_days: { min: 30, max: 60 }
+  # No length here, for the reason the harvest_method conflict below already
+  # records: Clemson and Maryland publish different lengths and both split them
+  # by type, so the size to pick at belongs to the cultivar and not to this
+  # record. What all three do agree on is the timing and the two faults that
+  # say it is too late. Utah State: "Cucumbers are ready to harvest 5-7 days
+  # after flowering," "Do not let fruits get too large as flavor decreases with
+  # age, seeds begin to mature, and the skin get tough," and "Pick regularly to
+  # encourage continual production." Clemson: harvest "before their flesh
+  # becomes bitter, seeds harden or skins begin to yellow."
+  ripeness_cues:
+    - Five to seven days after the flower opened, which is sooner than the fruit looks ready
+    - Still evenly dark green, with no yellowing at either end and a skin that is not yet tough
+  # Clemson: "Pick as frequently as necessary to avoid oversized fruit. By
+  # keeping the fruit picked, the vines will continue to produce."
+  overripe_cost: Left to grow on, the flesh turns bitter and the seeds harden, and the vine slows down on setting new fruit
   confidence: medium
   field_confidence:
     harvest_window_days: low
@@ -417,6 +432,8 @@ harvest:
         which is 5 to 7 days after the flower opens and then picking regularly,
         is what the harvest observation prompt states instead.
 
+# Never staked and never pinched, so there is nothing to train.
+training: null
 heat:
   # A cucumber carries its male and female flowers separately, and heat
   # tilts it towards the male ones. The vine looks like it is doing everything
@@ -526,7 +543,9 @@ stages:
     water_mm_per_week: 50.8
     frost_tolerance_at_stage: tender
     task_cadence_days: 3
-    actions: [water, support]
+    # Clemson: "Fruit is only produced when insects carry pollen to a female
+    # cucumber flower, and pollinating insects are essential for this purpose."
+    actions: [water, support, pollinate]
     recurring: false
     year_index: 1
   - stage_key: fruiting

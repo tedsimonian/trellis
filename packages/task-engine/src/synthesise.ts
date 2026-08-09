@@ -1,6 +1,7 @@
 import {
   formatMeasurement,
   formatWaterPerArea,
+  renderMeasurementProse,
   type SlotValue,
   type Task,
   type TaskCandidate,
@@ -94,9 +95,14 @@ export function synthesise(
  * Every slot value as it is written into a sentence.
  *
  * A slot the template declares as a measurement goes through the conversion
- * layer, which is the only place a number and a unit are joined. Everything else
- * is written out as it stands, which is right for a plant name, a date or a count
- * of days.
+ * layer, which is the only place a number and a unit are joined.
+ *
+ * Everything else is prose, and prose carried in a slot came out of a crop
+ * record: a ripeness cue, a fault name. Curated prose states a measurement as
+ * `{{2.5 cm}}`, because a YAML field cannot carry a template slot, so it goes
+ * through the same conversion layer by the other door. A value with no
+ * placeholder in it comes back unchanged, which is every plant name, date and
+ * count of days.
  */
 function writtenSlots(
   template: TaskTemplate,
@@ -107,7 +113,9 @@ function writtenSlots(
   for (const [name, value] of Object.entries(values)) {
     const measurement = template.measurement_slots[name];
     written[name] =
-      measurement === undefined ? String(value) : writeMeasurement(measurement, value, units);
+      measurement === undefined
+        ? renderMeasurementProse(String(value), units)
+        : writeMeasurement(measurement, value, units);
   }
   return written;
 }

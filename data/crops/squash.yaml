@@ -395,6 +395,16 @@ water:
 harvest:
   harvest_method: successive_pick
   harvest_window_days: { min: 14, max: 30 }
+  # A rind that resists a fingernail, which is the one cue all four sources
+  # give and the one that colour cannot stand in for. Iowa State: "Mature winter
+  # squash have very hard skins that can't be punctured with the thumbnail."
+  # Minnesota, Maryland and Iowa State all cut the fruit with a piece of stem
+  # left attached so it stores. Iowa State gives 1 inch, which is 2.5 cm.
+  ripeness_cues:
+    - The skin has gone hard enough that a fingernail will not dent it
+    - Cut the fruit off rather than pulling it, leaving about {{2.5 cm}} of stem attached
+  # Minnesota: "Pick winter squash and pumpkins before a hard freeze."
+  overripe_cost: Everything still on the vine has to come in before a hard freeze, ripe or not
   confidence: medium
   field_confidence:
     harvest_window_days: low
@@ -450,6 +460,8 @@ harvest:
         nearest one rather than proposing a sixth for a distinction nothing acts
         on yet.
 
+# Never staked and never pinched, so there is nothing to train.
+training: null
 heat:
   # Winter squash carries its two kinds of flower separately, and heat pushes
   # the plant towards the male ones. A vine covered in flowers with nothing
@@ -549,7 +561,9 @@ stages:
     water_mm_per_week: 50.8
     frost_tolerance_at_stage: tender
     task_cadence_days: 4
-    actions: [water]
+    # The male flush opens here and drops, and this is the stage the record has
+    # to answer for it. See the `First flowers falling` problem below.
+    actions: [water, pollinate]
     recurring: false
     year_index: 1
   - stage_key: fruiting

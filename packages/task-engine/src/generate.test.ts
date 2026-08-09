@@ -1,11 +1,19 @@
-import { WINDOW_BOUNDS_BY_FAMILY, formatIsoDate, parseIsoDate } from '@trellis/domain';
+import {
+  WINDOW_BOUNDS_BY_FAMILY,
+  formatIsoDate,
+  parseIsoDate,
+  type StageKey,
+  type TaskFamily,
+} from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
+import type { GenerationContext } from './context.js';
 import { dateFromLastFrost } from './frost-anchor.js';
 import { generateCandidates } from './generate.js';
 import { synthesise } from './synthesise.js';
 import {
   APRIL_DATES,
+  IMPERIAL_UNITS,
   METRIC_UNITS,
   MINNEAPOLIS,
   contextAt,
@@ -179,6 +187,128 @@ describe('watering', () => {
     expect(water).toBeDefined();
     expect(water?.weather_dependent).toBe(true);
     expect(water?.justification.weather_rows).toHaveLength(3);
+  });
+});
+
+/** One active planting of a crop at a stage, on a dry day in Minneapolis. */
+async function activeAt(slug: string, stageKey: StageKey) {
+  return contextAt('2027-04-15', [
+    planting({ id: 'p1', crop_slug: slug, status: 'active', current_stage_key: stageKey }),
+  ]);
+}
+
+/** The one candidate of a family a pass produced, or undefined when it produced none. */
+function candidateOfFamily(context: GenerationContext, family: TaskFamily) {
+  return generateCandidates(context).candidates.find((candidate) => candidate.family === family);
+}
+
+describe('pinching', () => {
+  it('takes out the side shoots on a crop whose record says side shoot', async () => {
+    const context = await activeAt('cherry-tomato', 'vegetative');
+    const pinch = candidateOfFamily(context, 'prune.pinch');
+    const task = synthesise(pinch!, context.at, METRIC_UNITS);
+
+    expect(pinch?.template_id).toBe('prune.pinch.side_shoots');
+    expect(pinch?.justification.crop_fields).toContain('training.pinch_style');
+    expect(task.headline).toBe('Pinch out the cherry tomato side shoots');
+    expect(task.instructions).toContain('V where each leaf meets the main stem');
+  });
+
+  it('takes out the growing tip on a crop whose record says growing tip', async () => {
+    const context = await activeAt('basil', 'vegetative');
+    const pinch = candidateOfFamily(context, 'prune.pinch');
+    const task = synthesise(pinch!, context.at, METRIC_UNITS);
+
+    // The opposite instruction, from the same family and the same stage action.
+    expect(pinch?.template_id).toBe('prune.pinch.growing_tip');
+    expect(task.instructions).toContain('Cut the top off each stem');
+    expect(task.instructions).not.toContain('side shoot');
+  });
+
+  it('says nothing at all on a crop that is never pinched', async () => {
+    const context = await activeAt('radish', 'vegetative');
+
+    expect(candidateOfFamily(context, 'prune.pinch')).toBeUndefined();
+  });
+});
+
+describe('pollination', () => {
+  it('speaks at flowering on a crop whose sexes sit in separate flowers', async () => {
+    const context = await activeAt('courgette', 'flowering');
+    const pollinate = candidateOfFamily(context, 'pollinate');
+    const task = synthesise(pollinate!, context.at, METRIC_UNITS);
+
+    expect(pollinate?.template_id).toBe('pollinate.by_insects');
+    expect(pollinate?.justification.crop_fields).toContain('flower_sexes');
+    expect(task.card_body).toContain('The first flowers are male and drop');
+    expect(task.instructions).toContain('shrivels was never pollinated');
+  });
+
+  it('says nothing on a tomato, whose every flower can set fruit on its own', async () => {
+    const context = await activeAt('cherry-tomato', 'flowering');
+
+    expect(candidateOfFamily(context, 'pollinate')).toBeUndefined();
+  });
+});
+
+describe('watering a crop that splits when the water is uneven', () => {
+  it('names the two faults and their true cause once the fruit is on', async () => {
+    const context = await activeAt('cherry-tomato', 'fruiting');
+    const water = candidateOfFamily(context, 'water.outdoor');
+    const task = synthesise(water!, context.at, METRIC_UNITS);
+
+    expect(water?.template_id).toBe('water.outdoor.keep_it_even');
+    expect(water?.justification.crop_fields).toContain('water.consistency_faults');
+    expect(task.card_body).toContain('blossom end rot and fruit splitting');
+    expect(task.instructions).toContain('looks like a disease when it is not one');
+  });
+
+  it('holds its tongue while the plant is still growing leaf', async () => {
+    // Both faults are curated against the fruiting and harvest stages. Saying
+    // it at vegetative would spend the one chance the product has to be
+    // believed about it.
+    const context = await activeAt('cherry-tomato', 'vegetative');
+    const water = candidateOfFamily(context, 'water.outdoor');
+
+    expect(water?.template_id).toBe('water.outdoor.dry_spell');
+  });
+
+  it('leaves the plain watering task alone on a crop that names no such fault', async () => {
+    const context = await activeAt('radish', 'vegetative');
+    const water = candidateOfFamily(context, 'water.outdoor');
+
+    expect(water?.template_id).toBe('water.outdoor.dry_spell');
+  });
+});
+
+describe('harvesting', () => {
+  it('states what a ripe one looks like, from the record and not from a rule', async () => {
+    const context = await activeAt('cherry-tomato', 'harvest');
+    const harvest = candidateOfFamily(context, 'harvest');
+    const task = synthesise(harvest!, context.at, METRIC_UNITS);
+
+    expect(harvest?.justification.crop_fields).toContain('harvest.ripeness_cues');
+    expect(task.instructions).toContain('coloured all over');
+    expect(task.instructions).toContain('come off on its own');
+  });
+
+  it('states a size cue in the gardener s own units, because colour is not the cue here', async () => {
+    const context = await activeAt('radish', 'harvest');
+    const harvest = candidateOfFamily(context, 'harvest');
+
+    // The curated cue carries `{{2.5 cm}}`, and a YAML field cannot carry a
+    // template slot, so the same conversion layer renders it by the other door.
+    expect(synthesise(harvest!, context.at, METRIC_UNITS).instructions).toContain('2.5 cm');
+    expect(synthesise(harvest!, context.at, IMPERIAL_UNITS).instructions).toContain('1 in');
+  });
+
+  it('says what leaving it costs on a crop whose sources state a cost', async () => {
+    const context = await activeAt('courgette', 'harvest');
+    const harvest = candidateOfFamily(context, 'harvest');
+    const task = synthesise(harvest!, context.at, METRIC_UNITS);
+
+    // The single fact most likely to end a beginner's courgette harvest.
+    expect(task.instructions).toContain('stops the plant setting any more');
   });
 });
 

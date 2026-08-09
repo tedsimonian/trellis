@@ -36,6 +36,21 @@ const BASIL_SOWS_ON = '2027-03-22';
 /** Fourteen days before it. */
 const BASIL_SEED_BY = '2027-03-08';
 
+/**
+ * The day a cherry tomato goes into the ground, which is the day its stake does.
+ *
+ * Two weeks after the average last frost, and the record's own figure is later
+ * than the ninth-in-ten date, so 5 May. The stake is dated against this and not
+ * against the sowing, which is under cover in March.
+ */
+const TOMATO_PLANTS_OUT_ON = '2027-05-05';
+
+/** Fourteen days before it: the last day the stake can arrive. */
+const TOMATO_SUPPORT_BY = '2027-04-21';
+
+/** Twenty eight days before it: the first day the task is offered. */
+const TOMATO_SUPPORT_LIST_OPENS = '2027-04-07';
+
 /** The volume of the one container the fixture space has, in litres. */
 const FIXTURE_CONTAINER_LITRES = 340;
 
@@ -199,6 +214,71 @@ describe('how an acquisition task groups', () => {
   });
 });
 
+describe('the support a fruiting crop will need', () => {
+  it('dates the support against the day the plant goes in, not the day it was sown', async () => {
+    // The whole point of the rule. A cherry tomato is sown under cover in
+    // March, and dating the stake against that would put the task on the list
+    // seven weeks before there is anything to hold up.
+    const context = await contextAt(TOMATO_SUPPORT_LIST_OPENS, [
+      planting({ id: 'p1', crop_slug: 'cherry-tomato' }),
+    ]);
+    const [support] = acquisitionsOf(context, 'acquire.support');
+
+    expect(support).toBeDefined();
+    expect(support!.slot_values['needed_by']).toBe(TOMATO_SUPPORT_BY);
+    expect(support!.justification.crop_fields).toContain(
+      'sowing.transplant_weeks_relative_to_last_frost',
+    );
+  });
+
+  it('is on the list before the plant goes in, which is what before it is needed means', async () => {
+    const context = await contextAt(TOMATO_SUPPORT_LIST_OPENS, [
+      planting({ id: 'p1', crop_slug: 'cherry-tomato' }),
+    ]);
+    const [support] = acquisitionsOf(context, 'acquire.support');
+
+    expect(formatIsoDate(support!.window_end) < TOMATO_PLANTS_OUT_ON).toBe(true);
+  });
+
+  it('says nothing until the lead time begins', async () => {
+    const context = await contextAt('2027-04-06', [
+      planting({ id: 'p1', crop_slug: 'cherry-tomato' }),
+    ]);
+
+    expect(acquisitionsOf(context, 'acquire.support')).toHaveLength(0);
+    expect(acquisitionHolds(context).some((reason) => reason.includes('stake'))).toBe(true);
+  });
+
+  it('asks for nothing on a crop that stands up on its own', async () => {
+    const context = await contextAt('2027-02-24', [planting({ id: 'p1', crop_slug: 'radish' })]);
+
+    expect(acquisitionsOf(context, 'acquire.support')).toHaveLength(0);
+  });
+
+  it('raises one job for a crop however many plantings of it are planned', async () => {
+    const context = await contextAt(TOMATO_SUPPORT_LIST_OPENS, [
+      planting({ id: 'p1', crop_slug: 'cherry-tomato', quantity: 4 }),
+      planting({ id: 'p2', crop_slug: 'cherry-tomato', quantity: 3 }),
+    ]);
+    const supports = acquisitionsOf(context, 'acquire.support');
+
+    expect(supports).toHaveLength(1);
+    expect(supports[0]?.slot_values['plant_count']).toBe(7);
+  });
+
+  it('asks for nothing the gardener says they already have', async () => {
+    const context = await contextAt(TOMATO_SUPPORT_LIST_OPENS, [
+      planting({
+        id: 'p1',
+        crop_slug: 'cherry-tomato',
+        supply_marks: [{ supply: 'support', mark: 'have_it' }],
+      }),
+    ]);
+
+    expect(acquisitionsOf(context, 'acquire.support')).toHaveLength(0);
+  });
+});
+
 describe('what the gardener has already said', () => {
   it('asks for nothing the gardener says they have', async () => {
     const context = await contextAt(RADISH_LIST_OPENS, [
@@ -284,6 +364,19 @@ describe('what an acquisition task says', () => {
     expect(task.headline).toBe('Find seed for the radish');
     expect(task.card_body).toContain('40 plants');
     expect(task.card_body).toContain(RADISH_SEED_BY);
+  });
+
+  it('names the support and counts one for every plant', async () => {
+    const context = await contextAt(TOMATO_SUPPORT_LIST_OPENS, [
+      planting({ id: 'p1', crop_slug: 'cherry-tomato', quantity: 6 }),
+    ]);
+    const [support] = acquisitionsOf(context, 'acquire.support');
+    const task = synthesise(support!, context.at, METRIC_UNITS);
+
+    expect(task.headline).toBe('Find a stake for the cherry tomato');
+    expect(task.card_body).toContain('6 plants');
+    expect(task.card_body).toContain(TOMATO_SUPPORT_BY);
+    expect(support!.justification.crop_fields).toContain('suitability.support_required');
   });
 
   it('names no price, no shop and no link, in any template the product has', () => {

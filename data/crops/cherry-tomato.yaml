@@ -248,6 +248,16 @@ water:
   # NC State Table 18-1 puts a tomato in a 5 gallon container, and a plant at
   # 1 to 2 inches a week over that footprint is roughly 2 L a watering.
   water_l_per_plant_per_watering: 2.0
+  # The two faults a beginner treats as diseases and neither of them is one.
+  # Both names below are curated problems on this record, which the consistency
+  # linter enforces, and both are caused by the soil drying out and then being
+  # soaked. Utah State puts blossom end rot down to "poor water management" and
+  # "drought stress" and answers cracking with "keep soil moisture uniform as the
+  # tomatoes develop". Minnesota: "When soil moisture levels fluctuate during
+  # fruit growth, blossom-end rot can develop." Clemson HGIC 2217: "Tomatoes
+  # crack when environmental conditions (drought followed by heavy rain or
+  # watering) encourage rapid growth during ripening."
+  consistency_faults: [Blossom end rot, Fruit splitting]
   confidence: medium
   field_confidence:
     water_l_per_plant_per_watering: low
@@ -273,6 +283,20 @@ water:
       read_on: 2026-08-07
       curator: ted
       locator: Irrigation
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Growing tomatoes in home gardens
+      url: https://extension.umn.edu/vegetables/growing-tomatoes
+      read_on: 2026-08-09
+      curator: ted
+      locator: Managing pests and diseases, blossom-end rot and growth cracks
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 2217: Tomato Diseases & Disorders'
+      url: https://hgic.clemson.edu/factsheet/tomato-diseases-disorders/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Blossom end rot, and growth cracks
   conflicts:
     - field: water_mm_per_week
       resolution: widened_range
@@ -289,6 +313,15 @@ water:
 harvest:
   harvest_method: successive_pick
   harvest_window_days: { min: 30, max: 90 }
+  # Colour and firmness together, because either on its own is wrong here. Utah
+  # State: "Pick fruit when they are fully colored but firm, for the best flavor
+  # and quality." Clemson HGIC 1323: "Flavor is best when the fruit is picked
+  # fully vine-ripened but still firm." Minnesota adds that some tomatoes will
+  # drop when ripe, which is the cue a first-time gardener misses because they
+  # are looking at the plant rather than under it.
+  ripeness_cues:
+    - The fruit has coloured all over, right up to the shoulders, and is still firm to hold
+    - A fully ripe one can come off on its own, so look under the plant as well as on it
   confidence: medium
   field_confidence:
     harvest_window_days: low
@@ -314,6 +347,20 @@ harvest:
       read_on: 2026-08-07
       curator: ted
       locator: Temperature and fruit set
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1323: Tomato'
+      url: https://hgic.clemson.edu/factsheet/tomato/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Harvest & Storage, picking vine-ripened but firm
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Growing tomatoes in home gardens
+      url: https://extension.umn.edu/vegetables/growing-tomatoes
+      read_on: 2026-08-09
+      curator: ted
+      locator: Harvesting, usable size and colour and fruit that drops when ripe
   conflicts:
     - field: harvest_window_days
       resolution: unresolved
@@ -324,6 +371,57 @@ harvest:
         frost rather than a crop constant. The number here is the curator's
         estimate, so the field is marked low and generates no task.
 
+training:
+  # The record covers the staked cordon type, which is the same decision the
+  # support enumeration already records: `cage` is reserved there for the bush
+  # tomatoes in crop tier 2, and "the cherry type in this set is staked".
+  # University of Georgia separates the two habits: a determinate is bushy with
+  # a defined flowering and fruiting period, and an indeterminate flowers and
+  # fruits throughout the plant's life. The two want opposite treatment, which
+  # is why this is a curated fact per record and not a rule about tomatoes.
+  growth_habit: indeterminate
+  # Clemson: "Prune tomatoes to one or two main stems. A new shoot will develop
+  # at the junction of each leaf and the first main stem. If plants are trained
+  # to two stems, remove all other shoots, called suckers, weekly to maintain
+  # these two main stems." University of Georgia: "Pruning is the removal of
+  # suckers (axillary shoots)." Utah State: "Semi- and indeterminate varieties
+  # require more support and vine pruning to keep plant size manageable."
+  pinch_style: side_shoot
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1323: Tomato'
+      url: https://hgic.clemson.edu/factsheet/tomato/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Pruning, one or two main stems and weekly sucker removal
+    - tier: 1
+      publisher: University of Georgia Extension
+      title: 'Commercial Tomato Production Handbook, Bulletin 1312'
+      url: https://fieldreport.caes.uga.edu/publications/B1312/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Staking and pruning, and the determinate and indeterminate classification
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Tomatoes in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/tomatoes-in-the-garden
+      read_on: 2026-08-09
+      curator: ted
+      locator: Tomato varieties, support and vine pruning
+  conflicts:
+    - field: growth_habit
+      resolution: unresolved
+      note: >-
+        Growth habit is a property of the cultivar and this record is a crop
+        record, so no source can be cited saying "a cherry tomato is
+        indeterminate". University of Georgia says most commercial varieties are
+        determinate and that indeterminates are mostly heirlooms and greenhouse
+        types, which does not settle a home cherry type either way. The record
+        follows the decision already taken in the support enumeration, that the
+        cherry type in this set is the staked one, and the day a bush cherry is
+        curated it is a second record rather than a second habit on this one.
 heat:
   # A tomato does not bolt. It drops the flowers it has open, which is a
   # different failure with a different sentence and a different remedy, and
@@ -587,6 +685,19 @@ problems:
       - Fruit affected while still green, usually the first ones to set
     stages_affected: [fruiting, harvest]
     conditions_that_favour_it: Uneven watering, which stops the plant moving calcium into the fruit
+    severity: moderate
+  - kind: disorder
+    name: Fruit splitting
+    symptoms:
+      - Cracks running round the shoulders of the fruit, or out from where the stem joins it
+      - Fruit that splits open as it colours, most often in the days after heavy rain
+    stages_affected: [fruiting, harvest]
+    # Clemson HGIC 2217: "Tomatoes crack when environmental conditions (drought
+    # followed by heavy rain or watering) encourage rapid growth during
+    # ripening." Minnesota: "Growth cracks occur on fruit when they grow too
+    # quickly, and most often occur during times of heavy rains and warm
+    # temperatures."
+    conditions_that_favour_it: A dry spell followed by heavy rain or a heavy watering, which swells the fruit faster than its skin can grow
     severity: moderate
   - kind: pest
     name: Tomato hornworm
