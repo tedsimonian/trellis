@@ -111,6 +111,42 @@ export const FROST_BAND_LOOKAHEAD_DAYS: Readonly<Record<Exclude<FrostBand, 'none
 export const UNHEATED_GREENHOUSE_FROST_OFFSET_C = 0;
 
 // ---------------------------------------------------------------------------
+// Heat
+// ---------------------------------------------------------------------------
+
+/**
+ * How many days at or above a crop's heat onset make an event worth acting on.
+ *
+ * Two, and this is where the heat interrupt stops being a copy of the frost
+ * one. Frost fires on a single night because a single night is what kills.
+ * Heat is cumulative: one hot afternoon followed by a cool night is not the
+ * same event as two days of it, and a rule that fired on the afternoon would
+ * spend the interrupt channel on weather that does nothing.
+ *
+ * Two is derived rather than chosen. It is the shortest period any consulted
+ * source names: University of Minnesota Extension, "How excessive heat affects
+ * the vegetable garden", puts a round of tomato flowers dropping at 50-hour
+ * periods of hot days and hot nights, and two consecutive forecast days plus
+ * the night between them is the closest the daily series comes to that. The
+ * University of Maryland reports the same failure over a week. So two is the
+ * floor of the published range, and the floor is the right end for the same
+ * reason the frost anchor takes the late percentile: warning early costs a
+ * shade cloth and warning late costs the crop.
+ */
+export const HEAT_RUN_DAYS = 2;
+
+/**
+ * How far ahead the run may start before the task is held rather than offered.
+ *
+ * Three days, which is what the `elevated` frost band uses, and for the same
+ * reason: past it the forecast is not worth putting shade up for, and a task
+ * offered this far out can still fill its own window. It also has to be at
+ * least one day, because shade that goes up on the first hot morning has
+ * already missed the point.
+ */
+export const HEAT_RUN_LOOKAHEAD_DAYS = 3;
+
+// ---------------------------------------------------------------------------
 // Frost climatology derivation
 // ---------------------------------------------------------------------------
 
@@ -225,6 +261,12 @@ export const WINDOW_BOUNDS_BY_FAMILY: Readonly<Record<TaskFamily, WindowBounds>>
   // The frost event itself. Long enough to act this evening, short enough that
   // it cannot survive the forecast that justified it.
   'frost.protect': { minHours: 6, maxHours: 18 },
+  // The heat run, which is a longer window than the frost one for the same
+  // reason the trigger is a run rather than a night: the job is to be ready
+  // before the run starts, and the run may be up to HEAT_RUN_LOOKAHEAD_DAYS
+  // away. The ceiling is that lookahead, so the window still closes as the
+  // first hot day arrives and cannot outlive the forecast behind it.
+  'heat.protect': { minHours: 12, maxHours: HEAT_RUN_LOOKAHEAD_DAYS * HOURS_PER_DAY },
   // Crop water need at stage, and days since the last watering.
   'water.outdoor': { minHours: 24, maxHours: 36 },
   // Rain never lands on the plants, so only interior temperature shortens it.
@@ -336,6 +378,11 @@ export const NOTIFICATION_POLICY = {
  */
 export const BASE_URGENCY_BY_FAMILY: Readonly<Record<TaskFamily, Urgency>> = {
   'frost.protect': 5,
+  // Four rather than five, and the rule raises it to five when the run starts
+  // inside a day. A heat run three days out is a loss inside 72 hours, which
+  // is the digest, and only the run that starts tomorrow has earned the
+  // interrupt channel.
+  'heat.protect': 4,
   'sow.direct': 3,
   'sow.indoor': 3,
   transplant: 3,

@@ -1,6 +1,8 @@
 import { tokens } from '@trellis/design-tokens';
 import {
   ENUM_DEFINITIONS,
+  FORECAST_HORIZON_DAYS,
+  HEAT_RELIEF_VALUES,
   parseIsoDate,
   type SlotValue,
   type TaskCandidate,
@@ -9,7 +11,7 @@ import {
 import { describe, expect, it } from 'vitest';
 
 import { synthesise } from './synthesise.js';
-import { TEMPLATES, type TaskTemplate } from './templates.js';
+import { heatReliefSteps, TEMPLATES, type TaskTemplate } from './templates.js';
 import { IMPERIAL_UNITS, METRIC_UNITS, realCrops } from './fixtures.test-helper.js';
 
 /**
@@ -78,6 +80,13 @@ const REPRESENTATIVE_FIGURES: Readonly<Record<string, SlotValue>> = {
   night_temp_min: 16,
   night_temp_max: 18,
   damage_temp_min: 10,
+  // The longest a heat run can be is the whole forecast horizon, and the peak
+  // is picked to render at its widest: 37.8 C is 100 F, which is the only
+  // three-digit figure the imperial reading of this slot can produce.
+  run_days: FORECAST_HORIZON_DAYS,
+  peak_temperature: 37.8,
+  onset_temperature: 26.7,
+  relief_steps: heatReliefSteps(HEAT_RELIEF_VALUES),
 };
 
 /** The longest plant name any curated record would put in a task, as the generator writes it. */

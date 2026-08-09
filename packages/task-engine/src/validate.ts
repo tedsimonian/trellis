@@ -77,6 +77,11 @@ function confidenceOfField(crop: CropRecord, path: string): 'high' | 'medium' | 
       return fieldConfidence(crop.water, field);
     case 'harvest':
       return fieldConfidence(crop.harvest, field);
+    case 'heat':
+      // A record with no heat group cites no heat field, so reaching here means
+      // the candidate cited a group that is not there. Null is the honest
+      // answer, and `rejectForHeatProvenance` below is what refuses it.
+      return crop.heat === null ? null : fieldConfidence(crop.heat, field);
     case 'greenhouse':
       return greenhouseTargetConfidence(crop, rest);
     case 'stages':
@@ -133,6 +138,7 @@ function reject(
     () => rejectForConfidence(candidate, crop),
     () => rejectForSafety(candidate, template),
     () => rejectForGreenhouseProvenance(candidate, crop),
+    () => rejectForHeatProvenance(candidate, crop),
     () => rejectForDuplicate(context, candidate, accepted),
     () => rejectForVolume(context, accepted),
   ]);
@@ -279,6 +285,31 @@ function rejectForGreenhouseProvenance(candidate: TaskCandidate, crop: CropRecor
   const night = numericSlot(candidate.slot_values, 'night_temp_min');
   if (day !== target.air_temp_day_c.max || night !== target.air_temp_night_c.min) {
     return 'the greenhouse temperatures in the task do not match the curated target row';
+  }
+  return null;
+}
+
+/**
+ * Heat provenance: the task's two temperatures come from the record and agree.
+ *
+ * The same job the greenhouse check does, for the same reason. The onset has to
+ * be the record's own curated figure rather than a rounded or converted one,
+ * and the peak has to sit at or above it, because a task that said "days
+ * reaching 25 degrees, which is above the 30 this crop stands" is a sentence
+ * that fired on arithmetic nobody would trust again.
+ */
+function rejectForHeatProvenance(candidate: TaskCandidate, crop: CropRecord): string | null {
+  if (candidate.family !== 'heat.protect') return null;
+  if (crop.heat === null)
+    return 'a heat task was built for a crop whose record carries no heat group';
+
+  const onset = numericSlot(candidate.slot_values, 'onset_temperature');
+  const peak = numericSlot(candidate.slot_values, 'peak_temperature');
+  if (onset !== crop.heat.day_max_temp_c.min) {
+    return 'the onset temperature in the task is not the one the crop record states';
+  }
+  if (peak === undefined || peak < onset) {
+    return 'the task states a peak below the onset it fired on';
   }
   return null;
 }

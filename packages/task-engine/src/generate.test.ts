@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest';
 
 import { dateFromLastFrost } from './frost-anchor.js';
 import { generateCandidates } from './generate.js';
+import { synthesise } from './synthesise.js';
 import {
   APRIL_DATES,
+  METRIC_UNITS,
   MINNEAPOLIS,
   contextAt,
   day,
@@ -257,6 +259,215 @@ describe('frost protection', () => {
     expect(held.find((item) => item.family === 'frost.protect')?.reason).toContain(
       'beyond the 2 day lookahead',
     );
+  });
+});
+
+describe('heat.protect', () => {
+  /** A week whose first days are hot, which is the shape every case below varies. */
+  const hotWeek = (maxima: readonly number[], minima: readonly number[] = []) =>
+    forecastFrom(
+      APRIL_DATES,
+      APRIL_DATES.map((_date, index) => ({
+        temperature_max_c: maxima[index] ?? 15,
+        temperature_min_c: minima[index] ?? 10,
+      })),
+    );
+
+  it('warns a bolting crop, at the interrupt level, with the record’s own onset', async () => {
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'radish',
+          status: 'active',
+          current_stage_key: 'vegetative',
+        }),
+      ],
+      { forecast: hotWeek([28, 30]) },
+    );
+    const { candidates } = generateCandidates(context);
+    const heat = candidates.find((candidate) => candidate.family === 'heat.protect');
+
+    expect(heat?.template_id).toBe('heat.protect.bolt');
+    // Utah State's 80 F, as the record states it and not as anything rounded.
+    expect(heat?.slot_values['onset_temperature']).toBe(26.7);
+    expect(heat?.slot_values['peak_temperature']).toBe(30);
+    expect(heat?.slot_values['run_days']).toBe(2);
+    // The run starts today, so it is a loss inside 24 hours and it earns the
+    // one channel that breaks through.
+    expect(heat?.urgency).toBe(5);
+    expect(heat?.justification.crop_fields).toContain('heat.day_max_temp_c');
+  });
+
+  it('tells the gardener what to do about it, from the crop record', async () => {
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'radish',
+          status: 'active',
+          current_stage_key: 'vegetative',
+        }),
+      ],
+      { forecast: hotWeek([28, 30]) },
+    );
+    const { candidates } = generateCandidates(context);
+    const heat = candidates.find((candidate) => candidate.family === 'heat.protect');
+    const task = synthesise(heat!, parseIsoDate('2027-04-15'), METRIC_UNITS);
+
+    // Radish names all three reliefs, and every one of them has to reach the
+    // person. An interrupt with no action is bad news and nothing else.
+    expect(task.instructions).toContain('Put shade over the bed');
+    expect(task.instructions).toContain('Water early in the morning');
+    expect(task.instructions).toContain('Take what is ready now');
+  });
+
+  it('never warns a crop whose record carries no heat group', async () => {
+    // Basil flowers in heat and no consulted source publishes a temperature, so
+    // the record states none and the product says nothing rather than
+    // inventing one. Silence, not a held reason: there is nothing to explain.
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'basil',
+          status: 'active',
+          current_stage_key: 'vegetative',
+        }),
+      ],
+      { forecast: hotWeek([38, 39, 40, 41, 42]) },
+    );
+    const { candidates, held } = generateCandidates(context);
+
+    expect(candidates.some((candidate) => candidate.family === 'heat.protect')).toBe(false);
+    expect(held.some((item) => item.family === 'heat.protect')).toBe(false);
+  });
+
+  it('never tells a crop that cannot bolt that it is about to bolt', async () => {
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'cherry-tomato',
+          status: 'active',
+          current_stage_key: 'flowering',
+        }),
+      ],
+      { forecast: hotWeek([32, 33], [22, 22]) },
+    );
+    const { candidates } = generateCandidates(context);
+    const heat = candidates.find((candidate) => candidate.family === 'heat.protect');
+
+    expect(heat?.template_id).toBe('heat.protect.flower_drop');
+    expect(heat?.template_id).not.toBe('heat.protect.bolt');
+    // Minnesota's 85 F, which is the bottom of the band the three sources span.
+    expect(heat?.slot_values['onset_temperature']).toBe(29.4);
+  });
+
+  it('says nothing at a stage the record does not put at risk', async () => {
+    // A tomato seedling has no flowers to drop. Warning it would be the noise
+    // that gets an interrupt channel muted.
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'cherry-tomato',
+          status: 'active',
+          current_stage_key: 'seedling',
+        }),
+      ],
+      { forecast: hotWeek([36, 37], [24, 24]) },
+    );
+    const { candidates, held } = generateCandidates(context);
+
+    expect(candidates.some((candidate) => candidate.family === 'heat.protect')).toBe(false);
+    expect(held.some((item) => item.family === 'heat.protect')).toBe(false);
+  });
+
+  it('says nothing when the days are hot and the nights let the plant recover', async () => {
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'cherry-tomato',
+          status: 'active',
+          current_stage_key: 'flowering',
+        }),
+      ],
+      { forecast: hotWeek([32, 33], [12, 12]) },
+    );
+    const { candidates } = generateCandidates(context);
+
+    expect(candidates.some((candidate) => candidate.family === 'heat.protect')).toBe(false);
+  });
+
+  it('drops to the digest for a run that is still days away', async () => {
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'radish',
+          status: 'active',
+          current_stage_key: 'vegetative',
+        }),
+      ],
+      { forecast: hotWeek([15, 15, 28, 30]) },
+    );
+    const { candidates } = generateCandidates(context);
+    const heat = candidates.find((candidate) => candidate.family === 'heat.protect');
+
+    expect(heat?.urgency).toBe(4);
+  });
+
+  it('holds a run beyond the lookahead rather than acting on it early', async () => {
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'radish',
+          status: 'active',
+          current_stage_key: 'vegetative',
+        }),
+      ],
+      { forecast: hotWeek([15, 15, 15, 15, 28, 30]) },
+    );
+    const { candidates, held } = generateCandidates(context);
+
+    expect(candidates.some((candidate) => candidate.family === 'heat.protect')).toBe(false);
+    expect(held.find((item) => item.family === 'heat.protect')?.reason).toContain(
+      'beyond the 3 day lookahead',
+    );
+  });
+
+  it('says nothing under cover, because the outdoor maximum is not the interior one', async () => {
+    const outdoor = await contextAt('2027-04-15', []);
+    const greenhouseSpace = {
+      ...outdoor.space,
+      exposure: 'greenhouse' as const,
+      plantings: [
+        planting({
+          id: 'p1',
+          crop_slug: 'radish',
+          status: 'active',
+          current_stage_key: 'vegetative',
+        }),
+      ],
+    };
+    const context = await contextAt('2027-04-15', [], {
+      space: greenhouseSpace,
+      forecast: hotWeek([32, 33]),
+    });
+    const { candidates } = generateCandidates(context);
+
+    expect(candidates.some((candidate) => candidate.family === 'heat.protect')).toBe(false);
   });
 });
 

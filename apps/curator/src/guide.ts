@@ -70,6 +70,19 @@ const FIELD_GUIDE: Readonly<Record<string, string>> = {
   'harvest.harvest_window_days':
     'Sets how long the harvest task stays open before it goes overdue.',
 
+  // Heat.
+  heat: 'Leave it empty where no source publishes a temperature for this crop. The heat interrupt then never fires for it, which is the safe outcome.',
+  'heat.response':
+    'Chooses which of the three heat templates the task is written from. A bolting crop, a crop that drops its open flowers and a crop that opens flowers which cannot fruit are three different sentences.',
+  'heat.day_max_temp_c':
+    'The daily maximum the forecast is compared against. A band where sources disagree, and the engine fires on the bottom of it.',
+  'heat.night_min_temp_c':
+    'Only where a source makes the response depend on the night as well. A day counts towards the run only when both are reached.',
+  'heat.stages_at_risk':
+    'The stages the interrupt may fire at. This is what stops the product warning a seedling about flowers it does not have.',
+  'heat.relief':
+    'What the task tells the gardener to do. Every value is one written line in the instructions, so an action no source publishes for this crop must not be listed.',
+
   // Stages.
   'stages.stage_key':
     'The spine the task engine walks. Stages must be in order and must not repeat.',

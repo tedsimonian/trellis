@@ -319,6 +319,62 @@ harvest:
         frost rather than a crop constant. The number here is the curator's
         estimate, so the field is marked low and generates no task.
 
+heat:
+  # A tomato does not bolt. It drops the flowers it has open, which is a
+  # different failure with a different sentence and a different remedy, and
+  # flattening the two would give most of this crop set the wrong advice.
+  response: flower_drop
+  # The three sources put the daytime onset in three different places, so the
+  # band covers all of them and the engine reads the bottom. Minnesota gives
+  # "more than 85°F during the day", Maryland "daytime highs of 90° F and
+  # above", Utah State "day temperatures above 95°F". 85 F is 29.4 C and 95 F is
+  # 35.0 C. Nothing here averages them: nobody published 90 as the onset of the
+  # same effect Minnesota measured at 85.
+  day_max_temp_c: { min: 29.4, max: 35.0 }
+  # Both sources that state a night figure state the same one, 70 F, which is
+  # 21.1 C. The night is why this crop needs both halves: a hot day followed by
+  # a cool night lets the plant recover, and the failure is the night that does
+  # not.
+  night_min_temp_c: { min: 21.1, max: 21.1 }
+  # Utah State puts the sensitivity at "flower development and early fruit set",
+  # which is these two stages and no earlier ones.
+  stages_at_risk: [flowering, fruiting]
+  # Not harvest_early. There is nothing on the plant to bring in: what the heat
+  # takes is the fruit that had not set yet.
+  relief: [shade, water_timing]
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: How excessive heat affects the vegetable garden
+      url: https://extension.umn.edu/planting-and-growing-guides/how-excessive-heat-affects-vegetable-garden
+      read_on: 2026-08-09
+      curator: ted
+      locator: Flower abortion, on sustained temperatures over 85 F by day and 70 F at night
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Expect Poor Fruit Set in Tomatoes This Week
+      url: https://extension.umd.edu/resource/expect-poor-fruit-set-tomatoes-week
+      read_on: 2026-08-09
+      curator: ted
+      locator: Daytime highs of 90 F and above with nighttime lows only reaching 70 F
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Tomatoes in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/tomatoes-in-the-garden
+      read_on: 2026-08-09
+      curator: ted
+      locator: Problems, on day temperatures above 95 F aborting flowers
+  conflicts:
+    - field: day_max_temp_c
+      resolution: widened_range
+      note: >-
+        Three tier 1 sources, three daytime onsets: 85, 90 and 95 in Fahrenheit.
+        The band covers all three rather than picking one or splitting the
+        difference. The engine fires on the bottom of it, which is the same
+        safety asymmetry the frost anchor applies, because being early costs a
+        length of netting and being late costs the truss.
+
 stages:
   - stage_key: sown
     entry_condition: { kind: task_completed, family: sow.indoor }

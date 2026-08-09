@@ -60,9 +60,14 @@ describeTest('the curator form', () => {
 
   it('renders every stage of the spine, in the record order', async () => {
     const html = await renderCrop('radish');
-    const sown = html.indexOf('<option value="sown" selected');
-    const harvest = html.indexOf('<option value="harvest" selected');
+    // Scoped to the stage list, because a stage key is not only drawn there:
+    // the heat group names the stages a crop is at risk during, and those
+    // dropdowns sit earlier in the form.
+    const spine = html.indexOf('data-name="stages"');
+    const sown = html.indexOf('<option value="sown" selected', spine);
+    const harvest = html.indexOf('<option value="harvest" selected', spine);
 
+    expect(spine).toBeGreaterThan(-1);
     expect(sown).toBeGreaterThan(-1);
     expect(harvest).toBeGreaterThan(sown);
   });
@@ -76,8 +81,11 @@ describeTest('the curator form', () => {
 
   it('draws a discriminated union as a chooser with one body per kind', async () => {
     const html = await renderCrop('radish');
+    // Bounded by the field that follows it in the stage, rather than by a
+    // character count. Every option carries its catalogue rationale, so a
+    // fixed window shrinks every time an enumeration gains a value.
     const start = html.indexOf('data-name="entry_condition"');
-    const block = html.slice(start, start + 4000);
+    const block = html.slice(start, html.indexOf('data-name="typical_duration_days"', start));
 
     expect(block).toContain('data-variant-select');
     expect(block).toContain('data-variant-option="elapsed_days"');

@@ -296,6 +296,21 @@ harvest:
         first autumn frost rather than a crop constant. The number here is the
         curator's estimate, so the field is marked low and generates no task.
 
+# Heat does make basil flower, and this record still states no threshold.
+#
+# Utah State is plain about the response: "High summer temperature and water
+# stress causes basil to flower and set seed. Off flavors develop and plants
+# stop leaf production." Penn State and Illinois agree that flavour goes once
+# the plant blooms. Not one of them publishes a temperature, and basil is a warm
+# season herb whose optimum runs well into the range that bolts a radish, so a
+# threshold borrowed from a cool season crop would be wrong rather than
+# approximate.
+#
+# So the group is absent rather than invented, which is the same rule the
+# greenhouse targets follow: silence is safe and a synthesised number is not.
+# The heat interrupt never fires for basil until a source publishes a figure.
+heat: null
+
 stages:
   - stage_key: sown
     entry_condition: { kind: task_completed, family: sow.indoor }

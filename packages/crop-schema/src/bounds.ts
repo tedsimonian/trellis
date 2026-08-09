@@ -35,6 +35,22 @@ export const TEMPERATURE_C_BOUND: Bound = {
   hint: 'A value above 50 is usually a Fahrenheit figure recorded without converting it.',
 };
 
+/**
+ * The air temperature at which a heat response begins, in Celsius.
+ *
+ * Narrower than the general temperature bound on both sides, because this field
+ * is the one most likely to be transcribed out of a Fahrenheit source: every
+ * threshold in the curated set is published in Fahrenheit and every one of them
+ * falls between 80 and 95, which lands between 26 and 36 once converted. A
+ * figure below the floor is a Celsius value from a cool-season sowing table,
+ * and one above the ceiling is a Fahrenheit figure recorded without converting.
+ */
+export const HEAT_ONSET_C_BOUND: Bound = {
+  min: 15,
+  max: 45,
+  hint: 'A heat onset near 80 or 90 is a Fahrenheit figure recorded without converting it. 80 F is 26.7.',
+};
+
 /** Sowing depth. A millimetre field, because a quarter inch is 6 mm and 0.6 cm reads wrong. */
 export const SOW_DEPTH_MM_BOUND: Bound = {
   min: 0,
