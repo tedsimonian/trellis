@@ -1,5 +1,5 @@
 import { addDays } from '@trellis/domain';
-import type { CropRecord, CuratedRange } from '@trellis/crop-schema';
+import type { CropRecord, CuratedRange } from '@trellis/crop-schema/pure';
 
 import type { GenerationContext } from './context.js';
 import { dateFromLastFrost, usedLateFrostAnchor } from './frost-anchor.js';

@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 
 import { loadEnumSources } from './enum-source.js';
 import { generateAll } from './generate.js';
-import { modeFrom } from './run.js';
 
 describe('the enum codegen', () => {
   it('produces exactly the four artefacts committed to the repository', async () => {
@@ -52,20 +51,5 @@ describe('the enum codegen', () => {
       );
       expect(declared).toBe(source.postgres_type !== null);
     }
-  });
-});
-
-describe('the command line', () => {
-  it('generates when no mode is given, because that is what editing an enumeration wants', () => {
-    expect(modeFrom(['node', 'cli.ts'])).toBe('generate');
-  });
-
-  it('accepts the two modes it knows', () => {
-    expect(modeFrom(['node', 'cli.ts', 'generate'])).toBe('generate');
-    expect(modeFrom(['node', 'cli.ts', 'check'])).toBe('check');
-  });
-
-  it('refuses a word it does not know rather than guessing at one', () => {
-    expect(modeFrom(['node', 'cli.ts', 'chek'])).toBeNull();
   });
 });

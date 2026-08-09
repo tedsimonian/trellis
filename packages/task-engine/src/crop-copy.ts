@@ -1,4 +1,4 @@
-import type { CropRecord } from '@trellis/crop-schema';
+import type { CropRecord } from '@trellis/crop-schema/pure';
 
 /*
  * Curated crop prose, assembled into the slot values a template asks for.

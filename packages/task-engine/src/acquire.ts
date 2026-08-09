@@ -8,7 +8,7 @@ import {
   type GrowingMedium,
   type SupportRequired,
 } from '@trellis/domain';
-import type { CropRecord } from '@trellis/crop-schema';
+import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import type { GenerationContext, ResolvedPlanting } from './context.js';
 import { hardeningOffOpens, indoorSowingOpens, plantOutDate, sowDirectWindow } from './dates.js';

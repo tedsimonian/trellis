@@ -30,7 +30,7 @@ import {
   type CropRecord,
   type CropStage,
   type GreenhouseTarget,
-} from '@trellis/crop-schema';
+} from '@trellis/crop-schema/pure';
 
 import {
   ACQUISITION_LEAD_DAYS,

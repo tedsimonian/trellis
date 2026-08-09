@@ -1,4 +1,2 @@
-export * from './schema.js';
-export * from './bounds.js';
-export * from './lint.js';
+export * from './pure.js';
 export * from './load.js';

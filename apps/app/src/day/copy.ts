@@ -1,0 +1,210 @@
+import { formatMeasurement, type ForecastDay, type UnitPreferences } from '@trellis/domain';
+
+/**
+ * Every sentence this slice writes for a gardener, in one file.
+ *
+ * The engine writes the task copy from its own catalogue; these are the strings
+ * around it, which no template owns: the window bar's slack, the counted line,
+ * the quiet day, and what the app says when it cannot check the weather.
+ *
+ * They are together for the same reason `packages/task-engine/src/templates.ts`
+ * is one file. `eslint.config.mjs` names both in the folk-measure and
+ * hardcoded-unit gates, so a dimension written here has to be a number and a
+ * unit and the unit has to come from the gardener's own setting. Add a file to
+ * that list the moment the product speaks from a new one.
+ *
+ * Two rules from the voice card decide how a number is written. A duration or a
+ * measurement is digits, because it is a figure: "3 days left". A count of
+ * things inside a sentence is a word up to nine and digits from ten, because it
+ * is prose: "four done", "20 more things".
+ */
+
+/** Numbers one to nine, as prose spells them. Ten and above are digits. */
+const SMALL_NUMBER_WORDS = [
+  'nothing',
+  'one',
+  'two',
+  'three',
+  'four',
+  'five',
+  'six',
+  'seven',
+  'eight',
+  'nine',
+] as const;
+
+/** Days in a week, for stating a long window as weeks rather than as a fortnight of days. */
+const DAYS_PER_WEEK = 7;
+
+/** The shortest window that reads better as weeks than as a count of days. */
+const WEEKS_FROM_DAYS = 14;
+
+/** Rain worth naming in the header, in millimetres. Below it the day reads as dry. */
+const RAIN_WORTH_NAMING_MM = 0.2;
+
+/**
+ * A count as a sentence spells it.
+ *
+ * @param count - How many things.
+ * @returns The word for one to nine, and the digits from ten.
+ */
+export function countWord(count: number): string {
+  return SMALL_NUMBER_WORDS[count] ?? String(count);
+}
+
+/**
+ * How much slack a window has left, in words.
+ *
+ * @param days - Whole days from today to the day the window closes.
+ * @returns The sentence the window bar states under its track.
+ */
+export function daysLeftSentence(days: number): string {
+  if (days <= 0) return 'Today is the last day';
+  if (days === 1) return 'Tomorrow is the last day';
+  if (days >= WEEKS_FROM_DAYS) return `${String(Math.floor(days / DAYS_PER_WEEK))} weeks`;
+  return `${String(days)} days left`;
+}
+
+/**
+ * What an overdue card says where its bar would have been.
+ *
+ * @param days - Whole days since the window closed.
+ * @returns The sentence, which states that the job is still open.
+ */
+export function daysPastSentence(days: number): string {
+  return days <= 1 ? 'Still open, 1 day past' : `Still open, ${String(days)} days past`;
+}
+
+/**
+ * The line under the day's weather: the temperature, and rain when there is any.
+ *
+ * The recording is daily, so the figure is the day's high. It goes through the
+ * conversion layer like every other measurement in the product, which is why
+ * this function needs the gardener's settings to write one number.
+ *
+ * @param day - The forecast row for the day being shown.
+ * @param units - The gardener's two unit settings.
+ * @returns The weather in a few words.
+ */
+export function weatherLine(day: ForecastDay, units: UnitPreferences): string {
+  const temperature = formatMeasurement({ value: day.temperature_max_c, unit: 'C' }, units);
+  return day.precipitation_mm >= RAIN_WORTH_NAMING_MM ? `${temperature}, rain` : temperature;
+}
+
+/**
+ * The counted line, which says exactly how much is being held back.
+ *
+ * A number is the honest form of that sentence. "More" on its own is a tease,
+ * and a hidden overview is a lie the screen would be telling all season.
+ *
+ * @param count - Everything the day is not showing.
+ * @returns The line, or null when there is genuinely nothing behind it.
+ */
+export function countedLine(count: number): string | null {
+  if (count <= 0) return null;
+  return count === 1 ? 'One more thing this week' : `${countWord(count)} more things this week`;
+}
+
+/**
+ * What the finished state says once every job has been answered.
+ *
+ * @param done - How many were marked done.
+ * @param heldBack - How many the day kept back, which is the cap doing its work.
+ * @returns The sentence, at the size the finished state draws it.
+ */
+export function finishedSentence(done: number, heldBack: number): string {
+  const answered = `${countWord(done)} done`;
+  if (heldBack <= 0) return `${answered}, and nothing else needs you today.`;
+  return `${answered}, and I have kept ${countWord(heldBack)} more back for tomorrow.`;
+}
+
+/** The heading on a day with nothing to do. */
+export const REST_HEADING = 'Nothing today';
+
+/** The sentence under it, which states the position rather than apologising for it. */
+export const REST_SENTENCE = 'Nothing needs you today.';
+
+/** The kicker above the next dated thing, on the finished and the quiet day alike. */
+export const NEXT_LABEL = 'Next';
+
+/**
+ * The next dated thing, which both the finished and the quiet day end on.
+ *
+ * @param day - The day it falls on, in words.
+ * @param headline - The job's own headline, which the engine wrote.
+ * @returns One line naming the day and the job.
+ */
+export function nextThingLine(day: string, headline: string): string {
+  return `${day} - ${headline}`;
+}
+
+/** What the quiet day offers instead of work. An invitation, at the weight of one. */
+export const ADD_A_NOTE = 'Add a note about the garden';
+
+/** The primary action on a card. A verb the gardener would say. */
+export const DONE = 'Done';
+
+/** The quiet action beside it. Deferral is the pressure valve, so it is always there. */
+export const NOT_TODAY = 'Not today';
+
+/** What the failed state offers. One action, and it is the one that helps. */
+export const TRY_AGAIN = 'Try again';
+
+/**
+ * The word that names the weather closing a window.
+ *
+ * The icon set says an icon may replace a word only for back, close and camera,
+ * so weather always carries its word. There is one word per weather family and
+ * the family is what the engine already decided.
+ */
+export const WEATHER_TAGS: Readonly<Record<string, string>> = {
+  'frost.protect': 'Frost',
+  'heat.protect': 'Heat',
+};
+
+/**
+ * What the app says when it is showing weather it could not check.
+ *
+ * Not an error and never the word. It states what is true, timestamps it, and
+ * gets out of the way. A frost warning resting silently on a stale forecast is
+ * the worst failure in the product, so the staleness is said out loud.
+ *
+ * @param day - The day the weather was last known good for, in words.
+ * @returns The sentence.
+ */
+export function staleWeatherLine(day: string): string {
+  return `I have not been able to check your weather since ${day}. This is what I knew then.`;
+}
+
+/** What the app says when it has no signal at all. */
+export function offlineLine(day: string): string {
+  return `No signal here. This is what I knew on ${day}.`;
+}
+
+/** The heading on the one state where something genuinely went wrong. */
+export const FAILED_HEADING = 'I could not save that';
+
+/** What it says under the heading: what happened, and what is safe. */
+export const FAILED_SENTENCE =
+  'Your answer is still here and I will try again. Nothing has been lost.';
+
+/** The four destinations, in the order the tab bar draws them. */
+export const TAB_LABELS = {
+  tasks: 'Tasks',
+  garden: 'Garden',
+  diary: 'Diary',
+  you: 'You',
+} as const;
+
+/** The heading on the Garden tab, which is not drawn yet. */
+export const GARDEN_HEADING = 'Your garden';
+
+/** What the Garden tab says until the drawn spaces arrive. */
+export const GARDEN_SENTENCE =
+  'The drawing of this space is not built yet. What is here is what the season is planned against.';
+
+/** The heading on the Diary tab, which is not drawn yet. */
+export const DIARY_HEADING = 'Your diary';
+
+/** What the Diary tab says until entries arrive. */
+export const DIARY_SENTENCE = 'Nothing is filed yet. The season files itself here as it happens.';

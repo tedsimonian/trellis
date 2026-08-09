@@ -1,0 +1,140 @@
+import { tokens } from '@trellis/design-tokens';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
+
+/**
+ * The icons this slice draws, with their geometry taken from the design system.
+ *
+ * Every one is a single stroked shape on a 24 unit box at the system's own
+ * stroke weight, because a thin stroke is the first thing sunlight removes. They
+ * render through `react-native-svg` rather than an icon font, which the system
+ * rules out by name: a font glyph ignores `strokeWidth`, so the heavier stroke
+ * that makes these survive glare would be lost, and a missing glyph fails
+ * silently as a blank box.
+ *
+ * Each takes a colour rather than inheriting one. React Native SVG resolves
+ * `currentColor` only when a colour is passed explicitly on the element, so the
+ * system states the prop as required and this follows it.
+ *
+ * An icon may replace a word only for back, close and camera. None of these
+ * does: each sits above its own label in the tab bar, or beside a sentence.
+ */
+
+/** The box every path below is drawn on. */
+const VIEW_BOX = '0 0 24 24';
+
+/** What every icon here needs: how big, and in what colour. */
+export interface IconProps {
+  readonly size: number;
+  readonly color: string;
+}
+
+/** The Tasks tab: a check, which is what a day of work ends in. */
+export function TasksIcon({ size, color }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      <Path
+        d="M4.6 12.7l4.6 4.6L19.3 7.2"
+        fill="none"
+        stroke={color}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={tokens.icon.stroke}
+      />
+    </Svg>
+  );
+}
+
+/** The Garden tab: two beds, one behind the other. */
+export function GardenIcon({ size, color }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      <Rect
+        fill="none"
+        height={6}
+        rx={2}
+        stroke={color}
+        strokeWidth={tokens.icon.stroke}
+        transform={[{ translateX: 3 }, { translateY: 5.2 }]}
+        width={18}
+      />
+      <Rect
+        fill="none"
+        height={6}
+        rx={2}
+        stroke={color}
+        strokeWidth={tokens.icon.stroke}
+        transform={[{ translateX: 3 }, { translateY: 12.8 }]}
+        width={18}
+      />
+      <Path d="M9 5.2v6M15 12.8v6" stroke={color} strokeWidth={tokens.icon.stroke} />
+    </Svg>
+  );
+}
+
+/** The Diary tab: a book, which is what the season files itself into. */
+export function DiaryIcon({ size, color }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      <Path
+        d="M4.4 5.6A2.4 2.4 0 016.8 3.2H19.6v14.4H6.8a2.4 2.4 0 00-2.4 2.4z"
+        fill="none"
+        stroke={color}
+        strokeLinejoin="round"
+        strokeWidth={tokens.icon.stroke}
+      />
+      <Path
+        d="M4.4 20a2.4 2.4 0 012.4-2.4H19.6v3.2H6.8"
+        fill="none"
+        stroke={color}
+        strokeLinejoin="round"
+        strokeWidth={tokens.icon.stroke}
+      />
+    </Svg>
+  );
+}
+
+/** The You tab: a person, because the tab is about the account and nothing else. */
+export function YouIcon({ size, color }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      <Circle
+        cx={12}
+        cy={8.2}
+        fill="none"
+        r={3.7}
+        stroke={color}
+        strokeWidth={tokens.icon.stroke}
+      />
+      <Path
+        d="M4.9 20.2c.7-4 3.7-6.2 7.1-6.2s6.4 2.2 7.1 6.2"
+        fill="none"
+        stroke={color}
+        strokeLinecap="round"
+        strokeWidth={tokens.icon.stroke}
+      />
+    </Svg>
+  );
+}
+
+/**
+ * The ringed check the finished state and the quiet day both open with.
+ *
+ * One component with two sentences, which is what the states card says it is.
+ * It is drawn at the largest icon size the system carries, because the system
+ * defines no size of its own for this mark.
+ */
+export function RingedCheck({ color }: { readonly color: string }): React.JSX.Element {
+  return (
+    <Svg height={tokens.icon.size.xl} viewBox={VIEW_BOX} width={tokens.icon.size.xl}>
+      <Circle cx={12} cy={12} fill="none" r={10} stroke={color} strokeWidth={tokens.icon.stroke} />
+      <Path
+        d="M7.4 12.4l3.2 3.2 6.1-6.6"
+        fill="none"
+        stroke={color}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={tokens.icon.stroke}
+      />
+    </Svg>
+  );
+}

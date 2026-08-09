@@ -1,0 +1,130 @@
+import { taskWindowState, type Task } from '@trellis/domain';
+
+import { daysBetween, shortDate, windowDateOf } from './calendar';
+import { daysLeftSentence, daysPastSentence } from './copy';
+
+/**
+ * The window bar, as numbers.
+ *
+ * The design system's rule for this component is that nobody converts a date
+ * into a duration: the track is the whole window, the hatched part behind the
+ * notch is time already spent, and the solid part ahead of it is literally how
+ * long is left. So this module turns two instants and a clock into three
+ * fractions and one sentence, and the drawing does nothing but place them.
+ */
+
+/** Which status hue fills the bar. The kind of pressure, never a severity score. */
+export type WindowFill = 'growth' | 'due' | 'cold';
+
+/**
+ * The share of a window that has to be spent before the fill turns ochre.
+ *
+ * Three quarters, from the window bar card: "Past three quarters spent the fill
+ * switches to ochre. That is the only automatic colour change in the system."
+ */
+const CLOSING_FROM_SPENT_SHARE = 0.75;
+
+/** The whole track, as a share. */
+const WHOLE_TRACK = 1;
+
+/** Milliseconds in one day, for sizing the hatch that marks a window's stop. */
+const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
+
+/** A window bar, ready to draw. */
+export interface WindowBar {
+  /** Where the window opened, as the left end of the track states it. */
+  readonly startLabel: string;
+  /** Where it closes, as the right end states it. */
+  readonly endLabel: string;
+  /** The share of the track already spent, 0 to 1. The notch sits here. */
+  readonly spent: number;
+  /** Which hue fills the part still ahead. */
+  readonly fill: WindowFill;
+  /**
+   * The share of the track the weather event covers, 0 to 1, or null where
+   * nothing weather-shaped closes this window.
+   *
+   * The hatch is not decoration: it is the frost or the heat run, drawn where it
+   * falls. A weather task's window is bounded so that it closes as the event
+   * arrives, so the event is the window's final day.
+   */
+  readonly closingHatch: number | null;
+  /** How much slack is left, in words. */
+  readonly sentence: string;
+}
+
+/** The share of the window that falls on its last day, which is where the event is. */
+function closingHatchShare(task: Task): number {
+  const length = task.window_end.getTime() - task.window_start.getTime();
+  return length <= MILLISECONDS_PER_DAY ? WHOLE_TRACK : MILLISECONDS_PER_DAY / length;
+}
+
+/** The share of the window already behind the gardener, clamped to the track. */
+export function spentShare(task: Task, at: Date): number {
+  const length = task.window_end.getTime() - task.window_start.getTime();
+  if (length <= 0) return WHOLE_TRACK;
+  const elapsed = at.getTime() - task.window_start.getTime();
+  return Math.min(WHOLE_TRACK, Math.max(0, elapsed / length));
+}
+
+/** Which hue fills the bar: weather, a closing window, or routine work. */
+export function windowFill(task: Task, spent: number): WindowFill {
+  if (task.weather_dependent) return 'cold';
+  return spent >= CLOSING_FROM_SPENT_SHARE ? 'due' : 'growth';
+}
+
+/**
+ * The last day the job can still be done on.
+ *
+ * A window ends at an instant, and a window closing at midnight on Wednesday
+ * leaves the whole of Tuesday and none of Wednesday. So the day a gardener is
+ * told about is the day the window's final instant falls on, not the day it
+ * expires into.
+ */
+function lastUsableDate(task: Task): string {
+  return windowDateOf(new Date(task.window_end.getTime() - 1));
+}
+
+/**
+ * Whole days from the day being shown to the last day the job can be done.
+ *
+ * Counted between calendar days rather than between instants, because "3 days
+ * left" is a promise about days and not about a rolling 72 hours.
+ */
+function daysLeft(task: Task, at: Date): number {
+  return daysBetween(windowDateOf(at), lastUsableDate(task)) ?? 0;
+}
+
+/**
+ * The bar for one task, or null when there is no length left to draw.
+ *
+ * An overdue task has no bar. A bar whose remaining length is zero says nothing,
+ * so the card states the sentence instead and stays where the window ended.
+ *
+ * @param task - The released task.
+ * @param at - The instant the day is being drawn at.
+ * @returns The bar, or null for a task whose window has closed.
+ */
+export function windowBar(task: Task, at: Date): WindowBar | null {
+  if (taskWindowState(task, at) === 'overdue') return null;
+  const spent = spentShare(task, at);
+  return {
+    startLabel: shortDate(windowDateOf(task.window_start)),
+    endLabel: shortDate(lastUsableDate(task)),
+    spent,
+    fill: windowFill(task, spent),
+    closingHatch: task.weather_dependent ? closingHatchShare(task) : null,
+    sentence: daysLeftSentence(daysLeft(task, at)),
+  };
+}
+
+/**
+ * What an overdue card says where its bar would have been.
+ *
+ * @param task - The released task.
+ * @param at - The instant the day is being drawn at.
+ * @returns The sentence, such as "Still open, 2 days past".
+ */
+export function overdueSentence(task: Task, at: Date): string {
+  return daysPastSentence(-daysLeft(task, at));
+}
