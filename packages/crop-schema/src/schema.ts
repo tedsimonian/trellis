@@ -7,6 +7,7 @@ import {
   daylengthSensitivitySchema,
   daysToMaturityBasisSchema,
   difficultySchema,
+  flowerSexSchema,
   frostToleranceSchema,
   growingMediumSchema,
   harvestMethodSchema,
@@ -462,6 +463,33 @@ export const cropRecordSchema = z.strictObject({
   crop_category: cropCategorySchema,
   lifecycle: lifecycleSchema,
   difficulty: difficultySchema,
+  /**
+   * Every kind of flower this crop opens, in the order a gardener first sees them.
+   *
+   * A botanical fact about the plant, so it sits beside `crop_family` and
+   * `lifecycle` rather than inside a cited field group: it is what the species
+   * is, not a figure a source measured, and the three ungated fields above it
+   * are the same kind of fact.
+   *
+   * One value is the ordinary case. `[perfect]` says every flower carries both
+   * halves, which is a tomato, a radish and a basil, and it means every flower
+   * the gardener sees can become fruit. Two values say the plant carries the
+   * sexes in separate flowers, and the order is the order they open: a cucurbit
+   * is `[male, female]` because its opening flush is male and drops.
+   *
+   * That second case is the reason the field exists. A beginner watching the
+   * first flowers fall reads it as failure, and until this field existed nothing
+   * in the record could say otherwise. The linter makes the field do work rather
+   * than sit there: a crop that carries both sexes must also carry a curated
+   * problem covering the flowering stage, so the reassurance cannot be forgotten.
+   *
+   * A crop whose sexes sit on separate plants, which is a dioecious crop such as
+   * asparagus, is deliberately not expressible yet. Nothing in the set is one,
+   * and the field it would need is a second field about how the sexes are spread
+   * across plants rather than another value here. It is added when the first such
+   * crop is curated, with sources, rather than guessed at now.
+   */
+  flower_sexes: z.array(flowerSexSchema).min(1),
   suitability: suitabilitySchema,
   medium: mediumSchema,
   sowing: sowingSchema,

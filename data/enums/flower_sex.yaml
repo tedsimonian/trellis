@@ -1,0 +1,29 @@
+name: flower_sex
+scope: crop
+value_type: string
+postgres_type: flower_sex
+ordered: false
+summary: >-
+  What a single flower carries. The crop record lists every kind of flower the
+  plant opens, in the order a gardener first sees them, which is why the
+  vocabulary describes one flower rather than the whole plant. A crop that opens
+  one kind lists one value and a crop that opens both lists both. The failure it
+  exists to prevent is a beginner watching a cucurbit's opening flush of male
+  flowers drop and concluding the plant has failed, when nothing is wrong and
+  the female flowers have simply not opened yet.
+values:
+  - value: perfect
+    rationale: >-
+      One flower carries both the stamens and the stigma, so any open flower can
+      set fruit on its own and every flower a gardener sees is a potential
+      harvest. Tomato, radish, basil, bean.
+  - value: male
+    rationale: >-
+      Stamens only. It sheds pollen and falls, and it never becomes fruit. Kept
+      apart from `perfect` because the two look alike to a beginner and only one
+      of them is worth waiting on.
+  - value: female
+    rationale: >-
+      A stigma and an ovary, which is the small fruit already formed behind the
+      petals. It sets only once pollen reaches it from a male flower, which is
+      what makes pollination a real failure mode for a crop that carries this.

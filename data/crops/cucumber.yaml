@@ -1,0 +1,535 @@
+# Cucumber. Curated from tier 1 extension sources only.
+#
+# Cucumber is `tender`, so the generator anchors its frost-relative offsets on
+# the later of the average last frost plus the stated offset and the late (p90)
+# last frost date.
+#
+# It is the first record whose flowers are not perfect. `flower_sexes` below is
+# `[male, female]`, and the opening flush is male: those flowers open, shed and
+# fall without leaving anything behind. Every consulted source says so and two of
+# them count it. That is what the `First flowers falling` problem at the bottom
+# of this file exists to answer, and the consistency linter refuses a record that
+# carries both sexes and says nothing about the flowering stage.
+#
+# The greenhouse group is deliberately empty. A greenhouse cucumber is a real
+# crop with its own temperature and humidity bands, and none of the sources read
+# for this record publishes them, so the group stays silent rather than carrying
+# numbers nobody stated.
+
+slug: cucumber
+version: 1
+common_name: Cucumber
+scientific_name: Cucumis sativus
+gbif_usage_key: 2874569
+crop_family: cucurbit
+crop_category: vegetable_fruit
+lifecycle: annual
+# Clemson ranks cucumber intermediate on its own four-point scale. On this
+# five-point one it is a 3 for the reason the scale states rather than for that
+# ranking: sowing, thinning, putting a trellis in before the vine runs and
+# picking every few days are several steps that each have to happen.
+difficulty: 3
+# The opening flush is male and drops. See the record header and the
+# `First flowers falling` problem below.
+flower_sexes: [male, female]
+
+suitability:
+  sun_requirement: full_sun
+  # Maryland: "at least 6 hours/day; prefers 8 - 10 hours/day". The record takes
+  # the floor the source calls a requirement, which is also the floor of the
+  # full_sun band.
+  sun_hours_min: 6
+  frost_tolerance: tender
+  container_suitable: true
+  # NC State Table 18-1, cucumber: minimum container depth 8 inches. 8 inches is
+  # 20.3 cm.
+  container_depth_min_cm: 20.3
+  # NC State Table 18-1, cucumber: 1 gallon, one plant per container. One US
+  # gallon is 3.8 L.
+  container_volume_min_l: 3.8
+  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  indoor_viable: 'no'
+  daylength_sensitivity: day_neutral
+  support_required: trellis
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: How to Grow Cucumber in Your Garden
+      url: https://extension.usu.edu/yardandgarden/research/cucumber-in-the-garden
+      read_on: 2026-08-09
+      curator: ted
+      locator: How to grow, soil preparation and planting and spacing
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Cucumber
+      url: https://hgic.clemson.edu/factsheet/cucumber/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Planting, trellised and non-trellised spacing
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Cucumbers in a Home Garden
+      url: https://extension.umd.edu/resource/cucumbers
+      read_on: 2026-08-09
+      curator: ted
+      locator: Key points about cucumbers, sunlight and spacing
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-09
+      curator: ted
+      locator: Table 18-1, Minimum container size needed for vegetables, cucumber row
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Vegetable and Herb Crops Ranked by Difficulty for Home Gardeners
+      url: https://hgic.clemson.edu/factsheet/vegetable-and-herb-crops-ranked-by-difficulty-for-home-gardeners/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Intermediate crops, cucumber
+  conflicts:
+    - field: support_required
+      resolution: unresolved
+      note: >-
+        No source says a cucumber must be trellised. Clemson and University of
+        Georgia both publish two spacings, one trellised and one not, and
+        Maryland gives the trellised thinning distance. The record takes
+        `trellis` because the trellised spacing is the tighter of the two and is
+        what a small garden or a container needs, and because a vine left on the
+        ground is the harder crop to keep clean. The unsupported half is that
+        this is a choice the sources leave open and the record closes.
+
+medium:
+  # The fill, not the container. Which of the three a given planting gets is
+  # decided by the container it sits in rather than by the crop: see
+  # MEDIA_BY_CONTAINER_KIND in packages/domain/src/garden.ts.
+  media: [garden_soil, raised_bed_mix, soilless_potting_mix]
+  # Clemson and Minnesota both give 6.0 to 6.5.
+  ph: { min: 6.0, max: 6.5 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-09
+      curator: ted
+      locator: Potting mixes, substrates, or growing media
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-09
+      curator: ted
+      locator: Prepare soil, and container gardening
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1251: Container Vegetable Gardening'
+      url: https://hgic.clemson.edu/factsheet/container-vegetable-gardening/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Media
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1257: Raised Beds'
+      url: https://hgic.clemson.edu/factsheet/raised-beds/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Preparation of beds with sides
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Cucumber
+      url: https://hgic.clemson.edu/factsheet/cucumber/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Soil, pH and organic matter
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Growing cucumbers in home gardens
+      url: https://extension.umn.edu/vegetables/growing-cucumbers
+      read_on: 2026-08-09
+      curator: ted
+      locator: Soil pH and fertility
+  conflicts:
+    - field: media
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a list of media for cucumber, so the
+        allow-list is a reading of two things that are published. Clemson calls
+        for a well-drained sandy loam to clay loam enriched with organic matter
+        in the ground, and the three container sources agree that field soil must
+        not go into a container at all. The reading is why the group is medium
+        rather than high.
+
+sowing:
+  propagation_methods: [direct_sow, sow_indoor_transplant]
+  # Colorado State classes cucumber a tender vegetable and plants it from seed
+  # "around the date of the average last spring frost". No consulted source says
+  # when the window closes. See the conflict note below.
+  sow_outdoor_weeks_relative_to_last_frost: { min: 0, max: 6 }
+  # NC State Table 16-3 gives 2 to 3 weeks to grow a cucumber transplant,
+  # Minnesota starts seed no earlier than 4 weeks before the last frost, and
+  # University of Georgia starts plants 10 to 14 days before planting time.
+  sow_indoor_weeks_before_transplant: { min: 2, max: 4 }
+  # Minnesota plants out after the last frost date, and Colorado State delays an
+  # unprotected transplant until the frost potential is over. Both are the frost
+  # date itself, and the generator additionally holds a tender crop to the late
+  # frost percentile rather than the average.
+  transplant_weeks_relative_to_last_frost: { min: 0, max: 0 }
+  # University of Georgia: at least 60 F before seeding. The lowest sowing
+  # temperature any consulted source publishes. 60 F is 15.6 C.
+  soil_temp_germination_min_c: 15.6
+  # Utah State germinates in 5 to 10 days at 65 to 85 F. Clemson and University
+  # of Georgia both give 75 to 85 F as the growing optimum, which sits inside it.
+  soil_temp_germination_optimal_c: { min: 18.3, max: 29.4 }
+  # Minnesota gives half an inch and Utah State gives an inch.
+  sow_depth_mm: { min: 12.7, max: 25.4 }
+  # Utah State: 5 to 10 days at 65 to 85 F.
+  germination_days: { min: 5, max: 10 }
+  # NC State chapter 13: start hardening off at least two weeks before planting out.
+  hardening_off_days: { min: 14, max: 14 }
+  # Clemson gives about 50 to 70 days, University of Georgia gives 50 to 70 days
+  # from planting, and Maryland gives 50 to 65 from seed.
+  days_to_maturity: { min: 50, max: 70 }
+  days_to_maturity_basis: sowing
+  # Clemson thins to 8 to 10 inches, Minnesota to 8 to 12, Maryland and
+  # University of Georgia to about 12, and Utah State sows at 12 to 18 inches.
+  # 8 inches is 20.3 cm and 18 inches is 45.7 cm.
+  spacing_in_row_cm: { min: 20.3, max: 45.7 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: How to Grow Cucumber in Your Garden
+      url: https://extension.usu.edu/yardandgarden/research/cucumber-in-the-garden
+      read_on: 2026-08-09
+      curator: ted
+      locator: How to grow, plants, planting and spacing, and mulch
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Cucumber
+      url: https://hgic.clemson.edu/factsheet/cucumber/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Planting, soil temperature and spacing, and Harvesting & Storage
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Growing cucumbers in home gardens
+      url: https://extension.umn.edu/vegetables/growing-cucumbers
+      read_on: 2026-08-09
+      curator: ted
+      locator: Planting, seed depth, thinning and indoor sowing
+    - tier: 1
+      publisher: University of Georgia Extension
+      title: 'Growing Cucumbers in the Home Garden, Circular 1034'
+      url: https://fieldreport.caes.uga.edu/publications/C1034/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Soil temperature, planting and spacing, and days from planting to harvest
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Cucumbers in a Home Garden
+      url: https://extension.umd.edu/resource/cucumbers
+      read_on: 2026-08-09
+      curator: ted
+      locator: Key points about cucumbers, days to maturity and spacing
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-09
+      curator: ted
+      locator: Table 16-3, Temperatures and time required to grow plants for transplanting, cucumber row
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 13: Propagation'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/13-propagation
+      read_on: 2026-08-09
+      curator: ted
+      locator: Hardening off
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-08-09
+      curator: ted
+      locator: Warm Season Vegetables, Tender Vegetables, and note 3 on transplanting vine crops
+  conflicts:
+    - field: sow_outdoor_weeks_relative_to_last_frost
+      resolution: unresolved
+      note: >-
+        The opening is Colorado State's figure, which plants a tender vegetable
+        from seed around the date of the average last spring frost. No consulted
+        source states when the spring window closes for cucumber. The closing is
+        the curator's bound, chosen so a sowing still has the 50 to 70 days this
+        record states before the first autumn frost in the launch market. That
+        half of the field is unsupported by a number, which is why this group is
+        medium rather than high, and the soil temperature gate in the same group
+        is the check that actually protects the sowing.
+    - field: sow_indoor_weeks_before_transplant
+      resolution: widened_range
+      note: >-
+        NC State Table 16-3 gives 2 to 3 weeks, University of Georgia gives 10 to
+        14 days, and Minnesota starts seed no earlier than 4 weeks before the
+        last frost. The range covers all three.
+    - field: sow_indoor_weeks_before_transplant
+      resolution: unresolved
+      note: >-
+        Utah State allows 4 to 6 weeks to grow a cucumber transplant, and the
+        record does not widen to 6. Colorado State's note 3 says a vine crop root
+        is extremely intolerant of disturbance and that a transplant should be
+        not more than 2 to 3 weeks from seeding, and every other consulted source
+        sits at or below 4 weeks. The exclusion is recorded here rather than
+        hidden, because an older cucumber transplant is the failure Colorado
+        State is warning about rather than a slower start.
+    - field: soil_temp_germination_min_c
+      resolution: unresolved
+      note: >-
+        The four sources give four sowing temperatures: University of Georgia 60
+        F, Utah State 65 F, and Clemson and Minnesota 70 F. The record takes the
+        lowest, as the radish and cherry tomato records do, because this field is
+        a gate rather than a target and the optimum band beside it is what the
+        task quotes as the temperature to aim for. Clemson separately states that
+        seed will not germinate below 50 F. That is a germination floor rather
+        than a sowing temperature, and the two are different quantities, so it is
+        not what this field carries: a seed sown at the floor rots rather than
+        grows.
+    - field: sow_depth_mm
+      resolution: widened_range
+      note: >-
+        Minnesota gives half an inch and Utah State gives one inch. The range
+        covers both, and no midpoint is stated because no source states one.
+    - field: spacing_in_row_cm
+      resolution: widened_range
+      note: >-
+        Clemson thins a row to 8 to 10 inches, Minnesota to 8 to 12, Maryland and
+        University of Georgia to about 12, and Utah State sows at 12 to 18. The
+        range covers every figure. It is wide because it spans a trellised row
+        and a row on the ground, which the sources treat as two different crops.
+    - field: days_to_maturity
+      resolution: widened_range
+      note: >-
+        Clemson gives about 50 to 70 days, University of Georgia gives 50 to 70
+        from planting, and Maryland gives 50 to 65 from seed. All three count
+        from sowing and the range covers all three.
+
+water:
+  water_need: high
+  # Utah State gives 1 to 2 inches a week, Minnesota and NC State an inch. One
+  # inch is 25.4 mm.
+  water_mm_per_week: { min: 25.4, max: 50.8 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: How to Grow Cucumber in Your Garden
+      url: https://extension.usu.edu/yardandgarden/research/cucumber-in-the-garden
+      read_on: 2026-08-09
+      curator: ted
+      locator: How to grow, irrigation
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Growing cucumbers in home gardens
+      url: https://extension.umn.edu/vegetables/growing-cucumbers
+      read_on: 2026-08-09
+      curator: ted
+      locator: Planting, watering
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-09
+      curator: ted
+      locator: Watering
+  conflicts:
+    - field: water_mm_per_week
+      resolution: widened_range
+      note: >-
+        Utah State gives 1 to 2 inches a week for cucumber, and Minnesota and NC
+        State both give an inch a week. The range covers all three.
+    - field: water_l_per_plant_per_watering
+      resolution: unresolved
+      note: >-
+        The field is empty. No consulted source states a per-plant volume for
+        cucumber, and the arithmetic over the container size that the cherry
+        tomato record does was marked low confidence there and generates no task.
+        Silence is the honest version of the same thing.
+
+harvest:
+  harvest_method: successive_pick
+  harvest_window_days: { min: 30, max: 60 }
+  confidence: medium
+  field_confidence:
+    harvest_window_days: low
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: How to Grow Cucumber in Your Garden
+      url: https://extension.usu.edu/yardandgarden/research/cucumber-in-the-garden
+      read_on: 2026-08-09
+      curator: ted
+      locator: How to harvest and store cucumbers
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Cucumber
+      url: https://hgic.clemson.edu/factsheet/cucumber/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Harvesting & Storage, fruit length by type
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Cucumbers in a Home Garden
+      url: https://extension.umd.edu/resource/cucumbers
+      read_on: 2026-08-09
+      curator: ted
+      locator: Harvesting cucumbers
+  conflicts:
+    - field: harvest_window_days
+      resolution: unresolved
+      note: >-
+        No consulted tier 1 source publishes a picking period in days. All three
+        describe picking as fruit reaches size until the plant is killed by cold,
+        which makes the real end date the first autumn frost rather than a crop
+        constant. The number here is the curator's estimate, so the field is
+        marked low and generates no task.
+    - field: harvest_method
+      resolution: unresolved
+      note: >-
+        Clemson gives 2 to 6 inches for a pickling type and 6 to 10 for a slicing
+        one, and Maryland gives 2 to 4 and 5 to 8. The record carries no fruit
+        length, because the size to pick at is a property of the cultivar rather
+        than of the crop and this record covers both types. Utah State's rule,
+        which is 5 to 7 days after the flower opens and then picking regularly,
+        is what the harvest observation prompt states instead.
+
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.direct }
+    typical_duration_days: { min: 5, max: 10 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 2
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Have the first two rounded seed leaves opened above the soil?
+    typical_duration_days: { min: 7, max: 14 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water, thin]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition:
+      kind: user_observation
+      # Clemson thins when the plants are 4 to 5 inches high, which is 10.2 cm to
+      # 12.7 cm. The prompt states the height as a placeholder rather than as
+      # text, per design system amendment A6, so a gardener reading imperial gets
+      # the four inches Clemson published back. See the sowing sources.
+      prompt: Is the plant about {{10.2 cm}} tall, with proper rough leaves above the seed leaves?
+    typical_duration_days: { min: 10, max: 14 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water, thin, harden_off, support]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition:
+      kind: user_observation
+      prompt: Has the plant sent out a long trailing stem that is starting to climb or run?
+    typical_duration_days: { min: 14, max: 21 }
+    water_mm_per_week: 38.1
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water, support]
+    recurring: false
+    year_index: 1
+  - stage_key: flowering
+    entry_condition:
+      kind: user_observation
+      prompt: Are there yellow flowers open on the plant?
+    typical_duration_days: { min: 7, max: 10 }
+    water_mm_per_week: 50.8
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water, support]
+    recurring: false
+    year_index: 1
+  - stage_key: fruiting
+    entry_condition:
+      kind: user_observation
+      # This is the female flower, and it is the answer to the worry the
+      # `First flowers falling` problem below describes. A male flower has a
+      # plain stalk behind it and a female one has the fruit already formed.
+      prompt: Is there a tiny cucumber already formed behind one of the flowers?
+    typical_duration_days: { min: 5, max: 7 }
+    water_mm_per_week: 50.8
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water, support]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition:
+      kind: user_observation
+      # Utah State: cucumbers are ready 5 to 7 days after flowering, and picking
+      # regularly keeps the plant producing.
+      prompt: Has a fruit been swelling for about a week, and is it firm and even along its length?
+    water_mm_per_week: 50.8
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 2
+    actions: [water, harvest, support]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial: null
+
+problems:
+  # The figures in this one are counts of flowers rather than measurements, so
+  # they are written out rather than carried as unit placeholders. Both come from
+  # the sowing and harvest sources already cited above: Clemson's cucumber sheet
+  # and Maryland's cucumber page each state that the first 10 to 20 flowers on a
+  # plant are male and set nothing.
+  - kind: disorder
+    name: First flowers falling
+    symptoms:
+      - Flowers open, last a day and drop off, leaving nothing behind them
+      - No small fruit behind any flower that has opened so far
+    stages_affected: [flowering]
+    conditions_that_favour_it: >-
+      The start of flowering on every cucumber plant, and nothing is wrong. The
+      first 10 to 20 flowers are male: they carry the pollen and never set fruit,
+      so they open and fall. The female flowers open a little later and each one
+      has a tiny cucumber already formed behind the petals. Watch for that, and
+      leave those flowers to the bees.
+    severity: low
+  - kind: pest
+    name: Cucumber beetle
+    symptoms:
+      - Small striped or spotted yellow beetles on the leaves and inside the flowers
+      - Ragged holes chewed in the leaves, worst on young plants
+    stages_affected: [seedling, vegetative, flowering]
+    conditions_that_favour_it: Warm weather early in the season, and ground that grew a cucurbit last year
+    severity: high
+  - kind: disease
+    name: Powdery mildew
+    symptoms:
+      - A white dusty coating on the upper side of the older leaves
+      - Leaves yellow and dry out from the centre of the plant outwards
+    stages_affected: [vegetative, flowering, fruiting, harvest]
+    conditions_that_favour_it: Warm days, cool nights and crowded plants that dry slowly
+    severity: moderate
+
+regional_overrides: []
+last_reviewed: 2026-08-09

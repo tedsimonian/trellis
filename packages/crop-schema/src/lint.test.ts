@@ -21,7 +21,14 @@ function mutate(record: CropRecord, change: (draft: CropRecord) => void): CropRe
 describe('the curated set', () => {
   it('loads every record and passes every rule', async () => {
     const all = await records();
-    expect(all.map((record) => record.slug).sort()).toEqual(['basil', 'cherry-tomato', 'radish']);
+    expect(all.map((record) => record.slug).sort()).toEqual([
+      'basil',
+      'cherry-tomato',
+      'courgette',
+      'cucumber',
+      'radish',
+      'squash',
+    ]);
     expect(lintCropSet(all)).toEqual([]);
   });
 
@@ -51,6 +58,96 @@ describe('the curated set', () => {
         ),
       ).toBe(true);
     }
+  });
+});
+
+describe('the flower sex field', () => {
+  it('is answered by every record, because it is a fact about every plant', async () => {
+    for (const record of await records()) {
+      expect(record.flower_sexes.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('says perfect for the crops whose every flower can set fruit on its own', async () => {
+    const perfect = (await records())
+      .filter((record) => record.flower_sexes.includes('perfect'))
+      .map((record) => record.slug)
+      .sort();
+
+    expect(perfect).toEqual(['basil', 'cherry-tomato', 'radish']);
+  });
+
+  it('says male then female for every cucurbit, in the order they open', async () => {
+    const cucurbits = (await records()).filter((record) => record.crop_family === 'cucurbit');
+
+    expect(cucurbits.map((record) => record.slug).sort()).toEqual([
+      'courgette',
+      'cucumber',
+      'squash',
+    ]);
+    for (const record of cucurbits) {
+      expect(record.flower_sexes).toStrictEqual(['male', 'female']);
+    }
+  });
+
+  it('tells the gardener the first flowers falling is normal, on every crop that carries both', async () => {
+    for (const record of await records()) {
+      if (!record.flower_sexes.includes('male')) continue;
+      const answer = record.problems.find((problem) =>
+        problem.stages_affected.includes('flowering'),
+      );
+
+      expect(answer).toBeDefined();
+      expect(answer?.severity).toBe('low');
+      expect(answer?.conditions_that_favour_it).toContain('nothing is wrong');
+    }
+  });
+
+  it('refuses a perfect flower listed beside a single-sexed one', async () => {
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const broken = mutate(radish!, (draft) => {
+      (draft as { flower_sexes: string[] }).flower_sexes = ['perfect', 'male'];
+    });
+
+    expect(lintCropSet([broken]).some((issue) => issue.rule === 'flower-sexes')).toBe(true);
+  });
+
+  it('refuses the same sex listed twice', async () => {
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const broken = mutate(radish!, (draft) => {
+      (draft as { flower_sexes: string[] }).flower_sexes = ['perfect', 'perfect'];
+    });
+
+    expect(lintCropSet([broken]).some((issue) => issue.rule === 'flower-sexes')).toBe(true);
+  });
+
+  it('refuses a crop carrying both sexes whose record answers nothing at flowering', async () => {
+    const cucumber = (await records()).find((row) => row.slug === 'cucumber');
+    const broken = mutate(cucumber!, (draft) => {
+      (draft as { problems: unknown[] }).problems = draft.problems.filter(
+        (problem) => !problem.stages_affected.includes('flowering'),
+      );
+    });
+
+    expect(lintCropSet([broken]).some((issue) => issue.rule === 'flower-sex-path')).toBe(true);
+  });
+
+  it('leaves a perfect-flowered crop free of that requirement', async () => {
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const broken = mutate(radish!, (draft) => {
+      (draft as { problems: unknown[] }).problems = [];
+    });
+
+    expect(lintCropSet([broken]).some((issue) => issue.rule === 'flower-sex-path')).toBe(false);
+  });
+
+  it('refuses a record that does not answer the field at all', async () => {
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const broken = mutate(radish!, (draft) => {
+      (draft as { flower_sexes?: unknown }).flower_sexes = undefined;
+    });
+
+    expect(parseCropRecord('radish.yaml', JSON.stringify(broken)).ok).toBe(false);
   });
 });
 
