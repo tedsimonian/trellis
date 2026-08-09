@@ -1,12 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  addDays,
+  dayAndMonth,
   dayBounds,
+  dayOfMonth,
   daysBetween,
   deviceDateOf,
   instantWithinDay,
   longDate,
+  monthKey,
+  monthName,
+  ordinalDay,
   shortDate,
+  shortWeekdayName,
   weekdayName,
   windowDateOf,
 } from './calendar';
@@ -83,5 +90,49 @@ describe('a date in words', () => {
     expect(longDate('soon')).toBe('soon');
     expect(shortDate('soon')).toBe('soon');
     expect(weekdayName('soon')).toBe('soon');
+  });
+});
+
+describe('a date as the diary sets it', () => {
+  it('splits the margin into a numeral and a short weekday', () => {
+    expect(dayOfMonth('2026-08-09')).toBe('9');
+    expect(shortWeekdayName('2026-08-09')).toBe('Sun');
+  });
+
+  it('names the month a chapter covers, keyed so two Januarys stay apart', () => {
+    expect(monthName('2026-08-09')).toBe('August');
+    expect(monthKey('2026-08-09')).toBe('2026-08');
+    expect(monthKey('2027-01-02')).not.toBe(monthKey('2026-01-02'));
+  });
+});
+
+describe('a date the completion picker states', () => {
+  it('drops the weekday where the row already carries one', () => {
+    expect(dayAndMonth('2026-04-10')).toBe('10 April');
+  });
+
+  it('writes the day as a sentence names one', () => {
+    expect(ordinalDay('2026-04-01')).toBe('1st');
+    expect(ordinalDay('2026-04-02')).toBe('2nd');
+    expect(ordinalDay('2026-04-03')).toBe('3rd');
+    expect(ordinalDay('2026-04-06')).toBe('6th');
+    expect(ordinalDay('2026-04-11')).toBe('11th');
+    expect(ordinalDay('2026-04-12')).toBe('12th');
+    expect(ordinalDay('2026-04-13')).toBe('13th');
+    expect(ordinalDay('2026-04-21')).toBe('21st');
+  });
+
+  it('walks backwards across a month end and a leap day', () => {
+    expect(addDays('2026-04-01', -1)).toBe('2026-03-31');
+    expect(addDays('2028-03-01', -1)).toBe('2028-02-29');
+    expect(addDays('2026-04-01', 2)).toBe('2026-04-03');
+  });
+
+  it('hands back anything that is not a date unchanged', () => {
+    expect(dayOfMonth('soon')).toBe('soon');
+    expect(monthName('soon')).toBe('soon');
+    expect(dayAndMonth('soon')).toBe('soon');
+    expect(ordinalDay('soon')).toBe('soon');
+    expect(addDays('soon', -1)).toBeNull();
   });
 });

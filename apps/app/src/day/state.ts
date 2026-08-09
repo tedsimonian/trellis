@@ -1,5 +1,7 @@
 import type { ForecastDay, Task, UnitPreferences } from '@trellis/domain';
 
+import { noticeFor, type Notice, type Reachability } from '../notice';
+import type { Answers } from '../record/answers';
 import { dayBounds, instantWithinDay } from './calendar';
 import { buildDay, type DayStack, type NextThing } from './day';
 import { dayOf, lastDate, weatherOf, type Season } from './season';
@@ -18,12 +20,6 @@ import { dayOf, lastDate, weatherOf, type Season } from './season';
  * whichever one it was handed.
  */
 
-/** How the gardener answered one job. Both answers advance the stack. */
-export type Answer = 'done' | 'not-today';
-
-/** What the gardener has answered on one day, keyed by task identifier. */
-export type Answers = Readonly<Record<string, Answer>>;
-
 /** One segment of the day progress row. */
 export interface ProgressSegment {
   /** True once the job it stands for has been answered. */
@@ -37,17 +33,6 @@ export type Stage =
   | { readonly kind: 'working'; readonly task: Task; readonly interrupt: boolean }
   | { readonly kind: 'finished'; readonly done: number; readonly heldBack: number }
   | { readonly kind: 'rest' };
-
-/**
- * What the app is showing that it could not check.
- *
- * Never an error, never a code. Each one states what is true, says when it was
- * true, and gets out of the way.
- */
-export type Notice =
-  | { readonly kind: 'offline'; readonly lastKnown: string }
-  | { readonly kind: 'stale'; readonly lastKnown: string }
-  | { readonly kind: 'failed' };
 
 /** The whole screen. */
 export interface DayScreen {
@@ -70,9 +55,6 @@ export interface DayScreen {
   readonly next: NextThing | null;
   readonly notice: Notice | null;
 }
-
-/** Whether the app could reach anything the last time it tried. */
-export type Reachability = 'reachable' | 'unreachable' | 'unknown';
 
 /** Everything the screen is derived from. */
 export interface DayInput {
@@ -97,13 +79,6 @@ export interface DayInput {
  */
 function shownDate(season: Season, today: string): string | null {
   return dayOf(season, today) === null ? lastDate(season) : today;
-}
-
-/** Which of the three notices applies, in the order they outrank each other. */
-function noticeFor(input: DayInput, shown: string): Notice | null {
-  if (input.saveFailed) return { kind: 'failed' };
-  if (input.reachability === 'unreachable') return { kind: 'offline', lastKnown: shown };
-  return shown === input.today ? null : { kind: 'stale', lastKnown: shown };
 }
 
 /** One segment per job, filled as each is answered. */
@@ -157,6 +132,11 @@ export function dayScreen(input: DayInput): DayScreen {
     progress: progressOf(stack, input.answers),
     heldBack: stack.heldBack,
     next: stack.next,
-    notice: noticeFor(input, shown),
+    notice: noticeFor({
+      today: input.today,
+      lastKnown: shown,
+      reachability: input.reachability,
+      saveFailed: input.saveFailed,
+    }),
   };
 }

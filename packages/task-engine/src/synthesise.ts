@@ -82,6 +82,8 @@ export function synthesise(
     headline: fill(template.headline, forFilling),
     card_body: fill(template.card_body, forFilling),
     instructions: fill(template.instructions, forFilling),
+    diary_headline: fill(template.diary_headline, forFilling),
+    diary_note: fill(template.diary_note, forFilling),
     urgency: candidate.urgency,
     weather_dependent: candidate.weather_dependent,
     window_start: candidate.window_start,

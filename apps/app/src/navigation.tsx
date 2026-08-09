@@ -9,13 +9,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAccount } from './account';
-import {
-  DIARY_HEADING,
-  DIARY_SENTENCE,
-  GARDEN_HEADING,
-  GARDEN_SENTENCE,
-  TAB_LABELS,
-} from './day/copy';
+import { GARDEN_HEADING, GARDEN_SENTENCE, TAB_LABELS } from './day/copy';
+import { DiaryScreen } from './screens/diary-screen';
 import { PlainScreen } from './screens/plain-screen';
 import { TasksScreen } from './screens/tasks-screen';
 import { YouScreen } from './screens/you-screen';
@@ -159,9 +154,10 @@ function GardenTab(): React.JSX.Element {
   return <PlainScreen heading={GARDEN_HEADING} sentence={GARDEN_SENTENCE} />;
 }
 
-/** The Diary tab, which is the same. */
+/** The Diary tab: one book for the whole garden, filed by date. */
 function DiaryTab(): React.JSX.Element {
-  return <PlainScreen heading={DIARY_HEADING} sentence={DIARY_SENTENCE} />;
+  const { units } = useAccount();
+  return <DiaryScreen units={units.preferences} />;
 }
 
 /** The You tab, which holds the account and its two unit settings. */

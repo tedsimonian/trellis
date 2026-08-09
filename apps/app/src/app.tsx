@@ -8,7 +8,9 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AccountProvider } from './account';
 import { signInWithGoogle } from './google-auth';
 import { TabShell } from './navigation';
-import { textStyle, useScheme, useThemed, ThemeProvider } from './theme';
+import { ReachabilityProvider } from './reachability';
+import { RecordProvider } from './record/provider';
+import { textStyle, ThemeProvider, useScheme, useThemed } from './theme';
 import { useSession } from './use-session';
 
 /**
@@ -103,7 +105,11 @@ function Root(): React.JSX.Element {
   if (state.status === 'signed-in') {
     return (
       <AccountProvider session={state.session}>
-        <TabShell />
+        <ReachabilityProvider>
+          <RecordProvider>
+            <TabShell />
+          </RecordProvider>
+        </ReachabilityProvider>
       </AccountProvider>
     );
   }
@@ -134,11 +140,15 @@ function Shell(): React.JSX.Element {
 }
 
 /**
- * The app, inside the three providers everything below it needs.
+ * The app, inside the providers everything below it needs.
  *
  * The safe-area provider is here rather than around the tab bar alone, because
  * the sign-in screen sits under the same notch. The theme provider is outside
  * both, because a palette is settled before there is a session to draw in it.
+ *
+ * The other three are inside the session instead, in `Root`: an account, the
+ * answers the gardener has given, and whether the phone can reach anything.
+ * None of the three means anything before somebody has signed in.
  */
 export default function App(): React.JSX.Element {
   return (

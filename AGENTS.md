@@ -134,13 +134,31 @@ One row per completed model call, written by the engine from the provider's own 
 `apps/app` is an Expo app on SDK 57, owned by the EAS project `@tedsimoniandev/trellis`.
 It signs in with Google, creates the gardener's profile row, and opens on four tabs with the Tasks screen as home.
 A sign-in that cannot write the profile row ends the session rather than leaving an account with nothing behind it, so "signed in" always means "has a profile".
-Garden and Diary are honest empty states, and You is the account, the theme and the two unit settings.
+Diary is the book the season files itself into, Garden is still an honest empty state, and You is the account, the theme and the two unit settings.
 Every value any screen draws with comes from `@trellis/design-tokens`, in both themes; see "The design system" and "The theme".
 
-**The Tasks screen is split into decisions and drawing, and the decisions are where the rules live.**
-`apps/app/src/day/` is pure TypeScript with no React in it: the day's stack, its order, its cap, the window bar arithmetic, the status hues and every sentence the product writes around the engine's own copy.
+**Every screen is split into decisions and drawing, and the decisions are where the rules live.**
+`apps/app/src/day/` and `apps/app/src/diary/` are pure TypeScript with no React in them: the day's stack, its order, its cap, the window bar arithmetic, the status hues, the diary's chapters, and every sentence the product writes around the engine's own copy.
 `apps/app/src/ui/` and `apps/app/src/screens/` draw what those modules decide and hold no rule of their own.
-That split is why the four-card cap, the sort-once order and the three failure states are covered by ordinary vitest tests with no device and no renderer.
+That split is why the four-card cap, the sort-once order, the late-completion list and the three failure states are covered by ordinary vitest tests with no device and no renderer.
+
+**The diary is one book for the whole garden, filed by date and never by bed or pot.**
+A plant that moves from a sill to a porch to a bed over one season would break a per-place diary into three, so the place is a line under each note and there is no per-plant view, no per-bed filter and nothing else that would turn one book into several.
+`apps/app/src/diary/book.ts` holds that rule, and the month strip across the top is an indicator rather than a filter.
+
+**A completed task is what fills it, and the words come from the template.**
+Every template in `packages/task-engine/src/templates.ts` carries `diary_headline` and `diary_note` beside the three fields the card and the detail view use, written in the past tense, and both are held to the design system's caps by `copy-length.test.ts`.
+Nothing is generated at completion time and the figures are rendered in the gardener's own units, so a change to a unit setting re-writes every entry from the source numbers.
+`tasks` carries the two columns as of `0011_task_diary_copy.sql`.
+
+**What the gardener answered lives above the tab bar, appended and never edited.**
+`apps/app/src/record/` is the log, in the shape `task_status_events` already has: the day the work happened, which the diary files against, and the instant we heard, which nothing shows.
+It is a provider rather than a hook because both tabs read it, and a second copy would let the Diary miss a job marked done on Tasks.
+`Done` is a fact and files an entry; `Not today` is a deferral scoped to the day it was given and files nothing.
+
+**A job answered after its window has closed is asked when it happened.**
+`apps/app/src/day/completion.ts` is that rule: one tap for the common case, three targets in all, and the picker is a bounded list rather than a calendar.
+It never asks inside the window, because asking would make being on time cost more than being late.
 
 **Expo commands run inside the app, never at the repository root.**
 `expo` resolves from `apps/app` and does not resolve from the root, so a bare `npx expo` or `eas` command at the root fails with `ConfigError: Cannot determine the project's Expo SDK version because the module 'expo' is not installed`, or with `eas.json could not be found at <repo root>/eas.json`.

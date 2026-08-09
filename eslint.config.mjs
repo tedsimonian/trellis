@@ -304,7 +304,7 @@ export default tseslint.config(
     // engine's templates cover the task copy; this covers everything around it,
     // which is the window bar's slack, the counted line, the quiet day and what
     // the app says when it cannot check the weather.
-    files: ['apps/app/src/day/copy.ts'],
+    files: ['apps/app/src/day/copy.ts', 'apps/app/src/diary/copy.ts'],
     rules: {
       'no-restricted-syntax': [
         'error',

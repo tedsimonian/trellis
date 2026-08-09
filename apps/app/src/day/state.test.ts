@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { METRIC, candidateOf, seasonOf, type CandidateSpec } from './season.test-helper';
-import { dayScreen, type Answers, type DayInput } from './state';
+import type { Answers } from '../record/answers';
+import { dayScreen, type DayInput } from './state';
 
 /** A season of one day, holding the jobs the test hands it. */
 function oneDay(date: string, specs: readonly CandidateSpec[]) {

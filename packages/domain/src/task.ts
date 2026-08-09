@@ -77,13 +77,18 @@ export interface JudgedCandidate {
  * database by a column grant, a row trigger and an append-only event log rather
  * than by convention in application code.
  *
- * Three copy fields, because the product draws the task in two places. The
+ * Five copy fields, because the product draws the task in three places. The
  * headline and the card body are the task card, and the design system caps the
  * length of both. The instructions are the whole thing, which the card does not
  * try to hold: the design system puts them behind a disclosure or in the task
  * detail view, and they are not capped because the detail is what the gardener
  * is here for. A card that truncated the instructions to fit would be throwing
  * away the product's whole value, so the short line is written rather than cut.
+ *
+ * The last two are the diary, which is the third place and the only one written
+ * in the past tense. A task the gardener said they did becomes one dated entry,
+ * and the entry has to state what was done and the figure it was done to, so
+ * that the record is worth reading back a season later.
  */
 export interface Task {
   readonly id: string;
@@ -99,6 +104,10 @@ export interface Task {
   readonly card_body: string;
   /** The whole instruction, uncapped, for the surface that has room for it. */
   readonly instructions: string;
+  /** The diary's own line, in the past tense, under `renderRule.taskHeadlineMaxChars`. */
+  readonly diary_headline: string;
+  /** The sentence under it, carrying the figure the work was done to. */
+  readonly diary_note: string;
   readonly urgency: Urgency;
   readonly weather_dependent: boolean;
   readonly window_start: Date;
