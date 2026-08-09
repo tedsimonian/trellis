@@ -75,6 +75,76 @@ suitability:
         only in the word, so the record uses the Trellis scale and the caution
         Colorado State is describing is carried by the planting date instead.
 
+medium:
+  # The fill, not the container. Which of the three a given planting gets is
+  # decided by the container it sits in rather than by the crop: see
+  # MEDIA_BY_CONTAINER_KIND in packages/domain/src/garden.ts.
+  media: [garden_soil, raised_bed_mix, soilless_potting_mix]
+  # Clemson HGIC 1323: maintain a soil pH between 6.0 and 6.5. NC State chapter
+  # 16 gives the same band for most vegetables.
+  ph: { min: 6.0, max: 6.5 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-09
+      curator: ted
+      locator: Potting mixes, substrates, or growing media
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-09
+      curator: ted
+      locator: Prepare soil, and container gardening
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1251: Container Vegetable Gardening'
+      url: https://hgic.clemson.edu/factsheet/container-vegetable-gardening/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Media
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1257: Raised Beds'
+      url: https://hgic.clemson.edu/factsheet/raised-beds/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Preparation of beds with sides
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1323: Tomato'
+      url: https://hgic.clemson.edu/factsheet/tomato/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Planting, and the soil pH under Fertilizing
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Tomatoes in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/tomatoes-in-the-garden
+      read_on: 2026-08-09
+      curator: ted
+      locator: Soil
+  conflicts:
+    - field: media
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a list of media for tomato, so the
+        allow-list is a reading of two things that are published. Utah State
+        says tomatoes need a well-drained soil and do poorly in heavy wet soils,
+        Clemson HGIC 1323 calls for a well-drained site, and the three container
+        sources agree that field soil must not go into a container at all. The
+        reading is why the group is medium rather than high.
+    - field: media
+      resolution: unresolved
+      note: >-
+        The record carries no soil texture. Both crop sources describe what to
+        avoid, a heavy wet soil, rather than what to use, and no closed
+        vocabulary for texture exists in this repository yet. It is left out
+        rather than approximated.
+
 sowing:
   propagation_methods: [sow_indoor_transplant]
   # Utah State allows 6 to 8 weeks to grow transplants, NC State Table 16-3
@@ -477,4 +547,4 @@ problems:
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-07
+last_reviewed: 2026-08-09

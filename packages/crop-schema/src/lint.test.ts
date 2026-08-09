@@ -27,7 +27,14 @@ describe('the curated set', () => {
 
   it('cites three independent references with at least one tier 1 on every group', async () => {
     for (const record of await records()) {
-      for (const group of [record.suitability, record.sowing, record.water, record.harvest]) {
+      const groups = [
+        record.suitability,
+        record.medium,
+        record.sowing,
+        record.water,
+        record.harvest,
+      ];
+      for (const group of groups) {
         expect(group.sources.length).toBeGreaterThanOrEqual(3);
         expect(group.sources.some((source) => source.tier === 1)).toBe(true);
       }
@@ -78,9 +85,39 @@ describe('bounds checking', () => {
       issues.some((issue) => issue.rule === 'bounds' && issue.path.includes('sow_depth_mm')),
     ).toBe(true);
   });
+
+  it('catches a percentage typed into the pH field', async () => {
+    const basil = (await records()).find((row) => row.slug === 'basil');
+    const broken = mutate(basil!, (draft) => {
+      (draft.medium as { ph?: { min: number; max: number } }).ph = { min: 65, max: 65 };
+    });
+    const issues = lintCropSet([broken]);
+    expect(
+      issues.some((issue) => issue.rule === 'bounds' && issue.path.includes('medium.ph')),
+    ).toBe(true);
+  });
 });
 
 describe('the consistency linter', () => {
+  it('catches a container-suitable crop whose fill would leave a pot empty', async () => {
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const broken = mutate(radish!, (draft) => {
+      (draft.medium as { media: string[] }).media = ['garden_soil'];
+    });
+    const issues = lintCropSet([broken]);
+    expect(issues.some((issue) => issue.rule === 'medium-coherence')).toBe(true);
+    expect(issues.some((issue) => issue.message.includes('allows a pot'))).toBe(true);
+  });
+
+  it('catches a fill no place the crop grows could hold', async () => {
+    const basil = (await records()).find((row) => row.slug === 'basil');
+    const broken = mutate(basil!, (draft) => {
+      (draft.suitability as { container_kinds: string[] }).container_kinds = ['pot'];
+    });
+    const issues = lintCropSet([broken]);
+    expect(issues.some((issue) => issue.message.includes('garden_soil, and no place'))).toBe(true);
+  });
+
   it('catches a sun band that disagrees with the hours beside it', async () => {
     const radish = (await records()).find((row) => row.slug === 'radish');
     const broken = mutate(radish!, (draft) => {

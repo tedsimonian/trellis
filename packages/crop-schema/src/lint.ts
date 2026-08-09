@@ -2,6 +2,8 @@ import {
   ENUM_DEFINITIONS,
   FROST_TOLERANCE_VALUES,
   assertNever,
+  mediaForContainer,
+  type ContainerKind,
   type CropCategory,
   type CropFamily,
   type DaysToMaturityBasis,
@@ -17,6 +19,7 @@ import {
   GERMINATION_DAYS_BOUND,
   HARDENING_OFF_DAYS_BOUND,
   HARVEST_WINDOW_DAYS_BOUND,
+  MEDIUM_PH_BOUND,
   SOW_DEPTH_MM_BOUND,
   SPACING_CM_BOUND,
   STAGE_DURATION_DAYS_BOUND,
@@ -207,6 +210,8 @@ function lintBounds(record: CropRecord): LintIssue[] {
     record.suitability.container_volume_min_l,
     CONTAINER_VOLUME_L_BOUND,
   );
+
+  checkRangeBound(issues, crop, 'medium.ph', record.medium.ph, MEDIUM_PH_BOUND);
 
   const { sowing } = record;
   checkRangeBound(
@@ -502,6 +507,50 @@ function checkContainers(record: CropRecord, push: Push): void {
 }
 
 /**
+ * Where a crop that is unsuitable for containers grows.
+ *
+ * `container_kinds` is empty for such a crop, by the rule above, so there is
+ * nothing left to check the fill against. It still grows somewhere, and the
+ * only somewhere left is the ground.
+ */
+const GROUND_ONLY: readonly ContainerKind[] = ['ground'];
+
+/**
+ * Every place the crop may grow has a fill, and every fill has a place.
+ *
+ * The first half is the one that matters: a container spec card drawn for a pot
+ * whose crop names no potting medium would show a Fill row with nothing in it,
+ * and the audit rates that failure crop-dies-if-unmet, because the gardener
+ * then reaches for garden soil. The second half catches the mirror mistake, a
+ * record naming a medium no container it allows can hold.
+ */
+function checkMediumCoherence(record: CropRecord, push: Push): void {
+  const { media } = record.medium;
+  const kinds = record.suitability.container_suitable
+    ? record.suitability.container_kinds
+    : GROUND_ONLY;
+
+  for (const kind of kinds) {
+    if (mediaForContainer(kind, media).length > 0) continue;
+    push(
+      'medium-coherence',
+      'medium.media',
+      `The crop allows a ${kind} and names no medium that may fill one, so the container spec card would draw a Fill row with nothing in it.`,
+    );
+  }
+
+  const reachable = new Set(kinds.flatMap((kind) => mediaForContainer(kind, media)));
+  for (const medium of media) {
+    if (reachable.has(medium)) continue;
+    push(
+      'medium-coherence',
+      'medium.media',
+      `The crop names ${medium}, and no place it may grow can be filled with it.`,
+    );
+  }
+}
+
+/**
  * A support kind without an action that installs it leaves the user with a
  * plant and no instruction.
  */
@@ -688,6 +737,7 @@ const RECORD_RULES: readonly ((record: CropRecord, push: Push) => void)[] = [
   checkStageFrostTolerance,
   checkStageDurationSum,
   checkContainers,
+  checkMediumCoherence,
   checkSupportPath,
   checkPropagationCompleteness,
   checkFrostSafety,
@@ -723,6 +773,7 @@ function collectTopLevelEnums(record: CropRecord, use: Use): void {
   use('daylength_sensitivity', record.suitability.daylength_sensitivity);
   use('support_required', record.suitability.support_required);
   for (const kind of record.suitability.container_kinds) use('container_kind', kind);
+  for (const medium of record.medium.media) use('growing_medium', medium);
 
   for (const method of record.sowing.propagation_methods) use('propagation_method', method);
   use('days_to_maturity_basis', record.sowing.days_to_maturity_basis);
@@ -759,7 +810,8 @@ function collectCollectionEnums(record: CropRecord, use: Use): void {
 
 /** The enumerations every field group carries as provenance: confidence, tier, resolution. */
 function collectProvenanceEnums(record: CropRecord, use: Use): void {
-  for (const group of [record.suitability, record.sowing, record.water, record.harvest]) {
+  const groups = [record.suitability, record.medium, record.sowing, record.water, record.harvest];
+  for (const group of groups) {
     use('confidence', group.confidence);
     for (const confidence of Object.values(group.field_confidence)) use('confidence', confidence);
     for (const source of group.sources) use('source_tier', source.tier);
@@ -851,6 +903,7 @@ function checkSourceIdentity(record: CropRecord, registry: CrossSetRegistry): Li
   const issues: LintIssue[] = [];
   const allSources = [
     ...record.suitability.sources,
+    ...record.medium.sources,
     ...record.sowing.sources,
     ...record.water.sources,
     ...record.harvest.sources,

@@ -63,6 +63,80 @@ suitability:
       locator: Table 18-1, Minimum container size needed for vegetables, radish row
   conflicts: []
 
+medium:
+  # The fill, not the container. Which of the three a given planting gets is
+  # decided by the container it sits in rather than by the crop: see
+  # MEDIA_BY_CONTAINER_KIND in packages/domain/src/garden.ts.
+  media: [garden_soil, raised_bed_mix, soilless_potting_mix]
+  # Clemson HGIC 1305 limes root crop ground to a soil pH of 6.0 to 6.5. NC
+  # State chapter 16 gives the same band for most vegetables.
+  ph: { min: 6.0, max: 6.5 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-09
+      curator: ted
+      locator: Potting mixes, substrates, or growing media
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-09
+      curator: ted
+      locator: Prepare soil, and container gardening
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1251: Container Vegetable Gardening'
+      url: https://hgic.clemson.edu/factsheet/container-vegetable-gardening/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Media
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1257: Raised Beds'
+      url: https://hgic.clemson.edu/factsheet/raised-beds/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Preparation of beds with sides
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1305: Carrot, Beet, Radish & Parsnip'
+      url: https://hgic.clemson.edu/factsheet/carrot-beet-radish-parsnip/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Root crops, soil and liming, and the radish section
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Radishes in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/radishes-in-the-garden
+      read_on: 2026-08-09
+      curator: ted
+      locator: How to grow, soils
+  conflicts:
+    - field: media
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a list of media for radish, so the
+        allow-list is a reading of two things that are published. Utah State
+        calls for a fertile, well-drained, deep, sandy soil in the ground and
+        Clemson HGIC 1305 says sandy to sandy loam soils are best, while the
+        three container sources agree that field soil must not go into a
+        container at all. The reading is why the group is medium rather than
+        high.
+    - field: media
+      resolution: unresolved
+      note: >-
+        The record carries no soil texture, and for a root crop that is the
+        weakest part of this group. Utah State says heavy soils have to be
+        amended with compost before the root will develop, and Clemson says root
+        crops need a loose, friable soil, but `garden_soil` cannot say how loose
+        the ground is. No closed vocabulary for texture exists in this
+        repository yet, so the fact is recorded here rather than approximated in
+        a field.
+
 sowing:
   propagation_methods: [direct_sow]
   # Colorado State: "As early as 2-4 weeks before the date of the average last
@@ -292,4 +366,4 @@ problems:
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-07
+last_reviewed: 2026-08-09

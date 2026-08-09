@@ -381,6 +381,23 @@ export type GrowLight = (typeof GROW_LIGHT_VALUES)[number];
 export const growLightSchema = z.enum(GROW_LIGHT_VALUES);
 
 /**
+ * What a container is filled with, which is a different question from what the container is. Shared
+ * between the crop record's `medium.media` allow-list and the `containers.growing_medium` column,
+ * so a crop cannot declare suitability for a fill a gardener cannot record. The container spec card
+ * reads it for the Fill row, and the failure it exists to prevent is a gardener filling a pot with
+ * garden soil and losing the crop to compaction.
+ */
+export const GROWING_MEDIUM_VALUES = [
+  'garden_soil',
+  'raised_bed_mix',
+  'soilless_potting_mix',
+] as const;
+
+export type GrowingMedium = (typeof GROWING_MEDIUM_VALUES)[number];
+
+export const growingMediumSchema = z.enum(GROWING_MEDIUM_VALUES);
+
+/**
  * How the crop is taken, which decides whether `harvest` is one task or a repeating one and
  * therefore how the task volume for the crop behaves.
  */
@@ -1804,6 +1821,35 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'primary',
         rationale: 'Light is the only source. A windowless room or a cupboard.',
+        reserved: null,
+      },
+    ],
+  },
+  growing_medium: {
+    name: 'growing_medium',
+    scope: 'shared',
+    valueType: 'string',
+    postgresType: 'growing_medium',
+    ordered: false,
+    summary:
+      "What a container is filled with, which is a different question from what the container is. Shared between the crop record's `medium.media` allow-list and the `containers.growing_medium` column, so a crop cannot declare suitability for a fill a gardener cannot record. The container spec card reads it for the Fill row, and the failure it exists to prevent is a gardener filling a pot with garden soil and losing the crop to compaction.",
+    values: [
+      {
+        value: 'garden_soil',
+        rationale:
+          'The native ground, worked in place. The only fill open ground has, and the one every consulted source rules out for a container: NC State chapter 16 says never to use soil from the yard in one, because it drains poorly and can carry pathogens.',
+        reserved: null,
+      },
+      {
+        value: 'raised_bed_mix',
+        rationale:
+          'The soil inside a raised bed, worked deeply and blended with compost or topsoil. Kept apart from `garden_soil` because Clemson HGIC 1257 prepares a bed by working the existing soil and adding a 5 to 8 cm layer of organic matter, so the fill is a blend rather than the native profile.',
+        reserved: null,
+      },
+      {
+        value: 'soilless_potting_mix',
+        rationale:
+          'Peat or coir with perlite, vermiculite, sand or bark, and no field soil at all. The only fill the sources allow in a pot, a bag or a tray, because a field soil in a container holds too much water and leaves the roots too little air.',
         reserved: null,
       },
     ],
