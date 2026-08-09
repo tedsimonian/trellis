@@ -23,6 +23,17 @@ export const CLIMATE_DIR = path.join(REPO_ROOT, 'data/climate');
 /** Committed weather recordings, replayed so a simulator run is reproducible. */
 export const WEATHER_FIXTURE_DIR = path.join(REPO_ROOT, 'data/fixtures/weather');
 
+/**
+ * Committed reanalysis recordings at NOAA station coordinates.
+ *
+ * These exist so the frost derivation can be checked against the published
+ * NOAA and USDA figures offline. See `docs/climate-validation.md`.
+ */
+export const CLIMATE_VALIDATION_FIXTURE_DIR = path.join(
+  REPO_ROOT,
+  'data/fixtures/climate-validation',
+);
+
 /** Example gardens, which is what `--space fixtures/...` resolves against. */
 export const DATA_DIR = path.join(REPO_ROOT, 'data');
 
