@@ -1260,19 +1260,31 @@ function ruleSupport(builder: Builder, item: ResolvedPlanting): void {
   });
 }
 
+/**
+ * True when the outdoor forecast is the weather this planting is actually in.
+ *
+ * The gate both interrupt families open with, because both reason from the
+ * outdoor daily series and neither may state a number the plant is not sitting
+ * at. That rules out a greenhouse, whose interior the outdoor forecast says
+ * nothing reliable about, and it rules out a tray still under cover, which
+ * spends the frost and the heat run indoors. The nights a hardening tray does
+ * spend outside are the last two days of its run, and that rule holds them
+ * itself when frost is forecast.
+ */
+function standsInTheForecast(context: GenerationContext, item: ResolvedPlanting): boolean {
+  const { crop, planting } = item;
+  return (
+    planting.status === 'active' &&
+    context.space.exposure === 'outdoor' &&
+    !isUnderCover(crop, planting)
+  );
+}
+
 /** Frost protection, gated on the crop's tolerance at its current stage. */
 function ruleFrostProtect(builder: Builder, item: ResolvedPlanting): void {
   const { context } = builder;
   const { crop, planting } = item;
-  if (planting.status !== 'active') return;
-  if (context.space.exposure !== 'outdoor') return;
-  // A frost does not reach a plant that is still under cover, and telling a
-  // gardener to fleece a tray on their windowsill would spend the one family
-  // allowed to interrupt them on nothing. The nights that tray does spend
-  // outside are the last two days of hardening off, and that rule holds them
-  // itself when a frost is forecast.
-  if (isUnderCover(crop, planting)) return;
-
+  if (!standsInTheForecast(context, item)) return;
   if (toleratesFrostAtStage(crop, planting)) return;
 
   for (const day of context.forecast.days) {
@@ -1370,13 +1382,7 @@ function pushFrostProtect(builder: Builder, item: ResolvedPlanting, day: Forecas
 function ruleHeatProtect(builder: Builder, item: ResolvedPlanting): void {
   const { context } = builder;
   const { crop, planting } = item;
-  if (planting.status !== 'active') return;
-  if (context.space.exposure !== 'outdoor') return;
-  // A plant still under cover is excluded for exactly the reason a greenhouse
-  // is: the outdoor maximum is not the number that plant is sitting at, and a
-  // tray on a windowsill is spending most of the run indoors whatever the
-  // forecast says.
-  if (isUnderCover(crop, planting)) return;
+  if (!standsInTheForecast(context, item)) return;
 
   const { heat } = crop;
   if (heat === null) return;
