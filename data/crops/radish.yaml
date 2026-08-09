@@ -203,11 +203,16 @@ harvest:
     - field: harvest_window_days
       resolution: unresolved
       note: >-
-        No consulted tier 1 source publishes a harvest window in days. All three
-        give a size criterion instead, and both Utah State and Maryland warn
-        that a root left too long turns woody and hot. The number here is the
-        curator's estimate, so the field is marked low and no harvest task will
-        be generated from it until a source is found.
+        No consulted tier 1 source publishes a harvest window in days, and the
+        three do not agree on what they publish instead. Maryland gives a size
+        criterion, "about one inch in diameter". Utah State gives days from
+        seeding rather than a size. Colorado State gives neither. Both Utah
+        State and Maryland warn that a root left too long turns woody and hot.
+        The number in this field is the curator's estimate, so it is marked low
+        and no harvest task will be generated from it until a source is found.
+        Maryland's one inch is the figure the harvest observation prompt states,
+        as 2.5 cm, and it is one source rather than three, which is part of why
+        this group is medium rather than high.
 
 stages:
   - stage_key: sown
@@ -251,7 +256,12 @@ stages:
   - stage_key: harvest
     entry_condition:
       kind: user_observation
-      prompt: Is the shoulder of a root showing at the soil surface, about as wide as a coin?
+      # Maryland, Harvesting radishes: "Harvest spring radishes when they are
+      # about one inch in diameter". One inch is 2.5 cm. The prompt states the
+      # number rather than a comparison, per design system amendment A5: a coin
+      # is not the same size in two countries. See the harvest conflict note for
+      # which of the three sources actually publishes this figure.
+      prompt: Is the shoulder of a root showing at the soil surface, and is it about 2.5 cm across?
     frost_tolerance_at_stage: hardy
     actions: [harvest]
     recurring: false
