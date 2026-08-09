@@ -139,13 +139,13 @@ One row per completed model call, written by the engine from the provider's own 
 `apps/app` is an Expo app on SDK 57, owned by the EAS project `@tedsimoniandev/trellis`.
 It signs in with Google, creates the gardener's profile row, and opens on four tabs with the Tasks screen as home.
 A sign-in that cannot write the profile row ends the session rather than leaving an account with nothing behind it, so "signed in" always means "has a profile".
-Garden draws the gardener's spaces, Diary is still an honest empty state, and You is the account, the theme and the two unit settings.
+Garden draws the gardener's spaces, Diary is the book the season files itself into, and You is the account, the theme and the two unit settings.
 Every value any screen draws with comes from `@trellis/design-tokens`, in both themes; see "The design system" and "The theme".
 
 **Every screen is split into decisions and drawing, and the decisions are where the rules live.**
-`apps/app/src/day/` and `apps/app/src/garden/` are pure TypeScript with no React in them: the day's stack, its order and its cap, the window bar arithmetic, the status hues, the whole garden ladder and its geometry, and every sentence the product writes around the engine's own copy.
+`apps/app/src/day/`, `apps/app/src/garden/` and `apps/app/src/diary/` are pure TypeScript with no React in them: the day's stack, its order and its cap, the window bar arithmetic, the status hues, the whole garden ladder and its geometry, the diary's chapters, and every sentence the product writes around the engine's own copy.
 `apps/app/src/ui/` and `apps/app/src/screens/` draw what those modules decide and hold no rule of their own.
-That split is why the four-card cap, the sort-once order, the three failure states and every count the garden changes shape at are covered by ordinary vitest tests with no device and no renderer.
+That split is why the four-card cap, the sort-once order, the late-completion list, the three failure states and every count the garden changes shape at are covered by ordinary vitest tests with no device and no renderer.
 
 **The Garden tab is drawn from three primitives and holds no text inside the drawing.**
 `apps/app/src/garden/plot.ts` works the whole scene out as numbers, `apps/app/src/ui/garden/` fills each shape with a token, and nothing in between decides anything.
@@ -162,6 +162,25 @@ The carousel's 73dp card and 57dp thumbnail are derived from the row width rathe
 `apps/app/src/garden/marks.ts` is the pure half and `use-garden.ts` is the storage, under one key for the whole season rather than one per day: owning a pot is a fact about a shed, not about today.
 Three states, and `not_said` counts as outstanding rather than as fine, because assuming otherwise would be the product inventing what it was told.
 When a planting is first written at run time this becomes a write to `supply_marks`, and the shape stored here is the shape it will send.
+
+**The diary is one book for the whole garden, filed by date and never by bed or pot.**
+A plant that moves from a sill to a porch to a bed over one season would break a per-place diary into three, so the place is a line under each note and there is no per-plant view, no per-bed filter and nothing else that would turn one book into several.
+`apps/app/src/diary/book.ts` holds that rule, and the month strip across the top is an indicator rather than a filter.
+It is also why tapping a plant in the Garden tab opens nothing: a per-plant log is the same book broken up again.
+
+**A completed task is what fills it, and the words come from the template.**
+Every template in `packages/task-engine/src/templates.ts` carries `diary_headline` and `diary_note` beside the three fields the card and the detail view use, written in the past tense, and both are held to the design system's caps by `copy-length.test.ts`.
+Nothing is generated at completion time and the figures are rendered in the gardener's own units, so a change to a unit setting re-writes every entry from the source numbers.
+`tasks` carries the two columns as of `0011_task_diary_copy.sql`.
+
+**What the gardener answered lives above the tab bar, appended and never edited.**
+`apps/app/src/record/` is the log, in the shape `task_status_events` already has: the day the work happened, which the diary files against, and the instant we heard, which nothing shows.
+It is a provider rather than a hook because both tabs read it, and a second copy would let the Diary miss a job marked done on Tasks.
+`Done` is a fact and files an entry; `Not today` is a deferral scoped to the day it was given and files nothing.
+
+**A job answered after its window has closed is asked when it happened.**
+`apps/app/src/day/completion.ts` is that rule: one tap for the common case, three targets in all, and the picker is a bounded list rather than a calendar.
+It never asks inside the window, because asking would make being on time cost more than being late.
 
 **Expo commands run inside the app, never at the repository root.**
 `expo` resolves from `apps/app` and does not resolve from the root, so a bare `npx expo` or `eas` command at the root fails with `ConfigError: Cannot determine the project's Expo SDK version because the module 'expo' is not installed`, or with `eas.json could not be found at <repo root>/eas.json`.

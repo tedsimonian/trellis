@@ -12,7 +12,7 @@ import {
   staleWeatherLine,
 } from '../day/copy';
 import type { NextThing } from '../day/day';
-import type { Notice } from '../day/state';
+import type { Notice } from '../notice';
 import { textStyle, useScheme, useThemed } from '../theme';
 import { ChoiceButton } from './controls';
 import { RingedCheck } from './icons';

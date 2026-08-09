@@ -151,6 +151,65 @@ export const NOT_TODAY = 'Not today';
 export const TRY_AGAIN = 'Try again';
 
 /**
+ * The question a late completion asks, and its three answers.
+ *
+ * The design system's confirmation rule is degrees rather than a boolean, up to
+ * three of them, in the order of the thing being measured. Here the thing being
+ * measured is how long ago, so the order runs from the most recent answer to the
+ * one that needs a list. Nothing here implies the gardener failed: the question
+ * is about the record, never about them.
+ */
+export const WHEN_DID_YOU_DO_IT = 'When did you do it?';
+
+/** The first degree, and the primary. One tap covers the common case. */
+export const JUST_NOW = 'Just now';
+
+/** The second degree, and by a long way the second most common answer. */
+export const YESTERDAY = 'Yesterday';
+
+/** The third, which opens the list rather than answering by itself. */
+export const PICK_A_DAY = 'Pick a day';
+
+/** The heading on the list of days. */
+export const WHICH_DAY = 'Which day did you do it?';
+
+/** What the row for the day the window closed says about itself. */
+export const WINDOW_CLOSED = ' - the day the window closed';
+
+/** What the earliest row says when the task's own start is what stops the list. */
+export const GAVE_YOU_THIS = ' - the day I gave you this';
+
+/**
+ * What the list says about where it stops.
+ *
+ * Stated rather than hidden. A list that silently refuses a day teaches the
+ * gardener that the record is not theirs to correct, and the reason it stops is
+ * a fact about the task rather than a limit imposed on them.
+ *
+ * @param dayPhrase - The earliest day offered, as a sentence names it.
+ * @param boundedByTask - True when the task's own start is what stops the list.
+ * @returns The sentence under the heading.
+ */
+export function backstopSentence(dayPhrase: string, boundedByTask: boolean): string {
+  const stem = `Anything back to ${dayPhrase}`;
+  return boundedByTask ? `${stem}, when I gave you the task.` : `${stem}.`;
+}
+
+/**
+ * What the app says once a late completion has been filed.
+ *
+ * The response to a late completion is a fact about the record, and the system
+ * showing its working is the strongest possible reason to tell it the truth next
+ * time. Never a word of forgiveness, because nothing needed forgiving.
+ *
+ * @param day - The day it was filed on, in words.
+ * @returns The line under the finished state.
+ */
+export function filedOnLine(day: string): string {
+  return `Filed on ${day}, which is the day you did it and not today.`;
+}
+
+/**
  * The word that names the weather closing a window.
  *
  * The icon set says an icon may replace a word only for back, close and camera,
@@ -195,9 +254,3 @@ export const TAB_LABELS = {
   diary: 'Diary',
   you: 'You',
 } as const;
-
-/** The heading on the Diary tab, which is not drawn yet. */
-export const DIARY_HEADING = 'Your diary';
-
-/** What the Diary tab says until entries arrive. */
-export const DIARY_SENTENCE = 'Nothing is filed yet. The season files itself here as it happens.';

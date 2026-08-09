@@ -27,6 +27,14 @@ import { IMPERIAL_UNITS, METRIC_UNITS, realCrops } from './fixtures.test-helper.
  * design system moves this gate with it and a template that no longer fits fails
  * the build rather than overflowing a card nobody has drawn yet.
  *
+ * The diary's two fields are held to the same two caps. The diary headline is
+ * the same kind of line as the task headline, drawn at the same size band one
+ * entry down the same lane, so it takes the headline cap. The diary note has a
+ * ceiling of two lines in the design system and no character count anywhere in
+ * the token document, so it takes the card body's cap, which is the nearest
+ * length the system does state. Both are noted in `CLAUDE.md` as a gap waiting
+ * on the system rather than a number chosen here.
+ *
  * A test rather than a lint rule, because neither string exists in the source. A
  * template is a sentence with slots in it, and its length is only known once a
  * plant name, a container label and a figure in the gardener's own units have
@@ -251,12 +259,14 @@ describe('the design system copy-length caps', () => {
 
           expect(task.headline.length).toBeLessThanOrEqual(HEADLINE_MAX_CHARS);
           expect(task.card_body.length).toBeLessThanOrEqual(CARD_BODY_MAX_CHARS);
+          expect(task.diary_headline.length).toBeLessThanOrEqual(HEADLINE_MAX_CHARS);
+          expect(task.diary_note.length).toBeLessThanOrEqual(CARD_BODY_MAX_CHARS);
         },
       );
     });
   }
 
-  it('leaves no slot unfilled in either capped field', async () => {
+  it('leaves no slot unfilled in any capped field', async () => {
     const curated = await curatedLongest();
     for (const template of TEMPLATES) {
       const task = synthesise(candidateFor(template, curated), parseIsoDate('2027-04-15'), {
@@ -265,15 +275,48 @@ describe('the design system copy-length caps', () => {
       });
       expect(task.headline).not.toMatch(/[{}]/);
       expect(task.card_body).not.toMatch(/[{}]/);
+      expect(task.diary_headline).not.toMatch(/[{}]/);
+      expect(task.diary_note).not.toMatch(/[{}]/);
     }
   });
 
   it('carries no free text the gardener typed in any headline', () => {
     // The one bound this whole gate rests on. A container label is whatever a
     // person named their bed, so a headline holding one cannot be held to a
-    // length at all, however short the template around it is.
+    // length at all, however short the template around it is. The diary's own
+    // headline is the same line one surface over and carries the same bound.
     for (const template of TEMPLATES) {
       expect(template.headline).not.toContain('{container_label}');
+      expect(template.diary_headline).not.toContain('{container_label}');
+    }
+  });
+
+  it('writes every diary line in the past tense', () => {
+    // The diary is the one surface in the product that reports rather than
+    // asks, and a catalogue entry that slipped into the imperative would read
+    // as a job the gardener still has to do. Every diary headline opens on a
+    // past-tense verb, which is the part a gate can check; the rest of the
+    // register is the design system's own do-and-do-not pair.
+    const PAST_TENSE_OPENERS = [
+      'Sowed',
+      'Started',
+      'Hardened',
+      'Left',
+      'Planted',
+      'Watered',
+      'Thinned',
+      'Put',
+      'Pinched',
+      'Watched',
+      'Covered',
+      'Protected',
+      'Held',
+      'Got',
+      'Picked',
+    ];
+    for (const template of TEMPLATES) {
+      const opener = template.diary_headline.split(' ')[0] ?? '';
+      expect(PAST_TENSE_OPENERS).toContain(opener);
     }
   });
 

@@ -1,23 +1,39 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import type { UnitPreferences } from '@trellis/domain';
-import { StyleSheet, View } from 'react-native';
+import type { Task, UnitPreferences } from '@trellis/domain';
+import { useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { weekdayName } from '../day/calendar';
+import {
+  asksWhen,
+  completionPicker,
+  filedOn,
+  type CompletionDay,
+  type CompletionPicker,
+} from '../day/completion';
 import {
   ADD_A_NOTE,
   DONE,
+  JUST_NOW,
   NOT_TODAY,
+  PICK_A_DAY,
   REST_HEADING,
   REST_SENTENCE,
+  WHEN_DID_YOU_DO_IT,
+  YESTERDAY,
   countedLine,
+  filedOnLine,
   finishedSentence,
 } from '../day/copy';
 import type { NextThing } from '../day/day';
 import type { DayScreen, Stage } from '../day/state';
 import { useDay } from '../day/use-day';
-import { useThemed } from '../theme';
-import { ChoiceButton, CountedLine, PrimaryButton, QuietButton } from '../ui/controls';
+import type { AnswerDraft, CompletionSource } from '../record/answers';
+import { textStyle, useThemed } from '../theme';
+import { ChoiceButton, ChoiceRow, CountedLine, PrimaryButton, QuietButton } from '../ui/controls';
 import { DateHeader } from '../ui/date-header';
 import { DayProgress } from '../ui/day-progress';
+import { DayPickerSheet } from '../ui/day-picker';
 import { NoticeStrip, Statement } from '../ui/statements';
 import { TaskCard } from '../ui/task-card';
 
@@ -32,6 +48,13 @@ import { TaskCard } from '../ui/task-card';
  * Four states fill the stage and the frame never moves between them: the header,
  * the progress row and the footer keep their positions in all of them, so the
  * screen does not reflow between days.
+ *
+ * **A job answered after its window has closed is asked when it happened.** The
+ * question replaces the footer's controls rather than opening a dialog over
+ * them, and the common case is one tap. Three days late is normal gardening, so
+ * nothing here says overdue, nothing counts the days, and nothing forgives
+ * anything: the record goes on the day the work happened, and the diary files it
+ * there.
  *
  * Two things are drawn here that the design system puts elsewhere, and both are
  * waiting on a surface this slice does not build. The Season control in the app
@@ -53,6 +76,12 @@ function createStyles(scheme: ColorScheme) {
       backgroundColor: color('bg.canvas', scheme),
       flex: 1,
     },
+    // The question a late completion asks, directly above its three answers.
+    question: {
+      ...textStyle('titleMedium'),
+      color: color('text.primary', scheme),
+      paddingBottom: tokens.space['2xs'],
+    },
     // The stage. The card and the statements live directly on the canvas: no
     // container, and no card around the whole screen.
     stage: {
@@ -69,21 +98,77 @@ function createStyles(scheme: ColorScheme) {
 /** Both palettes, built once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
+/** Which target an answer came from, which the record keeps and nothing reads yet. */
+const SOURCE_OF: Readonly<Record<CompletionDay['kind'], CompletionSource>> = {
+  'just-now': 'just-now',
+  yesterday: 'yesterday',
+  picked: 'picker',
+};
+
 /** The stage: a job, a confirmation, or the statement that there is no job. */
 function StageView({
   stage,
   at,
   next,
+  filed,
 }: {
   readonly stage: Stage;
   readonly at: Date;
   readonly next: NextThing | null;
+  readonly filed: string | null;
 }): React.JSX.Element {
   if (stage.kind === 'working') return <TaskCard at={at} task={stage.task} />;
   if (stage.kind === 'finished') {
-    return <Statement next={next} sentence={finishedSentence(stage.done, stage.heldBack)} />;
+    return (
+      <Statement
+        detail={filed === null ? null : filedOnLine(weekdayName(filed))}
+        next={next}
+        sentence={finishedSentence(stage.done, stage.heldBack)}
+      />
+    );
   }
   return <Statement detail={REST_SENTENCE} next={next} sentence={REST_HEADING} />;
+}
+
+/**
+ * The three degrees a late completion is answered in.
+ *
+ * Up to three, never a boolean, in the order of the thing being measured, which
+ * here is how long ago. `Just now` is the primary at the system's primary height
+ * because it is the common case; the other two sit below it at the control
+ * height, side by side and 8dp apart.
+ */
+function WhenView({
+  onAnswer,
+  onPickADay,
+}: {
+  readonly onAnswer: (answer: CompletionDay) => void;
+  readonly onPickADay: () => void;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <>
+      <Text style={styles.question}>{WHEN_DID_YOU_DO_IT}</Text>
+      <PrimaryButton
+        label={JUST_NOW}
+        onPress={() => {
+          onAnswer({ kind: 'just-now' });
+        }}
+      />
+      <ChoiceRow>
+        {[
+          <ChoiceButton
+            key="yesterday"
+            label={YESTERDAY}
+            onPress={() => {
+              onAnswer({ kind: 'yesterday' });
+            }}
+          />,
+          <ChoiceButton key="pick" label={PICK_A_DAY} onPress={onPickADay} />,
+        ]}
+      </ChoiceRow>
+    </>
+  );
 }
 
 /**
@@ -95,28 +180,27 @@ function StageView({
  */
 function FooterView({
   stage,
-  onAnswer,
+  asking,
+  onDone,
+  onDefer,
+  onAnswerWhen,
+  onPickADay,
   onOpenDiary,
 }: {
   readonly stage: Stage;
-  readonly onAnswer: (answer: 'done' | 'not-today') => void;
+  readonly asking: boolean;
+  readonly onDone: () => void;
+  readonly onDefer: () => void;
+  readonly onAnswerWhen: (answer: CompletionDay) => void;
+  readonly onPickADay: () => void;
   readonly onOpenDiary: () => void;
 }): React.JSX.Element | null {
   if (stage.kind === 'working') {
+    if (asking) return <WhenView onAnswer={onAnswerWhen} onPickADay={onPickADay} />;
     return (
       <>
-        <PrimaryButton
-          label={DONE}
-          onPress={() => {
-            onAnswer('done');
-          }}
-        />
-        <QuietButton
-          label={NOT_TODAY}
-          onPress={() => {
-            onAnswer('not-today');
-          }}
-        />
+        <PrimaryButton label={DONE} onPress={onDone} />
+        <QuietButton label={NOT_TODAY} onPress={onDefer} />
       </>
     );
   }
@@ -124,45 +208,65 @@ function FooterView({
   return null;
 }
 
-/**
- * Draws the whole screen from one reading of the day.
- *
- * @param props.screen - The day, as a value.
- * @param props.units - The gardener's two unit settings.
- * @param props.onAnswer - What answering the job on the stage does.
- * @param props.onRetry - What the failed state's one action does.
- * @param props.onOpenDiary - Where the quiet day's invitation leads.
- */
-function DayView({
-  screen,
-  units,
-  onAnswer,
-  onRetry,
-  onOpenDiary,
-}: {
+/** Everything the screen needs beyond the day itself. */
+interface DayViewProps {
   readonly screen: DayScreen;
   readonly units: UnitPreferences;
-  readonly onAnswer: (answer: 'done' | 'not-today') => void;
+  readonly asking: boolean;
+  readonly picker: CompletionPicker | null;
+  readonly filed: string | null;
+  readonly onDone: () => void;
+  readonly onDefer: () => void;
+  readonly onAnswerWhen: (answer: CompletionDay) => void;
+  readonly onPickADay: () => void;
+  readonly onPicked: (date: string) => void;
+  readonly onDismissPicker: () => void;
   readonly onRetry: () => void;
   readonly onOpenDiary: () => void;
-}): React.JSX.Element {
+}
+
+/** Draws the whole screen from one reading of the day. */
+function DayView(props: DayViewProps): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const { screen } = props;
   const counted = countedLine(screen.heldBack);
 
   return (
     <View style={styles.page}>
-      <DateHeader date={screen.date} units={units} weather={screen.weather} />
+      <DateHeader date={screen.date} units={props.units} weather={screen.weather} />
       <DayProgress segments={screen.progress} />
       <View style={styles.stage}>
-        {screen.notice === null ? null : <NoticeStrip notice={screen.notice} onRetry={onRetry} />}
-        <StageView at={screen.at} next={screen.next} stage={screen.stage} />
+        {screen.notice === null ? null : (
+          <NoticeStrip notice={screen.notice} onRetry={props.onRetry} />
+        )}
+        <StageView at={screen.at} filed={props.filed} next={screen.next} stage={screen.stage} />
       </View>
       <View style={styles.footer}>
-        <FooterView onAnswer={onAnswer} onOpenDiary={onOpenDiary} stage={screen.stage} />
+        <FooterView
+          asking={props.asking}
+          onAnswerWhen={props.onAnswerWhen}
+          onDefer={props.onDefer}
+          onDone={props.onDone}
+          onOpenDiary={props.onOpenDiary}
+          onPickADay={props.onPickADay}
+          stage={screen.stage}
+        />
         {counted === null ? null : <CountedLine label={counted} />}
       </View>
+      {props.picker === null ? null : (
+        <DayPickerSheet
+          onDismiss={props.onDismissPicker}
+          onPick={props.onPicked}
+          picker={props.picker}
+        />
+      )}
     </View>
   );
+}
+
+/** The job on the stage, or null in every other state. */
+function taskOn(stage: Stage): Task | null {
+  return stage.kind === 'working' ? stage.task : null;
 }
 
 /**
@@ -180,6 +284,9 @@ export function TasksScreen({
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const day = useDay(units);
+  const [asking, setAsking] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const [filed, setFiled] = useState<string | null>(null);
   const screen = day.screen;
 
   // No skeleton, ever. The plan and the forecast are cached, so this screen
@@ -187,14 +294,57 @@ export function TasksScreen({
   // answered, and it takes a frame.
   if (screen === null) return <View style={styles.page} />;
 
-  const stage = screen.stage;
+  const task = taskOn(screen.stage);
+
+  const file = (answer: CompletionDay): void => {
+    if (task === null) return;
+    const effectiveOn = filedOn(answer, day.today);
+    const draft: AnswerDraft = {
+      answer: 'done',
+      taskId: task.id,
+      effectiveOn,
+      answeredOn: day.today,
+      source: SOURCE_OF[answer.kind],
+    };
+    day.answer(draft);
+    setAsking(false);
+    setPicking(false);
+    // The consequence, made visible. It is stated only when the day it was filed
+    // on is not today, because on today it would be saying nothing.
+    setFiled(effectiveOn === day.today ? null : effectiveOn);
+  };
+
   return (
     <DayView
-      onAnswer={(answer) => {
-        if (stage.kind === 'working') day.answer(stage.task.id, answer);
+      asking={asking}
+      filed={filed}
+      onAnswerWhen={file}
+      onDefer={() => {
+        if (task === null) return;
+        day.answer({ answer: 'not-today', taskId: task.id, answeredOn: day.today });
+        setAsking(false);
+        setFiled(null);
+      }}
+      onDismissPicker={() => {
+        setPicking(false);
+      }}
+      onDone={() => {
+        if (task === null) return;
+        // The question is only asked once the window has closed. A job finished
+        // inside its window is filed on today and never asked, because asking
+        // would make being on time cost more than being late.
+        if (asksWhen(task, screen.at)) setAsking(true);
+        else file({ kind: 'just-now' });
       }}
       onOpenDiary={onOpenDiary}
+      onPickADay={() => {
+        setPicking(true);
+      }}
+      onPicked={(date) => {
+        file({ kind: 'picked', date });
+      }}
       onRetry={day.retry}
+      picker={picking && task !== null ? completionPicker(task, day.today) : null}
       screen={screen}
       units={units}
     />

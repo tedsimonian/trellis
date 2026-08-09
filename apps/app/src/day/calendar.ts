@@ -166,6 +166,107 @@ export function daysBetween(from: string, to: string): number | null {
 }
 
 /**
+ * The day of the month, which is the numeral the diary sets in its margin.
+ *
+ * @param date - A date in `YYYY-MM-DD` form.
+ * @returns The day as a number, or the string unchanged when it is not a date.
+ */
+export function dayOfMonth(date: string): string {
+  const parts = partsOf(date);
+  return parts === null ? date : String(parts.day);
+}
+
+/**
+ * The three-letter weekday, which sits under the numeral in the diary's margin.
+ *
+ * @param date - A date in `YYYY-MM-DD` form.
+ * @returns The short weekday, or the string unchanged when it is not a date.
+ */
+export function shortWeekdayName(date: string): string {
+  const instant = utcMidnight(date);
+  return instant === null ? date : (WEEKDAY_SHORT[instant.getUTCDay()] ?? date);
+}
+
+/**
+ * The month a date falls in, spelled out. The diary's chapter heading.
+ *
+ * @param date - A date in `YYYY-MM-DD` form.
+ * @returns The month name, or the string unchanged when it is not a date.
+ */
+export function monthName(date: string): string {
+  const parts = partsOf(date);
+  return parts === null ? date : (MONTH_NAMES[parts.month - 1] ?? date);
+}
+
+/**
+ * The month a date belongs to, as a sortable key.
+ *
+ * The diary groups by this rather than by the month name, because a season that
+ * crosses a new year holds two Januarys and they are not the same chapter.
+ *
+ * @param date - A date in `YYYY-MM-DD` form.
+ * @returns The month in `YYYY-MM` form, or the string unchanged when it is not a date.
+ */
+export function monthKey(date: string): string {
+  const parts = partsOf(date);
+  if (parts === null) return date;
+  return `${String(parts.year)}-${String(parts.month).padStart(ISO_FIELD_WIDTH, '0')}`;
+}
+
+/**
+ * A date without its weekday: the day and the month.
+ *
+ * `10 April`, which is how a row of the completion picker names a day whose
+ * weekday is already the row's own label.
+ *
+ * @param date - A date in `YYYY-MM-DD` form.
+ * @returns The day and month, or the string unchanged when it is not a date.
+ */
+export function dayAndMonth(date: string): string {
+  const parts = partsOf(date);
+  if (parts === null) return date;
+  return `${String(parts.day)} ${MONTH_NAMES[parts.month - 1] ?? ''}`;
+}
+
+/** The suffixes an English ordinal takes, indexed by the last digit. */
+const ORDINAL_SUFFIXES = ['th', 'st', 'nd', 'rd', 'th', 'th', 'th', 'th', 'th', 'th'] as const;
+
+/** The teens, which all take `th` however their last digit reads. */
+const TEENS_FROM = 11;
+const TEENS_TO = 13;
+
+/**
+ * The day of the month as a sentence names one.
+ *
+ * `the 6th`, which is how the completion picker states the day it cannot go
+ * earlier than. A numeral alone reads as a count in the middle of a sentence.
+ *
+ * @param date - A date in `YYYY-MM-DD` form.
+ * @returns The ordinal, or the string unchanged when it is not a date.
+ */
+export function ordinalDay(date: string): string {
+  const parts = partsOf(date);
+  if (parts === null) return date;
+  const day = parts.day;
+  const teen = day % 100 >= TEENS_FROM && day % 100 <= TEENS_TO;
+  const suffix = teen ? 'th' : (ORDINAL_SUFFIXES[day % 10] ?? 'th');
+  return `${String(day)}${suffix}`;
+}
+
+/**
+ * The calendar date a whole number of days from another one.
+ *
+ * @param date - A date in `YYYY-MM-DD` form.
+ * @param days - How many days to move, which may be negative.
+ * @returns The date moved, or null when the string is not a date.
+ */
+export function addDays(date: string, days: number): string | null {
+  const start = utcMidnight(date);
+  if (start === null) return null;
+  return windowDateOf(new Date(start.getTime() + days * MILLISECONDS_PER_DAY));
+}
+
+/**
  * A date as a window bar's ends state it: the weekday and the day.
  *
  * `Mon 13`, which is the form the window bar draws at each end of its track.

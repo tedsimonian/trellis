@@ -80,8 +80,15 @@ export function windowFill(task: Task, spent: number): WindowFill {
  * leaves the whole of Tuesday and none of Wednesday. So the day a gardener is
  * told about is the day the window's final instant falls on, not the day it
  * expires into.
+ *
+ * Exported because the completion picker names the same day: it is both the
+ * right-hand end of the bar and the row the list marks as the day the window
+ * closed, and the two must never disagree.
+ *
+ * @param task - The released task.
+ * @returns The date in `YYYY-MM-DD` form.
  */
-function lastUsableDate(task: Task): string {
+export function lastUsableDate(task: Task): string {
   return windowDateOf(new Date(task.window_end.getTime() - 1));
 }
 
