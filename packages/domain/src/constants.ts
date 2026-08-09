@@ -194,6 +194,20 @@ export const SOIL_TEMPERATURE_DEPTH_CM = 6;
 const HOURS_PER_DAY = 24;
 
 /**
+ * How far ahead a sowing window may open before a task is offered for it.
+ *
+ * Without this the engine would offer a May sowing task in February, which is
+ * technically inside the window and useless. Two weeks is the longest window
+ * any sowing family permits below, so a task offered this far out can still
+ * fill its own window.
+ *
+ * It is also the horizon the acquisition family is dated against: from the day
+ * a sowing task is offered the gardener may act on it, so anything that sowing
+ * consumes has to be in hand by then.
+ */
+export const SOWING_LOOKAHEAD_DAYS = 14;
+
+/**
  * How long before a window closes a task starts reading as `approaching`.
  *
  * Twenty-four hours. This is the threshold at which a task becomes worth
@@ -247,6 +261,12 @@ export const WINDOW_BOUNDS_BY_FAMILY: Readonly<Record<TaskFamily, WindowBounds>>
   // and stall the chain. The floor is short because the shortest interval any
   // consulted source publishes is Maryland's five days for radish.
   'sow.succession': { minHours: 3 * HOURS_PER_DAY, maxHours: 14 * HOURS_PER_DAY },
+  // Getting hold of something. The ceiling is the same fortnight every other
+  // planned, weather-proof job gets, and it is what sets the lead time: the
+  // window closes on the day the item has to be in hand, so it opens a
+  // fortnight before that. The floor is three days rather than a week, because
+  // a need discovered late still deserves the task it can still be acted on.
+  acquire: { minHours: 3 * HOURS_PER_DAY, maxHours: 14 * HOURS_PER_DAY },
   // Stage-model jobs. A fortnight is comfortable and nothing makes them urgent.
   thin: { minHours: 7 * HOURS_PER_DAY, maxHours: 14 * HOURS_PER_DAY },
   pot_on: { minHours: 7 * HOURS_PER_DAY, maxHours: 14 * HOURS_PER_DAY },
@@ -348,6 +368,10 @@ export const BASE_URGENCY_BY_FAMILY: Readonly<Record<TaskFamily, Urgency>> = {
   transplant: 3,
   harden_off: 3,
   harvest: 3,
+  // The design system draws the acquisition card at urgency 3, which is where
+  // a closing window sits. That is what this is: the window closes on the day
+  // the item has to be in hand, and after it the job it feeds cannot happen.
+  acquire: 3,
   // A rung below `sow.direct`, and below `minimumDigestUrgency`, so a
   // succession sowing never notifies and the volume cap drops it before it
   // drops anything time-critical. The design system draws urgency 2 as routine

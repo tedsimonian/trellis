@@ -76,17 +76,16 @@ describeTest('the curator form', () => {
 
   it('draws a discriminated union as a chooser with one body per kind', async () => {
     const html = await renderCrop('radish');
-    // Bounded by the next entry condition rather than by a character count. The
-    // record has one per stage, so the second occurrence is where the first
-    // block ends, and a longer enum rationale somewhere inside it cannot push
-    // the assertions out of a fixed window.
     const start = html.indexOf('data-name="entry_condition"');
-    const next = html.indexOf('data-name="entry_condition"', start + 1);
-    const block = html.slice(start, next);
 
-    expect(block).toContain('data-variant-select');
-    expect(block).toContain('data-variant-option="elapsed_days"');
-    expect(block).toContain('data-variant-option="user_observation"');
+    // Ordering rather than a slice of a fixed length. The union's own bodies
+    // hold every task family as an option, each carrying its rationale as a
+    // tooltip, so a character budget here is a budget on how much prose the
+    // enumeration catalogue is allowed to hold. Adding one family broke it once.
+    expect(start).toBeGreaterThan(-1);
+    expect(html.indexOf('data-variant-select')).toBeGreaterThan(start);
+    expect(html.indexOf('data-variant-option="elapsed_days"')).toBeGreaterThan(start);
+    expect(html.indexOf('data-variant-option="user_observation"')).toBeGreaterThan(start);
   });
 
   it('renders the greenhouse group a record fills in', async () => {

@@ -1375,6 +1375,33 @@ export const ENUM_OPTIONS: Readonly<Record<string, EnumOptionGroup>> = {
       },
     ],
   },
+  readiness_mark: {
+    summary:
+      'What the gardener has said about already owning one kind of supply. The have-or-need mark the design system puts on the container spec card, in the vocabulary the engine reads: a specification nobody has confirmed is a document, and the mark is what turns it into a job. Three states, because unknown is not the same as fine. Its database column arrives with the slice that first writes a planting at run time.',
+    options: [
+      {
+        value: 'have_it',
+        label: 'have_it',
+        rationale:
+          'The gardener says they already own it. Nothing further is scheduled about that supply, so no acquisition task is ever raised for it.',
+        reserved: null,
+      },
+      {
+        value: 'need_it',
+        label: 'need_it',
+        rationale:
+          'The gardener says they do not own it. It counts as outstanding and an acquisition task is raised for it against the date it is needed.',
+        reserved: null,
+      },
+      {
+        value: 'not_said',
+        label: 'not_said',
+        rationale:
+          'The product has not been told. The default for every new planting, and it counts as outstanding rather than as fine, because assuming otherwise would be the agent inventing user context.',
+        reserved: null,
+      },
+    ],
+  },
   region_scope: {
     summary:
       'What a regional override is keyed on. Every override list is empty at launch and the shape exists so adding one later touches no record.',
@@ -1939,6 +1966,34 @@ export const ENUM_OPTIONS: Readonly<Record<string, EnumOptionGroup>> = {
       },
     ],
   },
+  supply_kind: {
+    summary:
+      'The kinds of thing a gardener has to get hold of before a coming job can happen. Closed because the acquisition rule switches exhaustively on it: a value with no rule and no template would be a need the product knows about and never states. It is deliberately about supplies and never about where they come from, per design system amendment A10.',
+    options: [
+      {
+        value: 'seed',
+        label: 'seed',
+        rationale:
+          'Seed for a planting that is planned and not yet sown. Counted in plants rather than in packets, because the plant count is a figure the garden states and a packet count is one nobody publishes.',
+        reserved: null,
+      },
+      {
+        value: 'growing_medium',
+        label: 'growing_medium',
+        rationale:
+          'What a container is filled with, counted as the volume the container holds. Kept apart from `container` because a gardener who owns the pot still has to fill it, and the fill is the one that kills the crop when it is wrong.',
+        reserved: null,
+      },
+      {
+        value: 'container',
+        label: 'container',
+        rationale:
+          'The pot, bag or bed itself, against the depth and volume the crop record states as a floor. Kept apart from `growing_medium` because the container is bought once and the fill is bought every season.',
+        reserved:
+          'Declared for the container readiness task, which the design system draws against the have-or-need mark on the container spec card. The acquisition rule does not emit it yet.',
+      },
+    ],
+  },
   support_required: {
     summary:
       'What physical support the crop needs, which is also a space-planning input at recommendation time.',
@@ -2146,6 +2201,13 @@ export const ENUM_OPTIONS: Readonly<Record<string, EnumOptionGroup>> = {
         value: 'harvest',
         label: 'harvest',
         rationale: 'Pick or lift the crop. Repeats where the harvest method is a repeating one.',
+        reserved: null,
+      },
+      {
+        value: 'acquire',
+        label: 'acquire',
+        rationale:
+          'Get hold of what a coming job needs, before it is needed. The one family dated backwards from another job rather than forwards from a stage, and the only one that names an item and a quantity rather than an action. Never a price, a shop or a link, per design system amendment A10.',
         reserved: null,
       },
       {
