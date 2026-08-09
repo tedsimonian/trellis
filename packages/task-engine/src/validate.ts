@@ -59,6 +59,33 @@ function numericSlot(slots: Readonly<Record<string, SlotValue>>, name: string): 
   return typeof value === 'number' ? value : undefined;
 }
 
+/** A field group as this check reads it, which is its confidence and its overrides. */
+type CitedGroup = Parameters<typeof fieldConfidence>[0];
+
+/**
+ * The field groups a justification may cite directly, by the name it cites them
+ * under.
+ *
+ * A table rather than a switch, because every entry does the same thing with a
+ * different group and a case ladder grew a branch per field group until the
+ * complexity gate caught it. `greenhouse` and `stages` stay out of it: neither
+ * carries its own provenance, so each needs its own resolution below.
+ *
+ * A lookup returning null is a group the record does not carry, which is only
+ * `heat` today. That is a different answer from a name the table has never
+ * heard of, and the two must not collapse: the first means the candidate cited
+ * a group that is not there and `rejectForHeatProvenance` refuses it, and the
+ * second means the path is not a field group at all.
+ */
+const CITED_GROUPS: Readonly<Record<string, (crop: CropRecord) => CitedGroup | null>> = {
+  suitability: (crop) => crop.suitability,
+  sowing: (crop) => crop.sowing,
+  medium: (crop) => crop.medium,
+  water: (crop) => crop.water,
+  harvest: (crop) => crop.harvest,
+  heat: (crop) => crop.heat,
+};
+
 /**
  * Resolves the field group a dotted justification path points at.
  *
@@ -66,29 +93,14 @@ function numericSlot(slots: Readonly<Record<string, SlotValue>>, name: string): 
  *          path names something the record does not have.
  */
 function confidenceOfField(crop: CropRecord, path: string): 'high' | 'medium' | 'low' | null {
-  const [group, ...rest] = path.split('.');
+  const [group = '', ...rest] = path.split('.');
   const field = rest.join('.');
-  switch (group) {
-    case 'suitability':
-      return fieldConfidence(crop.suitability, field);
-    case 'sowing':
-      return fieldConfidence(crop.sowing, field);
-    case 'water':
-      return fieldConfidence(crop.water, field);
-    case 'harvest':
-      return fieldConfidence(crop.harvest, field);
-    case 'heat':
-      // A record with no heat group cites no heat field, so reaching here means
-      // the candidate cited a group that is not there. Null is the honest
-      // answer, and `rejectForHeatProvenance` below is what refuses it.
-      return crop.heat === null ? null : fieldConfidence(crop.heat, field);
-    case 'greenhouse':
-      return greenhouseTargetConfidence(crop, rest);
-    case 'stages':
-      return stageFieldConfidence(crop, field);
-    default:
-      return null;
-  }
+
+  const cited = CITED_GROUPS[group]?.(crop);
+  if (cited !== undefined) return cited === null ? null : fieldConfidence(cited, field);
+  if (group === 'greenhouse') return greenhouseTargetConfidence(crop, rest);
+  if (group === 'stages') return stageFieldConfidence(crop, field);
+  return null;
 }
 
 /** The confidence of the greenhouse target row a dotted path's last segment names. */
@@ -314,7 +326,14 @@ function rejectForHeatProvenance(candidate: TaskCandidate, crop: CropRecord): st
   return null;
 }
 
-/** Duplicate suppression: one open task of a family per planting per overlapping window. */
+/**
+ * Duplicate suppression: one open task per template per planting per overlapping window.
+ *
+ * The template and not the family, on both halves of the check. For every
+ * family with one template the two are the same test, and for `acquire` they
+ * are not: seed and fill are two different jobs about the same planting on the
+ * same day, and keying on the family would silently drop the second one.
+ */
 function rejectForDuplicate(
   context: GenerationContext,
   candidate: TaskCandidate,
@@ -336,7 +355,7 @@ function rejectForDuplicate(
   const acceptedMatch = accepted.find(
     (other) =>
       other.planting_id === candidate.planting_id &&
-      other.family === candidate.family &&
+      other.template_id === candidate.template_id &&
       overlaps(other.window_start, other.window_end),
   );
   return acceptedMatch === undefined

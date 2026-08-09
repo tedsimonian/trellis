@@ -309,6 +309,12 @@ export const ENUM_JSON_SCHEMA_DEFS = {
       'grafted',
     ],
   },
+  readiness_mark: {
+    description:
+      'What the gardener has said about already owning one kind of supply. The have-or-need mark the design system puts on the container spec card, in the vocabulary the engine reads: a specification nobody has confirmed is a document, and the mark is what turns it into a job. Three states, because unknown is not the same as fine. Its database column arrives with the slice that first writes a planting at run time.',
+    type: 'string',
+    enum: ['have_it', 'need_it', 'not_said'],
+  },
   region_scope: {
     description:
       'What a regional override is keyed on. Every override list is empty at launch and the shape exists so adding one later touches no record.',
@@ -427,6 +433,12 @@ export const ENUM_JSON_SCHEMA_DEFS = {
     type: 'string',
     enum: ['full_sun', 'partial_sun', 'partial_shade', 'full_shade'],
   },
+  supply_kind: {
+    description:
+      'The kinds of thing a gardener has to get hold of before a coming job can happen. Closed because the acquisition rule switches exhaustively on it: a value with no rule and no template would be a need the product knows about and never states. It is deliberately about supplies and never about where they come from, per design system amendment A10.',
+    type: 'string',
+    enum: ['seed', 'growing_medium', 'container'],
+  },
   support_required: {
     description:
       'What physical support the crop needs, which is also a space-planning input at recommendation time.',
@@ -462,6 +474,7 @@ export const ENUM_JSON_SCHEMA_DEFS = {
       'greenhouse.vent',
       'greenhouse.read',
       'harvest',
+      'acquire',
       'observe.confirm',
       'end_of_life',
     ],

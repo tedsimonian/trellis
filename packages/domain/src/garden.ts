@@ -15,11 +15,15 @@ import {
   locationSourceSchema,
   plantingSourceSchema,
   plantingStatusSchema,
+  readinessMarkSchema,
   shadeLevelSchema,
   spacePlacementSchema,
   stageKeySchema,
+  supplyKindSchema,
   type ContainerKind,
   type GrowingMedium,
+  type ReadinessMark,
+  type SupplyKind,
 } from './generated/enums.js';
 
 /** Degrees in a full turn, used to bound a compass aspect. */
@@ -75,6 +79,25 @@ export const MEDIA_BY_CONTAINER_KIND: Readonly<Record<ContainerKind, readonly Gr
   plastic_container: ['soilless_potting_mix'],
   grow_bag: ['soilless_potting_mix'],
   windowsill_tray: ['soilless_potting_mix'],
+};
+
+/**
+ * What each fill is called in a sentence a gardener reads.
+ *
+ * The enumeration's values are identifiers, and two of the three do not read as
+ * English: a task that said `soilless_potting_mix` would be the product reading
+ * its own schema out loud. Nothing here is invented. Each name is the phrase
+ * that value's own rationale in `data/enums/growing_medium.yaml` uses for it,
+ * so the catalogue stays the source of the word as well as of the value.
+ *
+ * `soilless_potting_mix` reads "potting mix" on purpose. The distinction the
+ * enumeration draws is against field soil, and "potting mix, not soil" is how
+ * both the container spec card and the establishment walk state it.
+ */
+export const GROWING_MEDIUM_NAMES: Readonly<Record<GrowingMedium, string>> = {
+  garden_soil: 'garden soil',
+  raised_bed_mix: 'raised bed mix',
+  soilless_potting_mix: 'potting mix',
 };
 
 /**
@@ -159,6 +182,25 @@ export const greenhouseReadingSchema = z.strictObject({
 });
 export type GreenhouseReading = z.infer<typeof greenhouseReadingSchema>;
 
+/**
+ * What the gardener has said about owning one kind of supply for one planting.
+ *
+ * The have-or-need mark from the design system's container spec card, in the
+ * shape the engine reads. A specification nobody has confirmed is a document;
+ * the mark is what turns it into a job, which is why the acquisition rule
+ * consults it before it raises anything.
+ *
+ * A row per supply kind rather than a map, because that is the row a table will
+ * hold when a planting is first written at run time, and because a mark carries
+ * its own state rather than being present or absent: `not_said` is a genuine
+ * third answer and collapsing it into a missing key would lose it.
+ */
+export const supplyMarkSchema = z.strictObject({
+  supply: supplyKindSchema,
+  mark: readinessMarkSchema,
+});
+export type SupplyMark = z.infer<typeof supplyMarkSchema>;
+
 /** One plant or group of plants of a single crop, in one container. */
 export const plantingSchema = z.strictObject({
   id: z.string().min(1),
@@ -187,8 +229,29 @@ export const plantingSchema = z.strictObject({
     .optional(),
   /** Which year of a perennial's life this is. Always 1 for an annual. */
   planting_year_index: z.number().int().positive().default(1),
+  /**
+   * What the gardener has said about owning what this planting needs.
+   *
+   * Empty is the normal state and means nothing has been said about anything,
+   * which counts as outstanding rather than as fine.
+   */
+  supply_marks: z.array(supplyMarkSchema).default([]),
 });
 export type Planting = z.infer<typeof plantingSchema>;
+
+/**
+ * What the gardener has said about one supply for one planting.
+ *
+ * The single reader of `supply_marks`, so nothing else has to know that an
+ * absent row and `not_said` are the same answer.
+ *
+ * @param planting - The planting the mark would sit on.
+ * @param supply - The kind of supply being asked about.
+ * @returns The mark, or `not_said` when the product has not been told.
+ */
+export function readinessMarkFor(planting: Planting, supply: SupplyKind): ReadinessMark {
+  return planting.supply_marks.find((row) => row.supply === supply)?.mark ?? 'not_said';
+}
 
 /**
  * The fields of a garden space, before the cross-field checks below run.

@@ -1,0 +1,32 @@
+name: supply_kind
+scope: engine
+value_type: string
+postgres_type: null
+ordered: false
+summary: >-
+  The kinds of thing a gardener has to get hold of before a coming job can
+  happen. Closed because the acquisition rule switches exhaustively on it: a
+  value with no rule and no template would be a need the product knows about
+  and never states. It is deliberately about supplies and never about where
+  they come from, per design system amendment A10.
+values:
+  - value: seed
+    rationale: >-
+      Seed for a planting that is planned and not yet sown. Counted in plants
+      rather than in packets, because the plant count is a figure the garden
+      states and a packet count is one nobody publishes.
+  - value: growing_medium
+    rationale: >-
+      What a container is filled with, counted as the volume the container
+      holds. Kept apart from `container` because a gardener who owns the pot
+      still has to fill it, and the fill is the one that kills the crop when it
+      is wrong.
+  - value: container
+    rationale: >-
+      The pot, bag or bed itself, against the depth and volume the crop record
+      states as a floor. Kept apart from `growing_medium` because the container
+      is bought once and the fill is bought every season.
+    reserved: >-
+      Declared for the container readiness task, which the design system draws
+      against the have-or-need mark on the container spec card. The acquisition
+      rule does not emit it yet.

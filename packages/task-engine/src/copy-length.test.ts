@@ -2,6 +2,7 @@ import { tokens } from '@trellis/design-tokens';
 import {
   ENUM_DEFINITIONS,
   FORECAST_HORIZON_DAYS,
+  GROWING_MEDIUM_NAMES,
   HEAT_RELIEF_VALUES,
   parseIsoDate,
   type SlotValue,
@@ -69,7 +70,18 @@ const REPRESENTATIVE_FIGURES: Readonly<Record<string, SlotValue>> = {
   soil_temp_min: 10,
   weeks_to_planting_out: 6,
   hardening_days: 7,
-  planting_out_date: '12 May',
+  // A date slot as the generator actually writes one, which is an ISO date and
+  // not a friendlier short form. Measuring the short form would let a template
+  // pass here and overflow the card in the simulator.
+  planting_out_date: '2027-05-12',
+  needed_by: '2027-04-19',
+  // Every plant of one crop in a space, because the acquisition task counts
+  // across plantings rather than per planting. Forty is the largest planting
+  // quantity in the committed fixture gardens.
+  plant_count: 40,
+  // The whole of a raised bed, which is the largest container volume the
+  // committed fixture gardens hold.
+  medium_volume: 340,
   water_depth: 25,
   water_per_area: 25,
   rain_depth: 2,
@@ -96,6 +108,14 @@ async function longestCuratedPlantName(): Promise<string> {
   return names.reduce((longest, name) => (name.length > longest.length ? name : longest), '');
 }
 
+/** The longest fill name the product has a word for, which is what the slot may carry. */
+function longestGrowingMediumName(): string {
+  return Object.values(GROWING_MEDIUM_NAMES).reduce(
+    (longest, name) => (name.length > longest.length ? name : longest),
+    '',
+  );
+}
+
 /** The longest value the support enumeration declares, which is what the slot may carry. */
 function longestSupportKind(): string {
   const definition = ENUM_DEFINITIONS['support_required'];
@@ -112,6 +132,7 @@ function slotValuesFor(template: TaskTemplate, plantName: string): Record<string
     plant_name: plantName,
     container_label: LONGEST_FIXTURE_CONTAINER_LABEL,
     support_kind: longestSupportKind(),
+    medium_name: longestGrowingMediumName(),
   };
   const values: Record<string, SlotValue> = {};
   for (const slot of template.required_slots) {
