@@ -8,7 +8,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AccountProvider } from './account';
 import { signInWithGoogle } from './google-auth';
 import { TabShell } from './navigation';
-import { textStyle, useScheme, useThemed } from './theme';
+import { textStyle, useScheme, useThemed, ThemeProvider } from './theme';
 import { useSession } from './use-session';
 
 /**
@@ -111,19 +111,41 @@ function Root(): React.JSX.Element {
 }
 
 /**
- * The app, inside the two providers everything below it needs.
+ * Everything that has to be inside the theme, which is everything drawn.
  *
- * The safe-area provider is here rather than around the tab bar alone, because
- * the sign-in screen sits under the same notch.
+ * The status bar is here rather than at the root because its icons are drawn
+ * against the app's own canvas: `light` means light content, which is what a
+ * dark canvas needs. Asking it to follow the phone instead would leave it
+ * unreadable in the one case this whole slice exists for, which is the app
+ * being light while the phone is dark because the gardener is standing in
+ * the sun.
  */
-export default function App(): React.JSX.Element {
+function Shell(): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const scheme = useScheme();
   return (
-    <SafeAreaProvider>
-      <StatusBar style="auto" />
+    <>
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <SafeAreaView edges={['top']} style={styles.shell}>
         <Root />
       </SafeAreaView>
-    </SafeAreaProvider>
+    </>
+  );
+}
+
+/**
+ * The app, inside the three providers everything below it needs.
+ *
+ * The safe-area provider is here rather than around the tab bar alone, because
+ * the sign-in screen sits under the same notch. The theme provider is outside
+ * both, because a palette is settled before there is a session to draw in it.
+ */
+export default function App(): React.JSX.Element {
+  return (
+    <ThemeProvider>
+      <SafeAreaProvider>
+        <Shell />
+      </SafeAreaProvider>
+    </ThemeProvider>
   );
 }

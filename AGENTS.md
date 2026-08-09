@@ -139,8 +139,8 @@ One row per completed model call, written by the engine from the provider's own 
 `apps/app` is an Expo app on SDK 57, owned by the EAS project `@tedsimoniandev/trellis`.
 It signs in with Google, creates the gardener's profile row, and opens on four tabs with the Tasks screen as home.
 A sign-in that cannot write the profile row ends the session rather than leaving an account with nothing behind it, so "signed in" always means "has a profile".
-Garden and Diary are honest empty states, and You is the account and its two unit settings.
-Every value any screen draws with comes from `@trellis/design-tokens`, in both themes; see "The design system".
+Garden and Diary are honest empty states, and You is the account, the theme and the two unit settings.
+Every value any screen draws with comes from `@trellis/design-tokens`, in both themes; see "The design system" and "The theme".
 
 **Every screen is split into decisions and drawing, and the decisions are where the rules live.**
 `apps/app/src/day/` and `apps/app/src/garden/` are pure TypeScript with no React in them: the day's stack, its order and its cap, the window bar arithmetic, the status hues, the whole garden ladder and its geometry, and every sentence the product writes around the engine's own copy.
@@ -399,13 +399,14 @@ Where a genuine need is not covered, extend the system deliberately: name the ad
 A silent one-off is the exact failure the system exists to prevent.
 
 **The tokens are in the repository, as `@trellis/design-tokens`.**
-`packages/design-tokens/src/generated/` holds three files and every one of them is generated: `tokens.json` is the design system's own file byte for byte, `tokens.ts` is the typed module the app imports, and `source.json` records the project, the token version and a SHA-256 of `tokens.json`.
-Import the module, never a number: `tokens.space.md`, `tokens.radius.md`, `tokens.type.scale.bodyLarge`, and `color(role, scheme)` for a colour.
-The package has no hand-written source, which is why its `exports` points straight at the generated module.
+`packages/design-tokens/src/generated/` holds five files and every one of them is generated.
+`tokens.json` and `sunlight-results.json` are the design system's own files byte for byte; `tokens.ts` is the typed module the app imports; `sunlight.ts` is the one figure the theme rule reads out of the measurements; and `source.json` records the project, the token version and a SHA-256 of each of the two source files.
+Import a module, never a number: `tokens.space.md`, `tokens.radius.md`, `tokens.type.scale.bodyLarge`, and `color(role, scheme)` for a colour.
+The package has no hand-written source, which is why its `exports` point straight at the generated modules.
 
-`pnpm design:pull --from <path to tokens.json>` regenerates all three from a freshly pulled token file, and `pnpm design:pull` on its own regenerates them from the committed copy, which is what a change to the generator needs.
+`pnpm design:pull --from <path to tokens.json> --sunlight <path to sunlight-results.json>` regenerates all five from freshly pulled files, and `pnpm design:pull` on its own regenerates them from the committed copies, which is what a change to the generator needs.
 **Only firstmate pulls from the live design project**, because it is the only party that touches it; the pull itself is one `DesignSync.get_file` written to a path, and this command takes it from there.
-`pnpm design:check` is the offline half of the drift check: it fails when the three artefacts no longer agree, which is what a hand edit produces. It runs in CI beside `pnpm enums:check` and needs no network and no credential. Comparing against the live project is firstmate's scheduled job, where the credential already lives.
+`pnpm design:check` is the offline half of the drift check: it fails when the five artefacts no longer agree, which is what a hand edit produces. It runs in CI beside `pnpm enums:check` and needs no network and no credential. Comparing against the live project is firstmate's scheduled job, where the credential already lives.
 
 **The token version moves whenever a key is added, removed or renamed**, under ordinary semantic versioning, so a removal is a major bump.
 It is a field inside `tokens.json`, which is generated, so bump it in the token file the pull reads and regenerate rather than editing the generated copy.
@@ -428,6 +429,27 @@ Ask for the card's intent rather than eyedropping its SVG, and where the palette
 The token document carries no window-bar track height, so the bar takes `tokens.space.md` rather than a number typed into a screen.
 The status palette predates the heat family, so a heat task takes the blue the task card defines as "weather you cannot argue with", which is the closest true statement the system currently makes.
 The display family, Source Serif 4, is not bundled yet, so nothing may use a display step of the type scale until `expo-font` carries the file: Android has no serif to fall back to.
+
+## The theme
+
+**Theme is a condition, not a preference, and the condition is measured.**
+Both palettes ship. Which one is drawn is decided by `apps/app/src/ambient-scheme.ts`, which is pure TypeScript with no React and no native module in it, for the same reason the day's decisions live in `day/`: the failure that matters happens on a phone in a garden.
+`apps/app/src/ambient-light.ts` is the edge that produces readings, `use-theme.ts` is the hook, and `theme.tsx` is the provider every surface reads its palette from through `useScheme()`.
+
+**The lux ceilings are data, not a threshold somebody chose.**
+`sunlight-results.json` measures every foreground-and-background pair in both palettes under real illuminance and records where each one drops through its floor.
+The dark palette gives out at 12,250 lux and the light one at 28,000, and `sunlight.ts` derives both from the file rather than restating them.
+`LIGHT_ABOVE_LUX` is the design system's own switch threshold capped by that measurement, so the threshold can be moved down in the system and can never be moved above the evidence.
+Dark is never the outdoor theme and the app enforces it.
+
+**On iOS the gardener's setting wins when the light cannot be read.**
+Captain's decision, 2026-08-09: no guessing, and no silent switch.
+Android reads real illuminance from `expo-sensors`. iOS publishes no ambient light sensor, so the design system infers from the panel, and that inference needs to know that auto-brightness is on. `expo-brightness` implements `getSystemBrightnessModeAsync` on Android only, so the read fails on iOS every time, and a failed read clears the override rather than replacing the setting.
+An explicit Light or Dark therefore survives untouched, and never falls back to the phone's own appearance. `apps/app/src/ambient-scheme.test.ts` is where that is held.
+
+**Three parts of the theme card are deliberately not built yet**, because each needs the design system rather than a local choice.
+The 200 ms cross fade between palettes, the one-time notice the first time the light overrides a setting, and the switch that turns that behaviour off.
+The sensor sampling interval in `ambient-light.ts` is likewise a local number: the system states no sampling rate, and the constant says what it was reasoned from.
 
 ## Continuous integration
 

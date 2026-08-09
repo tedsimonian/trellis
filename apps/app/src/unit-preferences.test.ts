@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
   deviceUnitPreferences,
   regionFromLocale,
-  settingValueLabel,
   unitPreferencesFrom,
   unitPreferencesSchema,
 } from './unit-preferences';
@@ -69,14 +68,5 @@ describe('unitPreferencesSchema', () => {
   it('rejects a stored shape missing one half, because both are required', () => {
     expect(unitPreferencesSchema.safeParse({ length: 'metric' }).success).toBe(false);
     expect(unitPreferencesSchema.safeParse(IMPERIAL).success).toBe(true);
-  });
-});
-
-describe('settingValueLabel', () => {
-  it('states each vocabulary value as the You screen writes it', () => {
-    expect(settingValueLabel('metric')).toBe('Metric');
-    expect(settingValueLabel('imperial')).toBe('Imperial');
-    expect(settingValueLabel('celsius')).toBe('Celsius');
-    expect(settingValueLabel('fahrenheit')).toBe('Fahrenheit');
   });
 });
