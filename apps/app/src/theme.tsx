@@ -1,5 +1,8 @@
 import { tokens, type ColorScheme, type TypeToken } from '@trellis/design-tokens';
-import { useColorScheme, type TextStyle } from 'react-native';
+import { createContext, useContext } from 'react';
+import { type TextStyle } from 'react-native';
+
+import { useTheme, type ThemeHandle } from './use-theme';
 
 /**
  * The two things every drawn surface in this app needs: which palette it is in,
@@ -8,6 +11,10 @@ import { useColorScheme, type TextStyle } from 'react-native';
  * Both were in the sign-in screen before there was a second screen. They are
  * here now because a second copy of either is a second place the design system
  * can be got wrong.
+ *
+ * The palette is resolved once, at the root, and handed down. Reading it here
+ * rather than in each surface is what lets one rule decide it: the gardener's
+ * setting, and the light around the phone. `ambient-scheme` holds that rule.
  */
 
 /**
@@ -35,17 +42,46 @@ export function textStyle(step: TypeToken): TextStyle {
   return 'transform' in metrics ? { ...base, textTransform: metrics.transform } : base;
 }
 
+const ThemeContext = createContext<ThemeHandle | null>(null);
+
 /**
- * Which palette the phone is asking for.
+ * Resolves the theme once, for everything under it.
  *
- * React Native answers `unspecified` when the phone states no preference, and
- * the token document's own `referenceTheme` is light, so that is where an
- * unstated preference lands.
+ * It sits above the session rather than inside it, because the sign-in screen is
+ * drawn in a palette too and the light does not wait for somebody to sign in.
  *
- * @returns The scheme to draw in.
+ * @param props.children - The whole app.
+ */
+export function ThemeProvider({
+  children,
+}: {
+  readonly children: React.ReactNode;
+}): React.JSX.Element {
+  return <ThemeContext.Provider value={useTheme()}>{children}</ThemeContext.Provider>;
+}
+
+/**
+ * The theme setting and the palette it came to.
+ *
+ * @returns The gardener's choice, the resolved palette, and the setter.
+ * @throws {Error} When called outside the provider, which is a wiring mistake
+ *         rather than a state a running app can reach.
+ */
+export function useThemeHandle(): ThemeHandle {
+  const handle = useContext(ThemeContext);
+  if (handle === null) {
+    throw new Error('useThemeHandle was called outside ThemeProvider.');
+  }
+  return handle;
+}
+
+/**
+ * Which palette to draw in.
+ *
+ * @returns The scheme every colour on this surface is read against.
  */
 export function useScheme(): ColorScheme {
-  return useColorScheme() === 'dark' ? 'dark' : 'light';
+  return useThemeHandle().scheme;
 }
 
 /**

@@ -5,11 +5,13 @@ coverage
 pnpm-lock.yaml
 supabase/migrations/0001_enums.sql
 
-# The design system's own token file, committed byte for byte by `pnpm
-# design:pull`. Reformatting it would break the SHA-256 in source.json, which is
-# what `pnpm design:check` compares against. The generated module beside it is
-# formatted, because that one is this repository's own file.
+# The design system's own files, committed byte for byte by `pnpm design:pull`:
+# the token document, and the sunlight measurements behind the theme ceiling.
+# Reformatting either would break the SHA-256 in source.json, which is what
+# `pnpm design:check` compares against. The generated modules beside them are
+# formatted, because those are this repository's own files.
 packages/design-tokens/src/generated/tokens.json
+packages/design-tokens/src/generated/sunlight-results.json
 data/fixtures/weather
 data/fixtures/climate-validation
 .claude
