@@ -3,7 +3,8 @@ import path from 'node:path';
 import { runArtefactCommand, type ArtefactCommand } from '@trellis/artefacts';
 import { argument, REPO_ROOT } from '@trellis/config';
 
-import { generateAll, TOKENS_JSON_PATH } from './generate.js';
+import { generateAll, SUNLIGHT_JSON_PATH, TOKENS_JSON_PATH } from './generate.js';
+import { loadSunlightSource } from './sunlight-results.js';
 import { loadTokenSource } from './token-document.js';
 
 /**
@@ -17,7 +18,8 @@ import { loadTokenSource } from './token-document.js';
  */
 const COMMAND: ArtefactCommand = {
   writeWord: 'pull',
-  usage: 'usage: design-sync <pull|check> [--from <path to tokens.json>]',
+  usage:
+    'usage: design-sync <pull|check> [--from <path to tokens.json>] [--sunlight <path to sunlight-results.json>]',
   agrees: (count) => `${String(count)} generated design-token artefacts agree. No drift.`,
   stale: 'Generated design-token artefacts are out of date or were edited by hand:',
   regenerate: 'pnpm design:pull',
@@ -44,6 +46,23 @@ export function sourcePathFrom(argv: readonly string[]): string {
 }
 
 /**
+ * Where the sunlight measurements are read from.
+ *
+ * The same rule as the token file, and a separate flag because the design
+ * system keeps them as two files: the token document is what the system
+ * declares, and the results file is what its own sunlight check measured.
+ *
+ * @param argv - The process argument vector.
+ * @returns The absolute path to read.
+ */
+export function sunlightPathFrom(argv: readonly string[]): string {
+  const requested = argument('sunlight', argv);
+  return requested === undefined
+    ? path.join(REPO_ROOT, SUNLIGHT_JSON_PATH)
+    : path.resolve(requested);
+}
+
+/**
  * Runs the design-sync command.
  *
  * @param argv - The process argument vector.
@@ -52,8 +71,9 @@ export function sourcePathFrom(argv: readonly string[]): string {
 export async function run(argv: readonly string[]): Promise<number> {
   return runArtefactCommand(argv, COMMAND, async () => {
     const source = await loadTokenSource(sourcePathFrom(argv));
+    const sunlight = await loadSunlightSource(sunlightPathFrom(argv));
     return {
-      artefacts: await generateAll(source),
+      artefacts: await generateAll(source, sunlight),
       summary: `\nTokens ${source.document.name} version ${source.document.version}.`,
     };
   });

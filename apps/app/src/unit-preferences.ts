@@ -99,19 +99,3 @@ export function unitPreferencesFrom(stored: string | null): UnitPreferences {
     return deviceUnitPreferences();
   }
 }
-
-/**
- * The word a settings row shows for one of these values.
- *
- * The design system's You screen draws the measurements row as `Metric`, which is
- * the catalogue's own value with a capital letter, so the label is derived rather
- * than kept in a second list that could disagree with the vocabulary. The day a
- * value needs a word that is not its own name, the design system names it and
- * this becomes a lookup.
- *
- * @param value - A value from either unit vocabulary.
- * @returns That value as the row states it.
- */
-export function settingValueLabel(value: string): string {
-  return `${value.slice(0, 1).toUpperCase()}${value.slice(1)}`;
-}

@@ -103,6 +103,13 @@ export default ({ projectRoot }: ConfigContext): ExpoConfig => {
     // exists, and Android needs nothing from the plugin: the native module
     // autolinks, and Google Play Services resolves its OAuth client from the
     // package name and signing certificate. Add the plugin with the iOS client.
+    //
+    // `expo-brightness` is deliberately not listed either. Its config plugin
+    // does one thing, add the Android `WRITE_SETTINGS` permission, and this app
+    // only ever reads a brightness and only on iOS: Android answers with a real
+    // light sensor instead. Asking for the permission to change a phone's
+    // brightness, in order to never change it, is a permission prompt the
+    // product would have to explain and could not justify.
     plugins: ['expo-status-bar'],
     extra: {
       eas: { projectId: EAS_PROJECT_ID },

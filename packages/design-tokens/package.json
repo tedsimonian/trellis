@@ -5,7 +5,8 @@
   "type": "module",
   "main": "./src/generated/tokens.ts",
   "exports": {
-    ".": "./src/generated/tokens.ts"
+    ".": "./src/generated/tokens.ts",
+    "./sunlight": "./src/generated/sunlight.ts"
   },
   "scripts": {
     "lint": "eslint src"
