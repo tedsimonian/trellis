@@ -1,0 +1,16 @@
+{
+  "name": "@trellis/artefacts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint src"
+  },
+  "dependencies": {
+    "@trellis/config": "workspace:*",
+    "prettier": "^3.6.2"
+  }
+}

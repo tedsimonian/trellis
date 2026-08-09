@@ -1,21 +1,8 @@
-import { mkdir, writeFile } from 'node:fs/promises';
-import path from 'node:path';
-
-import { ENUM_SOURCE_DIR, REPO_ROOT } from '@trellis/config';
+import { driftedArtefacts, writeArtefact, type GeneratedArtefact } from '@trellis/artefacts';
+import { ENUM_SOURCE_DIR } from '@trellis/config';
 
 import { loadEnumSources, type EnumSource } from './enum-source.js';
-import { driftedArtefacts, generateAll, type GeneratedArtefact } from './generate.js';
-
-/**
- * Writes one artefact, creating its directory if needed.
- *
- * @param artefact - The artefact to write.
- */
-async function write(artefact: GeneratedArtefact): Promise<void> {
-  const absolute = path.join(REPO_ROOT, artefact.path);
-  await mkdir(path.dirname(absolute), { recursive: true });
-  await writeFile(absolute, artefact.contents, 'utf8');
-}
+import { generateAll } from './generate.js';
 
 /** Writes every artefact over the copy in the repository. */
 async function runGenerate(
@@ -23,7 +10,7 @@ async function runGenerate(
   artefacts: readonly GeneratedArtefact[],
 ): Promise<number> {
   for (const artefact of artefacts) {
-    await write(artefact);
+    await writeArtefact(artefact);
     console.log(`wrote ${artefact.path}`);
   }
   console.log(`\n${String(sources.length)} enumerations, ${String(artefacts.length)} artefacts.`);

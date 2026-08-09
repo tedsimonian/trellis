@@ -1,17 +1,6 @@
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
-
-import { REPO_ROOT } from '@trellis/config';
-import { format, getFileInfo, resolveConfig } from 'prettier';
+import { formatArtefact, type GeneratedArtefact } from '@trellis/artefacts';
 
 import type { EnumSource } from './enum-source.js';
-
-/** One generated artefact: where it goes and what goes in it. */
-export interface GeneratedArtefact {
-  /** Path relative to the repository root. */
-  readonly path: string;
-  readonly contents: string;
-}
 
 /**
  * The banner every generated file carries.
@@ -300,31 +289,6 @@ function generateCuratorOptions(sources: readonly EnumSource[]): GeneratedArtefa
 }
 
 /**
- * Runs an artefact through Prettier, using the repository's own configuration.
- *
- * A generated file is checked by two gates that would otherwise disagree:
- * `pnpm format` demands the repository's house style, and `pnpm enums:check`
- * demands that regenerating produces no diff. Formatting here is what makes
- * both true at once, and it means the generator emits the exact bytes the
- * formatter would, rather than approximating them by hand.
- *
- * @param artefact - The artefact as the generator assembled it.
- * @returns The same artefact with formatted contents.
- */
-async function formatArtefact(artefact: GeneratedArtefact): Promise<GeneratedArtefact> {
-  const absolute = path.join(REPO_ROOT, artefact.path);
-  // Prettier ships no SQL parser, so the migration is left exactly as written.
-  // Asking it to format one throws rather than passing the file through.
-  const { inferredParser } = await getFileInfo(absolute);
-  if (inferredParser === null) {
-    return artefact;
-  }
-  const options = await resolveConfig(absolute);
-  const contents = await format(artefact.contents, { ...options, filepath: absolute });
-  return { path: artefact.path, contents };
-}
-
-/**
  * Produces every generated artefact from the enumeration catalogue.
  *
  * @param sources - Every enumeration definition, already validated.
@@ -340,30 +304,4 @@ export async function generateAll(
     generateCuratorOptions(sources),
   ];
   return Promise.all(artefacts.map(formatArtefact));
-}
-
-/**
- * The artefacts whose file on disk no longer matches what the catalogue produces.
- *
- * This is what `pnpm enums:check` fails on. It catches two different mistakes
- * with one comparison: a catalogue edited without regenerating, and a generated
- * file edited by hand despite its banner.
- *
- * @param artefacts - Freshly generated artefacts.
- * @returns The repository-relative paths that drifted, in generation order.
- */
-export async function driftedArtefacts(
-  artefacts: readonly GeneratedArtefact[],
-): Promise<readonly string[]> {
-  const drifted: string[] = [];
-  for (const artefact of artefacts) {
-    let current: string | null;
-    try {
-      current = await readFile(path.join(REPO_ROOT, artefact.path), 'utf8');
-    } catch {
-      current = null;
-    }
-    if (current !== artefact.contents) drifted.push(artefact.path);
-  }
-  return drifted;
 }

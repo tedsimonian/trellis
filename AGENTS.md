@@ -19,7 +19,7 @@ The checks, in this order so it fails fast:
 2. `pnpm typecheck`
 3. `pnpm lint` and `pnpm format`
 
-Add `pnpm enums:check` to that list, because a hand-edited generated artefact has to fail the build rather than drift quietly.
+Add `pnpm enums:check` and `pnpm design:check` to that list, because a hand-edited generated artefact has to fail the build rather than drift quietly.
 
 Tests and the build are deliberately absent from that list.
 They belong to branch validation, which runs them anyway.
@@ -46,6 +46,8 @@ Other commands:
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `pnpm enums:generate`                   | Rewrites the four generated artefacts from `data/enums/*.yaml`.                                         |
 | `pnpm enums:check`                      | Fails when a generated artefact and the catalogue disagree.                                             |
+| `pnpm design:pull`                      | Rewrites `packages/design-tokens` from a design-system token file. Firstmate runs the fresh pull.       |
+| `pnpm design:check`                     | Offline drift check: fails when the three design-token artefacts disagree.                              |
 | `pnpm crops:validate`                   | Schema, bounds, citations and the cross-crop consistency linter.                                        |
 | `pnpm curator`                          | The crop curation tool, on `http://127.0.0.1:4319`. Local only, no framework, writes the YAML in place. |
 | `pnpm climate:derive --lat .. --lon ..` | Derives a climate cell from the ERA5-Land archive into `data/climate`.                                  |
@@ -105,7 +107,8 @@ Both belong to slice 5, which is the first slice that reads or writes the databa
 
 `apps/app` is an Expo app on SDK 57, owned by the EAS project `@tedsimoniandev/trellis`.
 It signs in with Google and shows which account it signed in as.
-Nothing else: spaces, tasks and the design system belong to build stretch 9 proper.
+Nothing else: spaces, tasks and the drawn surfaces belong to build stretch 9 proper.
+Every value the one screen does draw with comes from `@trellis/design-tokens`, in both themes; see "The design system".
 
 **Expo commands run inside the app, never at the repository root.**
 `expo` resolves from `apps/app` and does not resolve from the root, so a bare `npx expo` or `eas` command at the root fails with `ConfigError: Cannot determine the project's Expo SDK version because the module 'expo' is not installed`, or with `eas.json could not be found at <repo root>/eas.json`.
@@ -183,6 +186,8 @@ The SQL side agrees: `trellis_task_window_state(status, start, end, at)` holds t
 **Never hand-edit a generated file.**
 `packages/domain/src/generated/`, `apps/curator/src/generated/` and `supabase/migrations/0001_enums.sql` all come from `data/enums/*.yaml`.
 Change the YAML and run `pnpm enums:generate`.
+`packages/design-tokens/src/generated/` comes from the design system instead; see "The design system".
+`tools/artefacts` is what both generators write and check through, so a generated file is written, formatted and diffed the same way whichever produced it.
 
 **Never invent a number.**
 Every figure a task states comes from a curated crop record with three citations behind it.
@@ -213,9 +218,22 @@ Never invent a component, a colour, a spacing step or a piece of product voice t
 Where a genuine need is not covered, extend the system deliberately: name the addition, define its tokens, say why the existing components could not do the job, and take it back into the system.
 A silent one-off is the exact failure the system exists to prevent.
 
-The system is not in this repository yet; it lives in its own design workspace.
-Bringing it in, so the app reads its tokens instead of retyping the values, is queued as separate work.
-Until then, ask for the current tokens rather than approximating them.
+**The tokens are in the repository, as `@trellis/design-tokens`.**
+`packages/design-tokens/src/generated/` holds three files and every one of them is generated: `tokens.json` is the design system's own file byte for byte, `tokens.ts` is the typed module the app imports, and `source.json` records the project, the token version and a SHA-256 of `tokens.json`.
+Import the module, never a number: `tokens.space.md`, `tokens.radius.md`, `tokens.type.scale.bodyLarge`, and `color(role, scheme)` for a colour.
+The package has no hand-written source, which is why its `exports` points straight at the generated module.
+
+`pnpm design:pull --from <path to tokens.json>` regenerates all three from a freshly pulled token file, and `pnpm design:pull` on its own regenerates them from the committed copy, which is what a change to the generator needs.
+**Only firstmate pulls from the live design project**, because it is the only party that touches it; the pull itself is one `DesignSync.get_file` written to a path, and this command takes it from there.
+`pnpm design:check` is the offline half of the drift check: it fails when the three artefacts no longer agree, which is what a hand edit produces. It runs in CI beside `pnpm enums:check` and needs no network and no credential. Comparing against the live project is firstmate's scheduled job, where the credential already lives.
+
+**The lint rules are what hold the policy up.**
+`tools/design-sync/eslint-design-rules.json` bans a hex colour, an off-scale size and a size worked out by arithmetic in `apps/app/**/*.tsx`, and `eslint.config.mjs` loads it. The same file is what `tools/design-sync` tests, so the selectors under test are the selectors that run.
+The rules cover `.tsx` alone, because that is where drawn surfaces live.
+
+The rest of the system, meaning the cards, the components and the voice, is still in its own design workspace.
+Ask for a card rather than approximating what it says.
+The display family, Source Serif 4, is not bundled yet, so nothing may use a display step of the type scale until `expo-font` carries the file: Android has no serif to fall back to.
 
 ## Continuous integration
 

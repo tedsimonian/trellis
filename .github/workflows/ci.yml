@@ -85,6 +85,13 @@ jobs:
       - name: Check the generated enumeration artefacts
         run: pnpm run enums:check
 
+      # Offline half of the design-token drift check: the three committed
+      # artefacts have to agree with each other, which is what a hand edit
+      # breaks. Comparing against the live design project needs a credential, so
+      # that half runs outside this workflow, where the credential already is.
+      - name: Check the generated design tokens
+        run: pnpm run design:check
+
       - name: Typecheck
         run: pnpm run typecheck
 

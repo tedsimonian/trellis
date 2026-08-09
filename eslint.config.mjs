@@ -5,11 +5,13 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
+import designTokenRules from './tools/design-sync/eslint-design-rules.json' with { type: 'json' };
+
 /**
  * Repository-wide ESLint configuration.
  *
- * Two rules here are architectural rather than stylistic and are the reason
- * this file is not just the recommended presets:
+ * Three rule sets here are architectural rather than stylistic and are the
+ * reason this file is not just the recommended presets:
  *
  * 1. `import-x/extensions` enforces the `.js` extension on every local import,
  *    which the coding standards require for ESM resolution.
@@ -17,7 +19,32 @@ import tseslint from 'typescript-eslint';
  *    module. Plan section 11.2 makes "the task engine has no I/O" a property of
  *    the dependency graph rather than of discipline, and this is the part of
  *    that guarantee a package boundary cannot express on its own.
+ * 3. The design-token rules in the phone app make "the design system is the
+ *    source of truth for anything a user sees" a build failure rather than a
+ *    standing instruction. They live in a JSON file so the same selectors that
+ *    run here are the ones the test in `tools/design-sync` runs.
  */
+
+/**
+ * The engine may not read the wall clock.
+ *
+ * Hoisted out of the base block because `no-restricted-syntax` replaces rather
+ * than merges: any block that adds a selector has to restate these, or the
+ * files it covers quietly lose the clock rule.
+ */
+const CLOCK_RULES = [
+  {
+    selector: "MemberExpression[object.name='Date'][property.name='now']",
+    message:
+      'The engine must take its clock as an input. Plan section 16.2: reading the wall clock inside the engine is what makes a season unreplayable. Accept a Clock or an ISO date instead.',
+  },
+  {
+    selector: "NewExpression[callee.name='Date'][arguments.length=0]",
+    message:
+      'The engine must take its clock as an input. Plan section 16.2: reading the wall clock inside the engine is what makes a season unreplayable. Accept a Clock or an ISO date instead.',
+  },
+];
+
 export default tseslint.config(
   {
     ignores: [
@@ -54,19 +81,7 @@ export default tseslint.config(
         'error',
         { allowNumber: true, allowBoolean: true },
       ],
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: "MemberExpression[object.name='Date'][property.name='now']",
-          message:
-            'The engine must take its clock as an input. Plan section 16.2: reading the wall clock inside the engine is what makes a season unreplayable. Accept a Clock or an ISO date instead.',
-        },
-        {
-          selector: "NewExpression[callee.name='Date'][arguments.length=0]",
-          message:
-            'The engine must take its clock as an input. Plan section 16.2: reading the wall clock inside the engine is what makes a season unreplayable. Accept a Clock or an ISO date instead.',
-        },
-      ],
+      'no-restricted-syntax': ['error', ...CLOCK_RULES],
       eqeqeq: ['error', 'always'],
     },
   },
@@ -109,6 +124,21 @@ export default tseslint.config(
     },
     rules: {
       'import-x/extensions': ['error', 'never', { ignorePackages: true }],
+    },
+  },
+  {
+    // Anything a user sees. The design system is the source of truth for it,
+    // and `packages/design-tokens` is that system in code, so a colour or a
+    // size typed into a screen is a value nothing owns. The rules are in
+    // `tools/design-sync/eslint-design-rules.json`, next to the generator that
+    // produces the tokens they point at, and `tools/design-sync` tests them.
+    //
+    // `.tsx` only, on purpose: this is where drawn surfaces live. A screen that
+    // needs a value the system does not define is a gap in the system, so it
+    // gets taken back there rather than worked around here.
+    files: ['apps/app/**/*.tsx'],
+    rules: {
+      'no-restricted-syntax': ['error', ...CLOCK_RULES, ...designTokenRules],
     },
   },
   {
