@@ -76,6 +76,14 @@ export interface JudgedCandidate {
  * Immutable except for `status` and `status_changed_at`, enforced in the
  * database by a column grant, a row trigger and an append-only event log rather
  * than by convention in application code.
+ *
+ * Three copy fields, because the product draws the task in two places. The
+ * headline and the card body are the task card, and the design system caps the
+ * length of both. The instructions are the whole thing, which the card does not
+ * try to hold: the design system puts them behind a disclosure or in the task
+ * detail view, and they are not capped because the detail is what the gardener
+ * is here for. A card that truncated the instructions to fit would be throwing
+ * away the product's whole value, so the short line is written rather than cut.
  */
 export interface Task {
   readonly id: string;
@@ -85,7 +93,11 @@ export interface Task {
   readonly template_id: string;
   readonly slot_values: Readonly<Record<string, SlotValue>>;
   readonly crop_version: number | null;
+  /** The card's first line, under `renderRule.taskHeadlineMaxChars`. */
   readonly headline: string;
+  /** The one line of instruction the card shows, under `renderRule.cardBodyMaxChars`. */
+  readonly card_body: string;
+  /** The whole instruction, uncapped, for the surface that has room for it. */
   readonly instructions: string;
   readonly urgency: Urgency;
   readonly weather_dependent: boolean;

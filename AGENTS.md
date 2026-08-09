@@ -250,6 +250,13 @@ Three rules settle a figure: state the source's own number when the source is al
 The vocabulary is `packages/crop-schema/src/unit-tokens.json`, read by the same two gates the folk measures use.
 Storage keeps `profiles.length_unit_system` and `profiles.temperature_unit`; the app keeps the choice on the device until the slice that first writes this database at run time exists.
 
+**A task carries three copy fields, and two of them are capped.**
+`headline` and `card_body` are the task card, held to `renderRule.taskHeadlineMaxChars` and `renderRule.cardBodyMaxChars`; `instructions` is the full instruction the design system puts behind a disclosure or in the task detail view, and it is not capped because the detail is the product.
+Never shorten an instruction to fit a card: write the short line instead, which is what `card_body` is for.
+The gate is `packages/task-engine/src/copy-length.test.ts`, a test rather than a lint rule because a template is a sentence with slots and its length is known only once it is rendered in the gardener's own units.
+It reads both caps from `@trellis/design-tokens`, so moving one in the design system moves the gate with it.
+No headline carries a slot the gardener typed, such as a container label, because free text has no length a cap can hold it to; the card body carries it instead.
+
 **The free tier of Open-Meteo is non-commercial.**
 See `docs/licensing.md`.
 It is a release gate, not a preference.

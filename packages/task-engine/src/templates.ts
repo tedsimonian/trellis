@@ -29,6 +29,20 @@ export interface MeasurementSlot {
  * conversion layer writes the figure and the unit together. A template that said
  * `{sow_depth} mm` would read wrongly for most of the launch market, and an
  * ESLint rule over this file rejects one that tries.
+ *
+ * **Three copy fields, and each one is drawn somewhere different.** The headline
+ * and the card body are what the task card shows, and the design system caps
+ * both: `renderRule.taskHeadlineMaxChars` and `renderRule.cardBodyMaxChars`. The
+ * instructions are the whole thing, which the system puts behind a disclosure or
+ * in the task detail view and does not cap. `copy-length.test.ts` renders every
+ * template and fails when either capped field is over, reading both caps from
+ * `@trellis/design-tokens` so a change to the system moves the gate with it.
+ *
+ * **No headline carries free text the gardener typed.** A container label is
+ * whatever a person named their bed, so a headline holding one has no length a
+ * gate could hold it to. The plant name is curated, so the headline may carry
+ * that and nothing else the gardener wrote; the container label belongs in the
+ * card body, which sits directly under it on the same card.
  */
 export interface TaskTemplate {
   readonly id: string;
@@ -44,8 +58,19 @@ export interface TaskTemplate {
    * or a count of days.
    */
   readonly measurement_slots: Readonly<Record<string, MeasurementSlot>>;
+  /** The card's first line. Capped, and never carries text the gardener typed. */
   readonly headline: string;
-  readonly body: string;
+  /**
+   * The one line of instruction the card shows under the headline.
+   *
+   * Capped, so it states the where, the figure that decides the job and nothing
+   * else. It is a summary of the instructions and never a replacement for them:
+   * the full set stays below, because the detail is the whole value of the
+   * product and a card that truncated it would be throwing that away.
+   */
+  readonly card_body: string;
+  /** The whole instruction, uncapped, several lines long. */
+  readonly instructions: string;
   /**
    * Slots a model may write, and only those.
    *
@@ -102,8 +127,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       soil_temp: TEMPERATURE,
       soil_temp_min: TEMPERATURE,
     },
-    headline: 'Sow {plant_name} in the {container_label}',
-    body: [
+    headline: 'Sow {plant_name} outdoors',
+    card_body:
+      'Sow thinly in the {container_label}, about {sow_depth} deep, then thin the seedlings to {spacing} apart.',
+    instructions: [
       '{connective_weather_clause}',
       'Make a shallow drill about {sow_depth} deep and sow thinly along the row.',
       'Cover lightly and firm the soil down.',
@@ -122,7 +149,9 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     required_slots: ['plant_name', 'sow_depth', 'weeks_to_planting_out'],
     measurement_slots: { sow_depth: MILLIMETRES },
     headline: 'Sow {plant_name} indoors',
-    body: [
+    card_body:
+      'Sow about {sow_depth} deep in damp compost, somewhere warm and bright. These go outside in about {weeks_to_planting_out} weeks.',
+    instructions: [
       '{connective_weather_clause}',
       'Fill a small pot or tray with damp compost and sow about {sow_depth} deep.',
       'Keep it somewhere warm and bright, and keep the compost just damp.',
@@ -142,7 +171,9 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     // is a measurement and neither goes through the conversion layer.
     measurement_slots: {},
     headline: 'Start hardening off the {plant_name}',
-    body: [
+    card_body:
+      'Outside for an hour today, and a little longer each day for {hardening_days} days. They go in the ground on about {planting_out_date}.',
+    instructions: [
       '{connective_weather_clause}',
       'Put the plants outside in a sheltered spot for an hour or two, then bring them back in.',
       'Add a little more time outdoors each day over the next {hardening_days} days.',
@@ -160,8 +191,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     family: 'transplant',
     required_slots: ['plant_name', 'container_label', 'spacing'],
     measurement_slots: { spacing: CENTIMETRES },
-    headline: 'Plant out the {plant_name} into the {container_label}',
-    body: [
+    headline: 'Plant out the {plant_name}',
+    card_body:
+      'Into the {container_label}, {spacing} apart and at the same depth they were growing, then water them in well.',
+    instructions: [
       '{connective_weather_clause}',
       'Dig a hole a little wider than the pot and set the plant in at the same depth it was growing.',
       'Space the plants about {spacing} apart.',
@@ -193,8 +226,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       water_per_area: WATER_OVER_AREA,
       rain_depth: MILLIMETRES,
     },
-    headline: 'Water the {plant_name} in the {container_label}',
-    body: [
+    headline: 'Water the {plant_name}',
+    card_body:
+      'The {container_label} needs about {water_depth} of water. Water the soil at the base of the plants and not the leaves.',
+    instructions: [
       '{connective_weather_clause}',
       'Give the bed about {water_depth} of water.',
       'That is {water_per_area} of bed.',
@@ -213,7 +248,9 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     required_slots: ['plant_name', 'spacing'],
     measurement_slots: { spacing: CENTIMETRES },
     headline: 'Thin the {plant_name} seedlings',
-    body: [
+    card_body:
+      'Pull out the smaller seedlings so the ones left standing are about {spacing} apart.',
+    instructions: [
       'Pull out the smaller seedlings so the ones left standing are about {spacing} apart.',
       'It feels wasteful and it is the difference between a row of roots and a row of leaves.',
     ].join('\n'),
@@ -227,7 +264,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     required_slots: ['plant_name', 'support_kind'],
     measurement_slots: {},
     headline: 'Put a {support_kind} in for the {plant_name}',
-    body: [
+    // No figure here either, for the reason the instructions below set out.
+    card_body:
+      'Push the {support_kind} in until it stands firm, a little clear of the stem, then tie the main stem to it loosely.',
+    instructions: [
       // No figure here, deliberately. The depth this line used to state was
       // invented: no crop record carries a stake depth, and no consulted source
       // publishes one, so it was a synthesised number the product had no right
@@ -255,8 +295,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     // A probability is not a measurement: percent is the same figure in every
     // unit system, so it is written out as it stands.
     measurement_slots: { temperature_min: TEMPERATURE },
-    headline: 'Cover the {plant_name} in the {container_label} tonight',
-    body: [
+    headline: 'Cover the {plant_name} tonight',
+    card_body:
+      'Frost is likely, at about {frost_probability_percent} percent, with a low around {temperature_min}. Cover the {container_label} before dusk.',
+    instructions: [
       'Frost is likely tonight, at about {frost_probability_percent} percent, with a low around {temperature_min}.',
       'Cover the plants with fleece, an old sheet or an upturned pot before dusk.',
       'Take the cover off in the morning once the air has warmed up.',
@@ -283,9 +325,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       night_temp_max: TEMPERATURE,
       damage_temp_min: TEMPERATURE,
     },
-    headline:
-      'Hold the greenhouse between {night_temp_min} and {day_temp_max} for the {plant_name}',
-    body: [
+    headline: 'Hold the greenhouse for the {plant_name}',
+    card_body:
+      '{day_temp_min} to {day_temp_max} by day and {night_temp_min} to {night_temp_max} at night. Below {damage_temp_min} it stops setting fruit.',
+    instructions: [
       'This crop wants {day_temp_min} to {day_temp_max} by day and {night_temp_min} to {night_temp_max} at night.',
       'Below {damage_temp_min} it stops setting fruit, so that is the number to watch.',
       'Open a vent if it climbs above {day_temp_max}, and close up before dusk.',
@@ -299,8 +342,12 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     family: 'harvest',
     required_slots: ['plant_name', 'container_label'],
     measurement_slots: {},
-    headline: 'Harvest the {plant_name} from the {container_label}',
-    body: ['The crop is ready. Take what you want and leave the rest to carry on.'].join('\n'),
+    headline: 'Harvest the {plant_name}',
+    card_body:
+      'The {plant_name} in the {container_label} is ready. Take what you want and leave the rest to carry on.',
+    instructions: ['The crop is ready. Take what you want and leave the rest to carry on.'].join(
+      '\n',
+    ),
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},

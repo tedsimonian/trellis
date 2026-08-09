@@ -191,6 +191,9 @@ importers:
       '@trellis/crop-schema':
         specifier: workspace:*
         version: link:../crop-schema
+      '@trellis/design-tokens':
+        specifier: workspace:*
+        version: link:../design-tokens
       '@trellis/domain':
         specifier: workspace:*
         version: link:../domain

@@ -151,6 +151,10 @@ function printTask(task: Task, candidate: TaskCandidate, at: Date, slug: string)
     `${pad('RELEASED')}urgency ${String(task.urgency)}  window ${windowLabel(task)}  ${taskWindowState(task, at)}`,
   );
   console.log(`  ${task.headline}`);
+  // The card's two lines first, then the full instruction below them, which is
+  // the order the two surfaces put them in.
+  console.log(`  ${task.card_body}`);
+  console.log('');
   for (const line of task.instructions.split('\n')) console.log(`  ${line}`);
   console.log(
     `  [ template ${task.template_id} | crop ${slug} v${String(candidate.justification.crop_version)} ` +

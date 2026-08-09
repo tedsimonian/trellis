@@ -128,13 +128,13 @@ VALUES
   ('99999999-9999-9999-9999-999999999999', '${SPACE_A}', 'probe', 'probe', '{}', 2, false, now() - interval '2 days', now() + interval '5 days', '{}', 'approved'),
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '88888888-8888-8888-8888-888888888888', 'probe', 'probe', '{}', 2, false, now() - interval '2 days', now() + interval '5 days', '{}', 'approved');
 
-INSERT INTO tasks (id, garden_space_id, candidate_id, template_id, slot_values, headline, instructions, urgency, weather_dependent, window_start, window_end, created_at)
+INSERT INTO tasks (id, garden_space_id, candidate_id, template_id, slot_values, headline, card_body, instructions, urgency, weather_dependent, window_start, window_end, created_at)
 VALUES
   ('${TASK_A}', '${SPACE_A}', '99999999-9999-9999-9999-999999999999', 'probe',
-   '{"volume_ml": 1000}', 'Water the radish', 'Give each pot about 1000 ml.', 2, false,
+   '{"volume_ml": 1000}', 'Water the radish', 'About 1000 ml a pot.', 'Give each pot about 1000 ml.', 2, false,
    now() - interval '2 days', now() + interval '5 days', now() - interval '2 days'),
   ('${TASK_B}', '88888888-8888-8888-8888-888888888888', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'probe',
-   '{"volume_ml": 1000}', 'Water the radish', 'Give each pot about 1000 ml.', 2, false,
+   '{"volume_ml": 1000}', 'Water the radish', 'About 1000 ml a pot.', 'Give each pot about 1000 ml.', 2, false,
    now() - interval '2 days', now() + interval '5 days', now() - interval '2 days');
 
 INSERT INTO task_status_events (task_id, to_status, actor, effective_at)
@@ -348,9 +348,9 @@ async function probeAppendOnlyLog(db: PGlite): Promise<ProbeResult[]> {
  */
 async function probeStatusFunction(db: PGlite): Promise<ProbeResult[]> {
   await db.exec(`
-      INSERT INTO tasks (id, garden_space_id, candidate_id, template_id, slot_values, headline, instructions, urgency, weather_dependent, window_start, window_end, created_at)
+      INSERT INTO tasks (id, garden_space_id, candidate_id, template_id, slot_values, headline, card_body, instructions, urgency, weather_dependent, window_start, window_end, created_at)
       VALUES ('${TASK_B}', '88888888-8888-8888-8888-888888888888', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'probe',
-              '{}', 'B task', 'B instructions', 2, false,
+              '{}', 'B task', 'B card body', 'B instructions', 2, false,
               now() - interval '2 days', now() + interval '5 days', now() - interval '2 days');
     `);
 
