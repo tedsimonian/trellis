@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { formatArtefact, type GeneratedArtefact } from '@trellis/artefacts';
 
 import { DESIGN_PROJECT_ID, type TokenSource } from './token-document.js';
+import { schemeCeilings, type SunlightSource } from './sunlight-results.js';
 
 /** Where the generated package keeps its artefacts, relative to the repository root. */
 const GENERATED_DIR = 'packages/design-tokens/src/generated';
@@ -12,6 +13,12 @@ export const TOKENS_JSON_PATH = `${GENERATED_DIR}/tokens.json`;
 
 /** The typed module the application imports. */
 export const TOKENS_TS_PATH = `${GENERATED_DIR}/tokens.ts`;
+
+/** The committed copy of the design system's sunlight measurements. */
+export const SUNLIGHT_JSON_PATH = `${GENERATED_DIR}/sunlight-results.json`;
+
+/** The one figure the switching rule reads out of those measurements. */
+export const SUNLIGHT_TS_PATH = `${GENERATED_DIR}/sunlight.ts`;
 
 /** The provenance record the offline drift check reads. */
 export const SOURCE_JSON_PATH = `${GENERATED_DIR}/source.json`;
@@ -97,33 +104,83 @@ function generateTokenModule(source: TokenSource): GeneratedArtefact {
 }
 
 /**
- * Artefact 3: where the tokens came from and what they hashed to.
+ * Artefact 3: the design system's sunlight measurements, verbatim.
  *
- * The hash is the whole of the offline drift check. Regenerating from the
- * committed token file reproduces this record exactly, so an edit to any of the
- * three artefacts moves one of them out of step with the other two.
+ * Committed for the same reason the token file is. It is the evidence behind
+ * the theme ceiling, and holding it here is what lets the derived figure below
+ * be checked with no network and no credential.
  */
-function generateSourceRecord(source: TokenSource): GeneratedArtefact {
+function generateSunlightJson(sunlight: SunlightSource): GeneratedArtefact {
+  return { path: SUNLIGHT_JSON_PATH, contents: sunlight.raw, verbatim: true };
+}
+
+/**
+ * Artefact 4: the illuminance each palette gives out at.
+ *
+ * Derived rather than transcribed, and derived rather than shipped whole: the
+ * app needs one number per palette and has no use for fifty-four measured
+ * pairs on a phone. Naming the pair and its floor beside the figure is what
+ * keeps it a measurement in the reading as well as in the generation, so a
+ * later reader can find the row it came from.
+ */
+function generateSunlightModule(sunlight: SunlightSource): GeneratedArtefact {
+  const ceilings = schemeCeilings(sunlight.results);
+  const contents = [
+    banner('//'),
+    '',
+    '/**',
+    ' * The illuminance above which a palette can no longer be read, in lux.',
+    ' *',
+    ' * The weakest measured pair in each palette, taken from the sunlight results',
+    ' * beside this file. A palette holds only as far as its worst pair does, so the',
+    ' * app must not draw a scheme above its own ceiling.',
+    ' */',
+    `export const sunlightCeiling = ${JSON.stringify(ceilings, null, 2)} as const;`,
+    '',
+    '/** Which palette a ceiling belongs to. */',
+    'export type CeilingScheme = keyof typeof sunlightCeiling;',
+    '',
+  ].join('\n');
+
+  return { path: SUNLIGHT_TS_PATH, contents };
+}
+
+/**
+ * Artefact 5: where the tokens came from and what they hashed to.
+ *
+ * The hashes are the whole of the offline drift check. Regenerating from the
+ * two committed design-system files reproduces this record exactly, so an edit
+ * to any artefact moves it out of step with the others.
+ */
+function generateSourceRecord(source: TokenSource, sunlight: SunlightSource): GeneratedArtefact {
   const record = {
     $comment: 'GENERATED FILE. DO NOT EDIT. Regenerate with: pnpm design:pull',
     project: DESIGN_PROJECT_ID,
     version: source.document.version,
     tokensSha256: tokenHash(source.raw),
+    sunlightSha256: tokenHash(sunlight.raw),
   };
   return { path: SOURCE_JSON_PATH, contents: `${JSON.stringify(record, null, 2)}\n` };
 }
 
 /**
- * Produces every artefact of the design-token package from one token file.
+ * Produces every artefact of the design-token package from the design system's
+ * two committed files.
  *
  * @param source - The token file and the document it parsed to.
- * @returns The three artefacts, formatted, in a stable order.
+ * @param sunlight - The sunlight results and the document they parsed to.
+ * @returns The five artefacts, formatted, in a stable order.
  */
-export async function generateAll(source: TokenSource): Promise<readonly GeneratedArtefact[]> {
+export async function generateAll(
+  source: TokenSource,
+  sunlight: SunlightSource,
+): Promise<readonly GeneratedArtefact[]> {
   const artefacts = [
     generateTokenJson(source),
     generateTokenModule(source),
-    generateSourceRecord(source),
+    generateSunlightJson(sunlight),
+    generateSunlightModule(sunlight),
+    generateSourceRecord(source, sunlight),
   ];
   return Promise.all(artefacts.map(formatArtefact));
 }

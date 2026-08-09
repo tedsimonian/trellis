@@ -4,8 +4,9 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { signOut } from '../google-auth';
-import { textStyle, useThemed } from '../theme';
-import { settingValueLabel } from '../unit-preferences';
+import { settingValueLabel } from '../settings';
+import { textStyle, useThemed, useThemeHandle } from '../theme';
+import { nextThemeChoice } from '../theme-choice';
 import {
   nextLengthSystem,
   nextTemperatureUnit,
@@ -172,24 +173,41 @@ function SettingRow({
 }
 
 /**
- * The two unit settings, under the group heading the You screen puts them in.
+ * The settings that are about the app rather than about the garden, under the
+ * group heading the You screen puts them in.
  *
- * Two rows and not one, per design system amendment A6: length and temperature
- * are chosen independently, because a bed in feet and a night in Celsius is one
- * gardener's normal reading and a single Measurements row cannot say it. The
- * system's shipped copy draws the one row; this is the amendment applied to it,
- * and the card edit is routed back rather than made here.
+ * Theme first, then the units, which is the order `component-surfaces.html`
+ * draws them in. The theme row is a row and not a prominence on purpose: the
+ * product already switches palette by the light around the phone, so the row
+ * exists for the gardener who wants to say something about that, rather than as
+ * a feature to be found.
  *
- * @param props.units - The settings and their setters.
+ * Two unit rows and not one, per design system amendment A6: length and
+ * temperature are chosen independently, because a bed in feet and a night in
+ * Celsius is one gardener's normal reading and a single Measurements row cannot
+ * say it. The system's shipped copy draws the one row; this is the amendment
+ * applied to it, and the card edit is routed back rather than made here.
+ *
+ * @param props.units - The unit settings and their setters.
  */
-function UnitSettings({ units }: { readonly units: UnitPreferencesHandle }): React.JSX.Element {
+function AppSettings({ units }: { readonly units: UnitPreferencesHandle }): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const theme = useThemeHandle();
   const { preferences } = units;
   return (
     <View style={styles.settings}>
       <Text style={styles.sectionHeading}>The app</Text>
       <SettingRow
         divided={false}
+        label="Theme"
+        nextValue={settingValueLabel(nextThemeChoice(theme.choice))}
+        onPress={() => {
+          theme.setChoice(nextThemeChoice(theme.choice));
+        }}
+        value={settingValueLabel(theme.choice)}
+      />
+      <SettingRow
+        divided
         label="Measurements"
         nextValue={settingValueLabel(nextLengthSystem(preferences.length))}
         onPress={() => {
@@ -245,6 +263,28 @@ function SignOutButton(): React.JSX.Element {
 }
 
 /**
+ * Who is signed in, as the account row states it until the design system draws
+ * one.
+ *
+ * Its own component so that the fallbacks for an account that names neither an
+ * address nor a provider stay out of the screen's own shape. The screen is a
+ * layout; this is the one part of it with a question in it.
+ *
+ * @param props.session - The live session.
+ */
+function AccountIdentity({ session }: { readonly session: Session }): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <>
+      <Text style={styles.heading}>Signed in</Text>
+      <Text style={styles.value}>{session.user.email ?? 'no email on this account'}</Text>
+      <Text style={styles.caption}>via {session.user.app_metadata.provider ?? 'unknown'}</Text>
+      <Text style={styles.caption}>{session.user.id}</Text>
+    </>
+  );
+}
+
+/**
  * The You tab.
  *
  * @param props.session - The live session.
@@ -258,14 +298,16 @@ export function YouScreen({
   readonly units: UnitPreferencesHandle;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const theme = useThemeHandle();
+  // The group is drawn whole or not at all: a row that appeared a moment after
+  // the ones beside it would state a stored answer the gardener had already
+  // read as something else.
+  const settingsAreKnown = units.ready && theme.ready;
 
   return (
     <View style={styles.page}>
-      <Text style={styles.heading}>Signed in</Text>
-      <Text style={styles.value}>{session.user.email ?? 'no email on this account'}</Text>
-      <Text style={styles.caption}>via {session.user.app_metadata.provider ?? 'unknown'}</Text>
-      <Text style={styles.caption}>{session.user.id}</Text>
-      {units.ready ? <UnitSettings units={units} /> : null}
+      <AccountIdentity session={session} />
+      {settingsAreKnown ? <AppSettings units={units} /> : null}
       <SignOutButton />
     </View>
   );
