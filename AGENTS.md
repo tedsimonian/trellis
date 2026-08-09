@@ -39,6 +39,7 @@ pnpm simulate --space fixtures/minneapolis-raised-bed.yaml --date 2027-04-15
 That is the milestone for slices 1 to 4.
 `--space` resolves against `data/`, `--date` is the day being simulated, and `--now` overrides the wall clock for a reproducible run.
 `data/fixtures/minneapolis-greenhouse.yaml` is the same garden's unheated greenhouse and exercises the greenhouse field group.
+`data/fixtures/flagstaff-raised-bed.yaml` is the mountain garden: run it on the same date to see the terrain guard warn the gardener and move the sowing windows.
 
 Other commands:
 
@@ -194,6 +195,12 @@ Change the YAML and run `pnpm enums:generate`.
 Every figure a task states comes from a curated crop record with three citations behind it.
 Nothing averages two sources, and nothing substitutes a constant for a value that exists in the data.
 
+**A climate cell records what was measured; the terrain guard decides what to plan against.**
+The derived frost dates are correct at every lowland location tested and 52 days too long at Flagstaff, because a 9 km reanalysis grid cannot see nocturnal cooling in mountain terrain.
+`packages/climate/src/frost-confidence.ts` detects that from the cell's own two hardiness figures and pulls the planting window in at both ends.
+It runs where a cell is read, not where it is derived, so `data/climate` stays a measurement; apply it at every edge that plans against a cell.
+`docs/climate-validation.md` holds the evidence and the figures.
+
 **A container and its fill are two questions.**
 `containers.kind` says what the thing is and `containers.growing_medium` says what is in it, and the second is the one that kills plants.
 Which fills a kind of container may hold is one table, `MEDIA_BY_CONTAINER_KIND` in `packages/domain/src/garden.ts`, because it is a property of the container and identical for every crop.
@@ -208,7 +215,8 @@ Changing a frost constant fails that test: read the comparison before deciding t
 **Never state a folk measure.**
 Design system amendment A5: every dimension the product states to a gardener is a number with a unit, because a coin, a mug and a hand span are different sizes in different countries.
 Where the product must ask for a dimension, offer banded choices or a photograph and state the precise number back, and never ask for one it can infer.
-The vocabulary is `packages/crop-schema/src/folk-measures.json`, and two gates read it: a `no-restricted-syntax` rule over `packages/task-engine/src/templates.ts`, and `gardenerProse()` in the crop schema, which covers the observation prompt and the problem symptoms because that prose lives in YAML ESLint never reads.
+The vocabulary is `packages/crop-schema/src/folk-measures.json`, and two gates read it: a `no-restricted-syntax` rule over the TypeScript files that write gardener prose, and `gardenerProse()` in the crop schema, which covers the observation prompt and the problem symptoms because that prose lives in YAML ESLint never reads.
+The file list in `eslint.config.mjs` is the whole set of those TypeScript files. Add to it the moment the product speaks from a new one.
 Curator-facing prose, such as a conflict note or a bounds hint, is deliberately not gated: it explains the record rather than instructing a gardener.
 
 **The free tier of Open-Meteo is non-commercial.**

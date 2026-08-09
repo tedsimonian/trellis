@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import { climateCellKey, loadClimateCells } from '@trellis/climate';
+import { climateCellKey, guardFrostDates, loadClimateCells } from '@trellis/climate';
 import { DATA_DIR, argument, loadEnv, required } from '@trellis/config';
 import { indexCropsBySlug, lintCropSet, loadCropRecords } from '@trellis/crop-schema';
 import {
@@ -52,7 +52,13 @@ function windowLabel(task: Task): string {
   return `${format(task.window_start)} -> ${format(task.window_end)}`;
 }
 
-function printHeader(space: GardenSpace, climate: ClimateCell, forecast: Forecast, at: Date): void {
+function printHeader(
+  space: GardenSpace,
+  climate: ClimateCell,
+  forecast: Forecast,
+  at: Date,
+  warning: string | null,
+): void {
   const today = forecast.days.find((day) => day.date === required('date'));
   const year = at.getUTCFullYear();
   const parts = [
@@ -69,6 +75,10 @@ function printHeader(space: GardenSpace, climate: ClimateCell, forecast: Forecas
   }
   console.log(parts.join('  '));
   console.log('');
+  if (warning !== null) {
+    console.log(warning);
+    console.log('');
+  }
   console.log(`weather: ${forecast.provenance}`);
   console.log('');
 }
@@ -121,8 +131,8 @@ if (lintIssues.length > 0) {
 const crops = indexCropsBySlug(records);
 
 const cellKey = climateCellKey(space.location.latitude, space.location.longitude);
-const climate = (await loadClimateCells()).get(cellKey);
-if (climate === undefined) {
+const derivedClimate = (await loadClimateCells()).get(cellKey);
+if (derivedClimate === undefined) {
   throw new Error(
     `No climate cell for ${cellKey}. Derive one with:\n` +
       `  pnpm climate:derive -- --latitude ${String(space.location.latitude)} ` +
@@ -130,6 +140,11 @@ if (climate === undefined) {
       `--today ${dateArgument}`,
   );
 }
+
+// The terrain guard runs here, between reading the cell and planning against
+// it. `data/climate` records what the archive measured; where that measurement
+// cannot be trusted, this is what the gardener is planned for instead.
+const { cell: climate, warning: climateWarning } = guardFrostDates(derivedClimate);
 
 const { forecast } = await resolveForecast(
   {
@@ -149,7 +164,7 @@ const context = { at, space, crops, climate, forecast, openTasks: [], releasedTo
 const { candidates, held } = generateCandidates(context);
 const { validated, judged } = validateCandidates(context, candidates);
 
-printHeader(space, climate, forecast, at);
+printHeader(space, climate, forecast, at, climateWarning);
 
 const slugFor = (plantingId: string | null): string =>
   space.plantings.find((planting) => planting.id === plantingId)?.crop_slug ?? 'unknown';

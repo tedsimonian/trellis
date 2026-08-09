@@ -1,0 +1,86 @@
+# The mountain garden, which is what the terrain guard exists for.
+#
+# Flagstaff sits at 2135 m, and it is the one location in the frost validation
+# set where the derived dates are wrong: 34 days early into the spring frost, 26
+# days late out of the autumn one, and a season 52 days longer than the station
+# records. `docs/climate-validation.md` is the evidence.
+#
+# Run it beside the Minneapolis bed on the same date. The header carries a
+# warning that the Minneapolis run does not, and the sowing windows sit 34 days
+# later, because the guard plans this garden against a season it can stand
+# behind rather than against the one the archive measured:
+#
+#   pnpm simulate --space fixtures/flagstaff-raised-bed.yaml --date 2027-04-15
+#
+# The plantings are the same three crops the Minneapolis bed carries, so the
+# only thing that differs between the two runs is the place.
+
+id: space-flagstaff-raised-bed
+name: Mountain raised bed
+exposure: outdoor
+placement: backyard
+location:
+  label: Flagstaff, AZ
+  latitude: 35.14
+  longitude: -111.67
+  timezone: America/Phoenix
+  country: US
+  admin1: Arizona
+  source: manual
+aspect_degrees: 180
+sun_hours_estimate: 8
+shade_level: none
+grow_light: none
+
+containers:
+  - id: mountain-raised-bed
+    kind: raised_bed
+    label: raised bed by the porch
+    depth_cm: 30
+    volume_l: 340
+    growing_medium: raised_bed_mix
+    quantity: 1
+  - id: mountain-grow-bags
+    kind: grow_bag
+    label: grow bags on the deck
+    depth_cm: 35
+    volume_l: 40
+    growing_medium: soilless_potting_mix
+    quantity: 3
+
+plantings:
+  # Chosen, and waiting on a window the guard has moved later.
+  - id: planting-radish-mountain
+    container_id: mountain-raised-bed
+    crop_slug: radish
+    cultivar: Cherry Belle
+    quantity: 40
+    source: seed
+    status: planned
+    current_stage_key: sown
+    stage_entered_on: '2027-04-15'
+    planting_year_index: 1
+
+  # Tender, so it waits for the late end of the spring band rather than the
+  # median. In this garden that band has moved 34 days as well.
+  - id: planting-basil-mountain
+    container_id: mountain-grow-bags
+    crop_slug: basil
+    cultivar: Genovese
+    quantity: 3
+    source: seed
+    status: planned
+    current_stage_key: sown
+    stage_entered_on: '2027-04-15'
+    planting_year_index: 1
+
+  - id: planting-cherry-tomato-mountain
+    container_id: mountain-grow-bags
+    crop_slug: cherry-tomato
+    cultivar: Sungold
+    quantity: 3
+    source: seed
+    status: planned
+    current_stage_key: sown
+    stage_entered_on: '2027-04-15'
+    planting_year_index: 1
