@@ -18,6 +18,11 @@ crop_family: solanaceae
 crop_category: vegetable_fruit
 lifecycle: annual
 difficulty: 3
+# A tomato flower carries both halves, so every flower on the plant can set a
+# fruit on its own and there is no male flush to explain. That is why the record
+# below can treat a dropped flower as a real problem, `Blossom drop`, rather than
+# as the ordinary opening of the season a cucurbit has.
+flower_sexes: [perfect]
 
 suitability:
   sun_requirement: full_sun

@@ -15,7 +15,9 @@ values:
     rationale: About 45 to 70 percent. What most vegetable crops want.
   - value: humid
     rationale: About 70 to 85 percent. Propagation and germination.
-    reserved: Declared for greenhouse cucumber in crop tier 2.
+    reserved: >-
+      Declared for the greenhouse cucumber targets. The cucumber record is
+      curated but carries no greenhouse group, so nothing uses this value yet.
   - value: avoid_high
     rationale: >-
       Keep below about 85 percent. Phrased as a ceiling and not as a target

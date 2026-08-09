@@ -18,6 +18,8 @@ const FIELD_GUIDE: Readonly<Record<string, string>> = {
     'Groups the crop for the cross-crop consistency linter and for rotation advice later.',
   lifecycle: 'Decides whether the perennial group is required and whether stages may recur.',
   difficulty: 'Shown as a warning during recommendation, never as a filter.',
+  flower_sexes:
+    'Every kind of flower the plant opens, in the order they open. Two values means the first flowers drop without setting, and the linter then requires a problem on the flowering stage that says so.',
 
   // Suitability.
   'suitability.sun_requirement': 'Compared against the space sun estimate to warn before planting.',

@@ -20,7 +20,6 @@ values:
     reserved: Declared for the bush tomato types in crop tier 2. The cherry type in this set is staked.
   - value: trellis
     rationale: A flat frame for a climber.
-    reserved: Declared for cucumber and pea in crop tier 2.
   - value: netting
     rationale: Mesh for a scrambling plant such as pea.
     reserved: Declared for the soft fruit in crop tier 3.
