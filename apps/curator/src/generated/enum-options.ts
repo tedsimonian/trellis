@@ -370,7 +370,7 @@ export const ENUM_OPTIONS: Readonly<Record<string, EnumOptionGroup>> = {
         label: 'cucurbit',
         rationale:
           'Courgette, cucumber. Kept as the common name rather than Cucurbitaceae because it is the term a curator will search for.',
-        reserved: 'Declared for courgette in crop tier 2.',
+        reserved: null,
       },
       {
         value: 'allium',
@@ -612,6 +612,33 @@ export const ENUM_OPTIONS: Readonly<Record<string, EnumOptionGroup>> = {
         label: 'indoor',
         rationale:
           'Inside a dwelling. Never joins the weather tables at all, so it has no frost, no rain and no forecast-driven watering.',
+        reserved: null,
+      },
+    ],
+  },
+  flower_sex: {
+    summary:
+      "What a single flower carries. The crop record lists every kind of flower the plant opens, in the order a gardener first sees them, which is why the vocabulary describes one flower rather than the whole plant. A crop that opens one kind lists one value and a crop that opens both lists both. The failure it exists to prevent is a beginner watching a cucurbit's opening flush of male flowers drop and concluding the plant has failed, when nothing is wrong and the female flowers have simply not opened yet.",
+    options: [
+      {
+        value: 'perfect',
+        label: 'perfect',
+        rationale:
+          'One flower carries both the stamens and the stigma, so any open flower can set fruit on its own and every flower a gardener sees is a potential harvest. Tomato, radish, basil, bean.',
+        reserved: null,
+      },
+      {
+        value: 'male',
+        label: 'male',
+        rationale:
+          'Stamens only. It sheds pollen and falls, and it never becomes fruit. Kept apart from `perfect` because the two look alike to a beginner and only one of them is worth waiting on.',
+        reserved: null,
+      },
+      {
+        value: 'female',
+        label: 'female',
+        rationale:
+          'A stigma and an ovary, which is the small fruit already formed behind the petals. It sets only once pollen reaches it from a male flower, which is what makes pollination a real failure mode for a crop that carries this.',
         reserved: null,
       },
     ],
@@ -1041,7 +1068,8 @@ export const ENUM_OPTIONS: Readonly<Record<string, EnumOptionGroup>> = {
         value: 'humid',
         label: 'humid',
         rationale: 'About 70 to 85 percent. Propagation and germination.',
-        reserved: 'Declared for greenhouse cucumber in crop tier 2.',
+        reserved:
+          'Declared for the greenhouse cucumber targets. The cucumber record is curated but carries no greenhouse group, so nothing uses this value yet.',
       },
       {
         value: 'avoid_high',
@@ -1249,8 +1277,7 @@ export const ENUM_OPTIONS: Readonly<Record<string, EnumOptionGroup>> = {
         value: 'low',
         label: 'low',
         rationale: 'Cosmetic or a small yield loss. The plant survives and produces.',
-        reserved:
-          'Declared for the cosmetic problems that belong in the diary rather than in a task. The first three records carry nothing that mild.',
+        reserved: null,
       },
       {
         value: 'moderate',
@@ -1981,7 +2008,7 @@ export const ENUM_OPTIONS: Readonly<Record<string, EnumOptionGroup>> = {
         value: 'trellis',
         label: 'trellis',
         rationale: 'A flat frame for a climber.',
-        reserved: 'Declared for cucumber and pea in crop tier 2.',
+        reserved: null,
       },
       {
         value: 'netting',

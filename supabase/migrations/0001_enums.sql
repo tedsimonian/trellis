@@ -150,6 +150,18 @@ CREATE TYPE exposure AS ENUM (
   'indoor'
 );
 
+-- What a single flower carries. The crop record lists every kind of flower the plant opens, in the
+-- order a gardener first sees them, which is why the vocabulary describes one flower rather than
+-- the whole plant. A crop that opens one kind lists one value and a crop that opens both lists
+-- both. The failure it exists to prevent is a beginner watching a cucurbit's opening flush of male
+-- flowers drop and concluding the plant has failed, when nothing is wrong and the female flowers
+-- have simply not opened yet.
+CREATE TYPE flower_sex AS ENUM (
+  'perfect',
+  'male',
+  'female'
+);
+
 -- How a frost probability was computed, which is what selects the band threshold table. Recorded on
 -- every forecast day so the engine can never compare a quantised share against a threshold meant
 -- for a continuous one.

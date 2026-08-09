@@ -1,0 +1,544 @@
+# Courgette. Curated from tier 1 extension sources only.
+#
+# The same plant United States sources call summer squash or zucchini, which is
+# where every figure below comes from. The record covers Cucurbita pepo grown for
+# a young fruit picked small, and the winter types are the separate `squash`
+# record: one species is one record, so a second Cucurbita pepo record would be
+# the same plant split in two.
+#
+# Courgette is `tender`, so the generator anchors its frost-relative offsets on
+# the later of the average last frost plus the stated offset and the late (p90)
+# last frost date.
+#
+# `flower_sexes` is `[male, female]`. Maryland and West Virginia both state that
+# the plant opens male flowers for a week or two before the first female one, and
+# those male flowers drop. The `First flowers falling` problem at the bottom of
+# this file is what says so to the gardener, and the consistency linter refuses a
+# record that carries both sexes and answers nothing at the flowering stage.
+
+slug: courgette
+version: 1
+common_name: Courgette
+scientific_name: Cucurbita pepo
+gbif_usage_key: 2874508
+crop_family: cucurbit
+crop_category: vegetable_fruit
+lifecycle: annual
+# Clemson ranks summer squash intermediate on its own four-point scale. On this
+# five-point one it is a 2 for the reason the scale states: it germinates
+# readily and needs one thing got right, which is picking it every day or two
+# before it stops being a courgette.
+difficulty: 2
+# The opening flush is male and drops. See the record header and the
+# `First flowers falling` problem below.
+flower_sexes: [male, female]
+
+suitability:
+  sun_requirement: full_sun
+  # Maryland: "at least 6 hours/day; prefers 8 - 10 hours/day". Clemson says
+  # plant squash in full sun. The record takes the floor the source calls a
+  # requirement, which is also the floor of the full_sun band.
+  sun_hours_min: 6
+  frost_tolerance: tender
+  container_suitable: true
+  # NC State Table 18-1, squash summer: minimum container depth 12 to 24 inches.
+  # The bottom of the published minimum range, which is what every other record
+  # takes. 12 inches is 30.5 cm.
+  container_depth_min_cm: 30.5
+  # NC State Table 18-1, squash summer: 2 gallon, one plant per container. Two
+  # US gallons is 7.6 L.
+  container_volume_min_l: 7.6
+  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  indoor_viable: 'no'
+  daylength_sensitivity: day_neutral
+  support_required: none
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Summer Squash
+      url: https://hgic.clemson.edu/factsheet/summer-squash/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Planting, full sun and spacing
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Summer Squash (Zucchini) in a Home Garden
+      url: https://extension.umd.edu/resource/growing-summer-squash-zucchini-home-garden
+      read_on: 2026-08-09
+      curator: ted
+      locator: Planting summer squash facts, sunlight and spacing
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-09
+      curator: ted
+      locator: Table 18-1, Minimum container size needed for vegetables, squash summer row
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Vegetable and Herb Crops Ranked by Difficulty for Home Gardeners
+      url: https://hgic.clemson.edu/factsheet/vegetable-and-herb-crops-ranked-by-difficulty-for-home-gardeners/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Intermediate crops, summer squash
+  conflicts: []
+
+medium:
+  # The fill, not the container. Which of the three a given planting gets is
+  # decided by the container it sits in rather than by the crop: see
+  # MEDIA_BY_CONTAINER_KIND in packages/domain/src/garden.ts.
+  media: [garden_soil, raised_bed_mix, soilless_potting_mix]
+  # Clemson and Minnesota both give 6.0 to 6.5.
+  ph: { min: 6.0, max: 6.5 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-09
+      curator: ted
+      locator: Potting mixes, substrates, or growing media
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-09
+      curator: ted
+      locator: Prepare soil, and container gardening
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1251: Container Vegetable Gardening'
+      url: https://hgic.clemson.edu/factsheet/container-vegetable-gardening/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Media
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1257: Raised Beds'
+      url: https://hgic.clemson.edu/factsheet/raised-beds/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Preparation of beds with sides
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Summer Squash
+      url: https://hgic.clemson.edu/factsheet/summer-squash/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Cultural Practices, soil pH
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Growing summer squash and zucchini in home gardens
+      url: https://extension.umn.edu/vegetables/growing-summer-squash-and-zucchini
+      read_on: 2026-08-09
+      curator: ted
+      locator: Soil pH and fertility
+  conflicts:
+    - field: media
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a list of media for summer squash, so the
+        allow-list is a reading of two things that are published. Clemson and
+        Minnesota both call for a well-drained soil worked with organic matter in
+        the ground, and the three container sources agree that field soil must not
+        go into a container at all. The reading is why the group is medium rather
+        than high.
+
+sowing:
+  propagation_methods: [direct_sow, sow_indoor_transplant]
+  # Colorado State classes summer squash a tender vegetable and plants it from
+  # seed "around the date of the average last spring frost". No consulted source
+  # says when the window closes. See the conflict note below.
+  sow_outdoor_weeks_relative_to_last_frost: { min: 0, max: 6 }
+  # NC State Table 16-3 gives 3 to 4 weeks to grow a summer squash transplant,
+  # Iowa State starts seed 3 to 4 weeks before planting out, Maryland 3 weeks,
+  # and Colorado State caps a vine crop transplant at 2 to 3 weeks from seeding.
+  sow_indoor_weeks_before_transplant: { min: 2, max: 4 }
+  # Colorado State delays an unprotected cucumber or summer squash transplant
+  # until the frost potential is over, and Maryland plants after the danger of
+  # frost has passed. Both are the frost date itself, and the generator
+  # additionally holds a tender crop to the late frost percentile.
+  transplant_weeks_relative_to_last_frost: { min: 0, max: 0 }
+  # Clemson: 60 F measured 4 inches below the surface. The lowest sowing
+  # temperature any consulted source publishes. 60 F is 15.6 C.
+  soil_temp_germination_min_c: 15.6
+  # University of Georgia: minimum 68 F, optimum 70 to 80 F.
+  soil_temp_germination_optimal_c: { min: 21.1, max: 26.7 }
+  # Clemson and Minnesota give half an inch, Iowa State gives one inch.
+  sow_depth_mm: { min: 12.7, max: 25.4 }
+  # West Virginia: seeds sprout in about a week. See the conflict note below.
+  germination_days: { min: 5, max: 10 }
+  # NC State chapter 13: start hardening off at least two weeks before planting out.
+  hardening_off_days: { min: 14, max: 14 }
+  # University of Georgia gives 45 to 55 days from seeding and Clemson gives
+  # about 55 days after planting.
+  days_to_maturity: { min: 45, max: 55 }
+  days_to_maturity_basis: sowing
+  # Clemson thins to 12 to 15 inches in the row, University of Georgia gives 12
+  # to 18 inches for a bush type. 12 inches is 30.5 cm and 18 inches is 45.7 cm.
+  spacing_in_row_cm: { min: 30.5, max: 45.7 }
+  confidence: medium
+  field_confidence:
+    germination_days: low
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: How to Grow Summer and Winter Squash in Your Garden
+      url: https://extension.usu.edu/yardandgarden/research/summer-and-winter-squash-in-the-garden
+      read_on: 2026-08-09
+      curator: ted
+      locator: How to grow squash, soil preparation, plants, and planting and spacing
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Summer Squash
+      url: https://hgic.clemson.edu/factsheet/summer-squash/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Planting, soil temperature, seed depth, thinning, and days to harvest
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Growing summer squash and zucchini in home gardens
+      url: https://extension.umn.edu/vegetables/growing-summer-squash-and-zucchini
+      read_on: 2026-08-09
+      curator: ted
+      locator: Planting, soil temperature, seed depth and thinning
+    - tier: 1
+      publisher: University of Georgia Extension
+      title: 'Commercial Squash Production, Circular 527'
+      url: https://fieldreport.caes.uga.edu/publications/C527/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Planting, germination temperature, seeding depth, in-row spacing and days to production
+    - tier: 1
+      publisher: West Virginia University Extension
+      title: Growing Summer Squash in West Virginia
+      url: https://extension.wvu.edu/lawn-gardening-pests/gardening/wv-garden-guide/growing-summer-squash-in-west-virginia
+      read_on: 2026-08-09
+      curator: ted
+      locator: Production, germination and thinning
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Growing Squash in Iowa
+      url: https://yardandgarden.extension.iastate.edu/how-to/growing-squash-iowa
+      read_on: 2026-08-09
+      curator: ted
+      locator: Planting, seed depth, indoor sowing and spacing
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-09
+      curator: ted
+      locator: Table 16-3, Temperatures and time required to grow plants for transplanting, summer squash row
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 13: Propagation'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/13-propagation
+      read_on: 2026-08-09
+      curator: ted
+      locator: Hardening off
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-08-09
+      curator: ted
+      locator: Warm Season Vegetables, Tender Vegetables, and note 3 on transplanting vine crops
+  conflicts:
+    - field: sow_outdoor_weeks_relative_to_last_frost
+      resolution: unresolved
+      note: >-
+        The opening is Colorado State's figure, which plants a tender vegetable
+        from seed around the date of the average last spring frost. No consulted
+        source states the closing as an offset from a frost date. Maryland sows a
+        second crop between 1 and 15 July and Iowa State gives 20 July as the last
+        summer squash sowing for central Iowa, and both are calendar dates for one
+        region rather than a frost offset, so neither is what this field carries.
+        The closing is the curator's bound. That half of the field is unsupported
+        by a number, which is why this group is medium rather than high, and the
+        soil temperature gate in the same group is the check that actually
+        protects the sowing.
+    - field: sow_indoor_weeks_before_transplant
+      resolution: widened_range
+      note: >-
+        NC State Table 16-3 and Iowa State both give 3 to 4 weeks, Maryland gives
+        3, and Colorado State's note 3 caps a vine crop transplant at 2 to 3 weeks
+        from seeding because the root is intolerant of disturbance. The range
+        covers all four.
+    - field: soil_temp_germination_min_c
+      resolution: unresolved
+      note: >-
+        The four sources give four sowing temperatures: Clemson 60 F, Utah State
+        65 F, University of Georgia a 68 F minimum, and Minnesota 70 F. The record
+        takes the lowest, as the radish and cherry tomato records do, because this
+        field is a gate rather than a target and the optimum band beside it is what
+        the task quotes as the temperature to aim for.
+    - field: sow_depth_mm
+      resolution: widened_range
+      note: >-
+        Clemson and Minnesota give half an inch and Iowa State gives one inch.
+        The range covers all three, and no midpoint is stated because no source
+        states one.
+    - field: sow_depth_mm
+      resolution: unresolved
+      note: >-
+        Two deeper figures are excluded and the exclusion is recorded rather than
+        hidden. Utah State gives 1 to 2 inches for squash sown in mounds and
+        University of Georgia gives 1 to 1.5 inches for a bush type. Both upper
+        ends sit outside the plausibility bound this repository enforces for a
+        fruiting vegetable seed, which is 30 mm, and that bound is calibrated on
+        the tomato-sized seed rather than on a cucurbit one. Widening the bound
+        for the whole category to admit two figures is the wrong fix, so the record
+        carries what three sources publish and this note names the fourth and fifth.
+    - field: germination_days
+      resolution: unresolved
+      note: >-
+        No consulted tier 1 source publishes a germination period in days for
+        summer squash. West Virginia says the seeds sprout quickly, usually in
+        about a week, and Utah State and Clemson give a soil temperature and no
+        period at all. The range here is the curator's reading of West Virginia's
+        phrase, so the field alone is marked low. Everything else in this group is
+        supported by two or more sources.
+    - field: days_to_maturity
+      resolution: widened_range
+      note: >-
+        University of Georgia gives 45 to 55 days from seeding and Clemson gives
+        about 55 days after planting. Both count from sowing and the range covers
+        both.
+    - field: days_to_maturity
+      resolution: unresolved
+      note: >-
+        Maryland gives 50 to 65 days from transplant, which is a different
+        quantity and cannot be widened into a from-sowing range without adding the
+        three to four weeks the transplant spent under cover. That is arithmetic
+        the record does not do, so the figure is recorded here instead.
+    - field: spacing_in_row_cm
+      resolution: widened_range
+      note: >-
+        Clemson thins to 12 to 15 inches and University of Georgia gives 12 to 18
+        inches within the row for a bush type. The range covers both.
+    - field: spacing_in_row_cm
+      resolution: unresolved
+      note: >-
+        Two other readings are excluded. Minnesota thins to 8 to 12 inches, which
+        is a vining type grown along a row, and Maryland gives 2 to 3 feet for a
+        single plant, which is a plant grown on its own rather than in a thinned
+        row. The record carries the two sources that publish a post-thinning
+        in-row spacing for a bush summer squash, which is what the thinning task
+        states.
+
+water:
+  water_need: high
+  # Utah State gives 1 to 2 inches a week, Minnesota and NC State an inch. One
+  # inch is 25.4 mm.
+  water_mm_per_week: { min: 25.4, max: 50.8 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: How to Grow Summer and Winter Squash in Your Garden
+      url: https://extension.usu.edu/yardandgarden/research/summer-and-winter-squash-in-the-garden
+      read_on: 2026-08-09
+      curator: ted
+      locator: How to grow squash, irrigation
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Growing summer squash and zucchini in home gardens
+      url: https://extension.umn.edu/vegetables/growing-summer-squash-and-zucchini
+      read_on: 2026-08-09
+      curator: ted
+      locator: How to keep your summer squash healthy, watering
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-09
+      curator: ted
+      locator: Watering
+  conflicts:
+    - field: water_mm_per_week
+      resolution: widened_range
+      note: >-
+        Utah State gives 1 to 2 inches a week for squash, and Minnesota and NC
+        State both give an inch a week. The range covers all three.
+
+harvest:
+  harvest_method: successive_pick
+  harvest_window_days: { min: 30, max: 60 }
+  confidence: medium
+  field_confidence:
+    harvest_window_days: low
+  sources:
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Summer Squash
+      url: https://hgic.clemson.edu/factsheet/summer-squash/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Harvesting & Storage, fruit size and picking frequency
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Summer Squash (Zucchini) in a Home Garden
+      url: https://extension.umd.edu/resource/growing-summer-squash-zucchini-home-garden
+      read_on: 2026-08-09
+      curator: ted
+      locator: Harvesting, fruit size and checking daily
+    - tier: 1
+      publisher: Utah State University Extension
+      title: How to Grow Summer and Winter Squash in Your Garden
+      url: https://extension.usu.edu/yardandgarden/research/summer-and-winter-squash-in-the-garden
+      read_on: 2026-08-09
+      curator: ted
+      locator: How to harvest and store squash, summer squash
+    - tier: 1
+      publisher: West Virginia University Extension
+      title: Growing Summer Squash in West Virginia
+      url: https://extension.wvu.edu/lawn-gardening-pests/gardening/wv-garden-guide/growing-summer-squash-in-west-virginia
+      read_on: 2026-08-09
+      curator: ted
+      locator: Harvest and storage
+  conflicts:
+    - field: harvest_window_days
+      resolution: unresolved
+      note: >-
+        No consulted tier 1 source publishes a picking period in days. All four
+        describe picking every day or two until the plant is killed by cold, which
+        makes the real end date the first autumn frost rather than a crop constant.
+        The number here is the curator's estimate, so the field is marked low and
+        generates no task. The size to pick at, which Clemson, Maryland and West
+        Virginia all give as 6 to 8 inches long for an elongated type, is what the
+        harvest observation prompt states instead.
+
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.direct }
+    typical_duration_days: { min: 5, max: 10 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 2
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Have the first two rounded seed leaves opened above the soil?
+    typical_duration_days: { min: 5, max: 10 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water, thin]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition:
+      kind: user_observation
+      # Clemson thins at the one to two true-leaf stage, and West Virginia thins
+      # once the seedlings reach 3 to 4 inches in height. 3 inches is 7.6 cm. The
+      # prompt states the height as a placeholder rather than as text, per design
+      # system amendment A6. See the sowing sources.
+      prompt: Is the plant about {{7.6 cm}} tall, with one or two proper rough leaves above the seed leaves?
+    typical_duration_days: { min: 7, max: 10 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water, thin, harden_off]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition:
+      kind: user_observation
+      prompt: Has the plant made a low bush of large leaves on thick stalks?
+    typical_duration_days: { min: 14, max: 21 }
+    water_mm_per_week: 38.1
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: flowering
+    entry_condition:
+      kind: user_observation
+      prompt: Are there large orange or yellow flowers open on the plant?
+    typical_duration_days: { min: 7, max: 14 }
+    water_mm_per_week: 50.8
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: fruiting
+    entry_condition:
+      kind: user_observation
+      # This is the female flower, and it is the answer to the worry the
+      # `First flowers falling` problem below describes. Utah State: female
+      # flowers have small fruits behind the flowers.
+      prompt: Is there a tiny courgette already formed behind one of the flowers?
+    typical_duration_days: { min: 3, max: 5 }
+    water_mm_per_week: 50.8
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 2
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition:
+      kind: user_observation
+      # Clemson, Maryland and West Virginia all pick an elongated type at 6 to 8
+      # inches long. 6 inches is 15.2 cm. Stated as a placeholder rather than as
+      # text, per amendment A6. See the harvest conflict note.
+      prompt: Is a fruit about {{15.2 cm}} long, with skin soft enough to mark with a fingernail?
+    water_mm_per_week: 50.8
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 2
+    actions: [water, harvest]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial: null
+
+problems:
+  # The period in this one is a count of weeks rather than a measurement, so it
+  # is written out rather than carried as a unit placeholder. It comes from the
+  # harvest and sowing sources already cited above: Maryland states that the plant
+  # produces male flowers for 1 to 2 weeks before female flowers appear, and West
+  # Virginia gives a week or so.
+  - kind: disorder
+    name: First flowers falling
+    symptoms:
+      - Flowers open, last a day and drop off, leaving nothing behind them
+      - No small fruit behind any flower that has opened so far
+    stages_affected: [flowering]
+    conditions_that_favour_it: >-
+      The start of flowering on every courgette plant, and nothing is wrong. For
+      the first week or two the plant opens male flowers only: they carry the
+      pollen and never set fruit, so they open and fall. The female flowers open
+      after that and each one has a tiny courgette already formed behind the
+      petals. Watch for that, and leave those flowers to the bees.
+    severity: low
+  - kind: pest
+    name: Squash vine borer
+    symptoms:
+      - A whole plant wilts in a day or two while the soil is still wet
+      - Sawdust-like crumbs around a split low down on the main stalk
+    stages_affected: [vegetative, flowering, fruiting, harvest]
+    conditions_that_favour_it: Midsummer, and plants left unchecked at the base for a week or more
+    severity: high
+  - kind: disease
+    name: Powdery mildew
+    symptoms:
+      - A white dusty coating on the upper side of the older leaves
+      - Leaves yellow and dry out from the centre of the plant outwards
+    stages_affected: [vegetative, flowering, fruiting, harvest]
+    conditions_that_favour_it: Warm days, cool nights and crowded plants that dry slowly
+    severity: moderate
+
+regional_overrides: []
+last_reviewed: 2026-08-09

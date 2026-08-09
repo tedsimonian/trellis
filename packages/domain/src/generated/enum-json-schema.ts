@@ -133,6 +133,12 @@ export const ENUM_JSON_SCHEMA_DEFS = {
     type: 'string',
     enum: ['outdoor', 'greenhouse', 'indoor'],
   },
+  flower_sex: {
+    description:
+      "What a single flower carries. The crop record lists every kind of flower the plant opens, in the order a gardener first sees them, which is why the vocabulary describes one flower rather than the whole plant. A crop that opens one kind lists one value and a crop that opens both lists both. The failure it exists to prevent is a beginner watching a cucurbit's opening flush of male flowers drop and concluding the plant has failed, when nothing is wrong and the female flowers have simply not opened yet.",
+    type: 'string',
+    enum: ['perfect', 'male', 'female'],
+  },
   frost_band: {
     description:
       'How likely frost is, as a band rather than a raw probability. Both frost providers produce a probability and this band is derived from it in exactly one place, so switching from the multi-model fallback to the 50-member ensemble changes a threshold table and nothing else.',

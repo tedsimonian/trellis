@@ -216,6 +216,12 @@ Change the YAML and run `pnpm enums:generate`.
 Every figure a task states comes from a curated crop record with three citations behind it.
 Nothing averages two sources, and nothing substitutes a constant for a value that exists in the data.
 
+**One species is one record, and every record says what kind of flower it opens.**
+The linter refuses two records sharing a `scientific_name`, so courgette holds Cucurbita pepo and the winter types are a separate species in `squash.yaml`.
+`flower_sexes` is answered by every crop: `[perfect]` where one flower carries both halves, and `[male, female]` in the order they open where the sexes are separate.
+A crop that carries both must also carry a curated problem covering the `flowering` stage, because its opening flush is male and drops and a beginner reads that as failure.
+That pairing is the `flower-sex-path` rule in `packages/crop-schema/src/lint.ts`, and it is why a cucurbit record cannot ship silent about it.
+
 **A climate cell records what was measured; the terrain guard decides what to plan against.**
 The derived frost dates are correct at every lowland location tested and 52 days too long at Flagstaff, because a 9 km reanalysis grid cannot see nocturnal cooling in mountain terrain.
 `packages/climate/src/frost-confidence.ts` detects that from the cell's own two hardiness figures and pulls the planting window in at both ends.

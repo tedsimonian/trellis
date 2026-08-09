@@ -14,6 +14,11 @@ crop_family: lamiaceae
 crop_category: herb
 lifecycle: annual
 difficulty: 2
+# Basil flowers carry both halves. Nothing in the record acts on that yet,
+# because basil is picked long before it flowers and a flowering basil is a
+# pinching job rather than a pollination one, but the field is answered rather
+# than left for a later pass.
+flower_sexes: [perfect]
 
 suitability:
   sun_requirement: full_sun

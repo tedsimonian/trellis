@@ -14,6 +14,10 @@ crop_family: brassica
 crop_category: vegetable_root
 lifecycle: annual
 difficulty: 1
+# Radish flowers carry both halves. A radish is lifted well before it flowers,
+# so the stage spine below stops at harvest and nothing reads this, but the field
+# is answered for every crop rather than only for the ones it changes.
+flower_sexes: [perfect]
 
 suitability:
   sun_requirement: full_sun

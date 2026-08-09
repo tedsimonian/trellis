@@ -25,7 +25,6 @@ values:
     reserved: Declared for spinach and chard in crop tier 2.
   - value: cucurbit
     rationale: Courgette, cucumber. Kept as the common name rather than Cucurbitaceae because it is the term a curator will search for.
-    reserved: Declared for courgette in crop tier 2.
   - value: allium
     rationale: Spring onion, chives, garlic, bulb onion.
     reserved: Declared for spring onion and chives in crop tier 1.

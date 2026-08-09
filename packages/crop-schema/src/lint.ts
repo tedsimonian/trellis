@@ -107,7 +107,18 @@ const FAMILY_MIN_ROOTING_DEPTH_CM: Partial<Readonly<Record<CropFamily, number>>>
   solanaceae: 30.5,
   // Herbs generally, a 4 inch to 6 inch pot. 4 inches is 10.2 cm.
   lamiaceae: 10.2,
+  // Cucumber, 8 inches, which is the shallowest cucurbit the table lists. Both
+  // squash rows are 12 to 24 inches. 8 inches is 20.3 cm.
+  cucurbit: 20.3,
 };
+
+/**
+ * The stage a crop carrying separate male and female flowers must answer for.
+ *
+ * The opening flush is male on every cucurbit, and it opens and drops. A
+ * beginner reads that as the plant failing. See `checkFlowerSexPath`.
+ */
+const FLOWER_SEX_WORRY_STAGE: StageKey = 'flowering';
 
 /**
  * Stages that never carry a greenhouse target.
@@ -387,6 +398,53 @@ function checkSunBandAgreement(record: CropRecord, push: Push): void {
       `${String(hours)} hours does not sit in the ${record.suitability.sun_requirement} band. ${bound.hint}`,
     );
   }
+}
+
+/**
+ * The list of flower sexes has to describe one plant coherently.
+ *
+ * `perfect` says one flower carries both halves, so it cannot sit beside a
+ * single-sexed flower on the same record: a crop is one or the other, and a
+ * record claiming both is a curator having written down the botany and the
+ * gardener's view of it at once.
+ */
+function checkFlowerSexes(record: CropRecord, push: Push): void {
+  const sexes = record.flower_sexes;
+  if (new Set(sexes).size !== sexes.length) {
+    push('flower-sexes', 'flower_sexes', 'The same flower sex is listed twice.');
+  }
+  if (sexes.includes('perfect') && sexes.length > 1) {
+    push(
+      'flower-sexes',
+      'flower_sexes',
+      'A perfect flower carries both halves already, so it cannot be listed beside a male or a female flower.',
+    );
+  }
+}
+
+/**
+ * A crop whose sexes sit in separate flowers must answer the worry that causes.
+ *
+ * The opening flush is male and it drops without setting anything, which reads
+ * as failure to someone who has never grown one. The record is where that gets
+ * answered, in the same place and the same shape as every other predictable
+ * worry the set carries: a curated problem on the flowering stage. Without this
+ * rule the field would be a fact nothing acts on.
+ */
+function checkFlowerSexPath(record: CropRecord, push: Push): void {
+  const sexes = new Set(record.flower_sexes);
+  if (!sexes.has('male') || !sexes.has('female')) return;
+
+  const answered = record.problems.some((problem) =>
+    problem.stages_affected.includes(FLOWER_SEX_WORRY_STAGE),
+  );
+  if (answered) return;
+
+  push(
+    'flower-sex-path',
+    'problems',
+    `The crop carries male and female flowers, so its first flowers open and drop, and no problem covers the ${FLOWER_SEX_WORRY_STAGE} stage to say that is normal.`,
+  );
 }
 
 /** The stage spine must be ordered and must not repeat a stage. */
@@ -732,6 +790,8 @@ function checkIndoorLightPath(record: CropRecord, push: Push): void {
 
 /** Every within-record rule, in the order a curator would read the record. */
 const RECORD_RULES: readonly ((record: CropRecord, push: Push) => void)[] = [
+  checkFlowerSexes,
+  checkFlowerSexPath,
   checkSunBandAgreement,
   checkStageSpine,
   checkStageFrostTolerance,
@@ -766,6 +826,7 @@ function collectTopLevelEnums(record: CropRecord, use: Use): void {
   use('crop_category', record.crop_category);
   use('lifecycle', record.lifecycle);
   use('difficulty', record.difficulty);
+  for (const sex of record.flower_sexes) use('flower_sex', sex);
 
   use('sun_requirement', record.suitability.sun_requirement);
   use('frost_tolerance', record.suitability.frost_tolerance);
