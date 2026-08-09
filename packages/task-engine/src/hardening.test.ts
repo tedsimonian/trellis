@@ -1,0 +1,567 @@
+import {
+  BASE_URGENCY_BY_FAMILY,
+  HARDENING_FULL_DAY_HOURS,
+  NOTIFICATION_POLICY,
+  addDays,
+  differenceInDays,
+  formatIsoDate,
+  parseIsoDate,
+  type ClimateCell,
+  type Planting,
+  type TaskCandidate,
+} from '@trellis/domain';
+import { describe, expect, it } from 'vitest';
+
+import type { GenerationContext } from './context.js';
+import { hardeningOffOpens, plantOutDate } from './dates.js';
+import { generateCandidates, type GenerationResult } from './generate.js';
+import { hardeningSchedule } from './hardening.js';
+import { validateCandidates } from './validate.js';
+import { MINNEAPOLIS, contextAt, forecastFrom, planting } from './fixtures.test-helper.js';
+
+/**
+ * Hardening off, and the gardener who bought a plant instead of sowing a seed.
+ *
+ * Cherry tomato is the crop every test here uses, because it is the one a
+ * beginner walks out of a garden centre holding. Its record states 14 days of
+ * hardening off, cited to NC State chapter 13, and it is `tender`, so its
+ * planting-out date is held to the late end of the spring frost band.
+ *
+ * The arithmetic these tests pin down, for Minneapolis in 2027:
+ *
+ * - the average last spring frost is 21 April and the ninth-in-ten date is 3 May
+ * - the record sets the plants out two weeks after the average, which is 5 May,
+ *   and that is later than 3 May, so 5 May stands
+ * - 14 days of hardening off before that opens the run on 21 April
+ * - a bought plant therefore has to be in the garden by 21 April, which is a
+ *   fortnight before the day it goes in the ground
+ *
+ * And for Flagstaff, where the derived frost dates cannot be trusted and the
+ * terrain guard pulls the planting window in by 34 days at each end:
+ *
+ * - the raw cell would set the plants out on 15 May and open the run on 1 May
+ * - the guarded cell sets them out on 18 June and opens the run on 4 June
+ */
+
+/**
+ * How far the terrain guard pulls the planting window in at each end, in days.
+ *
+ * Restated here rather than imported, because `packages/climate` is not a
+ * dependency of the engine and must not become one: the guard is applied where a
+ * cell is read, on the way in. The composition of the two, which is the thing
+ * that actually protects a mountain gardener, is proved at the seam where they
+ * meet, in `tools/simulate/src/frost-guarded-scheduling.test.ts`. If the margin
+ * moves there, this figure fails here and says so.
+ */
+const TERRAIN_GUARD_MARGIN_DAYS = 34;
+
+/** The Flagstaff cell as `data/climate` records it, which is a measurement. */
+const FLAGSTAFF_MEASURED: ClimateCell = {
+  cell_key: '35.14,-111.67',
+  latitude: 35.14,
+  longitude: -111.67,
+  // The official map says 6a and the same temperature series the frost dates
+  // come from derives 7a. Two half-zones apart is what makes the guard fire.
+  hardiness_zone: '6a',
+  zone_source: 'usda_phzm',
+  derived_hardiness_zone: '7a',
+  mean_annual_extreme_min_c: -16.2,
+  // 29 April, and 15 May at the ninetieth percentile.
+  last_spring_frost: { p10_day_of_year: 106, p50_day_of_year: 119, p90_day_of_year: 135 },
+  first_autumn_frost: { p10_day_of_year: 273, p50_day_of_year: 288, p90_day_of_year: 309 },
+  growing_season_days: 169,
+  soil_temp_10c_day_of_year: 99,
+  source_note: 'Inline test fixture matching the derived Flagstaff cell.',
+  computed_at: '2026-08-09T00:00:00.000Z',
+};
+
+/**
+ * The same cell after the terrain guard has moved it, which is what the product
+ * plans a mountain garden against.
+ *
+ * The whole spring band moves, not only the median, because a tender crop is
+ * anchored on the ninetieth percentile and that anchor has to move with the rest
+ * of it.
+ */
+const FLAGSTAFF_GUARDED: ClimateCell = {
+  ...FLAGSTAFF_MEASURED,
+  last_spring_frost: {
+    p10_day_of_year: 106 + TERRAIN_GUARD_MARGIN_DAYS,
+    p50_day_of_year: 119 + TERRAIN_GUARD_MARGIN_DAYS,
+    p90_day_of_year: 135 + TERRAIN_GUARD_MARGIN_DAYS,
+  },
+  first_autumn_frost: {
+    p10_day_of_year: 273 - TERRAIN_GUARD_MARGIN_DAYS,
+    p50_day_of_year: 288 - TERRAIN_GUARD_MARGIN_DAYS,
+    p90_day_of_year: 309 - TERRAIN_GUARD_MARGIN_DAYS,
+  },
+};
+
+/** Seven consecutive dates from one, which is the forecast horizon the engine sees. */
+function weekFrom(start: string): readonly string[] {
+  const first = parseIsoDate(start);
+  return Array.from({ length: 7 }, (_unused, offset) => formatIsoDate(addDays(first, offset)));
+}
+
+/** A bought cherry tomato plant, standing where a bought plant stands. */
+function boughtPlant(overrides: Partial<Planting> = {}): Planting {
+  return planting({
+    id: 'p1',
+    crop_slug: 'cherry-tomato',
+    quantity: 3,
+    source: 'seedling',
+    status: 'active',
+    current_stage_key: 'seedling',
+    stage_entered_on: '2027-04-21',
+    started_on: '2027-04-21',
+    ...overrides,
+  });
+}
+
+/** The hardening candidate a pass produced, if it produced one. */
+function hardeningOf(result: GenerationResult): TaskCandidate | undefined {
+  return result.candidates.find((candidate) => candidate.family === 'harden_off');
+}
+
+/** The reason a pass gave for declining to produce one. */
+function heldReason(result: GenerationResult, family: string): string | undefined {
+  return result.held.find((item) => item.family === family)?.reason;
+}
+
+/** A context on a date, with a forecast that actually covers that date. */
+async function dayIn(
+  date: string,
+  plantings: readonly Planting[],
+  overrides: Partial<GenerationContext> = {},
+): Promise<GenerationContext> {
+  return contextAt(date, plantings, { forecast: forecastFrom(weekFrom(date)), ...overrides });
+}
+
+describe('the derived hardening-off schedule', () => {
+  it('lands on every figure both sources publish, over the fourteen days the record states', () => {
+    const schedule = hardeningSchedule(14);
+
+    expect(schedule).not.toBeNull();
+    // Michigan State's single hour on day one, climbing at the gentler of the
+    // two rates it publishes.
+    expect(schedule?.[0]).toEqual({ day: 1, hours: 1, phase: 'sheltered' });
+    // Illinois's "2-3 hours" on the first days.
+    expect(schedule?.slice(1, 3).map((step) => step.hours)).toEqual([2, 3]);
+    // Illinois's "10-12 hours a day for a few days", which is where the plants
+    // come out of shelter and into the open sun.
+    expect(schedule?.slice(9, 12)).toEqual([
+      { day: 10, hours: 10, phase: 'open_sun' },
+      { day: 11, hours: 11, phase: 'open_sun' },
+      { day: 12, hours: 12, phase: 'open_sun' },
+    ]);
+    // And its couple of nights out to finish.
+    expect(schedule?.slice(12)).toEqual([
+      { day: 13, hours: null, phase: 'overnight' },
+      { day: 14, hours: null, phase: 'overnight' },
+    ]);
+  });
+
+  it('never asks for more hours than a full day, however long the record makes the run', () => {
+    const schedule = hardeningSchedule(21);
+    const hours = schedule?.map((step) => step.hours ?? 0) ?? [];
+
+    expect(Math.max(...hours)).toBe(HARDENING_FULL_DAY_HOURS.max);
+  });
+
+  it('takes the faster published rate when the run is short enough to need it', () => {
+    // Ten days leaves eight to ramp in, and one hour a day would only reach
+    // eight. Two hours a day is the other rate Michigan State publishes and it
+    // reaches a full day, so it is the one taken.
+    const schedule = hardeningSchedule(10);
+
+    expect(schedule?.[1]?.hours).toBe(3);
+    expect(schedule?.[7]?.hours).toBe(HARDENING_FULL_DAY_HOURS.max);
+  });
+
+  it('refuses to invent a ramp for a run too short for any published rate', () => {
+    // Six days leaves four to climb eleven hours in, which is nearly three hours
+    // a day and no source publishes that. Silence rather than a steeper ramp of
+    // the engine's own.
+    expect(hardeningSchedule(6)).toBeNull();
+    expect(hardeningSchedule(2)).toBeNull();
+  });
+});
+
+describe('scheduling the run backwards from planting out', () => {
+  it("opens it the record's own number of days before the plants go out", async () => {
+    const context = await dayIn('2027-04-21', [boughtPlant()]);
+
+    expect(formatIsoDate(plantOutDate(context, context.crops.get('cherry-tomato')!)!)).toBe(
+      '2027-05-05',
+    );
+    expect(formatIsoDate(hardeningOffOpens(context, context.crops.get('cherry-tomato')!)!)).toBe(
+      '2027-04-21',
+    );
+  });
+
+  it('says nothing before that day, and names the date it will start', async () => {
+    const context = await dayIn('2027-04-18', [boughtPlant()]);
+    const result = generateCandidates(context);
+
+    expect(hardeningOf(result)).toBeUndefined();
+    expect(heldReason(result, 'harden_off')).toContain('2027-04-21');
+    expect(heldReason(result, 'harden_off')).toContain('2027-05-05');
+  });
+
+  it('offers the first day on the day it opens, and explains what it is for', async () => {
+    const context = await dayIn('2027-04-21', [boughtPlant()]);
+    const candidate = hardeningOf(generateCandidates(context));
+
+    expect(candidate?.template_id).toBe('harden_off.first_day');
+    expect(candidate?.slot_values['hardening_days']).toBe(14);
+    expect(candidate?.slot_values['planting_out_date']).toBe('2027-05-05');
+    expect(candidate?.justification.crop_fields).toContain('sowing.hardening_off_days');
+  });
+
+  it('gives one day of the run a window one day long', async () => {
+    const context = await dayIn('2027-04-21', [boughtPlant()]);
+    const candidate = hardeningOf(generateCandidates(context))!;
+    const hours =
+      (candidate.window_end.getTime() - candidate.window_start.getTime()) / (60 * 60 * 1000);
+
+    // A window as long as the run would be markable as done on day one, and the
+    // product would then believe a soft plant was ready.
+    expect(hours).toBe(24);
+  });
+});
+
+describe('the widened margin where the frost dates cannot be trusted', () => {
+  it('moves the whole run by the margin the guard widened the window by', async () => {
+    const raw = await dayIn('2027-06-04', [boughtPlant()], { climate: FLAGSTAFF_MEASURED });
+    const guarded = await dayIn('2027-06-04', [boughtPlant()], { climate: FLAGSTAFF_GUARDED });
+    const crop = raw.crops.get('cherry-tomato')!;
+
+    expect(formatIsoDate(hardeningOffOpens(raw, crop)!)).toBe('2027-05-01');
+    expect(formatIsoDate(hardeningOffOpens(guarded, crop)!)).toBe('2027-06-04');
+    expect(formatIsoDate(plantOutDate(guarded, crop)!)).toBe('2027-06-18');
+    expect(differenceInDays(hardeningOffOpens(raw, crop)!, hardeningOffOpens(guarded, crop)!)).toBe(
+      TERRAIN_GUARD_MARGIN_DAYS,
+    );
+  });
+
+  it('starts a mountain gardener on the guarded date and not the measured one', async () => {
+    // The failure this guards against, stated as two runs of the same garden on
+    // the same day. On 1 May the measured cell says start now; the guarded cell
+    // says the run does not open for another five weeks. A gardener handed the
+    // measured date has soft plants standing ready in the middle of May and puts
+    // them out into a frost.
+    const measured = await dayIn('2027-05-01', [boughtPlant()], { climate: FLAGSTAFF_MEASURED });
+    const guarded = await dayIn('2027-05-01', [boughtPlant()], { climate: FLAGSTAFF_GUARDED });
+
+    expect(hardeningOf(generateCandidates(measured))?.template_id).toBe('harden_off.first_day');
+
+    const result = generateCandidates(guarded);
+    expect(hardeningOf(result)).toBeUndefined();
+    expect(heldReason(result, 'harden_off')).toContain('2027-06-04');
+    expect(heldReason(result, 'harden_off')).toContain('2027-06-18');
+  });
+
+  it('carries the shifted planting-out date onto the card the gardener reads', async () => {
+    const guarded = await dayIn('2027-06-04', [boughtPlant()], { climate: FLAGSTAFF_GUARDED });
+
+    expect(hardeningOf(generateCandidates(guarded))?.slot_values['planting_out_date']).toBe(
+      '2027-06-18',
+    );
+  });
+});
+
+describe('a day the gardener missed', () => {
+  it('offers the day they stopped on rather than the day the plan is on', async () => {
+    // Three days done, the last of them four days ago. The plan says today is
+    // day seven; the plant has had three days of conditioning and knows nothing
+    // about the plan.
+    const context = await dayIn('2027-04-27', [
+      boughtPlant({ hardening_off_days_done: 3, last_hardened_off_on: '2027-04-23' }),
+    ]);
+    const candidate = hardeningOf(generateCandidates(context));
+
+    expect(candidate?.template_id).toBe('harden_off.sheltered');
+    expect(candidate?.slot_values['hardening_day']).toBe(4);
+    expect(candidate?.slot_values['outdoor_hours']).toBe(4);
+  });
+
+  it('moves the planting-out date by exactly what the missed days cost', async () => {
+    // Day four of fourteen falls on 27 April, so eleven days remain including
+    // today and the earliest the plants can go in is 8 May. The climate date was
+    // 5 May, and the three days lost are the three days it moved.
+    const context = await dayIn('2027-04-27', [
+      boughtPlant({ hardening_off_days_done: 3, last_hardened_off_on: '2027-04-23' }),
+    ]);
+    const candidate = hardeningOf(generateCandidates(context));
+
+    expect(candidate?.slot_values['planting_out_date']).toBe('2027-05-08');
+  });
+
+  it('leaves the date alone for a run that has lost nothing', async () => {
+    const context = await dayIn('2027-04-24', [
+      boughtPlant({ hardening_off_days_done: 3, last_hardened_off_on: '2027-04-23' }),
+    ]);
+    const candidate = hardeningOf(generateCandidates(context));
+
+    expect(candidate?.slot_values['hardening_day']).toBe(4);
+    expect(candidate?.slot_values['planting_out_date']).toBe('2027-05-05');
+  });
+
+  it('does not ask twice on a day already answered for', async () => {
+    const context = await dayIn('2027-04-24', [
+      boughtPlant({ hardening_off_days_done: 4, last_hardened_off_on: '2027-04-24' }),
+    ]);
+    const result = generateCandidates(context);
+
+    expect(hardeningOf(result)).toBeUndefined();
+    expect(heldReason(result, 'harden_off')).toContain('confirmed on 2027-04-24');
+  });
+
+  it('counts the group by the plant that has had the least of it', async () => {
+    // Two trays of the same crop, one of them four days behind. One card, and it
+    // is the card for the tray that is behind, because they go in the ground
+    // together and the group is only as hardened as its least hardened plant.
+    const context = await dayIn('2027-04-27', [
+      boughtPlant({ id: 'ahead', hardening_off_days_done: 6, last_hardened_off_on: '2027-04-26' }),
+      boughtPlant({ id: 'behind', hardening_off_days_done: 2, last_hardened_off_on: '2027-04-23' }),
+    ]);
+    const result = generateCandidates(context);
+    const candidates = result.candidates.filter((row) => row.family === 'harden_off');
+
+    expect(candidates).toHaveLength(1);
+    expect(candidates[0]?.planting_id).toBe('behind');
+    expect(candidates[0]?.slot_values['hardening_day']).toBe(3);
+  });
+});
+
+describe('the weather each kind of day is exposed to', () => {
+  it('keeps a soft plant in when the day never warms up', async () => {
+    const context = await dayIn('2027-04-21', [boughtPlant()], {
+      forecast: forecastFrom(weekFrom('2027-04-21'), [{ temperature_max_c: 5 }]),
+    });
+    const result = generateCandidates(context);
+
+    expect(hardeningOf(result)).toBeUndefined();
+    expect(heldReason(result, 'harden_off')).toContain('does not go outside below');
+  });
+
+  it('holds a night out when frost is forecast for that night', async () => {
+    // Day 13, the first of the two nights out, and the one night in the run when
+    // a frost undoes all of it.
+    const context = await dayIn(
+      '2027-05-03',
+      [boughtPlant({ hardening_off_days_done: 12, last_hardened_off_on: '2027-05-02' })],
+      {
+        forecast: forecastFrom(weekFrom('2027-05-03'), [
+          { frost_band: 'high', frost_probability: 0.8, temperature_min_c: -1 },
+        ]),
+      },
+    );
+    const result = generateCandidates(context);
+
+    expect(hardeningOf(result)).toBeUndefined();
+    expect(heldReason(result, 'harden_off')).toContain('night out');
+  });
+
+  it('still puts them out for the day when the frost is only at night', async () => {
+    // The case the old whole-horizon check got wrong. A frost tonight says
+    // nothing about an hour outside this afternoon, and the plants come back in
+    // before dusk anyway.
+    const context = await dayIn('2027-04-21', [boughtPlant()], {
+      forecast: forecastFrom(weekFrom('2027-04-21'), [
+        {
+          frost_band: 'high',
+          frost_probability: 0.8,
+          temperature_min_c: -1,
+          temperature_max_c: 14,
+        },
+      ]),
+    });
+
+    expect(hardeningOf(generateCandidates(context))?.template_id).toBe('harden_off.first_day');
+  });
+});
+
+describe('what a day of the run is allowed to displace', () => {
+  it('never notifies, because a fortnight of small daily jobs would spend the whole budget', () => {
+    expect(BASE_URGENCY_BY_FAMILY.harden_off).toBeLessThan(
+      NOTIFICATION_POLICY.minimumDigestUrgency,
+    );
+  });
+
+  it('loses to a frost tonight when the day has room for only one card', async () => {
+    // A garden with two jobs in it and room for one. The plants already in the
+    // ground are the ones a frost can reach, and covering them is the only thing
+    // on this list that cannot be done tomorrow instead.
+    const context = await dayIn(
+      '2027-04-21',
+      [boughtPlant(), boughtPlant({ id: 'in-the-ground', current_stage_key: 'vegetative' })],
+      {
+        forecast: forecastFrom(weekFrom('2027-04-21'), [
+          {
+            frost_band: 'high',
+            frost_probability: 0.8,
+            temperature_min_c: -2,
+            temperature_max_c: 14,
+          },
+        ]),
+        releasedToday: 2,
+      },
+    );
+    const { validated, judged } = validateCandidates(
+      context,
+      generateCandidates(context).candidates,
+    );
+
+    expect(validated.map((row) => row.family)).toEqual(['frost.protect']);
+    expect(judged.find((row) => row.candidate.family === 'harden_off')?.reason).toContain(
+      'already had',
+    );
+  });
+
+  it('says nothing about covering a tray that is still indoors', async () => {
+    // The frost interrupt is the one family allowed to break through the
+    // notification budget, so it must never spend itself on a plant a frost
+    // cannot reach. The nights this tray does spend outside are the last two
+    // days of the run, and the run holds those itself when frost is forecast.
+    const context = await dayIn('2027-04-21', [boughtPlant()], {
+      forecast: forecastFrom(weekFrom('2027-04-21'), [
+        {
+          frost_band: 'high',
+          frost_probability: 0.8,
+          temperature_min_c: -2,
+          temperature_max_c: 14,
+        },
+      ]),
+    });
+    const result = generateCandidates(context);
+
+    expect(result.candidates.some((row) => row.family === 'frost.protect')).toBe(false);
+    expect(result.candidates.some((row) => row.family === 'water.outdoor')).toBe(false);
+  });
+});
+
+describe('planting out, which waits for the run as well as for the frosts', () => {
+  it('refuses to plant out a plant that has not finished hardening off', async () => {
+    const context = await dayIn('2027-05-05', [
+      boughtPlant({ hardening_off_days_done: 9, last_hardened_off_on: '2027-05-04' }),
+    ]);
+    const result = generateCandidates(context);
+
+    expect(result.candidates.some((row) => row.family === 'transplant')).toBe(false);
+    expect(heldReason(result, 'transplant')).toContain('5 of the 14 days');
+  });
+
+  it('holds a fully hardened plant back until the frosts have finished', async () => {
+    const context = await dayIn('2027-05-01', [
+      boughtPlant({ hardening_off_days_done: 14, last_hardened_off_on: '2027-04-30' }),
+    ]);
+    const result = generateCandidates(context);
+
+    expect(result.candidates.some((row) => row.family === 'transplant')).toBe(false);
+    expect(heldReason(result, 'transplant')).toContain('2027-05-05');
+  });
+
+  it('offers it once both are true', async () => {
+    const context = await dayIn('2027-05-05', [
+      boughtPlant({ hardening_off_days_done: 14, last_hardened_off_on: '2027-05-04' }),
+    ]);
+    const candidate = generateCandidates(context).candidates.find(
+      (row) => row.family === 'transplant',
+    );
+
+    expect(candidate?.template_id).toBe('transplant.plant_out');
+    expect(candidate?.slot_values['spacing']).toBe(61);
+    expect(candidate?.justification.crop_fields).toContain('sowing.hardening_off_days');
+  });
+});
+
+describe('a planting that begins at a bought plant rather than at a seed', () => {
+  it('is never told to sow anything', async () => {
+    const context = await dayIn('2027-04-15', [
+      boughtPlant({ status: 'planned', started_on: undefined }),
+    ]);
+    const result = generateCandidates(context);
+
+    expect(result.candidates.some((row) => row.family.startsWith('sow.'))).toBe(false);
+    expect(result.held.some((row) => row.family.startsWith('sow.'))).toBe(false);
+  });
+
+  it('is told to find the plants, dated against the day hardening off starts', async () => {
+    // The lead time is the acquisition family's own, unchanged: the item has to
+    // be in hand a fortnight before the job opens, and the task opens a
+    // fortnight before that. The job here is the hardening-off run on 21 April,
+    // so the task opens on 24 March and the plants have to be here by 7 April.
+    const context = await dayIn('2027-04-07', [
+      boughtPlant({ status: 'planned', started_on: undefined }),
+    ]);
+    const candidate = generateCandidates(context).candidates.find(
+      (row) => row.template_id === 'acquire.plant',
+    );
+
+    expect(candidate?.slot_values['plant_count']).toBe(3);
+    expect(candidate?.slot_values['needed_by']).toBe('2027-04-07');
+    expect(candidate?.slot_values['hardening_days']).toBe(14);
+  });
+
+  it('stops asking once the gardener says the plants are here', async () => {
+    const context = await dayIn('2027-04-07', [
+      boughtPlant({
+        status: 'planned',
+        started_on: undefined,
+        supply_marks: [{ supply: 'plant', mark: 'have_it' }],
+      }),
+    ]);
+    const result = generateCandidates(context);
+
+    expect(result.candidates.some((row) => row.template_id === 'acquire.plant')).toBe(false);
+  });
+
+  it('needs no seed, because somebody else already sowed it', async () => {
+    const context = await dayIn('2027-04-07', [
+      boughtPlant({ status: 'planned', started_on: undefined }),
+    ]);
+    const result = generateCandidates(context);
+
+    expect(result.candidates.some((row) => row.template_id === 'acquire.seed')).toBe(false);
+  });
+});
+
+describe('the same run for a plant the gardener raised from seed', () => {
+  it('hardens off exactly as a bought plant does, because the plant is the same', async () => {
+    // The whole point of putting the beginning on the planting rather than in a
+    // second crop record. Two plantings, one sown under cover in March and one
+    // bought in April, standing at the same stage on the same day, get the same
+    // card.
+    const context = await dayIn('2027-04-21', [
+      boughtPlant({ id: 'sown', source: 'seed', started_on: '2027-03-10' }),
+    ]);
+    const candidate = hardeningOf(generateCandidates(context));
+
+    expect(candidate?.template_id).toBe('harden_off.first_day');
+    expect(candidate?.planting_id).toBe('sown');
+  });
+});
+
+describe('the schedule under glass', () => {
+  it('says nothing at all in a greenhouse space', async () => {
+    const context = await dayIn('2027-04-21', [boughtPlant()]);
+    const greenhouse = await contextAt('2027-04-21', [boughtPlant()], {
+      forecast: forecastFrom(weekFrom('2027-04-21')),
+      space: { ...context.space, exposure: 'greenhouse' },
+    });
+    const result = generateCandidates(greenhouse);
+
+    expect(hardeningOf(result)).toBeUndefined();
+    expect(result.held.some((row) => row.family === 'harden_off')).toBe(false);
+  });
+});
+
+describe('the Minneapolis climate these dates rest on', () => {
+  it('still puts the average last frost on 21 April and the late one on 3 May', () => {
+    // The anchor every date above is counted from. If the derivation moves, this
+    // fails first and says so, rather than every assertion above failing at once.
+    expect(MINNEAPOLIS.last_spring_frost.p50_day_of_year).toBe(111);
+    expect(MINNEAPOLIS.last_spring_frost.p90_day_of_year).toBe(123);
+  });
+});

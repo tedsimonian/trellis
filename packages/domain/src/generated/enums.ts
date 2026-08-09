@@ -746,7 +746,7 @@ export const sunRequirementSchema = z.enum(SUN_REQUIREMENT_VALUES);
  * need the product knows about and never states. It is deliberately about supplies and never about
  * where they come from, per design system amendment A10.
  */
-export const SUPPLY_KIND_VALUES = ['seed', 'growing_medium', 'container'] as const;
+export const SUPPLY_KIND_VALUES = ['seed', 'plant', 'growing_medium', 'container'] as const;
 
 export type SupplyKind = (typeof SUPPLY_KIND_VALUES)[number];
 
@@ -2883,6 +2883,12 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         value: 'seed',
         rationale:
           'Seed for a planting that is planned and not yet sown. Counted in plants rather than in packets, because the plant count is a figure the garden states and a packet count is one nobody publishes.',
+        reserved: null,
+      },
+      {
+        value: 'plant',
+        rationale:
+          'A plant somebody else raised, for a planting that begins part way along rather than at a seed. Counted in plants, the same way seed is, because that is the figure the garden states. Kept apart from `seed` because the two beginnings have different first tasks and different dates: seed is needed by the day sowing opens, and a bought plant is needed by the day hardening off starts, which is a fortnight earlier in the season than the day it goes in the ground.',
         reserved: null,
       },
       {

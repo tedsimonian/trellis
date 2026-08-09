@@ -188,20 +188,36 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     safety_critical: false,
     fallback_clauses: {},
   },
+  // The four hardening-off templates, which are one run and not one task.
+  //
+  // A single card saying "harden off your plants" tells a beginner nothing they
+  // can act on, and it is markable as done on the first day, after which the
+  // product believes a soft plant is ready. So the run is a card a day, and the
+  // day the gardener is on decides which of these four they read.
+  //
+  // The split is the sources' own. Day one is its own sentence because it is the
+  // only day that has to explain what this is for and why a healthy-looking
+  // plant needs it. The sheltered days and the open-sun days are two different
+  // instructions, because the shaded, wind-sheltered spot the short sessions
+  // happen in is not where a plant spends a full day. The nights out are the
+  // last two days and are not measured in hours at all.
+  //
+  // A count of days, a count of hours and a date are the same figure in every
+  // unit system, so none of them is a measurement and none goes through the
+  // conversion layer.
   {
-    id: 'harden_off.start',
+    id: 'harden_off.first_day',
     family: 'harden_off',
     required_slots: ['plant_name', 'hardening_days', 'planting_out_date'],
-    // A count of days and a date are the same in every unit system, so neither
-    // is a measurement and neither goes through the conversion layer.
     measurement_slots: {},
     headline: 'Start hardening off the {plant_name}',
     card_body:
-      'Outside for an hour today, and a little longer each day for {hardening_days} days. They go in the ground on about {planting_out_date}.',
+      'One hour outside today, in the shade and out of the wind, then back in. A little longer each day for {hardening_days} days.',
     instructions: [
       '{connective_weather_clause}',
-      'Put the plants outside in a sheltered spot for an hour or two, then bring them back in.',
-      'Add a little more time outdoors each day over the next {hardening_days} days.',
+      'Put the plants outside for one hour today, somewhere shaded and out of the wind, then bring them back in.',
+      'Tomorrow they go out for a little longer, and a little longer again the day after, for {hardening_days} days in all.',
+      'Nothing about them will look wrong before you start. That is the point of this: the damage only shows once they are already outside.',
       'They go into the ground on about {planting_out_date}.',
     ].join('\n'),
     model_writable_slots: ['connective_weather_clause'],
@@ -209,6 +225,67 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     fallback_clauses: {
       connective_weather_clause:
         'A plant moved straight from a windowsill to open ground gets a check it may not recover from.',
+    },
+  },
+  {
+    id: 'harden_off.sheltered',
+    family: 'harden_off',
+    required_slots: ['plant_name', 'hardening_day', 'outdoor_hours', 'planting_out_date'],
+    measurement_slots: {},
+    headline: 'Harden off the {plant_name}, day {hardening_day}',
+    card_body:
+      '{outdoor_hours} hours outside today, still shaded and out of the wind, then back in. Planting out on about {planting_out_date}.',
+    instructions: [
+      '{connective_weather_clause}',
+      'Put the plants outside for {outdoor_hours} hours today, in the same shaded, sheltered spot, then bring them back in.',
+      'Full sun comes later in the run. Right now the leaves would burn in it.',
+      'If you cannot get to it today, do this day tomorrow instead. The run picks up where you left it rather than skipping ahead.',
+    ].join('\n'),
+    model_writable_slots: ['connective_weather_clause'],
+    safety_critical: false,
+    fallback_clauses: {
+      connective_weather_clause:
+        'Day {hardening_day} of the run, and a little longer than yesterday.',
+    },
+  },
+  {
+    id: 'harden_off.open_sun',
+    family: 'harden_off',
+    required_slots: ['plant_name', 'hardening_day', 'outdoor_hours', 'planting_out_date'],
+    measurement_slots: {},
+    headline: 'Harden off the {plant_name}, day {hardening_day}',
+    card_body:
+      '{outdoor_hours} hours out in the open sun today, then back in for the night. Planting out on about {planting_out_date}.',
+    instructions: [
+      '{connective_weather_clause}',
+      'Put the plants out in the open today, in full sun, for {outdoor_hours} hours.',
+      'Bring them back in for the night. The nights out come at the end of the run.',
+      'Keep the compost just damp. They will dry out faster in the open than they did indoors.',
+    ].join('\n'),
+    model_writable_slots: ['connective_weather_clause'],
+    safety_critical: false,
+    fallback_clauses: {
+      connective_weather_clause: 'They have had enough gradual sun to stand a full day of it now.',
+    },
+  },
+  {
+    id: 'harden_off.overnight',
+    family: 'harden_off',
+    required_slots: ['plant_name', 'hardening_day', 'planting_out_date'],
+    measurement_slots: {},
+    headline: 'Leave the {plant_name} out overnight',
+    card_body:
+      'Leave them outside tonight rather than bringing them in. They go in the ground on about {planting_out_date}.',
+    instructions: [
+      '{connective_weather_clause}',
+      'Leave the plants outside tonight rather than bringing them in.',
+      'This is the last thing the run asks for. A plant that has stood out overnight is ready for the ground.',
+      'They go in on about {planting_out_date}.',
+    ].join('\n'),
+    model_writable_slots: ['connective_weather_clause'],
+    safety_critical: false,
+    fallback_clauses: {
+      connective_weather_clause: 'Day {hardening_day}, and no frost is forecast tonight.',
     },
   },
   {
@@ -385,6 +462,24 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'Get enough {plant_name} seed for {plant_count} plants.',
       'Have it by {needed_by}. That is not the sowing date: it is the day the sowing job appears, and from then on the window is open.',
       'Mark it off once it is here, and this job closes.',
+    ].join('\n'),
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
+    id: 'acquire.plant',
+    family: 'acquire',
+    required_slots: ['plant_name', 'plant_count', 'needed_by', 'hardening_days'],
+    measurement_slots: {},
+    headline: 'Find the {plant_name} plants',
+    card_body:
+      '{plant_count} of them, by {needed_by}. That is not planting day: they need {hardening_days} days outside first, a little at a time.',
+    instructions: [
+      'Get {plant_count} {plant_name} plants.',
+      'Have them by {needed_by}. That date is not the day they go in the ground: it is the day they start going outside for an hour at a time, which takes {hardening_days} days before the ground is safe for them.',
+      'A plant off a bench under cover has soft leaves and no wind in it. Straight into open ground it scorches, and the gardener reads that as a frost.',
+      'Mark it off once they are here, and this job closes.',
     ].join('\n'),
     model_writable_slots: [],
     safety_critical: false,
