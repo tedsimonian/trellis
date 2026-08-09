@@ -1,7 +1,9 @@
 import {
   BASE_URGENCY_BY_FAMILY,
   FROST_BAND_LOOKAHEAD_DAYS,
+  GROWING_MEDIUM_NAMES,
   SOIL_TEMPERATURE_DEPTH_CM,
+  SOWING_LOOKAHEAD_DAYS,
   WINDOW_BOUNDS_BY_FAMILY,
   addDays,
   differenceInDays,
@@ -18,10 +20,16 @@ import {
   type TaskFamily,
   type Urgency,
 } from '@trellis/domain';
-import type { CropRecord, CropStage, CuratedRange, GreenhouseTarget } from '@trellis/crop-schema';
+import type { CropRecord, CropStage, GreenhouseTarget } from '@trellis/crop-schema';
 
+import {
+  ACQUISITION_LEAD_DAYS,
+  acquisitionDates,
+  collectSupplyNeeds,
+  type SupplyNeed,
+} from './acquire.js';
 import { resolvePlantings, type GenerationContext, type ResolvedPlanting } from './context.js';
-import { dateFromLastFrost, usedLateFrostAnchor } from './frost-anchor.js';
+import { indoorSowingOpens, plantOutDate, sowDirectWindow, type SowWindow } from './dates.js';
 
 /** Hours in one day, for turning a window bound in hours into a date. */
 const HOURS_PER_DAY = 24;
@@ -31,16 +39,6 @@ const MILLISECONDS_PER_HOUR = 60 * 60 * 1000;
 
 /** Days per week, for reporting a week-shaped crop field in a sentence. */
 const DAYS_PER_WEEK = 7;
-
-/**
- * How far ahead a sowing window may open before a task is offered for it.
- *
- * Without this the engine would offer a May sowing task in February, which is
- * technically inside the window and useless. Two weeks is the longest window
- * any sowing family permits, so a task offered this far out can still fill its
- * own window.
- */
-const SOWING_LOOKAHEAD_DAYS = 14;
 
 /**
  * The frost bands that justify a protection task.
@@ -110,8 +108,19 @@ function weatherRowKey(context: GenerationContext, date: string): string {
  * generate a fresh set of rows every run and duplicate suppression would never
  * fire. Nothing random and nothing clock-derived goes into it.
  */
-function candidateId(context: GenerationContext, plantingId: string, family: TaskFamily): string {
-  return `${context.space.id}:${plantingId}:${family}:${formatIsoDate(context.at)}`;
+function candidateId(
+  context: GenerationContext,
+  plantingId: string,
+  family: TaskFamily,
+  /**
+   * What tells two candidates of one family for one planting apart, on a day
+   * when both are offered. Empty for every family whose rules produce at most
+   * one candidate per planting, which is all of them but `acquire`: seed and
+   * fill are two jobs and the same planting can want both.
+   */
+  variant = '',
+): string {
+  return `${context.space.id}:${plantingId}:${family}${variant}:${formatIsoDate(context.at)}`;
 }
 
 /**
@@ -161,28 +170,6 @@ function stageWanting(crop: CropRecord, planting: Planting, action: StageAction)
   return stage?.actions.includes(action) === true ? stage : null;
 }
 
-/**
- * The date this crop is set out in this climate.
- *
- * The indoor sowing window and the hardening off window are both counted back
- * from it, so it is derived once. A tender crop is held to the late frost
- * percentile inside `dateFromLastFrost`, which is where that asymmetry lives.
- *
- * @param context - The generation context, which carries the clock and the climate.
- * @param crop - The curated record.
- * @returns The planting-out date, or null when the record never transplants.
- */
-function plantOutDate(context: GenerationContext, crop: CropRecord): Date | null {
-  const offset = crop.sowing.transplant_weeks_relative_to_last_frost;
-  if (offset === undefined) return null;
-  return dateFromLastFrost(
-    context.climate,
-    context.at.getUTCFullYear(),
-    offset.min,
-    crop.suitability.frost_tolerance,
-  );
-}
-
 function containerLabel(context: GenerationContext, containerId: string): string {
   return (
     context.space.containers.find((container) => container.id === containerId)?.label ?? containerId
@@ -192,11 +179,12 @@ function containerLabel(context: GenerationContext, containerId: string): string
 function push(
   builder: Builder,
   candidate: Omit<TaskCandidate, 'id' | 'garden_space_id' | 'urgency'> & { urgency?: Urgency },
+  variant = '',
 ): void {
   const { context } = builder;
   builder.candidates.push({
     ...candidate,
-    id: candidateId(context, candidate.planting_id ?? 'space', candidate.family),
+    id: candidateId(context, candidate.planting_id ?? 'space', candidate.family, variant),
     garden_space_id: context.space.id,
     urgency: candidate.urgency ?? BASE_URGENCY_BY_FAMILY[candidate.family],
   });
@@ -209,14 +197,6 @@ function hold(builder: Builder, family: TaskFamily, item: ResolvedPlanting, reas
     planting_id: item.planting.id,
     reason,
   });
-}
-
-/** The frost-anchored outdoor sowing window, and whether the late anchor set it. */
-interface SowWindow {
-  readonly opens: Date;
-  readonly closes: Date;
-  /** True when the safety asymmetry moved the opening date to the ninth-in-ten frost date. */
-  readonly lateAnchored: boolean;
 }
 
 /**
@@ -337,21 +317,6 @@ function pushSowDirect(builder: Builder, item: ResolvedPlanting, facts: SowDirec
   });
 }
 
-/** The outdoor sowing window for this year, anchored on the crop's frost tolerance. */
-function sowDirectWindow(
-  context: GenerationContext,
-  crop: CropRecord,
-  weeks: CuratedRange,
-): SowWindow {
-  const year = context.at.getUTCFullYear();
-  const tolerance = crop.suitability.frost_tolerance;
-  return {
-    opens: dateFromLastFrost(context.climate, year, weeks.min, tolerance),
-    closes: dateFromLastFrost(context.climate, year, weeks.max, tolerance),
-    lateAnchored: usedLateFrostAnchor(context.climate, year, weeks.min, tolerance),
-  };
-}
-
 /**
  * The slot values the direct sowing template fills.
  *
@@ -405,9 +370,9 @@ function ruleSowIndoor(builder: Builder, item: ResolvedPlanting): void {
 
   const lead = crop.sowing.sow_indoor_weeks_before_transplant;
   const plantOut = plantOutDate(context, crop);
-  if (lead === undefined || plantOut === null) return;
+  const opens = indoorSowingOpens(context, crop);
+  if (lead === undefined || plantOut === null || opens === null) return;
 
-  const opens = addDays(plantOut, -Math.round(lead.max * DAYS_PER_WEEK));
   const closes = addDays(plantOut, -Math.round(lead.min * DAYS_PER_WEEK));
 
   if (context.at.getTime() > closes.getTime()) {
@@ -807,6 +772,121 @@ function ruleHarvest(builder: Builder, item: ResolvedPlanting): void {
   });
 }
 
+/** What the item is called in a sentence, which for a fill is the catalogue's own word. */
+function supplyLabel(need: SupplyNeed): string {
+  return need.supply === 'seed' ? 'seed' : GROWING_MEDIUM_NAMES[need.medium];
+}
+
+/** The template a need fills, its slots, and the crop fields it stands on. */
+interface AcquisitionCopy {
+  readonly templateId: string;
+  readonly slots: Record<string, SlotValue>;
+  readonly cropFields: readonly string[];
+  readonly precondition: string;
+}
+
+/**
+ * One need, turned into the parts a candidate needs.
+ *
+ * Every figure is either the garden's own, meaning a plant count or a container
+ * volume the gardener stated, or a curated crop field. There is no third source
+ * and there is deliberately nowhere for one to appear: a price or a supplier
+ * would have to be invented here, and amendment A10 says the product does not
+ * hold either.
+ */
+function acquisitionCopy(need: SupplyNeed, inHandBy: Date): AcquisitionCopy {
+  const plant_name = need.item.crop.common_name.toLowerCase();
+  const needed_by = formatIsoDate(inHandBy);
+  if (need.supply === 'seed') {
+    return {
+      templateId: 'acquire.seed',
+      slots: { plant_name, plant_count: need.plantCount, needed_by },
+      cropFields: ['sowing.propagation_methods', need.citedField],
+      precondition: `the ${plant_name} is still planned rather than sown, and nobody has said the seed is already here`,
+    };
+  }
+  return {
+    templateId: 'acquire.growing_medium',
+    slots: {
+      plant_name,
+      medium_name: supplyLabel(need),
+      medium_volume: need.litres,
+      container_label: need.containerLabel,
+      needed_by,
+    },
+    cropFields: ['medium.media', need.citedField],
+    precondition: `the ${need.containerLabel} still records no fill against it`,
+  };
+}
+
+/**
+ * Emits one acquisition task, or holds it with the date it opens.
+ *
+ * The dating is the whole rule. The window closes on the day the item has to be
+ * here and opens a fortnight before that, so the task is on the list four weeks
+ * before the job it feeds. See `acquire.ts` for where each of those two figures
+ * comes from; neither was chosen for this rule.
+ */
+function pushAcquire(builder: Builder, need: SupplyNeed): void {
+  const { context } = builder;
+  const { opens, inHandBy } = acquisitionDates(need.neededOn);
+  const label = supplyLabel(need);
+
+  if (differenceInDays(context.at, opens) > 0) {
+    const reason = `the ${label} is not needed until ${formatIsoDate(need.neededOn)}, and the list for it opens ${String(ACQUISITION_LEAD_DAYS)} days before that on ${formatIsoDate(opens)}`;
+    hold(builder, 'acquire', need.item, reason);
+    return;
+  }
+  if (context.at.getTime() > inHandBy.getTime()) {
+    const reason = `the ${label} had to be here by ${formatIsoDate(inHandBy)}, which has already passed`;
+    hold(builder, 'acquire', need.item, reason);
+    return;
+  }
+
+  const start = context.at.getTime() > opens.getTime() ? context.at : opens;
+  const copy = acquisitionCopy(need, inHandBy);
+  const bounds = windowFor('acquire', start, Math.max(1, differenceInDays(start, inHandBy)));
+
+  push(
+    builder,
+    {
+      planting_id: need.item.planting.id,
+      family: 'acquire',
+      rule_id: `acquire.${need.supply}`,
+      template_id: copy.templateId,
+      slot_values: copy.slots,
+      weather_dependent: false,
+      window_start: bounds.start,
+      window_end: bounds.end,
+      justification: {
+        crop_fields: copy.cropFields,
+        crop_version: need.item.crop.version,
+        weather_rows: [],
+        observations: [],
+        precondition: copy.precondition,
+      },
+    },
+    `.${need.supply}`,
+  );
+}
+
+/**
+ * Getting hold of what a coming job needs, before it is needed.
+ *
+ * A space rule rather than a planting rule, and that is the point of it. Every
+ * other rule answers "what does this plant need today"; this one answers "what
+ * does this garden have to have in it by a date", which is a question about the
+ * whole space. The grouping follows the container readiness task the design
+ * system draws: one job about a crop's seed however many sowings of it are
+ * planned, one job about a container's fill however many plants sit in it, and
+ * never one card per plant.
+ */
+function ruleAcquire(builder: Builder, items: readonly ResolvedPlanting[]): void {
+  for (const need of collectSupplyNeeds(builder.context, items)) {
+    pushAcquire(builder, need);
+  }
+}
+
 /** Every rule, in the order they run. Order decides which candidate the cap drops last. */
 const RULES: readonly ((builder: Builder, item: ResolvedPlanting) => void)[] = [
   ruleFrostProtect,
@@ -818,6 +898,18 @@ const RULES: readonly ((builder: Builder, item: ResolvedPlanting) => void)[] = [
   ruleThin,
   ruleSupport,
   ruleHarvest,
+];
+
+/**
+ * The rules that reason over the space rather than over one planting.
+ *
+ * They run after the per-planting rules, so the cap sees the day's plant care
+ * first. A task about a job four weeks out should never displace one about a
+ * frost tonight, and running last is what makes that true without the rule
+ * having to know about the cap.
+ */
+const SPACE_RULES: readonly ((builder: Builder, items: readonly ResolvedPlanting[]) => void)[] = [
+  ruleAcquire,
 ];
 
 /**
@@ -834,8 +926,10 @@ const RULES: readonly ((builder: Builder, item: ResolvedPlanting) => void)[] = [
  */
 export function generateCandidates(context: GenerationContext): GenerationResult {
   const builder: Builder = { context, candidates: [], held: [] };
-  for (const item of resolvePlantings(context)) {
+  const items = resolvePlantings(context);
+  for (const item of items) {
     for (const rule of RULES) rule(builder, item);
   }
+  for (const rule of SPACE_RULES) rule(builder, items);
   return { candidates: builder.candidates, held: builder.held };
 }

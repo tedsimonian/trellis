@@ -73,6 +73,8 @@ function confidenceOfField(crop: CropRecord, path: string): 'high' | 'medium' | 
       return fieldConfidence(crop.suitability, field);
     case 'sowing':
       return fieldConfidence(crop.sowing, field);
+    case 'medium':
+      return fieldConfidence(crop.medium, field);
     case 'water':
       return fieldConfidence(crop.water, field);
     case 'harvest':
@@ -283,7 +285,14 @@ function rejectForGreenhouseProvenance(candidate: TaskCandidate, crop: CropRecor
   return null;
 }
 
-/** Duplicate suppression: one open task of a family per planting per overlapping window. */
+/**
+ * Duplicate suppression: one open task per template per planting per overlapping window.
+ *
+ * The template and not the family, on both halves of the check. For every
+ * family with one template the two are the same test, and for `acquire` they
+ * are not: seed and fill are two different jobs about the same planting on the
+ * same day, and keying on the family would silently drop the second one.
+ */
 function rejectForDuplicate(
   context: GenerationContext,
   candidate: TaskCandidate,
@@ -305,7 +314,7 @@ function rejectForDuplicate(
   const acceptedMatch = accepted.find(
     (other) =>
       other.planting_id === candidate.planting_id &&
-      other.family === candidate.family &&
+      other.template_id === candidate.template_id &&
       overlaps(other.window_start, other.window_end),
   );
   return acceptedMatch === undefined
