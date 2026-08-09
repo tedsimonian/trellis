@@ -1,3 +1,5 @@
+import { tokens } from '@trellis/design-tokens';
+
 import type {
   FrostBand,
   FrostProbabilityResolution,
@@ -310,8 +312,15 @@ export const NOTIFICATION_POLICY = {
   minimumDigestUrgency: 3,
   /** The urgency at which a task is allowed to bypass the daily cap. */
   interruptUrgency: 5,
-  /** Digest pushes per profile per day. */
-  maxDigestsPerDay: 1,
+  /**
+   * Digest pushes per profile per day.
+   *
+   * Read from the design tokens rather than restated here. The design system
+   * carries the same number as `renderRule.digestPerDay`, and it owns anything
+   * a gardener sees; a second copy under a second name is a value that can
+   * change on one side without anything noticing.
+   */
+  maxDigestsPerDay: tokens.renderRule.digestPerDay,
   /** Quiet hours in the profile timezone, never the device timezone. */
   quietHoursStartLocal: 21,
   quietHoursEndLocal: 7,

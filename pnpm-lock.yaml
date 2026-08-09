@@ -62,6 +62,9 @@ importers:
       '@supabase/supabase-js':
         specifier: ^2.112.2
         version: 2.112.2
+      '@trellis/design-tokens':
+        specifier: workspace:*
+        version: link:../../packages/design-tokens
       expo:
         specifier: ~57.0.11
         version: 57.0.11(@babel/core@7.29.7(supports-color@8.1.1))(@expo/dom-webview@57.0.1)(react-dom@19.2.3(react@19.2.3))(react-native@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.3)(supports-color@8.1.1))(react@19.2.3)(supports-color@8.1.1)(typescript@5.9.3)
@@ -166,8 +169,13 @@ importers:
         specifier: workspace:*
         version: link:../domain
 
+  packages/design-tokens: {}
+
   packages/domain:
     dependencies:
+      '@trellis/design-tokens':
+        specifier: workspace:*
+        version: link:../design-tokens
       zod:
         specifier: ^4.1.12
         version: 4.4.3
@@ -199,23 +207,51 @@ importers:
         specifier: ^4.1.12
         version: 4.4.3
 
+  tools/artefacts:
+    dependencies:
+      '@trellis/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      prettier:
+        specifier: ^3.6.2
+        version: 3.9.6
+
   tools/codegen:
     dependencies:
+      '@trellis/artefacts':
+        specifier: workspace:*
+        version: link:../artefacts
       '@trellis/config':
         specifier: workspace:*
         version: link:../../packages/config
       '@trellis/crop-schema':
         specifier: workspace:*
         version: link:../../packages/crop-schema
-      prettier:
-        specifier: ^3.6.2
-        version: 3.9.6
       yaml:
         specifier: ^2.8.1
         version: 2.9.0
       zod:
         specifier: ^4.1.12
         version: 4.4.3
+
+  tools/design-sync:
+    dependencies:
+      '@trellis/artefacts':
+        specifier: workspace:*
+        version: link:../artefacts
+      '@trellis/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      zod:
+        specifier: ^4.1.12
+        version: 4.4.3
+    devDependencies:
+      eslint:
+        specifier: ^9.39.1
+        version: 9.39.5(jiti@2.7.0)(supports-color@8.1.1)
+      typescript-eslint:
+        specifier: ^8.46.2
+        version: 8.66.0(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@5.9.3)
 
   tools/simulate:
     dependencies:

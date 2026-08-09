@@ -4,6 +4,12 @@ coverage
 .turbo
 pnpm-lock.yaml
 supabase/migrations/0001_enums.sql
+
+# The design system's own token file, committed byte for byte by `pnpm
+# design:pull`. Reformatting it would break the SHA-256 in source.json, which is
+# what `pnpm design:check` compares against. The generated module beside it is
+# formatted, because that one is this repository's own file.
+packages/design-tokens/src/generated/tokens.json
 data/fixtures/weather
 data/fixtures/climate-validation
 .claude

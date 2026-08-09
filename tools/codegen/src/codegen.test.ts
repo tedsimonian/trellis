@@ -1,8 +1,9 @@
+import { driftedArtefacts } from '@trellis/artefacts';
 import { ENUM_SOURCE_DIR } from '@trellis/config';
 import { describe, expect, it } from 'vitest';
 
 import { loadEnumSources } from './enum-source.js';
-import { driftedArtefacts, generateAll } from './generate.js';
+import { generateAll } from './generate.js';
 import { modeFrom } from './run.js';
 
 describe('the enum codegen', () => {

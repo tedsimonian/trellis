@@ -8,11 +8,13 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
+import NO_HARDCODED_DESIGN_VALUES from './tools/design-sync/eslint-design-rules.json' with { type: 'json' };
+
 /**
  * Repository-wide ESLint configuration.
  *
- * Three rules here are architectural rather than stylistic and are the reason
- * this file is not just the recommended presets:
+ * Four rule sets here are architectural rather than stylistic and are the
+ * reason this file is not just the recommended presets:
  *
  * 1. `import-x/extensions` enforces the `.js` extension on every local import,
  *    which the coding standards require for ESM resolution.
@@ -22,12 +24,17 @@ import tseslint from 'typescript-eslint';
  *    that guarantee a package boundary cannot express on its own.
  * 3. `no-restricted-syntax` inside the task-engine template catalogue forbids
  *    folk measures, per design system amendment A5. See the block below.
+ * 4. The design-token rules in the phone app make "the design system is the
+ *    source of truth for anything a user sees" a build failure rather than a
+ *    standing instruction. They live in a JSON file so the same selectors that
+ *    run here are the ones the test in `tools/design-sync` runs.
  */
 
 /**
  * The wall-clock ban, kept as a value because `no-restricted-syntax` replaces
- * its whole option array per file rather than merging, so the file-scoped block
- * that adds the folk-measure rule has to carry these forward itself.
+ * its whole option array per file rather than merging, so every file-scoped
+ * block that adds a selector, the folk-measure one and the design-token one
+ * alike, has to carry these forward itself.
  */
 const NO_WALL_CLOCK = [
   {
@@ -79,6 +86,7 @@ const NO_FOLK_MEASURES = [
       'Folk measure in gardener-facing prose. Design system amendment A5: state the dimension as a number with a unit, or offer banded choices or a photograph and state the precise number back. The vocabulary is packages/crop-schema/src/folk-measures.json.',
   },
 ];
+
 export default tseslint.config(
   {
     ignores: [
@@ -166,6 +174,21 @@ export default tseslint.config(
     },
     rules: {
       'import-x/extensions': ['error', 'never', { ignorePackages: true }],
+    },
+  },
+  {
+    // Anything a user sees. The design system is the source of truth for it,
+    // and `packages/design-tokens` is that system in code, so a colour or a
+    // size typed into a screen is a value nothing owns. The rules are in
+    // `tools/design-sync/eslint-design-rules.json`, next to the generator that
+    // produces the tokens they point at, and `tools/design-sync` tests them.
+    //
+    // `.tsx` only, on purpose: this is where drawn surfaces live. A screen that
+    // needs a value the system does not define is a gap in the system, so it
+    // gets taken back there rather than worked around here.
+    files: ['apps/app/**/*.tsx'],
+    rules: {
+      'no-restricted-syntax': ['error', ...NO_WALL_CLOCK, ...NO_HARDCODED_DESIGN_VALUES],
     },
   },
   {

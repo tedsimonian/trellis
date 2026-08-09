@@ -17,6 +17,8 @@
     "test:watch": "vitest",
     "enums:generate": "tsx tools/codegen/src/cli.ts generate",
     "enums:check": "tsx tools/codegen/src/cli.ts check",
+    "design:pull": "tsx tools/design-sync/src/cli.ts pull",
+    "design:check": "tsx tools/design-sync/src/cli.ts check",
     "crops:validate": "tsx packages/crop-schema/src/cli.ts",
     "climate:derive": "tsx packages/climate/src/cli.ts",
     "weather:record": "tsx packages/weather/src/cli.ts",
@@ -30,7 +32,7 @@
     "app:build:preview": "pnpm --filter @trellis/app exec eas build --profile preview --platform android",
     "app:update": "pnpm --filter @trellis/app exec eas update --branch preview",
     "app:env:push": "tsx apps/app/scripts/push-eas-env.ts",
-    "check": "pnpm run enums:check && pnpm run typecheck && pnpm run lint && pnpm run format"
+    "check": "pnpm run enums:check && pnpm run design:check && pnpm run typecheck && pnpm run lint && pnpm run format"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

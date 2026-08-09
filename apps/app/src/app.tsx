@@ -1,22 +1,120 @@
 import { GoogleSigninButton } from '@react-native-google-signin/google-signin';
 import type { Session } from '@supabase/supabase-js';
+import { color, tokens, type ColorScheme, type TypeToken } from '@trellis/design-tokens';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  useColorScheme,
+  View,
+  type TextStyle,
+} from 'react-native';
 
 import { signInWithGoogle, signOut } from './google-auth';
 import { useSession } from './use-session';
 
 /**
- * The one spacing step this screen uses, in density-independent pixels.
+ * The metrics of one step of the type scale, without its family.
  *
- * A single value rather than a scale, because this screen exists to prove the
- * sign-in path and the design system is slice 9b's work, not this file's.
+ * The family is left out on purpose. The system's display family is Source
+ * Serif 4, which has to be bundled with `expo-font` and must never fall back to
+ * a system serif, because Android has no Georgia. Nothing is bundled yet, so
+ * this screen uses text-family steps only and never a display step. Bundling
+ * the serif belongs with the design system's arrival in build stretch 9b.
+ *
+ * @param step - The scale step to read.
+ * @returns The size, leading, weight and tracking the system states for it.
  */
-const SPACING = 16;
+function textStyle(step: TypeToken): TextStyle {
+  const { size, lineHeight, weight, letterSpacing } = tokens.type.scale[step];
+  return { fontSize: size, lineHeight, fontWeight: weight, letterSpacing };
+}
 
-/** Page margin, one and a half steps, so the content is not flush to the edge. */
-const PAGE_PADDING = SPACING * 1.5;
+/**
+ * Every style this screen uses, in one palette.
+ *
+ * Built once per theme rather than per render: `StyleSheet.create` allocates,
+ * and there are exactly two possible answers.
+ *
+ * @param scheme - Which palette to draw in.
+ */
+function createStyles(scheme: ColorScheme) {
+  return StyleSheet.create({
+    // The outlined control from the system's five: a 2dp outline in the
+    // action-outline role, at the 56dp control height. Never below `touch.min`,
+    // which is 48 and which the system holds against 44 by name, because 44
+    // assumes a dry bare hand and this one may be wearing a gardening glove.
+    button: {
+      alignItems: 'center',
+      backgroundColor: color('bg.raised', scheme),
+      borderColor: color('action.outline', scheme),
+      borderRadius: tokens.radius.md,
+      borderWidth: tokens.border.meaningful,
+      justifyContent: 'center',
+      marginTop: tokens.space.md,
+      minHeight: tokens.touch.control,
+      paddingHorizontal: tokens.space.md,
+      paddingVertical: tokens.space.sm,
+    },
+    buttonLabel: {
+      ...textStyle('titleMedium'),
+      color: color('action.secondaryLabel', scheme),
+    },
+    // Pressed is a step along the ink ramp rather than a change of opacity,
+    // which would drop the label's contrast at the moment it is being read.
+    buttonPressed: {
+      backgroundColor: color('bg.sunken', scheme),
+    },
+    caption: {
+      ...textStyle('bodyMedium'),
+      color: color('text.muted', scheme),
+    },
+    heading: {
+      ...textStyle('titleLarge'),
+      color: color('text.primary', scheme),
+    },
+    page: {
+      alignItems: 'center',
+      backgroundColor: color('bg.canvas', scheme),
+      flex: 1,
+      gap: tokens.space.xs,
+      justifyContent: 'center',
+      padding: tokens.layout.screenGutter,
+    },
+    problem: {
+      ...textStyle('bodyMedium'),
+      color: color('status.late.ink', scheme),
+      marginTop: tokens.space.md,
+      textAlign: 'center',
+    },
+    value: {
+      ...textStyle('bodyLarge'),
+      color: color('text.primary', scheme),
+    },
+  });
+}
+
+/** Both palettes, drawn once at module load. */
+const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+
+/**
+ * Which palette the phone is asking for.
+ *
+ * React Native answers `unspecified` when the phone states no preference, and
+ * the token document's own `referenceTheme` is light, so that is where an
+ * unstated preference lands.
+ */
+function useScheme(): ColorScheme {
+  return useColorScheme() === 'dark' ? 'dark' : 'light';
+}
+
+/** The styles for the phone's current theme, which the system ships from the first release. */
+function useThemedStyles(): (typeof THEMES)[ColorScheme] {
+  return THEMES[useScheme()];
+}
 
 /**
  * Proof that a sign-in happened, and nothing else.
@@ -28,6 +126,7 @@ const PAGE_PADDING = SPACING * 1.5;
  * @param props.session - The live session.
  */
 function AccountView({ session }: { readonly session: Session }): React.JSX.Element {
+  const styles = useThemedStyles();
   const [signingOut, setSigningOut] = useState(false);
 
   const handleSignOut = async (): Promise<void> => {
@@ -51,7 +150,7 @@ function AccountView({ session }: { readonly session: Session }): React.JSX.Elem
         onPress={() => {
           void handleSignOut();
         }}
-        style={styles.button}
+        style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
       >
         <Text style={styles.buttonLabel}>{signingOut ? 'Signing out...' : 'Sign out'}</Text>
       </Pressable>
@@ -66,6 +165,7 @@ function AccountView({ session }: { readonly session: Session }): React.JSX.Elem
  * closing the account chooser is not an error.
  */
 function SignInView(): React.JSX.Element {
+  const styles = useThemedStyles();
   const [signingIn, setSigningIn] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -99,6 +199,8 @@ function SignInView(): React.JSX.Element {
  * The whole app: a session, or the button that starts one.
  */
 export default function App(): React.JSX.Element {
+  const scheme = useScheme();
+  const styles = useThemedStyles();
   const state = useSession();
 
   return (
@@ -106,7 +208,7 @@ export default function App(): React.JSX.Element {
       <StatusBar style="auto" />
       {state.status === 'loading' ? (
         <View style={styles.page}>
-          <ActivityIndicator />
+          <ActivityIndicator color={color('text.muted', scheme)} />
         </View>
       ) : state.status === 'signed-in' ? (
         <AccountView session={state.session} />
@@ -116,41 +218,3 @@ export default function App(): React.JSX.Element {
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  button: {
-    borderColor: '#2f6f3e',
-    borderRadius: SPACING / 2,
-    borderWidth: 1,
-    marginTop: SPACING,
-    paddingHorizontal: SPACING,
-    paddingVertical: SPACING / 2,
-  },
-  buttonLabel: {
-    color: '#2f6f3e',
-    fontSize: 16,
-  },
-  caption: {
-    color: '#6b6b6b',
-    fontSize: 13,
-  },
-  heading: {
-    fontSize: 24,
-    fontWeight: '600',
-  },
-  page: {
-    alignItems: 'center',
-    flex: 1,
-    gap: SPACING / 2,
-    justifyContent: 'center',
-    padding: PAGE_PADDING,
-  },
-  problem: {
-    color: '#a3352b',
-    marginTop: SPACING,
-    textAlign: 'center',
-  },
-  value: {
-    fontSize: 18,
-  },
-});
