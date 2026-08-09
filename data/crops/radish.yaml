@@ -143,6 +143,16 @@ medium:
 
 sowing:
   propagation_methods: [direct_sow]
+  # The retention case, and the one crop in this set that any source publishes an
+  # interval for. All three tier 1 sources below say to sow again rather than
+  # once: Utah State "Plant radishes at 10 day intervals to maintain a steady
+  # supply throughout the year", Maryland "Plant a small number of seeds every
+  # five days for several plantings to have a steady supply of radishes, rather
+  # than one large harvest", and Clemson HGIC 1305 "Plant every seven to 10 days
+  # during the recommended planting periods for a continuous supply of radishes".
+  # The range covers all three and no midpoint is stated. See the conflict note.
+  succession_habit: interval
+  succession_interval_days: { min: 5, max: 10 }
   # Colorado State: "As early as 2-4 weeks before the date of the average last
   # spring frost." That phrasing bounds how early sowing may start and says
   # nothing about when it stops, so the opening is the source's figure and the
@@ -167,14 +177,14 @@ sowing:
       url: https://extension.usu.edu/yardandgarden/research/radishes-in-the-garden
       read_on: 2026-08-07
       curator: ted
-      locator: How to grow, soil temperature and seeding depth
+      locator: How to grow, soil temperature and seeding depth, and the 10 day interval
     - tier: 1
       publisher: University of Maryland Extension
       title: Radishes
       url: https://extension.umd.edu/resource/radishes/
       read_on: 2026-08-07
       curator: ted
-      locator: Planting, seed depth and spacing
+      locator: Planting, seed depth and spacing, and Planting radish facts
     - tier: 1
       publisher: Colorado State University Extension
       title: 'CMG GardenNotes #720: Vegetable Planting Guide'
@@ -182,6 +192,13 @@ sowing:
       read_on: 2026-08-07
       curator: ted
       locator: Hardy Vegetables, When to plant
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1305: Carrot, Beet, Radish & Parsnip'
+      url: https://hgic.clemson.edu/factsheet/carrot-beet-radish-parsnip/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Cultural Practices, the seven to 10 day planting interval
   conflicts:
     - field: sow_depth_mm
       resolution: widened_range
@@ -199,6 +216,16 @@ sowing:
       note: >-
         Utah State thins to 1 to 2 inches and Maryland to 2 to 4 inches
         depending on the type. The range covers both.
+    - field: succession_interval_days
+      resolution: widened_range
+      note: >-
+        Three tier 1 sources publish an interval and none of them agrees on the
+        number. Maryland says every five days, Clemson HGIC 1305 says every
+        seven to 10 days, and Utah State says at 10 day intervals. The range
+        covers all three rather than picking one, and no midpoint is stated
+        because no source states one. The scheduler takes the top of the range,
+        which is the most restrained reading of three sources that agree on the
+        practice and disagree on the pace.
     - field: sow_outdoor_weeks_relative_to_last_frost
       resolution: unresolved
       note: >-

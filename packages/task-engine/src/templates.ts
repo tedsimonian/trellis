@@ -164,6 +164,28 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     },
   },
   {
+    id: 'sow.succession.next_batch',
+    family: 'sow.succession',
+    required_slots: ['plant_name', 'container_label', 'sow_depth', 'days_since_last_sowing'],
+    // A count of days is the same figure in every unit system, so it is written
+    // out as it stands and only the depth goes through the conversion layer.
+    measurement_slots: { sow_depth: MILLIMETRES },
+    headline: 'Sow another batch of {plant_name}',
+    card_body:
+      'One short row in the {container_label}, about {sow_depth} deep. The last one went in {days_since_last_sowing} days ago.',
+    instructions: [
+      'Sow one short row rather than a whole bed, so the crop arrives a few at a time instead of all at once.',
+      'Make a shallow drill about {sow_depth} deep and sow thinly along it, then cover lightly and firm the soil down.',
+      'Leave what is already growing where it is. This sowing follows on behind it.',
+    ].join('\n'),
+    // No connective clause, because nothing about this task turns on the
+    // weather. It is offered because a date arrived, and the date came from
+    // when the gardener last sowed rather than from a forecast.
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
     id: 'harden_off.start',
     family: 'harden_off',
     required_slots: ['plant_name', 'hardening_days', 'planting_out_date'],

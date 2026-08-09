@@ -177,6 +177,10 @@ medium:
 
 sowing:
   propagation_methods: [direct_sow, sow_indoor_transplant]
+  # One sowing a season. Winter squash takes 60 to 120 days to mature and is cut
+  # once, at the end, so a second sowing has nowhere in the season to go. No
+  # consulted source publishes an interval for one.
+  succession_habit: single_sowing
   # Colorado State classes winter squash a very tender vegetable and plants it
   # "typically 2+ weeks after the average last spring frost date". No consulted
   # source says when the window closes. See the conflict note below.

@@ -164,6 +164,12 @@ medium:
 
 sowing:
   propagation_methods: [direct_sow, sow_indoor_transplant]
+  # One sowing a season. Clemson, under Harvesting: "By keeping the fruit
+  # picked, the vines will continue to produce", and Utah State: "Pick regularly
+  # to encourage continual production". The vines carry the succession, not the
+  # seed packet. Maryland does publish a second crop, on a calendar date. See
+  # the conflict note below.
+  succession_habit: single_sowing
   # Colorado State classes cucumber a tender vegetable and plants it from seed
   # "around the date of the average last spring frost". No consulted source says
   # when the window closes. See the conflict note below.
@@ -256,6 +262,14 @@ sowing:
       curator: ted
       locator: Warm Season Vegetables, Tender Vegetables, and note 3 on transplanting vine crops
   conflicts:
+    - field: succession_habit
+      resolution: unresolved
+      note: >-
+        Maryland says "Plant a second crop around July 1". That is a calendar
+        date, which is the one thing no field on this record may be, and it is
+        one source rather than three. Clemson and Utah State both describe a
+        harvest that continues for as long as the vines are kept picked, so the
+        habit reads single_sowing and Maryland's line is kept here.
     - field: sow_outdoor_weeks_relative_to_last_frost
       resolution: unresolved
       note: >-

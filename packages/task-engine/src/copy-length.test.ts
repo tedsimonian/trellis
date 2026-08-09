@@ -66,6 +66,7 @@ const REPRESENTATIVE_FIGURES: Readonly<Record<string, SlotValue>> = {
   soil_temp: 14,
   soil_temp_min: 10,
   weeks_to_planting_out: 6,
+  days_since_last_sowing: 10,
   hardening_days: 7,
   planting_out_date: '12 May',
   water_depth: 25,

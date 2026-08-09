@@ -240,6 +240,13 @@ export const WINDOW_BOUNDS_BY_FAMILY: Readonly<Record<TaskFamily, WindowBounds>>
   'sow.direct': { minHours: 7 * HOURS_PER_DAY, maxHours: 21 * HOURS_PER_DAY },
   // Weeks before last frost, from the crop record. Nothing weather-related invalidates it.
   'sow.indoor': { minHours: 10 * HOURS_PER_DAY, maxHours: 14 * HOURS_PER_DAY },
+  // The crop's own succession interval, which is what the generator requests.
+  // The ceiling is deliberately below `sow.direct`'s three weeks: a succession
+  // window longer than the gap it repeats on would still be open when the next
+  // sowing falls due, and duplicate suppression would then swallow that sowing
+  // and stall the chain. The floor is short because the shortest interval any
+  // consulted source publishes is Maryland's five days for radish.
+  'sow.succession': { minHours: 3 * HOURS_PER_DAY, maxHours: 14 * HOURS_PER_DAY },
   // Stage-model jobs. A fortnight is comfortable and nothing makes them urgent.
   thin: { minHours: 7 * HOURS_PER_DAY, maxHours: 14 * HOURS_PER_DAY },
   pot_on: { minHours: 7 * HOURS_PER_DAY, maxHours: 14 * HOURS_PER_DAY },
@@ -341,6 +348,12 @@ export const BASE_URGENCY_BY_FAMILY: Readonly<Record<TaskFamily, Urgency>> = {
   transplant: 3,
   harden_off: 3,
   harvest: 3,
+  // A rung below `sow.direct`, and below `minimumDigestUrgency`, so a
+  // succession sowing never notifies and the volume cap drops it before it
+  // drops anything time-critical. The design system draws urgency 2 as routine
+  // care in a comfortable window, which is exactly what this is: sowing the
+  // next batch three days late costs three days and nothing else.
+  'sow.succession': 2,
   'water.outdoor': 2,
   'water.indoor': 2,
   'water.greenhouse': 2,

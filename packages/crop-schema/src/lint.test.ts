@@ -151,6 +151,106 @@ describe('the flower sex field', () => {
   });
 });
 
+describe('the succession habit', () => {
+  it('is answered by every record, because a gap is not the same claim as a no', async () => {
+    for (const record of await records()) {
+      expect(['interval', 'single_sowing']).toContain(record.sowing.succession_habit);
+    }
+  });
+
+  it('carries an interval only on the crop whose sources publish one', async () => {
+    const repeated = (await records())
+      .filter((record) => record.sowing.succession_habit === 'interval')
+      .map((record) => record.slug);
+
+    expect(repeated).toStrictEqual(['radish']);
+    // Utah State says 10 day intervals, Clemson seven to 10, Maryland every
+    // five. The range covers all three and averages none of them.
+    const radish = (await records()).find((record) => record.slug === 'radish');
+    expect(radish?.sowing.succession_interval_days).toStrictEqual({ min: 5, max: 10 });
+  });
+
+  it('leaves no interval on a crop sown once a season', async () => {
+    for (const record of await records()) {
+      if (record.sowing.succession_habit === 'interval') continue;
+      expect(record.sowing.succession_interval_days).toBeUndefined();
+    }
+  });
+
+  it('refuses a crop that repeats and states no interval', async () => {
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const broken = mutate(radish!, (draft) => {
+      delete (draft.sowing as { succession_interval_days?: unknown }).succession_interval_days;
+    });
+
+    expect(parseCropRecord('radish.yaml', JSON.stringify(broken)).ok).toBe(false);
+  });
+
+  it('refuses a crop sown once a season that states one anyway', async () => {
+    const basil = (await records()).find((row) => row.slug === 'basil');
+    const broken = mutate(basil!, (draft) => {
+      (draft.sowing as { succession_interval_days?: unknown }).succession_interval_days = {
+        min: 7,
+        max: 7,
+      };
+    });
+
+    expect(parseCropRecord('basil.yaml', JSON.stringify(broken)).ok).toBe(false);
+  });
+
+  it('refuses a succession crop the scheduler could never sow', async () => {
+    // Cherry tomato is never direct sown, and a succession sowing is a direct
+    // sowing, so declaring the habit on it would be declaring a habit nothing
+    // acts on.
+    const tomato = (await records()).find((row) => row.slug === 'cherry-tomato');
+    const broken = mutate(tomato!, (draft) => {
+      (draft.sowing as { succession_habit: string }).succession_habit = 'interval';
+      (draft.sowing as { succession_interval_days?: unknown }).succession_interval_days = {
+        min: 14,
+        max: 14,
+      };
+    });
+
+    const issues = lintCropSet([broken]).filter((issue) => issue.rule === 'succession-path');
+    expect(issues.map((issue) => issue.path)).toContain('sowing.propagation_methods');
+    expect(issues.map((issue) => issue.path)).toContain(
+      'sowing.sow_outdoor_weeks_relative_to_last_frost',
+    );
+  });
+
+  it('refuses an interval too long to fit twice inside the sowing window', async () => {
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const broken = mutate(radish!, (draft) => {
+      // The window is 10 weeks wide, so 90 days never fits a second sowing in.
+      (draft.sowing as { succession_interval_days?: unknown }).succession_interval_days = {
+        min: 90,
+        max: 90,
+      };
+    });
+
+    expect(
+      lintCropSet([broken]).some(
+        (issue) =>
+          issue.rule === 'succession-path' && issue.path === 'sowing.succession_interval_days',
+      ),
+    ).toBe(true);
+  });
+
+  it('refuses a basis that gives no span from sowing to harvest', async () => {
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const broken = mutate(radish!, (draft) => {
+      (draft.sowing as { days_to_maturity_basis: string }).days_to_maturity_basis = 'last_frost';
+    });
+
+    expect(
+      lintCropSet([broken]).some(
+        (issue) =>
+          issue.rule === 'succession-path' && issue.path === 'sowing.days_to_maturity_basis',
+      ),
+    ).toBe(true);
+  });
+});
+
 describe('the citation gate', () => {
   it('rejects a group with fewer than three references', async () => {
     const [record] = await records();

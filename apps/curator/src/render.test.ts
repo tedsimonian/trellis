@@ -76,8 +76,13 @@ describeTest('the curator form', () => {
 
   it('draws a discriminated union as a chooser with one body per kind', async () => {
     const html = await renderCrop('radish');
+    // Bounded by the next entry condition rather than by a character count. The
+    // record has one per stage, so the second occurrence is where the first
+    // block ends, and a longer enum rationale somewhere inside it cannot push
+    // the assertions out of a fixed window.
     const start = html.indexOf('data-name="entry_condition"');
-    const block = html.slice(start, start + 4000);
+    const next = html.indexOf('data-name="entry_condition"', start + 1);
+    const block = html.slice(start, next);
 
     expect(block).toContain('data-variant-select');
     expect(block).toContain('data-variant-option="elapsed_days"');
