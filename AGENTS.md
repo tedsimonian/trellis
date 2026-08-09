@@ -61,13 +61,14 @@ Other commands:
 
 ## Where the data lives
 
-| Path                            | What is in it                                                                     |
-| ------------------------------- | --------------------------------------------------------------------------------- |
-| `data/enums/*.yaml`             | The enumeration catalogue. The only place a closed vocabulary is declared.        |
-| `data/crops/<slug>.yaml`        | One curated crop record per file, with three citations behind every field group.  |
-| `data/climate/<lat>_<lon>.yaml` | Derived frost percentiles, hardiness zone and soil gate for a rounded coordinate. |
-| `data/fixtures/weather/`        | Committed weather recordings, so a simulator run is reproducible.                 |
-| `data/fixtures/*.yaml`          | Example gardens, which is what `--space fixtures/...` resolves against.           |
+| Path                                | What is in it                                                                     |
+| ----------------------------------- | --------------------------------------------------------------------------------- |
+| `data/enums/*.yaml`                 | The enumeration catalogue. The only place a closed vocabulary is declared.        |
+| `data/crops/<slug>.yaml`            | One curated crop record per file, with three citations behind every field group.  |
+| `data/climate/<lat>_<lon>.yaml`     | Derived frost percentiles, hardiness zone and soil gate for a rounded coordinate. |
+| `data/fixtures/weather/`            | Committed weather recordings, so a simulator run is reproducible.                 |
+| `data/fixtures/climate-validation/` | ERA5-Land recordings at seven NOAA station coordinates, for the frost check.      |
+| `data/fixtures/*.yaml`              | Example gardens, which is what `--space fixtures/...` resolves against.           |
 
 ## Branches and environments
 
@@ -187,6 +188,11 @@ Change the YAML and run `pnpm enums:generate`.
 **Never invent a number.**
 Every figure a task states comes from a curated crop record with three citations behind it.
 Nothing averages two sources, and nothing substitutes a constant for a value that exists in the data.
+
+**The frost dates and the hardiness zone are checked against the published sources.**
+`docs/climate-validation.md` is the comparison against the NOAA 1991-2020 freeze normals and the USDA 2023 hardiness map, and `packages/climate/src/validation.test.ts` reproduces it offline for seven locations.
+It agrees at every lowland location and fails in mountain terrain, so a derived cell in complex terrain is not trustworthy.
+Changing a frost constant fails that test: read the comparison before deciding the new value is the right one.
 
 **The free tier of Open-Meteo is non-commercial.**
 See `docs/licensing.md`.
