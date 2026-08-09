@@ -65,6 +65,20 @@ export const DAYS_TO_MATURITY_BOUND: Bound = {
   hint: 'Nothing in the annual set matures faster than a fortnight, and past a year the crop is a perennial.',
 };
 
+/**
+ * Days between one sowing of a succession crop and the next.
+ *
+ * The floor is a week's worth of slack under the shortest interval any consulted
+ * source publishes, which is Maryland's five days for radish. The ceiling is a
+ * season month: a gap longer than that is not a succession, it is two separate
+ * crops, and the record should say so with two sowings rather than one interval.
+ */
+export const SUCCESSION_INTERVAL_DAYS_BOUND: Bound = {
+  min: 3,
+  max: 60,
+  hint: 'A succession interval is days between sowings. A figure in weeks lands under the floor.',
+};
+
 /** Days from sowing to visible germination. */
 export const GERMINATION_DAYS_BOUND: Bound = {
   min: 1,

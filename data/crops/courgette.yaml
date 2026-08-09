@@ -148,6 +148,11 @@ medium:
 
 sowing:
   propagation_methods: [direct_sow, sow_indoor_transplant]
+  # One sowing a season. A courgette plant bears repeatedly for as long as it is
+  # kept picked, so a second sowing spends bed space rather than lengthening the
+  # harvest. Two sources do publish a staggered planting, and neither publishes
+  # it as a repeating interval. See the conflict note below.
+  succession_habit: single_sowing
   # Colorado State classes summer squash a tender vegetable and plants it from
   # seed "around the date of the average last spring frost". No consulted source
   # says when the window closes. See the conflict note below.
@@ -247,6 +252,17 @@ sowing:
       curator: ted
       locator: Warm Season Vegetables, Tender Vegetables, and note 3 on transplanting vine crops
   conflicts:
+    - field: succession_habit
+      resolution: unresolved
+      note: >-
+        Two sources stagger a summer squash planting and neither states a
+        repeating interval. Maryland says "Plant a second crop July 1 - 15",
+        which is a calendar date and the one thing no field on this record may
+        be, and Minnesota says "For a longer, more even harvest, seed only part
+        of your squash garden at first, and then finish the planting three weeks
+        later", which splits one planting in two rather than repeating it
+        through the window. Neither is the field this record carries, so the
+        habit reads single_sowing and both statements are kept here.
     - field: sow_outdoor_weeks_relative_to_last_frost
       resolution: unresolved
       note: >-

@@ -152,6 +152,11 @@ medium:
 
 sowing:
   propagation_methods: [sow_indoor_transplant]
+  # One sowing a season. Clemson HGIC 1323, under Types: "Fruit production may
+  # continue until the first frost." A plant that bears from midsummer to the
+  # frost has nothing to gain from a second sowing, and no consulted source
+  # publishes an interval for one.
+  succession_habit: single_sowing
   # Utah State allows 6 to 8 weeks to grow transplants, NC State Table 16-3
   # gives 5 to 7 weeks.
   sow_indoor_weeks_before_transplant: { min: 5, max: 8 }

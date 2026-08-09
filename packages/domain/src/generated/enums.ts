@@ -736,6 +736,19 @@ export type StatusReason = (typeof STATUS_REASON_VALUES)[number];
 export const statusReasonSchema = z.enum(STATUS_REASON_VALUES);
 
 /**
+ * Whether a crop is sown once a season or sown again and again through its own window. Every record
+ * answers it, because "this crop is not sown in succession" is a fact about the plant and not a
+ * field somebody forgot to fill in. The failure it exists to prevent is a first season that ends in
+ * week six: a gardener sows radish once, lifts it once, and the product has nothing left to say
+ * until autumn.
+ */
+export const SUCCESSION_HABIT_VALUES = ['interval', 'single_sowing'] as const;
+
+export type SuccessionHabit = (typeof SUCCESSION_HABIT_VALUES)[number];
+
+export const successionHabitSchema = z.enum(SUCCESSION_HABIT_VALUES);
+
+/**
  * How much direct sun the crop needs, as the standard horticultural band. Shared with
  * `greenhouse.targets[].light_requirement` so a crop cannot want one thing outdoors and a different
  * thing under glass.
@@ -805,6 +818,7 @@ export const taskCandidateStatusSchema = z.enum(TASK_CANDIDATE_STATUS_VALUES);
 export const TASK_FAMILY_VALUES = [
   'sow.indoor',
   'sow.direct',
+  'sow.succession',
   'pot_on',
   'harden_off',
   'transplant',
@@ -2882,6 +2896,29 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       },
     ],
   },
+  succession_habit: {
+    name: 'succession_habit',
+    scope: 'crop',
+    valueType: 'string',
+    postgresType: 'succession_habit',
+    ordered: false,
+    summary:
+      'Whether a crop is sown once a season or sown again and again through its own window. Every record answers it, because "this crop is not sown in succession" is a fact about the plant and not a field somebody forgot to fill in. The failure it exists to prevent is a first season that ends in week six: a gardener sows radish once, lifts it once, and the product has nothing left to say until autumn.',
+    values: [
+      {
+        value: 'interval',
+        rationale:
+          "Sown again every so many days, for as long as the crop's own sowing window and the first autumn frost both allow. The gap is curated per crop in `sowing.succession_interval_days`, because it is a property of how fast the crop matures and how long it stays good, not a figure derived from days to maturity.",
+        reserved: null,
+      },
+      {
+        value: 'single_sowing',
+        rationale:
+          'One sowing a season. Either the plant crops over months from that one sowing, which is every fruiting crop in the set, or it occupies the whole season and a second sowing has nowhere to go. Sowing again would spend seed and bed space for nothing, so the product never asks for it.',
+        reserved: null,
+      },
+    ],
+  },
   sun_requirement: {
     name: 'sun_requirement',
     scope: 'crop',
@@ -3033,6 +3070,12 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         value: 'sow.direct',
         rationale:
           'Sow into the final position outdoors. The window comes from climatology and the forecast only revalidates it.',
+        reserved: null,
+      },
+      {
+        value: 'sow.succession',
+        rationale:
+          'Sow the next batch of a crop already growing, so the harvest arrives a few at a time. Apart from `sow.direct` because it is anchored on the day the gardener last sowed rather than on the season, and because it sits a rung lower on the urgency ladder.',
         reserved: null,
       },
       {

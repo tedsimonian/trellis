@@ -146,6 +146,11 @@ medium:
 
 sowing:
   propagation_methods: [sow_indoor_transplant, direct_sow]
+  # One sowing a season. Basil is picked from the same plants all summer, by
+  # pinching the growing tips, so a second sowing adds nothing to the harvest.
+  # Utah State does publish a sowing interval, and one source is not three. See
+  # the conflict note below.
+  succession_habit: single_sowing
   # Maryland: sown after all danger of frost has passed. Clemson: not until
   # nights are above 50 F and days are consistently in the 70s. Utah State:
   # after the last frost of the season. All three describe the p90 date, so the
@@ -197,6 +202,16 @@ sowing:
       curator: ted
       locator: Hardening off
   conflicts:
+    - field: succession_habit
+      resolution: unresolved
+      note: >-
+        Utah State, in its frequently asked questions, says "Planting basil
+        every other week and avoid stressing the plants will help keep them from
+        flowering too quickly." That is one tier 1 source and this record needs
+        three before the product schedules anything from a number. Clemson and
+        Maryland say nothing about sowing again, and both describe a harvest
+        taken repeatedly from the same plants, which is why the record reads
+        single_sowing rather than an interval nobody else supports.
     - field: sow_depth_mm
       resolution: widened_range
       note: >-

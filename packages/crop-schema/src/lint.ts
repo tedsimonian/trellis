@@ -25,6 +25,7 @@ import {
   SPACING_CM_BOUND,
   STAGE_DURATION_DAYS_BOUND,
   STAGE_ORDER,
+  SUCCESSION_INTERVAL_DAYS_BOUND,
   SUN_HOURS_BY_REQUIREMENT,
   TASK_CADENCE_DAYS_BOUND,
   TEMPERATURE_C_BOUND,
@@ -149,6 +150,20 @@ const DAYS_TO_MATURITY_ANCHOR: Readonly<Record<DaysToMaturityBasis, StageKey | n
 /** The stage `days_to_maturity` counts up to. Durations at and past it are not part of the sum. */
 const DAYS_TO_MATURITY_TERMINAL_STAGE: StageKey = 'harvest';
 
+/**
+ * The bases from which a span from sowing to harvest can be worked out.
+ *
+ * The succession scheduler counts that span back from the first autumn frost to
+ * find the last sowing that can still mature. `sowing` states it directly and
+ * `transplant` states it once the indoor lead is added. The other three are
+ * anchored to a calendar date or to a whole year, so no arithmetic over them
+ * produces a span, and a succession crop may not use one.
+ */
+const SUCCESSION_MATURITY_BASES: readonly DaysToMaturityBasis[] = ['sowing', 'transplant'];
+
+/** Days in a week, for reading a frost-relative window stated in weeks as a length in days. */
+const DAYS_PER_WEEK = 7;
+
 /** Lifecycles that must not carry a `perennial` group, and by exclusion those that must. */
 const ANNUAL_LIFECYCLES: readonly string[] = ['annual', 'biennial'];
 
@@ -260,6 +275,13 @@ function lintBounds(record: CropRecord): LintIssue[] {
     'sowing.soil_temp_germination_optimal_c',
     sowing.soil_temp_germination_optimal_c,
     TEMPERATURE_C_BOUND,
+  );
+  checkRangeBound(
+    issues,
+    crop,
+    'sowing.succession_interval_days',
+    sowing.succession_interval_days,
+    SUCCESSION_INTERVAL_DAYS_BOUND,
   );
   checkRangeBound(issues, crop, 'sowing.sow_depth_mm', sowing.sow_depth_mm, SOW_DEPTH_MM_BOUND);
   checkRangeBound(
@@ -745,6 +767,81 @@ function checkPropagationCompleteness(record: CropRecord, push: Push): void {
 }
 
 /**
+ * A succession crop must carry everything the scheduler counts with.
+ *
+ * The scheduler needs three things beyond the interval itself, and a record
+ * missing any of them declares a habit that nothing will ever act on. It has to
+ * be direct sown outdoors, because that is the only sowing the succession rule
+ * offers. It has to state an outdoor window, because that is what bounds the
+ * chain at the near end. And it has to state a span from sowing to harvest,
+ * because that is what the last-sowing cutoff counts back from the first autumn
+ * frost. `days_to_maturity_basis` decides whether that span is derivable at all:
+ * `sowing` gives it directly, `transplant` gives it once the indoor lead is
+ * added, and the rest are anchored to a calendar or to a whole year and give
+ * nothing to count with.
+ */
+function checkSuccessionPath(record: CropRecord, push: Push): void {
+  const { sowing } = record;
+  if (sowing.succession_habit !== 'interval') return;
+
+  if (!sowing.propagation_methods.includes('direct_sow')) {
+    push(
+      'succession-path',
+      'sowing.propagation_methods',
+      'The crop is sown in succession but cannot be direct sown, and a succession sowing is a direct sowing, so no sow.succession task would ever be generated.',
+    );
+  }
+  if (sowing.sow_outdoor_weeks_relative_to_last_frost === undefined) {
+    push(
+      'succession-path',
+      'sowing.sow_outdoor_weeks_relative_to_last_frost',
+      'The crop is sown in succession but states no outdoor sowing window, so the chain has nothing to run inside.',
+    );
+  }
+  if (!SUCCESSION_MATURITY_BASES.includes(sowing.days_to_maturity_basis)) {
+    push(
+      'succession-path',
+      'sowing.days_to_maturity_basis',
+      `A ${sowing.days_to_maturity_basis} basis gives no span from sowing to harvest, so the last sowing that can still mature before the frost cannot be worked out.`,
+    );
+  }
+  if (
+    sowing.days_to_maturity_basis === 'transplant' &&
+    sowing.sow_indoor_weeks_before_transplant === undefined
+  ) {
+    push(
+      'succession-path',
+      'sowing.sow_indoor_weeks_before_transplant',
+      'Days to maturity are counted from transplanting, so the lead time under cover is the other half of the span from sowing to harvest, and it is missing.',
+    );
+  }
+  checkSuccessionFitsWindow(record, push);
+}
+
+/**
+ * The interval has to fit inside the window it repeats in.
+ *
+ * A crop whose sowing window is shorter than the gap between two sowings is a
+ * crop the product would offer a succession task for exactly once, which is the
+ * curated way of saying it is not sown in succession at all.
+ */
+function checkSuccessionFitsWindow(record: CropRecord, push: Push): void {
+  const { sowing } = record;
+  const window = sowing.sow_outdoor_weeks_relative_to_last_frost;
+  const interval = sowing.succession_interval_days;
+  if (window === undefined || interval === undefined) return;
+
+  const windowDays = (window.max - window.min) * DAYS_PER_WEEK;
+  if (interval.min > windowDays) {
+    push(
+      'succession-path',
+      'sowing.succession_interval_days',
+      `The gap between sowings is ${String(interval.min)} days and the outdoor sowing window is only ${String(windowDays)} days long, so a second sowing never fits inside it.`,
+    );
+  }
+}
+
+/**
  * Safety asymmetry in the data, per plan section 7.7 point 4.
  *
  * Sowing a week late costs a week. Sowing a week early into a frost costs the
@@ -884,6 +981,7 @@ const RECORD_RULES: readonly ((record: CropRecord, push: Push) => void)[] = [
   checkMediumCoherence,
   checkSupportPath,
   checkPropagationCompleteness,
+  checkSuccessionPath,
   checkFrostSafety,
   checkHeatStages,
   checkHeatNightBand,
@@ -925,6 +1023,7 @@ function collectTopLevelEnums(record: CropRecord, use: Use): void {
 
   for (const method of record.sowing.propagation_methods) use('propagation_method', method);
   use('days_to_maturity_basis', record.sowing.days_to_maturity_basis);
+  use('succession_habit', record.sowing.succession_habit);
   use('water_need', record.water.water_need);
   use('harvest_method', record.harvest.harvest_method);
 }

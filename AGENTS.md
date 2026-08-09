@@ -40,6 +40,7 @@ That is the milestone for slices 1 to 4.
 `--space` resolves against `data/`, `--date` is the day being simulated, and `--now` overrides the wall clock for a reproducible run.
 `data/fixtures/minneapolis-greenhouse.yaml` is the same garden's unheated greenhouse and exercises the greenhouse field group.
 `data/fixtures/flagstaff-raised-bed.yaml` is the mountain garden: run it on the same date to see the terrain guard warn the gardener and move the sowing windows.
+`data/fixtures/minneapolis-succession-bed.yaml` is a bed holding one radish sowing with nothing chosen to follow it, which is the garden succession sowing exists for.
 `--length metric|imperial` and `--temperature celsius|fahrenheit` state the gardener's two unit settings; both default from the space's country, so a Minneapolis garden reads imperial and Fahrenheit unless told otherwise.
 
 Leave `--now` off unless the simulated date is inside the live forecast horizon.
@@ -228,6 +229,12 @@ That pairing is the `flower-sex-path` rule in `packages/crop-schema/src/lint.ts`
 Both read the same forecast, the same urgency ladder and the same interrupt level at the top of it, and neither adds a notification channel.
 A heat task exists only where the crop record carries a `heat` group, and only at a stage that group names, so a crop that cannot bolt is never told it will.
 The group is absent rather than zeroed where no source publishes a temperature, which is why basil generates nothing.
+
+**Succession follows the confirmations, and stops before the frost.**
+Every crop record answers `sowing.succession_habit`, and `single_sowing` is a curated claim rather than a field left blank.
+The chain is counted from the day the gardener actually sowed, read off the plantings, so a late sowing moves every sowing after it and an unconfirmed one is never followed.
+It stops at the earlier of the crop's own sowing window closing and the last sowing that still matures before the first autumn frost, taken from `context.climate`, which is the cell the terrain guard has already moved.
+`sow.succession` sits at urgency 2 and runs last in the rule list, so the volume cap drops it before anything with a deadline.
 
 **A climate cell records what was measured; the terrain guard decides what to plan against.**
 The derived frost dates are correct at every lowland location tested and 52 days too long at Flagstaff, because a 9 km reanalysis grid cannot see nocturnal cooling in mountain terrain.

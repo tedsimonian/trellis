@@ -23,11 +23,13 @@ import {
   sourceTierSchema,
   stageActionSchema,
   stageKeySchema,
+  successionHabitSchema,
   sunRequirementSchema,
   supportRequiredSchema,
   taskFamilySchema,
   waterNeedSchema,
   type Confidence,
+  type SuccessionHabit,
 } from '@trellis/domain';
 import { z } from 'zod';
 
@@ -277,6 +279,32 @@ export const mediumSchema = withProvenance({
  */
 export const sowingSchema = withProvenance({
   propagation_methods: z.array(propagationMethodSchema).min(1),
+  /**
+   * Whether this crop is sown once a season or sown again through its window.
+   *
+   * Required, and answered on every record. A crop that is not sown in
+   * succession says so with `single_sowing` rather than by leaving a field out,
+   * because the two are different claims: one is a fact about the plant that a
+   * curator checked, and the other is a gap nobody has looked at yet. The engine
+   * has to tell them apart, and a missing value cannot.
+   *
+   * It lives in this group rather than in one of its own because it answers the
+   * question this group already answers, which is how the crop is started. The
+   * scheduler reads it beside `sow_outdoor_weeks_relative_to_last_frost` and
+   * `days_to_maturity`, both of which are here, and a source that publishes the
+   * interval is a source about sowing.
+   */
+  succession_habit: successionHabitSchema,
+  /**
+   * The gap between one sowing and the next, in days.
+   *
+   * Present only where `succession_habit` is `interval`, and absent otherwise,
+   * which the check below enforces. Curated per crop and never derived: it is
+   * not days to maturity divided by anything, because what decides it is how
+   * long the crop stays good in the ground rather than how long it takes to get
+   * there. A range, because sources disagree and widening is honest.
+   */
+  succession_interval_days: rangeSchema.optional(),
   /** Negative is before the last spring frost. Absent where the crop is never direct sown. */
   sow_outdoor_weeks_relative_to_last_frost: rangeSchema.optional(),
   /**
@@ -302,7 +330,45 @@ export const sowingSchema = withProvenance({
   days_to_maturity: rangeSchema,
   days_to_maturity_basis: daysToMaturityBasisSchema,
   spacing_in_row_cm: rangeSchema.optional(),
+}).superRefine((sowing, ctx) => {
+  checkSuccessionShape(sowing, ctx);
 });
+
+/**
+ * The two succession fields have to say the same thing.
+ *
+ * An `interval` crop with no interval would leave the scheduler with a habit it
+ * cannot act on, and a `single_sowing` crop carrying one would leave two fields
+ * disagreeing about whether the crop is sown again, with nothing to say which
+ * of them the engine should believe. Both are shape errors rather than
+ * plausibility errors, so they are rejected here rather than reported by the
+ * consistency linter.
+ */
+function checkSuccessionShape(
+  sowing: {
+    succession_habit: SuccessionHabit;
+    succession_interval_days?: CuratedRange | undefined;
+  },
+  ctx: z.RefinementCtx,
+): void {
+  const stated = sowing.succession_interval_days !== undefined;
+  if (sowing.succession_habit === 'interval' && !stated) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['succession_interval_days'],
+      message:
+        'A crop sown in succession must state the gap between sowings. Without it the scheduler knows the crop repeats and has no date to repeat on.',
+    });
+  }
+  if (sowing.succession_habit === 'single_sowing' && stated) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['succession_interval_days'],
+      message:
+        'A crop sown once a season must not state a succession interval. Set succession_habit to interval, or take the interval out.',
+    });
+  }
+}
 
 /**
  * Water, in a unit comparable to forecast precipitation.
