@@ -1,0 +1,115 @@
+import type {
+  ClimateCell,
+  Forecast,
+  ForecastDay,
+  GardenSpace,
+  TaskCandidate,
+} from '@trellis/domain';
+
+import {
+  SEEDED_SEASON,
+  type WireCandidate,
+  type WireSeededDay,
+  type WireSeededSeason,
+} from '../generated/seeded-season';
+
+/**
+ * The season the app draws from, and the one place a wire shape becomes a
+ * domain shape.
+ *
+ * Today the wire is a generated module: `tools/season-seed` runs the real engine
+ * over the curated data one day at a time and writes down what it released. The
+ * app has no scheduler and no database read yet, so this stands in for both.
+ *
+ * When the scheduler lands, the rows arrive from Supabase in exactly this shape,
+ * with the two window dates as ISO strings, and only `loadSeason` changes.
+ * Everything above it already reads a domain type.
+ */
+
+/** One day of the season, with its candidates in the shape the engine speaks. */
+export interface SeededDay {
+  /** The calendar date, in the garden's own timezone. */
+  readonly date: string;
+  /** What the engine released into this day, in generation order. */
+  readonly released: readonly TaskCandidate[];
+}
+
+/** Everything the app was given about the seeded garden. */
+export interface Season {
+  readonly space: GardenSpace;
+  readonly climate: ClimateCell;
+  /** What the terrain guard said about this place, or null where it said nothing. */
+  readonly climateWarning: string | null;
+  readonly forecast: Forecast;
+  readonly days: readonly SeededDay[];
+}
+
+/** Turns the two window dates back into instants. */
+function reviveCandidate(wire: WireCandidate): TaskCandidate {
+  return {
+    ...wire,
+    window_start: new Date(wire.window_start),
+    window_end: new Date(wire.window_end),
+  };
+}
+
+function reviveDay(wire: WireSeededDay): SeededDay {
+  return { date: wire.date, released: wire.released.map(reviveCandidate) };
+}
+
+/**
+ * The wire season as domain types.
+ *
+ * @param wire - The season as it was written down.
+ * @returns The same season, with every window as an instant.
+ */
+function reviveSeason(wire: WireSeededSeason): Season {
+  return {
+    space: wire.space,
+    climate: wire.climate,
+    climateWarning: wire.climateWarning,
+    forecast: wire.forecast,
+    days: wire.days.map(reviveDay),
+  };
+}
+
+/**
+ * The season the app opens on.
+ *
+ * @returns The seeded season, revived.
+ */
+export function loadSeason(): Season {
+  return reviveSeason(SEEDED_SEASON);
+}
+
+/**
+ * The season's own day for a calendar date, or null when it has none.
+ *
+ * @param season - The season.
+ * @param date - A date in `YYYY-MM-DD` form.
+ * @returns The day, or null.
+ */
+export function dayOf(season: Season, date: string): SeededDay | null {
+  return season.days.find((day) => day.date === date) ?? null;
+}
+
+/**
+ * The forecast row for a calendar date, or null when the recording has none.
+ *
+ * @param season - The season.
+ * @param date - A date in `YYYY-MM-DD` form.
+ * @returns The row, or null.
+ */
+export function weatherOf(season: Season, date: string): ForecastDay | null {
+  return season.forecast.days.find((day) => day.date === date) ?? null;
+}
+
+/**
+ * The last calendar date the season knows anything about.
+ *
+ * @param season - The season.
+ * @returns The date in `YYYY-MM-DD` form, or null for a season with no days.
+ */
+export function lastDate(season: Season): string | null {
+  return season.days.at(-1)?.date ?? null;
+}

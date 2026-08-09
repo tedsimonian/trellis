@@ -7,7 +7,7 @@ import {
   type Container,
   type GrowingMedium,
 } from '@trellis/domain';
-import type { CropRecord } from '@trellis/crop-schema';
+import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import type { GenerationContext, ResolvedPlanting } from './context.js';
 import { hardeningOffOpens, indoorSowingOpens, sowDirectWindow } from './dates.js';

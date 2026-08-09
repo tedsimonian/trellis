@@ -1,5 +1,5 @@
 import { HEAT_RUN_DAYS, type ForecastDay } from '@trellis/domain';
-import type { CropHeat } from '@trellis/crop-schema';
+import type { CropHeat } from '@trellis/crop-schema/pure';
 
 /**
  * Finding a run of hot days in a forecast, which is the whole of the heat

@@ -22,7 +22,7 @@ import {
   type TaskFamily,
   type Urgency,
 } from '@trellis/domain';
-import type { CropHeat, CropRecord, CropStage, GreenhouseTarget } from '@trellis/crop-schema';
+import type { CropHeat, CropRecord, CropStage, GreenhouseTarget } from '@trellis/crop-schema/pure';
 
 import {
   ACQUISITION_LEAD_DAYS,

@@ -3,8 +3,8 @@
 A gardening assistant that tells one gardener what to do in their own garden this week, from curated crop data and real local weather.
 
 At this point the repository holds slices 1 to 4 of the build plan: the monorepo and migrations, the enumeration catalogue and crop schema, climate and weather, and a command line season simulator.
-`apps/app` is pulled forward out of that order: it is the phone app shell and Google sign-in, and nothing else.
-There is no AI model and no job scheduler yet, and the app shows no gardens or tasks.
+`apps/app` is pulled forward out of that order: it is the phone app shell, Google sign-in, four tabs and a Tasks screen drawn on real engine output.
+There is no AI model and no job scheduler yet, so the season the app opens on is replayed at build time; see "The season the app opens on".
 
 ## Gate policy
 
@@ -19,7 +19,7 @@ The checks, in this order so it fails fast:
 2. `pnpm typecheck`
 3. `pnpm lint` and `pnpm format`
 
-Add `pnpm enums:check` and `pnpm design:check` to that list, because a hand-edited generated artefact has to fail the build rather than drift quietly.
+Add `pnpm enums:check`, `pnpm design:check` and `pnpm seed:check` to that list, because a hand-edited generated artefact has to fail the build rather than drift quietly.
 
 Tests and the build are deliberately absent from that list.
 They belong to branch validation, which runs them anyway.
@@ -56,6 +56,8 @@ Other commands:
 | `pnpm enums:check`                      | Fails when a generated artefact and the catalogue disagree.                                             |
 | `pnpm design:pull`                      | Rewrites `packages/design-tokens` from a design-system token file. Firstmate runs the fresh pull.       |
 | `pnpm design:check`                     | Offline drift check: fails when the three design-token artefacts disagree.                              |
+| `pnpm seed:generate`                    | Replays the engine over the seeded garden into the artefact the app opens on.                           |
+| `pnpm seed:check`                       | Fails when that artefact and the curated data disagree.                                                 |
 | `pnpm crops:validate`                   | Schema, bounds, citations and the cross-crop consistency linter.                                        |
 | `pnpm curator`                          | The crop curation tool, on `http://127.0.0.1:4319`. Local only, no framework, writes the YAML in place. |
 | `pnpm climate:derive --lat .. --lon ..` | Derives a climate cell from the ERA5-Land archive into `data/climate`.                                  |
@@ -130,10 +132,15 @@ One row per completed model call, written by the engine from the provider's own 
 ## The phone app
 
 `apps/app` is an Expo app on SDK 57, owned by the EAS project `@tedsimoniandev/trellis`.
-It signs in with Google, creates the gardener's profile row, and shows which account it signed in as.
+It signs in with Google, creates the gardener's profile row, and opens on four tabs with the Tasks screen as home.
 A sign-in that cannot write the profile row ends the session rather than leaving an account with nothing behind it, so "signed in" always means "has a profile".
-Nothing else: spaces, tasks and the drawn surfaces belong to build stretch 9 proper.
-Every value the one screen does draw with comes from `@trellis/design-tokens`, in both themes; see "The design system".
+Garden and Diary are honest empty states, and You is the account and its two unit settings.
+Every value any screen draws with comes from `@trellis/design-tokens`, in both themes; see "The design system".
+
+**The Tasks screen is split into decisions and drawing, and the decisions are where the rules live.**
+`apps/app/src/day/` is pure TypeScript with no React in it: the day's stack, its order, its cap, the window bar arithmetic, the status hues and every sentence the product writes around the engine's own copy.
+`apps/app/src/ui/` and `apps/app/src/screens/` draw what those modules decide and hold no rule of their own.
+That split is why the four-card cap, the sort-once order and the three failure states are covered by ordinary vitest tests with no device and no renderer.
 
 **Expo commands run inside the app, never at the repository root.**
 `expo` resolves from `apps/app` and does not resolve from the root, so a bare `npx expo` or `eas` command at the root fails with `ConfigError: Cannot determine the project's Expo SDK version because the module 'expo' is not installed`, or with `eas.json could not be found at <repo root>/eas.json`.
@@ -201,18 +208,39 @@ It is the only thing that writes them, and it is where the two environments part
 Every value goes up as `plaintext` in every environment, because each one ships inside the installed app, and hiding it from the maintainer would not hide it from anybody holding the app.
 Run it after changing any of them, and run it before the first `preview` or `production` build, because `app.config.ts` refuses to return a config when a required value is missing.
 
+## The season the app opens on
+
+There is no scheduler and no task table yet, so `tools/season-seed` stands in for both.
+It runs the real engine over the committed data one day at a time and writes what the validator released into `apps/app/src/generated/seeded-season.ts`.
+Nothing is invented: the same `generateCandidates` and `validateCandidates` the simulator runs produce it, and `pnpm seed:check` refuses an artefact the curated data would not produce today.
+
+**Three files have to move together**, and `SEED` in `tools/season-seed/src/season.ts` names them: the space fixture `data/fixtures/minneapolis-app-seed.yaml`, the weather recording for the same cell and first day, and the planting dates inside that fixture.
+Move one and move all three, then run `pnpm seed:generate`.
+
+**The artefact holds candidates, not tasks.**
+A candidate carries no language, so the app calls `synthesise(candidate, at, units)` on the device and a change to a unit setting re-renders every sentence from the source figures rather than from a stored one.
+
+**`loadSeason()` in `apps/app/src/day/season.ts` is the seam.**
+It is the one place a wire shape becomes a domain shape, with both window dates as ISO strings, which is the shape a row from Supabase arrives in.
+When the scheduler lands, only that function changes.
+
+**Replaying a recording shortens the forecast each morning.**
+The engine reads `forecast.days` as the days ahead of it, so a fixed recording fed whole to a later day plans against weather that has already happened and warns about a heat run that is over.
+`forecastFrom` in `tools/season-seed/src/season.ts` is that slice, and `tools/season-seed/src/season.test.ts` holds it in place.
+
 ## Things that are load bearing
 
 **Never read the clock inside the engine.**
 `taskWindowState(task, at)` and every generator rule take the time as an argument.
-The wall clock is read exactly once, at the edge, in `tools/simulate/src/cli.ts`.
+The wall clock is read exactly once, at the edge: `tools/simulate/src/cli.ts` on the command line, and `apps/app/src/clock.ts` in the phone app, which `useDay` reads once per mount and then passes down.
 The SQL side agrees: `trellis_task_window_state(status, start, end, at)` holds the rule and `task_view` passes `now()` into it.
 
 **Never hand-edit a generated file.**
 `packages/domain/src/generated/`, `apps/curator/src/generated/` and `supabase/migrations/0001_enums.sql` all come from `data/enums/*.yaml`.
 Change the YAML and run `pnpm enums:generate`.
 `packages/design-tokens/src/generated/` comes from the design system instead; see "The design system".
-`tools/artefacts` is what both generators write and check through, so a generated file is written, formatted and diffed the same way whichever produced it.
+`apps/app/src/generated/seeded-season.ts` comes from the curated data run through the engine; see "The season the app opens on".
+`tools/artefacts` is what all three generators write and check through, and `runArtefactCommand` is the command every one of them is: the same two words, the same formatting, and one implementation of the drift report.
 
 **Never invent a number.**
 Every figure a task states comes from a curated crop record with three citations behind it.
@@ -312,6 +340,8 @@ The two build-time modules at the app's root are the exception and carry `.ts`, 
 `eslint.config.mjs` states the rule for each side, and `pnpm typecheck` runs both programs.
 Metro does not understand the `.js` a workspace package writes for a `.ts` file, so `apps/app/metro.config.js` rewrites a relative `.js` request to the extensionless form when the sibling `.ts` is really there.
 That is what lets a screen import `@trellis/domain`, and it is the file to look at when a workspace import resolves everywhere except in the app.
+Metro cannot bundle `node:fs`, so a package the app reaches has to keep its file reading behind a separate entry point: `@trellis/crop-schema/pure` is the schema, the bounds and the linter, and the package root adds the loader on top of it.
+`packages/task-engine` imports the `/pure` half, and `eslint.config.mjs` refuses the root there by name, because the engine now runs on the phone as well as on this machine.
 
 ## The design system
 
@@ -344,6 +374,10 @@ This is the same shape as the folk-measure gate above: one vocabulary file, read
 
 The rest of the system, meaning the cards, the components and the voice, is still in its own design workspace.
 Ask for a card rather than approximating what it says.
+
+**Two gaps were found drawing the Tasks screen, and both are waiting on the system rather than settled locally.**
+The token document carries no window-bar track height, so the bar takes `tokens.space.md` rather than a number typed into a screen.
+The status palette predates the heat family, so a heat task takes the blue the task card defines as "weather you cannot argue with", which is the closest true statement the system currently makes.
 The display family, Source Serif 4, is not bundled yet, so nothing may use a display step of the type scale until `expo-font` carries the file: Android has no serif to fall back to.
 
 ## Continuous integration

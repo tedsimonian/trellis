@@ -119,6 +119,32 @@ const HARDCODED_UNIT_PATTERN = new RegExp(
 const HARDCODED_UNIT_MESSAGE =
   'Hardcoded unit in a string the gardener reads. Design system amendment A6: the gardener chooses whether they read millimetres or inches and Celsius or Fahrenheit, so state the figure through formatMeasurement() from @trellis/domain and let a template slot carry the unit its source used. The vocabulary is packages/crop-schema/src/unit-tokens.json.';
 
+/**
+ * The I/O ban that makes "the task engine is a pure function of its context" a
+ * property of the dependency graph. Plan section 11.2.
+ */
+const NO_ENGINE_IO = {
+  group: ['node:*', 'fs', 'path', 'http', 'https', 'child_process'],
+  message:
+    'packages/task-engine is a pure function of an assembled context (plan section 11.2). It may not perform I/O. Move the read into the caller and pass the value in.',
+};
+
+/**
+ * The other half of the same guarantee, stated against a workspace package
+ * rather than against Node.
+ *
+ * Metro bundles this engine into the phone app, and Metro has no `node:fs`.
+ * `@trellis/crop-schema` exports the loader that reads `data/crops` beside the
+ * schema, so importing the package root drags the filesystem into the app's
+ * bundle graph and fails the whole build rather than the one import.
+ * `@trellis/crop-schema/pure` is the half without it.
+ */
+const NO_UNBUNDLABLE_CROP_SCHEMA = {
+  name: '@trellis/crop-schema',
+  message:
+    'Import @trellis/crop-schema/pure. The package root also exports the loader that reads data/crops, and Metro cannot bundle node:fs into the phone app, which is where this engine now runs.',
+};
+
 const NO_HARDCODED_UNITS = [
   {
     selector: `Literal[value=/${HARDCODED_UNIT_PATTERN}/]`,
@@ -179,16 +205,18 @@ export default tseslint.config(
       'no-restricted-syntax': ['error', ...NO_WALL_CLOCK, ...NO_HARDCODED_UNITS],
       'no-restricted-imports': [
         'error',
-        {
-          patterns: [
-            {
-              group: ['node:*', 'fs', 'path', 'http', 'https', 'child_process'],
-              message:
-                'packages/task-engine is a pure function of an assembled context (plan section 11.2). It may not perform I/O. Move the read into the caller and pass the value in.',
-            },
-          ],
-        },
+        { paths: [NO_UNBUNDLABLE_CROP_SCHEMA], patterns: [NO_ENGINE_IO] },
       ],
+    },
+  },
+  {
+    // The engine's own test files are the exception, and only to the second
+    // rule. The helper loads the real crop records off disk so the tests run
+    // against curated data rather than a stub, which is what the package root
+    // is for; none of it is bundled into anything.
+    files: ['packages/task-engine/**/*.test.ts', 'packages/task-engine/**/*.test-helper.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [NO_ENGINE_IO] }],
     },
   },
   {
@@ -225,7 +253,19 @@ export default tseslint.config(
       globals: { ...globals.node, ...globals.browser },
     },
     rules: {
-      'import-x/extensions': ['error', 'never', { ignorePackages: true }],
+      'import-x/extensions': [
+        'error',
+        'never',
+        {
+          ignorePackages: true,
+          // `.test-helper` is a compound basename, not a file extension. The
+          // rule reads it as one because it cannot resolve an extensionless
+          // TypeScript path and so falls back to the specifier itself, which is
+          // why it is told here that the suffix governs nothing. Every real
+          // extension on a local import is still refused.
+          pattern: { 'test-helper': 'ignorePackages' },
+        },
+      ],
     },
   },
   {
@@ -244,6 +284,32 @@ export default tseslint.config(
         'error',
         ...NO_WALL_CLOCK,
         ...NO_HARDCODED_DESIGN_VALUES,
+        ...NO_HARDCODED_UNITS,
+      ],
+    },
+  },
+  {
+    // The phone's edge, which is the one file in the app allowed to read the
+    // wall clock. Same carve-out `tools/**` gets and for the same reason: the
+    // ban is on the engine reading a clock, never on the edge that has to hand
+    // it one. Every other rule stays on, which is why this restates the
+    // hardcoded-unit selectors rather than turning the whole rule off.
+    files: ['apps/app/src/clock.ts'],
+    rules: {
+      'no-restricted-syntax': ['error', ...NO_HARDCODED_UNITS],
+    },
+  },
+  {
+    // The TypeScript in the phone app that writes prose a gardener reads. The
+    // engine's templates cover the task copy; this covers everything around it,
+    // which is the window bar's slack, the counted line, the quiet day and what
+    // the app says when it cannot check the weather.
+    files: ['apps/app/src/day/copy.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...NO_WALL_CLOCK,
+        ...NO_FOLK_MEASURES,
         ...NO_HARDCODED_UNITS,
       ],
     },

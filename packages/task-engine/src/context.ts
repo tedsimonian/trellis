@@ -6,7 +6,7 @@ import type {
   Task,
   UnitPreferences,
 } from '@trellis/domain';
-import type { CropRecord } from '@trellis/crop-schema';
+import type { CropRecord } from '@trellis/crop-schema/pure';
 
 /**
  * Everything the generator is allowed to see.

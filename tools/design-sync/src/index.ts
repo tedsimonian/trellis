@@ -7,5 +7,4 @@ export {
 } from './generate.js';
 export { loadTokenSource, tokenDocumentSchema, DESIGN_PROJECT_ID } from './token-document.js';
 export type { TokenDocument, TokenSource } from './token-document.js';
-export { modeFrom, run, sourcePathFrom } from './run.js';
-export type { Mode } from './run.js';
+export { run, sourcePathFrom } from './run.js';

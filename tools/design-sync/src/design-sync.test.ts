@@ -14,7 +14,7 @@ import {
   TOKENS_TS_PATH,
 } from './generate.js';
 import { loadTokenSource, tokenDocumentSchema, DESIGN_PROJECT_ID } from './token-document.js';
-import { modeFrom, sourcePathFrom } from './run.js';
+import { sourcePathFrom } from './run.js';
 
 /** The committed token file, which is both the package's input and its first artefact. */
 const COMMITTED_TOKENS = path.join(REPO_ROOT, TOKENS_JSON_PATH);
@@ -159,12 +159,6 @@ describe('the drift check', () => {
 });
 
 describe('the command line', () => {
-  it('pulls by default and checks when asked', () => {
-    expect(modeFrom(['node', 'cli'])).toBe('pull');
-    expect(modeFrom(['node', 'cli', 'check'])).toBe('check');
-    expect(modeFrom(['node', 'cli', 'publish'])).toBeNull();
-  });
-
   it('reads the committed file unless a fresh pull names another', () => {
     expect(sourcePathFrom(['node', 'cli', 'check'])).toBe(COMMITTED_TOKENS);
     expect(sourcePathFrom(['node', 'cli', 'pull', '--from', '/tmp/tokens.json'])).toBe(

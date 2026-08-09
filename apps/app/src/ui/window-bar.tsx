@@ -1,0 +1,211 @@
+import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
+import { StyleSheet, Text, View, type DimensionValue } from 'react-native';
+import Svg, { Defs, Pattern, Rect } from 'react-native-svg';
+
+import type { WindowBar as WindowBarModel } from '../day/window';
+import { textStyle, useScheme, useThemed } from '../theme';
+
+/**
+ * The window bar: a start, a finish, and how much slack is left.
+ *
+ * The track is the whole window. The hatched part behind the notch is time
+ * already spent, the solid part ahead of it is literally how long is left, and
+ * the notch is now. Nobody converts a date into a duration, which is the
+ * arithmetic a beginner should never have to do.
+ *
+ * The two hatches are the one genuine awkwardness in React Native, which has no
+ * repeating gradient. The design system's own answer is a `Pattern` in
+ * `react-native-svg`, which is what these are.
+ *
+ * One value here is not a token and should be. The system draws the track 14dp
+ * tall and its token document carries no track height, so this takes the nearest
+ * step of the spacing scale rather than typing 14 into a screen. It is the one
+ * addition this slice needs taken back into the system.
+ */
+
+/** The pattern cell for the spent hatch, in the drawing's own coordinates. */
+const SPENT_CELL = 10;
+
+/** How much of that cell the stroke fills. */
+const SPENT_STROKE = 5;
+
+/** The pattern cell for the hatch that marks the weather closing a window. */
+const CLOSING_CELL = 8;
+
+/** How much of that cell the stroke fills. */
+const CLOSING_STROKE = 4;
+
+/** The angle both hatches run at, which is the angle the design system draws them at. */
+const HATCH_ROTATION = 'rotate(135)';
+
+/** Turning a share of the track into the percentage React Native lays out with. */
+const AS_PERCENT = 100;
+
+/**
+ * A share of the track, as a length React Native can lay out.
+ *
+ * Percentages are avoided in the token set because React Native resolves them
+ * against the parent for only a subset of properties. Width and left are two it
+ * does resolve, and they are the two this bar is built from.
+ */
+function percent(share: number): DimensionValue {
+  return `${share * AS_PERCENT}%`;
+}
+
+/** Which status hue fills the bar, as the colour roles name it. */
+const FILL_ROLE = {
+  growth: 'status.growth.base',
+  due: 'status.due.base',
+  cold: 'status.cold.base',
+} as const;
+
+function createStyles(scheme: ColorScheme) {
+  return StyleSheet.create({
+    ends: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+    },
+    endLabel: {
+      ...textStyle('label'),
+      color: color('text.muted', scheme),
+    },
+    fill: {
+      bottom: 0,
+      position: 'absolute',
+      right: 0,
+      top: 0,
+    },
+    hatch: {
+      bottom: 0,
+      position: 'absolute',
+      top: 0,
+    },
+    // The notch is now. A meaningful line weight in the reading ink, so it stays
+    // visible over the fill on either side of it.
+    notch: {
+      backgroundColor: color('text.primary', scheme),
+      bottom: 0,
+      position: 'absolute',
+      top: 0,
+      width: tokens.border.strong,
+    },
+    sentence: {
+      ...textStyle('bodyMedium'),
+      color: color('text.secondary', scheme),
+    },
+    slack: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      gap: tokens.space.xs,
+      marginTop: tokens.space['2xs'],
+    },
+    tag: {
+      ...textStyle('label'),
+      color: color('status.cold.ink', scheme),
+    },
+    track: {
+      backgroundColor: color('bg.sunken', scheme),
+      borderColor: color('border.hairline', scheme),
+      borderRadius: tokens.radius.pill,
+      borderWidth: tokens.border.hairline,
+      height: tokens.space.md,
+      marginTop: tokens.space['2xs'],
+      overflow: 'hidden',
+      position: 'relative',
+    },
+    wrapper: {
+      alignSelf: 'stretch',
+    },
+  });
+}
+
+/** Both palettes, built once at module load. */
+const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+
+/** A hatch of one colour pair, drawn as a repeating pattern behind a rectangle. */
+function Hatch({
+  id,
+  cell,
+  stroke,
+  strokeColor,
+  groundColor,
+}: {
+  readonly id: string;
+  readonly cell: number;
+  readonly stroke: number;
+  readonly strokeColor: string;
+  readonly groundColor: string;
+}): React.JSX.Element {
+  return (
+    <Svg style={StyleSheet.absoluteFill}>
+      <Defs>
+        <Pattern
+          height={cell}
+          id={id}
+          patternTransform={HATCH_ROTATION}
+          patternUnits="userSpaceOnUse"
+          width={cell}
+        >
+          <Rect fill={groundColor} height={cell} width={cell} />
+          <Rect fill={strokeColor} height={cell} width={stroke} />
+        </Pattern>
+      </Defs>
+      <Rect fill={`url(#${id})`} height="100%" width="100%" />
+    </Svg>
+  );
+}
+
+/**
+ * Draws one window bar.
+ *
+ * @param props.bar - The bar, already worked out as fractions and a sentence.
+ * @param props.tag - The word naming the weather that closes it, or null.
+ */
+export function WindowBar({
+  bar,
+  tag,
+}: {
+  readonly bar: WindowBarModel;
+  readonly tag: string | null;
+}): React.JSX.Element {
+  const scheme = useScheme();
+  const styles = useThemed(THEMES);
+  const spentWidth = percent(bar.spent);
+
+  return (
+    <View style={styles.wrapper}>
+      <View style={styles.ends}>
+        <Text style={styles.endLabel}>{bar.startLabel}</Text>
+        <Text style={styles.endLabel}>{bar.endLabel}</Text>
+      </View>
+      <View style={styles.track}>
+        <View style={[styles.fill, { backgroundColor: color(FILL_ROLE[bar.fill], scheme) }]} />
+        <View style={[styles.hatch, { left: 0, width: spentWidth }]}>
+          <Hatch
+            cell={SPENT_CELL}
+            groundColor={color('bg.sunken', scheme)}
+            id="window-spent"
+            stroke={SPENT_STROKE}
+            strokeColor={color('border.strong', scheme)}
+          />
+        </View>
+        {bar.closingHatch === null ? null : (
+          <View style={[styles.hatch, { right: 0, width: percent(bar.closingHatch) }]}>
+            <Hatch
+              cell={CLOSING_CELL}
+              groundColor={color('status.cold.line', scheme)}
+              id="window-closing"
+              stroke={CLOSING_STROKE}
+              strokeColor={color('status.cold.base', scheme)}
+            />
+          </View>
+        )}
+        <View style={[styles.notch, { left: spentWidth }]} />
+      </View>
+      <View style={styles.slack}>
+        <Text style={styles.sentence}>{bar.sentence}</Text>
+        {tag === null ? null : <Text style={styles.tag}>{tag}</Text>}
+      </View>
+    </View>
+  );
+}

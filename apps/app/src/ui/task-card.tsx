@@ -1,0 +1,110 @@
+import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
+import type { Task } from '@trellis/domain';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { headlineStep, statusRole, weatherTag, type StatusRole } from '../day/card';
+import { overdueSentence, windowBar } from '../day/window';
+import { textStyle, useScheme, useThemed } from '../theme';
+import { WindowBar } from './window-bar';
+
+/**
+ * The task card.
+ *
+ * At most five things: a 4dp status rule, a headline, a body, one status line
+ * and one window bar. A sixth element is how a card becomes a list. There is no
+ * urgency badge, because kind and urgency are the same axis in this system and
+ * the rule colour already says which kind of pressure the job is under.
+ *
+ * Four of the five are here. The fifth is the inline action urgency 5 carries,
+ * and it is missing on purpose: its destination is the task detail view, which
+ * is not drawn yet. Tapping the card does nothing for the same reason. The card
+ * body is what the gardener reads until that screen exists, which is what the
+ * engine writes it for.
+ */
+
+/** The colour role each status hue fills its rule with. */
+const RULE_ROLE: Readonly<Record<StatusRole, Parameters<typeof color>[0]>> = {
+  late: 'status.late.base',
+  cold: 'status.cold.base',
+  due: 'status.due.base',
+  growth: 'status.growth.base',
+  rest: 'status.rest.base',
+};
+
+/** The colour role each status hue writes its overdue sentence in. */
+const INK_ROLE: Readonly<Record<StatusRole, Parameters<typeof color>[0]>> = {
+  late: 'status.late.ink',
+  cold: 'status.cold.ink',
+  due: 'status.due.ink',
+  growth: 'status.growth.ink',
+  rest: 'status.rest.ink',
+};
+
+function createStyles(scheme: ColorScheme) {
+  return StyleSheet.create({
+    body: {
+      ...textStyle('bodyMedium'),
+      color: color('text.secondary', scheme),
+    },
+    // A card that sits above the canvas, which is the one elevation the day uses.
+    card: {
+      alignSelf: 'stretch',
+      backgroundColor: color('bg.raised', scheme),
+      borderRadius: tokens.radius.md,
+      elevation: tokens.elevation.raised.elevation,
+      gap: tokens.space.sm,
+      padding: tokens.space.md,
+      shadowColor: tokens.elevation.raised.color,
+      shadowOffset: { height: tokens.elevation.raised.offsetY, width: 0 },
+      shadowOpacity: tokens.elevation.raised.opacity,
+      shadowRadius: tokens.elevation.raised.radius,
+    },
+    headline: {
+      color: color('text.primary', scheme),
+    },
+    // The status rule. A 4dp left border on the card itself, which is what the
+    // system specifies now that the app is on the New Architecture.
+    rule: {
+      borderLeftWidth: tokens.layout.statusRuleWidth,
+    },
+    status: {
+      ...textStyle('bodyMedium'),
+    },
+  });
+}
+
+/** Both palettes, built once at module load. */
+const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+
+/**
+ * Draws one task card at the size the day hands it over at.
+ *
+ * @param props.task - The released task, already written in the gardener's units.
+ * @param props.at - The instant the day is being drawn at.
+ */
+export function TaskCard({
+  task,
+  at,
+}: {
+  readonly task: Task;
+  readonly at: Date;
+}): React.JSX.Element {
+  const scheme = useScheme();
+  const styles = useThemed(THEMES);
+  const role = statusRole(task, at);
+  const bar = windowBar(task, at);
+
+  return (
+    <View style={[styles.card, styles.rule, { borderLeftColor: color(RULE_ROLE[role], scheme) }]}>
+      <Text style={[textStyle(headlineStep(task)), styles.headline]}>{task.headline}</Text>
+      <Text style={styles.body}>{task.card_body}</Text>
+      {bar === null ? (
+        <Text style={[styles.status, { color: color(INK_ROLE[role], scheme) }]}>
+          {overdueSentence(task, at)}
+        </Text>
+      ) : (
+        <WindowBar bar={bar} tag={weatherTag(task)} />
+      )}
+    </View>
+  );
+}

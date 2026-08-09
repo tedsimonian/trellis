@@ -1,0 +1,193 @@
+import { tokens } from '@trellis/design-tokens';
+import {
+  taskWindowState,
+  type Task,
+  type TaskCandidate,
+  type UnitPreferences,
+} from '@trellis/domain';
+import { synthesise } from '@trellis/task-engine';
+
+import { dayBounds, daysBetween, windowDateOf } from './calendar';
+import { dayOf, type Season, type SeededDay } from './season';
+
+/**
+ * The day's stack: which jobs it holds, in what order, and how much is behind it.
+ *
+ * The design system's season screen is one job at a time out of a short stack.
+ * Three rules make that defensible and all three are here rather than in a
+ * screen, because they are behaviour: the stack is capped, it is ordered once,
+ * and everything it holds back is counted rather than hinted at.
+ */
+
+/** The longest window that still counts as closing this week. */
+const CLOSING_WITHIN_DAYS = 7;
+
+/**
+ * What the design system's ordering ranks a job by, lowest first.
+ *
+ * From the season screen card: weather-forced work, then late work, then a
+ * window closing this week, then an open window. The reason weather sits above
+ * late is stated there too: a missed one loses a plant, not a week.
+ */
+const RANK = { weather: 0, late: 1, closing: 2, open: 3 } as const;
+
+/** One job's place in that order. */
+function rankOf(task: Task, at: Date): number {
+  if (task.weather_dependent) return RANK.weather;
+  if (taskWindowState(task, at) === 'overdue') return RANK.late;
+  const left = daysBetween(windowDateOf(at), windowDateOf(task.window_end)) ?? 0;
+  return left <= CLOSING_WITHIN_DAYS ? RANK.closing : RANK.open;
+}
+
+/**
+ * The order the day hands its jobs over in.
+ *
+ * Rank first, then the harder deadline, then the higher urgency, so two jobs of
+ * the same kind are separated by the thing that actually distinguishes them.
+ * The identifier breaks the last tie, because an order that depends on input
+ * order is an order that can change between two reads of the same day.
+ */
+function compareForDay(left: Task, right: Task, at: Date): number {
+  const byRank = rankOf(left, at) - rankOf(right, at);
+  if (byRank !== 0) return byRank;
+  const byDeadline = left.window_end.getTime() - right.window_end.getTime();
+  if (byDeadline !== 0) return byDeadline;
+  const byUrgency = right.urgency - left.urgency;
+  return byUrgency === 0 ? left.id.localeCompare(right.id) : byUrgency;
+}
+
+/** Every candidate the season released on or before a date. */
+function releasedBy(season: Season, date: string): readonly TaskCandidate[] {
+  return season.days.filter((day) => day.date <= date).flatMap((day: SeededDay) => day.released);
+}
+
+/** True when a window covers any part of the day, on the engine's own boundaries. */
+function coversDay(candidate: TaskCandidate, date: string): boolean {
+  const bounds = dayBounds(date);
+  if (bounds === null) return false;
+  return (
+    candidate.window_start.getTime() < bounds.to.getTime() &&
+    candidate.window_end.getTime() > bounds.from.getTime()
+  );
+}
+
+/**
+ * What tells one job from another across days.
+ *
+ * A watering job re-issued every morning is one job the gardener still has to
+ * do, not five. The engine keys a candidate on the day it was generated, so the
+ * template and the planting are what identify the work itself.
+ */
+function jobKey(candidate: TaskCandidate): string {
+  return `${candidate.template_id}|${candidate.planting_id ?? candidate.garden_space_id}`;
+}
+
+/** The full ordered stack for a day, before the cap takes anything off it. */
+function orderedStack(season: Season, date: string, at: Date, units: UnitPreferences): Task[] {
+  const seen = new Set<string>();
+  const tasks: Task[] = [];
+  for (const candidate of releasedBy(season, date)) {
+    if (seen.has(candidate.id) || !coversDay(candidate, date)) continue;
+    seen.add(candidate.id);
+    tasks.push(synthesise(candidate, at, units));
+  }
+  return tasks.sort((left, right) => compareForDay(left, right, at));
+}
+
+/**
+ * Everything the season still holds that this day is not showing.
+ *
+ * Counted as distinct jobs rather than as rows, because the same watering job
+ * appearing on four mornings is one thing the gardener has left to do. What is
+ * already on today's screen is excluded, so the number never counts a card the
+ * gardener is looking at.
+ */
+function heldBackCount(
+  season: Season,
+  date: string,
+  shown: readonly Task[],
+  droppedByCap: readonly Task[],
+): number {
+  const onScreen = new Set(shown.map((task) => `${task.template_id}|${task.planting_id ?? ''}`));
+  const held = new Set<string>();
+  for (const task of droppedByCap) {
+    const key = `${task.template_id}|${task.planting_id ?? ''}`;
+    if (!onScreen.has(key)) held.add(key);
+  }
+  for (const day of season.days) {
+    if (day.date <= date) continue;
+    for (const candidate of day.released) {
+      const key = jobKey(candidate);
+      if (!onScreen.has(key)) held.add(key);
+    }
+  }
+  return held.size;
+}
+
+/** The next dated thing: which day, and the job that leads it. */
+export interface NextThing {
+  /** The calendar date it falls on. */
+  readonly date: string;
+  /** The job's own headline, as the engine wrote it. */
+  readonly headline: string;
+}
+
+/**
+ * The first day after this one that has any work on it, and what leads it.
+ *
+ * Each later day is ordered at its own start rather than at the current instant,
+ * because a job that is routine on Thursday is not late merely because it is
+ * being looked at from Monday.
+ */
+function nextThing(season: Season, date: string, units: UnitPreferences): NextThing | null {
+  for (const day of season.days) {
+    if (day.date <= date) continue;
+    const bounds = dayBounds(day.date);
+    if (bounds === null) continue;
+    const first = orderedStack(season, day.date, bounds.from, units)[0];
+    if (first !== undefined) return { date: day.date, headline: first.headline };
+  }
+  return null;
+}
+
+/** A day of the season, ready for the screen to draw. */
+export interface DayStack {
+  /** The calendar date this stack belongs to. */
+  readonly date: string;
+  /** The jobs the day hands over, in order, capped. */
+  readonly tasks: readonly Task[];
+  /** How many distinct jobs are being held back, on this day and later ones. */
+  readonly heldBack: number;
+  /** The next dated thing, for the finished and the quiet day. */
+  readonly next: NextThing | null;
+}
+
+/**
+ * Builds one day's stack out of the season.
+ *
+ * The cap is the design system's own `dayMaxCards`: four cards is the most the
+ * screen will ever show in a day, and the fifth job is held back so that the
+ * season decides the pace rather than the gardener.
+ *
+ * @param season - The seeded season.
+ * @param date - The day to build, in `YYYY-MM-DD` form.
+ * @param at - The instant inside that day to derive window states at.
+ * @param units - The gardener's two unit settings, which the copy is rendered in.
+ * @returns The stack, or null when the season knows nothing about that day.
+ */
+export function buildDay(
+  season: Season,
+  date: string,
+  at: Date,
+  units: UnitPreferences,
+): DayStack | null {
+  if (dayOf(season, date) === null) return null;
+  const ordered = orderedStack(season, date, at, units);
+  const tasks = ordered.slice(0, tokens.renderRule.dayMaxCards);
+  return {
+    date,
+    tasks,
+    heldBack: heldBackCount(season, date, tasks, ordered.slice(tokens.renderRule.dayMaxCards)),
+    next: nextThing(season, date, units),
+  };
+}

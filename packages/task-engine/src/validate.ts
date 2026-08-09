@@ -6,7 +6,7 @@ import {
   type SlotValue,
   type TaskCandidate,
 } from '@trellis/domain';
-import { fieldConfidence, type CropRecord } from '@trellis/crop-schema';
+import { fieldConfidence, type CropRecord } from '@trellis/crop-schema/pure';
 
 import type { GenerationContext } from './context.js';
 import { TEMPLATES_BY_ID, type TaskTemplate } from './templates.js';
