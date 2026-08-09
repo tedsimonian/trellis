@@ -101,6 +101,28 @@ export const GROWING_MEDIUM_NAMES: Readonly<Record<GrowingMedium, string>> = {
 };
 
 /**
+ * What each kind of container is called in a sentence a gardener reads.
+ *
+ * The same job `GROWING_MEDIUM_NAMES` does, for the same reason: the
+ * enumeration's values are identifiers, and a card that said
+ * `windowsill_tray` would be the product reading its own schema out loud.
+ *
+ * Each name is the phrase that value's own rationale in
+ * `data/enums/container_kind.yaml` uses for it, so the catalogue stays the
+ * source of the word as well as of the value. The article is part of the name
+ * because open ground does not take one and every other kind does, and a
+ * sentence that joined them would have to know that anyway.
+ */
+export const CONTAINER_KIND_NAMES: Readonly<Record<ContainerKind, string>> = {
+  ground: 'open ground',
+  raised_bed: 'a raised bed',
+  pot: 'a pot',
+  plastic_container: 'a plastic container',
+  grow_bag: 'a grow bag',
+  windowsill_tray: 'a windowsill tray',
+};
+
+/**
  * What this crop may be grown in, in this kind of container.
  *
  * The intersection of what the container can hold and what the crop's curated

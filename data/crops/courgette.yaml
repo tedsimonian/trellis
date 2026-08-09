@@ -33,6 +33,14 @@ difficulty: 2
 # `First flowers falling` problem below.
 flower_sexes: [male, female]
 
+# How it is drawn in the garden plot. Nine silhouettes carry every crop, so
+# this names the shape rather than adding a drawing. Uncited: no extension
+# source publishes what a plant looks like from above.
+appearance:
+  # One crown throwing large leaves outward, which is why the drawing spills
+  # past the container it is in.
+  archetype: vine
+
 suitability:
   sun_requirement: full_sun
   # Maryland: "at least 6 hours/day; prefers 8 - 10 hours/day". Clemson says
@@ -175,7 +183,8 @@ sowing:
   sow_depth_mm: { min: 12.7, max: 25.4 }
   # West Virginia: seeds sprout in about a week. See the conflict note below.
   germination_days: { min: 5, max: 10 }
-  # NC State chapter 13: start hardening off at least two weeks before planting out.
+  # NC State chapter 13: start hardening off at least two weeks before planting
+  # out.
   hardening_off_days: { min: 14, max: 14 }
   # University of Georgia gives 45 to 55 days from seeding and Clemson gives
   # about 55 days after planting.
@@ -590,8 +599,10 @@ perennial: null
 problems:
   # The period in this one is a count of weeks rather than a measurement, so it
   # is written out rather than carried as a unit placeholder. It comes from the
-  # harvest and sowing sources already cited above: Maryland states that the plant
-  # produces male flowers for 1 to 2 weeks before female flowers appear, and West
+  # harvest and sowing sources already cited above: Maryland states that the
+  # plant
+  # produces male flowers for 1 to 2 weeks before female flowers appear, and
+  # West
   # Virginia gives a week or so.
   - kind: disorder
     name: First flowers falling

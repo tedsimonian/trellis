@@ -33,6 +33,14 @@ difficulty: 3
 # `First flowers falling` problem below.
 flower_sexes: [male, female]
 
+# How it is drawn in the garden plot. Nine silhouettes carry every crop, so
+# this names the shape rather than adding a drawing. Uncited: no extension
+# source publishes what a plant looks like from above.
+appearance:
+  # The same sprawl as the other cucurbits. Grown up a trellis it still reads as
+  # one crown and a spread of large leaves.
+  archetype: vine
+
 suitability:
   sun_requirement: full_sun
   # Maryland: "at least 6 hours/day; prefers 8 - 10 hours/day". The record takes
@@ -187,13 +195,15 @@ sowing:
   # temperature any consulted source publishes. 60 F is 15.6 C.
   soil_temp_germination_min_c: 15.6
   # Utah State germinates in 5 to 10 days at 65 to 85 F. Clemson and University
-  # of Georgia both give 75 to 85 F as the growing optimum, which sits inside it.
+  # of Georgia both give 75 to 85 F as the growing optimum, which sits inside
+  # it.
   soil_temp_germination_optimal_c: { min: 18.3, max: 29.4 }
   # Minnesota gives half an inch and Utah State gives an inch.
   sow_depth_mm: { min: 12.7, max: 25.4 }
   # Utah State: 5 to 10 days at 65 to 85 F.
   germination_days: { min: 5, max: 10 }
-  # NC State chapter 13: start hardening off at least two weeks before planting out.
+  # NC State chapter 13: start hardening off at least two weeks before planting
+  # out.
   hardening_off_days: { min: 14, max: 14 }
   # Clemson gives about 50 to 70 days, University of Georgia gives 50 to 70 days
   # from planting, and Maryland gives 50 to 65 from seed.
@@ -584,7 +594,8 @@ perennial: null
 
 problems:
   # The figures in this one are counts of flowers rather than measurements, so
-  # they are written out rather than carried as unit placeholders. Both come from
+  # they are written out rather than carried as unit placeholders. Both come
+  # from
   # the sowing and harvest sources already cited above: Clemson's cucumber sheet
   # and Maryland's cucumber page each state that the first 10 to 20 flowers on a
   # plant are male and set nothing.

@@ -1,0 +1,304 @@
+import { formatMeasurement, type Measurement, type UnitPreferences } from '@trellis/domain';
+
+import { countWord } from '../day/copy';
+
+/**
+ * Every sentence the Garden tab writes, in one file.
+ *
+ * The same arrangement `day/copy.ts` is in, and for the same reason:
+ * `eslint.config.mjs` names both files in the folk-measure and hardcoded-unit
+ * gates, so a dimension written here has to be a number and a unit and the unit
+ * has to come from the gardener's own setting rather than from the sentence.
+ * This screen is the densest surface in the product for real-world
+ * measurements, which is exactly where a folk measure would be most tempting and
+ * would do the most damage.
+ *
+ * Nothing here counts anything the gardener could be blamed for and nothing here
+ * congratulates. The Tasks screen owns the ending that says you are finished,
+ * and a second one on this screen would be praise for pressing a button.
+ */
+
+/** The heading over the whole garden, which is what the index is called. */
+export const GARDEN_HEADING = 'The garden';
+
+/** The last card in the space carousel, which opens the flow that adds one. */
+export const ADD_A_SPACE = 'Add a space';
+
+/** The two groups the garden index sorts its spaces into. */
+export const NEEDS_YOU_TODAY = 'Needs you today';
+export const GROWING_QUIETLY = 'Growing quietly';
+
+/** What a row in the quiet group says instead of a deadline it does not have. */
+export const NOTHING_DATED = 'Nothing dated';
+
+/**
+ * How many spaces there are and how much is in them.
+ *
+ * @param spaces - How many spaces the gardener has.
+ * @param plantings - How many plantings across all of them.
+ * @returns The line under the garden heading.
+ */
+export function gardenMeta(spaces: number, plantings: number): string {
+  return `${String(spaces)} spaces · ${String(plantings)} plantings`;
+}
+
+/**
+ * What a space is, under its name.
+ *
+ * Three facts, and every one of them is something the gardener told us: where it
+ * is, how many containers are in it and how much sun it gets. Sun is stated in
+ * hours, which is the same word in both unit systems and therefore not a setting.
+ *
+ * @param exposure - Outdoors, in a greenhouse, or indoors, in the gardener's words.
+ * @param containers - How many containers are in it.
+ * @param sunHours - The estimate the gardener gave.
+ * @returns The line under the space's name.
+ */
+export function spaceMeta(exposure: string, containers: number, sunHours: number): string {
+  const things = containers === 1 ? 'container' : 'containers';
+  return `${exposure} · ${String(containers)} ${things} · ${String(sunHours)} hours of sun`;
+}
+
+/**
+ * How many containers a space has and how many of them are asking for something.
+ *
+ * Only drawn where the scene has stopped drawing all of them, which is the one
+ * place the gardener needs to be told that what they are looking at is a
+ * shortlist rather than the whole garden.
+ *
+ * @param containers - How many containers there are.
+ * @param asking - How many of them want something.
+ * @returns The line under the space's name.
+ */
+export function shortlistMeta(containers: number, asking: number): string {
+  return `${String(containers)} containers · ${String(asking)} asking`;
+}
+
+/**
+ * The heading on the panel that holds the containers with nothing to do in them.
+ *
+ * @param count - How many are in it.
+ * @returns The heading.
+ */
+export function quietContainersHeading(count: number): string {
+  const containers = count === 1 ? 'container is' : 'containers are';
+  return `${countWord(count)} ${containers} fine`;
+}
+
+/** What the panel says under that heading, when nothing in it has a date. */
+export const NOTHING_TO_DO_IN_ANY = 'Nothing to do in any of them.';
+
+/**
+ * The same, where one of them does have a date.
+ *
+ * @param day - The soonest date, in words.
+ * @returns The sentence.
+ */
+export function soonestLine(day: string): string {
+  return `Nothing to do in any of them. The soonest is on ${day}.`;
+}
+
+/**
+ * What the index says under its rows, so the grouping is not left to be inferred.
+ *
+ * @param asking - How many spaces want something this week.
+ * @param quiet - How many are fine.
+ * @returns The sentence, or null where nothing is asking.
+ */
+export function indexSummary(asking: number, quiet: number): string | null {
+  if (asking === 0) return null;
+  const spaces = asking === 1 ? 'space wants' : 'spaces want';
+  const rest = quiet === 1 ? 'other one is fine' : `other ${countWord(quiet)} are fine`;
+  return `${countWord(asking)} ${spaces} something this week. The ${rest} and I will move them up when they are not.`;
+}
+
+/**
+ * What a row says when its work is already past its own deadline.
+ *
+ * One word, and it never blames anybody: the job is still open and the row says
+ * so, which is the same thing the task card says where its window bar would be.
+ */
+export const LATE = 'Late';
+
+/** What a row says when the weather is closing a window and nothing named it. */
+export const WEATHER = 'Weather';
+
+/**
+ * What a row says when a window closes on a known day.
+ *
+ * @param day - The weekday it closes on.
+ * @returns The words the row carries.
+ */
+export function byDay(day: string): string {
+  return `By ${day}`;
+}
+
+/**
+ * When the next dated thing in a quiet space or container falls.
+ *
+ * @param day - The date, in words.
+ * @returns The line the row carries instead of a deadline.
+ */
+export function nextOn(day: string): string {
+  return `Next ${day}`;
+}
+
+/** The heading over the list of what each plant needs to grow in. */
+export const WHAT_EACH_NEEDS = 'What each one needs to grow in';
+
+/** The three states of the have-or-need mark, in the gardener's own words. */
+export const HAVE_IT = 'Have it';
+export const NEED_IT = 'Need it';
+export const NOT_SAID = 'Not said';
+
+/** The four blocks behind the disclosure, always all four and always in this order. */
+export const MATERIAL = 'Material';
+export const FILL = 'Fill';
+export const SPACING = 'Spacing';
+export const WHY = 'Why';
+
+/** What the disclosure says in each of its two states. */
+export const SHOW_THE_REASON = 'Why that size?';
+export const HIDE_THE_REASON = 'Hide the reason';
+
+/**
+ * A block with nothing behind it says so rather than being left out.
+ *
+ * A missing block reads as a card that failed to load, and the honest statement
+ * is that nobody has curated the figure yet. Where the record is unsure, the
+ * card is unsure with it: hiding the weakest figure on the screen would make it
+ * look like the strongest.
+ */
+export const NOTHING_CURATED =
+  'No source consulted for this crop publishes it, so it is not stated.';
+
+/**
+ * The control at the foot of the list, which counts rather than saying continue.
+ *
+ * The number is the point: it is the count of every mark that is not have it, so
+ * the two answers that mean "not sorted" are counted the same way. It never says
+ * buy. What happens next is a job in a window, and where a gardener gets a pot is
+ * not this product's business.
+ *
+ * @param outstanding - How many marks are not have it.
+ * @returns The label, or null once nothing is outstanding.
+ */
+export function putOnTheListLabel(outstanding: number): string | null {
+  if (outstanding <= 0) return null;
+  const things = outstanding === 1 ? 'the one I need' : `the ${countWord(outstanding)} I need`;
+  return `Put ${things} on the list`;
+}
+
+/** What sits under that control, so marking one off is not a commitment. */
+export const MARK_THEM_OFF = 'You can mark them off as you get hold of them.';
+
+/** What the foot of the list says once every mark is have it. */
+export const NOTHING_OUTSTANDING = 'Everything these plants need is already here.';
+
+/**
+ * What a plant is, in the chip under the picture.
+ *
+ * A crop and a count, or a crop and the fact that it is only sown, because a
+ * count of seed in the ground is a claim about germination nobody can make.
+ *
+ * @param cropName - The crop's own name.
+ * @param count - How many plants of it there are.
+ * @param sown - True while nothing is above ground yet.
+ * @returns The chip's label.
+ */
+export function plantChip(cropName: string, count: number, sown: boolean): string {
+  return sown ? `${cropName} sown` : `${cropName} ${String(count)}`;
+}
+
+/**
+ * The one line under the picture that says what the whole space holds.
+ *
+ * @param plants - How many plants are in the ground.
+ * @param containers - How many containers they are in.
+ * @returns The sentence.
+ */
+export function spaceSummary(plants: number, containers: number): string {
+  const plantWord = plants === 1 ? 'plant' : 'plants';
+  const containerWord = containers === 1 ? 'container' : 'containers';
+  return `${countWord(plants)} ${plantWord} in ${countWord(containers)} ${containerWord}.`;
+}
+
+/** The heading on a space with nothing planted in it. */
+export const NOTHING_PLANTED = 'Nothing is in it yet';
+
+/**
+ * What a space with nothing in it says.
+ *
+ * The space itself is the empty state: it is already the gardener's, it is
+ * already the right shape, and the only thing missing is a plant. So this states
+ * the position and never apologises, and there is no illustration of a place
+ * above a place.
+ */
+export const NOTHING_PLANTED_SENTENCE =
+  'The bed is drawn before anything is in it. The first thing you plant goes here.';
+
+/**
+ * A depth or a volume floor, as the closed line states it.
+ *
+ * "At least", because a gardener told "a 30 cm pot" will pass over the 40 cm one
+ * they already own. A range stays a range and a floor stays a floor.
+ *
+ * @param depth - The rooting depth the record calls a minimum.
+ * @param volume - The volume it calls a minimum, or null where none is published.
+ * @param units - The gardener's two unit settings.
+ * @returns The part of the closed line that carries the figures.
+ */
+export function containerFloors(
+  depth: Measurement | null,
+  volume: Measurement | null,
+  units: UnitPreferences,
+): string | null {
+  const parts: string[] = [];
+  if (depth !== null) parts.push(`at least ${formatMeasurement(depth, units)} deep`);
+  if (volume !== null) parts.push(`holding ${formatMeasurement(volume, units)}`);
+  return parts.length === 0 ? null : parts.join(', ');
+}
+
+/**
+ * How far apart the plants go, as a range.
+ *
+ * Two sources that disagree produce a range, and both ends are stated rather
+ * than a midpoint no source published.
+ *
+ * @param from - The bottom of the published range.
+ * @param to - The top of it.
+ * @param units - The gardener's two unit settings.
+ * @returns The sentence.
+ */
+export function spacingLine(from: Measurement, to: Measurement, units: UnitPreferences): string {
+  const low = formatMeasurement(from, units);
+  const high = formatMeasurement(to, units);
+  return low === high ? `${low} between plants.` : `${low} to ${high} between plants.`;
+}
+
+/**
+ * Joins a list of things into a sentence.
+ *
+ * @param items - The things, already in the order they should be read.
+ * @returns Them, with commas and a final "or".
+ */
+export function orList(items: readonly string[]): string {
+  if (items.length <= 1) return items[0] ?? '';
+  return `${items.slice(0, -1).join(', ')} or ${String(items.at(-1))}`;
+}
+
+/**
+ * The same, for a list of things that all apply.
+ *
+ * @param items - The things.
+ * @returns Them, with commas and a final "and".
+ */
+export function andList(items: readonly string[]): string {
+  if (items.length <= 1) return items[0] ?? '';
+  return `${items.slice(0, -1).join(', ')} and ${String(items.at(-1))}`;
+}
+
+/** A sentence starts with a capital letter, and the names it is built from do not. */
+export function sentenceCase(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}

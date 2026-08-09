@@ -1,3 +1,4 @@
+import type { CropRecord } from '@trellis/crop-schema/pure';
 import type {
   ClimateCell,
   Forecast,
@@ -37,6 +38,14 @@ export interface SeededDay {
 /** Everything the app was given about the seeded garden. */
 export interface Season {
   readonly space: GardenSpace;
+  /**
+   * The curated record behind every crop this garden has planted.
+   *
+   * A map rather than the artefact's object, because every reader wants one
+   * record by slug and none of them wants to know that a missing key and an
+   * inherited property look the same on a plain object.
+   */
+  readonly crops: ReadonlyMap<string, CropRecord>;
   readonly climate: ClimateCell;
   /** What the terrain guard said about this place, or null where it said nothing. */
   readonly climateWarning: string | null;
@@ -66,6 +75,7 @@ function reviveDay(wire: WireSeededDay): SeededDay {
 function reviveSeason(wire: WireSeededSeason): Season {
   return {
     space: wire.space,
+    crops: new Map(Object.entries(wire.crops)),
     climate: wire.climate,
     climateWarning: wire.climateWarning,
     forecast: wire.forecast,

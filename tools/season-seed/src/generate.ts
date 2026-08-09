@@ -4,7 +4,12 @@ import path from 'node:path';
 import type { GeneratedArtefact } from '@trellis/artefacts';
 import { climateCellKey, loadClimateCells } from '@trellis/climate';
 import { DATA_DIR } from '@trellis/config';
-import { indexCropsBySlug, lintCropSet, loadCropRecords } from '@trellis/crop-schema';
+import {
+  indexCropsBySlug,
+  lintCropSet,
+  loadCropRecords,
+  type CropRecord,
+} from '@trellis/crop-schema';
 import { gardenSpaceSchema, type Forecast, type GardenSpace } from '@trellis/domain';
 import { readRecording } from '@trellis/weather';
 import { parse as parseYaml } from 'yaml';
@@ -31,6 +36,7 @@ const HEADER = `// GENERATED FILE. DO NOT EDIT.
 // gardener's own units, which is why a unit setting can change without this
 // file moving.
 
+import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { ClimateCell, Forecast, GardenSpace, TaskCandidate } from '@trellis/domain';
 
 /**
@@ -53,6 +59,15 @@ export interface WireSeededDay {
 /** The whole seeded season, as the generator wrote it down. */
 export interface WireSeededSeason {
   readonly space: GardenSpace;
+  /**
+   * The curated record for every crop this garden has planted, keyed by slug.
+   *
+   * The Garden tab states what each plant needs to grow in, and every figure on
+   * that card is read from one of these rather than chosen. Only the crops the
+   * space actually plants are here: the app has no crop browser, and bundling
+   * the whole catalogue would put forty records in the binary to draw four.
+   */
+  readonly crops: Readonly<Record<string, CropRecord>>;
   /** The cell the season was planned against, after the terrain guard. */
   readonly climate: ClimateCell;
   /** What the terrain guard said about this place, or null where it said nothing. */
@@ -94,6 +109,7 @@ async function loadSeedForecast(space: GardenSpace): Promise<Forecast> {
  */
 export async function buildSeededSeason(): Promise<{
   readonly space: GardenSpace;
+  readonly crops: Readonly<Record<string, CropRecord>>;
   readonly forecast: Forecast;
   readonly season: ReplayedSeason;
 }> {
@@ -124,8 +140,37 @@ export async function buildSeededSeason(): Promise<{
   }
 
   const forecast = await loadSeedForecast(space);
-  const season = replaySeason({ space, crops: indexCropsBySlug(records), climate, forecast });
-  return { space, forecast, season };
+  const bySlug = indexCropsBySlug(records);
+  const season = replaySeason({ space, crops: bySlug, climate, forecast });
+  return { space, crops: cropsPlantedIn(space, bySlug), forecast, season };
+}
+
+/**
+ * The curated record for every crop the space has in the ground, keyed by slug.
+ *
+ * Sorted by slug so the artefact does not move when the plantings are reordered,
+ * which is the same reason every other generator here writes in a stable order.
+ *
+ * @param space - The seeded space.
+ * @param bySlug - Every loaded record.
+ * @returns The subset the app needs.
+ * @throws {Error} When a planting names a crop nothing curated, which the space
+ *         fixture cannot express today but a hand-edited one could.
+ */
+function cropsPlantedIn(
+  space: GardenSpace,
+  bySlug: ReadonlyMap<string, CropRecord>,
+): Readonly<Record<string, CropRecord>> {
+  const slugs = [...new Set(space.plantings.map((planting) => planting.crop_slug))].sort();
+  const planted: Record<string, CropRecord> = {};
+  for (const slug of slugs) {
+    const record = bySlug.get(slug);
+    if (record === undefined) {
+      throw new Error(`${space.id} plants "${slug}" and no curated record carries that slug.`);
+    }
+    planted[slug] = record;
+  }
+  return planted;
 }
 
 /**
@@ -138,9 +183,10 @@ export async function buildSeededSeason(): Promise<{
  * @returns The one generated file, unformatted. `formatArtefact` finishes it.
  */
 export async function generateAll(): Promise<readonly GeneratedArtefact[]> {
-  const { space, forecast, season } = await buildSeededSeason();
+  const { space, crops, forecast, season } = await buildSeededSeason();
   const value = {
     space,
+    crops,
     climate: season.climate,
     climateWarning: season.climateWarning,
     forecast,

@@ -1,0 +1,537 @@
+import { tokens } from '@trellis/design-tokens';
+import { assertNever, type Container, type ContainerKind, type GardenSpace } from '@trellis/domain';
+
+import { containerRung, type ContainerRung } from './scale';
+import type { GlyphPlant } from './planting';
+
+/**
+ * The garden plot, worked out as geometry before anything is drawn.
+ *
+ * A space is drawn rather than described, and the drawing is three primitives:
+ * a ground layer, container shapes and plant glyphs. This module produces all
+ * three as plain numbers so that the component below it holds no rule of its own
+ * and so that the whole layout can be tested without a renderer.
+ *
+ * Two decisions run through everything here. The frame does not grow: a July
+ * scene is drawn in the same box as an April one and the plants get smaller
+ * inside it, because a scene that grew or scrolled sideways would stop being
+ * readable at a glance and a glance is the whole point of a picture. And depth
+ * is draw order rather than perspective: rows are emitted back to front so that
+ * a mature glyph overlapping the row behind it reads as a closed canopy, with no
+ * shadows, no scaling by row and no vanishing point.
+ */
+
+/**
+ * The width of the scene's coordinate space.
+ *
+ * A viewBox rather than a size: the scene is drawn at this width and scaled to
+ * whatever the phone is, so every figure below is a proportion of a picture and
+ * not a length on a screen.
+ */
+const SCENE_WIDTH = 348;
+
+/**
+ * The gap between containers, and between a container and the edge of the scene.
+ *
+ * The design system's own small step rather than a figure of the drawing's own,
+ * so the rhythm inside the picture is the rhythm outside it.
+ */
+export const SCENE_GUTTER = tokens.space.sm;
+
+/** How tall the sky band is on an outdoor scene, before the ground begins. */
+const SKY_HEIGHT = 30;
+
+/** Columns a row of containers is packed into when every container is drawn at full size. */
+const COLUMNS_AT_FULL_SIZE = 4;
+
+/** Columns a row is packed into once there are too many containers for full size. */
+const COLUMNS_WHEN_SCALED = 6;
+
+/**
+ * Where a glyph's feet are, as a share of its own box.
+ *
+ * Every glyph is authored in a 40 by 40 box standing on a ground line four units
+ * up from the bottom, so a container can place any of them at any size by
+ * setting the box and aligning this line with its soil.
+ */
+const GLYPH_FOOT_SHARE = 0.9;
+
+/** Rows a container's plants are laid out in once there are too many for one. */
+const GRID_ROWS = 2;
+
+/** How much of a container's own width one plant standing alone is drawn at. */
+const PORTRAIT_WIDTH_SHARE = 0.86;
+
+/** How the shape of a container is drawn: flat from above, or side on. */
+export type ContainerForm = 'bed' | 'pot';
+
+/** What one kind of container looks like, in the scene's own units. */
+interface ContainerShape {
+  /** How many columns of a row it takes up. */
+  readonly columns: number;
+  /** How tall it is drawn at full size. */
+  readonly height: number;
+  readonly form: ContainerForm;
+}
+
+/**
+ * The drawn shape of each kind of container.
+ *
+ * Two forms, because two things are genuinely being looked at. A bed, a bag, a
+ * tray and open ground are seen from above: a rectangle of soil with the plants
+ * standing in it. A pot is seen from the side, because that is the only way its
+ * depth is visible, and its plants stand on the rim. Everything else is a
+ * proportion: open ground is the whole width because it has no edges, and a pot
+ * is one column because a windowsill holds several.
+ */
+const SHAPE_BY_KIND: Readonly<Record<ContainerKind, ContainerShape>> = {
+  ground: { columns: 4, height: 96, form: 'bed' },
+  raised_bed: { columns: 2, height: 96, form: 'bed' },
+  grow_bag: { columns: 2, height: 62, form: 'bed' },
+  windowsill_tray: { columns: 2, height: 52, form: 'bed' },
+  pot: { columns: 1, height: 58, form: 'pot' },
+  plastic_container: { columns: 1, height: 58, form: 'pot' },
+};
+
+/** How thick the rim around a bed's soil is drawn. */
+const BED_RIM = 7;
+
+/** How deep a pot's rim strip is, which is also the line its plants stand on. */
+const POT_RIM = 7;
+
+/** What fills the space behind the containers. */
+export type GroundLayer =
+  | {
+      readonly kind: 'outdoor';
+      /** How tall the sky band is. */
+      readonly skyHeight: number;
+      /** Where the sun sits on its path, as a share of the scene's width. */
+      readonly sunShare: number;
+      /** True for a greenhouse, which is the sky with a glass frame over it. */
+      readonly glazed: boolean;
+    }
+  | {
+      readonly kind: 'indoor';
+      /** The window the light comes from, which is also how the aspect was given. */
+      readonly windowHeight: number;
+    };
+
+/** One plant, placed. */
+export interface PlacedGlyph {
+  readonly key: string;
+  readonly plantingId: string;
+  readonly plant: GlyphPlant;
+  readonly x: number;
+  readonly y: number;
+  readonly size: number;
+}
+
+/** One container, placed, with its plants in it. */
+export interface PlacedContainer {
+  readonly key: string;
+  readonly containerId: string;
+  readonly kind: ContainerKind;
+  readonly form: ContainerForm;
+  /** The container's own name, on the first of its units and nowhere else. */
+  readonly label: string | null;
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  /** The soil, which is the rectangle the plants stand in or on. */
+  readonly soil: { readonly x: number; readonly y: number };
+  readonly soilWidth: number;
+  readonly soilHeight: number;
+  /** True where this container has something to say, which is drawn as a ring. */
+  readonly asking: boolean;
+  readonly glyphs: readonly PlacedGlyph[];
+  /**
+   * What is in it, once there are too many plants to count by eye.
+   *
+   * Null below that point, because a count beside four visible plants is the
+   * picture arguing with itself.
+   */
+  readonly tally: string | null;
+}
+
+/** A whole scene, ready to draw. */
+export interface PlotScene {
+  readonly width: number;
+  readonly height: number;
+  readonly ground: GroundLayer;
+  readonly containers: readonly PlacedContainer[];
+  /** How many containers the space has that the scene is not drawing. */
+  readonly notDrawn: number;
+}
+
+/** What the scene needs beyond the space itself. */
+export interface PlotInput {
+  readonly space: GardenSpace;
+  /** The plants in each container, keyed by container identifier. */
+  readonly plants: ReadonlyMap<string, readonly GlyphPlant[]>;
+  /** Container identifiers with something to say today. */
+  readonly asking: ReadonlySet<string>;
+}
+
+/** Compass bearings that put the sun at each end of its path across the scene. */
+const SUNRISE_BEARING = 90;
+const SUNSET_BEARING = 270;
+
+/**
+ * Where the sun sits, as a share of the scene's width.
+ *
+ * The space's own aspect and nothing else: a space facing east is looking at the
+ * morning sun and a space facing west is looking at the evening one, so the sun
+ * sits where the space is pointed. A space that has not been asked which way it
+ * faces gets the top of the arc, which claims nothing.
+ *
+ * @param aspect - The compass bearing the space faces, or undefined.
+ * @returns A share between 0 and 1.
+ */
+function sunShareOf(aspect: number | undefined): number {
+  const HALF = 0.5;
+  if (aspect === undefined) return HALF;
+  const share = (aspect - SUNRISE_BEARING) / (SUNSET_BEARING - SUNRISE_BEARING);
+  return Math.min(1, Math.max(0, share));
+}
+
+/**
+ * The layer the containers stand on.
+ *
+ * Indoors is genuinely different rather than outdoors with the weather switched
+ * off. There is no sky, because there is none; the light comes from one
+ * rectangle the gardener can point at, which is also how they said which way the
+ * space faces; and no weather is ever drawn, because an indoor space joins no
+ * forecast rule at all. A greenhouse is the outdoor sky with a glass frame over
+ * it and never a rain layer, which follows the build plan's own honesty about
+ * what a greenhouse model can and cannot know.
+ *
+ * @param space - The space.
+ * @returns The ground layer.
+ */
+function groundOf(space: GardenSpace): GroundLayer {
+  const exposure = space.exposure;
+  switch (exposure) {
+    case 'indoor':
+      return { kind: 'indoor', windowHeight: SKY_HEIGHT * 4 };
+    case 'outdoor':
+    case 'greenhouse':
+      return {
+        kind: 'outdoor',
+        skyHeight: SKY_HEIGHT,
+        sunShare: sunShareOf(space.aspect_degrees),
+        glazed: exposure === 'greenhouse',
+      };
+    default:
+      return assertNever(exposure, 'groundOf');
+  }
+}
+
+/** One drawn container before it has been placed: which record it came from, and which of its units. */
+interface ContainerUnit {
+  readonly container: Container;
+  readonly index: number;
+  readonly plants: readonly GlyphPlant[];
+}
+
+/**
+ * Deals a container's plants across the containers it stands for.
+ *
+ * A container record carries a quantity, so three grow bags by the fence are one
+ * row in the data and three things in the garden. The plants are spread evenly
+ * rather than piled into the first one, because that is what a gardener with
+ * three bags and three tomatoes actually did.
+ *
+ * @param plants - Everything growing in that container record.
+ * @param units - How many containers the record stands for.
+ * @returns One list per container, in order.
+ */
+function dealPlants(
+  plants: readonly GlyphPlant[],
+  units: number,
+): readonly (readonly GlyphPlant[])[] {
+  const dealt: GlyphPlant[][] = Array.from({ length: units }, () => []);
+  for (const [index, plant] of plants.entries()) {
+    dealt[index % units]?.push(plant);
+  }
+  return dealt;
+}
+
+/** Every container the space has, one entry per actual container, with its plants. */
+function unitsOf(input: PlotInput): readonly ContainerUnit[] {
+  const units: ContainerUnit[] = [];
+  for (const container of input.space.containers) {
+    const dealt = dealPlants(input.plants.get(container.id) ?? [], container.quantity);
+    for (let index = 0; index < container.quantity; index += 1) {
+      units.push({ container, index, plants: dealt[index] ?? [] });
+    }
+  }
+  return units;
+}
+
+/** One row of the packed scene. */
+interface PackedRow {
+  readonly units: readonly ContainerUnit[];
+  readonly height: number;
+}
+
+/**
+ * Packs the containers into rows, left to right, wrapping when a row is full.
+ *
+ * @param units - The containers, in the order the gardener added them.
+ * @param columns - How many columns a row holds.
+ * @param heightScale - How much shorter than full size each container is drawn.
+ * @returns The rows.
+ */
+function packRows(
+  units: readonly ContainerUnit[],
+  columns: number,
+  heightScale: number,
+): readonly PackedRow[] {
+  const rows: { units: ContainerUnit[]; height: number }[] = [];
+  let used = columns;
+  for (const unit of units) {
+    const shape = SHAPE_BY_KIND[unit.container.kind];
+    const span = Math.min(shape.columns, columns);
+    const row = used + span > columns ? undefined : rows.at(-1);
+    if (row === undefined) {
+      rows.push({ units: [unit], height: shape.height * heightScale });
+      used = span;
+    } else {
+      row.units.push(unit);
+      row.height = Math.max(row.height, shape.height * heightScale);
+      used += span;
+    }
+  }
+  return rows;
+}
+
+/** How wide one column is, once the gutters have been taken out of the scene. */
+function columnWidth(columns: number): number {
+  return (SCENE_WIDTH - SCENE_GUTTER * (columns + 1)) / columns;
+}
+
+/** The soil rectangle inside a container, which is where the plants stand. */
+function soilOf(
+  form: ContainerForm,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+): { x: number; y: number; width: number; height: number } {
+  if (form === 'pot') {
+    return { x: x + BED_RIM, y: y + POT_RIM, width: width - BED_RIM * 2, height: POT_RIM };
+  }
+  return {
+    x: x + BED_RIM,
+    y: y + BED_RIM,
+    width: width - BED_RIM * 2,
+    height: height - BED_RIM * 2,
+  };
+}
+
+/** How a container's plants are laid out, which changes with how many there are. */
+export type Density = 'portrait' | 'grid' | 'field';
+
+/**
+ * Which of the three layouts a container's plants take.
+ *
+ * One or two plants are the whole garden and should look like it, so they are
+ * drawn as portraits at full height. Up to a dozen are still countable by eye,
+ * which is what a gardener wants when they are thinning, so they shrink onto two
+ * rows. Above that, twenty overlapping glyphs is a smear and a count is a fact,
+ * so the container becomes a texture with what is in it written under the
+ * plants.
+ *
+ * @param plants - How many plants are in the container.
+ * @returns The layout.
+ */
+export function densityOf(plants: number): Density {
+  if (plants < tokens.renderRule.plotPortraitThreshold) return 'portrait';
+  return plants <= tokens.renderRule.plotMaxGlyphsPerContainer ? 'grid' : 'field';
+}
+
+/** How many columns and rows a container's plants are laid out in. */
+function gridOf(density: Density, plants: number): { columns: number; rows: number } {
+  if (density === 'portrait') return { columns: Math.max(plants, 1), rows: 1 };
+  const drawn = Math.min(plants, tokens.renderRule.plotMaxGlyphsPerContainer);
+  return { columns: Math.ceil(drawn / GRID_ROWS), rows: GRID_ROWS };
+}
+
+/**
+ * How big one plant is drawn.
+ *
+ * The cell it sits in is the ceiling, and above that the design system's own two
+ * caps: a plant in a grid or a field is small enough that a dozen of them fit,
+ * and a plant standing alone is drawn at the size the detail view uses. A plant
+ * at full size then overflows its cell by the system's mature scale, centred, so
+ * that a bed in July reads as a closed canopy rather than as plants sitting
+ * politely apart with soil showing between them.
+ */
+function glyphSize(density: Density, cellWidth: number, cellHeight: number): number {
+  if (density === 'portrait') {
+    return Math.min(cellWidth * PORTRAIT_WIDTH_SHARE, tokens.renderRule.plotDetailGlyphMaxSize);
+  }
+  return Math.min(cellWidth, cellHeight, tokens.renderRule.plotGlyphMaxSize);
+}
+
+/** Where the plants in one container go. */
+function placeGlyphs(
+  container: PlacedContainerFrame,
+  plants: readonly GlyphPlant[],
+): readonly PlacedGlyph[] {
+  const density = densityOf(plants.length);
+  const { columns, rows } = gridOf(density, plants.length);
+  const cellWidth = container.soilWidth / columns;
+  const cellHeight = container.soilHeight / rows;
+  const base = glyphSize(density, cellWidth, cellHeight);
+  const drawn = plants.slice(0, columns * rows);
+
+  return drawn.map((plant, index) => {
+    const row = Math.floor(index / columns);
+    const column = index % columns;
+    const size = plant.fullGrown ? base * tokens.renderRule.plotMatureScale : base;
+    const groundY = container.soil.y + cellHeight * (row + 1);
+    return {
+      key: `${container.key}:${String(index)}`,
+      plantingId: plant.plantingId,
+      plant,
+      x: container.soil.x + cellWidth * column + (cellWidth - size) / 2,
+      y: groundY - size * GLYPH_FOOT_SHARE,
+      size,
+    };
+  });
+}
+
+/** A container that has been placed but whose plants have not been laid out yet. */
+type PlacedContainerFrame = Omit<PlacedContainer, 'glyphs' | 'tally'>;
+
+/**
+ * What is in a container, once there are too many plants to count by eye.
+ *
+ * One entry per crop, in the order the gardener first planted it, because that
+ * is a fact the picture can no longer carry. By crop and not by planting: two
+ * successions of radish are one answer to "what is in this bed", and splitting
+ * them would read as a fault rather than as a fact. Below the threshold it says
+ * nothing, because the plants are all there and countable and a label would be
+ * the drawing arguing with itself.
+ */
+function tallyOf(plants: readonly GlyphPlant[]): string | null {
+  if (densityOf(plants.length) !== 'field') return null;
+  const counts = new Map<string, number>();
+  for (const plant of plants) counts.set(plant.cropName, (counts.get(plant.cropName) ?? 0) + 1);
+  return [...counts].map(([name, count]) => `${String(count)} ${name}`).join('  ·  ');
+}
+
+/** Lays one packed row out across the scene, at a given top edge. */
+function placeRow(
+  row: PackedRow,
+  top: number,
+  columns: number,
+  asking: ReadonlySet<string>,
+  heightScale: number,
+): readonly PlacedContainer[] {
+  const width = columnWidth(columns);
+  const placed: PlacedContainer[] = [];
+  let x = SCENE_GUTTER;
+  for (const unit of row.units) {
+    const shape = SHAPE_BY_KIND[unit.container.kind];
+    const span = Math.min(shape.columns, columns);
+    const unitWidth = width * span + SCENE_GUTTER * (span - 1);
+    const height = shape.height * heightScale;
+    const frame = frameOf(unit, shape, {
+      x,
+      y: top + row.height - height,
+      width: unitWidth,
+      height,
+      asking: asking.has(unit.container.id),
+    });
+    placed.push({ ...frame, glyphs: placeGlyphs(frame, unit.plants), tally: tallyOf(unit.plants) });
+    x += unitWidth + SCENE_GUTTER;
+  }
+  return placed;
+}
+
+/** Where one container sits, before its plants are laid out. */
+function frameOf(
+  unit: ContainerUnit,
+  shape: ContainerShape,
+  box: {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+    readonly asking: boolean;
+  },
+): PlacedContainerFrame {
+  const soil = soilOf(shape.form, box.x, box.y, box.width, box.height);
+  return {
+    key: `${unit.container.id}:${String(unit.index)}`,
+    containerId: unit.container.id,
+    kind: unit.container.kind,
+    form: shape.form,
+    label: unit.index === 0 ? unit.container.label : null,
+    x: box.x,
+    y: box.y,
+    width: box.width,
+    height: box.height,
+    soil: { x: soil.x, y: soil.y },
+    soilWidth: soil.width,
+    soilHeight: soil.height,
+    asking: box.asking,
+  };
+}
+
+/** How many columns a row holds, and how much shorter each container is, at a rung. */
+function metricsOf(rung: ContainerRung): { columns: number; heightScale: number } {
+  const columns = rung === 'scaled' ? COLUMNS_WHEN_SCALED : COLUMNS_AT_FULL_SIZE;
+  return { columns, heightScale: columnWidth(columns) / columnWidth(COLUMNS_AT_FULL_SIZE) };
+}
+
+/**
+ * The containers the scene draws.
+ *
+ * Every one of them until there are more than the frame can hold at a readable
+ * size. Past that the drawing stops being a map and becomes a shortlist: only
+ * the containers with something to say are drawn, and the rest are a list under
+ * the picture, because a gardener with fourteen containers does not need to see
+ * all fourteen, they need to know which three to walk to.
+ */
+function drawnUnits(
+  units: readonly ContainerUnit[],
+  rung: ContainerRung,
+  asking: ReadonlySet<string>,
+) {
+  return rung === 'asking' ? units.filter((unit) => asking.has(unit.container.id)) : units;
+}
+
+/**
+ * Works out the whole scene.
+ *
+ * @param input - The space, its plants and what is asking today.
+ * @returns The scene, as geometry.
+ */
+export function plotScene(input: PlotInput): PlotScene {
+  const all = unitsOf(input);
+  const rung = containerRung(all.length);
+  const drawn = drawnUnits(all, rung, input.asking);
+  const { columns, heightScale } = metricsOf(rung);
+  const rows = packRows(drawn, columns, heightScale);
+  const ground = groundOf(input.space);
+  const top = ground.kind === 'outdoor' ? ground.skyHeight : ground.windowHeight;
+
+  const containers: PlacedContainer[] = [];
+  let y = top + SCENE_GUTTER;
+  for (const row of rows) {
+    containers.push(...placeRow(row, y, columns, input.asking, heightScale));
+    y += row.height + SCENE_GUTTER;
+  }
+
+  return {
+    width: SCENE_WIDTH,
+    height: y,
+    ground,
+    containers,
+    notDrawn: all.length - drawn.length,
+  };
+}

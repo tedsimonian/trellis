@@ -3,7 +3,7 @@
 A gardening assistant that tells one gardener what to do in their own garden this week, from curated crop data and real local weather.
 
 At this point the repository holds slices 1 to 4 of the build plan: the monorepo and migrations, the enumeration catalogue and crop schema, climate and weather, and a command line season simulator.
-`apps/app` is pulled forward out of that order: it is the phone app shell, Google sign-in, four tabs and a Tasks screen drawn on real engine output.
+`apps/app` is pulled forward out of that order: it is the phone app shell, Google sign-in, four tabs, a Tasks screen drawn on real engine output, and a Garden tab that draws the gardener's own spaces.
 There is no AI model and no job scheduler yet, so the season the app opens on is replayed at build time; see "The season the app opens on".
 
 ## Gate policy
@@ -29,6 +29,11 @@ The configured ceilings are 20 cyclomatic and 15 cognitive, but CRAP 30 is what 
 So the working limit is nine branches per function.
 Run `fallow health` to see the whole repository, because `fallow audit` reports only the files a branch touched.
 Fix it by extracting named helpers; never raise the threshold, add a baseline, or suppress the rule.
+
+**Generated artefacts are out of scope for clone detection**, through `duplicates.ignore` in `.fallowrc.json`.
+`apps/app/src/generated/seeded-season.ts` embeds curated crop records, and three records citing the same three extension sources is the data being correct rather than code being copied.
+Deduplicating a citation is a job for the database schema in slice 5, not for a generator.
+That setting scopes an analyser away from generated data; it is not a suppression, and nothing hand-written is exempt.
 
 ## Running it
 
@@ -137,10 +142,26 @@ A sign-in that cannot write the profile row ends the session rather than leaving
 Garden and Diary are honest empty states, and You is the account and its two unit settings.
 Every value any screen draws with comes from `@trellis/design-tokens`, in both themes; see "The design system".
 
-**The Tasks screen is split into decisions and drawing, and the decisions are where the rules live.**
-`apps/app/src/day/` is pure TypeScript with no React in it: the day's stack, its order, its cap, the window bar arithmetic, the status hues and every sentence the product writes around the engine's own copy.
+**Every screen is split into decisions and drawing, and the decisions are where the rules live.**
+`apps/app/src/day/` and `apps/app/src/garden/` are pure TypeScript with no React in them: the day's stack, its order and its cap, the window bar arithmetic, the status hues, the whole garden ladder and its geometry, and every sentence the product writes around the engine's own copy.
 `apps/app/src/ui/` and `apps/app/src/screens/` draw what those modules decide and hold no rule of their own.
-That split is why the four-card cap, the sort-once order and the three failure states are covered by ordinary vitest tests with no device and no renderer.
+That split is why the four-card cap, the sort-once order, the three failure states and every count the garden changes shape at are covered by ordinary vitest tests with no device and no renderer.
+
+**The Garden tab is drawn from three primitives and holds no text inside the drawing.**
+`apps/app/src/garden/plot.ts` works the whole scene out as numbers, `apps/app/src/ui/garden/` fills each shape with a token, and nothing in between decides anything.
+A word inside an SVG scene would be drawn at the scene's own scale rather than at a step of the type scale, so it could honour neither the outdoor floor of 15 nor the phone's text size; anything the picture cannot carry is stated underneath it in real type, which is what the tally captions are.
+The frame never grows and there is no pan or zoom: a July scene is drawn in the same box as an April one and the plants get smaller inside it.
+
+**The garden ladder is a set of counts, and each one is a named constant with its reason.**
+`apps/app/src/garden/scale.ts` holds all four: 1 space has no switcher, 2 to 3 get the drawn carousel, 4 to 11 open on the garden index, and 12 upward would need search, which is undrawn.
+Containers run 1 to 6 at full size, 7 to 12 scaled, and 13 upward become a shortlist of what is asking, because that is where a plant glyph falls under the size its growth stages can be told apart at.
+The carousel's 73dp card and 57dp thumbnail are derived from the row width rather than fixed, so "exactly four cards fit the row" stays true on every phone instead of only on the one the system drew.
+**The seeded garden has one space, so the app itself only ever draws the bottom rung today.** Every rung above it is covered by `screen.test.ts` and `scale.test.ts` against hand-built gardens, and the first multi-space garden will arrive with onboarding.
+
+**What the gardener has said about owning a pot lives on the device, like the day's answers.**
+`apps/app/src/garden/marks.ts` is the pure half and `use-garden.ts` is the storage, under one key for the whole season rather than one per day: owning a pot is a fact about a shed, not about today.
+Three states, and `not_said` counts as outstanding rather than as fine, because assuming otherwise would be the product inventing what it was told.
+When a planting is first written at run time this becomes a write to `supply_marks`, and the shape stored here is the shape it will send.
 
 **Expo commands run inside the app, never at the repository root.**
 `expo` resolves from `apps/app` and does not resolve from the root, so a bare `npx expo` or `eas` command at the root fails with `ConfigError: Cannot determine the project's Expo SDK version because the module 'expo' is not installed`, or with `eas.json could not be found at <repo root>/eas.json`.
@@ -217,6 +238,10 @@ Nothing is invented: the same `generateCandidates` and `validateCandidates` the 
 **Three files have to move together**, and `SEED` in `tools/season-seed/src/season.ts` names them: the space fixture `data/fixtures/minneapolis-app-seed.yaml`, the weather recording for the same cell and first day, and the planting dates inside that fixture.
 Move one and move all three, then run `pnpm seed:generate`.
 
+**The artefact also carries the crop records the garden plants.**
+The Garden tab states what each plant needs to grow in, and every figure on that card is read from a curated record rather than chosen, so the records have to be on the device.
+Only the crops the seeded space actually plants are written, keyed by slug and sorted, because the app has no crop browser and bundling the catalogue would put forty records in the binary to draw four.
+
 **The artefact holds candidates, not tasks.**
 A candidate carries no language, so the app calls `synthesise(candidate, at, units)` on the device and a change to a unit setting re-renders every sentence from the source figures rather than from a stored one.
 
@@ -256,6 +281,12 @@ The linter refuses two records sharing a `scientific_name`, so courgette holds C
 `flower_sexes` is answered by every crop: `[perfect]` where one flower carries both halves, and `[male, female]` in the order they open where the sexes are separate.
 A crop that carries both must also carry a curated problem covering the `flowering` stage, because its opening flush is male and drops and a beginner reads that as failure.
 That pairing is the `flower-sex-path` rule in `packages/crop-schema/src/lint.ts`, and it is why a cucurbit record cannot ship silent about it.
+
+**Which of the nine shapes a crop is drawn as is curated, and it is the one field with no citation.**
+`appearance.archetype` on every crop record names its silhouette, and `plant_archetype` in `data/enums/` is the closed vocabulary.
+It carries no sources on purpose, and it sits beside `crop_family` and `flower_sexes` for the same reason: no extension service publishes what a plant looks like from above, so a citation would be a fabricated one.
+The linter checks it against the crop category instead, which is the only check available: a root vegetable is drawn as a root, a herb as a herb.
+Two crops on the same shape are the same drawing, which the design system accepts knowingly, because nine shapes are what a 44dp glyph can tell apart in sunlight and forty would not be.
 
 **The interrupt path handles both ends of the temperature range.**
 `frost.protect` fires on one forecast night, because one night is what kills.
@@ -387,6 +418,11 @@ This is the same shape as the folk-measure gate above: one vocabulary file, read
 
 The rest of the system, meaning the cards, the components and the voice, is still in its own design workspace.
 Ask for a card rather than approximating what it says.
+
+**Drawing the Garden tab found the design cards looser than the token document, and the tokens won every time.**
+The cards' own SVGs carry a handful of colours the palette does not define: a ground tone, a grow-bag grey, an allium bulb, a flower centre and the scene's own label greys.
+Each one is drawn from the nearest real token instead, and `apps/app/src/ui/garden/plot-scene.tsx` and `plant-glyph.tsx` name which.
+Ask for the card's intent rather than eyedropping its SVG, and where the palette genuinely has no answer, take the gap back to the system.
 
 **Two gaps were found drawing the Tasks screen, and both are waiting on the system rather than settled locally.**
 The token document carries no window-bar track height, so the bar takes `tokens.space.md` rather than a number typed into a screen.

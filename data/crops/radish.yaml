@@ -19,6 +19,15 @@ difficulty: 1
 # is answered for every crop rather than only for the ones it changes.
 flower_sexes: [perfect]
 
+# How it is drawn in the garden plot. Nine silhouettes carry every crop, so
+# this names the shape rather than adding a drawing. Uncited: no extension
+# source publishes what a plant looks like from above.
+appearance:
+  # A tuft of top growth over the swollen root, which is the part worth lifting
+  # and the part the mature drawing shows. A brassica by family and a root by
+  # shape.
+  archetype: root
+
 suitability:
   sun_requirement: full_sun
   sun_hours_min: 6
@@ -143,13 +152,15 @@ medium:
 
 sowing:
   propagation_methods: [direct_sow]
-  # The retention case, and the one crop in this set that any source publishes an
+  # The retention case, and the one crop in this set that any source publishes
+  # an
   # interval for. All three tier 1 sources below say to sow again rather than
   # once: Utah State "Plant radishes at 10 day intervals to maintain a steady
   # supply throughout the year", Maryland "Plant a small number of seeds every
   # five days for several plantings to have a steady supply of radishes, rather
   # than one large harvest", and Clemson HGIC 1305 "Plant every seven to 10 days
-  # during the recommended planting periods for a continuous supply of radishes".
+  # during the recommended planting periods for a continuous supply of
+  # radishes".
   # The range covers all three and no midpoint is stated. See the conflict note.
   succession_habit: interval
   succession_interval_days: { min: 5, max: 10 }

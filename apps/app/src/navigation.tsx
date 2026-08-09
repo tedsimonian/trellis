@@ -9,13 +9,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAccount } from './account';
-import {
-  DIARY_HEADING,
-  DIARY_SENTENCE,
-  GARDEN_HEADING,
-  GARDEN_SENTENCE,
-  TAB_LABELS,
-} from './day/copy';
+import { DIARY_HEADING, DIARY_SENTENCE, TAB_LABELS } from './day/copy';
+import { GardenScreen } from './screens/garden-screen';
 import { PlainScreen } from './screens/plain-screen';
 import { TasksScreen } from './screens/tasks-screen';
 import { YouScreen } from './screens/you-screen';
@@ -154,12 +149,13 @@ function TasksTab(): React.JSX.Element {
   );
 }
 
-/** The Garden tab, which is a real destination with nothing drawn on it yet. */
+/** The Garden tab, which draws the gardener's own spaces. */
 function GardenTab(): React.JSX.Element {
-  return <PlainScreen heading={GARDEN_HEADING} sentence={GARDEN_SENTENCE} />;
+  const { units } = useAccount();
+  return <GardenScreen units={units.preferences} />;
 }
 
-/** The Diary tab, which is the same. */
+/** The Diary tab, which is a real destination with nothing drawn on it yet. */
 function DiaryTab(): React.JSX.Element {
   return <PlainScreen heading={DIARY_HEADING} sentence={DIARY_SENTENCE} />;
 }

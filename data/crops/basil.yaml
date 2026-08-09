@@ -20,6 +20,13 @@ difficulty: 2
 # than left for a later pass.
 flower_sexes: [perfect]
 
+# How it is drawn in the garden plot. Nine silhouettes carry every crop, so
+# this names the shape rather than adding a drawing. Uncited: no extension
+# source publishes what a plant looks like from above.
+appearance:
+  # Paired leaves on branching stems, picked a sprig at a time and never lifted.
+  archetype: herb
+
 suitability:
   sun_requirement: full_sun
   sun_hours_min: 6
