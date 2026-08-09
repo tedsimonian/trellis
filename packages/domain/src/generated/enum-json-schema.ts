@@ -443,7 +443,7 @@ export const ENUM_JSON_SCHEMA_DEFS = {
     description:
       'The kinds of thing a gardener has to get hold of before a coming job can happen. Closed because the acquisition rule switches exhaustively on it: a value with no rule and no template would be a need the product knows about and never states. It is deliberately about supplies and never about where they come from, per design system amendment A10.',
     type: 'string',
-    enum: ['seed', 'growing_medium', 'container'],
+    enum: ['seed', 'plant', 'growing_medium', 'container'],
   },
   support_required: {
     description:

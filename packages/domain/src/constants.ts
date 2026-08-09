@@ -223,6 +223,103 @@ export const CLIMATE_NORMAL_PERIOD_YEARS = 30;
 export const SOIL_TEMPERATURE_DEPTH_CM = 6;
 
 // ---------------------------------------------------------------------------
+// Hardening off
+// ---------------------------------------------------------------------------
+
+/*
+ * The shape of the hardening-off schedule, as five figures read off published
+ * extension guidance.
+ *
+ * A plant raised under glass, or bought off a garden-centre bench, has soft
+ * tissue and no wind conditioning. Set straight outside it scorches, wind-burns
+ * or checks so badly it never recovers, and the gardener reads that as a frost
+ * and plants later next year instead of hardening off. Illinois Extension
+ * describes unhardened leaves going thin and papery; Michigan State says an
+ * indoor-grown plant thrust into full sun "may wilt or have tissue browning on
+ * the leaves".
+ *
+ * *How long* the process runs is a curated crop field,
+ * `sowing.hardening_off_days`, with its own three citations. What is here is
+ * *the shape*: where the exposure starts, how fast it lengthens, where it stops,
+ * and how the run ends. Two sources publish the whole arc and they agree on
+ * every joint of it, which is why the schedule below is derived rather than
+ * chosen. Read on a 14 day record, they produce the same fortnight.
+ *
+ * Sources, read 2026-08-09:
+ *
+ * - Michigan State University Extension, "Hardening off vegetable transplants
+ *   is easy". https://www.canr.msu.edu/news/hardening-off-vegetable-transplants-is-easy
+ * - University of Illinois Extension, Good Growing, "Starting a Garden:
+ *   Hardening Off Indoor Seedlings".
+ *   https://extension.illinois.edu/blogs/good-growing/2020-04-06-starting-garden-hardening-indoor-seedlings
+ * - NC State Extension Gardener Handbook, chapter 13, which is the source the
+ *   crop records already cite for the length.
+ *   https://content.ces.ncsu.edu/extension-gardener-handbook/13-propagation
+ * - Iowa State University Extension, "Selecting, Hardening, and Planting Bedding
+ *   Plants". https://yardandgarden.extension.iastate.edu/how-to/selecting-hardening-and-planting-bedding-plants
+ */
+
+/**
+ * How long the plants stay outside on the first day, in hours.
+ *
+ * Michigan State: "Start by placing your transplants outdoors for an hour in
+ * this protected spot before returning them indoors."
+ */
+export const HARDENING_FIRST_DAY_HOURS = 1;
+
+/**
+ * The rates the sources publish for lengthening that first hour, in whole hours
+ * per day, shortest first.
+ *
+ * Michigan State: "Each day, increase the amount of light and the total time
+ * spent outside by 1-2 hours." An array rather than one number because the rate
+ * is not free: it is whichever published rate gets the plants from the first
+ * hour to a full day inside the days the crop record allows, and where neither
+ * does, the record is stating a period no published rate can fill and the
+ * product says so rather than inventing a steeper ramp.
+ */
+export const HARDENING_STEP_HOURS: readonly number[] = [1, 2];
+
+/**
+ * A full day outside, in hours: the band the ramp climbs into and stops at.
+ *
+ * Illinois: "After working the plants up to being outside for 10-12 hours a day
+ * for a few days, leave the plants outside for 24 hours for a couple days."
+ *
+ * Both ends of the band do a job. The bottom is where the plants come out of
+ * shelter, because Michigan State's shaded spot exists for the short early
+ * sessions and its instruction is to "gradually increase the light until the
+ * plants spend the entire day in the sun". The top is where the ramp stops
+ * climbing.
+ *
+ * On a 14 day record at one hour a day the two sources land on each other
+ * exactly: day one is Michigan State's single hour, days two and three are
+ * Illinois's "2-3 hours", days 10 to 12 are Illinois's "10-12 hours a day for a
+ * few days", and days 13 and 14 are its couple of nights out.
+ */
+export const HARDENING_FULL_DAY_HOURS = { min: 10, max: 12 } as const;
+
+/**
+ * How many days at the end of the run the plants stay out overnight.
+ *
+ * Illinois's "a couple days", which is the only figure either source puts on it;
+ * Michigan State says "several days and nights" and gives no count.
+ */
+export const HARDENING_OVERNIGHT_DAYS = 2;
+
+/**
+ * The temperature below which a soft plant does not go outside at all, in
+ * degrees Celsius.
+ *
+ * NC State chapter 13 and the University of Maryland both publish the same
+ * sentence: "Do not put tender seedlings outdoors on windy days or when
+ * temperatures are below 45°F." 45 F is 7.2 C. Wind is the other half of that
+ * instruction and there is nothing to enforce it with: the forecast this product
+ * reads carries no wind speed, so the day it does, this gate gains a second half.
+ */
+export const HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C = 7.2;
+
+// ---------------------------------------------------------------------------
 // Windows
 // ---------------------------------------------------------------------------
 
@@ -287,8 +384,15 @@ export const WINDOW_BOUNDS_BY_FAMILY: Readonly<Record<TaskFamily, WindowBounds>>
   'water.greenhouse': { minHours: 24, maxHours: 24 },
   // Room conditions change slowly and there is no weather to invalidate it.
   'water.indoor': { minHours: 48, maxHours: 48 },
-  // Crop `hardening_off_days`.
-  harden_off: { minHours: 5 * HOURS_PER_DAY, maxHours: 10 * HOURS_PER_DAY },
+  // One day, because one card is one day of the hardening-off run rather than
+  // the run itself. The whole fortnight used to be a single task with a window
+  // as long as the process, which meant a card that could be marked done on day
+  // one and a product that then believed a soft plant was ready. A day-shaped
+  // window is what makes a missed day visible: the window closes, the day was
+  // not done, and the chain counts from what was confirmed rather than from the
+  // plan. Crop `hardening_off_days` decides how many of these there are, not how
+  // long one of them lasts.
+  harden_off: { minHours: HOURS_PER_DAY, maxHours: HOURS_PER_DAY },
   // Soil-temperature climatology plus the last-frost band.
   transplant: { minHours: 5 * HOURS_PER_DAY, maxHours: 10 * HOURS_PER_DAY },
   // The vision's own example: sow these seeds any time in the next two weeks.
@@ -413,7 +517,6 @@ export const BASE_URGENCY_BY_FAMILY: Readonly<Record<TaskFamily, Urgency>> = {
   'sow.direct': 3,
   'sow.indoor': 3,
   transplant: 3,
-  harden_off: 3,
   harvest: 3,
   // The design system draws the acquisition card at urgency 3, which is where
   // a closing window sits. That is what this is: the window closes on the day
@@ -425,6 +528,16 @@ export const BASE_URGENCY_BY_FAMILY: Readonly<Record<TaskFamily, Urgency>> = {
   // care in a comfortable window, which is exactly what this is: sowing the
   // next batch three days late costs three days and nothing else.
   'sow.succession': 2,
+  // A rung below `transplant`, and below `minimumDigestUrgency`, for the same
+  // reason a succession sowing sits there. One day of hardening off, missed, is
+  // recoverable: the chain counts from the last day the gardener confirmed, so
+  // the run finishes a day later and the plants go out a day later, and nothing
+  // is lost but the day. A frost, a closing sowing window and an acquisition
+  // deadline are none of them recoverable, so the volume cap must drop a
+  // hardening day before it drops any of those. It also keeps a fortnight of
+  // small daily jobs out of the digest entirely, which matters: the whole
+  // notification budget is one push a day, and a run of these would spend it.
+  harden_off: 2,
   'water.outdoor': 2,
   'water.indoor': 2,
   'water.greenhouse': 2,

@@ -10,7 +10,7 @@ import {
 import type { CropRecord } from '@trellis/crop-schema';
 
 import type { GenerationContext, ResolvedPlanting } from './context.js';
-import { indoorSowingOpens, sowDirectWindow } from './dates.js';
+import { hardeningOffOpens, indoorSowingOpens, sowDirectWindow } from './dates.js';
 
 /** Hours in one day, for reading a window bound stated in hours back as days. */
 const HOURS_PER_DAY = 24;
@@ -65,6 +65,22 @@ export type SupplyNeed =
       readonly citedField: string;
       /** How many plants the seed has to cover, across every planting of this crop. */
       readonly plantCount: number;
+    }
+  | {
+      readonly supply: 'plant';
+      readonly item: ResolvedPlanting;
+      /**
+       * The day hardening off starts, which is what a bought plant is dated
+       * against rather than the day it goes in the ground. The two are a
+       * fortnight apart, and a gardener handed the later date buys the plant
+       * after the run should already have begun.
+       */
+      readonly neededOn: Date;
+      readonly citedField: string;
+      /** How many plants, across every planting of this crop in the space. */
+      readonly plantCount: number;
+      /** How many days of hardening off the plants face once they are here. */
+      readonly hardeningDays: number;
     }
   | {
       readonly supply: 'growing_medium';
@@ -178,10 +194,35 @@ function seedNeeds(
   context: GenerationContext,
   items: readonly ResolvedPlanting[],
 ): readonly SupplyNeed[] {
+  return needsPerCrop(
+    items,
+    (item) => item.planting.source === 'seed' && wantsSupply(item, 'seed'),
+    (group) => seedNeedFor(context, group),
+  );
+}
+
+/**
+ * One need per crop, from the plantings of it that want the thing.
+ *
+ * The grouping rule the design system's container readiness card draws, in the
+ * one place both beginnings can read it: a gardener buys a crop's seed once and
+ * a crop's plants once, however many sowings or trays of it the space holds.
+ * Written once because seed and bought plants differ in which plantings qualify
+ * and in how the need is built, and in nothing else.
+ *
+ * @param items - Every planting paired with its crop record.
+ * @param wanted - Which plantings this supply is outstanding for.
+ * @param build - How one crop's group becomes a need, or null when it cannot.
+ * @returns One need per crop that produced one.
+ */
+function needsPerCrop(
+  items: readonly ResolvedPlanting[],
+  wanted: (item: ResolvedPlanting) => boolean,
+  build: (group: readonly ResolvedPlanting[]) => SupplyNeed | null,
+): readonly SupplyNeed[] {
   const byCrop = new Map<string, ResolvedPlanting[]>();
   for (const item of items) {
-    if (item.planting.source !== 'seed') continue;
-    if (!wantsSupply(item, 'seed')) continue;
+    if (!wanted(item)) continue;
     const group = byCrop.get(item.crop.slug) ?? [];
     group.push(item);
     byCrop.set(item.crop.slug, group);
@@ -189,10 +230,56 @@ function seedNeeds(
 
   const needs: SupplyNeed[] = [];
   for (const group of byCrop.values()) {
-    const need = seedNeedFor(context, group);
+    const need = build(group);
     if (need !== null) needs.push(need);
   }
   return needs;
+}
+
+/**
+ * Bought plants, one need per crop rather than one per planting.
+ *
+ * Grouped exactly as seed is, and for the same reason: a gardener buying tomato
+ * plants makes one trip whatever the plants are destined for, so the design
+ * system's grouping rule gives them one job about the crop and never one card
+ * per plant.
+ *
+ * The date is the whole point of the family here. Everything a bought plant
+ * needs before it goes in the ground is the hardening-off run, so the plant has
+ * to be in the garden by the day that run opens. Dating it against the day it
+ * goes in the ground would put the task a fortnight late, and the gardener would
+ * do exactly what the product exists to stop: buy the plant and set it straight
+ * out.
+ */
+function plantNeeds(
+  context: GenerationContext,
+  items: readonly ResolvedPlanting[],
+): readonly SupplyNeed[] {
+  return needsPerCrop(
+    items,
+    (item) => item.planting.source === 'seedling' && wantsSupply(item, 'plant'),
+    (group) => plantNeedFor(context, group),
+  );
+}
+
+/** Everything one crop's bought plantings imply, as one need. */
+function plantNeedFor(
+  context: GenerationContext,
+  group: readonly ResolvedPlanting[],
+): SupplyNeed | null {
+  const first = group[0];
+  if (first === undefined) return null;
+  const opens = hardeningOffOpens(context, first.crop);
+  const days = first.crop.sowing.hardening_off_days;
+  if (opens === null || days === undefined) return null;
+  return {
+    supply: 'plant',
+    item: first,
+    neededOn: opens,
+    citedField: 'sowing.hardening_off_days',
+    plantCount: group.reduce((total, item) => total + item.planting.quantity, 0),
+    hardeningDays: Math.round(days.max),
+  };
 }
 
 /**
@@ -303,7 +390,11 @@ export function collectSupplyNeeds(
   context: GenerationContext,
   items: readonly ResolvedPlanting[],
 ): readonly SupplyNeed[] {
-  return [...seedNeeds(context, items), ...growingMediumNeeds(context, items)];
+  return [
+    ...seedNeeds(context, items),
+    ...plantNeeds(context, items),
+    ...growingMediumNeeds(context, items),
+  ];
 }
 
 /** The two dates one need implies: when the task opens, and when it closes. */

@@ -1,0 +1,94 @@
+{
+  "cell_key": "44.98,-93.26",
+  "latitude": 45,
+  "longitude": -93.299995,
+  "timezone": "America/Chicago",
+  "issued_at": "2026-08-09T00:00:00.000Z",
+  "provenance": "Open-Meteo era5_land and era5 reanalysis archive for 2024-04-27 to 2024-05-03, retrieved 2026-08-09T00:00:00.000Z. Observed, not forecast. Replayed as 2027-04-27 onward: the dates are relabelled and the numbers are not, so this is what the weather did, not what it will do.",
+  "days": [
+    {
+      "date": "2027-04-27",
+      "temperature_min_c": 9.5,
+      "temperature_max_c": 13.9,
+      "precipitation_mm": 5.6,
+      "precipitation_probability": null,
+      "soil_temperature_c": 11,
+      "frost_probability": 0,
+      "frost_band": "none",
+      "frost_probability_resolution": "observed",
+      "frost_member_count": 1
+    },
+    {
+      "date": "2027-04-28",
+      "temperature_min_c": 7.7,
+      "temperature_max_c": 10.7,
+      "precipitation_mm": 7.8,
+      "precipitation_probability": null,
+      "soil_temperature_c": 9,
+      "frost_probability": 0,
+      "frost_band": "none",
+      "frost_probability_resolution": "observed",
+      "frost_member_count": 1
+    },
+    {
+      "date": "2027-04-29",
+      "temperature_min_c": 6.5,
+      "temperature_max_c": 9.9,
+      "precipitation_mm": 3,
+      "precipitation_probability": null,
+      "soil_temperature_c": 8.1,
+      "frost_probability": 0,
+      "frost_band": "none",
+      "frost_probability_resolution": "observed",
+      "frost_member_count": 1
+    },
+    {
+      "date": "2027-04-30",
+      "temperature_min_c": 4.5,
+      "temperature_max_c": 20.3,
+      "precipitation_mm": 21.2,
+      "precipitation_probability": null,
+      "soil_temperature_c": 11.1,
+      "frost_probability": 0,
+      "frost_band": "none",
+      "frost_probability_resolution": "observed",
+      "frost_member_count": 1
+    },
+    {
+      "date": "2027-05-01",
+      "temperature_min_c": 9.3,
+      "temperature_max_c": 17.3,
+      "precipitation_mm": 1.1,
+      "precipitation_probability": null,
+      "soil_temperature_c": 12.1,
+      "frost_probability": 0,
+      "frost_band": "none",
+      "frost_probability_resolution": "observed",
+      "frost_member_count": 1
+    },
+    {
+      "date": "2027-05-02",
+      "temperature_min_c": 7.9,
+      "temperature_max_c": 11.7,
+      "precipitation_mm": 15.8,
+      "precipitation_probability": null,
+      "soil_temperature_c": 9.3,
+      "frost_probability": 0,
+      "frost_band": "none",
+      "frost_probability_resolution": "observed",
+      "frost_member_count": 1
+    },
+    {
+      "date": "2027-05-03",
+      "temperature_min_c": 7.4,
+      "temperature_max_c": 20.4,
+      "precipitation_mm": 0.1,
+      "precipitation_probability": null,
+      "soil_temperature_c": 11.4,
+      "frost_probability": 0,
+      "frost_band": "none",
+      "frost_probability_resolution": "observed",
+      "frost_member_count": 1
+    }
+  ]
+}

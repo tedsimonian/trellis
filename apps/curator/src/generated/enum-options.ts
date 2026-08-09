@@ -2032,6 +2032,13 @@ export const ENUM_OPTIONS: Readonly<Record<string, EnumOptionGroup>> = {
         reserved: null,
       },
       {
+        value: 'plant',
+        label: 'plant',
+        rationale:
+          'A plant somebody else raised, for a planting that begins part way along rather than at a seed. Counted in plants, the same way seed is, because that is the figure the garden states. Kept apart from `seed` because the two beginnings have different first tasks and different dates: seed is needed by the day sowing opens, and a bought plant is needed by the day hardening off starts, which is a fortnight earlier in the season than the day it goes in the ground.',
+        reserved: null,
+      },
+      {
         value: 'growing_medium',
         label: 'growing_medium',
         rationale:

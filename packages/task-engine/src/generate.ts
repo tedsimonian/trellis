@@ -2,6 +2,7 @@ import {
   BASE_URGENCY_BY_FAMILY,
   FROST_BAND_LOOKAHEAD_DAYS,
   GROWING_MEDIUM_NAMES,
+  HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C,
   HEAT_RUN_LOOKAHEAD_DAYS,
   SOIL_TEMPERATURE_DEPTH_CM,
   SOWING_LOOKAHEAD_DAYS,
@@ -30,8 +31,21 @@ import {
   type SupplyNeed,
 } from './acquire.js';
 import { resolvePlantings, type GenerationContext, type ResolvedPlanting } from './context.js';
-import { indoorSowingOpens, plantOutDate, sowDirectWindow, type SowWindow } from './dates.js';
+import {
+  hardeningOffOpens,
+  indoorSowingOpens,
+  plantOutDate,
+  sowDirectWindow,
+  type SowWindow,
+} from './dates.js';
 import { dateOfFirstAutumnFrost } from './frost-anchor.js';
+import {
+  hardeningChain,
+  hardeningSchedule,
+  projectedPlantingOut,
+  type HardeningChain,
+  type HardeningStep,
+} from './hardening.js';
 import { firstHeatRun, type HeatRun } from './heat-run.js';
 import { HEAT_TEMPLATE_BY_RESPONSE, heatReliefSteps } from './templates.js';
 
@@ -269,6 +283,7 @@ function ruleSowDirect(builder: Builder, item: ResolvedPlanting): void {
   const { context } = builder;
   const { crop, planting } = item;
   if (planting.status !== 'planned') return;
+  if (planting.source !== 'seed') return;
   if (context.space.exposure !== 'outdoor') return;
   if (!crop.sowing.propagation_methods.includes('direct_sow')) return;
 
@@ -673,34 +688,67 @@ function pushSowSuccession(builder: Builder, item: ResolvedPlanting, facts: Succ
   });
 }
 
+/** The three dates the indoor sowing window is bounded by. */
+interface IndoorSowWindow {
+  readonly opens: Date;
+  readonly closes: Date;
+  readonly plantOut: Date;
+  /** The record's own shortest lead time, in weeks, which is what closes it. */
+  readonly leadWeeks: number;
+}
+
+/**
+ * The indoor sowing window, or null when the record does not publish one.
+ *
+ * Kept apart from the rule so that the gates below read as one sentence each,
+ * the way the direct-sowing ones do.
+ */
+function indoorSowWindow(context: GenerationContext, crop: CropRecord): IndoorSowWindow | null {
+  const lead = crop.sowing.sow_indoor_weeks_before_transplant;
+  const plantOut = plantOutDate(context, crop);
+  const opens = indoorSowingOpens(context, crop);
+  if (lead === undefined || plantOut === null || opens === null) return null;
+  return {
+    opens,
+    closes: addDays(plantOut, -Math.round(lead.min * DAYS_PER_WEEK)),
+    plantOut,
+    leadWeeks: lead.min,
+  };
+}
+
+/** Why sowing under cover cannot happen today, or null when nothing is in the way. */
+function sowIndoorHold(context: GenerationContext, window: IndoorSowWindow): string | null {
+  if (context.at.getTime() > window.closes.getTime()) {
+    return `the indoor sowing window closed on ${formatIsoDate(window.closes)}, which is ${String(window.leadWeeks)} weeks before planting out on ${formatIsoDate(window.plantOut)}`;
+  }
+  if (differenceInDays(context.at, window.opens) > SOWING_LOOKAHEAD_DAYS) {
+    return `the indoor sowing window opens on ${formatIsoDate(window.opens)}`;
+  }
+  return null;
+}
+
 /** Sowing under cover, counted back from the date the plants go out. */
 function ruleSowIndoor(builder: Builder, item: ResolvedPlanting): void {
   const { context } = builder;
   const { crop, planting } = item;
   if (planting.status !== 'planned') return;
+  // A planting that begins at a bought plant begins part way along the same
+  // path, so it has no sowing at either end of it. Without this gate the
+  // gardener who walked out of a garden centre with a tray of tomatoes would be
+  // told to sow tomato seed under cover.
+  if (planting.source !== 'seed') return;
   if (!crop.sowing.propagation_methods.includes('sow_indoor_transplant')) return;
 
-  const lead = crop.sowing.sow_indoor_weeks_before_transplant;
-  const plantOut = plantOutDate(context, crop);
-  const opens = indoorSowingOpens(context, crop);
-  if (lead === undefined || plantOut === null || opens === null) return;
+  const window = indoorSowWindow(context, crop);
+  if (window === null) return;
 
-  const closes = addDays(plantOut, -Math.round(lead.min * DAYS_PER_WEEK));
-
-  if (context.at.getTime() > closes.getTime()) {
-    hold(
-      builder,
-      'sow.indoor',
-      item,
-      `the indoor sowing window closed on ${formatIsoDate(closes)}, which is ${String(lead.min)} weeks before planting out on ${formatIsoDate(plantOut)}`,
-    );
-    return;
-  }
-  if (differenceInDays(context.at, opens) > SOWING_LOOKAHEAD_DAYS) {
-    hold(builder, 'sow.indoor', item, `the indoor sowing window opens on ${formatIsoDate(opens)}`);
+  const reason = sowIndoorHold(context, window);
+  if (reason !== null) {
+    hold(builder, 'sow.indoor', item, reason);
     return;
   }
 
+  const { opens, closes, plantOut } = window;
   const start = context.at.getTime() > opens.getTime() ? context.at : opens;
   const bounds = windowFor('sow.indoor', start, Math.max(1, differenceInDays(start, closes)));
 
@@ -731,65 +779,351 @@ function ruleSowIndoor(builder: Builder, item: ResolvedPlanting): void {
   });
 }
 
-/** Hardening off, which starts its own number of days before planting out. */
+/**
+ * Every planting of one crop in this space that is waiting to be planted out.
+ *
+ * `stageWanting` already insists the planting is active and standing at a stage
+ * whose curated actions include hardening off, which is the stage a plant
+ * occupies between being raised and going in the ground however it got there: a
+ * seed sown under cover reaches it by germinating, and a bought plant starts
+ * there, which is exactly what the `seedling` planting source means.
+ */
+function hardeningGroup(context: GenerationContext, crop: CropRecord): readonly Planting[] {
+  return context.space.plantings.filter(
+    (planting) =>
+      planting.crop_slug === crop.slug && stageWanting(crop, planting, 'harden_off') !== null,
+  );
+}
+
+/** Everything one day of the hardening-off run is decided from. */
+interface HardeningFacts {
+  readonly schedule: readonly HardeningStep[];
+  readonly chain: HardeningChain;
+  /** Today's step, or undefined when the run is already finished. */
+  readonly step: HardeningStep | undefined;
+  /** The day the run opens, counted back from planting out. */
+  readonly opens: Date;
+  /** The frost-anchored planting-out date, before any missed day moves it. */
+  readonly plantOut: Date;
+}
+
+/**
+ * Hardening off, as one day of a graduated run rather than as one instruction.
+ *
+ * The run's length is the crop record's own curated field and its shape is
+ * derived in `hardening.ts` from published extension guidance. This rule does
+ * three things with them: it counts the run backwards from the frost-anchored
+ * planting-out date, it reads how far the gardener has actually got off the
+ * plantings, and it offers exactly the next day of the run and never a day the
+ * plant has not earned.
+ */
 function ruleHardenOff(builder: Builder, item: ResolvedPlanting): void {
   const { context } = builder;
   const { crop, planting } = item;
+  // Hardening off is acclimatising a plant to being outdoors, so it is a job
+  // about an outdoor space and means nothing under glass.
+  if (context.space.exposure !== 'outdoor') return;
   if (stageWanting(crop, planting, 'harden_off') === null) return;
 
-  const hardening = crop.sowing.hardening_off_days;
+  const days = crop.sowing.hardening_off_days;
   const plantOut = plantOutDate(context, crop);
-  if (hardening === undefined || plantOut === null) return;
+  const opens = hardeningOffOpens(context, crop);
+  if (days === undefined || plantOut === null || opens === null) return;
 
-  const opens = addDays(plantOut, -Math.round(hardening.max));
+  const chain = hardeningChain(hardeningGroup(context, crop));
+  // One card for the crop and never one per plant, the way the acquisition
+  // family groups. The least advanced planting speaks, because the group goes
+  // out together.
+  if (chain.speaker !== planting.id) return;
 
-  const daysUntilOpen = differenceInDays(context.at, opens);
-  if (daysUntilOpen > 0) {
+  const schedule = hardeningSchedule(Math.round(days.max));
+  if (schedule === null) {
     hold(
       builder,
       'harden_off',
       item,
-      `hardening off starts on ${formatIsoDate(opens)}, ${String(hardening.max)} days before planting out on ${formatIsoDate(plantOut)}`,
+      `this crop states ${String(Math.round(days.max))} days of hardening off, which is too few for the plants to reach a full day outside at any rate a source publishes`,
     );
     return;
   }
 
-  // A cold snap inside the forecast band invalidates the window, per plan 5.4.
-  const coldSnap = context.forecast.days.find((day) =>
-    PROTECTIVE_FROST_BANDS.includes(day.frost_band),
-  );
-  if (coldSnap !== undefined) {
-    hold(
-      builder,
-      'harden_off',
-      item,
-      `a cold snap is forecast on ${coldSnap.date}, with frost probability ${String(Math.round(coldSnap.frost_probability * 100))} percent`,
-    );
+  offerHardeningDay(builder, item, {
+    schedule,
+    chain,
+    step: schedule[chain.daysDone],
+    opens,
+    plantOut,
+  });
+}
+
+/**
+ * Why today is not a day of the run, or null to go ahead.
+ *
+ * The order runs from the most general answer to the most specific, as every
+ * other family's gates do. The run being over is a fact about the planting, the
+ * run not having opened is a fact about the season, today already being done is
+ * a fact about today, and the weather is a fact about this particular day.
+ */
+function hardeningHold(context: GenerationContext, facts: HardeningFacts): string | null {
+  const { chain, step, opens, plantOut, schedule } = facts;
+  if (step === undefined) {
+    return `all ${String(schedule.length)} days of hardening off are done, so the plants are ready to go into the ground`;
+  }
+  if (chain.daysDone === 0 && context.at.getTime() < opens.getTime()) {
+    return `hardening off starts on ${formatIsoDate(opens)}, ${String(schedule.length)} days before planting out on ${formatIsoDate(plantOut)}`;
+  }
+  if (chain.lastStepOn !== null && differenceInDays(chain.lastStepOn, context.at) < 1) {
+    return `day ${String(chain.daysDone)} of hardening off was confirmed on ${formatIsoDate(chain.lastStepOn)}, and the next one falls the day after`;
+  }
+  return hardeningWeatherHold(context, step);
+}
+
+/**
+ * Why today's weather is wrong for this day of the run, or null.
+ *
+ * Today's row and never the whole forecast horizon. A card that is one day of a
+ * run is invalidated by that day's weather alone, and holding today's hour
+ * outdoors because a frost is forecast six days out would stall the run for a
+ * week over a night the plants will be indoors for anyway.
+ *
+ * Two gates, because the two kinds of day are exposed to different things. A day
+ * out is a daytime session, so what matters is whether it gets warm enough for a
+ * soft plant to be outside at all. A night out is the whole night, so what
+ * matters is frost.
+ */
+function hardeningWeatherHold(context: GenerationContext, step: HardeningStep): string | null {
+  const today = forecastFor(context, context.at);
+  if (today === undefined) return null;
+  if (step.phase === 'overnight') {
+    return PROTECTIVE_FROST_BANDS.includes(today.frost_band)
+      ? `frost is ${String(Math.round(today.frost_probability * 100))} percent likely tonight, and a night out is the one thing that would undo the whole run`
+      : null;
+  }
+  if (today.temperature_max_c < HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C) {
+    return `today only reaches ${stated(context, today.temperature_max_c, 'C')}, and a soft plant does not go outside below ${stated(context, HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C, 'C')}`;
+  }
+  return null;
+}
+
+/** Emits one day of the run, or holds it with the reason a person would give. */
+function offerHardeningDay(builder: Builder, item: ResolvedPlanting, facts: HardeningFacts): void {
+  const reason = hardeningHold(builder.context, facts);
+  if (reason !== null) {
+    hold(builder, 'harden_off', item, reason);
     return;
   }
+  if (facts.step !== undefined) pushHardenOff(builder, item, facts, facts.step);
+}
 
-  const start = context.at.getTime() > opens.getTime() ? context.at : opens;
-  const bounds = windowFor('harden_off', start, differenceInDays(start, plantOut));
+/** The template one day of the run fills, and the slots that go in it. */
+interface HardeningCopy {
+  readonly templateId: string;
+  readonly slots: Record<string, SlotValue>;
+  readonly precondition: string;
+}
+
+/**
+ * One day of the run, turned into the parts a candidate needs.
+ *
+ * Day one is its own sentence whatever phase it is in, because it is the only
+ * day that has to say what this is and why a plant that looks perfectly well
+ * needs it. After that the phase decides, and the phase came from the schedule
+ * rather than from here.
+ */
+function hardeningCopy(
+  crop: CropRecord,
+  step: HardeningStep,
+  totalDays: number,
+  plantingOut: Date,
+): HardeningCopy {
+  const plant_name = crop.common_name.toLowerCase();
+  const planting_out_date = formatIsoDate(plantingOut);
+  if (step.day === 1) {
+    return {
+      templateId: 'harden_off.first_day',
+      slots: { plant_name, hardening_days: totalDays, planting_out_date },
+      precondition: 'the plants are still under cover and have not been outside yet',
+    };
+  }
+  if (step.phase === 'overnight') {
+    return {
+      templateId: 'harden_off.overnight',
+      slots: { plant_name, hardening_day: step.day, planting_out_date },
+      precondition: 'no frost is forecast tonight',
+    };
+  }
+  return {
+    templateId: step.phase === 'open_sun' ? 'harden_off.open_sun' : 'harden_off.sheltered',
+    slots: {
+      plant_name,
+      hardening_day: step.day,
+      outdoor_hours: step.hours ?? 0,
+      planting_out_date,
+    },
+    precondition: `day ${String(step.day - 1)} of hardening off has been done and today is warm enough to put the plants out`,
+  };
+}
+
+/**
+ * Pushes one day of the run.
+ *
+ * The window is exactly today, which is what makes a missed day visible rather
+ * than assumed: tomorrow the window has closed, the count on the planting has
+ * not moved, and the same day of the run is offered again. The planting-out date
+ * the card states is the projected one, so a gardener three days behind reads the
+ * date their own garden is on.
+ */
+function pushHardenOff(
+  builder: Builder,
+  item: ResolvedPlanting,
+  facts: HardeningFacts,
+  step: HardeningStep,
+): void {
+  const { context } = builder;
+  const { crop, planting } = item;
+  const stepsLeft = facts.schedule.length - step.day + 1;
+  const plantingOut = projectedPlantingOut(facts.plantOut, context.at, stepsLeft);
+  const copy = hardeningCopy(crop, step, facts.schedule.length, plantingOut);
+  const bounds = windowFor('harden_off', context.at, 1);
 
   push(builder, {
     planting_id: planting.id,
     family: 'harden_off',
-    rule_id: 'harden_off.start',
-    template_id: 'harden_off.start',
-    slot_values: {
-      plant_name: crop.common_name.toLowerCase(),
-      hardening_days: hardening.max,
-      planting_out_date: formatIsoDate(plantOut),
-    },
+    rule_id: `harden_off.${step.phase}`,
+    template_id: copy.templateId,
+    slot_values: copy.slots,
     weather_dependent: true,
     window_start: bounds.start,
     window_end: bounds.end,
     justification: {
       crop_fields: ['sowing.hardening_off_days', 'sowing.transplant_weeks_relative_to_last_frost'],
       crop_version: crop.version,
-      weather_rows: context.forecast.days.map((day) => weatherRowKey(context, day.date)),
+      weather_rows: [weatherRowKey(context, formatIsoDate(context.at))],
       observations: [],
-      precondition: 'no frost band above watch inside the forecast horizon',
+      precondition: copy.precondition,
+    },
+  });
+}
+
+/**
+ * The stage a planting stands at while it waits to be planted out.
+ *
+ * Read off the record's own spine rather than assumed to be `seedling`. Every
+ * transplanted record states a stage whose entry condition is the transplant task
+ * being completed, so the stage before that one is, by the record's own account,
+ * where a plant waits.
+ */
+function stageBeforePlantingOut(crop: CropRecord): CropStage | undefined {
+  const index = crop.stages.findIndex(
+    (stage) =>
+      stage.entry_condition.kind === 'task_completed' &&
+      stage.entry_condition.family === 'transplant',
+  );
+  return index <= 0 ? undefined : crop.stages[index - 1];
+}
+
+/**
+ * True while this planting is still under cover rather than in the garden.
+ *
+ * A tray on a windowsill sits inside an outdoor space in the model, because the
+ * space is where it is going and not where it is. Three rules have to know the
+ * difference, and every one of them is a rule about the weather: rain does not
+ * land on a plant indoors, and a frost does not reach one. The fourth, hardening
+ * off, is the rule this state exists for.
+ *
+ * A crop that is only ever direct sown publishes no planting-out stage, so this
+ * is false for it and every rule runs exactly as it always did.
+ */
+function isUnderCover(crop: CropRecord, planting: Planting): boolean {
+  return planting.current_stage_key === stageBeforePlantingOut(crop)?.stage_key;
+}
+
+/**
+ * Planting out, which waits for the frosts and for the hardening-off run.
+ *
+ * Two gates and both of them are the point. The frost date says when the season
+ * will take the plant; the run says when the plant will take the season. A
+ * product that offered this on the climate date alone would be handing a
+ * gardener a soft plant and a hole in the ground, which is the failure hardening
+ * off exists to prevent.
+ */
+function ruleTransplant(builder: Builder, item: ResolvedPlanting): void {
+  const { context } = builder;
+  const { crop, planting } = item;
+  if (context.space.exposure !== 'outdoor') return;
+  if (planting.status !== 'active') return;
+  if (!isUnderCover(crop, planting)) return;
+
+  const plantOut = plantOutDate(context, crop);
+  const spacing = crop.sowing.spacing_in_row_cm;
+  if (plantOut === null || spacing === undefined) return;
+
+  const reason = transplantHold(context, crop, planting, plantOut);
+  if (reason !== null) {
+    hold(builder, 'transplant', item, reason);
+    return;
+  }
+  pushTransplant(builder, item, plantOut, spacing.max);
+}
+
+/**
+ * Why the plants cannot go out today, or null when they can.
+ *
+ * The run first, because it is a fact about these plants, and the frost date
+ * second, because it is a fact about the year. A gardener whose plants are not
+ * ready deserves to hear that rather than a date they would then wait for.
+ */
+function transplantHold(
+  context: GenerationContext,
+  crop: CropRecord,
+  planting: Planting,
+  plantOut: Date,
+): string | null {
+  const days = crop.sowing.hardening_off_days;
+  const schedule = days === undefined ? null : hardeningSchedule(Math.round(days.max));
+  const remaining = schedule === null ? 0 : schedule.length - planting.hardening_off_days_done;
+  if (schedule !== null && remaining > 0) {
+    return `${String(remaining)} of the ${String(schedule.length)} days of hardening off are still to do, and a plant set out before it has had them scorches`;
+  }
+  if (context.at.getTime() < plantOut.getTime()) {
+    return `the plants go out on ${formatIsoDate(plantOut)}, once the frosts have finished`;
+  }
+  return null;
+}
+
+/** Emits the planting-out task. */
+function pushTransplant(
+  builder: Builder,
+  item: ResolvedPlanting,
+  plantOut: Date,
+  spacing: number,
+): void {
+  const { context } = builder;
+  const { crop, planting } = item;
+  const bounds = windowFor('transplant', context.at, DAYS_PER_WEEK);
+  push(builder, {
+    planting_id: planting.id,
+    family: 'transplant',
+    rule_id: 'transplant.plant_out',
+    template_id: 'transplant.plant_out',
+    slot_values: {
+      plant_name: crop.common_name.toLowerCase(),
+      container_label: containerLabel(context, planting.container_id),
+      spacing,
+    },
+    weather_dependent: false,
+    window_start: bounds.start,
+    window_end: bounds.end,
+    justification: {
+      crop_fields: [
+        'sowing.transplant_weeks_relative_to_last_frost',
+        'sowing.hardening_off_days',
+        'sowing.spacing_in_row_cm',
+      ],
+      crop_version: crop.version,
+      weather_rows: [],
+      observations: [],
+      precondition: `the hardening-off run is finished and the last frost has passed on ${formatIsoDate(plantOut)}`,
     },
   });
 }
@@ -799,6 +1133,10 @@ function ruleWaterOutdoor(builder: Builder, item: ResolvedPlanting): void {
   const { context } = builder;
   const { crop, planting } = item;
   if (context.space.exposure !== 'outdoor') return;
+  // Rain does not land on a plant that is still under cover, so the rule whose
+  // whole shape is "the forecast can satisfy this instead of the user" has
+  // nothing to say about one.
+  if (isUnderCover(crop, planting)) return;
   const stage = stageWanting(crop, planting, 'water');
   if (stage === null) return;
 
@@ -922,13 +1260,31 @@ function ruleSupport(builder: Builder, item: ResolvedPlanting): void {
   });
 }
 
+/**
+ * True when the outdoor forecast is the weather this planting is actually in.
+ *
+ * The gate both interrupt families open with, because both reason from the
+ * outdoor daily series and neither may state a number the plant is not sitting
+ * at. That rules out a greenhouse, whose interior the outdoor forecast says
+ * nothing reliable about, and it rules out a tray still under cover, which
+ * spends the frost and the heat run indoors. The nights a hardening tray does
+ * spend outside are the last two days of its run, and that rule holds them
+ * itself when frost is forecast.
+ */
+function standsInTheForecast(context: GenerationContext, item: ResolvedPlanting): boolean {
+  const { crop, planting } = item;
+  return (
+    planting.status === 'active' &&
+    context.space.exposure === 'outdoor' &&
+    !isUnderCover(crop, planting)
+  );
+}
+
 /** Frost protection, gated on the crop's tolerance at its current stage. */
 function ruleFrostProtect(builder: Builder, item: ResolvedPlanting): void {
   const { context } = builder;
   const { crop, planting } = item;
-  if (planting.status !== 'active') return;
-  if (context.space.exposure !== 'outdoor') return;
-
+  if (!standsInTheForecast(context, item)) return;
   if (toleratesFrostAtStage(crop, planting)) return;
 
   for (const day of context.forecast.days) {
@@ -1026,8 +1382,7 @@ function pushFrostProtect(builder: Builder, item: ResolvedPlanting, day: Forecas
 function ruleHeatProtect(builder: Builder, item: ResolvedPlanting): void {
   const { context } = builder;
   const { crop, planting } = item;
-  if (planting.status !== 'active') return;
-  if (context.space.exposure !== 'outdoor') return;
+  if (!standsInTheForecast(context, item)) return;
 
   const { heat } = crop;
   if (heat === null) return;
@@ -1183,7 +1538,14 @@ function ruleHarvest(builder: Builder, item: ResolvedPlanting): void {
 
 /** What the item is called in a sentence, which for a fill is the catalogue's own word. */
 function supplyLabel(need: SupplyNeed): string {
-  return need.supply === 'seed' ? 'seed' : GROWING_MEDIUM_NAMES[need.medium];
+  switch (need.supply) {
+    case 'seed':
+      return 'seed';
+    case 'plant':
+      return 'plants';
+    default:
+      return GROWING_MEDIUM_NAMES[need.medium];
+  }
 }
 
 /** The template a need fills, its slots, and the crop fields it stands on. */
@@ -1212,6 +1574,19 @@ function acquisitionCopy(need: SupplyNeed, inHandBy: Date): AcquisitionCopy {
       slots: { plant_name, plant_count: need.plantCount, needed_by },
       cropFields: ['sowing.propagation_methods', need.citedField],
       precondition: `the ${plant_name} is still planned rather than sown, and nobody has said the seed is already here`,
+    };
+  }
+  if (need.supply === 'plant') {
+    return {
+      templateId: 'acquire.plant',
+      slots: {
+        plant_name,
+        plant_count: need.plantCount,
+        needed_by,
+        hardening_days: need.hardeningDays,
+      },
+      cropFields: ['sowing.propagation_methods', need.citedField],
+      precondition: `the ${plant_name} is still planned, and nobody has said the plants are already here`,
     };
   }
   return {
@@ -1302,15 +1677,22 @@ const RULES: readonly ((builder: Builder, item: ResolvedPlanting) => void)[] = [
   ruleHeatProtect,
   ruleSowDirect,
   ruleSowIndoor,
-  ruleHardenOff,
+  ruleTransplant,
   ruleGreenhouseCondition,
   ruleWaterOutdoor,
   ruleThin,
   ruleSupport,
   ruleHarvest,
-  // Last on purpose. The validator drops candidates by ascending urgency when
-  // the cap binds, and rule order is what breaks a tie between two candidates
-  // that share one. A succession sowing must lose every tie it is in.
+  // The last two, in this order, on purpose. The validator drops candidates by
+  // ascending urgency when the cap binds, and rule order is what breaks a tie
+  // between two candidates that share one. Both of these sit at urgency 2
+  // because both are recoverable: a day of hardening off and a succession sowing
+  // each cost a day when they are missed, and nothing else. So they lose every
+  // tie against anything with a deadline, which is what keeps a fortnight of
+  // small daily jobs from crowding a frost or a closing window off the day. A
+  // hardening day beats a succession sowing because it is one link of a chain
+  // that has a fixed end and the sowing is not.
+  ruleHardenOff,
   ruleSowSuccession,
 ];
 
