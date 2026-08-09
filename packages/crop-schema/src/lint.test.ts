@@ -40,6 +40,7 @@ describe('the curated set', () => {
         record.sowing,
         record.water,
         record.harvest,
+        ...(record.training === null ? [] : [record.training]),
         ...(record.heat === null ? [] : [record.heat]),
       ];
       for (const group of groups) {
@@ -146,6 +147,174 @@ describe('the flower sex field', () => {
     const radish = (await records()).find((row) => row.slug === 'radish');
     const broken = mutate(radish!, (draft) => {
       (draft as { flower_sexes?: unknown }).flower_sexes = undefined;
+    });
+
+    expect(parseCropRecord('radish.yaml', JSON.stringify(broken)).ok).toBe(false);
+  });
+});
+
+describe('the pollination path', () => {
+  it('carries a pollinate action on every crop whose sexes sit in separate flowers', async () => {
+    const separate = (await records()).filter((record) => record.flower_sexes.includes('female'));
+
+    expect(separate.map((record) => record.slug).sort()).toEqual([
+      'courgette',
+      'cucumber',
+      'squash',
+    ]);
+    for (const record of separate) {
+      const flowering = record.stages.find((stage) => stage.stage_key === 'flowering');
+      expect(flowering?.actions).toContain('pollinate');
+    }
+  });
+
+  it('carries none on a crop whose every flower can set fruit on its own', async () => {
+    for (const record of await records()) {
+      if (!record.flower_sexes.includes('perfect')) continue;
+      for (const stage of record.stages) expect(stage.actions).not.toContain('pollinate');
+    }
+  });
+
+  it('refuses a crop carrying both sexes with no pollinate action anywhere', async () => {
+    const squash = (await records()).find((row) => row.slug === 'squash');
+    const broken = mutate(squash!, (draft) => {
+      for (const stage of draft.stages) {
+        (stage as { actions: string[] }).actions = stage.actions.filter(
+          (action) => action !== 'pollinate',
+        );
+      }
+    });
+
+    expect(lintCropSet([broken]).some((issue) => issue.rule === 'pollination-path')).toBe(true);
+  });
+
+  it('refuses a perfect-flowered crop that claims one, because that invents a worry', async () => {
+    const tomato = (await records()).find((row) => row.slug === 'cherry-tomato');
+    const broken = mutate(tomato!, (draft) => {
+      const flowering = draft.stages.find((stage) => stage.stage_key === 'flowering');
+      (flowering as { actions: string[] }).actions = [...(flowering?.actions ?? []), 'pollinate'];
+    });
+
+    expect(lintCropSet([broken]).some((issue) => issue.rule === 'pollination-path')).toBe(true);
+  });
+});
+
+describe('the training group', () => {
+  it('is present on exactly the crops some stage pinches', async () => {
+    const trained = (await records())
+      .filter((record) => record.training !== null)
+      .map((record) => record.slug)
+      .sort();
+
+    expect(trained).toEqual(['basil', 'cherry-tomato']);
+  });
+
+  it('states the opposite pinch on the two crops that are pinched', async () => {
+    const all = await records();
+    const tomato = all.find((row) => row.slug === 'cherry-tomato');
+    const basil = all.find((row) => row.slug === 'basil');
+
+    expect(tomato?.training?.pinch_style).toBe('side_shoot');
+    expect(tomato?.training?.growth_habit).toBe('indeterminate');
+    // A herb is neither determinate nor indeterminate, so the field is absent
+    // rather than filled with the nearest value.
+    expect(basil?.training?.pinch_style).toBe('growing_tip');
+    expect(basil?.training?.growth_habit).toBeUndefined();
+  });
+
+  it('refuses a pinch action with no training group behind it', async () => {
+    const tomato = (await records()).find((row) => row.slug === 'cherry-tomato');
+    const broken = mutate(tomato!, (draft) => {
+      (draft as { training: unknown }).training = null;
+    });
+
+    expect(lintCropSet([broken]).some((issue) => issue.rule === 'training-path')).toBe(true);
+  });
+
+  it('refuses a training group no stage ever reaches', async () => {
+    const tomato = (await records()).find((row) => row.slug === 'cherry-tomato');
+    const broken = mutate(tomato!, (draft) => {
+      for (const stage of draft.stages) {
+        (stage as { actions: string[] }).actions = stage.actions.filter(
+          (action) => action !== 'pinch',
+        );
+      }
+    });
+
+    expect(lintCropSet([broken]).some((issue) => issue.rule === 'training-path')).toBe(true);
+  });
+});
+
+describe('the watering faults', () => {
+  it('names the two that look like diseases on the crop that gets them', async () => {
+    const all = await records();
+    const tomato = all.find((row) => row.slug === 'cherry-tomato');
+
+    expect(tomato?.water.consistency_faults).toStrictEqual(['Blossom end rot', 'Fruit splitting']);
+    // Both are fruiting-stage faults, which is what makes the watering task say
+    // so at the moment the gardener can still act on it.
+    for (const name of tomato?.water.consistency_faults ?? []) {
+      const problem = tomato?.problems.find((row) => row.name === name);
+      expect(problem?.kind).toBe('disorder');
+      expect(problem?.stages_affected).toContain('fruiting');
+    }
+  });
+
+  it('leaves a crop whose sources state no such fault naming none', async () => {
+    const radish = (await records()).find((row) => row.slug === 'radish');
+
+    expect(radish?.water.consistency_faults).toStrictEqual([]);
+  });
+
+  it('refuses a fault the record carries no problem for', async () => {
+    const tomato = (await records()).find((row) => row.slug === 'cherry-tomato');
+    const broken = mutate(tomato!, (draft) => {
+      (draft.water as { consistency_faults: string[] }).consistency_faults = ['Sun scald'];
+    });
+
+    expect(lintCropSet([broken]).some((issue) => issue.rule === 'water-consistency-faults')).toBe(
+      true,
+    );
+  });
+
+  it('refuses a pest named as something uneven watering causes', async () => {
+    const tomato = (await records()).find((row) => row.slug === 'cherry-tomato');
+    const broken = mutate(tomato!, (draft) => {
+      (draft.water as { consistency_faults: string[] }).consistency_faults = ['Tomato hornworm'];
+    });
+
+    expect(lintCropSet([broken]).some((issue) => issue.rule === 'water-consistency-faults')).toBe(
+      true,
+    );
+  });
+});
+
+describe('the ripeness cues', () => {
+  it('are curated on every crop, because a date is not a ripeness cue', async () => {
+    for (const record of await records()) {
+      expect(record.harvest.ripeness_cues.length).toBeGreaterThan(0);
+      for (const cue of record.harvest.ripeness_cues) expect(cue.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('say what going past them costs on the crops whose sources state a cost', async () => {
+    const withCost = (await records())
+      .filter((record) => record.harvest.overripe_cost !== undefined)
+      .map((record) => record.slug)
+      .sort();
+
+    // Every crop picked repeatedly, plus the radish that splits if it is left.
+    // Cherry tomato is absent: no consulted source states a cost for leaving one
+    // on the vine, so the record states none.
+    expect(withCost).toEqual(['basil', 'courgette', 'cucumber', 'radish', 'squash']);
+  });
+
+  it('refuses a cue written as a body-part comparison', async () => {
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const broken = mutate(radish!, (draft) => {
+      (draft.harvest as { ripeness_cues: string[] }).ripeness_cues = [
+        'The root is about the size of your thumb',
+      ];
     });
 
     expect(parseCropRecord('radish.yaml', JSON.stringify(broken)).ok).toBe(false);

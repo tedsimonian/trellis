@@ -263,6 +263,15 @@ CREATE TYPE growing_medium AS ENUM (
   'soilless_potting_mix'
 );
 
+-- Whether a fruiting crop keeps extending from its growing tip or stops at a set size. It is the
+-- fact that decides whether side shoots are pinched and how much support the plant needs, and it is
+-- the reason pinching cannot be a rule about tomatoes in general. Absent on every crop the
+-- distinction does not describe, which is every crop that is not trained.
+CREATE TYPE growth_habit AS ENUM (
+  'indeterminate',
+  'determinate'
+);
+
 -- How the crop is taken, which decides whether `harvest` is one task or a repeating one and
 -- therefore how the task volume for the crop behaves.
 CREATE TYPE harvest_method AS ENUM (
@@ -329,6 +338,15 @@ CREATE TYPE lifecycle AS ENUM (
 CREATE TYPE location_source AS ENUM (
   'gps',
   'manual'
+);
+
+-- What is taken off when a crop is pinched. The `pinch` stage action says the job happens and this
+-- says which job it is, because the two kinds are opposite instructions: one removes a shoot the
+-- gardener must learn to recognise and leaves the tip alone, and the other removes the tip itself.
+-- A record carrying neither is a crop that is never pinched, which is most of them.
+CREATE TYPE pinch_style AS ENUM (
+  'side_shoot',
+  'growing_tip'
 );
 
 -- Whether the user started from seed or bought a plant, which decides where on the stage spine the
@@ -426,6 +444,7 @@ CREATE TYPE stage_action AS ENUM (
   'support',
   'prune',
   'pinch',
+  'pollinate',
   'harvest',
   'protect',
   'vent',

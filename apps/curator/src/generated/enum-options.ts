@@ -1008,6 +1008,27 @@ export const ENUM_OPTIONS: Readonly<Record<string, EnumOptionGroup>> = {
       },
     ],
   },
+  growth_habit: {
+    summary:
+      'Whether a fruiting crop keeps extending from its growing tip or stops at a set size. It is the fact that decides whether side shoots are pinched and how much support the plant needs, and it is the reason pinching cannot be a rule about tomatoes in general. Absent on every crop the distinction does not describe, which is every crop that is not trained.',
+    options: [
+      {
+        value: 'indeterminate',
+        label: 'indeterminate',
+        rationale:
+          'The stem keeps extending and keeps setting fruit until frost stops it, so it needs support all season and its side shoots are pinched out to hold it to one or two stems. The cordon tomato.',
+        reserved: null,
+      },
+      {
+        value: 'determinate',
+        label: 'determinate',
+        rationale:
+          'The stem stops at a set size, flowers, and ripens most of its fruit together, so pinching side shoots off it removes fruit rather than making room. Kept separate because the same crop under the same common name behaves in these two opposite ways.',
+        reserved:
+          'Declared for the bush tomato types in crop tier 2, which are caged rather than staked. The cherry type in this set is the indeterminate one.',
+      },
+    ],
+  },
   harvest_method: {
     summary:
       'How the crop is taken, which decides whether `harvest` is one task or a repeating one and therefore how the task volume for the crop behaves.',
@@ -1225,6 +1246,26 @@ export const ENUM_OPTIONS: Readonly<Record<string, EnumOptionGroup>> = {
         value: 'manual',
         label: 'manual',
         rationale: 'The user typed a place. A first-class path, never a fallback.',
+        reserved: null,
+      },
+    ],
+  },
+  pinch_style: {
+    summary:
+      'What is taken off when a crop is pinched. The `pinch` stage action says the job happens and this says which job it is, because the two kinds are opposite instructions: one removes a shoot the gardener must learn to recognise and leaves the tip alone, and the other removes the tip itself. A record carrying neither is a crop that is never pinched, which is most of them.',
+    options: [
+      {
+        value: 'side_shoot',
+        label: 'side_shoot',
+        rationale:
+          'Remove the shoot that forms in the V where a leaf meets the main stem, and leave the growing tip. The tomato job. A beginner does not know the shoot exists, and left alone each one becomes a stem of its own.',
+        reserved: null,
+      },
+      {
+        value: 'growing_tip',
+        label: 'growing_tip',
+        rationale:
+          'Remove the tip of the stem itself, back to a pair of leaves, so the plant branches instead of running up. The basil job, and the exact opposite of `side_shoot`, which is why one value could not cover both.',
         reserved: null,
       },
     ],
@@ -1668,6 +1709,13 @@ export const ENUM_OPTIONS: Readonly<Record<string, EnumOptionGroup>> = {
         reserved: null,
       },
       {
+        value: 'pollinate',
+        label: 'pollinate',
+        rationale:
+          'Say what has to reach the flowers for fruit to form. Only ever carried by a crop whose record lists male and female flowers, because on a crop with perfect flowers there is nothing to say and saying it anyway would invent a worry.',
+        reserved: null,
+      },
+      {
         value: 'harvest',
         label: 'harvest',
         rationale: 'Pick or lift the crop, whether once or repeatedly.',
@@ -2046,6 +2094,13 @@ export const ENUM_OPTIONS: Readonly<Record<string, EnumOptionGroup>> = {
         reserved: null,
       },
       {
+        value: 'support',
+        label: 'support',
+        rationale:
+          "The stake, cane or trellis the crop's `support_required` names, counted one per plant. Kept apart from `container` because it is not what the plant grows in: it is what holds the plant up, and it has to be in the ground on the day the plant goes in rather than on the day the plant starts to lean, which is what makes it an acquisition rather than a later job.",
+        reserved: null,
+      },
+      {
         value: 'container',
         label: 'container',
         rationale:
@@ -2235,6 +2290,13 @@ export const ENUM_OPTIONS: Readonly<Record<string, EnumOptionGroup>> = {
         value: 'prune.pinch',
         label: 'prune.pinch',
         rationale: 'Remove side shoots or a growing tip.',
+        reserved: null,
+      },
+      {
+        value: 'pollinate',
+        label: 'pollinate',
+        rationale:
+          'Say what has to reach the flowers before any fruit forms, on the crops that carry their two sexes in separate flowers. It is a family of its own rather than a line in the harvest family because it fires at flowering, weeks before there is anything to pick, and because it must never fire on a crop whose flowers are perfect.',
         reserved: null,
       },
       {

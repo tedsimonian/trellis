@@ -6,11 +6,12 @@ import {
   readinessMarkFor,
   type Container,
   type GrowingMedium,
+  type SupportRequired,
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema';
 
 import type { GenerationContext, ResolvedPlanting } from './context.js';
-import { hardeningOffOpens, indoorSowingOpens, sowDirectWindow } from './dates.js';
+import { hardeningOffOpens, indoorSowingOpens, plantOutDate, sowDirectWindow } from './dates.js';
 
 /** Hours in one day, for reading a window bound stated in hours back as days. */
 const HOURS_PER_DAY = 24;
@@ -65,6 +66,17 @@ export type SupplyNeed =
       readonly citedField: string;
       /** How many plants the seed has to cover, across every planting of this crop. */
       readonly plantCount: number;
+    }
+  | {
+      readonly supply: 'support';
+      readonly item: ResolvedPlanting;
+      /** The day the plant goes into its final position, which is the day the support does. */
+      readonly neededOn: Date;
+      readonly citedField: string;
+      /** How many supports the crop needs, which is one per plant. */
+      readonly plantCount: number;
+      /** Stake, cane, trellis: the crop's own curated value, and never a word for it. */
+      readonly supportKind: SupportRequired;
     }
   | {
       readonly supply: 'plant';
@@ -160,23 +172,44 @@ function wantsSupply(item: ResolvedPlanting, supply: SupplyNeed['supply']): bool
   );
 }
 
-/** Everything one crop's planned plantings imply about seed, as one need. */
-function seedNeedFor(
+/** What one crop's planned plantings amount to: one date, one planting to hang it on, one count. */
+interface CropWideNeed {
+  /** The planting whose own start date is the earliest, which is the one the task names. */
+  readonly item: ResolvedPlanting;
+  readonly start: SowingStart;
+  /** Every plant of this crop the space has planned, across all of them. */
+  readonly plantCount: number;
+}
+
+/**
+ * One job per crop: dated against the earliest start, counted across the lot.
+ *
+ * Seed and support are grouped the same way and for the same reason, so the
+ * shape is written once here and each of them supplies only the question that
+ * differs, which is what day its own job is needed on.
+ *
+ * @param context - The generation context, which carries the clock and the climate.
+ * @param group - Every planting of one crop that wants this supply.
+ * @param startFor - The day this kind of supply is needed, for one crop.
+ * @returns The one need, or null when no planting in the group has a date.
+ */
+function cropWideNeed(
   context: GenerationContext,
   group: readonly ResolvedPlanting[],
-): SupplyNeed | null {
-  let need: SupplyNeed | null = null;
+  startFor: (context: GenerationContext, crop: CropRecord) => SowingStart | null,
+): CropWideNeed | null {
+  let earliest: { item: ResolvedPlanting; start: SowingStart } | null = null;
   let plantCount = 0;
   for (const item of group) {
-    const start = sowingOpensFor(context, item.crop);
+    const start = startFor(context, item.crop);
     if (start === null) continue;
-    plantCount += item.planting.quantity;
-    if (need !== null && start.on.getTime() >= need.neededOn.getTime()) continue;
     // The count is still being totalled, so it is written once at the end
     // rather than carried and overwritten on every planting that wins the date.
-    need = { supply: 'seed', item, neededOn: start.on, citedField: start.field, plantCount: 0 };
+    plantCount += item.planting.quantity;
+    if (earliest !== null && start.on.getTime() >= earliest.start.on.getTime()) continue;
+    earliest = { item, start };
   }
-  return need === null ? null : { ...need, plantCount };
+  return earliest === null ? null : { ...earliest, plantCount };
 }
 
 /**
@@ -199,6 +232,53 @@ function seedNeeds(
     (item) => item.planting.source === 'seed' && wantsSupply(item, 'seed'),
     (group) => seedNeedFor(context, group),
   );
+}
+
+/** Everything one crop's planned sowings imply about seed, as one need. */
+function seedNeedFor(
+  context: GenerationContext,
+  group: readonly ResolvedPlanting[],
+): SupplyNeed | null {
+  const need = cropWideNeed(context, group, sowingOpensFor);
+  if (need === null) return null;
+  return {
+    supply: 'seed',
+    item: need.item,
+    neededOn: need.start.on,
+    citedField: need.start.field,
+    plantCount: need.plantCount,
+  };
+}
+
+/**
+ * The day this crop reaches its final position, and the field that dates it.
+ *
+ * The support goes in on that day and not later. A stake driven in weeks after
+ * planting goes through roots that are already there, and by then the plant is
+ * usually already leaning, which is the whole reason this is an acquisition
+ * rather than a job that waits for the plant to need it.
+ *
+ * Deliberately not `sowingOpensFor`. That answers when the seed is sown, and on
+ * a crop raised under cover the seed is sown two months before anything needs
+ * holding up: dating a stake against it would put the task on the list in
+ * February for a job in May.
+ *
+ * @param context - The generation context, which carries the clock and the climate.
+ * @param crop - The curated record.
+ * @returns The date and the field it came from, or null when the record
+ *          publishes no offset to count from.
+ */
+function finalPositionFor(context: GenerationContext, crop: CropRecord): SowingStart | null {
+  const plantOut = plantOutDate(context, crop);
+  if (plantOut !== null) {
+    return { on: plantOut, field: 'sowing.transplant_weeks_relative_to_last_frost' };
+  }
+  const outdoor = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
+  if (outdoor === undefined) return null;
+  return {
+    on: sowDirectWindow(context, crop, outdoor).opens,
+    field: 'sowing.sow_outdoor_weeks_relative_to_last_frost',
+  };
 }
 
 /**
@@ -234,6 +314,42 @@ function needsPerCrop(
     if (need !== null) needs.push(need);
   }
   return needs;
+}
+
+/**
+ * Support, one need per crop, on the crops whose record says they need any.
+ *
+ * Grouped the way seed is, and for the same reason: a gardener putting canes in
+ * gets them once for the row rather than once per plant. `support_required` is
+ * the gate, so a crop that stands up on its own never reaches here and no rule
+ * has to know which crops those are.
+ */
+function supportNeeds(
+  context: GenerationContext,
+  items: readonly ResolvedPlanting[],
+): readonly SupplyNeed[] {
+  return needsPerCrop(
+    items,
+    (item) => item.crop.suitability.support_required !== 'none' && wantsSupply(item, 'support'),
+    (group) => supportNeedFor(context, group),
+  );
+}
+
+/** Everything one crop's plantings imply about holding them up, as one need. */
+function supportNeedFor(
+  context: GenerationContext,
+  group: readonly ResolvedPlanting[],
+): SupplyNeed | null {
+  const need = cropWideNeed(context, group, finalPositionFor);
+  if (need === null) return null;
+  return {
+    supply: 'support',
+    item: need.item,
+    neededOn: need.start.on,
+    citedField: need.start.field,
+    plantCount: need.plantCount,
+    supportKind: need.item.crop.suitability.support_required,
+  };
 }
 
 /**
@@ -394,6 +510,7 @@ export function collectSupplyNeeds(
     ...seedNeeds(context, items),
     ...plantNeeds(context, items),
     ...growingMediumNeeds(context, items),
+    ...supportNeeds(context, items),
   ];
 }
 

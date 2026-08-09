@@ -279,6 +279,19 @@ water:
 harvest:
   harvest_method: lift_whole
   harvest_window_days: { min: 7, max: 14 }
+  # A diameter and a shoulder, because nothing above ground says a radish is
+  # ready. Maryland: "Harvest spring radishes when they are about one inch in
+  # diameter, depending on the cultivar, and before they crack, become pithy, or
+  # too hot," and "Radishes will push out of the ground as they grow and
+  # mature." One inch is 2.5 cm, written as a placeholder so the gardener reads
+  # it in their own units.
+  ripeness_cues:
+    - The top of the root is pushing up out of the soil and is about {{2.5 cm}} across
+    - Pull one to check. A radish is ready far sooner than a beginner expects
+  # Utah State: "Old radishes will generally split, so harvest them when they
+  # are younger," and radishes that are very old "are often hot". Maryland warns
+  # of the same three faults.
+  overripe_cost: Left in the ground past that, the root splits, goes woolly inside and turns fierce to eat
   confidence: medium
   field_confidence:
     harvest_window_days: low
@@ -319,6 +332,8 @@ harvest:
         as 2.5 cm, and it is one source rather than three, which is part of why
         this group is medium rather than high.
 
+# Never staked and never pinched, so there is nothing to train.
+training: null
 heat:
   # What a run of hot days does to this crop, and what to do about it.
   #
