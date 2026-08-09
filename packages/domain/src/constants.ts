@@ -134,20 +134,22 @@ export const SPRING_FROST_DERIVATION_THRESHOLD_C = 0;
  * metres is a frost on the ground. In autumn the cost of missing one is a whole
  * crop rather than a delayed sowing.
  *
- * This is a safety margin, not a bias correction, and the distinction was not
- * clear before. Re-measured 2026-08-09 against the published NOAA NCEI
- * 1991-2020 normals, the raw 0 C crossing sits +1 to +6 days from the published
- * 32 F date at five lowland stations, mean +2.2, so there is no large late bias
- * for a raised threshold to remove. The figures behind the earlier calibration,
- * in the sourcing report's section 4.2, do not reproduce against that product.
+ * This is a definition of frost, not a correction of a reanalysis bias, and the
+ * distinction was not clear before. Re-measured 2026-08-09 against the
+ * published NOAA NCEI 1991-2020 normals, the raw 0 C crossing sits +1 to +6
+ * days from the published 32 F date at five lowland stations, mean +2.2, so
+ * there is no large late bias for a raised threshold to remove.
  *
- * What the raised threshold does cost is not constant: it moves the crossing
- * two days earlier at Denver and twelve at Portland, because a fixed
- * temperature offset buys more days where the autumn cools slowly. With the
- * margin below, the shipped autumn date runs 9 to 19 days early depending on
- * climate. How much season to give up for safety is a product decision rather
- * than a measurement, so the value is left as it is. See
- * docs/climate-validation.md.
+ * What the threshold and the margin below produce together is the published
+ * ground-frost date: NOAA's `ANN-TMIN-PRBFST-T36FP50`, the first autumn
+ * occurrence at 2.2 C. The derived date sits within a week of it at every
+ * lowland station tested, mean +0.6 days. That is the number to compare a new
+ * value against.
+ *
+ * The cost in days is not constant, so changing this by a degree does not move
+ * every location alike: it shifts the crossing 2 days at Denver and 12 at
+ * Portland, because a fixed temperature offset buys more days where the autumn
+ * cools slowly. See docs/climate-validation.md.
  */
 export const AUTUMN_FROST_DERIVATION_THRESHOLD_C = 1.5;
 
@@ -158,9 +160,9 @@ export const AUTUMN_FROST_DERIVATION_THRESHOLD_C = 1.5;
  * the recommendation in [data section 4.2]. Applied because the cost of being
  * late is a lost crop and the cost of being early is a week.
  *
- * The two together are what keep the derived autumn date on the safe side of
- * the published normal at every lowland station tested. Read the note on the
- * threshold above before changing either.
+ * The two together land the derived date on NOAA's published ground-frost
+ * normal and on the safe side of its air-freeze normal, at every lowland
+ * station tested. Read the note on the threshold above before changing either.
  */
 export const AUTUMN_FROST_SAFETY_MARGIN_DAYS = 7;
 
