@@ -10,12 +10,14 @@ import {
   flowerSexSchema,
   frostToleranceSchema,
   growingMediumSchema,
+  growthHabitSchema,
   harvestMethodSchema,
   heatReliefSchema,
   heatStressResponseSchema,
   humidityBandSchema,
   indoorViableSchema,
   lifecycleSchema,
+  pinchStyleSchema,
   problemKindSchema,
   problemSeveritySchema,
   propagationMethodSchema,
@@ -380,11 +382,77 @@ export const waterSchema = withProvenance({
   water_need: waterNeedSchema,
   water_mm_per_week: rangeSchema,
   water_l_per_plant_per_watering: z.number().positive().optional(),
+  /**
+   * What uneven watering does to this crop, named as the faults it produces.
+   *
+   * The two faults that cost a beginner a tomato, blossom end rot and split
+   * fruit, are watering faults that look like diseases, and a gardener who
+   * reads them as diseases goes looking for something to spray. Nothing in the
+   * record could say so until this field existed: the problems list describes
+   * what the damage looks like after it has happened, and this is what lets the
+   * watering task state the cause while the water is still going on.
+   *
+   * Each entry names a problem on this same record, which the consistency
+   * linter enforces, so the field cannot drift into a second description of a
+   * fault the record already carries. Empty is the ordinary case and means the
+   * sources consulted state no such fault for this crop.
+   */
+  consistency_faults: z.array(z.string().min(1)).default([]),
 });
 
 export const harvestSchema = withProvenance({
   harvest_method: harvestMethodSchema,
   harvest_window_days: rangeSchema,
+  /**
+   * What a ready one looks like, in the order a gardener checks them.
+   *
+   * Required, because a product that says when to expect fruit and never what
+   * ripe looks like has told the gardener the easy half. Colour alone is wrong
+   * for several of these crops: a courgette is picked at a length, a winter
+   * squash at a rind that resists a fingernail, a radish at a diameter. The
+   * cues are curated per crop for that reason and there is no general rule to
+   * fall back on.
+   *
+   * They are written for the fuller instruction rather than for a task card.
+   * The card states that the crop is ready and the cues state how to judge each
+   * fruit, which is more than a card can hold and exactly what the detail view
+   * is for.
+   */
+  ripeness_cues: z.array(gardenerProse()).min(1),
+  /**
+   * What leaving it past that costs, where a source states a cost.
+   *
+   * Absent where none does. On a crop picked once it is usually quality; on a
+   * summer squash it is the rest of the crop, because a fruit left to grow
+   * large stops the plant setting any more. That is the single fact most likely
+   * to end a beginner's courgette harvest, and it belongs beside the cue that
+   * says when to pick rather than in a problem the gardener reads afterwards.
+   */
+  overripe_cost: gardenerProse().optional(),
+});
+
+/**
+ * How the plant is held up and cut back, on the crops that are trained at all.
+ *
+ * Null on every crop that is not, which is most of them. It is a group of its
+ * own rather than two more fields on `suitability` because it answers a
+ * different question with different references: `suitability` says what the
+ * plant needs from a space, and this says what the gardener does to the plant
+ * once it is in one.
+ *
+ * The need it serves is the one a beginner has never heard of. A shoot forms in
+ * the V where each leaf meets the main stem of a cordon tomato, and nothing in
+ * the product could name it until this group existed. It is a crop-record fact
+ * and not a rule about tomatoes, because the same common name covers a plant
+ * that is pinched and a plant that must not be.
+ */
+export const trainingSchema = withProvenance({
+  /**
+   * Whether the plant keeps extending or stops at a size. Absent on a crop the
+   * distinction does not describe, such as a herb.
+   */
+  growth_habit: growthHabitSchema.optional(),
+  pinch_style: pinchStyleSchema,
 });
 
 /**
@@ -618,6 +686,8 @@ export const cropRecordSchema = z.strictObject({
   sowing: sowingSchema,
   water: waterSchema,
   harvest: harvestSchema,
+  /** Null on every crop that is never staked or pinched, which is most of them. */
+  training: trainingSchema.nullable().default(null),
   /**
    * Null where no consulted source publishes a temperature for this crop.
    *
@@ -637,6 +707,7 @@ export const cropRecordSchema = z.strictObject({
 
 export type CropRecord = z.infer<typeof cropRecordSchema>;
 export type CropStage = z.infer<typeof stageSchema>;
+export type CropTraining = z.infer<typeof trainingSchema>;
 export type CropHeat = z.infer<typeof heatSchema>;
 export type GreenhouseTarget = z.infer<typeof greenhouseTargetSchema>;
 export type CropProblem = z.infer<typeof problemSchema>;

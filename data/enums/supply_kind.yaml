@@ -30,6 +30,14 @@ values:
       holds. Kept apart from `container` because a gardener who owns the pot
       still has to fill it, and the fill is the one that kills the crop when it
       is wrong.
+  - value: support
+    rationale: >-
+      The stake, cane or trellis the crop's `support_required` names, counted
+      one per plant. Kept apart from `container` because it is not what the
+      plant grows in: it is what holds the plant up, and it has to be in the
+      ground on the day the plant goes in rather than on the day the plant
+      starts to lean, which is what makes it an acquisition rather than a
+      later job.
   - value: container
     rationale: >-
       The pot, bag or bed itself, against the depth and volume the crop record

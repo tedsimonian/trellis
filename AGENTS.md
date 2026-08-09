@@ -246,6 +246,11 @@ Change the YAML and run `pnpm enums:generate`.
 Every figure a task states comes from a curated crop record with three citations behind it.
 Nothing averages two sources, and nothing substitutes a constant for a value that exists in the data.
 
+**A citation is a claim, and one low-confidence field silences the whole task.**
+`packages/task-engine/src/validate.ts` rejects a candidate outright when any field it cites is marked `low`, so a rule cites the fields it actually used rather than a bibliography.
+`ruleHarvest` cited `harvest.harvest_window_days`, which every record marks `low` because no consulted extension source publishes a picking period in days for a home garden, and the product therefore told nobody to pick anything.
+Where a figure only sets a window bound, fall back to the family's own bound in `WINDOW_BOUNDS_BY_FAMILY` and drop the citation, rather than citing a number the record does not stand behind.
+
 **One species is one record, and every record says what kind of flower it opens.**
 The linter refuses two records sharing a `scientific_name`, so courgette holds Cucurbita pepo and the winter types are a separate species in `squash.yaml`.
 `flower_sexes` is answered by every crop: `[perfect]` where one flower carries both halves, and `[male, female]` in the order they open where the sexes are separate.
@@ -276,6 +281,14 @@ On the fourteen days every transplanted record states it is one hour on day one 
 The run is counted backwards from the frost-guarded planting-out date, so in mountain terrain it moves with the widened margin; `tools/simulate/src/frost-guarded-scheduling.test.ts` is where that composition is proved, because it is the only place that depends on both packages.
 A missed day is never skipped: `hardening_off_days_done` on the planting is the count, the window is exactly one day, and the card states the projected planting-out date, so three days lost move the plants three days later and no more.
 One card per crop per space, spoken for by the least advanced planting, and `harden_off` sits at urgency 2 so a fortnight of small daily jobs never displaces a frost or a closing window.
+
+**What a fruiting crop needs is curated per crop, never inferred from the fact that it fruits.**
+Four fields carry it, and each one is paired with the stages that use it by its own linter rule, the way the flower sexes are.
+`training` is a cited group, null on every crop that is never staked or pinched: `growth_habit` says whether the plant ever stops and `pinch_style` says what gets pinched out, so a tomato loses its side shoots and basil loses its growing tip from the same rule.
+`suitability.support_required` dates a stake through the `acquire` family, so it arrives before the plant leans rather than after.
+`harvest.ripeness_cues` is what a ready one looks like on that crop, and it goes in the instruction and never on the card, because colour alone is wrong on several crops and the sentence that is right does not fit `cardBodyMaxChars`.
+`water.consistency_faults` names the disorders uneven watering causes there, each one checked against a curated problem on the same record, and the watering task names them only once the planting reaches a stage that fault reaches.
+`packages/task-engine/src/crop-copy.ts` is the one place curated prose becomes a slot value, so the copy-length gate measures the same text the generator produces.
 
 **A climate cell records what was measured; the terrain guard decides what to plan against.**
 The derived frost dates are correct at every lowland location tested and 52 days too long at Flagstaff, because a 9 km reanalysis grid cannot see nocturnal cooling in mountain terrain.

@@ -1,0 +1,22 @@
+name: pinch_style
+scope: crop
+value_type: string
+postgres_type: pinch_style
+ordered: false
+summary: >-
+  What is taken off when a crop is pinched. The `pinch` stage action says the
+  job happens and this says which job it is, because the two kinds are opposite
+  instructions: one removes a shoot the gardener must learn to recognise and
+  leaves the tip alone, and the other removes the tip itself. A record carrying
+  neither is a crop that is never pinched, which is most of them.
+values:
+  - value: side_shoot
+    rationale: >-
+      Remove the shoot that forms in the V where a leaf meets the main stem,
+      and leave the growing tip. The tomato job. A beginner does not know the
+      shoot exists, and left alone each one becomes a stem of its own.
+  - value: growing_tip
+    rationale: >-
+      Remove the tip of the stem itself, back to a pair of leaves, so the plant
+      branches instead of running up. The basil job, and the exact opposite of
+      `side_shoot`, which is why one value could not cover both.

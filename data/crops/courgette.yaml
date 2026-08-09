@@ -383,6 +383,22 @@ water:
 harvest:
   harvest_method: successive_pick
   harvest_window_days: { min: 30, max: 60 }
+  # A length, and it is smaller than instinct says. Clemson: "Harvest zucchini
+  # when fruit is 7 to 8 inches long," and "When growing conditions are
+  # favorable, harvest the crop daily or every other day." 7 inches is 17.8 cm
+  # and 8 inches is 20.3 cm. Minnesota: "Pick summer squash when they reach the
+  # size you prefer, but before they are over-large, with large seeds, hard
+  # skins and fibrous or watery flesh."
+  ripeness_cues:
+    - The fruit is about {{17.8 cm}} to {{20.3 cm}} long, with a skin soft enough to mark with a fingernail
+    - Look every day or two once the first fruit sets. This crop goes from ready to too big in a day
+  # The one fact most likely to end a beginner's courgette harvest, and no
+  # beginner knows it. Clemson: "Do not leave large fruit of summer squash on
+  # the plant because this will inhibit the development of additional fruit."
+  # Minnesota: "If you leave very large squash fruits on the vine, plant yield
+  # will decline, so remove fruits that have grown too large even if you will
+  # not use them."
+  overripe_cost: One fruit left to grow big stops the plant setting any more, so take it off even if you will not eat it
   confidence: medium
   field_confidence:
     harvest_window_days: low
@@ -427,6 +443,8 @@ harvest:
         Virginia all give as 6 to 8 inches long for an elongated type, is what the
         harvest observation prompt states instead.
 
+# Never staked and never pinched, so there is nothing to train.
+training: null
 heat:
   # A courgette in a hot spell opens flower after flower and sets almost
   # nothing behind them, because heat pushes the plant towards the male flowers
@@ -529,7 +547,9 @@ stages:
     water_mm_per_week: 50.8
     frost_tolerance_at_stage: tender
     task_cadence_days: 3
-    actions: [water]
+    # The male flush opens here and drops. See the `First flowers falling`
+    # problem below, which is what this action puts in front of the gardener.
+    actions: [water, pollinate]
     recurring: false
     year_index: 1
   - stage_key: fruiting

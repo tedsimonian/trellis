@@ -177,11 +177,37 @@ describe('the validator', () => {
     ]);
     const { candidates } = generateCandidates(context);
     const harvest = candidates.find((row) => row.family === 'harvest');
-
     expect(harvest).toBeDefined();
-    expect(reasonFor(context, harvest!)).toBe(
+
+    // The generator does not cite `harvest_window_days`, because every record in
+    // the set marks it low. This adds the citation back to prove the gate is
+    // still the thing that would stop it.
+    const cited: TaskCandidate = {
+      ...harvest!,
+      justification: {
+        ...harvest!.justification,
+        crop_fields: [...harvest!.justification.crop_fields, 'harvest.harvest_window_days'],
+      },
+    };
+    expect(reasonFor(context, cited)).toBe(
       'crop field radish.harvest.harvest_window_days is marked low confidence, so no task may be built from it',
     );
+  });
+
+  it('still offers the harvest task, rather than losing it to a window nobody published', async () => {
+    // The regression this replaces. Every record in the set marks
+    // `harvest_window_days` low, because no consulted source publishes a
+    // picking period in days, so citing it rejected the harvest task on every
+    // crop and the product told nobody to pick anything.
+    const context = await contextAt('2027-04-15', [
+      planting({ id: 'p1', crop_slug: 'radish', status: 'active', current_stage_key: 'harvest' }),
+    ]);
+    const { candidates } = generateCandidates(context);
+    const harvest = candidates.find((row) => row.family === 'harvest');
+
+    expect(harvest).toBeDefined();
+    expect(harvest?.justification.crop_fields).not.toContain('harvest.harvest_window_days');
+    expect(reasonFor(context, harvest!)).toBe('');
   });
 
   it('rejects a greenhouse task whose numbers do not match the curated target row', async () => {

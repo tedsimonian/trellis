@@ -13,6 +13,7 @@ import {
 import { HARDENING_OFF_DAYS_BOUND } from '@trellis/crop-schema';
 import { describe, expect, it } from 'vitest';
 
+import { namePhrase, ripenessDetail } from './crop-copy.js';
 import { synthesise } from './synthesise.js';
 import { heatReliefSteps, TEMPLATES, type TaskTemplate } from './templates.js';
 import { IMPERIAL_UNITS, METRIC_UNITS, realCrops } from './fixtures.test-helper.js';
@@ -112,11 +113,39 @@ const REPRESENTATIVE_FIGURES: Readonly<Record<string, SlotValue>> = {
   relief_steps: heatReliefSteps(HEAT_RELIEF_VALUES),
 };
 
+/** The longest of a set of curated strings, which is the one the caps have to hold. */
+function longest(values: readonly string[]): string {
+  return values.reduce((winner, value) => (value.length > winner.length ? value : winner), '');
+}
+
 /** The longest plant name any curated record would put in a task, as the generator writes it. */
 async function longestCuratedPlantName(): Promise<string> {
   const crops = await realCrops();
-  const names = [...crops.values()].map((crop) => crop.common_name.toLowerCase());
-  return names.reduce((longest, name) => (name.length > longest.length ? name : longest), '');
+  return longest([...crops.values()].map((crop) => crop.common_name.toLowerCase()));
+}
+
+/**
+ * The longest watering-fault phrase any curated record would put on a card.
+ *
+ * Read from the records and joined by the same function the generator uses, so
+ * the gate measures the sentence a gardener will actually be shown rather than
+ * a stand-in for it. A crop that gains a third fault moves this gate with it.
+ */
+async function longestCuratedFaultPhrase(): Promise<string> {
+  const crops = await realCrops();
+  return longest([...crops.values()].map((crop) => namePhrase(crop.water.consistency_faults)));
+}
+
+/**
+ * The longest ripeness detail any curated record would put in an instruction.
+ *
+ * Uncapped by design, and measured anyway: the last assertion below proves the
+ * long form is still longer than a card could hold, and it is the ripeness cues
+ * that make it so on most crops.
+ */
+async function longestCuratedRipenessDetail(): Promise<string> {
+  const crops = await realCrops();
+  return longest([...crops.values()].map((crop) => ripenessDetail(crop)));
 }
 
 /** The longest fill name the product has a word for, which is what the slot may carry. */
@@ -136,14 +165,32 @@ function longestSupportKind(): string {
     .reduce((longest, value) => (value.length > longest.length ? value : longest), '');
 }
 
+/** The longest each curated slot value can be, read from the real records. */
+interface CuratedLongest {
+  readonly plantName: string;
+  readonly faultPhrase: string;
+  readonly ripenessDetail: string;
+}
+
+/** Reads all three at once, so a test measures one consistent worst case. */
+async function curatedLongest(): Promise<CuratedLongest> {
+  return {
+    plantName: await longestCuratedPlantName(),
+    faultPhrase: await longestCuratedFaultPhrase(),
+    ripenessDetail: await longestCuratedRipenessDetail(),
+  };
+}
+
 /** Every slot a template asks for, at the longest value that slot may hold. */
-function slotValuesFor(template: TaskTemplate, plantName: string): Record<string, SlotValue> {
+function slotValuesFor(template: TaskTemplate, curated: CuratedLongest): Record<string, SlotValue> {
   const source: Readonly<Record<string, SlotValue>> = {
     ...REPRESENTATIVE_FIGURES,
-    plant_name: plantName,
+    plant_name: curated.plantName,
     container_label: LONGEST_FIXTURE_CONTAINER_LABEL,
     support_kind: longestSupportKind(),
     medium_name: longestGrowingMediumName(),
+    fault_names: curated.faultPhrase,
+    ripeness_detail: curated.ripenessDetail,
   };
   const values: Record<string, SlotValue> = {};
   for (const slot of template.required_slots) {
@@ -160,7 +207,7 @@ function slotValuesFor(template: TaskTemplate, plantName: string): Record<string
 }
 
 /** A candidate carrying nothing but what synthesis reads, so the copy is the only variable. */
-function candidateFor(template: TaskTemplate, plantName: string): TaskCandidate {
+function candidateFor(template: TaskTemplate, curated: CuratedLongest): TaskCandidate {
   return {
     id: `candidate-${template.id}`,
     garden_space_id: 'space-test',
@@ -168,7 +215,7 @@ function candidateFor(template: TaskTemplate, plantName: string): TaskCandidate 
     family: template.family,
     rule_id: `rule-${template.id}`,
     template_id: template.id,
-    slot_values: slotValuesFor(template, plantName),
+    slot_values: slotValuesFor(template, curated),
     urgency: 3,
     weather_dependent: false,
     window_start: parseIsoDate('2027-04-15'),
@@ -195,9 +242,9 @@ describe('the design system copy-length caps', () => {
       it.each(TEMPLATES.map((template) => [template.id, template] as const))(
         'keeps %s inside both caps',
         async (_id, template) => {
-          const plantName = await longestCuratedPlantName();
+          const curated = await curatedLongest();
           const task = synthesise(
-            candidateFor(template, plantName),
+            candidateFor(template, curated),
             parseIsoDate('2027-04-15'),
             units,
           );
@@ -210,9 +257,9 @@ describe('the design system copy-length caps', () => {
   }
 
   it('leaves no slot unfilled in either capped field', async () => {
-    const plantName = await longestCuratedPlantName();
+    const curated = await curatedLongest();
     for (const template of TEMPLATES) {
-      const task = synthesise(candidateFor(template, plantName), parseIsoDate('2027-04-15'), {
+      const task = synthesise(candidateFor(template, curated), parseIsoDate('2027-04-15'), {
         length: 'metric',
         temperature: 'celsius',
       });
@@ -235,10 +282,10 @@ describe('the design system copy-length caps', () => {
     // fit a card would pass every assertion above and throw away the detail the
     // product exists to state, so at least one template has to be proof that the
     // long form is still there.
-    const plantName = await longestCuratedPlantName();
+    const curated = await curatedLongest();
     const lengths = TEMPLATES.map(
       (template) =>
-        synthesise(candidateFor(template, plantName), parseIsoDate('2027-04-15'), METRIC_UNITS)
+        synthesise(candidateFor(template, curated), parseIsoDate('2027-04-15'), METRIC_UNITS)
           .instructions.length,
     );
     expect(Math.max(...lengths)).toBeGreaterThan(CARD_BODY_MAX_CHARS);

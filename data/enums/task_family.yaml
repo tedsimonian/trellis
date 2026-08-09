@@ -50,6 +50,13 @@ values:
     rationale: Stake, cane or tie in.
   - value: prune.pinch
     rationale: Remove side shoots or a growing tip.
+  - value: pollinate
+    rationale: >-
+      Say what has to reach the flowers before any fruit forms, on the crops
+      that carry their two sexes in separate flowers. It is a family of its own
+      rather than a line in the harvest family because it fires at flowering,
+      weeks before there is anything to pick, and because it must never fire on
+      a crop whose flowers are perfect.
   - value: light.adjust
     rationale: Move a plant or change a grow light, driven by daylength arithmetic rather than by a timer.
   - value: greenhouse.condition

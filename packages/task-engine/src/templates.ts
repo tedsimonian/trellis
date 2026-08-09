@@ -345,6 +345,44 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     },
   },
   {
+    id: 'water.outdoor.keep_it_even',
+    family: 'water.outdoor',
+    // The same job as `water.outdoor.dry_spell`, on a crop whose record names a
+    // fault that uneven watering causes. It is a second template rather than a
+    // second sentence on the first, because the fault names come from the crop
+    // record and a crop that names none must not be handed a sentence with an
+    // empty slot in it.
+    required_slots: [
+      'plant_name',
+      'container_label',
+      'water_depth',
+      'water_per_area',
+      'rain_depth',
+      'fault_names',
+    ],
+    measurement_slots: {
+      water_depth: MILLIMETRES,
+      water_per_area: WATER_OVER_AREA,
+      rain_depth: MILLIMETRES,
+    },
+    headline: 'Water the {plant_name}',
+    card_body:
+      'The {container_label} needs about {water_depth} of water. Keeping it even is what stops {fault_names}.',
+    instructions: [
+      '{connective_weather_clause}',
+      'Give the bed about {water_depth} of water.',
+      'That is {water_per_area} of bed.',
+      'Water the soil at the base of the plants and not the leaves.',
+      'Keep it even from here on. Letting the soil dry out and then soaking it is what causes {fault_names} on this crop, and that damage looks like a disease when it is not one.',
+    ].join('\n'),
+    model_writable_slots: ['connective_weather_clause'],
+    safety_critical: false,
+    fallback_clauses: {
+      connective_weather_clause:
+        'Only {rain_depth} of rain is forecast over the next few days, which is not enough for this crop.',
+    },
+  },
+  {
     id: 'thin.seedlings',
     family: 'thin',
     required_slots: ['plant_name', 'spacing'],
@@ -380,6 +418,73 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'Push the {support_kind} into the ground until it stands firm when you pull on the top.',
       'Set it a little clear of the stem, so you do not drive it through the roots.',
       'Tie the main stem to it loosely, in a figure of eight, so the tie does not cut in as the stem thickens.',
+    ].join('\n'),
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  // The two pinching templates.
+  //
+  // They are opposite instructions and that is why there are two. One removes a
+  // shoot the gardener has to learn to recognise and leaves the growing tip
+  // alone; the other removes the growing tip itself. Which one a crop gets is
+  // `training.pinch_style` on its record, so a crop that is never pinched gets
+  // neither and no rule has to know the difference between a tomato and a herb.
+  {
+    id: 'prune.pinch.side_shoots',
+    family: 'prune.pinch',
+    required_slots: ['plant_name', 'container_label'],
+    measurement_slots: {},
+    headline: 'Pinch out the {plant_name} side shoots',
+    card_body:
+      'In the {container_label}. Take out the shoot in the V where each leaf meets the main stem, while it is small.',
+    instructions: [
+      'A new shoot forms in the V where each leaf meets the main stem. It is not a leaf, and left alone it becomes a main stem of its own.',
+      // No body part named here, deliberately. Amendment A5 bans one outright
+      // and the folk-measure gate cannot tell a comparison from a description,
+      // which is the right way round for a gate to fail.
+      'Take each one out while it is still small and soft. At that size it snaps off cleanly and needs no tool.',
+      'Go over the plant every week. The shoots come back, and a plant that keeps all of them grows past anything you can hold it up on.',
+    ].join('\n'),
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
+    id: 'prune.pinch.growing_tip',
+    family: 'prune.pinch',
+    required_slots: ['plant_name', 'container_label'],
+    measurement_slots: {},
+    headline: 'Pinch out the {plant_name} tips',
+    card_body:
+      'In the {container_label}. Cut the top off each stem just above a pair of leaves, and leave a few leaves standing.',
+    instructions: [
+      'Cut the top off each stem just above a pair of leaves, leaving two to four leaves on the stem below the cut.',
+      'Do it as the stems lengthen, and before any flowers open.',
+      'The plant answers by branching from the leaves below the cut, which is how one stem becomes a bushy plant.',
+    ].join('\n'),
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
+    id: 'pollinate.by_insects',
+    family: 'pollinate',
+    required_slots: ['plant_name'],
+    measurement_slots: {},
+    // The one task in the catalogue that asks for nothing. It exists because a
+    // beginner watching a cucurbit's opening flush of male flowers open and
+    // fall concludes the plant has failed, and because a small fruit that
+    // swells and then shrivels is pollination rather than disease. Only a crop
+    // whose record lists male and female flowers ever reaches it.
+    headline: 'Watch for the female {plant_name} flowers',
+    card_body:
+      'The first flowers are male and drop. The female ones open later with a small {plant_name} already formed behind the petals.',
+    instructions: [
+      'This crop opens two kinds of flower. The first ones are male: they carry the pollen, they never set fruit, and they open and fall.',
+      'The female flowers open later, and each one has a small {plant_name} already formed behind the petals.',
+      'An insect has to carry pollen from a male flower to a female one before that small fruit will grow. Bees do most of it, so leave the open flowers to them.',
+      'A small fruit that starts to swell and then shrivels was never pollinated. Cold, wet or cloudy weather keeps the insects at home and is the usual reason.',
     ].join('\n'),
     model_writable_slots: [],
     safety_critical: false,
@@ -582,16 +687,41 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     fallback_clauses: {},
   },
   {
+    id: 'acquire.support',
+    family: 'acquire',
+    required_slots: ['plant_name', 'support_kind', 'plant_count', 'needed_by'],
+    measurement_slots: {},
+    headline: 'Find a {support_kind} for the {plant_name}',
+    card_body:
+      'One for each of the {plant_count} plants, by {needed_by}. It goes in the day the plant does, not the day it leans.',
+    instructions: [
+      'Get {plant_count} of them, one for each plant.',
+      'Have them by {needed_by}, which is before the plants go into the ground.',
+      'A support goes in at planting time. Driving one in weeks later means driving it through roots that are already there, and by then the plant is usually already leaning.',
+    ].join('\n'),
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
     id: 'harvest.pick',
     family: 'harvest',
-    required_slots: ['plant_name', 'container_label'],
+    // `ripeness_detail` is the crop's own curated cues, and it is the reason
+    // this template has a long form at all. The card says the crop is ready and
+    // the cues say how to judge one fruit from another, which is more than a
+    // card can hold and exactly what the uncapped instruction is for. Colour
+    // alone is wrong for several of these crops, so there is no general
+    // sentence that could stand in for the record's own.
+    required_slots: ['plant_name', 'container_label', 'ripeness_detail'],
     measurement_slots: {},
     headline: 'Harvest the {plant_name}',
     card_body:
-      'The {plant_name} in the {container_label} is ready. Take what you want and leave the rest to carry on.',
-    instructions: ['The crop is ready. Take what you want and leave the rest to carry on.'].join(
-      '\n',
-    ),
+      'The {plant_name} in the {container_label} is ready. What a ripe one looks like decides it, not the date.',
+    instructions: [
+      'Pick by what the fruit looks like rather than by the calendar. On this crop that means:',
+      '{ripeness_detail}',
+      'Take what is ready and leave the rest to carry on.',
+    ].join('\n'),
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},

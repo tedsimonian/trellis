@@ -71,11 +71,13 @@ type CitedGroup = Parameters<typeof fieldConfidence>[0];
  * complexity gate caught it. `greenhouse` and `stages` stay out of it: neither
  * carries its own provenance, so each needs its own resolution below.
  *
- * A lookup returning null is a group the record does not carry, which is only
- * `heat` today. That is a different answer from a name the table has never
+ * A lookup returning null is a group the record does not carry, which is `heat`
+ * and `training`. That is a different answer from a name the table has never
  * heard of, and the two must not collapse: the first means the candidate cited
  * a group that is not there and `rejectForHeatProvenance` refuses it, and the
- * second means the path is not a field group at all.
+ * second means the path is not a field group at all. A pinch task cannot reach
+ * that state, because the generator gates on the group and `training-path` in
+ * the crop linter refuses a record that pinches without one.
  */
 const CITED_GROUPS: Readonly<Record<string, (crop: CropRecord) => CitedGroup | null>> = {
   suitability: (crop) => crop.suitability,
@@ -83,6 +85,7 @@ const CITED_GROUPS: Readonly<Record<string, (crop: CropRecord) => CitedGroup | n
   medium: (crop) => crop.medium,
   water: (crop) => crop.water,
   harvest: (crop) => crop.harvest,
+  training: (crop) => crop.training,
   heat: (crop) => crop.heat,
 };
 
