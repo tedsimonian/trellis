@@ -19,7 +19,7 @@ import type { GenerationContext } from './context.js';
  * a generator test against a made-up record proves the generator agrees with
  * the test author and nothing else.
  */
-async function realCrops(): Promise<
+export async function realCrops(): Promise<
   ReadonlyMap<string, Awaited<ReturnType<typeof loadCropRecords>>['records'][number]>
 > {
   const { records, failures } = await loadCropRecords(CROP_DIR);

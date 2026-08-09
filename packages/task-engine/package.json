@@ -12,6 +12,7 @@
   "dependencies": {
     "@trellis/config": "workspace:*",
     "@trellis/crop-schema": "workspace:*",
+    "@trellis/design-tokens": "workspace:*",
     "@trellis/domain": "workspace:*"
   }
 }

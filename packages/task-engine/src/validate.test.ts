@@ -293,7 +293,8 @@ describe('the safety carve-out', () => {
   it('gives every safety-critical template zero model-writable slots', () => {
     for (const template of TEMPLATES.filter((row) => row.safety_critical)) {
       expect(template.model_writable_slots).toHaveLength(0);
-      expect(template.body).not.toContain('{connective_weather_clause}');
+      expect(template.card_body).not.toContain('{connective_weather_clause}');
+      expect(template.instructions).not.toContain('{connective_weather_clause}');
     }
   });
 
@@ -346,7 +347,11 @@ describe('synthesis', () => {
     const { context, candidate } = await firstSowCandidate();
     const task = synthesise(candidate, context.at, METRIC_UNITS);
 
-    expect(task.headline).toBe('Sow radish in the test bed');
+    expect(task.headline).toBe('Sow radish outdoors');
+    // The container the headline no longer names, because a headline may not
+    // carry text the gardener typed. See copy-length.test.ts.
+    expect(task.card_body).toContain('in the test bed');
+    expect(task.card_body).not.toContain('{');
     expect(task.instructions).not.toContain('{');
     // The record says 12.7 mm, which is Utah State's half inch written to a
     // tenth of a millimetre nobody measured. The sentence states 13 mm.

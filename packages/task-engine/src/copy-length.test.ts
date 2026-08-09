@@ -1,0 +1,205 @@
+import { tokens } from '@trellis/design-tokens';
+import {
+  ENUM_DEFINITIONS,
+  parseIsoDate,
+  type SlotValue,
+  type TaskCandidate,
+  type UnitPreferences,
+} from '@trellis/domain';
+import { describe, expect, it } from 'vitest';
+
+import { synthesise } from './synthesise.js';
+import { TEMPLATES, type TaskTemplate } from './templates.js';
+import { IMPERIAL_UNITS, METRIC_UNITS, realCrops } from './fixtures.test-helper.js';
+
+/**
+ * The design system's two copy caps, made real.
+ *
+ * `renderRule.taskHeadlineMaxChars` and `renderRule.cardBodyMaxChars` are the
+ * lengths the task card is drawn to hold. They are read from
+ * `@trellis/design-tokens` and never restated here, so moving either one in the
+ * design system moves this gate with it and a template that no longer fits fails
+ * the build rather than overflowing a card nobody has drawn yet.
+ *
+ * A test rather than a lint rule, because neither string exists in the source. A
+ * template is a sentence with slots in it, and its length is only known once a
+ * plant name, a container label and a figure in the gardener's own units have
+ * been written into it. So the gate synthesises a real task from every template
+ * and measures what a person would actually read.
+ *
+ * `instructions` is deliberately not capped. It is the full instruction, which
+ * the design system puts behind a disclosure or in the task detail view, and it
+ * is the whole value of the product. The card body exists so that no card ever
+ * has to truncate it.
+ */
+
+/** The caps, read from the design system rather than restated. */
+const HEADLINE_MAX_CHARS = tokens.renderRule.taskHeadlineMaxChars;
+const CARD_BODY_MAX_CHARS = tokens.renderRule.cardBodyMaxChars;
+
+/**
+ * The longest container label in the committed fixture gardens, which is
+ * `data/fixtures/flagstaff-raised-bed.yaml`.
+ *
+ * The one slot value here that no gate can bound, because a gardener types their
+ * own container labels and may type a long one. That is exactly why no headline
+ * carries this slot: a headline holding free text has no length a cap can hold
+ * it to. The card body does carry it, so it is measured against the longest
+ * label the repository has ever seen a person write, and a longer one is the
+ * drawn card's problem to handle rather than the copy's.
+ */
+const LONGEST_FIXTURE_CONTAINER_LABEL = 'raised bed by the porch';
+
+/**
+ * Figures at the top of the range a curated record states, in the units the
+ * records use.
+ *
+ * They are here to make the rendered string long rather than to be right about
+ * any one crop: a spacing of 45 cm reads `18 in`, and a sowing depth of 6 mm
+ * reads `1/4 in`, so the gate sees what the conversion layer will actually print
+ * on both settings. The generator's own figures are checked against the crop
+ * records by `validate.ts`, which is a different job from this one.
+ */
+const REPRESENTATIVE_FIGURES: Readonly<Record<string, SlotValue>> = {
+  sow_depth: 6,
+  spacing: 45,
+  soil_temp: 14,
+  soil_temp_min: 10,
+  weeks_to_planting_out: 6,
+  hardening_days: 7,
+  planting_out_date: '12 May',
+  water_depth: 25,
+  water_per_area: 25,
+  rain_depth: 2,
+  frost_probability_percent: 65,
+  temperature_min: -1,
+  day_temp_min: 21,
+  day_temp_max: 27,
+  night_temp_min: 16,
+  night_temp_max: 18,
+  damage_temp_min: 10,
+};
+
+/** The longest plant name any curated record would put in a task, as the generator writes it. */
+async function longestCuratedPlantName(): Promise<string> {
+  const crops = await realCrops();
+  const names = [...crops.values()].map((crop) => crop.common_name.toLowerCase());
+  return names.reduce((longest, name) => (name.length > longest.length ? name : longest), '');
+}
+
+/** The longest value the support enumeration declares, which is what the slot may carry. */
+function longestSupportKind(): string {
+  const definition = ENUM_DEFINITIONS['support_required'];
+  if (definition === undefined) throw new Error('The support_required enumeration is missing.');
+  return definition.values
+    .map((entry) => String(entry.value))
+    .reduce((longest, value) => (value.length > longest.length ? value : longest), '');
+}
+
+/** Every slot a template asks for, at the longest value that slot may hold. */
+function slotValuesFor(template: TaskTemplate, plantName: string): Record<string, SlotValue> {
+  const source: Readonly<Record<string, SlotValue>> = {
+    ...REPRESENTATIVE_FIGURES,
+    plant_name: plantName,
+    container_label: LONGEST_FIXTURE_CONTAINER_LABEL,
+    support_kind: longestSupportKind(),
+  };
+  const values: Record<string, SlotValue> = {};
+  for (const slot of template.required_slots) {
+    const value = source[slot];
+    if (value === undefined) {
+      throw new Error(
+        `Template ${template.id} needs a ${slot} slot and this test has no value for it. ` +
+          'Add one to REPRESENTATIVE_FIGURES, at the longest value that slot may hold.',
+      );
+    }
+    values[slot] = value;
+  }
+  return values;
+}
+
+/** A candidate carrying nothing but what synthesis reads, so the copy is the only variable. */
+function candidateFor(template: TaskTemplate, plantName: string): TaskCandidate {
+  return {
+    id: `candidate-${template.id}`,
+    garden_space_id: 'space-test',
+    planting_id: 'planting-test',
+    family: template.family,
+    rule_id: `rule-${template.id}`,
+    template_id: template.id,
+    slot_values: slotValuesFor(template, plantName),
+    urgency: 3,
+    weather_dependent: false,
+    window_start: parseIsoDate('2027-04-15'),
+    window_end: parseIsoDate('2027-04-22'),
+    justification: {
+      crop_fields: [],
+      crop_version: 1,
+      weather_rows: [],
+      observations: [],
+      precondition: 'The copy-length gate does not re-test a precondition.',
+    },
+  };
+}
+
+/** Both settings, because a converted figure is not the same length as its source. */
+const UNIT_SETTINGS: readonly { readonly name: string; readonly units: UnitPreferences }[] = [
+  { name: 'metric and Celsius', units: METRIC_UNITS },
+  { name: 'imperial and Fahrenheit', units: IMPERIAL_UNITS },
+];
+
+describe('the design system copy-length caps', () => {
+  for (const { name, units } of UNIT_SETTINGS) {
+    describe(`read in ${name}`, () => {
+      it.each(TEMPLATES.map((template) => [template.id, template] as const))(
+        'keeps %s inside both caps',
+        async (_id, template) => {
+          const plantName = await longestCuratedPlantName();
+          const task = synthesise(
+            candidateFor(template, plantName),
+            parseIsoDate('2027-04-15'),
+            units,
+          );
+
+          expect(task.headline.length).toBeLessThanOrEqual(HEADLINE_MAX_CHARS);
+          expect(task.card_body.length).toBeLessThanOrEqual(CARD_BODY_MAX_CHARS);
+        },
+      );
+    });
+  }
+
+  it('leaves no slot unfilled in either capped field', async () => {
+    const plantName = await longestCuratedPlantName();
+    for (const template of TEMPLATES) {
+      const task = synthesise(candidateFor(template, plantName), parseIsoDate('2027-04-15'), {
+        length: 'metric',
+        temperature: 'celsius',
+      });
+      expect(task.headline).not.toMatch(/[{}]/);
+      expect(task.card_body).not.toMatch(/[{}]/);
+    }
+  });
+
+  it('carries no free text the gardener typed in any headline', () => {
+    // The one bound this whole gate rests on. A container label is whatever a
+    // person named their bed, so a headline holding one cannot be held to a
+    // length at all, however short the template around it is.
+    for (const template of TEMPLATES) {
+      expect(template.headline).not.toContain('{container_label}');
+    }
+  });
+
+  it('still carries the full instruction, longer than the card could hold', async () => {
+    // The guard against the wrong fix. Shortening the instructions until they
+    // fit a card would pass every assertion above and throw away the detail the
+    // product exists to state, so at least one template has to be proof that the
+    // long form is still there.
+    const plantName = await longestCuratedPlantName();
+    const lengths = TEMPLATES.map(
+      (template) =>
+        synthesise(candidateFor(template, plantName), parseIsoDate('2027-04-15'), METRIC_UNITS)
+          .instructions.length,
+    );
+    expect(Math.max(...lengths)).toBeGreaterThan(CARD_BODY_MAX_CHARS);
+  });
+});
