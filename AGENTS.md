@@ -105,10 +105,26 @@ That is the same SQL Supabase would run, so a probe failure is a real failure.
 There is no `supabase/config.toml` yet, and no `db:migrate` or `db:seed` script.
 Both belong to slice 5, which is the first slice that reads or writes the database at runtime.
 
+**A profile's id is its auth user's id, and a check constraint says so.**
+`current_profile_id()` returns `auth.uid()` and every policy compares against it, so a `profiles` row keyed on anything else is invisible to the person who owns it.
+`profile_id_is_the_auth_user` in `0008_profile_creation_and_agent_runs.sql` makes that unbreakable, and the column's old `gen_random_uuid()` default is gone with it.
+`ensure_profile(timezone, locale, provider)` is the only write path.
+The app calls it once per sign-in and it writes `auth.uid()` itself, so a client cannot get the keying wrong; it is idempotent and never overwrites an existing row.
+
+**The signed-in role writes nothing directly, anywhere.**
+`authenticated` holds `SELECT` under row level security and `EXECUTE` on two functions, and no `INSERT`, `UPDATE` or `DELETE` privilege on any table.
+Every client write goes through a `SECURITY DEFINER` function that re-checks ownership by hand and pins its `search_path`, because `SECURITY DEFINER` bypasses row level security.
+A new client-writable thing is a new function of that shape, not a new grant.
+
+**`agent_runs` is append-only and it is the whole cost model.**
+One row per completed model call, written by the engine from the provider's own usage block, never amended.
+`0006_grants_and_rls.sql` granted nothing on five other tables either: `task_notifications`, `notification_sends`, `crop_corrections`, `planting_stage_events` and `enum_extensions` are still unwritable, and each needs a reader before its privilege model can be chosen.
+
 ## The phone app
 
 `apps/app` is an Expo app on SDK 57, owned by the EAS project `@tedsimoniandev/trellis`.
-It signs in with Google and shows which account it signed in as.
+It signs in with Google, creates the gardener's profile row, and shows which account it signed in as.
+A sign-in that cannot write the profile row ends the session rather than leaving an account with nothing behind it, so "signed in" always means "has a profile".
 Nothing else: spaces, tasks and the drawn surfaces belong to build stretch 9 proper.
 Every value the one screen does draw with comes from `@trellis/design-tokens`, in both themes; see "The design system".
 
