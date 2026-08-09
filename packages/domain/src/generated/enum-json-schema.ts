@@ -415,6 +415,12 @@ export const ENUM_JSON_SCHEMA_DEFS = {
       'account_purged',
     ],
   },
+  succession_habit: {
+    description:
+      'Whether a crop is sown once a season or sown again and again through its own window. Every record answers it, because "this crop is not sown in succession" is a fact about the plant and not a field somebody forgot to fill in. The failure it exists to prevent is a first season that ends in week six: a gardener sows radish once, lifts it once, and the product has nothing left to say until autumn.',
+    type: 'string',
+    enum: ['interval', 'single_sowing'],
+  },
   sun_requirement: {
     description:
       'How much direct sun the crop needs, as the standard horticultural band. Shared with `greenhouse.targets[].light_requirement` so a crop cannot want one thing outdoors and a different thing under glass.',
@@ -446,6 +452,7 @@ export const ENUM_JSON_SCHEMA_DEFS = {
     enum: [
       'sow.indoor',
       'sow.direct',
+      'sow.succession',
       'pot_on',
       'harden_off',
       'transplant',

@@ -67,6 +67,7 @@ const REPRESENTATIVE_FIGURES: Readonly<Record<string, SlotValue>> = {
   soil_temp: 14,
   soil_temp_min: 10,
   weeks_to_planting_out: 6,
+  days_since_last_sowing: 10,
   hardening_days: 7,
   // A date slot as the generator actually writes one, which is an ISO date and
   // not a friendlier short form. Measuring the short form would let a template

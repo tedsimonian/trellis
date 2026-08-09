@@ -471,6 +471,16 @@ CREATE TYPE status_reason AS ENUM (
   'account_purged'
 );
 
+-- Whether a crop is sown once a season or sown again and again through its own window. Every record
+-- answers it, because "this crop is not sown in succession" is a fact about the plant and not a
+-- field somebody forgot to fill in. The failure it exists to prevent is a first season that ends in
+-- week six: a gardener sows radish once, lifts it once, and the product has nothing left to say
+-- until autumn.
+CREATE TYPE succession_habit AS ENUM (
+  'interval',
+  'single_sowing'
+);
+
 -- How much direct sun the crop needs, as the standard horticultural band. Shared with
 -- `greenhouse.targets[].light_requirement` so a crop cannot want one thing outdoors and a different
 -- thing under glass.

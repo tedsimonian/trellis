@@ -1,0 +1,60 @@
+# The garden that would otherwise go quiet.
+#
+# One bed, one crop, and nothing chosen to follow it. This is the gardener the
+# succession family exists for: they sowed radish once, they will pick it once,
+# and without a second sowing the product has nothing left to say to them until
+# autumn.
+#
+# The back yard bed next door carries the other half of the picture. There the
+# gardener has already chosen the next batch, so the sowing task belongs to
+# sow.direct and succession stands aside rather than asking for the same row of
+# seed twice:
+#
+#   pnpm simulate --space fixtures/minneapolis-succession-bed.yaml --date 2027-04-15
+#   pnpm simulate --space fixtures/minneapolis-raised-bed.yaml --date 2027-04-15
+#
+# The radish went in on 5 April. Its record puts 5 to 10 days between sowings and
+# the scheduler takes the top of that, so the next one falls due on 15 April,
+# which is the date both runs above are simulating.
+
+id: space-minneapolis-succession-bed
+name: Side bed
+exposure: outdoor
+placement: backyard
+location:
+  label: Minneapolis, MN
+  latitude: 44.98
+  longitude: -93.26
+  timezone: America/Chicago
+  country: US
+  admin1: Minnesota
+  source: manual
+aspect_degrees: 180
+sun_hours_estimate: 7
+shade_level: light
+grow_light: none
+
+containers:
+  - id: side-bed
+    kind: raised_bed
+    label: side bed
+    depth_cm: 30
+    volume_l: 220
+    growing_medium: raised_bed_mix
+    quantity: 1
+
+plantings:
+  # Sown 5 April, and the only thing in the garden. Watered yesterday, so the
+  # watering rule holds and the succession sowing is what the day is about.
+  - id: planting-radish-first
+    container_id: side-bed
+    crop_slug: radish
+    cultivar: Cherry Belle
+    quantity: 40
+    source: seed
+    status: active
+    current_stage_key: seedling
+    stage_entered_on: '2027-04-12'
+    started_on: '2027-04-05'
+    last_watered_on: '2027-04-14'
+    planting_year_index: 1

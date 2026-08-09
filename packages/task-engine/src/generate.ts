@@ -30,6 +30,7 @@ import {
 } from './acquire.js';
 import { resolvePlantings, type GenerationContext, type ResolvedPlanting } from './context.js';
 import { indoorSowingOpens, plantOutDate, sowDirectWindow, type SowWindow } from './dates.js';
+import { dateOfFirstAutumnFrost } from './frost-anchor.js';
 
 /** Hours in one day, for turning a window bound in hours into a date. */
 const HOURS_PER_DAY = 24;
@@ -359,6 +360,296 @@ function sowDirectPrecondition(
   }
   const depth = stated(context, SOIL_TEMPERATURE_DEPTH_CM, 'cm');
   return `soil at ${depth} is at or above ${stated(context, minimum, 'C')}`;
+}
+
+/**
+ * What the succession chain for one crop in one space currently looks like.
+ *
+ * Read off the plantings rather than off a plan, which is the whole point of the
+ * family. The gardener who sowed three days late has a `started_on` three days
+ * late, so every sowing after it moves with them, and the gardener who never
+ * confirmed the first sowing has no `started_on` at all and is never asked for
+ * the second.
+ */
+interface SuccessionChain {
+  /**
+   * The planting that speaks for the chain, or null when the space holds none of
+   * this crop. One planting speaks, so a bed holding four batches of radish
+   * produces one succession candidate rather than four.
+   */
+  readonly speaker: string | null;
+  /** When the most recent batch actually went in, or null when none is confirmed. */
+  readonly lastSownOn: Date | null;
+  /** True when a batch is chosen and not yet in the ground, which `sow.direct` already owns. */
+  readonly awaitingSowing: boolean;
+}
+
+/**
+ * The date a planting actually went into the ground, or null when it has not.
+ *
+ * `planned` is the state a planting sits in until the sowing task is confirmed,
+ * so it is the state that means "nothing happened yet" however the record was
+ * filled in. Every other state is a planting that was sown, including a
+ * `harvested` one: the first batch being lifted must not break the chain, or
+ * succession would stop working at exactly the moment the gardener needs it to
+ * keep going.
+ */
+function actualSowingDate(planting: Planting): Date | null {
+  if (planting.status === 'planned' || planting.started_on === undefined) return null;
+  return parseIsoDate(planting.started_on);
+}
+
+/** The batch of this crop that went in most recently, by the date it actually went in. */
+function latestSown(batches: readonly Planting[]): { planting: Planting; sownOn: Date } | null {
+  let latest: { planting: Planting; sownOn: Date } | null = null;
+  for (const planting of batches) {
+    const sownOn = actualSowingDate(planting);
+    if (sownOn === null) continue;
+    if (latest === null || sownOn.getTime() > latest.sownOn.getTime())
+      latest = { planting, sownOn };
+  }
+  return latest;
+}
+
+/**
+ * Reads the chain off the space.
+ *
+ * @param context - The generation context, which carries the space.
+ * @param cropSlug - The crop whose chain is being read.
+ * @returns Who speaks for the chain, when it was last sown, and whether a
+ *          sowing is already waiting to happen.
+ */
+function successionChain(context: GenerationContext, cropSlug: string): SuccessionChain {
+  const batches = context.space.plantings.filter((planting) => planting.crop_slug === cropSlug);
+  const latest = latestSown(batches);
+  return {
+    // With nothing sown yet, the first batch speaks, so the reason for the
+    // silence is stated once rather than once per batch.
+    speaker: (latest?.planting ?? batches[0])?.id ?? null,
+    lastSownOn: latest?.sownOn ?? null,
+    awaitingSowing: batches.some((planting) => planting.status === 'planned'),
+  };
+}
+
+/**
+ * Days from sowing a seed to taking the first harvest off it.
+ *
+ * Derived from the record rather than assumed, because `days_to_maturity` is not
+ * always counted from the same event. A `sowing` basis states the span outright.
+ * A `transplant` basis states the second half of it, and the first half is the
+ * lead time under cover the same group carries, so the two add up. Any other
+ * basis is anchored to a calendar date or to a whole year and gives no span at
+ * all; the crop linter refuses to let a succession crop use one.
+ *
+ * @param crop - The curated record.
+ * @returns The longest span the record supports, or null when it supports none.
+ */
+function daysFromSowingToHarvest(crop: CropRecord): number | null {
+  const maturity = crop.sowing.days_to_maturity.max;
+  if (crop.sowing.days_to_maturity_basis === 'sowing') return maturity;
+  if (crop.sowing.days_to_maturity_basis !== 'transplant') return null;
+  const lead = crop.sowing.sow_indoor_weeks_before_transplant;
+  return lead === undefined ? null : maturity + Math.round(lead.max * DAYS_PER_WEEK);
+}
+
+/** Everything the succession decision is made from, once the chain has an anchor. */
+interface SuccessionFacts {
+  /** When the last batch actually went in. */
+  readonly sownOn: Date;
+  /** When the next one falls due, counted from that. */
+  readonly due: Date;
+  /** The autumn frost this crop is planned against. */
+  readonly frost: Date;
+  /** The last day a sowing can go in and still reach harvest before that frost. */
+  readonly maturesInTime: Date;
+  /** The earlier of that day and the day the crop's own sowing window closes. */
+  readonly closes: Date;
+  /** The crop's own interval, which is also the longest window the task may hold. */
+  readonly intervalDays: number;
+}
+
+/**
+ * Works out when the next sowing is due and when the chain has to stop.
+ *
+ * Two bounds, and the earlier one wins. The sowing window is the season saying
+ * when this crop can be sown at all, and the frost cutoff is arithmetic: a
+ * sowing that cannot reach harvest before the frost is seed spent for nothing,
+ * which is the failure this whole calculation exists to prevent.
+ *
+ * The frost date comes from `context.climate`, which is the cell the terrain
+ * guard already moved where it could not be trusted, so a mountain garden stops
+ * sowing earlier without anything here knowing about terrain.
+ *
+ * @param context - The generation context.
+ * @param crop - The curated record.
+ * @param sownOn - When the last batch actually went in.
+ * @returns The facts, or null when the record does not support the arithmetic.
+ */
+function successionFacts(
+  context: GenerationContext,
+  crop: CropRecord,
+  sownOn: Date,
+): SuccessionFacts | null {
+  const weeks = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
+  const interval = crop.sowing.succession_interval_days;
+  const span = daysFromSowingToHarvest(crop);
+  if (weeks === undefined || interval === undefined || span === null) return null;
+
+  const windowCloses = sowDirectWindow(context, crop, weeks).closes;
+  const frost = dateOfFirstAutumnFrost(
+    context.climate,
+    context.at.getUTCFullYear(),
+    crop.suitability.frost_tolerance,
+  );
+  const maturesInTime = addDays(frost, -span);
+  return {
+    sownOn,
+    due: addDays(sownOn, interval.max),
+    frost,
+    maturesInTime,
+    closes:
+      maturesInTime.getTime() < windowCloses.getTime() ? maturesInTime : new Date(windowCloses),
+    intervalDays: interval.max,
+  };
+}
+
+/**
+ * When the chain ends, and which of the two bounds ended it.
+ *
+ * Two bounds close a chain and they close it for opposite reasons, so a single
+ * sentence covering both would be wrong half the time. A window that has closed
+ * is the season saying this crop is finished being sown; a maturity cutoff is
+ * the frost saying anything sown now would not be picked. The gardener deserves
+ * to know which, because only one of them is about the frost.
+ */
+function chainEnd(facts: SuccessionFacts): string {
+  return facts.closes.getTime() === facts.maturesInTime.getTime()
+    ? `${formatIsoDate(facts.closes)}, the last day a sowing could still be picked before the frost on ${formatIsoDate(facts.frost)}`
+    : `${formatIsoDate(facts.closes)}, when the outdoor sowing window for this crop closes`;
+}
+
+/**
+ * Why the next sowing cannot be offered today, or null to go ahead.
+ *
+ * The order runs from the most general answer to the most specific, exactly as
+ * the direct sowing gates do: the chain being over for the season is a fact
+ * about the year, the next sowing falling past the end is a fact about this
+ * chain, and it simply not being due yet is a fact about today.
+ *
+ * The last gate has no lookahead, unlike the direct sowing one. A sowing window
+ * opens once a season and is worth knowing about a fortnight out; a succession
+ * sowing comes round again every few days, so offering one early would put a
+ * card on the season screen whose window has not opened, every few days, all
+ * summer. It is offered on the day it is due and not before.
+ */
+function successionHold(context: GenerationContext, facts: SuccessionFacts): string | null {
+  if (context.at.getTime() > facts.closes.getTime()) {
+    return `sowing this crop again stopped for the season on ${chainEnd(facts)}`;
+  }
+  if (facts.due.getTime() > facts.closes.getTime()) {
+    return `the next sowing would fall on ${formatIsoDate(facts.due)}, after ${chainEnd(facts)}`;
+  }
+  if (context.at.getTime() < facts.due.getTime()) {
+    return `the next sowing falls due on ${formatIsoDate(facts.due)}, ${String(facts.intervalDays)} days after the last one went in`;
+  }
+  return null;
+}
+
+/**
+ * The next sowing in a succession chain.
+ *
+ * A comfortable job and never an urgent one. It sits a rung below every other
+ * sowing on the urgency ladder, so the volume cap drops it before it drops
+ * anything with a deadline, and it never reaches the digest at all.
+ */
+function ruleSowSuccession(builder: Builder, item: ResolvedPlanting): void {
+  const { context } = builder;
+  const { crop, planting } = item;
+  if (context.space.exposure !== 'outdoor') return;
+  if (crop.sowing.succession_habit !== 'interval') return;
+
+  const chain = successionChain(context, crop.slug);
+  if (chain.speaker !== planting.id) return;
+
+  if (chain.awaitingSowing) {
+    hold(
+      builder,
+      'sow.succession',
+      item,
+      'a sowing of this crop is already on the list, and the next one is counted from the day it goes in',
+    );
+    return;
+  }
+  if (chain.lastSownOn === null) {
+    hold(
+      builder,
+      'sow.succession',
+      item,
+      'no sowing of this crop has been confirmed yet, so there is no date to count the next one from',
+    );
+    return;
+  }
+  offerSuccession(builder, item, chain.lastSownOn);
+}
+
+/** Emits the succession sowing, or holds it with the reason a person would give. */
+function offerSuccession(builder: Builder, item: ResolvedPlanting, sownOn: Date): void {
+  const { context } = builder;
+  const facts = successionFacts(context, item.crop, sownOn);
+  if (facts === null) return;
+
+  const reason = successionHold(context, facts);
+  if (reason !== null) {
+    hold(builder, 'sow.succession', item, reason);
+    return;
+  }
+  pushSowSuccession(builder, item, facts);
+}
+
+/**
+ * Pushes the succession sowing.
+ *
+ * The window opens today, because the gates above have already established that
+ * today is the day it fell due. It runs for the crop's own interval, or for what
+ * is left before the chain has to stop, whichever is shorter. Longer than the
+ * interval and the task would still be open when the sowing after it falls due,
+ * and duplicate suppression would swallow that one and stall the chain.
+ */
+function pushSowSuccession(builder: Builder, item: ResolvedPlanting, facts: SuccessionFacts): void {
+  const { context } = builder;
+  const { crop, planting } = item;
+
+  const remaining = Math.max(1, differenceInDays(context.at, facts.closes));
+  const bounds = windowFor('sow.succession', context.at, Math.min(facts.intervalDays, remaining));
+
+  push(builder, {
+    planting_id: planting.id,
+    family: 'sow.succession',
+    rule_id: 'sow.succession.next_batch',
+    template_id: 'sow.succession.next_batch',
+    slot_values: {
+      plant_name: crop.common_name.toLowerCase(),
+      container_label: containerLabel(context, planting.container_id),
+      sow_depth: crop.sowing.sow_depth_mm.max,
+      days_since_last_sowing: differenceInDays(facts.sownOn, context.at),
+    },
+    weather_dependent: false,
+    window_start: bounds.start,
+    window_end: bounds.end,
+    justification: {
+      crop_fields: [
+        'sowing.succession_habit',
+        'sowing.succession_interval_days',
+        'sowing.sow_outdoor_weeks_relative_to_last_frost',
+        'sowing.days_to_maturity',
+        'sowing.sow_depth_mm',
+      ],
+      crop_version: crop.version,
+      weather_rows: [],
+      observations: [],
+      precondition: `the last sowing of this crop went in on ${formatIsoDate(facts.sownOn)} and a sowing today still reaches picking before ${formatIsoDate(facts.frost)}`,
+    },
+  });
 }
 
 /** Sowing under cover, counted back from the date the plants go out. */
@@ -898,6 +1189,10 @@ const RULES: readonly ((builder: Builder, item: ResolvedPlanting) => void)[] = [
   ruleThin,
   ruleSupport,
   ruleHarvest,
+  // Last on purpose. The validator drops candidates by ascending urgency when
+  // the cap binds, and rule order is what breaks a tie between two candidates
+  // that share one. A succession sowing must lose every tie it is in.
+  ruleSowSuccession,
 ];
 
 /**

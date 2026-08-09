@@ -13,6 +13,12 @@ values:
     rationale: Start seed under cover ahead of the last frost. Weather-independent.
   - value: sow.direct
     rationale: Sow into the final position outdoors. The window comes from climatology and the forecast only revalidates it.
+  - value: sow.succession
+    rationale: >-
+      Sow the next batch of a crop already growing, so the harvest arrives a few
+      at a time. Apart from `sow.direct` because it is anchored on the day the
+      gardener last sowed rather than on the season, and because it sits a rung
+      lower on the urgency ladder.
   - value: pot_on
     rationale: Move a seedling into a larger container while still under cover.
   - value: harden_off
