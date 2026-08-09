@@ -289,6 +289,62 @@ describe('the validator', () => {
   });
 });
 
+describe('heat provenance', () => {
+  /** A radish in a heat run, which is the candidate every case below tampers with. */
+  async function heatCandidate(): Promise<{
+    context: GenerationContext;
+    candidate: TaskCandidate;
+  }> {
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'radish',
+          status: 'active',
+          current_stage_key: 'vegetative',
+        }),
+      ],
+      {
+        forecast: forecastFrom(
+          APRIL_DATES,
+          APRIL_DATES.map(() => ({ temperature_max_c: 30 })),
+        ),
+      },
+    );
+    const { candidates } = generateCandidates(context);
+    const candidate = candidates.find((row) => row.family === 'heat.protect');
+    if (candidate === undefined) throw new Error('The generator produced no heat candidate.');
+    return { context, candidate };
+  }
+
+  it('accepts the candidate the generator built from the record', async () => {
+    const { context, candidate } = await heatCandidate();
+
+    expect(reasonFor(context, candidate)).toBe('');
+  });
+
+  it('refuses an onset the crop record does not state', async () => {
+    const { context, candidate } = await heatCandidate();
+    const tampered: TaskCandidate = {
+      ...candidate,
+      slot_values: { ...candidate.slot_values, onset_temperature: 24 },
+    };
+
+    expect(reasonFor(context, tampered)).toContain('not the one the crop record states');
+  });
+
+  it('refuses a peak below the onset it says it fired on', async () => {
+    const { context, candidate } = await heatCandidate();
+    const tampered: TaskCandidate = {
+      ...candidate,
+      slot_values: { ...candidate.slot_values, peak_temperature: 20 },
+    };
+
+    expect(reasonFor(context, tampered)).toContain('peak below the onset');
+  });
+});
+
 describe('the safety carve-out', () => {
   it('gives every safety-critical template zero model-writable slots', () => {
     for (const template of TEMPLATES.filter((row) => row.safety_critical)) {

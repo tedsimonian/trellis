@@ -319,6 +319,76 @@ harvest:
         as 2.5 cm, and it is one source rather than three, which is part of why
         this group is medium rather than high.
 
+heat:
+  # What a run of hot days does to this crop, and what to do about it.
+  #
+  # Radish is the crop this group was built for. A bolted radish is still a
+  # green plant in a tidy row, and the root under it is hollow and too hot to
+  # eat. Nothing about it looks wrong, which is why the product has to say so.
+  response: bolt
+  # Utah State: "Radishes grow best when temperatures do not exceed 80ºF", in
+  # the same paragraph as "High summer temperatures trigger flower stalk
+  # development in many varieties". 80 F is 26.7 C. It is the only figure any
+  # consulted source puts a number on, so the band is a point rather than a
+  # range, and the group is medium rather than high because of it.
+  day_max_temp_c: { min: 26.7, max: 26.7 }
+  # No consulted source makes radish bolting depend on the overnight low, so the
+  # record does not claim it does.
+  stages_at_risk: [seedling, vegetative, harvest]
+  # All three apply. Utah State and Maryland both tie the flavour and the
+  # hollowness to heat, UMass ties the speed of bolting to heat together with a
+  # lack of moisture, and Maryland says outright to lift the root before it goes
+  # pithy or too hot.
+  relief: [shade, water_timing, harvest_early]
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Radishes in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/radishes-in-the-garden
+      read_on: 2026-08-09
+      curator: ted
+      locator: Planting and spacing, the 80 F sentence and the flower stalk sentence
+    - tier: 1
+      publisher: UMass Extension
+      title: 'New England Vegetable Management Guide: Radish'
+      url: https://nevegetable.org/crops/radish
+      read_on: 2026-08-09
+      curator: ted
+      locator: Radish, on pungency and the speed of bolting
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Growing cool-season crops
+      url: https://extension.umn.edu/planting-and-growing-guides/non-pest-issues-cool-season-crops
+      read_on: 2026-08-09
+      curator: ted
+      locator: Bolting, and the note that bolting and bitterness both result from excess heat
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Radishes
+      url: https://extension.umd.edu/resource/radishes/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Harvesting, before they crack, become pithy, or too hot
+    - tier: 1
+      publisher: Penn State Extension
+      title: Heat Proofing Your Vegetable Garden
+      url: https://extension.psu.edu/heat-proofing-your-vegetable-garden
+      read_on: 2026-08-09
+      curator: ted
+      locator: Water before the heat, shade cloth, and plant slow-bolting varieties
+  conflicts:
+    - field: day_max_temp_c
+      resolution: unresolved
+      note: >-
+        Penn State says bolting "is triggered by changes in day length" rather
+        than by hot weather, which the other four sources tie to heat. Both are
+        true and neither is the whole answer: day length decides when a plant
+        can bolt and heat decides how fast it does once it can. The record keeps
+        the temperature because a temperature is the thing a forecast can see,
+        and it does not claim heat is the only cause. The group is medium partly
+        for this reason.
+
 stages:
   - stage_key: sown
     entry_condition: { kind: task_completed, family: sow.direct }

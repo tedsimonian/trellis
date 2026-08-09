@@ -35,7 +35,15 @@ values:
       lands on the plants and from `water.indoor` because interior temperature
       still drives demand.
   - value: frost.protect
-    rationale: Cover, move or otherwise protect against a forecast frost. The one family that can reach urgency 5.
+    rationale: Cover, move or otherwise protect against a forecast frost. One of the two families that can reach urgency 5.
+  - value: heat.protect
+    rationale: >-
+      Shade, water or harvest ahead of a forecast run of hot days. The other end
+      of the same temperature range as `frost.protect`, and the other family
+      that can reach urgency 5. Kept apart from it because the trigger is a run
+      of days rather than one night, and because the crop record answers a
+      different question for each: what frost does to this plant, and what heat
+      does to it.
   - value: thin
     rationale: Remove surplus seedlings. A beginner will not know to do this and the crop fails quietly without it.
   - value: support

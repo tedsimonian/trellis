@@ -19,6 +19,7 @@ import {
   GERMINATION_DAYS_BOUND,
   HARDENING_OFF_DAYS_BOUND,
   HARVEST_WINDOW_DAYS_BOUND,
+  HEAT_ONSET_C_BOUND,
   MEDIUM_PH_BOUND,
   SOW_DEPTH_MM_BOUND,
   SPACING_CM_BOUND,
@@ -335,6 +336,23 @@ function lintBounds(record: CropRecord): LintIssue[] {
     HARVEST_WINDOW_DAYS_BOUND,
   );
 
+  if (record.heat !== null) {
+    checkRangeBound(
+      issues,
+      crop,
+      'heat.day_max_temp_c',
+      record.heat.day_max_temp_c,
+      HEAT_ONSET_C_BOUND,
+    );
+    checkRangeBound(
+      issues,
+      crop,
+      'heat.night_min_temp_c',
+      record.heat.night_min_temp_c,
+      HEAT_ONSET_C_BOUND,
+    );
+  }
+
   record.stages.forEach((stage, index) => {
     const path = `stages[${String(index)}]`;
     checkRangeBound(
@@ -467,6 +485,72 @@ function checkFlowerSexPath(record: CropRecord, push: Push): void {
     'problems',
     `The crop carries male and female flowers, so its first flowers open and drop, and no problem covers the ${FLOWER_SEX_WORRY_STAGE} stage to say that is normal.`,
   );
+}
+
+/**
+ * A heat response has to point at stages this record actually has.
+ *
+ * The field only earns its place by silencing the interrupt where the response
+ * cannot happen, and a stage key that is not on the spine silences it
+ * everywhere without saying so. A tomato whose group named `senescence` would
+ * simply never warn, and nothing would report that.
+ */
+function checkHeatStages(record: CropRecord, push: Push): void {
+  const { heat } = record;
+  if (heat === null) return;
+
+  const spine = new Set(record.stages.map((stage) => stage.stage_key));
+  for (const stage of heat.stages_at_risk) {
+    if (spine.has(stage)) continue;
+    push(
+      'heat-stages',
+      `heat.stages_at_risk.${stage}`,
+      'The stage is not on this record’s stage spine, so the heat interrupt could never fire.',
+    );
+  }
+}
+
+/**
+ * A hot night is not hotter than a hot day.
+ *
+ * The two bands come from the same sentence in the same source and a
+ * transposition between them is the mistake a curator makes at speed. It would
+ * produce a rule that never fires, which is the silent kind of wrong.
+ */
+function checkHeatNightBand(record: CropRecord, push: Push): void {
+  const { heat } = record;
+  if (heat?.night_min_temp_c === undefined) return;
+
+  if (heat.night_min_temp_c.min > heat.day_max_temp_c.min) {
+    push(
+      'heat-night-band',
+      'heat.night_min_temp_c',
+      'The overnight band starts above the daytime band, which means the two are the wrong way round.',
+    );
+  }
+}
+
+/**
+ * A bolting crop is a cool-season crop, and the heat onset has to sit above the
+ * ground temperature it germinates at.
+ *
+ * The one cross-field check the group affords. A record whose heat onset fell
+ * below its own germination minimum would be claiming the crop is in trouble
+ * from the day it is sown, and that is a decimal point or a unit rather than a
+ * fact about the plant.
+ */
+function checkHeatAboveGermination(record: CropRecord, push: Push): void {
+  const { heat } = record;
+  const minimum = record.sowing.soil_temp_germination_min_c;
+  if (heat === null || minimum === undefined) return;
+
+  if (heat.day_max_temp_c.min <= minimum) {
+    push(
+      'heat-above-germination',
+      'heat.day_max_temp_c',
+      `The heat onset is at or below the ${String(minimum)} degree germination minimum, so the crop would be in trouble from the day it is sown.`,
+    );
+  }
 }
 
 /** The stage spine must be ordered and must not repeat a stage. */
@@ -899,6 +983,9 @@ const RECORD_RULES: readonly ((record: CropRecord, push: Push) => void)[] = [
   checkPropagationCompleteness,
   checkSuccessionPath,
   checkFrostSafety,
+  checkHeatStages,
+  checkHeatNightBand,
+  checkHeatAboveGermination,
   checkSoilTempOrder,
   checkLifecyclePerennial,
   checkGreenhouse,
@@ -941,8 +1028,23 @@ function collectTopLevelEnums(record: CropRecord, use: Use): void {
   use('harvest_method', record.harvest.harvest_method);
 }
 
-/** The enumerations inside the repeating blocks: stages, greenhouse targets, problems, regions. */
-function collectCollectionEnums(record: CropRecord, use: Use): void {
+/**
+ * A field group as the enumeration collector reads it.
+ *
+ * Structural rather than a union of the five group types, because the collector
+ * only ever asks for the four provenance fields and a union would have to be
+ * widened every time a group is added. Adding one to `provenanceGroups` is then
+ * the only edit a new group needs.
+ */
+interface ProvenanceCarrier {
+  readonly confidence: string;
+  readonly field_confidence: Readonly<Record<string, string>>;
+  readonly sources: readonly { readonly tier: number }[];
+  readonly conflicts: readonly { readonly resolution: string }[];
+}
+
+/** The enumerations on the stage spine. */
+function collectStageEnums(record: CropRecord, use: Use): void {
   for (const stage of record.stages) {
     use('stage_key', stage.stage_key);
     use('stage_entry_condition_kind', stage.entry_condition.kind);
@@ -951,6 +1053,20 @@ function collectCollectionEnums(record: CropRecord, use: Use): void {
     if (stage.entry_condition.kind === 'task_completed')
       use('task_family', stage.entry_condition.family);
   }
+}
+
+/** The enumerations the optional heat group carries, where the record has one. */
+function collectHeatEnums(record: CropRecord, use: Use): void {
+  if (record.heat === null) return;
+  use('heat_stress_response', record.heat.response);
+  for (const stage of record.heat.stages_at_risk) use('stage_key', stage);
+  for (const relief of record.heat.relief) use('heat_relief', relief);
+}
+
+/** The enumerations inside the repeating blocks: stages, greenhouse targets, problems, regions. */
+function collectCollectionEnums(record: CropRecord, use: Use): void {
+  collectStageEnums(record, use);
+  collectHeatEnums(record, use);
 
   for (const target of record.greenhouse.targets) {
     use('stage_key', target.stage_key);
@@ -968,22 +1084,44 @@ function collectCollectionEnums(record: CropRecord, use: Use): void {
   for (const override of record.regional_overrides) use('region_scope', override.scope);
 }
 
+/**
+ * Every field group that carries the full provenance shape.
+ *
+ * The greenhouse and perennial groups are absent because they carry a subset of
+ * it, and the heat group is absent from a record whose sources publish no
+ * threshold for that crop.
+ */
+function provenanceGroups(record: CropRecord): readonly ProvenanceCarrier[] {
+  const groups: ProvenanceCarrier[] = [
+    record.suitability,
+    record.medium,
+    record.sowing,
+    record.water,
+    record.harvest,
+  ];
+  if (record.heat !== null) groups.push(record.heat);
+  return groups;
+}
+
+/** The two provenance-shaped groups that carry only part of it. */
+function collectPartialProvenanceEnums(record: CropRecord, use: Use): void {
+  for (const source of record.greenhouse.sources) use('source_tier', source.tier);
+  for (const conflict of record.greenhouse.conflicts)
+    use('conflict_resolution', conflict.resolution);
+  if (record.perennial === null) return;
+  use('confidence', record.perennial.confidence);
+  for (const source of record.perennial.sources) use('source_tier', source.tier);
+}
+
 /** The enumerations every field group carries as provenance: confidence, tier, resolution. */
 function collectProvenanceEnums(record: CropRecord, use: Use): void {
-  const groups = [record.suitability, record.medium, record.sowing, record.water, record.harvest];
-  for (const group of groups) {
+  for (const group of provenanceGroups(record)) {
     use('confidence', group.confidence);
     for (const confidence of Object.values(group.field_confidence)) use('confidence', confidence);
     for (const source of group.sources) use('source_tier', source.tier);
     for (const conflict of group.conflicts) use('conflict_resolution', conflict.resolution);
   }
-  for (const source of record.greenhouse.sources) use('source_tier', source.tier);
-  for (const conflict of record.greenhouse.conflicts)
-    use('conflict_resolution', conflict.resolution);
-  if (record.perennial !== null) {
-    use('confidence', record.perennial.confidence);
-    for (const source of record.perennial.sources) use('source_tier', source.tier);
-  }
+  collectPartialProvenanceEnums(record, use);
 }
 
 /** Every enumerated value the record actually uses, keyed by the enumeration it came from. */

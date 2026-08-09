@@ -428,6 +428,30 @@ export type HarvestMethod = (typeof HARVEST_METHOD_VALUES)[number];
 export const harvestMethodSchema = z.enum(HARVEST_METHOD_VALUES);
 
 /**
+ * What the gardener can actually do about a run of hot days, per crop. An interrupt with no action
+ * is bad news and nothing else, so a curated heat response has to name at least one of these. A
+ * closed vocabulary because each value is one written instruction in the task, and an action
+ * nothing publishes for this crop must not be offered for it.
+ */
+export const HEAT_RELIEF_VALUES = ['shade', 'water_timing', 'harvest_early'] as const;
+
+export type HeatRelief = (typeof HEAT_RELIEF_VALUES)[number];
+
+export const heatReliefSchema = z.enum(HEAT_RELIEF_VALUES);
+
+/**
+ * What a run of hot days does to a crop. A closed vocabulary because each value is a different
+ * sentence the product says and a different thing the gardener does about it, so a crop that fails
+ * a fourth way needs a fourth template rather than the nearest existing one. A crop with no curated
+ * heat response carries no `heat` group at all, which is why there is no `none` value here.
+ */
+export const HEAT_STRESS_RESPONSE_VALUES = ['bolt', 'flower_drop', 'poor_fruit_set'] as const;
+
+export type HeatStressResponse = (typeof HEAT_STRESS_RESPONSE_VALUES)[number];
+
+export const heatStressResponseSchema = z.enum(HEAT_STRESS_RESPONSE_VALUES);
+
+/**
  * The relative-humidity band a crop wants under cover, as a band rather than a percentage. Plan
  * section 6.3 refuses a percentage deliberately: no reference agrees to that resolution and nobody
  * without a hygrometer can observe it.
@@ -802,6 +826,7 @@ export const TASK_FAMILY_VALUES = [
   'water.indoor',
   'water.greenhouse',
   'frost.protect',
+  'heat.protect',
   'thin',
   'support',
   'prune.pinch',
@@ -1990,6 +2015,64 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       },
     ],
   },
+  heat_relief: {
+    name: 'heat_relief',
+    scope: 'crop',
+    valueType: 'string',
+    postgresType: 'heat_relief',
+    ordered: false,
+    summary:
+      'What the gardener can actually do about a run of hot days, per crop. An interrupt with no action is bad news and nothing else, so a curated heat response has to name at least one of these. A closed vocabulary because each value is one written instruction in the task, and an action nothing publishes for this crop must not be offered for it.',
+    values: [
+      {
+        value: 'shade',
+        rationale:
+          'Put shade over the planting through the hottest part of the day. The one action that changes the temperature the plant actually sits at, and the only one that helps a crop already carrying open flowers.',
+        reserved: null,
+      },
+      {
+        value: 'water_timing',
+        rationale:
+          'Water before the heat arrives rather than during it. Wet ground stays cooler than dry ground, and heat stress and water stress are reported together by every consulted source, so the two are one action.',
+        reserved: null,
+      },
+      {
+        value: 'harvest_early',
+        rationale:
+          'Take the crop now rather than leaving it out through the run. Only offered where there is something already worth eating, which is why it is a separate value and not folded into `shade`.',
+        reserved: null,
+      },
+    ],
+  },
+  heat_stress_response: {
+    name: 'heat_stress_response',
+    scope: 'crop',
+    valueType: 'string',
+    postgresType: 'heat_stress_response',
+    ordered: false,
+    summary:
+      'What a run of hot days does to a crop. A closed vocabulary because each value is a different sentence the product says and a different thing the gardener does about it, so a crop that fails a fourth way needs a fourth template rather than the nearest existing one. A crop with no curated heat response carries no `heat` group at all, which is why there is no `none` value here.',
+    values: [
+      {
+        value: 'bolt',
+        rationale:
+          'The plant runs to seed. It stays standing and stays green, the leaves or the root turn bitter and woody, and it never comes back. This is the value the whole group exists for, because nothing about it looks like a failure and a first-time gardener has no idea anything could have been done.',
+        reserved: null,
+      },
+      {
+        value: 'flower_drop',
+        rationale:
+          'Flowers form, fail to set and fall. The plant itself is unharmed and picks up again when the weather cools, so the loss is the trusses that were open during the heat rather than the crop.',
+        reserved: null,
+      },
+      {
+        value: 'poor_fruit_set',
+        rationale:
+          'Heat shifts the plant towards flowers that were never going to become fruit. Kept apart from `flower_drop` because nothing drops: a cucurbit opens male flower after male flower and the gardener counts flowers and waits for a courgette that is not coming.',
+        reserved: null,
+      },
+    ],
+  },
   humidity_band: {
     name: 'humidity_band',
     scope: 'crop',
@@ -3030,7 +3113,13 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'frost.protect',
         rationale:
-          'Cover, move or otherwise protect against a forecast frost. The one family that can reach urgency 5.',
+          'Cover, move or otherwise protect against a forecast frost. One of the two families that can reach urgency 5.',
+        reserved: null,
+      },
+      {
+        value: 'heat.protect',
+        rationale:
+          'Shade, water or harvest ahead of a forecast run of hot days. The other end of the same temperature range as `frost.protect`, and the other family that can reach urgency 5. Kept apart from it because the trigger is a run of days rather than one night, and because the crop record answers a different question for each: what frost does to this plant, and what heat does to it.',
         reserved: null,
       },
       {

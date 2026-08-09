@@ -1,4 +1,4 @@
-import type { MeasurementUnit, TaskFamily } from '@trellis/domain';
+import type { HeatRelief, HeatStressResponse, MeasurementUnit, TaskFamily } from '@trellis/domain';
 
 /**
  * How a measurement slot is written out.
@@ -333,6 +333,85 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     fallback_clauses: {},
   },
   {
+    id: 'heat.protect.bolt',
+    family: 'heat.protect',
+    required_slots: [
+      'plant_name',
+      'container_label',
+      'run_days',
+      'peak_temperature',
+      'onset_temperature',
+      'relief_steps',
+    ],
+    // A count of days is the same figure in every unit system. Both
+    // temperatures go through the conversion layer, and the onset is the
+    // record's own curated figure rather than a rounded version of it.
+    //
+    // The three heat templates say "{run_days} days" rather than carrying a
+    // singular form, because a run shorter than `HEAT_RUN_DAYS` is not a run
+    // and that constant is two. A one-day heat task cannot be generated.
+    measurement_slots: { peak_temperature: TEMPERATURE, onset_temperature: TEMPERATURE },
+    headline: 'Protect the {plant_name} from the heat',
+    card_body:
+      '{run_days} days reaching {peak_temperature} are coming. That is what sends the {plant_name} in the {container_label} to seed.',
+    instructions: [
+      'The forecast has {run_days} days in a row at or above {onset_temperature}, reaching {peak_temperature}.',
+      'That is what makes this crop run to seed. It puts up a flower stalk, the plant stays green and standing, and what you were growing it for turns bitter and woody. It does not recover afterwards.',
+      '{relief_steps}',
+    ].join('\n'),
+    model_writable_slots: [],
+    safety_critical: true,
+    fallback_clauses: {},
+  },
+  {
+    id: 'heat.protect.flower_drop',
+    family: 'heat.protect',
+    required_slots: [
+      'plant_name',
+      'container_label',
+      'run_days',
+      'peak_temperature',
+      'onset_temperature',
+      'relief_steps',
+    ],
+    measurement_slots: { peak_temperature: TEMPERATURE, onset_temperature: TEMPERATURE },
+    headline: 'Protect the {plant_name} from the heat',
+    card_body:
+      '{run_days} days reaching {peak_temperature} are coming. The {plant_name} in the {container_label} will drop its open flowers.',
+    instructions: [
+      'The forecast has {run_days} days in a row at or above {onset_temperature}, reaching {peak_temperature}.',
+      'Flowers that are open in that heat do not pollinate. They yellow at the stem and fall, and the fruit they would have set never forms. The plant itself is fine and starts setting again once it cools.',
+      '{relief_steps}',
+    ].join('\n'),
+    model_writable_slots: [],
+    safety_critical: true,
+    fallback_clauses: {},
+  },
+  {
+    id: 'heat.protect.poor_fruit_set',
+    family: 'heat.protect',
+    required_slots: [
+      'plant_name',
+      'container_label',
+      'run_days',
+      'peak_temperature',
+      'onset_temperature',
+      'relief_steps',
+    ],
+    measurement_slots: { peak_temperature: TEMPERATURE, onset_temperature: TEMPERATURE },
+    headline: 'Protect the {plant_name} from the heat',
+    card_body:
+      '{run_days} days reaching {peak_temperature} are coming. The {plant_name} in the {container_label} will open flowers that cannot fruit.',
+    instructions: [
+      'The forecast has {run_days} days in a row at or above {onset_temperature}, reaching {peak_temperature}.',
+      'This crop carries its two kinds of flower separately, and heat pushes it towards the kind that never becomes fruit. You will see plenty of flowers and very little behind them. Bees also stop working in that heat, so the few that could set often do not.',
+      '{relief_steps}',
+    ].join('\n'),
+    model_writable_slots: [],
+    safety_critical: true,
+    fallback_clauses: {},
+  },
+  {
     id: 'greenhouse.condition.hold_band',
     family: 'greenhouse.condition',
     required_slots: [
@@ -423,6 +502,65 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     fallback_clauses: {},
   },
 ];
+
+/**
+ * The written instruction for each relief action a crop record may name.
+ *
+ * These are the sentences that stop a heat interrupt being bad news and nothing
+ * else. They sit in the catalogue rather than in the generator because they are
+ * gardener-facing prose, and this file is the one the folk-measure gate and the
+ * hardcoded-unit gate both run over.
+ *
+ * Each one is written from the sources behind the crop records that use it.
+ * Penn State Extension is where the shade cloth must not touch the leaves and
+ * where wet ground stays cooler than dry ground come from, and the University
+ * of Minnesota is where heat stress and water stress arrive together. Nothing
+ * here states a dimension, because no consulted source publishes one for a
+ * home garden and a shade density invented here would be exactly the synthesised
+ * number the record schema exists to refuse.
+ */
+const HEAT_RELIEF_STEPS: Readonly<Record<HeatRelief, string>> = {
+  shade:
+    'Put shade over the bed through the afternoon. Netting on a frame is enough, as long as it stands clear of the leaves rather than resting on them.',
+  water_timing:
+    'Water early in the morning, before the heat arrives. Ground that is already wet stays cooler than dry ground, and a plant short of water goes over far faster in a hot spell.',
+  harvest_early:
+    'Take what is ready now rather than leaving it out through the run. What you pick today is worth eating and what you leave may not be.',
+};
+
+/**
+ * The order the steps are written in, which is the order they are done in.
+ *
+ * Written here rather than read off the enumeration, because `heat_relief` is
+ * declared unordered and a catalogue that says its order carries no meaning
+ * must not have meaning read into it. Shade first because it is the only one
+ * that changes the temperature, then the watering, then the harvest, which is
+ * the order a gardener would walk out and do them in.
+ */
+const HEAT_RELIEF_ORDER: readonly HeatRelief[] = ['shade', 'water_timing', 'harvest_early'];
+
+/**
+ * The relief steps for one crop, as the lines the task's instructions carry.
+ *
+ * Written in the fixed order above rather than the record's order, so two crops
+ * that name the same actions read the same way round however the YAML happens
+ * to list them.
+ *
+ * @param relief - The actions the crop record names.
+ * @returns One line per action, in the order they are done.
+ */
+export function heatReliefSteps(relief: readonly HeatRelief[]): string {
+  return HEAT_RELIEF_ORDER.filter((action) => relief.includes(action))
+    .map((action) => HEAT_RELIEF_STEPS[action])
+    .join('\n');
+}
+
+/** The template that states what heat does to a crop, by what heat does to it. */
+export const HEAT_TEMPLATE_BY_RESPONSE: Readonly<Record<HeatStressResponse, string>> = {
+  bolt: 'heat.protect.bolt',
+  flower_drop: 'heat.protect.flower_drop',
+  poor_fruit_set: 'heat.protect.poor_fruit_set',
+};
 
 /** The catalogue as a lookup, which is how the validator and the writer reach it. */
 export const TEMPLATES_BY_ID: ReadonlyMap<string, TaskTemplate> = new Map(

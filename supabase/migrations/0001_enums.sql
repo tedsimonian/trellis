@@ -273,6 +273,26 @@ CREATE TYPE harvest_method AS ENUM (
   'dig'
 );
 
+-- What the gardener can actually do about a run of hot days, per crop. An interrupt with no action
+-- is bad news and nothing else, so a curated heat response has to name at least one of these. A
+-- closed vocabulary because each value is one written instruction in the task, and an action
+-- nothing publishes for this crop must not be offered for it.
+CREATE TYPE heat_relief AS ENUM (
+  'shade',
+  'water_timing',
+  'harvest_early'
+);
+
+-- What a run of hot days does to a crop. A closed vocabulary because each value is a different
+-- sentence the product says and a different thing the gardener does about it, so a crop that fails
+-- a fourth way needs a fourth template rather than the nearest existing one. A crop with no curated
+-- heat response carries no `heat` group at all, which is why there is no `none` value here.
+CREATE TYPE heat_stress_response AS ENUM (
+  'bolt',
+  'flower_drop',
+  'poor_fruit_set'
+);
+
 -- The relative-humidity band a crop wants under cover, as a band rather than a percentage. Plan
 -- section 6.3 refuses a percentage deliberately: no reference agrees to that resolution and nobody
 -- without a hygrometer can observe it.
