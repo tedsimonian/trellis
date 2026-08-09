@@ -16,7 +16,7 @@ import {
   type TaskFamily,
   type Urgency,
 } from '@trellis/domain';
-import type { CropRecord, CropStage, GreenhouseTarget } from '@trellis/crop-schema';
+import type { CropRecord, CropStage, CuratedRange, GreenhouseTarget } from '@trellis/crop-schema';
 
 import { resolvePlantings, type GenerationContext, type ResolvedPlanting } from './context.js';
 import { dateFromLastFrost, usedLateFrostAnchor } from './frost-anchor.js';
@@ -254,44 +254,52 @@ function ruleSowDirect(builder: Builder, item: ResolvedPlanting): void {
   const weeks = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
   if (weeks === undefined) return;
 
-  const year = context.at.getUTCFullYear();
-  const tolerance = crop.suitability.frost_tolerance;
-  const window: SowWindow = {
-    opens: dateFromLastFrost(context.climate, year, weeks.min, tolerance),
-    closes: dateFromLastFrost(context.climate, year, weeks.max, tolerance),
-    lateAnchored: usedLateFrostAnchor(context.climate, year, weeks.min, tolerance),
+  const today = forecastFor(context, context.at);
+  const facts: SowDirectFacts = {
+    window: sowDirectWindow(context, crop, weeks),
+    today,
+    soil: today?.soil_temperature_c ?? null,
+    minimum: crop.sowing.soil_temp_germination_min_c,
   };
 
-  const today = forecastFor(context, context.at);
-  const soil = today?.soil_temperature_c ?? null;
-  const minimum = crop.sowing.soil_temp_germination_min_c;
-  const reason = sowDirectHold(context, window, soil, minimum);
+  const reason = sowDirectHold(context, facts.window, facts.soil, facts.minimum);
   if (reason !== null) {
     hold(builder, 'sow.direct', item, reason);
     return;
   }
+  pushSowDirect(builder, item, facts);
+}
 
-  const { opens, closes } = window;
-  const start = context.at.getTime() > opens.getTime() ? context.at : opens;
-  const requestedDays = Math.max(1, differenceInDays(start, closes));
+/** Everything the direct sowing task is built from, once the gates have passed. */
+interface SowDirectFacts {
+  readonly window: SowWindow;
+  /** Today's forecast row, or undefined when the forecast does not reach today. */
+  readonly today: ForecastDay | undefined;
+  readonly soil: number | null;
+  readonly minimum: number | undefined;
+}
+
+/**
+ * Emits the direct sowing task.
+ *
+ * The task's own window runs from today, or from the day the sowing window
+ * opens when that is still ahead, to the day it closes.
+ */
+function pushSowDirect(builder: Builder, item: ResolvedPlanting, facts: SowDirectFacts): void {
+  const { context } = builder;
+  const { crop, planting } = item;
+  const { window, today, soil, minimum } = facts;
+
+  const start = context.at.getTime() > window.opens.getTime() ? context.at : window.opens;
+  const requestedDays = Math.max(1, differenceInDays(start, window.closes));
   const bounds = windowFor('sow.direct', start, requestedDays);
-  const spacing = crop.sowing.spacing_in_row_cm;
-
-  const slots: Record<string, SlotValue> = {
-    plant_name: crop.common_name.toLowerCase(),
-    container_label: containerLabel(context, planting.container_id),
-    sow_depth_mm: crop.sowing.sow_depth_mm.max,
-    spacing_cm: spacing?.max ?? 0,
-    soil_temp_c: soil ?? 0,
-    soil_temp_min_c: minimum ?? 0,
-  };
 
   push(builder, {
     planting_id: planting.id,
     family: 'sow.direct',
     rule_id: 'sow.direct.open_window',
     template_id: 'sow.direct.open_window',
-    slot_values: slots,
+    slot_values: sowDirectSlots(context, crop, planting, soil, minimum),
     weather_dependent: false,
     window_start: bounds.start,
     window_end: bounds.end,
@@ -305,12 +313,63 @@ function ruleSowDirect(builder: Builder, item: ResolvedPlanting): void {
       crop_version: crop.version,
       weather_rows: today === undefined ? [] : [weatherRowKey(context, today.date)],
       observations: [],
-      precondition:
-        minimum === undefined
-          ? `the sowing window is open from ${formatIsoDate(opens)} to ${formatIsoDate(closes)}`
-          : `soil at ${String(SOIL_TEMPERATURE_DEPTH_CM)} cm is at or above ${minimum.toFixed(1)}C`,
+      precondition: sowDirectPrecondition(window, minimum),
     },
   });
+}
+
+/** The outdoor sowing window for this year, anchored on the crop's frost tolerance. */
+function sowDirectWindow(
+  context: GenerationContext,
+  crop: CropRecord,
+  weeks: CuratedRange,
+): SowWindow {
+  const year = context.at.getUTCFullYear();
+  const tolerance = crop.suitability.frost_tolerance;
+  return {
+    opens: dateFromLastFrost(context.climate, year, weeks.min, tolerance),
+    closes: dateFromLastFrost(context.climate, year, weeks.max, tolerance),
+    lateAnchored: usedLateFrostAnchor(context.climate, year, weeks.min, tolerance),
+  };
+}
+
+/**
+ * The slot values the direct sowing template fills.
+ *
+ * Zero stands in for a figure the record does not publish. The template only
+ * reaches for a slot once the sentence it belongs to has been chosen, so a
+ * zero here never reaches a person as a number.
+ */
+function sowDirectSlots(
+  context: GenerationContext,
+  crop: CropRecord,
+  planting: Planting,
+  soil: number | null,
+  minimum: number | undefined,
+): Record<string, SlotValue> {
+  const spacing = crop.sowing.spacing_in_row_cm;
+  return {
+    plant_name: crop.common_name.toLowerCase(),
+    container_label: containerLabel(context, planting.container_id),
+    sow_depth_mm: crop.sowing.sow_depth_mm.max,
+    spacing_cm: spacing?.max ?? 0,
+    soil_temp_c: soil ?? 0,
+    soil_temp_min_c: minimum ?? 0,
+  };
+}
+
+/**
+ * What has to be true for the sowing task to stand.
+ *
+ * A crop with no published germination minimum has only the calendar to stand
+ * on, so the sentence says the calendar rather than naming a number nobody
+ * curated.
+ */
+function sowDirectPrecondition(window: SowWindow, minimum: number | undefined): string {
+  if (minimum === undefined) {
+    return `the sowing window is open from ${formatIsoDate(window.opens)} to ${formatIsoDate(window.closes)}`;
+  }
+  return `soil at ${String(SOIL_TEMPERATURE_DEPTH_CM)} cm is at or above ${minimum.toFixed(1)}C`;
 }
 
 /** Sowing under cover, counted back from the date the plants go out. */
@@ -567,50 +626,75 @@ function ruleFrostProtect(builder: Builder, item: ResolvedPlanting): void {
   if (planting.status !== 'active') return;
   if (context.space.exposure !== 'outdoor') return;
 
-  const stage = stageFor(crop, planting.current_stage_key);
-  const tolerance = stage?.frost_tolerance_at_stage ?? crop.suitability.frost_tolerance;
-  if (tolerance === 'very_hardy' || tolerance === 'hardy') return;
+  if (toleratesFrostAtStage(crop, planting)) return;
 
   for (const day of context.forecast.days) {
     if (!PROTECTIVE_FROST_BANDS.includes(day.frost_band)) continue;
-    const band = day.frost_band === 'high' ? 'high' : 'elevated';
-    const lookahead = FROST_BAND_LOOKAHEAD_DAYS[band];
-    const daysAway = differenceInDays(context.at, parseIsoDate(day.date));
-    if (daysAway > lookahead) {
-      hold(
-        builder,
-        'frost.protect',
-        item,
-        `frost is ${String(Math.round(day.frost_probability * 100))} percent likely on ${day.date}, which is ${String(daysAway)} days out and beyond the ${String(lookahead)} day lookahead for the ${band} band`,
-      );
-      continue;
-    }
-    const bounds = windowFor('frost.protect', context.at, 1);
-    push(builder, {
-      planting_id: planting.id,
-      family: 'frost.protect',
-      rule_id: 'frost.protect.cover',
-      template_id: 'frost.protect.cover',
-      slot_values: {
-        plant_name: crop.common_name.toLowerCase(),
-        container_label: containerLabel(context, planting.container_id),
-        frost_probability_percent: Math.round(day.frost_probability * 100),
-        temperature_min_c: day.temperature_min_c,
-      },
-      urgency: FROST_URGENCY_BY_BAND[band],
-      weather_dependent: true,
-      window_start: bounds.start,
-      window_end: bounds.end,
-      justification: {
-        crop_fields: [`stages.${planting.current_stage_key}.frost_tolerance_at_stage`],
-        crop_version: crop.version,
-        weather_rows: [weatherRowKey(context, day.date)],
-        observations: [],
-        precondition: `frost probability on ${day.date} stays at or above the ${band} band`,
-      },
-    });
-    return;
+    // The first day close enough to act on ends the search. A second cover task
+    // for a frost further out says nothing the first one has not already said.
+    if (pushFrostProtect(builder, item, day)) return;
   }
+}
+
+/**
+ * True when the crop shrugs the frost off where it currently stands.
+ *
+ * The stage figure wins over the crop-wide one, because a seedling of a hardy
+ * crop is not yet hardy.
+ */
+function toleratesFrostAtStage(crop: CropRecord, planting: Planting): boolean {
+  const stage = stageFor(crop, planting.current_stage_key);
+  const tolerance = stage?.frost_tolerance_at_stage ?? crop.suitability.frost_tolerance;
+  return tolerance === 'very_hardy' || tolerance === 'hardy';
+}
+
+/**
+ * Offers the protection task for one frosty day, or holds it as too far out.
+ *
+ * @returns True when a task was pushed, which is what ends the search over the
+ *          forecast. A held day returns false so the next day is considered.
+ */
+function pushFrostProtect(builder: Builder, item: ResolvedPlanting, day: ForecastDay): boolean {
+  const { context } = builder;
+  const { crop, planting } = item;
+  const band = day.frost_band === 'high' ? 'high' : 'elevated';
+  const lookahead = FROST_BAND_LOOKAHEAD_DAYS[band];
+  const daysAway = differenceInDays(context.at, parseIsoDate(day.date));
+  if (daysAway > lookahead) {
+    hold(
+      builder,
+      'frost.protect',
+      item,
+      `frost is ${String(Math.round(day.frost_probability * 100))} percent likely on ${day.date}, which is ${String(daysAway)} days out and beyond the ${String(lookahead)} day lookahead for the ${band} band`,
+    );
+    return false;
+  }
+
+  const bounds = windowFor('frost.protect', context.at, 1);
+  push(builder, {
+    planting_id: planting.id,
+    family: 'frost.protect',
+    rule_id: 'frost.protect.cover',
+    template_id: 'frost.protect.cover',
+    slot_values: {
+      plant_name: crop.common_name.toLowerCase(),
+      container_label: containerLabel(context, planting.container_id),
+      frost_probability_percent: Math.round(day.frost_probability * 100),
+      temperature_min_c: day.temperature_min_c,
+    },
+    urgency: FROST_URGENCY_BY_BAND[band],
+    weather_dependent: true,
+    window_start: bounds.start,
+    window_end: bounds.end,
+    justification: {
+      crop_fields: [`stages.${planting.current_stage_key}.frost_tolerance_at_stage`],
+      crop_version: crop.version,
+      weather_rows: [weatherRowKey(context, day.date)],
+      observations: [],
+      precondition: `frost probability on ${day.date} stays at or above the ${band} band`,
+    },
+  });
+  return true;
 }
 
 /**

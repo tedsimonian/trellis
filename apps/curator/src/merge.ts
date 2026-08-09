@@ -22,25 +22,23 @@ type NodePath = readonly (string | number)[];
  */
 function same(left: unknown, right: unknown): boolean {
   if (left === right) return true;
-  if (Array.isArray(left) && Array.isArray(right)) {
-    return left.length === right.length && left.every((item, index) => same(item, right[index]));
-  }
-  if (
-    typeof left === 'object' &&
-    typeof right === 'object' &&
-    left !== null &&
-    right !== null &&
-    !Array.isArray(left) &&
-    !Array.isArray(right)
-  ) {
-    const a = left as Record<string, unknown>;
-    const b = right as Record<string, unknown>;
-    const keys = Object.keys(a);
-    return (
-      keys.length === Object.keys(b).length && keys.every((key) => key in b && same(a[key], b[key]))
-    );
-  }
+  if (Array.isArray(left) && Array.isArray(right)) return sameArray(left, right);
+  if (isPlainObject(left) && isPlainObject(right)) return sameObject(left, right);
   return false;
+}
+
+/** True when two arrays hold the same data, element by element. */
+function sameArray(left: readonly unknown[], right: readonly unknown[]): boolean {
+  return left.length === right.length && left.every((item, index) => same(item, right[index]));
+}
+
+/** True when two plain objects hold the same data, key by key. */
+function sameObject(left: Record<string, unknown>, right: Record<string, unknown>): boolean {
+  const keys = Object.keys(left);
+  return (
+    keys.length === Object.keys(right).length &&
+    keys.every((key) => key in right && same(left[key], right[key]))
+  );
 }
 
 /** True when a value is a plain object the merge should descend into. */
@@ -76,17 +74,41 @@ function applyInto(document: Document, next: unknown, path: NodePath): void {
     return;
   }
 
+  const current = currentValue as Record<string, unknown>;
+  applyChildren(document, current, next, path);
+  deleteRemovedKeys(document, current, next, path);
+}
+
+/** Descends into every key the new value carries. */
+function applyChildren(
+  document: Document,
+  current: Record<string, unknown>,
+  next: Record<string, unknown>,
+  path: NodePath,
+): void {
   for (const [key, value] of Object.entries(next)) {
     // A schema default that fills in an empty list or map is not curation, and
     // writing it into every field group would add a line of noise per group for
     // no information. It goes in only once it holds something.
-    const absent = !(key in (currentValue as Record<string, unknown>));
+    const absent = !(key in current);
     if (absent && isEmptyCollection(value)) continue;
     applyInto(document, value, [...path, key]);
   }
-  // A field the curator cleared has to leave the file. Leaving it would let the
-  // form and the file disagree, which is the one thing a round trip must not do.
-  for (const key of Object.keys(currentValue as Record<string, unknown>)) {
+}
+
+/**
+ * Removes every key the document still has and the new value does not.
+ *
+ * A field the curator cleared has to leave the file. Leaving it would let the
+ * form and the file disagree, which is the one thing a round trip must not do.
+ */
+function deleteRemovedKeys(
+  document: Document,
+  current: Record<string, unknown>,
+  next: Record<string, unknown>,
+  path: NodePath,
+): void {
+  for (const key of Object.keys(current)) {
     if (!(key in next)) document.deleteIn([...path, key]);
   }
 }

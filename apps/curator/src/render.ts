@@ -280,34 +280,47 @@ function renderNode(node: FieldNode, path: string, record: unknown, name: string
  */
 function renderField(field: ObjectField, parentPath: string, record: unknown): string {
   const path = parentPath === '' ? field.name : `${parentPath}.${field.name}`;
-  const kindAttribute =
-    field.node.kind === 'array'
-      ? ' data-array'
-      : field.node.kind === 'map'
-        ? ' data-map'
-        : field.node.kind === 'variant'
-          ? ' data-variant'
-          : '';
+  return isStructural(field.node)
+    ? renderStructuralField(field, path, record)
+    : renderLeafField(field, path, record);
+}
 
-  if (isStructural(field.node)) {
-    const classes = field.node.kind === 'object' ? 'group' : 'group list';
-    return (
-      `<fieldset class="${classes}" data-name="${esc(field.name)}"${kindAttribute}>` +
-      `${renderNode(field.node, path, record, field.name)}</fieldset>`
-    );
+/**
+ * The attribute that tells the browser script what shape a fieldset holds.
+ *
+ * An object needs none: it is the default a fieldset is read as.
+ */
+function kindAttribute(node: FieldNode): string {
+  switch (node.kind) {
+    case 'array':
+      return ' data-array';
+    case 'map':
+      return ' data-map';
+    case 'variant':
+      return ' data-variant';
+    default:
+      return '';
   }
+}
 
+/** Renders a field that holds other fields, as a fieldset. */
+function renderStructuralField(field: ObjectField, path: string, record: unknown): string {
+  const classes = field.node.kind === 'object' ? 'group' : 'group list';
+  return (
+    `<fieldset class="${classes}" data-name="${esc(field.name)}"${kindAttribute(field.node)}>` +
+    `${renderNode(field.node, path, record, field.name)}</fieldset>`
+  );
+}
+
+/** Renders a field that holds one value, as a labelled control. */
+function renderLeafField(field: ObjectField, path: string, record: unknown): string {
+  const isOptional = field.optional || field.nullable;
   const current = valueAt(record, path);
   const control =
     field.node.kind === 'choice'
-      ? renderChoice(
-          field.node.values,
-          field.node.enumName,
-          field.optional || field.nullable,
-          current,
-        )
+      ? renderChoice(field.node.values, field.node.enumName, isOptional, current)
       : renderScalar(field.node, current);
-  const optional = field.optional || field.nullable ? '<span class="optional">optional</span>' : '';
+  const optional = isOptional ? '<span class="optional">optional</span>' : '';
   return (
     `<label class="field" data-name="${esc(field.name)}" data-leaf>` +
     `<span class="name">${esc(field.name)}${optional}</span>${control}${note(path, field.name)}</label>`
