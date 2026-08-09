@@ -3,6 +3,7 @@ import {
   FROST_BAND_LOOKAHEAD_DAYS,
   GROWING_MEDIUM_NAMES,
   HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C,
+  HEAT_RUN_LOOKAHEAD_DAYS,
   SOIL_TEMPERATURE_DEPTH_CM,
   SOWING_LOOKAHEAD_DAYS,
   WINDOW_BOUNDS_BY_FAMILY,
@@ -21,7 +22,7 @@ import {
   type TaskFamily,
   type Urgency,
 } from '@trellis/domain';
-import type { CropRecord, CropStage, GreenhouseTarget } from '@trellis/crop-schema';
+import type { CropHeat, CropRecord, CropStage, GreenhouseTarget } from '@trellis/crop-schema';
 
 import {
   ACQUISITION_LEAD_DAYS,
@@ -45,6 +46,8 @@ import {
   type HardeningChain,
   type HardeningStep,
 } from './hardening.js';
+import { firstHeatRun, type HeatRun } from './heat-run.js';
+import { HEAT_TEMPLATE_BY_RESPONSE, heatReliefSteps } from './templates.js';
 
 /** Hours in one day, for turning a window bound in hours into a date. */
 const HOURS_PER_DAY = 24;
@@ -69,6 +72,24 @@ const FROST_URGENCY_BY_BAND: Readonly<Record<'elevated' | 'high', Urgency>> = {
   high: 5,
   elevated: 4,
 };
+
+/**
+ * How close the heat run has to be before the task earns the interrupt channel.
+ *
+ * One day. The notification design allows exactly one class that breaks through
+ * and the frost interrupt already holds it, so a second family joining it has
+ * to be held to the same test: irreversible loss inside 24 hours. A run that
+ * starts tomorrow is that. A run that starts on Friday is a loss inside 72
+ * hours, which is the daily digest, and putting it on the interrupt channel
+ * would spend the one thing the design says must stay trustworthy.
+ */
+const HEAT_INTERRUPT_LEAD_DAYS = 1;
+
+/** The run starts inside the lead time: the interrupt level. */
+const HEAT_URGENCY_IMMINENT: Urgency = 5;
+
+/** The run is further out: the digest carries it, same day. */
+const HEAT_URGENCY_APPROACHING: Urgency = 4;
 
 /** A candidate the generator declined to produce, and the reason a person would give. */
 export interface HeldCandidate {
@@ -1324,6 +1345,108 @@ function pushFrostProtect(builder: Builder, item: ResolvedPlanting, day: Forecas
 }
 
 /**
+ * Heat protection, gated on the crop's own curated heat group.
+ *
+ * The frost rule's opposite number, and deliberately built on the same parts:
+ * the same forecast, the same urgency ladder, the same interrupt level at the
+ * top of it, and one task per planting rather than one per hot day. Three
+ * things differ, and each of them is a fact about heat rather than a design
+ * choice.
+ *
+ * The trigger is a run rather than a day, because one hot afternoon is not the
+ * event. See `HEAT_RUN_DAYS`.
+ *
+ * The gate is the crop record rather than a tolerance band. A crop with no
+ * curated heat group is silent, which is most of the set, and a crop at a stage
+ * its own record does not put at risk is silent too. A tomato seedling has no
+ * flowers to drop and telling it otherwise is the noise that gets an interrupt
+ * channel muted.
+ *
+ * Greenhouses are excluded for the same reason the greenhouse condition rule
+ * refuses to derive an interior number from the outdoor forecast. A structure
+ * under a heat run is hotter than the air outside it by an amount nothing here
+ * knows, so the outdoor maximum is not the number that plant is sitting at.
+ */
+function ruleHeatProtect(builder: Builder, item: ResolvedPlanting): void {
+  const { context } = builder;
+  const { crop, planting } = item;
+  if (planting.status !== 'active') return;
+  if (context.space.exposure !== 'outdoor') return;
+  // A plant still under cover is excluded for exactly the reason a greenhouse
+  // is: the outdoor maximum is not the number that plant is sitting at, and a
+  // tray on a windowsill is spending most of the run indoors whatever the
+  // forecast says.
+  if (isUnderCover(crop, planting)) return;
+
+  const { heat } = crop;
+  if (heat === null) return;
+  if (!heat.stages_at_risk.includes(planting.current_stage_key)) return;
+
+  const run = firstHeatRun(context.forecast.days, heat);
+  if (run === null) return;
+
+  const daysAway = differenceInDays(context.at, parseIsoDate(run.startsOn));
+  if (daysAway > HEAT_RUN_LOOKAHEAD_DAYS) {
+    hold(
+      builder,
+      'heat.protect',
+      item,
+      `a run of ${String(run.days)} days at or above ${stated(context, heat.day_max_temp_c.min, 'C')} starts on ${run.startsOn}, which is ${String(daysAway)} days out and beyond the ${String(HEAT_RUN_LOOKAHEAD_DAYS)} day lookahead`,
+    );
+    return;
+  }
+  pushHeatProtect(builder, item, heat, run, daysAway);
+}
+
+/** Emits the heat protection task for a run that is close enough to act on. */
+function pushHeatProtect(
+  builder: Builder,
+  item: ResolvedPlanting,
+  heat: CropHeat,
+  run: HeatRun,
+  daysAway: number,
+): void {
+  const { context } = builder;
+  const { crop, planting } = item;
+  const bounds = windowFor('heat.protect', context.at, Math.max(1, daysAway));
+
+  push(builder, {
+    planting_id: planting.id,
+    family: 'heat.protect',
+    rule_id: 'heat.protect.run',
+    template_id: HEAT_TEMPLATE_BY_RESPONSE[heat.response],
+    slot_values: {
+      plant_name: crop.common_name.toLowerCase(),
+      container_label: containerLabel(context, planting.container_id),
+      run_days: run.days,
+      peak_temperature: run.peakTemperatureC,
+      onset_temperature: heat.day_max_temp_c.min,
+      relief_steps: heatReliefSteps(heat.relief),
+    },
+    urgency:
+      daysAway <= HEAT_INTERRUPT_LEAD_DAYS ? HEAT_URGENCY_IMMINENT : HEAT_URGENCY_APPROACHING,
+    weather_dependent: true,
+    window_start: bounds.start,
+    window_end: bounds.end,
+    justification: {
+      crop_fields: ['heat.day_max_temp_c', 'heat.response', 'heat.relief'],
+      crop_version: crop.version,
+      weather_rows: runDays(context, run).map((date) => weatherRowKey(context, date)),
+      observations: [],
+      precondition: `the forecast still holds ${String(run.days)} days at or above ${stated(context, heat.day_max_temp_c.min, 'C')} from ${run.startsOn}`,
+    },
+  });
+}
+
+/** The forecast dates the run covers, which are the rows the task is justified by. */
+function runDays(context: GenerationContext, run: HeatRun): readonly string[] {
+  const start = context.forecast.days.findIndex((day) => day.date === run.startsOn);
+  return start < 0
+    ? []
+    : context.forecast.days.slice(start, start + run.days).map((day) => day.date);
+}
+
+/**
  * Greenhouse conditions, which are read off the record and never inferred.
  *
  * Every number in the resulting task comes from a curated
@@ -1545,6 +1668,7 @@ function ruleAcquire(builder: Builder, items: readonly ResolvedPlanting[]): void
 /** Every rule, in the order they run. Order decides which candidate the cap drops last. */
 const RULES: readonly ((builder: Builder, item: ResolvedPlanting) => void)[] = [
   ruleFrostProtect,
+  ruleHeatProtect,
   ruleSowDirect,
   ruleSowIndoor,
   ruleTransplant,

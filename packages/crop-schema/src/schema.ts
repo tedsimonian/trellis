@@ -11,6 +11,8 @@ import {
   frostToleranceSchema,
   growingMediumSchema,
   harvestMethodSchema,
+  heatReliefSchema,
+  heatStressResponseSchema,
   humidityBandSchema,
   indoorViableSchema,
   lifecycleSchema,
@@ -385,6 +387,61 @@ export const harvestSchema = withProvenance({
   harvest_window_days: rangeSchema,
 });
 
+/**
+ * What a run of hot days does to this crop, and what the gardener does about it.
+ *
+ * The mirror of `suitability.frost_tolerance` at the other end of the range,
+ * and the group that closes the gap the 2026-08-09 captain decision named.
+ * Frost kills a plant and the gardener can see why. Heat does something worse:
+ * a bolted crop is still standing, still green and completely inedible, and a
+ * beginner has no idea what happened or that anything could have been done.
+ *
+ * Three fields carry the whole rule.
+ *
+ * `response` decides which sentence the product says, because the failures are
+ * genuinely different and flattening them would produce copy that is wrong for
+ * most of the set. A radish runs to seed, a tomato drops the flowers it has
+ * open, and a cucurbit opens flowers that were never going to fruit.
+ *
+ * The two temperature bands are ranges rather than points for the reason
+ * `rangeSchema` gives: the consulted sources put the onset in different places
+ * and no record may state a midpoint nobody published. The engine reads the
+ * bottom of the band, which is the same safety asymmetry the frost anchor
+ * applies, because the cost of warning early is a shade cloth and the cost of
+ * warning late is the crop.
+ *
+ * `stages_at_risk` is what stops the product warning about something that
+ * cannot happen. A tomato at the seedling stage has no flowers to drop, and
+ * telling it that it will lose them is the kind of noise that gets an interrupt
+ * channel muted.
+ *
+ * The group is absent, rather than carrying a `none` response, for a crop whose
+ * sources publish no threshold. Silence is safe and a synthesised temperature
+ * is not, which is the same rule the greenhouse targets follow.
+ */
+export const heatSchema = withProvenance({
+  response: heatStressResponseSchema,
+  /**
+   * The daily maximum air temperature at or above which the response begins.
+   *
+   * A band because the sources disagree, and read at its bottom by the engine.
+   */
+  day_max_temp_c: rangeSchema,
+  /**
+   * The overnight minimum that must be reached as well, where the sources make
+   * the response depend on the night too.
+   *
+   * Absent where they do not. A tomato drops its flowers because the night
+   * never let it recover, and a cool night after a hot day is a different event
+   * from two hot nights in a row.
+   */
+  night_min_temp_c: rangeSchema.optional(),
+  /** The stages during which the response can actually happen. */
+  stages_at_risk: z.array(stageKeySchema).min(1),
+  /** What this crop's sources say to do about it. Never empty. */
+  relief: z.array(heatReliefSchema).min(1),
+});
+
 /** What causes a planting to move into a stage. */
 export const stageEntryConditionSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('task_completed'), family: taskFamilySchema }),
@@ -561,6 +618,14 @@ export const cropRecordSchema = z.strictObject({
   sowing: sowingSchema,
   water: waterSchema,
   harvest: harvestSchema,
+  /**
+   * Null where no consulted source publishes a temperature for this crop.
+   *
+   * The same shape as `perennial`: an explicit null is a statement rather than
+   * an omission, and it is what makes the heat interrupt silent for a crop
+   * nobody has curated a threshold for yet.
+   */
+  heat: heatSchema.nullable().default(null),
   stages: z.array(stageSchema).min(1),
   greenhouse: greenhouseSchema.default({ targets: [], sources: [], conflicts: [] }),
   perennial: perennialSchema.nullable().default(null),
@@ -572,5 +637,6 @@ export const cropRecordSchema = z.strictObject({
 
 export type CropRecord = z.infer<typeof cropRecordSchema>;
 export type CropStage = z.infer<typeof stageSchema>;
+export type CropHeat = z.infer<typeof heatSchema>;
 export type GreenhouseTarget = z.infer<typeof greenhouseTargetSchema>;
 export type CropProblem = z.infer<typeof problemSchema>;

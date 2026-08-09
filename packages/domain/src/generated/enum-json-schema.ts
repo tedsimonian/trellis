@@ -224,6 +224,18 @@ export const ENUM_JSON_SCHEMA_DEFS = {
     type: 'string',
     enum: ['single_cut', 'cut_and_come_again', 'successive_pick', 'lift_whole', 'dig'],
   },
+  heat_relief: {
+    description:
+      'What the gardener can actually do about a run of hot days, per crop. An interrupt with no action is bad news and nothing else, so a curated heat response has to name at least one of these. A closed vocabulary because each value is one written instruction in the task, and an action nothing publishes for this crop must not be offered for it.',
+    type: 'string',
+    enum: ['shade', 'water_timing', 'harvest_early'],
+  },
+  heat_stress_response: {
+    description:
+      'What a run of hot days does to a crop. A closed vocabulary because each value is a different sentence the product says and a different thing the gardener does about it, so a crop that fails a fourth way needs a fourth template rather than the nearest existing one. A crop with no curated heat response carries no `heat` group at all, which is why there is no `none` value here.',
+    type: 'string',
+    enum: ['bolt', 'flower_drop', 'poor_fruit_set'],
+  },
   humidity_band: {
     description:
       'The relative-humidity band a crop wants under cover, as a band rather than a percentage. Plan section 6.3 refuses a percentage deliberately: no reference agrees to that resolution and nobody without a hygrometer can observe it.',
@@ -460,6 +472,7 @@ export const ENUM_JSON_SCHEMA_DEFS = {
       'water.indoor',
       'water.greenhouse',
       'frost.protect',
+      'heat.protect',
       'thin',
       'support',
       'prune.pinch',

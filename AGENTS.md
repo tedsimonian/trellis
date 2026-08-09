@@ -224,6 +224,13 @@ The linter refuses two records sharing a `scientific_name`, so courgette holds C
 A crop that carries both must also carry a curated problem covering the `flowering` stage, because its opening flush is male and drops and a beginner reads that as failure.
 That pairing is the `flower-sex-path` rule in `packages/crop-schema/src/lint.ts`, and it is why a cucurbit record cannot ship silent about it.
 
+**The interrupt path handles both ends of the temperature range.**
+`frost.protect` fires on one forecast night, because one night is what kills.
+`heat.protect` fires on a run of days, because heat is cumulative and one hot afternoon is not the event; `HEAT_RUN_DAYS` in `packages/domain/src/constants.ts` says where the run length comes from.
+Both read the same forecast, the same urgency ladder and the same interrupt level at the top of it, and neither adds a notification channel.
+A heat task exists only where the crop record carries a `heat` group, and only at a stage that group names, so a crop that cannot bolt is never told it will.
+The group is absent rather than zeroed where no source publishes a temperature, which is why basil generates nothing.
+
 **Succession follows the confirmations, and stops before the frost.**
 Every crop record answers `sowing.succession_habit`, and `single_sowing` is a curated claim rather than a field left blank.
 The chain is counted from the day the gardener actually sowed, read off the plantings, so a late sowing moves every sowing after it and an unconfirmed one is never followed.

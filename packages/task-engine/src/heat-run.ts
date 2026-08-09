@@ -1,0 +1,90 @@
+import { HEAT_RUN_DAYS, type ForecastDay } from '@trellis/domain';
+import type { CropHeat } from '@trellis/crop-schema';
+
+/**
+ * Finding a run of hot days in a forecast, which is the whole of the heat
+ * trigger.
+ *
+ * Kept in its own module because it is the one part of the heat interrupt that
+ * is pure arithmetic over the forecast, with no garden, no crop record beyond
+ * two temperatures, and no copy. That makes it testable on its own, and it
+ * keeps the rule in `generate.ts` down to the gates and the task it emits.
+ *
+ * The frost rule has no equivalent because a frost is one day: it looks at each
+ * forecast day in turn and acts on the first that crosses a band. Heat only
+ * counts when it persists, so the shape of the search is different even though
+ * the channel and the urgency ladder are the same.
+ */
+
+/** A run of consecutive forecast days at or above a crop's heat onset. */
+export interface HeatRun {
+  /** The first day of the run, which is the day the shade has to be up by. */
+  readonly startsOn: string;
+  /** How many consecutive days the run holds for, counted inside the horizon. */
+  readonly days: number;
+  /** The highest daily maximum inside the run, which is the figure the task states. */
+  readonly peakTemperatureC: number;
+}
+
+/**
+ * True when one forecast day is hot enough to count towards a run.
+ *
+ * Both halves are read at the bottom of their curated band, which is the same
+ * safety asymmetry the frost anchor applies: the sources disagree about where
+ * the response starts and the earliest published onset is the one the gardener
+ * is better off being told about.
+ *
+ * A crop whose sources make the response depend on the night as well has to
+ * clear both, and the day is not counted otherwise. That is what keeps a hot
+ * afternoon followed by a cool night out of a tomato's run, because the night
+ * is when the plant recovers and the sources say so.
+ */
+function dayCounts(day: ForecastDay, heat: CropHeat): boolean {
+  if (day.temperature_max_c < heat.day_max_temp_c.min) return false;
+  const night = heat.night_min_temp_c;
+  return night === undefined || day.temperature_min_c >= night.min;
+}
+
+/**
+ * The run beginning at one position in the forecast, or null when there is none.
+ *
+ * A run has to be complete inside the horizon before it is reported. Two hot
+ * days at the end of the forecast, with the third unknown, are two hot days and
+ * not a shortened run: the engine never treats an absent day as a cool one.
+ */
+function runFrom(days: readonly ForecastDay[], start: number, heat: CropHeat): HeatRun | null {
+  let length = 0;
+  let peak = Number.NEGATIVE_INFINITY;
+  for (let index = start; index < days.length; index += 1) {
+    const day = days[index];
+    if (day === undefined || !dayCounts(day, heat)) break;
+    length += 1;
+    peak = Math.max(peak, day.temperature_max_c);
+  }
+  if (length < HEAT_RUN_DAYS) return null;
+
+  const first = days[start];
+  if (first === undefined) return null;
+  return { startsOn: first.date, days: length, peakTemperatureC: peak };
+}
+
+/**
+ * The first run of hot days in a forecast, or null when there is none.
+ *
+ * The first rather than the worst, deliberately. A later and hotter run does
+ * not change what the gardener does this week, and an interrupt that skipped
+ * past the run starting tomorrow to warn about one on Friday would be arriving
+ * after the damage.
+ *
+ * @param days - The forecast, already truncated to the trustworthy horizon.
+ * @param heat - The crop's curated heat group.
+ * @returns The run, or null when no run of the required length fits inside the
+ *          forecast.
+ */
+export function firstHeatRun(days: readonly ForecastDay[], heat: CropHeat): HeatRun | null {
+  for (let start = 0; start < days.length; start += 1) {
+    const run = runFrom(days, start, heat);
+    if (run !== null) return run;
+  }
+  return null;
+}

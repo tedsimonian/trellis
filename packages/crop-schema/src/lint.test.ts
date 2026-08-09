@@ -40,6 +40,7 @@ describe('the curated set', () => {
         record.sowing,
         record.water,
         record.harvest,
+        ...(record.heat === null ? [] : [record.heat]),
       ];
       for (const group of groups) {
         expect(group.sources.length).toBeGreaterThanOrEqual(3);
@@ -331,6 +332,47 @@ describe('the consistency linter', () => {
       ).sow_outdoor_weeks_relative_to_last_frost = { min: -3, max: 0 };
     });
     expect(lintCropSet([broken]).some((issue) => issue.rule === 'frost-safety')).toBe(true);
+  });
+
+  it('catches a heat group pointing at a stage the record does not have', async () => {
+    // A stage key off the spine would silence the interrupt everywhere without
+    // saying so, which is the failure mode worth a rule.
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const broken = mutate(radish!, (draft) => {
+      draft.heat?.stages_at_risk.push('fruiting');
+    });
+    expect(lintCropSet([broken]).some((issue) => issue.rule === 'heat-stages')).toBe(true);
+  });
+
+  it('catches a heat group whose two temperature bands are the wrong way round', async () => {
+    const tomato = (await records()).find((row) => row.slug === 'cherry-tomato');
+    const broken = mutate(tomato!, (draft) => {
+      if (draft.heat?.night_min_temp_c === undefined) return;
+      draft.heat.night_min_temp_c = { min: 40, max: 40 };
+    });
+    expect(lintCropSet([broken]).some((issue) => issue.rule === 'heat-night-band')).toBe(true);
+  });
+
+  it('catches a heat onset the crop would already be over on the day it is sown', async () => {
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const broken = mutate(radish!, (draft) => {
+      if (draft.heat === null) return;
+      draft.heat.day_max_temp_c = { min: 3, max: 3 };
+    });
+    const issues = lintCropSet([broken]);
+    expect(issues.some((issue) => issue.rule === 'heat-above-germination')).toBe(true);
+    // And the bounds table catches it too, because a heat onset that low is a
+    // germination figure in the wrong field.
+    expect(issues.some((issue) => issue.rule === 'bounds' && issue.path.includes('heat'))).toBe(
+      true,
+    );
+  });
+
+  it('leaves a crop with no curated heat group alone', async () => {
+    const basil = (await records()).find((row) => row.slug === 'basil');
+
+    expect(basil?.heat).toBeNull();
+    expect(lintCropSet([basil!]).some((issue) => issue.rule.startsWith('heat-'))).toBe(false);
   });
 
   it('catches stage durations that cannot produce the stated days to maturity', async () => {
