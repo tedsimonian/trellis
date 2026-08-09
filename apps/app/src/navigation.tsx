@@ -9,9 +9,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAccount } from './account';
-import { GARDEN_HEADING, GARDEN_SENTENCE, TAB_LABELS } from './day/copy';
+import { TAB_LABELS } from './day/copy';
 import { DiaryScreen } from './screens/diary-screen';
-import { PlainScreen } from './screens/plain-screen';
+import { GardenScreen } from './screens/garden-screen';
 import { TasksScreen } from './screens/tasks-screen';
 import { YouScreen } from './screens/you-screen';
 import { textStyle, useScheme, useThemed } from './theme';
@@ -149,9 +149,10 @@ function TasksTab(): React.JSX.Element {
   );
 }
 
-/** The Garden tab, which is a real destination with nothing drawn on it yet. */
+/** The Garden tab, which draws the gardener's own spaces. */
 function GardenTab(): React.JSX.Element {
-  return <PlainScreen heading={GARDEN_HEADING} sentence={GARDEN_SENTENCE} />;
+  const { units } = useAccount();
+  return <GardenScreen units={units.preferences} />;
 }
 
 /** The Diary tab: one book for the whole garden, filed by date. */

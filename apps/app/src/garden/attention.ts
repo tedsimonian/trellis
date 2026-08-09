@@ -1,0 +1,167 @@
+import { taskWindowState, type GardenSpace, type Task } from '@trellis/domain';
+
+import { shortDate, weekdayName, windowDateOf } from '../day/calendar';
+import { statusRole, weatherTag, type StatusRole } from '../day/card';
+import { LATE, WEATHER, byDay, nextOn } from './copy';
+
+/**
+ * What is asking for something, where it is, and in what words.
+ *
+ * The drawing shows what needs you and a list holds the rest. That is the same
+ * promise the Tasks screen makes, applied to space rather than to time, and it
+ * is the rule the whole garden ladder follows: a gardener with thirty containers
+ * sees the same amount on screen as one with three, just a longer list
+ * underneath it.
+ *
+ * A row that needs something says so in words. There is no count on any row in
+ * this product, because a number on the six spaces that are perfectly fine is
+ * precisely the crowding the ladder exists to prevent, and because kind and
+ * urgency are the same axis: the word already says which kind of pressure the
+ * work is under.
+ */
+
+/** What one space or container is asking for, in the shape a row draws it. */
+export interface Need {
+  /** Which hue the design system gives that kind of pressure. */
+  readonly role: StatusRole;
+  /** The word the row carries. Never a count, and never a code. */
+  readonly word: string;
+}
+
+/**
+ * What one job says on a row.
+ *
+ * Three shapes and no more, because those are the three kinds of pressure a job
+ * can be under: it is past its deadline, the weather is forcing it, or its
+ * window closes on a day that can be named. Weather always carries its own word
+ * rather than an icon, because an icon may replace a word only for back, close
+ * and camera.
+ *
+ * @param task - The job.
+ * @param at - The instant the row is being drawn at.
+ * @returns The need.
+ */
+export function needOf(task: Task, at: Date): Need {
+  const role = statusRole(task, at);
+  if (taskWindowState(task, at) === 'overdue') return { role, word: LATE };
+  if (task.weather_dependent) return { role, word: weatherTag(task) ?? WEATHER };
+  return { role, word: byDay(weekdayName(windowDateOf(task.window_end))) };
+}
+
+/** Which hue outranks which, so the row shows the job that matters most. */
+const ROLE_ORDER: readonly StatusRole[] = ['late', 'cold', 'due', 'growth', 'rest'];
+
+/** True where the first need outranks the second. */
+function outranks(candidate: Need, held: Need): boolean {
+  return ROLE_ORDER.indexOf(candidate.role) < ROLE_ORDER.indexOf(held.role);
+}
+
+/** Which container each planting sits in. */
+function containerByPlanting(space: GardenSpace): ReadonlyMap<string, string> {
+  return new Map(space.plantings.map((planting) => [planting.id, planting.container_id]));
+}
+
+/**
+ * What each container in a space is asking for.
+ *
+ * A container with more than one job shows the one under the most pressure,
+ * because the ring and the word are one statement and a container cannot make
+ * two. A job about the whole space rather than about a plant rings nothing: it
+ * belongs to the space and the cards below the picture already carry it.
+ *
+ * @param space - The space.
+ * @param tasks - The jobs open in it today.
+ * @param at - The instant the scene is being drawn at.
+ * @returns One need per container that has something to say.
+ */
+export function needsByContainer(
+  space: GardenSpace,
+  tasks: readonly Task[],
+  at: Date,
+): ReadonlyMap<string, Need> {
+  const containers = containerByPlanting(space);
+  const needs = new Map<string, Need>();
+  for (const task of tasks) {
+    const containerId = task.planting_id === null ? undefined : containers.get(task.planting_id);
+    if (containerId === undefined) continue;
+    const need = needOf(task, at);
+    const held = needs.get(containerId);
+    if (held === undefined || outranks(need, held)) needs.set(containerId, need);
+  }
+  return needs;
+}
+
+/** One container with nothing to do in it, as the collapsed panel lists it. */
+export interface QuietContainer {
+  readonly containerId: string;
+  readonly label: string;
+  readonly kind: GardenSpace['containers'][number]['kind'];
+  /** When its next dated thing falls, in words, or null where it has none. */
+  readonly next: string | null;
+  /** The same date unformatted, which is what the list is sorted on. */
+  readonly nextDate: string | null;
+}
+
+/**
+ * The soonest day anything in each container will next want something.
+ *
+ * Read from the season ahead rather than from today's jobs, because a container
+ * in this panel is by definition one with nothing open today and so has no task
+ * to take a date off. Keyed by planting on the way in, because that is what a
+ * candidate carries.
+ */
+function nextDateByContainer(
+  space: GardenSpace,
+  nextByPlanting: ReadonlyMap<string, string>,
+): ReadonlyMap<string, string> {
+  const containers = containerByPlanting(space);
+  const soonest = new Map<string, string>();
+  for (const [plantingId, date] of nextByPlanting) {
+    const containerId = containers.get(plantingId);
+    if (containerId === undefined) continue;
+    const held = soonest.get(containerId);
+    if (held === undefined || date < held) soonest.set(containerId, date);
+  }
+  return soonest;
+}
+
+/**
+ * The containers a shortlisted scene is not drawing, newest deadline first.
+ *
+ * Every one of them is one tap away and none of them is hidden: the panel says
+ * how many there are and what the soonest of them is, which is what turns a
+ * shortlist from a truncation into a statement.
+ *
+ * @param space - The space.
+ * @param asking - The containers the scene is already drawing.
+ * @param nextByPlanting - When each planting will next want something.
+ * @returns The rest, in the order the panel lists them.
+ */
+export function quietContainers(
+  space: GardenSpace,
+  asking: ReadonlySet<string>,
+  nextByPlanting: ReadonlyMap<string, string>,
+): readonly QuietContainer[] {
+  const soonest = nextDateByContainer(space, nextByPlanting);
+  const quiet: QuietContainer[] = [];
+  for (const container of space.containers) {
+    if (asking.has(container.id)) continue;
+    const nextDate = soonest.get(container.id) ?? null;
+    quiet.push({
+      containerId: container.id,
+      label: container.label,
+      kind: container.kind,
+      next: nextDate === null ? null : nextOn(shortDate(nextDate)),
+      nextDate,
+    });
+  }
+  return quiet.sort(compareByDate);
+}
+
+/** Dated rows first, soonest first, and undated ones after them in their own order. */
+function compareByDate(left: { nextDate: string | null }, right: { nextDate: string | null }) {
+  if (left.nextDate === right.nextDate) return 0;
+  if (left.nextDate === null) return 1;
+  if (right.nextDate === null) return -1;
+  return left.nextDate < right.nextDate ? -1 : 1;
+}

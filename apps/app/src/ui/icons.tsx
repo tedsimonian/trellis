@@ -138,3 +138,26 @@ export function RingedCheck({ color }: { readonly color: string }): React.JSX.El
     </Svg>
   );
 }
+
+/**
+ * Back, which is one of the three things an icon is allowed to say without a
+ * word beside it.
+ *
+ * The Garden tab uses it to step up from a space to the index, which is the only
+ * step-up in this product: every other destination is a tab, and a tab is
+ * arrived at rather than returned from.
+ */
+export function BackIcon({ size, color }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      <Path
+        d="M14.6 5.4L8 12l6.6 6.6"
+        fill="none"
+        stroke={color}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={tokens.icon.strokeHeavy}
+      />
+    </Svg>
+  );
+}

@@ -1,0 +1,271 @@
+import type { GardenSpace, Task, UnitPreferences } from '@trellis/domain';
+
+import { dayBounds, instantWithinDay, shortDate } from '../day/calendar';
+import { jobsOn } from '../day/day';
+import { dayOf, lastDate, type Season } from '../day/season';
+import { needsByContainer, quietContainers, type Need, type QuietContainer } from './attention';
+import {
+  NOTHING_TO_DO_IN_ANY,
+  quietContainersHeading,
+  shortlistMeta,
+  soonestLine,
+  spaceMeta,
+  spaceSummary,
+} from './copy';
+import type { SupplyMarks } from './marks';
+import type { Garden } from './garden';
+import { spaceOf } from './garden';
+import { plantChips, plantCount, plantsByContainer, type PlantChip } from './planting';
+import { plotScene, type PlotScene } from './plot';
+import { gardenIndex, type GardenIndex, type SpaceTasks } from './rows';
+import { containerCount, containerRung, spaceRung, type SpaceRung } from './scale';
+import { containerSpecs, outstandingCount, type ContainerSpec } from './spec';
+import { nextDayByPlanting, nextDayBySpace } from './upcoming';
+
+/**
+ * The Garden tab, as a value.
+ *
+ * Everything here is a pure function of a garden, a season and a clock, which is
+ * what makes the ladder testable without a device: the counts at which the
+ * surface changes shape are the whole behaviour of this screen, and a count is
+ * the one thing a rendering test is worst at proving.
+ *
+ * The tab answers "what have I got", and it never answers "what should I do
+ * next". The jobs it lists are the ones belonging to the space being looked at,
+ * drawn with the same card the Tasks screen uses, because two drawings of one
+ * job would be two claims about it.
+ */
+
+/** One card in the space carousel. */
+export interface SpaceCard {
+  readonly spaceId: string;
+  readonly name: string;
+  /** How much is in it, which is the fact the drawing is too small to carry. */
+  readonly meta: string;
+  readonly current: boolean;
+  /** The space's own shape, for the drawing on the card. */
+  readonly scene: PlotScene;
+}
+
+/** One space, opened. */
+export interface SpaceView {
+  readonly spaceId: string;
+  readonly name: string;
+  /** What it is, under its name: where, how many containers, how much sun. */
+  readonly meta: string;
+  /**
+   * How many containers there are and how many are asking, or null.
+   *
+   * Only where the scene has stopped drawing all of them, which is the one place
+   * the gardener has to be told that the picture is a shortlist rather than the
+   * whole garden.
+   */
+  readonly shortlist: string | null;
+  readonly scene: PlotScene;
+  /** What each container is asking for, which is what a ring on the scene means. */
+  readonly needs: ReadonlyMap<string, Need>;
+  /** At most two, and they say what is growing rather than what is wanted. */
+  readonly chips: readonly PlantChip[];
+  /** One line under the picture, or null for a space with nothing in it. */
+  readonly summary: string | null;
+  /** The jobs open in this space today, in the order the day would hand them over. */
+  readonly tasks: readonly Task[];
+  /** The containers the scene is not drawing, or empty where it draws them all. */
+  readonly quiet: readonly QuietContainer[];
+  /** What the panel holding them is called, or null where there is no panel. */
+  readonly quietHeading: string | null;
+  /** What that panel says under its heading, or null where there is no panel. */
+  readonly quietSentence: string | null;
+  /** One card per planting: what it needs to grow in, and whether they have it. */
+  readonly specs: readonly ContainerSpec[];
+  /** How many of those marks are not "have it". */
+  readonly outstanding: number;
+  /** True where nothing is planted, which is the state every space starts in. */
+  readonly empty: boolean;
+}
+
+/** The whole screen. */
+export interface GardenScreen {
+  /** The instant every window state on this screen is derived at. */
+  readonly at: Date;
+  readonly rung: SpaceRung;
+  /** The garden index, where the ladder says the tab opens on it. */
+  readonly index: GardenIndex | null;
+  /** The space being looked at, or null while the index is open. */
+  readonly space: SpaceView | null;
+  /** The carousel under the plot, or null where the ladder has no carousel. */
+  readonly carousel: readonly SpaceCard[] | null;
+}
+
+/** Everything the screen is derived from. */
+export interface GardenInput {
+  readonly garden: Garden;
+  readonly season: Season;
+  /** Today, as the phone's own calendar states it. */
+  readonly today: string;
+  /** The instant the phone read off its clock, once, at the edge. */
+  readonly clock: Date;
+  readonly units: UnitPreferences;
+  /** The space the gardener last opened, or null for the one the ladder picks. */
+  readonly openSpaceId: string | null;
+  /** True once the gardener has stepped back up from a space to the index. */
+  readonly atIndex: boolean;
+  /** What the gardener has said on this device about owning what a plant needs. */
+  readonly marks: SupplyMarks;
+}
+
+/** The day the season can actually speak about, which is today wherever it reaches. */
+function shownDate(season: Season, today: string): string {
+  return dayOf(season, today) === null ? (lastDate(season) ?? today) : today;
+}
+
+/** Where a space sits on the ground: outdoors, under glass, or inside. */
+const EXPOSURE_WORDS = {
+  outdoor: 'Outdoors',
+  greenhouse: 'In the greenhouse',
+  indoor: 'Indoors',
+} as const;
+
+/**
+ * What the panel of quiet containers says under its heading.
+ *
+ * The soonest date any of them has, so a shortlist is a statement rather than a
+ * truncation: the gardener is told both that there are more and that none of
+ * them wants anything before that day.
+ */
+function quietSentenceOf(quiet: readonly QuietContainer[]): string | null {
+  if (quiet.length === 0) return null;
+  const soonest = quiet.find((container) => container.nextDate !== null)?.nextDate;
+  return soonest === undefined || soonest === null
+    ? NOTHING_TO_DO_IN_ANY
+    : soonestLine(shortDate(soonest));
+}
+
+/** Everything open in one space today. */
+function tasksIn(tasks: readonly Task[], space: GardenSpace): readonly Task[] {
+  return tasks.filter((task) => task.garden_space_id === space.id);
+}
+
+/**
+ * One space, drawn.
+ *
+ * @param space - The space.
+ * @param garden - The garden it belongs to, for the crop records behind it.
+ * @param tasks - The jobs open in it today.
+ * @param context - The instant, the gardener's units, what they have marked, and
+ *        when each planting will next want something.
+ * @returns The view.
+ */
+function spaceView(
+  space: GardenSpace,
+  garden: Garden,
+  tasks: readonly Task[],
+  context: {
+    readonly at: Date;
+    readonly units: UnitPreferences;
+    readonly marks: SupplyMarks;
+    /** When each planting will next want something, from the season ahead. */
+    readonly nextByPlanting: ReadonlyMap<string, string>;
+  },
+): SpaceView {
+  const needs = needsByContainer(space, tasks, context.at);
+  const asking = new Set(needs.keys());
+  const plants = plantsByContainer(space, garden.crops);
+  const containers = containerCount(space);
+  const planted = plantCount(space, garden.crops);
+  const shortlisted = containerRung(containers) === 'asking';
+  const specs = containerSpecs(space, garden.crops, context.units, context.marks);
+  const quiet = shortlisted ? quietContainers(space, asking, context.nextByPlanting) : [];
+
+  return {
+    spaceId: space.id,
+    name: space.name,
+    meta: spaceMeta(EXPOSURE_WORDS[space.exposure], containers, space.sun_hours_estimate),
+    shortlist: shortlisted ? shortlistMeta(containers, asking.size) : null,
+    scene: plotScene({ space, plants, asking }),
+    needs,
+    chips: plantChips(space, garden.crops),
+    summary: planted === 0 ? null : spaceSummary(planted, containers),
+    tasks,
+    quiet,
+    quietHeading: quiet.length === 0 ? null : quietContainersHeading(quiet.length),
+    quietSentence: quietSentenceOf(quiet),
+    specs,
+    outstanding: outstandingCount(specs),
+    empty: planted === 0,
+  };
+}
+
+/**
+ * One card per space, each with the shape of the place on it.
+ *
+ * The card's drawing carries no plants and no ring. A thumbnail is well below
+ * the size at which a growth stage can be told from the one before it, so a
+ * glyph there would be decoration claiming to be information, and the count
+ * under the card is the fact the drawing is too small to carry.
+ */
+function carouselOf(garden: Garden, current: string): readonly SpaceCard[] {
+  const nothingAsking = new Set<string>();
+  return garden.spaces.map((space) => ({
+    spaceId: space.id,
+    name: space.name,
+    meta: spaceSummary(plantCount(space, garden.crops), containerCount(space)),
+    current: space.id === current,
+    scene: plotScene({ space, plants: new Map(), asking: nothingAsking }),
+  }));
+}
+
+/** Each space with the jobs open in it, which is what the index is sorted on. */
+function spaceTasks(garden: Garden, jobs: readonly Task[]): readonly SpaceTasks[] {
+  return garden.spaces.map((space) => ({ space, tasks: tasksIn(jobs, space) }));
+}
+
+/**
+ * Whether the tab opens on the index rather than on a space.
+ *
+ * From four spaces upward the index is what the tab opens on, because three
+ * cards and the add card fill the carousel row and a fourth space would have to
+ * be scrolled to. Opening a space from the index closes it again, which is what
+ * `openSpaceId` carries.
+ */
+function opensOnIndex(rung: SpaceRung, input: GardenInput): boolean {
+  if (rung === 'single' || rung === 'carousel') return false;
+  return input.atIndex || input.openSpaceId === null;
+}
+
+/**
+ * Builds the whole screen.
+ *
+ * @param input - The garden, the season, the clock and what the gardener has open.
+ * @returns The screen, ready to draw.
+ */
+export function gardenScreen(input: GardenInput): GardenScreen {
+  const shown = shownDate(input.season, input.today);
+  const at = instantWithinDay(shown, input.clock) ?? dayBounds(shown)?.from ?? input.clock;
+  const jobs = jobsOn(input.season, shown, at, input.units);
+  const rung = spaceRung(input.garden.spaces.length);
+  const open = spaceOf(input.garden, input.openSpaceId);
+
+  if (opensOnIndex(rung, input) || open === null) {
+    const index = gardenIndex(
+      spaceTasks(input.garden, jobs),
+      input.garden.crops,
+      at,
+      nextDayBySpace(input.season, shown),
+    );
+    return { at, rung, index, space: null, carousel: null };
+  }
+
+  return {
+    at,
+    rung,
+    index: null,
+    space: spaceView(open, input.garden, tasksIn(jobs, open), {
+      at,
+      units: input.units,
+      marks: input.marks,
+      nextByPlanting: nextDayByPlanting(input.season, shown),
+    }),
+    carousel: rung === 'carousel' ? carouselOf(input.garden, open.id) : null,
+  };
+}

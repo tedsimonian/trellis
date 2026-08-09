@@ -5,6 +5,9 @@
     "patterns": ["apps/*", "packages/*", "tools/*"]
   },
   "ignoreDependencies": ["expo-dev-client", "expo-updates"],
+  "duplicates": {
+    "ignore": ["**/generated/**"]
+  },
   "rules": {
     "private-type-leaks": "warn"
   }

@@ -18,6 +18,7 @@ import {
   indoorViableSchema,
   lifecycleSchema,
   pinchStyleSchema,
+  plantArchetypeSchema,
   problemKindSchema,
   problemSeveritySchema,
   propagationMethodSchema,
@@ -218,6 +219,28 @@ export function fieldConfidence(
 ): Confidence {
   return group.field_confidence[field] ?? group.confidence;
 }
+
+/**
+ * How the crop is drawn in the garden plot.
+ *
+ * Uncited on purpose, and it sits beside `flower_sexes` for the same reason: no
+ * extension source publishes what a plant looks like from above, so a citation
+ * here would be a reference to a document that does not say this. It is still a
+ * fact about the species rather than a preference, which is what keeps it on the
+ * record instead of in a table inside the app.
+ *
+ * One field, because one field is what the design system's glyph set actually
+ * reads. Nine silhouettes carry every crop, and each one is drawn in the shared
+ * earth ramp that `@trellis/design-tokens` publishes: two crops on the same
+ * archetype are the same drawing in the same colours, which the design system
+ * accepts knowingly. A per-crop colour would be a field nothing draws with until
+ * the system draws one, and the moment it does, the colour is a token added
+ * there rather than a hex typed here.
+ */
+export const appearanceSchema = z.strictObject({
+  /** Which of the nine drawn silhouettes stands for this crop. */
+  archetype: plantArchetypeSchema,
+});
 
 /** What the plant needs from a space, which drives recommendation and the difficulty warning. */
 export const suitabilitySchema = withProvenance({
@@ -681,6 +704,7 @@ export const cropRecordSchema = z.strictObject({
    * crop is curated, with sources, rather than guessed at now.
    */
   flower_sexes: z.array(flowerSexSchema).min(1),
+  appearance: appearanceSchema,
   suitability: suitabilitySchema,
   medium: mediumSchema,
   sowing: sowingSchema,
@@ -706,6 +730,7 @@ export const cropRecordSchema = z.strictObject({
 });
 
 export type CropRecord = z.infer<typeof cropRecordSchema>;
+export type CropAppearance = z.infer<typeof appearanceSchema>;
 export type CropStage = z.infer<typeof stageSchema>;
 export type CropTraining = z.infer<typeof trainingSchema>;
 export type CropHeat = z.infer<typeof heatSchema>;

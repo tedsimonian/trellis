@@ -38,6 +38,14 @@ difficulty: 2
 # `First flowers falling` problem below.
 flower_sexes: [male, female]
 
+# How it is drawn in the garden plot. Nine silhouettes carry every crop, so
+# this names the shape rather than adding a drawing. Uncited: no extension
+# source publishes what a plant looks like from above.
+appearance:
+  # The widest sprawl in the set. Drawn as one crown and a spread of large
+  # leaves, like the other two cucurbits.
+  archetype: vine
+
 suitability:
   sun_requirement: full_sun
   # Maryland: "at least 6 hours/day; prefers 8 - 10 hours/day". The record takes
@@ -50,7 +58,8 @@ suitability:
   # The bottom of the published minimum range, which is what every other record
   # takes. 12 inches is 30.5 cm.
   container_depth_min_cm: 30.5
-  # NC State Table 18-1, squash winter: 2 gallon, one plant per container. Two US
+  # NC State Table 18-1, squash winter: 2 gallon, one plant per container. Two
+  # US
   # gallons is 7.6 L.
   container_volume_min_l: 7.6
   container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
@@ -203,7 +212,8 @@ sowing:
   sow_depth_mm: { min: 19.1, max: 25.4 }
   # See the conflict note below. No source publishes a period for winter squash.
   germination_days: { min: 5, max: 10 }
-  # NC State chapter 13: start hardening off at least two weeks before planting out.
+  # NC State chapter 13: start hardening off at least two weeks before planting
+  # out.
   hardening_off_days: { min: 14, max: 14 }
   # Maryland gives 60 to 100 days and University of Georgia gives 80 to 120 days
   # to mature.
@@ -604,7 +614,8 @@ greenhouse:
 perennial: null
 
 problems:
-  # This record states no period for the male flush. Minnesota and Iowa State both
+  # This record states no period for the male flush. Minnesota and Iowa State
+  # both
   # say the first flowers are male and that the female ones open later, and
   # neither puts a number on it, so neither does this. The courgette record
   # carries the one to two weeks Maryland publishes for a summer type.

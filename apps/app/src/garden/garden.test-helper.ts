@@ -1,0 +1,183 @@
+import type { CropRecord } from '@trellis/crop-schema/pure';
+import {
+  gardenSpaceSchema,
+  type ContainerKind,
+  type GardenSpace,
+  type PlantArchetype,
+  type PlantingStatus,
+  type StageKey,
+} from '@trellis/domain';
+
+import { loadSeason } from '../day/season';
+
+/**
+ * Hand-built gardens, for the rules that must hold on any garden rather than on
+ * the one the season was seeded from.
+ *
+ * The whole Garden tab is a ladder of counts, and a count is the one thing a
+ * test against real data is worst at proving: the seeded fixture has one space
+ * and four containers, so it exercises the bottom rung of both ladders and
+ * nothing above them. These build the gardens the rungs are stated for.
+ *
+ * Every space here goes through the real schema rather than being cast into
+ * shape, so a fixture that could not exist in the product cannot be tested
+ * against either.
+ */
+
+/** The seeded season's own crop records, keyed by slug. Real curated data. */
+export const SEEDED_CROPS = loadSeason().crops;
+
+/** The seeded season's one space, which is the garden the app opens on. */
+export const SEEDED_SPACE = loadSeason().space;
+
+/**
+ * The record every hand-built crop below is a copy of.
+ *
+ * Copied rather than invented so that a hand-built crop still carries real
+ * citations, real bounds and a real fill, and only the three fields a drawing
+ * reads are changed. Stated as a failure rather than as a fallback: if the
+ * seeded garden ever stops planting radish, these helpers need rebuilding on
+ * whatever it does plant, and silently substituting something would hide that.
+ */
+function seedRecord(): CropRecord {
+  const record = SEEDED_CROPS.get('radish');
+  if (record === undefined) {
+    throw new Error(
+      'The seeded season plants no radish. The garden test helpers copy its record, so point them at a crop the seed does plant.',
+    );
+  }
+  return record;
+}
+
+const RADISH = seedRecord();
+
+/** What a test says about one container. Everything else is filled in. */
+export interface ContainerFixture {
+  readonly id: string;
+  readonly kind?: ContainerKind;
+  readonly label?: string;
+  /** How many real containers this one record stands for. */
+  readonly quantity?: number;
+}
+
+/** What a test says about one planting. */
+export interface PlantingFixture {
+  readonly id: string;
+  readonly container: string;
+  readonly crop: string;
+  readonly quantity?: number;
+  readonly status?: PlantingStatus;
+  readonly stage?: StageKey;
+}
+
+/** What a test says about one space. */
+export interface SpaceFixture {
+  readonly id: string;
+  readonly name?: string;
+  readonly exposure?: 'outdoor' | 'indoor' | 'greenhouse';
+  /** The compass bearing the space faces, which is where the sun is drawn. */
+  readonly aspect?: number;
+  readonly containers: readonly ContainerFixture[];
+  readonly plantings?: readonly PlantingFixture[];
+}
+
+/** Which placement each exposure implies, so a test never has to name one. */
+const PLACEMENT = {
+  outdoor: 'backyard',
+  indoor: 'windowsill',
+  greenhouse: 'greenhouse_interior',
+} as const;
+
+/** The only greenhouse profile these tests need: unheated, which is the fixture's own. */
+const UNHEATED = {
+  structure: 'freestanding_glass',
+  heating: 'none',
+  ventilation: 'manual_vents_only',
+  shading: 'none',
+  thermometer: 'none',
+} as const;
+
+/** Where every hand-built space is, which nothing under test reads. */
+const LOCATION = {
+  label: 'Minneapolis, MN',
+  latitude: 44.98,
+  longitude: -93.26,
+  timezone: 'America/Chicago',
+  country: 'US',
+  admin1: 'Minnesota',
+  source: 'manual',
+} as const;
+
+/**
+ * A space, through the real schema.
+ *
+ * @param spec - What the test cares about.
+ * @returns The space.
+ */
+export function gardenSpaceOf(spec: SpaceFixture): GardenSpace {
+  return gardenSpaceSchema.parse({
+    id: spec.id,
+    name: spec.name ?? spec.id,
+    exposure: spec.exposure ?? 'outdoor',
+    placement: PLACEMENT[spec.exposure ?? 'outdoor'],
+    location: LOCATION,
+    aspect_degrees: spec.aspect,
+    greenhouse: spec.exposure === 'greenhouse' ? UNHEATED : undefined,
+    sun_hours_estimate: 7,
+    shade_level: 'light',
+    grow_light: 'none',
+    containers: spec.containers.map((container) => ({
+      id: container.id,
+      kind: container.kind ?? 'raised_bed',
+      label: container.label ?? container.id,
+      depth_cm: 30,
+      volume_l: 340,
+      growing_medium: 'raised_bed_mix',
+      quantity: container.quantity ?? 1,
+    })),
+    plantings: (spec.plantings ?? []).map((planting) => ({
+      id: planting.id,
+      container_id: planting.container,
+      crop_slug: planting.crop,
+      quantity: planting.quantity ?? 1,
+      source: 'seed',
+      status: planting.status ?? 'active',
+      current_stage_key: planting.stage ?? 'vegetative',
+      stage_entered_on: '2027-04-14',
+      started_on: '2027-03-19',
+      planting_year_index: 1,
+    })),
+  });
+}
+
+/**
+ * A crop record thin enough to draw and no thinner.
+ *
+ * Only the fields the drawing and the chips read. Anything that states a figure
+ * a gardener acts on is tested against the real curated records instead, because
+ * a made-up depth would prove the card renders and nothing about whether it
+ * renders the truth.
+ *
+ * @param slug - The crop's slug.
+ * @param name - What a gardener calls it.
+ * @param archetype - Which of the nine shapes it is drawn as.
+ * @returns Enough of a record for the drawing to read.
+ */
+export function cropOf(slug: string, name: string, archetype: PlantArchetype): CropRecord {
+  return {
+    ...RADISH,
+    slug,
+    common_name: name,
+    appearance: { archetype },
+  };
+}
+
+/**
+ * The crop records a hand-built garden draws from.
+ *
+ * @param records - The records.
+ * @returns Them, keyed by slug.
+ */
+export function cropsOf(records: readonly CropRecord[]): ReadonlyMap<string, CropRecord> {
+  return new Map(records.map((record) => [record.slug, record]));
+}

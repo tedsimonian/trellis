@@ -1270,6 +1270,77 @@ export const ENUM_OPTIONS: Readonly<Record<string, EnumOptionGroup>> = {
       },
     ],
   },
+  plant_archetype: {
+    summary:
+      'Which drawn silhouette stands for this crop in the garden plot. The design system draws nine shapes at four growth stages rather than one drawing per crop, so a crop names the shape it is drawn as and the fortieth crop costs no drawing at all. It is a fact about how the plant looks from above, which is why it sits beside `crop_family` on the record rather than inside a cited field group: no extension source publishes a silhouette.',
+    options: [
+      {
+        value: 'rosette',
+        label: 'rosette',
+        rationale:
+          'A low whorl of leaves opening from a central point, widening as it grows. Lettuce, spinach, chard, rocket.',
+        reserved: 'Declared for lettuce and rocket in crop tier 1. No record in this set is one.',
+      },
+      {
+        value: 'root',
+        label: 'root',
+        rationale:
+          'A tuft of top growth over a swollen root, and the root is drawn once it is the part worth lifting. Radish, carrot, beetroot, turnip.',
+        reserved: null,
+      },
+      {
+        value: 'fruiting',
+        label: 'fruiting',
+        rationale:
+          'A single upright stem carrying leaves in tiers and fruit hanging off it. Tomato, pepper, aubergine.',
+        reserved: null,
+      },
+      {
+        value: 'vine',
+        label: 'vine',
+        rationale:
+          'A sprawling runner with large leaves spreading away from one crown, which is why it is drawn wider than its container. Bean, cucumber, courgette, watermelon.',
+        reserved: null,
+      },
+      {
+        value: 'herb',
+        label: 'herb',
+        rationale:
+          'A short bushy plant of paired leaves on branching stems, picked continuously rather than lifted. Basil, mint, coriander, parsley.',
+        reserved: null,
+      },
+      {
+        value: 'allium',
+        label: 'allium',
+        rationale:
+          'Upright strap leaves rising from a bulb at ground level. Spring onion, chive, garlic.',
+        reserved: 'Declared for the allium pass. Nothing in this set is one.',
+      },
+      {
+        value: 'brassica',
+        label: 'brassica',
+        rationale:
+          'Broad leaves on a thick stem with a head forming at the centre once it matures. Kale, broccoli, cabbage.',
+        reserved:
+          'Declared for kale and broccoli in crop tier 2. Radish is a brassica by family and a root by shape.',
+      },
+      {
+        value: 'flower',
+        label: 'flower',
+        rationale:
+          'A slim stem with small leaves and an open bloom at the top, which is the part the gardener is growing it for. Marigold, nasturtium, calendula.',
+        reserved: 'Declared for the seven flowers plan section 7.5 admits to v1.',
+      },
+      {
+        value: 'micro',
+        label: 'micro',
+        rationale:
+          'Many seedlings sown shoulder to shoulder and cut as one, so the drawing is a stand rather than a plant. Microgreens, cress, salad mix.',
+        reserved:
+          'Declared for the microgreen pass, which is the only crop kind a windowsill tray suits.',
+      },
+    ],
+  },
   planting_source: {
     summary:
       'Whether the user started from seed or bought a plant, which decides where on the stage spine the planting begins.',

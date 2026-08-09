@@ -254,10 +254,3 @@ export const TAB_LABELS = {
   diary: 'Diary',
   you: 'You',
 } as const;
-
-/** The heading on the Garden tab, which is not drawn yet. */
-export const GARDEN_HEADING = 'Your garden';
-
-/** What the Garden tab says until the drawn spaces arrive. */
-export const GARDEN_SENTENCE =
-  'The drawing of this space is not built yet. What is here is what the season is planned against.';

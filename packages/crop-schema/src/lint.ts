@@ -7,6 +7,7 @@ import {
   type CropCategory,
   type CropFamily,
   type DaysToMaturityBasis,
+  type PlantArchetype,
   type StageKey,
 } from '@trellis/domain';
 
@@ -495,6 +496,35 @@ function checkFlowerSexes(record: CropRecord, push: Push): void {
       'A perfect flower carries both halves already, so it cannot be listed beside a male or a female flower.',
     );
   }
+}
+
+/**
+ * The archetypes that can honestly draw a crop of a given category.
+ *
+ * Only the categories where the shape follows from what is harvested are listed,
+ * and a category absent here constrains nothing. `vegetable_fruit` is the reason
+ * for that split: a tomato and a courgette are both grown for their fruit and
+ * are drawn as an upright stem and a sprawling runner, so the category cannot
+ * decide between them. The three below can, and without this rule the archetype
+ * would be a field nobody could get wrong loudly: a root crop drawn as a bush
+ * still renders, it just draws the wrong plant.
+ */
+const ARCHETYPES_BY_CATEGORY: Partial<Record<CropCategory, readonly PlantArchetype[]>> = {
+  vegetable_root: ['root'],
+  vegetable_leaf: ['rosette', 'micro'],
+  herb: ['herb'],
+  flowering_annual: ['flower'],
+};
+
+/** The drawn shape has to be one the crop's own category could produce. */
+function checkAppearance(record: CropRecord, push: Push): void {
+  const allowed = ARCHETYPES_BY_CATEGORY[record.crop_category];
+  if (allowed === undefined || allowed.includes(record.appearance.archetype)) return;
+  push(
+    'appearance-category',
+    'appearance.archetype',
+    `A ${record.crop_category} crop is drawn as ${allowed.join(' or ')}, not as ${record.appearance.archetype}.`,
+  );
 }
 
 /**
@@ -1094,6 +1124,7 @@ function checkIndoorLightPath(record: CropRecord, push: Push): void {
 
 /** Every within-record rule, in the order a curator would read the record. */
 const RECORD_RULES: readonly ((record: CropRecord, push: Push) => void)[] = [
+  checkAppearance,
   checkFlowerSexes,
   checkFlowerSexPath,
   checkPollinationPath,
@@ -1138,6 +1169,7 @@ function collectTopLevelEnums(record: CropRecord, use: Use): void {
   use('lifecycle', record.lifecycle);
   use('difficulty', record.difficulty);
   for (const sex of record.flower_sexes) use('flower_sex', sex);
+  use('plant_archetype', record.appearance.archetype);
 
   use('sun_requirement', record.suitability.sun_requirement);
   use('frost_tolerance', record.suitability.frost_tolerance);

@@ -24,6 +24,15 @@ difficulty: 3
 # as the ordinary opening of the season a cucurbit has.
 flower_sexes: [perfect]
 
+# How it is drawn in the garden plot. Nine silhouettes carry every crop, so
+# this names the shape rather than adding a drawing. Uncited: no extension
+# source publishes what a plant looks like from above.
+appearance:
+  # One upright stem carrying leaves in tiers, with the fruit hanging off it.
+  # The stake in `suitability.support_required` is why it stands rather than
+  # sprawls.
+  archetype: fruiting
+
 suitability:
   sun_requirement: full_sun
   sun_hours_min: 6
@@ -171,7 +180,8 @@ sowing:
   soil_temp_germination_optimal_c: { min: 26.7, max: 29.4 }
   # Utah State: half an inch.
   sow_depth_mm: { min: 12.7, max: 12.7 }
-  # University of Georgia: 14 days at 59 F, 8 at 68 F, 6 at 77 F, 5 to 6 at 85 F.
+  # University of Georgia: 14 days at 59 F, 8 at 68 F, 6 at 77 F, 5 to 6 at 85
+  # F.
   germination_days: { min: 5, max: 14 }
   # NC State: start hardening off at least two weeks before planting out.
   hardening_off_days: { min: 14, max: 14 }
@@ -252,7 +262,8 @@ water:
   # Both names below are curated problems on this record, which the consistency
   # linter enforces, and both are caused by the soil drying out and then being
   # soaked. Utah State puts blossom end rot down to "poor water management" and
-  # "drought stress" and answers cracking with "keep soil moisture uniform as the
+  # "drought stress" and answers cracking with "keep soil moisture uniform as
+  # the
   # tomatoes develop". Minnesota: "When soil moisture levels fluctuate during
   # fruit growth, blossom-end rot can develop." Clemson HGIC 2217: "Tomatoes
   # crack when environmental conditions (drought followed by heavy rain or

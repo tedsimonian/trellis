@@ -82,6 +82,30 @@ function jobKey(candidate: TaskCandidate): string {
   return `${candidate.template_id}|${candidate.planting_id ?? candidate.garden_space_id}`;
 }
 
+/**
+ * Every job open on a day, in the order the day would hand them over.
+ *
+ * The Tasks screen takes the first four of these and holds the rest back,
+ * because a day is a short stack worked through one card at a time. The Garden
+ * tab takes all of them, because it is answering a different question: not what
+ * to do next, but which part of the garden is asking. The cap belongs to the
+ * screen that paces the work and not to the list itself.
+ *
+ * @param season - The seeded season.
+ * @param date - The day to read, in `YYYY-MM-DD` form.
+ * @param at - The instant inside that day to derive window states at.
+ * @param units - The gardener's two unit settings.
+ * @returns The jobs, ordered and uncapped.
+ */
+export function jobsOn(
+  season: Season,
+  date: string,
+  at: Date,
+  units: UnitPreferences,
+): readonly Task[] {
+  return orderedStack(season, date, at, units);
+}
+
 /** The full ordered stack for a day, before the cap takes anything off it. */
 function orderedStack(season: Season, date: string, at: Date, units: UnitPreferences): Task[] {
   const seen = new Set<string>();
