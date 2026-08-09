@@ -33,6 +33,12 @@ const FIELD_GUIDE: Readonly<Record<string, string>> = {
     'Generates the staking task and decides how early it fires relative to the transplant.',
   'suitability.indoor_viable': 'Decides whether an indoor space may grow this crop at all.',
 
+  // Medium.
+  'medium.media':
+    'The fill the container spec card names for each container. A medium the crop does not list is never offered, and which media a pot or a bed may hold is fixed by the container rather than by the crop.',
+  'medium.ph':
+    'Stated on the container spec card beside the fill. Leave it empty where no source publishes one for this crop.',
+
   // Sowing.
   'sowing.sow_outdoor_weeks_relative_to_last_frost':
     'Decides the direct sowing window. Negative is before the average last frost. A tender crop is additionally held to the ninetieth percentile date.',

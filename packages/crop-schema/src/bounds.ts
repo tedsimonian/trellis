@@ -105,6 +105,20 @@ export const CONTAINER_VOLUME_L_BOUND: Bound = {
   hint: 'Container volume is litres. A five gallon bucket is 19.',
 };
 
+/**
+ * Acidity of the growing medium, on the pH scale.
+ *
+ * The scale runs from 0 to 14 and this bound is narrower only enough to catch
+ * the mistakes a curator actually makes: a percentage, a temperature, or a
+ * figure typed into the wrong field. It is not a judgement about what a plant
+ * tolerates, which is what the source is for.
+ */
+export const MEDIUM_PH_BOUND: Bound = {
+  min: 3,
+  max: 10,
+  hint: 'pH is a 0 to 14 scale. A value like 65 is a percentage or a temperature in the wrong field.',
+};
+
 /** Litres of water per plant per watering, for containers where millimetres mean nothing. */
 export const WATER_L_PER_PLANT_BOUND: Bound = {
   min: 0.05,

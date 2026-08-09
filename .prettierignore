@@ -11,4 +11,5 @@ supabase/migrations/0001_enums.sql
 # formatted, because that one is this repository's own file.
 packages/design-tokens/src/generated/tokens.json
 data/fixtures/weather
+data/fixtures/climate-validation
 .claude

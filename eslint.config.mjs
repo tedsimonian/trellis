@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import js from '@eslint/js';
 import prettier from 'eslint-config-prettier';
 import importX from 'eslint-plugin-import-x';
@@ -5,12 +8,12 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
-import designTokenRules from './tools/design-sync/eslint-design-rules.json' with { type: 'json' };
+import NO_HARDCODED_DESIGN_VALUES from './tools/design-sync/eslint-design-rules.json' with { type: 'json' };
 
 /**
  * Repository-wide ESLint configuration.
  *
- * Three rule sets here are architectural rather than stylistic and are the
+ * Four rule sets here are architectural rather than stylistic and are the
  * reason this file is not just the recommended presets:
  *
  * 1. `import-x/extensions` enforces the `.js` extension on every local import,
@@ -19,20 +22,21 @@ import designTokenRules from './tools/design-sync/eslint-design-rules.json' with
  *    module. Plan section 11.2 makes "the task engine has no I/O" a property of
  *    the dependency graph rather than of discipline, and this is the part of
  *    that guarantee a package boundary cannot express on its own.
- * 3. The design-token rules in the phone app make "the design system is the
+ * 3. `no-restricted-syntax` inside the task-engine template catalogue forbids
+ *    folk measures, per design system amendment A5. See the block below.
+ * 4. The design-token rules in the phone app make "the design system is the
  *    source of truth for anything a user sees" a build failure rather than a
  *    standing instruction. They live in a JSON file so the same selectors that
  *    run here are the ones the test in `tools/design-sync` runs.
  */
 
 /**
- * The engine may not read the wall clock.
- *
- * Hoisted out of the base block because `no-restricted-syntax` replaces rather
- * than merges: any block that adds a selector has to restate these, or the
- * files it covers quietly lose the clock rule.
+ * The wall-clock ban, kept as a value because `no-restricted-syntax` replaces
+ * its whole option array per file rather than merging, so every file-scoped
+ * block that adds a selector, the folk-measure one and the design-token one
+ * alike, has to carry these forward itself.
  */
-const CLOCK_RULES = [
+const NO_WALL_CLOCK = [
   {
     selector: "MemberExpression[object.name='Date'][property.name='now']",
     message:
@@ -42,6 +46,44 @@ const CLOCK_RULES = [
     selector: "NewExpression[callee.name='Date'][arguments.length=0]",
     message:
       'The engine must take its clock as an input. Plan section 16.2: reading the wall clock inside the engine is what makes a season unreplayable. Accept a Clock or an ISO date instead.',
+  },
+];
+
+/**
+ * The folk-measure ban, over gardener-facing prose only.
+ *
+ * Design system amendment A5, hardened on 2026-08-09: every dimension the
+ * product states is a number with a unit, because a coin, a mug and a hand span
+ * are different sizes in different countries. The captain settled the same day
+ * that A5 governs engine-authored strings and not only the design cards.
+ *
+ * The scope is one file on purpose. `packages/task-engine/src/templates.ts` is
+ * the only place in TypeScript where the product writes prose a gardener reads.
+ * A repository-wide word ban would fire on `prune.pinch`, which is an enum
+ * value, and on every identifier that happens to contain `hand` or `can`.
+ *
+ * The other half of A5's surface is the curated crop records, whose prose sits
+ * in YAML that ESLint never reads. That gate is the `prompt` field in
+ * `packages/crop-schema/src/schema.ts`, and it runs on `pnpm crops:validate`.
+ * Both gates read the same vocabulary file, so neither can drift.
+ */
+const FOLK_MEASURE_PATTERN = new RegExp(
+  JSON.parse(
+    readFileSync(join(import.meta.dirname, 'packages/crop-schema/src/folk-measures.json'), 'utf8'),
+  ).patterns.join('|'),
+  'iu',
+).source;
+
+const NO_FOLK_MEASURES = [
+  {
+    selector: `Literal[value=/${FOLK_MEASURE_PATTERN}/i]`,
+    message:
+      'Folk measure in gardener-facing prose. Design system amendment A5: state the dimension as a number with a unit, or offer banded choices or a photograph and state the precise number back. The vocabulary is packages/crop-schema/src/folk-measures.json.',
+  },
+  {
+    selector: `TemplateElement[value.raw=/${FOLK_MEASURE_PATTERN}/i]`,
+    message:
+      'Folk measure in gardener-facing prose. Design system amendment A5: state the dimension as a number with a unit, or offer banded choices or a photograph and state the precise number back. The vocabulary is packages/crop-schema/src/folk-measures.json.',
   },
 ];
 
@@ -81,7 +123,7 @@ export default tseslint.config(
         'error',
         { allowNumber: true, allowBoolean: true },
       ],
-      'no-restricted-syntax': ['error', ...CLOCK_RULES],
+      'no-restricted-syntax': ['error', ...NO_WALL_CLOCK],
       eqeqeq: ['error', 'always'],
     },
   },
@@ -100,6 +142,14 @@ export default tseslint.config(
           ],
         },
       ],
+    },
+  },
+  {
+    // The template catalogue, which is the only TypeScript in the repository
+    // that writes prose a gardener reads. See NO_FOLK_MEASURES above.
+    files: ['packages/task-engine/src/templates.ts'],
+    rules: {
+      'no-restricted-syntax': ['error', ...NO_WALL_CLOCK, ...NO_FOLK_MEASURES],
     },
   },
   {
@@ -138,7 +188,7 @@ export default tseslint.config(
     // gets taken back there rather than worked around here.
     files: ['apps/app/**/*.tsx'],
     rules: {
-      'no-restricted-syntax': ['error', ...CLOCK_RULES, ...designTokenRules],
+      'no-restricted-syntax': ['error', ...NO_WALL_CLOCK, ...NO_HARDCODED_DESIGN_VALUES],
     },
   },
   {

@@ -11,12 +11,15 @@ import {
   greenhouseThermometerSchema,
   greenhouseVentilationSchema,
   growLightSchema,
+  growingMediumSchema,
   locationSourceSchema,
   plantingSourceSchema,
   plantingStatusSchema,
   shadeLevelSchema,
   spacePlacementSchema,
   stageKeySchema,
+  type ContainerKind,
+  type GrowingMedium,
 } from './generated/enums.js';
 
 /** Degrees in a full turn, used to bound a compass aspect. */
@@ -45,7 +48,54 @@ export const locationSchema = z.strictObject({
 });
 export type Location = z.infer<typeof locationSchema>;
 
-/** What the plants are growing in, and how deep it is. */
+/**
+ * Which fills each kind of container may hold.
+ *
+ * The container is one question and what goes in it is another, and the second
+ * one kills plants: a gardener who fills a pot with garden soil loses the crop
+ * to compaction. That failure is why this table exists rather than the card
+ * listing every medium a crop tolerates and leaving the reader to pick.
+ *
+ * Every row is read from a source rather than chosen. NC State Extension
+ * Gardener Handbook chapter 16 says never to use soil from the yard in a
+ * container, and chapter 18 says field soils hold too much water and leave too
+ * little pore space for oxygen; Clemson HGIC 1251 says the same and gives the
+ * mix. Clemson HGIC 1257 prepares a raised bed by working the existing soil and
+ * blending organic matter into it, which is why a bed takes both the native
+ * soil and a blend and a pot takes neither.
+ *
+ * It sits beside the container rather than on the crop record because it is a
+ * property of the container, identical for every crop. Putting it on the crop
+ * would have made forty records restate one fact about pots.
+ */
+export const MEDIA_BY_CONTAINER_KIND: Readonly<Record<ContainerKind, readonly GrowingMedium[]>> = {
+  ground: ['garden_soil'],
+  raised_bed: ['garden_soil', 'raised_bed_mix'],
+  pot: ['soilless_potting_mix'],
+  plastic_container: ['soilless_potting_mix'],
+  grow_bag: ['soilless_potting_mix'],
+  windowsill_tray: ['soilless_potting_mix'],
+};
+
+/**
+ * What this crop may be grown in, in this kind of container.
+ *
+ * The intersection of what the container can hold and what the crop's curated
+ * `medium.media` allow-list names. Empty means the pairing has no fill at all,
+ * which the crop linter refuses to let a record ship.
+ *
+ * @param kind - The kind of container the planting sits in.
+ * @param allowed - The crop's curated allow-list.
+ * @returns The media that suit both, in the table's order.
+ */
+export function mediaForContainer(
+  kind: ContainerKind,
+  allowed: readonly GrowingMedium[],
+): readonly GrowingMedium[] {
+  return MEDIA_BY_CONTAINER_KIND[kind].filter((medium) => allowed.includes(medium));
+}
+
+/** The thing the plants are in: what it is, how deep it is, and what fills it. */
 export const containerSchema = z.strictObject({
   id: z.string().min(1),
   kind: containerKindSchema,
@@ -57,6 +107,15 @@ export const containerSchema = z.strictObject({
    */
   depth_cm: z.number().positive(),
   volume_l: z.number().positive().optional(),
+  /**
+   * What the container is actually filled with.
+   *
+   * Optional, and absent means the gardener has not said rather than meaning
+   * anything about the fill. Defaulting it would be the product inventing user
+   * context, which the vision forbids outright, and the fill is the one field
+   * on the container where a wrong assumption costs the crop.
+   */
+  growing_medium: growingMediumSchema.optional(),
   quantity: z.number().int().positive(),
 });
 export type Container = z.infer<typeof containerSchema>;

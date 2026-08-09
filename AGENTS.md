@@ -63,13 +63,14 @@ Other commands:
 
 ## Where the data lives
 
-| Path                            | What is in it                                                                     |
-| ------------------------------- | --------------------------------------------------------------------------------- |
-| `data/enums/*.yaml`             | The enumeration catalogue. The only place a closed vocabulary is declared.        |
-| `data/crops/<slug>.yaml`        | One curated crop record per file, with three citations behind every field group.  |
-| `data/climate/<lat>_<lon>.yaml` | Derived frost percentiles, hardiness zone and soil gate for a rounded coordinate. |
-| `data/fixtures/weather/`        | Committed weather recordings, so a simulator run is reproducible.                 |
-| `data/fixtures/*.yaml`          | Example gardens, which is what `--space fixtures/...` resolves against.           |
+| Path                                | What is in it                                                                     |
+| ----------------------------------- | --------------------------------------------------------------------------------- |
+| `data/enums/*.yaml`                 | The enumeration catalogue. The only place a closed vocabulary is declared.        |
+| `data/crops/<slug>.yaml`            | One curated crop record per file, with three citations behind every field group.  |
+| `data/climate/<lat>_<lon>.yaml`     | Derived frost percentiles, hardiness zone and soil gate for a rounded coordinate. |
+| `data/fixtures/weather/`            | Committed weather recordings, so a simulator run is reproducible.                 |
+| `data/fixtures/climate-validation/` | ERA5-Land recordings at seven NOAA station coordinates, for the frost check.      |
+| `data/fixtures/*.yaml`              | Example gardens, which is what `--space fixtures/...` resolves against.           |
 
 ## Branches and environments
 
@@ -192,6 +193,23 @@ Change the YAML and run `pnpm enums:generate`.
 **Never invent a number.**
 Every figure a task states comes from a curated crop record with three citations behind it.
 Nothing averages two sources, and nothing substitutes a constant for a value that exists in the data.
+
+**A container and its fill are two questions.**
+`containers.kind` says what the thing is and `containers.growing_medium` says what is in it, and the second is the one that kills plants.
+Which fills a kind of container may hold is one table, `MEDIA_BY_CONTAINER_KIND` in `packages/domain/src/garden.ts`, because it is a property of the container and identical for every crop.
+The crop record's `medium` group names only the media that crop grows in, and the linter refuses a record whose fill would leave one of its own container kinds empty.
+Feeding and composting are deliberately not in that group: they are things a gardener does on a schedule rather than facts about a crop, and they are unscoped.
+
+**The frost dates and the hardiness zone are checked against the published sources.**
+`docs/climate-validation.md` is the comparison against the NOAA 1991-2020 freeze normals and the USDA 2023 hardiness map, and `packages/climate/src/validation.test.ts` reproduces it offline for seven locations.
+It agrees at every lowland location and fails in mountain terrain, so a derived cell in complex terrain is not trustworthy.
+Changing a frost constant fails that test: read the comparison before deciding the new value is the right one.
+
+**Never state a folk measure.**
+Design system amendment A5: every dimension the product states to a gardener is a number with a unit, because a coin, a mug and a hand span are different sizes in different countries.
+Where the product must ask for a dimension, offer banded choices or a photograph and state the precise number back, and never ask for one it can infer.
+The vocabulary is `packages/crop-schema/src/folk-measures.json`, and two gates read it: a `no-restricted-syntax` rule over `packages/task-engine/src/templates.ts`, and `gardenerProse()` in the crop schema, which covers the observation prompt and the problem symptoms because that prose lives in YAML ESLint never reads.
+Curator-facing prose, such as a conflict note or a bounds hint, is deliberately not gated: it explains the record rather than instructing a gardener.
 
 **The free tier of Open-Meteo is non-commercial.**
 See `docs/licensing.md`.

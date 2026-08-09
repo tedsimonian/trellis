@@ -117,21 +117,41 @@ export const UNHEATED_GREENHOUSE_FROST_OFFSET_C = 0;
 /**
  * The temperature crossing that marks the last spring frost, in degrees Celsius.
  *
- * Zero. Measured against NOAA NCEI 1991-2020 freeze normals at five US
- * stations, a 0 C crossing in the ERA5-Land archive gives a mean bias of -2.0
- * days and a worst case of 4 days, and the bias is early, which is the safe
- * direction for a sowing recommendation. [data section 4.2].
+ * Zero. Re-measured 2026-08-09 against the published NOAA NCEI 1991-2020
+ * freeze normals at five lowland US stations, a 0 C crossing in the ERA5-Land
+ * archive lands -4 to +5 days from the published 32 F date, mean +0.6. That is
+ * comfortably inside the seven day agreement tolerance and the crossing needs
+ * no correction. See docs/climate-validation.md.
+ *
+ * The sign is not uniformly early, so nothing downstream may assume it is:
+ * Minneapolis and Denver derive early, Boston and Portland derive late.
  */
 export const SPRING_FROST_DERIVATION_THRESHOLD_C = 0;
 
 /**
  * The temperature crossing that marks the first autumn frost, in degrees Celsius.
  *
- * At a 0 C crossing the derived autumn date is biased late by 2 to 14 days,
- * which is the unsafe direction: it would tell a Minneapolis gardener their
- * tomatoes have two more weeks than they do. Raising the crossing to 1.5 C
- * removes most of that bias. [data section 4.2] measured 1.0 C at +2.2 days
- * mean and 2.0 C at -4.6 days mean, so 1.5 C sits between the two.
+ * A grid cell reports air temperature at two metres and a clear still night is
+ * colder at ground level than at the thermometer, so a reading of 1.5 C at two
+ * metres is a frost on the ground. In autumn the cost of missing one is a whole
+ * crop rather than a delayed sowing.
+ *
+ * This is a definition of frost, not a correction of a reanalysis bias, and the
+ * distinction was not clear before. Re-measured 2026-08-09 against the
+ * published NOAA NCEI 1991-2020 normals, the raw 0 C crossing sits +1 to +6
+ * days from the published 32 F date at five lowland stations, mean +2.2, so
+ * there is no large late bias for a raised threshold to remove.
+ *
+ * What the threshold and the margin below produce together is the published
+ * ground-frost date: NOAA's `ANN-TMIN-PRBFST-T36FP50`, the first autumn
+ * occurrence at 2.2 C. The derived date sits within a week of it at every
+ * lowland station tested, mean +0.6 days. That is the number to compare a new
+ * value against.
+ *
+ * The cost in days is not constant, so changing this by a degree does not move
+ * every location alike: it shifts the crossing 2 days at Denver and 12 at
+ * Portland, because a fixed temperature offset buys more days where the autumn
+ * cools slowly. See docs/climate-validation.md.
  */
 export const AUTUMN_FROST_DERIVATION_THRESHOLD_C = 1.5;
 
@@ -141,6 +161,10 @@ export const AUTUMN_FROST_DERIVATION_THRESHOLD_C = 1.5;
  * A further safety margin of about a week on top of the raised threshold, per
  * the recommendation in [data section 4.2]. Applied because the cost of being
  * late is a lost crop and the cost of being early is a week.
+ *
+ * The two together land the derived date on NOAA's published ground-frost
+ * normal and on the safe side of its air-freeze normal, at every lowland
+ * station tested. Read the note on the threshold above before changing either.
  */
 export const AUTUMN_FROST_SAFETY_MARGIN_DAYS = 7;
 
