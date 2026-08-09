@@ -248,6 +248,7 @@ The package has no hand-written source, which is why its `exports` points straig
 **The lint rules are what hold the policy up.**
 `tools/design-sync/eslint-design-rules.json` bans a hex colour, an off-scale size and a size worked out by arithmetic in `apps/app/**/*.tsx`, and `eslint.config.mjs` loads it. The same file is what `tools/design-sync` tests, so the selectors under test are the selectors that run.
 The rules cover `.tsx` alone, because that is where drawn surfaces live.
+This is the same shape as the folk-measure gate above: one vocabulary file, read by the gate rather than restated in it. `no-restricted-syntax` replaces its option array per file instead of merging, so any block that adds a selector carries `NO_WALL_CLOCK` forward itself.
 
 The rest of the system, meaning the cards, the components and the voice, is still in its own design workspace.
 Ask for a card rather than approximating what it says.
