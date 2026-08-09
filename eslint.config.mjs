@@ -22,8 +22,9 @@ import NO_HARDCODED_DESIGN_VALUES from './tools/design-sync/eslint-design-rules.
  *    module. Plan section 11.2 makes "the task engine has no I/O" a property of
  *    the dependency graph rather than of discipline, and this is the part of
  *    that guarantee a package boundary cannot express on its own.
- * 3. `no-restricted-syntax` inside the task-engine template catalogue forbids
- *    folk measures, per design system amendment A5. See the block below.
+ * 3. `no-restricted-syntax` inside the task engine forbids folk measures in the
+ *    template catalogue, per design system amendment A5, and a hardcoded unit
+ *    anywhere in the package, per amendment A6. See the blocks below.
  * 4. The design-token rules in the phone app make "the design system is the
  *    source of truth for anything a user sees" a build failure rather than a
  *    standing instruction. They live in a JSON file so the same selectors that
@@ -89,6 +90,46 @@ const NO_FOLK_MEASURES = [
   },
 ];
 
+/**
+ * The hardcoded-unit ban, over the task engine and the phone app.
+ *
+ * Design system amendment A6: the gardener chooses their units, so no string in
+ * the product may name one. A measurement reaches a person through
+ * `formatMeasurement` in `@trellis/domain`, and a template slot carries the unit
+ * its source used rather than the unit the sentence prints.
+ *
+ * Every pattern requires the unit to follow a space or a closing brace, which is
+ * what lets this run over the whole of `packages/task-engine` including the
+ * catalogue that has to say `unit: 'mm'` to declare which unit a slot carries. A
+ * unit inside a sentence is caught; a unit named as data is not.
+ *
+ * The other half of A6's surface is the curated crop records, whose prose sits in
+ * YAML that ESLint never reads. That gate is `gardenerProse()` in
+ * `packages/crop-schema/src/schema.ts`, and it runs on `pnpm crops:validate`.
+ * Both read `unit-tokens.json`, so neither can drift.
+ */
+const HARDCODED_UNIT_PATTERN = new RegExp(
+  JSON.parse(
+    readFileSync(join(import.meta.dirname, 'packages/crop-schema/src/unit-tokens.json'), 'utf8'),
+  ).patterns.join('|'),
+  'u',
+).source;
+
+/** What a developer who tripped the gate needs to know, in one sentence each way. */
+const HARDCODED_UNIT_MESSAGE =
+  'Hardcoded unit in a string the gardener reads. Design system amendment A6: the gardener chooses whether they read millimetres or inches and Celsius or Fahrenheit, so state the figure through formatMeasurement() from @trellis/domain and let a template slot carry the unit its source used. The vocabulary is packages/crop-schema/src/unit-tokens.json.';
+
+const NO_HARDCODED_UNITS = [
+  {
+    selector: `Literal[value=/${HARDCODED_UNIT_PATTERN}/]`,
+    message: HARDCODED_UNIT_MESSAGE,
+  },
+  {
+    selector: `TemplateElement[value.raw=/${HARDCODED_UNIT_PATTERN}/]`,
+    message: HARDCODED_UNIT_MESSAGE,
+  },
+];
+
 export default tseslint.config(
   {
     ignores: [
@@ -130,8 +171,12 @@ export default tseslint.config(
     },
   },
   {
+    // Every string the engine writes for a gardener, which is the template
+    // catalogue plus the held reasons and preconditions the simulator prints and
+    // the diary quotes. See NO_HARDCODED_UNITS above.
     files: ['packages/task-engine/**/*.ts'],
     rules: {
+      'no-restricted-syntax': ['error', ...NO_WALL_CLOCK, ...NO_HARDCODED_UNITS],
       'no-restricted-imports': [
         'error',
         {
@@ -151,7 +196,12 @@ export default tseslint.config(
     // above. Add a file here the moment the product speaks from a new one.
     files: ['packages/task-engine/src/templates.ts', 'packages/climate/src/frost-confidence.ts'],
     rules: {
-      'no-restricted-syntax': ['error', ...NO_WALL_CLOCK, ...NO_FOLK_MEASURES],
+      'no-restricted-syntax': [
+        'error',
+        ...NO_WALL_CLOCK,
+        ...NO_FOLK_MEASURES,
+        ...NO_HARDCODED_UNITS,
+      ],
     },
   },
   {
@@ -190,7 +240,12 @@ export default tseslint.config(
     // gets taken back there rather than worked around here.
     files: ['apps/app/**/*.tsx'],
     rules: {
-      'no-restricted-syntax': ['error', ...NO_WALL_CLOCK, ...NO_HARDCODED_DESIGN_VALUES],
+      'no-restricted-syntax': [
+        'error',
+        ...NO_WALL_CLOCK,
+        ...NO_HARDCODED_DESIGN_VALUES,
+        ...NO_HARDCODED_UNITS,
+      ],
     },
   },
   {
@@ -213,6 +268,15 @@ export default tseslint.config(
   {
     files: ['**/*.mjs', '**/*.js'],
     ...tseslint.configs.disableTypeChecked,
+  },
+  {
+    // Metro reads its own configuration through Node's CommonJS loader, so this
+    // one file is CommonJS and has to be. It is build tooling rather than
+    // application code, and it is the only `require` in the repository.
+    files: ['apps/app/metro.config.js'],
+    rules: {
+      '@typescript-eslint/no-require-imports': 'off',
+    },
   },
   prettier,
 );

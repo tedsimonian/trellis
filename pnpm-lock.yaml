@@ -65,6 +65,9 @@ importers:
       '@trellis/design-tokens':
         specifier: workspace:*
         version: link:../../packages/design-tokens
+      '@trellis/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
       expo:
         specifier: ~57.0.11
         version: 57.0.11(@babel/core@7.29.7(supports-color@8.1.1))(@expo/dom-webview@57.0.1)(react-dom@19.2.3(react@19.2.3))(react-native@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.3)(supports-color@8.1.1))(react@19.2.3)(supports-color@8.1.1)(typescript@5.9.3)

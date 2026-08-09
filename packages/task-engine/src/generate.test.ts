@@ -52,8 +52,11 @@ describe('sow.direct', () => {
     expect(sow?.template_id).toBe('sow.direct.open_window');
     // Straight from the crop record: Utah State's half inch, and the widened
     // thinning distance.
-    expect(sow?.slot_values['sow_depth_mm']).toBe(12.7);
-    expect(sow?.slot_values['spacing_cm']).toBe(10.2);
+    // Source native, and stored source native: the slot carries the record's own
+    // metric figure whatever the gardener has chosen to read, so a change of
+    // setting re-renders the sentence rather than losing the number.
+    expect(sow?.slot_values['sow_depth']).toBe(12.7);
+    expect(sow?.slot_values['spacing']).toBe(10.2);
     expect(sow?.justification.crop_fields).toContain(
       'sowing.sow_outdoor_weeks_relative_to_last_frost',
     );
@@ -66,8 +69,10 @@ describe('sow.direct', () => {
     const { candidates, held } = generateCandidates(context);
 
     expect(candidates.some((candidate) => candidate.family === 'sow.direct')).toBe(false);
+    // Written in the units the account reads, which for this context is metric.
+    // 4.4C is Utah State's 40F, and a whole degree is all the sentence needs.
     expect(held.find((item) => item.family === 'sow.direct')?.reason).toContain(
-      'below the 4.4C minimum',
+      'below the 4°C minimum',
     );
   });
 
@@ -152,7 +157,7 @@ describe('watering', () => {
 
     expect(candidates.some((candidate) => candidate.family === 'water.outdoor')).toBe(false);
     expect(held.find((item) => item.family === 'water.outdoor')?.reason).toContain(
-      'mm of rain is forecast',
+      '20 mm of rain is forecast',
     );
   });
 

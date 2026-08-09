@@ -4,10 +4,13 @@ value_type: string
 postgres_type: unit_system
 ordered: false
 summary: >-
-  How quantities are shown to the user. Storage is always metric; this decides
-  presentation only, which is why no curated record ever carries an imperial number.
+  Which system a length, an area or a volume is shown in. Storage is always
+  metric; this decides presentation only, which is why no curated record ever
+  carries an imperial number. Temperature is a separate setting, temperature_unit,
+  because the two are chosen independently: a Canadian gardener routinely reads
+  feet and Celsius together.
 values:
   - value: metric
-    rationale: Celsius, millimetres, litres. The storage unit and the default.
+    rationale: Millimetres, centimetres, metres and litres. The storage unit.
   - value: imperial
-    rationale: Fahrenheit, inches, US quarts. What most of the launch market expects to read.
+    rationale: Inches, feet and US gallons. What most of the launch market expects to read.

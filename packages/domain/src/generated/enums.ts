@@ -798,8 +798,22 @@ export type TaskWindowState = (typeof TASK_WINDOW_STATE_VALUES)[number];
 export const taskWindowStateSchema = z.enum(TASK_WINDOW_STATE_VALUES);
 
 /**
- * How quantities are shown to the user. Storage is always metric; this decides presentation only,
- * which is why no curated record ever carries an imperial number.
+ * Which scale a temperature is shown in. Storage is always Celsius; this decides presentation only.
+ * Held apart from unit_system, which governs length, area and volume, because design system
+ * amendment A6 makes the two independent account settings: mixing feet with Celsius is the normal
+ * Canadian reading and one combined setting cannot express it.
+ */
+export const TEMPERATURE_UNIT_VALUES = ['celsius', 'fahrenheit'] as const;
+
+export type TemperatureUnit = (typeof TEMPERATURE_UNIT_VALUES)[number];
+
+export const temperatureUnitSchema = z.enum(TEMPERATURE_UNIT_VALUES);
+
+/**
+ * Which system a length, an area or a volume is shown in. Storage is always metric; this decides
+ * presentation only, which is why no curated record ever carries an imperial number. Temperature is
+ * a separate setting, temperature_unit, because the two are chosen independently: a Canadian
+ * gardener routinely reads feet and Celsius together.
  */
 export const UNIT_SYSTEM_VALUES = ['metric', 'imperial'] as const;
 
@@ -2971,6 +2985,27 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       },
     ],
   },
+  temperature_unit: {
+    name: 'temperature_unit',
+    scope: 'database',
+    valueType: 'string',
+    postgresType: 'temperature_unit',
+    ordered: false,
+    summary:
+      'Which scale a temperature is shown in. Storage is always Celsius; this decides presentation only. Held apart from unit_system, which governs length, area and volume, because design system amendment A6 makes the two independent account settings: mixing feet with Celsius is the normal Canadian reading and one combined setting cannot express it.',
+    values: [
+      {
+        value: 'celsius',
+        rationale: 'The storage scale, and what every curated crop record is written in.',
+        reserved: null,
+      },
+      {
+        value: 'fahrenheit',
+        rationale: 'What the United States and Canada expect to read, and the default there.',
+        reserved: null,
+      },
+    ],
+  },
   unit_system: {
     name: 'unit_system',
     scope: 'database',
@@ -2978,16 +3013,16 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
     postgresType: 'unit_system',
     ordered: false,
     summary:
-      'How quantities are shown to the user. Storage is always metric; this decides presentation only, which is why no curated record ever carries an imperial number.',
+      'Which system a length, an area or a volume is shown in. Storage is always metric; this decides presentation only, which is why no curated record ever carries an imperial number. Temperature is a separate setting, temperature_unit, because the two are chosen independently: a Canadian gardener routinely reads feet and Celsius together.',
     values: [
       {
         value: 'metric',
-        rationale: 'Celsius, millimetres, litres. The storage unit and the default.',
+        rationale: 'Millimetres, centimetres, metres and litres. The storage unit.',
         reserved: null,
       },
       {
         value: 'imperial',
-        rationale: 'Fahrenheit, inches, US quarts. What most of the launch market expects to read.',
+        rationale: 'Inches, feet and US gallons. What most of the launch market expects to read.',
         reserved: null,
       },
     ],

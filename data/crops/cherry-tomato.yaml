@@ -543,7 +543,13 @@ problems:
     symptoms:
       - Flowers turn yellow at the base and fall without setting fruit
     stages_affected: [flowering]
-    conditions_that_favour_it: Nights above 70 F or days above 85 F, and nights below 55 F
+    # The three figures are the flowering greenhouse target row restated: the top
+    # of the night band, the top of the day band, and the damage floor. They are
+    # written in Celsius like every other number in this record, and as
+    # placeholders rather than as text, so a gardener reading Fahrenheit gets
+    # University of Georgia's published 70, 85 and 55 back rather than a rounding
+    # of a rounding. See the greenhouse conflict notes for the three sources.
+    conditions_that_favour_it: Nights above {{21.1 C}} or days above {{29.4 C}}, and nights below {{12.8 C}}
     severity: moderate
 
 regional_overrides: []

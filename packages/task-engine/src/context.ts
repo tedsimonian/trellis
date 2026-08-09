@@ -1,4 +1,11 @@
-import type { ClimateCell, Forecast, GardenSpace, Planting, Task } from '@trellis/domain';
+import type {
+  ClimateCell,
+  Forecast,
+  GardenSpace,
+  Planting,
+  Task,
+  UnitPreferences,
+} from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema';
 
 /**
@@ -18,6 +25,16 @@ export interface GenerationContext {
    * argument-less `new Date()` inside this package.
    */
   readonly at: Date;
+  /**
+   * The gardener's two unit settings, injected for the same reason the clock is.
+   *
+   * The generator emits no task language, but a held reason and a precondition
+   * are prose a person reads, so amendment A6 reaches them: whether a figure is
+   * written in millimetres or in inches is the account's choice and never the
+   * engine's. Nothing the generator *decides* reads this; it only decides how a
+   * number already decided on is written down.
+   */
+  readonly units: UnitPreferences;
   readonly space: GardenSpace;
   readonly crops: ReadonlyMap<string, CropRecord>;
   readonly climate: ClimateCell;

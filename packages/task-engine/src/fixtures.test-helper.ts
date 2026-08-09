@@ -1,6 +1,13 @@
 import { CROP_DIR } from '@trellis/config';
 import { indexCropsBySlug, loadCropRecords } from '@trellis/crop-schema';
-import type { ClimateCell, Forecast, ForecastDay, GardenSpace, Planting } from '@trellis/domain';
+import type {
+  ClimateCell,
+  Forecast,
+  ForecastDay,
+  GardenSpace,
+  Planting,
+  UnitPreferences,
+} from '@trellis/domain';
 import { parseIsoDate } from '@trellis/domain';
 
 import type { GenerationContext } from './context.js';
@@ -133,6 +140,19 @@ function outdoorSpace(plantings: readonly Planting[]): GardenSpace {
   };
 }
 
+/**
+ * The unit settings every generator test reads in unless it says otherwise.
+ *
+ * Metric on purpose, even though the fixture space is in the United States and
+ * amendment A6 would default that account to imperial. An assertion about a
+ * curated figure is clearest when the figure reads as the record states it, and
+ * the tests that are actually about the gardener's choice set this themselves.
+ */
+export const METRIC_UNITS: UnitPreferences = { length: 'metric', temperature: 'celsius' };
+
+/** The same account reading the amendment's default for its own country. */
+export const IMPERIAL_UNITS: UnitPreferences = { length: 'imperial', temperature: 'fahrenheit' };
+
 /** The seven forecast dates a simulator run on 2027-04-15 covers. */
 export const APRIL_DATES: readonly string[] = [
   '2027-04-15',
@@ -152,6 +172,7 @@ export async function contextAt(
 ): Promise<GenerationContext> {
   return {
     at: parseIsoDate(isoDate),
+    units: METRIC_UNITS,
     space: outdoorSpace(plantings),
     crops: await realCrops(),
     climate: MINNEAPOLIS,

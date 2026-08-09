@@ -500,8 +500,19 @@ CREATE TYPE task_status AS ENUM (
   'expired'
 );
 
--- How quantities are shown to the user. Storage is always metric; this decides presentation only,
--- which is why no curated record ever carries an imperial number.
+-- Which scale a temperature is shown in. Storage is always Celsius; this decides presentation only.
+-- Held apart from unit_system, which governs length, area and volume, because design system
+-- amendment A6 makes the two independent account settings: mixing feet with Celsius is the normal
+-- Canadian reading and one combined setting cannot express it.
+CREATE TYPE temperature_unit AS ENUM (
+  'celsius',
+  'fahrenheit'
+);
+
+-- Which system a length, an area or a volume is shown in. Storage is always metric; this decides
+-- presentation only, which is why no curated record ever carries an imperial number. Temperature is
+-- a separate setting, temperature_unit, because the two are chosen independently: a Canadian
+-- gardener routinely reads feet and Celsius together.
 CREATE TYPE unit_system AS ENUM (
   'metric',
   'imperial'
