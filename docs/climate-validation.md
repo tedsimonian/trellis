@@ -6,6 +6,7 @@ Until now those numbers had never been compared with an authoritative published 
 This is that comparison.
 Measured 2026-08-09.
 It is reproduced offline by `packages/climate/src/validation.test.ts` against the committed recordings in `data/fixtures/climate-validation/`.
+What the product does about the one location it fails at is "The terrain guard", below.
 
 **Result: the derivation is correct at every lowland location tested, and it fails in mountain terrain.**
 Minneapolis, the location the product's own example garden sits in, derives a p50 last frost of 21 April against a published 23 April, and hardiness zone 5a against a published 5a.
@@ -164,7 +165,33 @@ Phoenix's -2.34 C is the same failure with the sign reversed: the grid cannot se
 
 **The practical consequence.** A derived climate cell is trustworthy where the terrain is simple and untrustworthy where it is not, and the product has no way to tell the two apart at derivation time.
 The disagreement between the derived and the official hardiness value is a usable proxy, because the cell already carries both: every location whose derived hardiness lands within one half-zone of the official map also has frost dates inside tolerance, and the one that misses by two half-zones has frost dates 34 days out.
-Acting on that proxy, by refusing or flagging a cell whose two hardiness values disagree by more than a half-zone, is a change to what the derivation writes and is not made here.
+That proxy is now acted on.
+See "The terrain guard" below.
+
+## The terrain guard
+
+The captain settled on 2026-08-09 that the product warns the gardener and widens its safety margin where the dates are untrustworthy, rather than saying nothing or refusing to give dates at all.
+`packages/climate/src/frost-confidence.ts` is that decision in code, and `frost-confidence.test.ts` is its regression test over the same seven locations.
+
+**The detector is the hardiness disagreement, and it fires above one half-zone.**
+The threshold is the finest distinction the published map itself makes, and the validation set above is what calibrates it: every location inside one half-zone had frost dates inside tolerance, and the one that missed by two was 34 days out.
+Denver and Phoenix are each exactly one half-zone cold, so neither fires, which is where their measured dates put them.
+A coordinate with no official figure carries only one hardiness value, so nothing can disagree and nothing fires; a mountain garden outside the published maps therefore gets no warning, which is a known limit of the proxy rather than a judgement that the place is fine.
+
+**The margin is 34 days at each end.**
+That is the largest single-ended error measured at the only location that fires, the Flagstaff spring date, and it is used at both ends rather than the smaller 26 day autumn error because one mountain station is no basis for claiming the two ends fail by different amounts.
+
+| Flagstaff              | Derived | Guarded | NOAA published       |
+| ---------------------- | ------- | ------- | -------------------- |
+| Last spring frost p50  | 01 May  | 04 Jun  | 04 Jun               |
+| First autumn frost p50 | 15 Oct  | 11 Sep  | 19 Sep, ground frost |
+| Growing season         | 167     | 99      | 115                  |
+
+Every remaining error is now the safe one: the gardener plants on the station's own last freeze date, expects frost eight days before the station's own first ground frost, and is promised sixteen fewer growing days than the station saw.
+
+**The guard runs where a cell is read, not where it is derived.**
+`data/climate` keeps recording what the archive measured, so the comparison above stays repeatable, and the margin is applied on the way into the engine.
+The whole percentile band moves, not only the median, because a tender crop is anchored on the ninetieth percentile of the spring band.
 
 ## Sensitivity to the window
 
@@ -203,6 +230,7 @@ It is a day further from the ground-frost figure than the station-coordinate der
 ## What the test pins
 
 `packages/climate/src/validation.test.ts` runs the real derivation over the committed recordings and pins, for all seven locations, the full spring and autumn bands, the mean annual extreme minimum, the derived zone and the season length, together with the published figure and its citation.
+The seven locations and their published figures live in `validation-cases.test-helper.ts`, shared with the terrain guard's suite so that both are judging the same evidence.
 It then re-applies the tolerances above to the freshly derived cell and asserts the recorded verdict, so a location cannot silently change from agreeing to disagreeing or back.
 
 Three deliberate mutations show it bites.

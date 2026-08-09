@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import { climateCellKey, loadClimateCells } from '@trellis/climate';
+import { climateCellKey, guardFrostDates, loadClimateCells } from '@trellis/climate';
 import { DATA_DIR, argument, loadEnv, required } from '@trellis/config';
 import { indexCropsBySlug, lintCropSet, loadCropRecords } from '@trellis/crop-schema';
 import {
@@ -118,6 +118,7 @@ function printHeader(
   forecast: Forecast,
   at: Date,
   units: UnitPreferences,
+  warning: string | null,
 ): void {
   const today = forecast.days.find((day) => day.date === required('date'));
   const year = at.getUTCFullYear();
@@ -135,6 +136,10 @@ function printHeader(
   }
   console.log(parts.join('  '));
   console.log('');
+  if (warning !== null) {
+    console.log(warning);
+    console.log('');
+  }
   console.log(`units: ${units.length} lengths, ${units.temperature} temperatures`);
   console.log('');
   console.log(`weather: ${forecast.provenance}`);
@@ -189,8 +194,8 @@ if (lintIssues.length > 0) {
 const crops = indexCropsBySlug(records);
 
 const cellKey = climateCellKey(space.location.latitude, space.location.longitude);
-const climate = (await loadClimateCells()).get(cellKey);
-if (climate === undefined) {
+const derivedClimate = (await loadClimateCells()).get(cellKey);
+if (derivedClimate === undefined) {
   throw new Error(
     `No climate cell for ${cellKey}. Derive one with:\n` +
       `  pnpm climate:derive -- --latitude ${String(space.location.latitude)} ` +
@@ -198,6 +203,11 @@ if (climate === undefined) {
       `--today ${dateArgument}`,
   );
 }
+
+// The terrain guard runs here, between reading the cell and planning against
+// it. `data/climate` records what the archive measured; where that measurement
+// cannot be trusted, this is what the gardener is planned for instead.
+const { cell: climate, warning: climateWarning } = guardFrostDates(derivedClimate);
 
 const { forecast } = await resolveForecast(
   {
@@ -220,7 +230,7 @@ const context = { at, units, space, crops, climate, forecast, openTasks: [], rel
 const { candidates, held } = generateCandidates(context);
 const { validated, judged } = validateCandidates(context, candidates);
 
-printHeader(space, climate, forecast, at, units);
+printHeader(space, climate, forecast, at, units, climateWarning);
 
 const slugFor = (plantingId: string | null): string =>
   space.plantings.find((planting) => planting.id === plantingId)?.crop_slug ?? 'unknown';

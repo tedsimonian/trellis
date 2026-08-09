@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { zoneSourceSchema } from './generated/enums.js';
 
 /** Days in a leap year, the ceiling on a day-of-year value. */
-const MAX_DAY_OF_YEAR = 366;
+export const MAX_DAY_OF_YEAR = 366;
 
 /**
  * A frost band: the tenth, fiftieth and ninetieth percentile day of year on

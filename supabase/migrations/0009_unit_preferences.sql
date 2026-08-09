@@ -25,7 +25,18 @@ ALTER TABLE profiles ADD COLUMN temperature_unit temperature_unit NOT NULL DEFAU
 
 -- Nothing here grants the signed-in client an UPDATE. That posture is deliberate
 -- and 0006 states it: `authenticated` holds no UPDATE privilege anywhere, and its
--- one write goes through a function that re-checks ownership by hand. The write
--- path for these two columns is the same shape and belongs with the slice that
--- first reads or writes this database at run time, along with the profile row
--- itself, which nothing creates yet.
+-- one write goes through a function that re-checks ownership by hand.
+--
+-- `ensure_profile` in 0008 is that shape, and it is deliberately not extended to
+-- carry these two. It creates a row and never amends one, so a gardener who has
+-- changed a setting must not have it rewritten by their next sign-in. Changing a
+-- setting is a second function, and it belongs with the slice that first reads
+-- and writes this database at run time. Until then the phone keeps the choice.
+--
+-- The column defaults do carry one consequence worth naming: a profile created
+-- by `ensure_profile` gets metric and Celsius whatever country the gardener is
+-- in, because that function takes the locale and not the units. The phone shows
+-- them the amendment's default for their region from the first screen, so the
+-- two disagree until that write path exists. Nothing reads the columns yet, so
+-- nothing is wrong today; the slice that starts reading them has to seed them
+-- from the same rule the phone uses.

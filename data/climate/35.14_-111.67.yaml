@@ -1,0 +1,23 @@
+# GENERATED FILE. Regenerate with: pnpm climate:derive -- --latitude <lat> --longitude <lon>
+# Every number here is counted from a reanalysis archive. See source_note.
+cell_key: 35.14,-111.67
+latitude: 35.14
+longitude: -111.67
+hardiness_zone: 6a
+zone_source: usda_phzm
+derived_hardiness_zone: 7a
+mean_annual_extreme_min_c: -16.2
+last_spring_frost:
+  p10_day_of_year: 106
+  p50_day_of_year: 119
+  p90_day_of_year: 135
+first_autumn_frost:
+  p10_day_of_year: 273
+  p50_day_of_year: 288
+  p90_day_of_year: 309
+growing_season_days: 169
+soil_temp_10c_day_of_year: 99
+source_note: Derived from Open-Meteo era5_land daily minimum air temperature and
+  6 cm soil temperature at 35.14,-111.67 for 1995-01-01 to 2024-12-31, timezone
+  America/Phoenix.
+computed_at: 2026-08-09T00:00:00.000Z

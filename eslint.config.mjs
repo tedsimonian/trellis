@@ -58,10 +58,12 @@ const NO_WALL_CLOCK = [
  * are different sizes in different countries. The captain settled the same day
  * that A5 governs engine-authored strings and not only the design cards.
  *
- * The scope is one file on purpose. `packages/task-engine/src/templates.ts` is
- * the only place in TypeScript where the product writes prose a gardener reads.
- * A repository-wide word ban would fire on `prune.pinch`, which is an enum
- * value, and on every identifier that happens to contain `hand` or `can`.
+ * The scope is two files on purpose. `packages/task-engine/src/templates.ts` is
+ * the task catalogue and `packages/climate/src/frost-confidence.ts` carries the
+ * one warning the product writes about a place rather than about a task.
+ * Between them they are every string in TypeScript that a gardener reads. A
+ * repository-wide word ban would fire on `prune.pinch`, which is an enum value,
+ * and on every identifier that happens to contain `hand` or `can`.
  *
  * The other half of A5's surface is the curated crop records, whose prose sits
  * in YAML that ESLint never reads. That gate is the `prompt` field in
@@ -190,9 +192,9 @@ export default tseslint.config(
     },
   },
   {
-    // The template catalogue, which is the only TypeScript in the repository
-    // that writes prose a gardener reads. See NO_FOLK_MEASURES above.
-    files: ['packages/task-engine/src/templates.ts'],
+    // The TypeScript that writes prose a gardener reads. See NO_FOLK_MEASURES
+    // above. Add a file here the moment the product speaks from a new one.
+    files: ['packages/task-engine/src/templates.ts', 'packages/climate/src/frost-confidence.ts'],
     rules: {
       'no-restricted-syntax': [
         'error',

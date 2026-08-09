@@ -5,7 +5,10 @@ import {
   statusCodes,
 } from '@react-native-google-signin/google-signin';
 
+import type { Session } from '@supabase/supabase-js';
+
 import { env } from './env';
+import { ensureProfile } from './profile';
 import { supabase } from './supabase';
 
 /**
@@ -74,6 +77,32 @@ function describeFailure(error: unknown): SignInOutcome {
 }
 
 /**
+ * Gives the new session a profile row, and refuses the sign-in when it cannot.
+ *
+ * Supabase creates an auth user and stops there. Everything the product owns
+ * keys on `profiles.id`, so an auth user with no profile is an account that
+ * opens onto nothing, and every screen after this one would have to carry a
+ * case for it. Making "signed in" mean "has a profile" is what stops that
+ * spreading.
+ *
+ * The Supabase session alone is ended on failure, and not the cached Google
+ * account. Pressing the button again should retry the same account rather than
+ * reopening the chooser, because the account was never the problem.
+ *
+ * @param session - The session Supabase just returned.
+ * @returns The outcome to show.
+ */
+async function claimProfile(session: Session): Promise<SignInOutcome> {
+  const outcome = await ensureProfile((args) => supabase.rpc('ensure_profile', args), session);
+  if (outcome.kind === 'ready') {
+    return { kind: 'signed-in' };
+  }
+
+  await supabase.auth.signOut();
+  return { kind: 'failed', message: outcome.message };
+}
+
+/**
  * Hands Google's ID token to Supabase, which returns a session for the user it
  * belongs to, creating that user on a first sign-in.
  *
@@ -81,8 +110,18 @@ function describeFailure(error: unknown): SignInOutcome {
  * @returns The outcome to show.
  */
 async function exchangeIdToken(idToken: string): Promise<SignInOutcome> {
-  const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token: idToken });
-  return error ? { kind: 'failed', message: error.message } : { kind: 'signed-in' };
+  const { data, error } = await supabase.auth.signInWithIdToken({
+    provider: 'google',
+    token: idToken,
+  });
+
+  // Narrowing on the error is what makes `data.session` a session rather than a
+  // nullable one: the response is a union, not a pair of independent fields.
+  if (error) {
+    return { kind: 'failed', message: error.message };
+  }
+
+  return await claimProfile(data.session);
 }
 
 /**

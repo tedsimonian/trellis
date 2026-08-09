@@ -6,6 +6,8 @@ import {
 } from '@trellis/domain';
 import { z } from 'zod';
 
+import { readDeviceRegion } from './profile';
+
 /**
  * The two settings the gardener chooses, and where they are kept.
  *
@@ -13,10 +15,10 @@ import { z } from 'zod';
  * settings. They are account settings by scope rather than by storage: they apply
  * to the whole account rather than to one space, which is what the amendment
  * means, and `profiles.length_unit_system` and `profiles.temperature_unit` are
- * where they land. Nothing creates a profile row yet and the signed-in client
- * deliberately holds no UPDATE privilege, so until the slice that first reads and
- * writes this database at run time exists, the choice is kept on the device and
- * read from there.
+ * where they land. `ensure_profile` creates the row but deliberately never amends
+ * one, and the signed-in client holds no UPDATE privilege anywhere, so until the
+ * slice that first writes this database at run time exists, the choice is kept on
+ * the device and read from there.
  *
  * This module holds only the parts that are pure, so they can be tested without a
  * device. `use-unit-preferences` is the storage and the hook.
@@ -60,20 +62,6 @@ export function regionFromLocale(locale: string): string | null {
 }
 
 /**
- * The phone's own language tag, or an empty string when it cannot be read.
- *
- * Guarded because a JavaScript engine may ship without `Intl` altogether, and a
- * missing unit setting must not be a crash on the first screen.
- */
-function deviceLocale(): string {
-  try {
-    return new Intl.DateTimeFormat().resolvedOptions().locale;
-  } catch {
-    return '';
-  }
-}
-
-/**
  * What the gardener is shown before they have chosen anything.
  *
  * The amendment states the default by country, and the account has no country
@@ -81,10 +69,16 @@ function deviceLocale(): string {
  * signal a first-run onboarding would seed from, and the account's real country
  * replaces it the moment there is one.
  *
+ * The locale comes from `readDeviceRegion`, which is what the profile row is
+ * created from, so the units and the recorded locale can never disagree about
+ * where the phone thinks it is. That does mean a runtime which cannot name its
+ * own locale falls back to `en-US` and therefore to imperial, which is the same
+ * answer the profile records for it.
+ *
  * @returns The two settings, from the phone's region.
  */
 export function deviceUnitPreferences(): UnitPreferences {
-  return defaultUnitPreferences(regionFromLocale(deviceLocale()) ?? '');
+  return defaultUnitPreferences(regionFromLocale(readDeviceRegion().locale) ?? '');
 }
 
 /**
