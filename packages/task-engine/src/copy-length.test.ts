@@ -3,12 +3,14 @@ import {
   ENUM_DEFINITIONS,
   FORECAST_HORIZON_DAYS,
   GROWING_MEDIUM_NAMES,
+  HARDENING_FULL_DAY_HOURS,
   HEAT_RELIEF_VALUES,
   parseIsoDate,
   type SlotValue,
   type TaskCandidate,
   type UnitPreferences,
 } from '@trellis/domain';
+import { HARDENING_OFF_DAYS_BOUND } from '@trellis/crop-schema';
 import { describe, expect, it } from 'vitest';
 
 import { namePhrase, ripenessDetail } from './crop-copy.js';
@@ -71,7 +73,15 @@ const REPRESENTATIVE_FIGURES: Readonly<Record<string, SlotValue>> = {
   soil_temp_min: 10,
   weeks_to_planting_out: 6,
   days_since_last_sowing: 10,
-  hardening_days: 7,
+  // The longest hardening-off run the crop schema's own bound permits, so the
+  // card is measured against the longest day number and day count a curated
+  // record could ever put on it rather than against the fourteen days every
+  // record states today.
+  hardening_days: HARDENING_OFF_DAYS_BOUND.max,
+  hardening_day: HARDENING_OFF_DAYS_BOUND.max,
+  // The most hours a day of the run can ever ask for, which is where the ramp
+  // stops climbing.
+  outdoor_hours: HARDENING_FULL_DAY_HOURS.max,
   // A date slot as the generator actually writes one, which is an ISO date and
   // not a friendlier short form. Measuring the short form would let a template
   // pass here and overflow the card in the simulator.

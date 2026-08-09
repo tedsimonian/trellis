@@ -214,7 +214,48 @@ export const plantingSchema = z.strictObject({
   current_stage_key: stageKeySchema,
   /** When it entered that stage, as a calendar date. */
   stage_entered_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  /**
+   * The day the gardener started this planting, as a calendar date.
+   *
+   * The day it was sown where the planting begins at a seed, and the day the
+   * bought plant arrived in the garden where it begins at a plant. Both are the
+   * same fact: the first day this planting existed as something the gardener
+   * was looking after. Absent means it has not started, which is what `planned`
+   * says in the other direction.
+   */
   started_on: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+  /**
+   * How many days of the hardening-off run the gardener has confirmed.
+   *
+   * A count of days done and not a date the plan expects, because those two
+   * diverge the first time somebody is away for a weekend. The schedule is a
+   * graduated fortnight and every day of it earns the plant a little more
+   * conditioning; a day nobody did earns it none. So the next day offered is
+   * always the one after the last one confirmed, and a missed day moves the end
+   * of the run and the planting-out date with it rather than being skipped over.
+   * Michigan State Extension states the same rule for the gardener: "If you miss
+   * a day, continue when you can."
+   *
+   * Zero is the normal state and means the run has not begun.
+   *
+   * Its database column arrives with the slice that first writes a planting at
+   * run time, which is where `last_watered_on` and `supply_marks` are waiting
+   * too. Nothing writes this table yet, so a column now would be a column with
+   * no writer.
+   */
+  hardening_off_days_done: z.number().int().nonnegative().default(0),
+  /**
+   * The day the most recent hardening-off day was confirmed.
+   *
+   * Paired with the count above, and it answers a different question: the count
+   * says how far along the plant is, this says whether today's session has
+   * already happened. Without it the same day could be confirmed twice and the
+   * plant would be credited with conditioning it never got.
+   */
+  last_hardened_off_on: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional(),

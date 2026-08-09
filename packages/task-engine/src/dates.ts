@@ -87,3 +87,33 @@ export function indoorSowingOpens(context: GenerationContext, crop: CropRecord):
   if (lead === undefined || plantOut === null) return null;
   return addDays(plantOut, -Math.round(lead.max * DAYS_PER_WEEK));
 }
+
+/**
+ * The first day of the hardening-off run, counted back from planting out.
+ *
+ * Backwards, because that is the only end of it that is fixed: the plants go out
+ * when the frosts have finished, and the run has to have finished by then. The
+ * planting-out date it counts back from is `plantOutDate` above, which reads
+ * `context.climate`. That is the cell the terrain guard has already moved where
+ * the frost dates could not be trusted, so in mountain terrain this date moves
+ * with it and a gardener there does not start hardening off a fortnight early
+ * and plant out into a frost. Handing this function a raw cell from
+ * `data/climate` would undo the guard.
+ *
+ * Two callers need the same answer and neither may derive it separately: the
+ * hardening rule asks when the run opens so it can offer the first day, and the
+ * acquisition rule asks the same question so it can date a bought plant
+ * backwards from it. A bought plant is needed by the day the run starts and not
+ * by the day it goes in the ground, which is a fortnight of season apart.
+ *
+ * @param context - The generation context, which carries the clock and the climate.
+ * @param crop - The curated record.
+ * @returns The day the run opens, or null when the record does not publish a
+ *          hardening period or a planting-out date.
+ */
+export function hardeningOffOpens(context: GenerationContext, crop: CropRecord): Date | null {
+  const days = crop.sowing.hardening_off_days;
+  const plantOut = plantOutDate(context, crop);
+  if (days === undefined || plantOut === null) return null;
+  return addDays(plantOut, -Math.round(days.max));
+}
