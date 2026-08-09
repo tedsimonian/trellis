@@ -8,6 +8,8 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AccountProvider } from './account';
 import { signInWithGoogle } from './google-auth';
 import { TabShell } from './navigation';
+import { ReachabilityProvider } from './reachability';
+import { RecordProvider } from './record/provider';
 import { textStyle, useScheme, useThemed } from './theme';
 import { useSession } from './use-session';
 
@@ -103,7 +105,11 @@ function Root(): React.JSX.Element {
   if (state.status === 'signed-in') {
     return (
       <AccountProvider session={state.session}>
-        <TabShell />
+        <ReachabilityProvider>
+          <RecordProvider>
+            <TabShell />
+          </RecordProvider>
+        </ReachabilityProvider>
       </AccountProvider>
     );
   }

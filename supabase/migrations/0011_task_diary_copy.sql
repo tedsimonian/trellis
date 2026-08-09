@@ -1,0 +1,31 @@
+-- The two lines the diary files when a task is marked done.
+--
+-- The diary is one book for the whole garden, filed by date, and a completed
+-- task is what fills it. The entry is written in the past tense, which none of
+-- the three copy fields `tasks` already carried is: `headline` and `card_body`
+-- ask for the work and `instructions` explains how to do it. A diary drawn from
+-- any of them would tell a gardener to do something they had already done.
+--
+-- So the words come from the same template as the other three, written once and
+-- rendered in the gardener's own units, and `packages/task-engine` fails its
+-- copy-length gate when either one goes over the length the design tokens
+-- declare. Nothing here is generated at completion time: the entry is the task's
+-- own sentence, filed on the day the gardener said the work happened.
+--
+-- NOT NULL with no default, for the reason 0010 gives for `card_body`. Every
+-- task is synthesised from a template, every template declares both fields, and
+-- nothing has ever written this table at run time, so there is no back-fill and
+-- no row that could be missing one. A default would let a writer that forgot the
+-- column file an entry with nothing in it.
+ALTER TABLE tasks ADD COLUMN diary_headline text NOT NULL;
+ALTER TABLE tasks ADD COLUMN diary_note     text NOT NULL;
+
+-- Nothing else changes. `task_view` is `SELECT t.*`, so it carries both columns
+-- already, and the immutability trigger in 0005 compares the whole row as jsonb
+-- minus the two mutable keys, so a column added to `tasks` is immutable from the
+-- moment it exists.
+--
+-- The day the work happened already has a home: `task_status_events.effective_at`
+-- in 0005, which that migration's own comment names the diary as the first
+-- reader of. The phone app keeps the same three fields on the device until the
+-- slice that first writes this database at run time exists.

@@ -53,6 +53,18 @@ function createStyles(scheme: ColorScheme) {
     choicePressed: {
       backgroundColor: color('bg.sunken', scheme),
     },
+    // Two answers of equal weight, side by side. The gap is the system's own
+    // floor for two independent targets, so neither can be hit by mistake.
+    choiceRow: {
+      alignSelf: 'stretch',
+      flexDirection: 'row',
+      gap: tokens.touch.gap,
+    },
+    choiceRowItem: {
+      flexBasis: 0,
+      flexGrow: 1,
+      flexShrink: 1,
+    },
     // The primary. Ink fill and paper label, which is the highest contrast block
     // the product can produce, at the size a gloved hand can hit without looking.
     primary: {
@@ -156,6 +168,30 @@ export function ChoiceButton({ label, onPress }: ControlProps): React.JSX.Elemen
     >
       <Text style={styles.choiceLabel}>{label}</Text>
     </Pressable>
+  );
+}
+
+/**
+ * Two choices of equal weight, on one line.
+ *
+ * The design system's late-completion scenario puts the two secondary answers
+ * side by side under the primary, each at the control height and 8dp apart,
+ * which is what keeps both above the 48dp floor with a gloved hand while still
+ * reading as one question rather than as three separate offers.
+ *
+ * @param props.children - Exactly two controls.
+ */
+export function ChoiceRow({
+  children,
+}: {
+  readonly children: readonly [React.ReactNode, React.ReactNode];
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <View style={styles.choiceRow}>
+      <View style={styles.choiceRowItem}>{children[0]}</View>
+      <View style={styles.choiceRowItem}>{children[1]}</View>
+    </View>
   );
 }
 

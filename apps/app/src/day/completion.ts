@@ -1,0 +1,131 @@
+import { tokens } from '@trellis/design-tokens';
+import { taskWindowState, type Task } from '@trellis/domain';
+
+import {
+  addDays,
+  dayAndMonth,
+  daysBetween,
+  ordinalDay,
+  weekdayName,
+  windowDateOf,
+} from './calendar';
+import { GAVE_YOU_THIS, WINDOW_CLOSED, YESTERDAY, backstopSentence } from './copy';
+import { lastUsableDate } from './window';
+
+/**
+ * Marking a job done after its window has closed.
+ *
+ * Three days late is normal gardening, not a failure, so the whole of this
+ * module is about collecting a real date without implying one. Two rules from
+ * the design system's late-completion scenario decide its shape.
+ *
+ * **The question is only asked when the window has closed.** A job finished
+ * inside its window is filed on the day it was answered and nothing is asked,
+ * because asking would make being on time cost more than being late.
+ *
+ * **The list is bounded at both ends, and it says so.** It goes back no further
+ * than the day the task was given, because a completion before the task existed
+ * is not a memory lapse but a corrupt record, and no further than the design
+ * system's own backstop. The last row states whichever bound it hit rather than
+ * hiding it.
+ *
+ * Nothing here reads a clock. The day is handed in, as it is everywhere else in
+ * this app and in the engine.
+ */
+
+/** How the gardener answered the question of when. */
+export type CompletionDay =
+  /** Today. The common case, and the one that costs a single tap. */
+  | { readonly kind: 'just-now' }
+  /** Yesterday, which is the second most common answer by a long way. */
+  | { readonly kind: 'yesterday' }
+  /** A day off the list. */
+  | { readonly kind: 'picked'; readonly date: string };
+
+/** One row of the picker. */
+export interface PickerRow {
+  /** The day it files against, in `YYYY-MM-DD` form. */
+  readonly date: string;
+  /** The row's own word: the weekday, or `Yesterday` for the first one. */
+  readonly label: string;
+  /** The date under it, carrying whichever boundary this row happens to be. */
+  readonly detail: string;
+}
+
+/** The bounded list, and the sentence that explains where it stops. */
+export interface CompletionPicker {
+  /** Most recent first, at most `renderRule.completionBackstopDays` long. */
+  readonly rows: readonly PickerRow[];
+  /** What the list says about its own earliest day. */
+  readonly boundary: string;
+}
+
+/**
+ * Whether the gardener has to be asked when they did it.
+ *
+ * @param task - The job being answered.
+ * @param at - The instant the day is being drawn at.
+ * @returns True once the window has closed, and false at every other time.
+ */
+export function asksWhen(task: Task, at: Date): boolean {
+  return taskWindowState(task, at) === 'overdue';
+}
+
+/** The day a job the gardener answered inside its window is filed on. */
+export function filedOn(answer: CompletionDay, today: string): string {
+  if (answer.kind === 'picked') return answer.date;
+  if (answer.kind === 'yesterday') return addDays(today, -1) ?? today;
+  return today;
+}
+
+/** The earliest day the list may reach: the task's own start, or the backstop. */
+function earliestOffered(task: Task, today: string): string {
+  const given = windowDateOf(task.window_start);
+  const backstop = addDays(today, -tokens.renderRule.completionBackstopDays) ?? given;
+  return given > backstop ? given : backstop;
+}
+
+/** What a row says about itself beyond its date. */
+function detailFor(date: string, task: Task, earliest: string, yesterday: string): string {
+  if (date === yesterday) return `${weekdayName(date)} ${dayAndMonth(date)}`;
+  if (date === lastUsableDate(task)) return `${dayAndMonth(date)}${WINDOW_CLOSED}`;
+  if (date === earliest) return `${dayAndMonth(date)}${GAVE_YOU_THIS}`;
+  return dayAndMonth(date);
+}
+
+/**
+ * The days a late completion may be filed on, most recent first.
+ *
+ * A list rather than a calendar, and that is a design decision rather than an
+ * implementation one: a wheel or a month grid is a precision instrument for a
+ * question that only needs which day this week, and neither is usable with wet
+ * hands. Today is absent because it is the primary answer above the list.
+ *
+ * @param task - The job being answered.
+ * @param today - The day the gardener is answering on, in `YYYY-MM-DD` form.
+ * @returns The rows and the sentence that bounds them.
+ */
+export function completionPicker(task: Task, today: string): CompletionPicker {
+  const yesterday = addDays(today, -1) ?? today;
+  const earliest = earliestOffered(task, today);
+  const span = daysBetween(earliest, yesterday) ?? 0;
+  const rows: PickerRow[] = [];
+
+  for (let back = 0; back <= span; back += 1) {
+    const date = addDays(yesterday, -back);
+    if (date === null) break;
+    rows.push({
+      date,
+      label: date === yesterday ? YESTERDAY : weekdayName(date),
+      detail: detailFor(date, task, earliest, yesterday),
+    });
+  }
+
+  return {
+    rows,
+    boundary: backstopSentence(
+      `${weekdayName(earliest)} the ${ordinalDay(earliest)}`,
+      earliest === windowDateOf(task.window_start),
+    ),
+  };
+}
