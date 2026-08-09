@@ -27,8 +27,34 @@ import {
 } from '@trellis/domain';
 import { z } from 'zod';
 
+import { findFolkMeasure, folkMeasureMessage } from './folk-measures.js';
+
 /** The tier a field group must reach at least once. See the citation gate below. */
 const TIER_1 = 1;
+
+/**
+ * A curated string the gardener reads, rather than one a curator or the engine
+ * reads.
+ *
+ * Design system amendment A5 applies to every one of them: no folk measures,
+ * and every dimension stated as a number with a unit. The gate lives here
+ * because this prose is in YAML, which ESLint never reads. Its sibling is the
+ * `no-restricted-syntax` rule over the task-engine template catalogue, and both
+ * read the same vocabulary file, so neither can drift.
+ *
+ * Anything a curator reads, such as a conflict note or a source locator, is
+ * deliberately not gated: it explains the record rather than instructing a
+ * gardener, and it has to be able to say what a source got wrong.
+ */
+function gardenerProse() {
+  return z
+    .string()
+    .min(1)
+    .superRefine((text, ctx) => {
+      const match = findFolkMeasure(text);
+      if (match !== null) ctx.addIssue({ code: 'custom', message: folkMeasureMessage(match) });
+    });
+}
 
 /** How many independent references every field group needs. */
 export const REQUIRED_SOURCES_PER_FIELD_GROUP = 3;
@@ -258,8 +284,15 @@ export const stageEntryConditionSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('task_completed'), family: taskFamilySchema }),
   z.strictObject({
     kind: z.literal('user_observation'),
-    /** Written for someone who has never gardened, because it is what they answer. */
-    prompt: z.string().min(1),
+    /**
+     * Written for someone who has never gardened, because it is what they answer.
+     *
+     * This is gardener-facing prose, so design system amendment A5 applies to
+     * it: no folk measures, and every dimension it states is a number with a
+     * unit. The gate is here rather than in ESLint because the prose lives in
+     * YAML, which ESLint never reads.
+     */
+    prompt: gardenerProse(),
   }),
   z.strictObject({ kind: z.literal('elapsed_days'), days: z.number().positive() }),
   z.strictObject({
@@ -363,9 +396,9 @@ export const problemSchema = z.strictObject({
   name: z.string().min(1),
   eppo_code: z.string().min(1).optional(),
   /** Plain language, because this is what a first-time gardener matches against. */
-  symptoms: z.array(z.string().min(1)).min(1),
+  symptoms: z.array(gardenerProse()).min(1),
   stages_affected: z.array(stageKeySchema).default([]),
-  conditions_that_favour_it: z.string().min(1).optional(),
+  conditions_that_favour_it: gardenerProse().optional(),
   response_template_id: z.string().min(1).optional(),
   severity: problemSeveritySchema,
 });

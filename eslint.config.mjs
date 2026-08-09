@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import js from '@eslint/js';
 import prettier from 'eslint-config-prettier';
 import importX from 'eslint-plugin-import-x';
@@ -8,7 +11,7 @@ import tseslint from 'typescript-eslint';
 /**
  * Repository-wide ESLint configuration.
  *
- * Two rules here are architectural rather than stylistic and are the reason
+ * Three rules here are architectural rather than stylistic and are the reason
  * this file is not just the recommended presets:
  *
  * 1. `import-x/extensions` enforces the `.js` extension on every local import,
@@ -17,7 +20,65 @@ import tseslint from 'typescript-eslint';
  *    module. Plan section 11.2 makes "the task engine has no I/O" a property of
  *    the dependency graph rather than of discipline, and this is the part of
  *    that guarantee a package boundary cannot express on its own.
+ * 3. `no-restricted-syntax` inside the task-engine template catalogue forbids
+ *    folk measures, per design system amendment A5. See the block below.
  */
+
+/**
+ * The wall-clock ban, kept as a value because `no-restricted-syntax` replaces
+ * its whole option array per file rather than merging, so the file-scoped block
+ * that adds the folk-measure rule has to carry these forward itself.
+ */
+const NO_WALL_CLOCK = [
+  {
+    selector: "MemberExpression[object.name='Date'][property.name='now']",
+    message:
+      'The engine must take its clock as an input. Plan section 16.2: reading the wall clock inside the engine is what makes a season unreplayable. Accept a Clock or an ISO date instead.',
+  },
+  {
+    selector: "NewExpression[callee.name='Date'][arguments.length=0]",
+    message:
+      'The engine must take its clock as an input. Plan section 16.2: reading the wall clock inside the engine is what makes a season unreplayable. Accept a Clock or an ISO date instead.',
+  },
+];
+
+/**
+ * The folk-measure ban, over gardener-facing prose only.
+ *
+ * Design system amendment A5, hardened on 2026-08-09: every dimension the
+ * product states is a number with a unit, because a coin, a mug and a hand span
+ * are different sizes in different countries. The captain settled the same day
+ * that A5 governs engine-authored strings and not only the design cards.
+ *
+ * The scope is one file on purpose. `packages/task-engine/src/templates.ts` is
+ * the only place in TypeScript where the product writes prose a gardener reads.
+ * A repository-wide word ban would fire on `prune.pinch`, which is an enum
+ * value, and on every identifier that happens to contain `hand` or `can`.
+ *
+ * The other half of A5's surface is the curated crop records, whose prose sits
+ * in YAML that ESLint never reads. That gate is the `prompt` field in
+ * `packages/crop-schema/src/schema.ts`, and it runs on `pnpm crops:validate`.
+ * Both gates read the same vocabulary file, so neither can drift.
+ */
+const FOLK_MEASURE_PATTERN = new RegExp(
+  JSON.parse(
+    readFileSync(join(import.meta.dirname, 'packages/crop-schema/src/folk-measures.json'), 'utf8'),
+  ).patterns.join('|'),
+  'iu',
+).source;
+
+const NO_FOLK_MEASURES = [
+  {
+    selector: `Literal[value=/${FOLK_MEASURE_PATTERN}/i]`,
+    message:
+      'Folk measure in gardener-facing prose. Design system amendment A5: state the dimension as a number with a unit, or offer banded choices or a photograph and state the precise number back. The vocabulary is packages/crop-schema/src/folk-measures.json.',
+  },
+  {
+    selector: `TemplateElement[value.raw=/${FOLK_MEASURE_PATTERN}/i]`,
+    message:
+      'Folk measure in gardener-facing prose. Design system amendment A5: state the dimension as a number with a unit, or offer banded choices or a photograph and state the precise number back. The vocabulary is packages/crop-schema/src/folk-measures.json.',
+  },
+];
 export default tseslint.config(
   {
     ignores: [
@@ -54,19 +115,7 @@ export default tseslint.config(
         'error',
         { allowNumber: true, allowBoolean: true },
       ],
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: "MemberExpression[object.name='Date'][property.name='now']",
-          message:
-            'The engine must take its clock as an input. Plan section 16.2: reading the wall clock inside the engine is what makes a season unreplayable. Accept a Clock or an ISO date instead.',
-        },
-        {
-          selector: "NewExpression[callee.name='Date'][arguments.length=0]",
-          message:
-            'The engine must take its clock as an input. Plan section 16.2: reading the wall clock inside the engine is what makes a season unreplayable. Accept a Clock or an ISO date instead.',
-        },
-      ],
+      'no-restricted-syntax': ['error', ...NO_WALL_CLOCK],
       eqeqeq: ['error', 'always'],
     },
   },
@@ -85,6 +134,14 @@ export default tseslint.config(
           ],
         },
       ],
+    },
+  },
+  {
+    // The template catalogue, which is the only TypeScript in the repository
+    // that writes prose a gardener reads. See NO_FOLK_MEASURES above.
+    files: ['packages/task-engine/src/templates.ts'],
+    rules: {
+      'no-restricted-syntax': ['error', ...NO_WALL_CLOCK, ...NO_FOLK_MEASURES],
     },
   },
   {

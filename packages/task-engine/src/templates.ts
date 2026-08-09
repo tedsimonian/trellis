@@ -57,7 +57,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     body: [
       '{connective_weather_clause}',
       'Make a shallow drill about {sow_depth_mm} mm deep and sow thinly along the row.',
-      'Cover lightly and firm the soil down with the back of your hand.',
+      'Cover lightly and firm the soil down.',
       'Thin the seedlings to about {spacing_cm} cm apart once they have their first proper leaves.',
     ].join('\n'),
     model_writable_slots: ['connective_weather_clause'],
@@ -126,7 +126,11 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     headline: 'Water the {plant_name} in the {container_label}',
     body: [
       '{connective_weather_clause}',
-      'Give the bed about {water_mm} mm of water, which is roughly a full can over a square metre.',
+      // A depth of water over an area is a volume, exactly: 1 mm over 1 square
+      // metre is 1 litre. The second sentence is that conversion and not a
+      // second figure, which is why it reuses the same slot.
+      'Give the bed about {water_mm} mm of water.',
+      'Over every square metre of bed that is {water_mm} litres.',
       'Water the soil at the base of the plants and not the leaves.',
     ].join('\n'),
     model_writable_slots: ['connective_weather_clause'],
@@ -155,7 +159,14 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     required_slots: ['plant_name', 'support_kind'],
     headline: 'Put a {support_kind} in for the {plant_name}',
     body: [
-      'Push the {support_kind} in about 45 cm deep and a hand span away from the stem, so you do not go through the roots.',
+      // No figure here, deliberately. The 45 cm depth this line used to state
+      // was invented: no crop record carries a stake depth, and no consulted
+      // source publishes one, so it was a synthesised number the product had no
+      // right to state. The offset from the stem was "a hand span", which
+      // amendment A5 bans outright. Both come back as numbers the day a curated
+      // support field group exists with citations behind it, and not before.
+      'Push the {support_kind} into the ground until it stands firm when you pull on the top.',
+      'Set it a little clear of the stem, so you do not drive it through the roots.',
       'Tie the main stem to it loosely, in a figure of eight, so the tie does not cut in as the stem thickens.',
     ].join('\n'),
     model_writable_slots: [],
