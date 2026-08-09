@@ -132,65 +132,89 @@ export const plantingSchema = z.strictObject({
 export type Planting = z.infer<typeof plantingSchema>;
 
 /**
+ * The fields of a garden space, before the cross-field checks below run.
+ *
+ * Named apart from `gardenSpaceSchema` only so those checks have a type to
+ * state. Nothing outside this file should read it.
+ */
+const spaceShapeSchema = z.strictObject({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  exposure: exposureSchema,
+  placement: spacePlacementSchema,
+  location: locationSchema,
+  /** Compass bearing the space faces, in degrees clockwise from north. */
+  aspect_degrees: z.number().min(0).max(DEGREES_IN_A_TURN).optional(),
+  sun_hours_estimate: z.number().min(0).max(MAX_PLAUSIBLE_SUN_HOURS),
+  shade_level: shadeLevelSchema,
+  grow_light: growLightSchema,
+  greenhouse: greenhouseProfileSchema.optional(),
+  greenhouse_readings: z.array(greenhouseReadingSchema).default([]),
+  containers: z.array(containerSchema).min(1),
+  plantings: z.array(plantingSchema).default([]),
+});
+
+/** A parsed space as the cross-field checks below see it. */
+type RefinedSpace = z.infer<typeof spaceShapeSchema>;
+
+/**
  * A garden space: the unit tasks belong to and the unit the user manages.
  *
  * `exposure` is the field that gates which rules fire at all, so the three
  * exposures share one pipeline rather than forking it.
  */
-export const gardenSpaceSchema = z
-  .strictObject({
-    id: z.string().min(1),
-    name: z.string().min(1),
-    exposure: exposureSchema,
-    placement: spacePlacementSchema,
-    location: locationSchema,
-    /** Compass bearing the space faces, in degrees clockwise from north. */
-    aspect_degrees: z.number().min(0).max(DEGREES_IN_A_TURN).optional(),
-    sun_hours_estimate: z.number().min(0).max(MAX_PLAUSIBLE_SUN_HOURS),
-    shade_level: shadeLevelSchema,
-    grow_light: growLightSchema,
-    greenhouse: greenhouseProfileSchema.optional(),
-    greenhouse_readings: z.array(greenhouseReadingSchema).default([]),
-    containers: z.array(containerSchema).min(1),
-    plantings: z.array(plantingSchema).default([]),
-  })
-  .superRefine((space, ctx) => {
-    if (space.exposure === 'greenhouse' && space.greenhouse === undefined) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['greenhouse'],
-        message:
-          'A greenhouse space must carry a greenhouse profile. Without one the engine cannot tell whether a frost offset applies, and guessing is the failure that kills plants.',
-      });
-    }
-    if (space.exposure !== 'greenhouse' && space.greenhouse !== undefined) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['greenhouse'],
-        message: 'Only a greenhouse space may carry a greenhouse profile.',
-      });
-    }
-    if (
-      space.greenhouse !== undefined &&
-      space.greenhouse.heating !== 'none' &&
-      space.greenhouse.heater_set_point_c === undefined
-    ) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['greenhouse', 'heater_set_point_c'],
-        message:
-          'A heated greenhouse must state the set point the user gave. The frost rule reasons over that number and has nothing else to reason over.',
-      });
-    }
-    const containerIds = new Set(space.containers.map((container) => container.id));
-    for (const [index, planting] of space.plantings.entries()) {
-      if (!containerIds.has(planting.container_id)) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['plantings', index, 'container_id'],
-          message: `No container "${planting.container_id}" in this space.`,
-        });
-      }
-    }
-  });
+export const gardenSpaceSchema = spaceShapeSchema.superRefine((space, ctx) => {
+  checkGreenhouseProfilePresence(space, ctx);
+  checkHeaterSetPoint(space, ctx);
+  checkPlantingContainers(space, ctx);
+});
 export type GardenSpace = z.infer<typeof gardenSpaceSchema>;
+
+/** A greenhouse space carries a profile, and only a greenhouse space may. */
+function checkGreenhouseProfilePresence(space: RefinedSpace, ctx: z.RefinementCtx): void {
+  if (space.exposure === 'greenhouse' && space.greenhouse === undefined) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['greenhouse'],
+      message:
+        'A greenhouse space must carry a greenhouse profile. Without one the engine cannot tell whether a frost offset applies, and guessing is the failure that kills plants.',
+    });
+  }
+  if (space.exposure !== 'greenhouse' && space.greenhouse !== undefined) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['greenhouse'],
+      message: 'Only a greenhouse space may carry a greenhouse profile.',
+    });
+  }
+}
+
+/** A heated greenhouse states the set point the frost rule reasons over. */
+function checkHeaterSetPoint(space: RefinedSpace, ctx: z.RefinementCtx): void {
+  if (
+    space.greenhouse !== undefined &&
+    space.greenhouse.heating !== 'none' &&
+    space.greenhouse.heater_set_point_c === undefined
+  ) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['greenhouse', 'heater_set_point_c'],
+      message:
+        'A heated greenhouse must state the set point the user gave. The frost rule reasons over that number and has nothing else to reason over.',
+    });
+  }
+}
+
+/** Every planting sits in a container this space actually has. */
+function checkPlantingContainers(space: RefinedSpace, ctx: z.RefinementCtx): void {
+  const containerIds = new Set(space.containers.map((container) => container.id));
+  for (const [index, planting] of space.plantings.entries()) {
+    if (!containerIds.has(planting.container_id)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['plantings', index, 'container_id'],
+        message: `No container "${planting.container_id}" in this space.`,
+      });
+    }
+  }
+}

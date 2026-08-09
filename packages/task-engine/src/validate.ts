@@ -74,24 +74,37 @@ function confidenceOfField(crop: CropRecord, path: string): 'high' | 'medium' | 
       return fieldConfidence(crop.water, field);
     case 'harvest':
       return fieldConfidence(crop.harvest, field);
-    case 'greenhouse': {
-      const stageKey = rest[rest.length - 1];
-      const target = crop.greenhouse.targets.find((row) => row.stage_key === stageKey);
-      return target?.confidence ?? null;
-    }
-    case 'stages': {
-      // A stage field inherits the confidence of the group that governs it.
-      // `water_mm_per_week` on a stage is a water figure and is gated by the
-      // water group, and a stage frost tolerance is gated by suitability.
-      if (field.endsWith('water_mm_per_week'))
-        return fieldConfidence(crop.water, 'water_mm_per_week');
-      if (field.endsWith('frost_tolerance_at_stage'))
-        return fieldConfidence(crop.suitability, 'frost_tolerance');
-      return crop.suitability.confidence;
-    }
+    case 'greenhouse':
+      return greenhouseTargetConfidence(crop, rest);
+    case 'stages':
+      return stageFieldConfidence(crop, field);
     default:
       return null;
   }
+}
+
+/** The confidence of the greenhouse target row a dotted path's last segment names. */
+function greenhouseTargetConfidence(
+  crop: CropRecord,
+  rest: readonly string[],
+): 'high' | 'medium' | 'low' | null {
+  const stageKey = rest[rest.length - 1];
+  const target = crop.greenhouse.targets.find((row) => row.stage_key === stageKey);
+  return target?.confidence ?? null;
+}
+
+/**
+ * The confidence governing one stage field.
+ *
+ * A stage field inherits the confidence of the group that governs it.
+ * `water_mm_per_week` on a stage is a water figure and is gated by the water
+ * group, and a stage frost tolerance is gated by suitability.
+ */
+function stageFieldConfidence(crop: CropRecord, field: string): 'high' | 'medium' | 'low' | null {
+  if (field.endsWith('water_mm_per_week')) return fieldConfidence(crop.water, 'water_mm_per_week');
+  if (field.endsWith('frost_tolerance_at_stage'))
+    return fieldConfidence(crop.suitability, 'frost_tolerance');
+  return crop.suitability.confidence;
 }
 
 /** Every check, in the order they run. The first failure is the reason reported. */
@@ -111,25 +124,30 @@ function reject(
   const crop = cropFor(context, candidate);
   if (crop === null) return 'the planting points at a crop record that is not loaded';
 
-  const slots = rejectForSlots(candidate, template, crop);
-  if (slots !== null) return slots;
+  return firstReason([
+    () => rejectForSlots(candidate, template, crop),
+    () => rejectForWindow(candidate),
+    () => rejectForConfidence(candidate, crop),
+    () => rejectForSafety(candidate, template),
+    () => rejectForGreenhouseProvenance(candidate, crop),
+    () => rejectForDuplicate(context, candidate, accepted),
+    () => rejectForVolume(context, accepted),
+  ]);
+}
 
-  const window = rejectForWindow(candidate);
-  if (window !== null) return window;
-
-  const confidence = rejectForConfidence(candidate, crop);
-  if (confidence !== null) return confidence;
-
-  const safety = rejectForSafety(candidate, template);
-  if (safety !== null) return safety;
-
-  const provenance = rejectForGreenhouseProvenance(candidate, crop);
-  if (provenance !== null) return provenance;
-
-  const duplicate = rejectForDuplicate(context, candidate, accepted);
-  if (duplicate !== null) return duplicate;
-
-  return rejectForVolume(context, accepted);
+/**
+ * Runs checks in order and stops at the first one that gives a reason.
+ *
+ * Each check is a thunk rather than a value so that a later check never runs
+ * once an earlier one has already decided, which is what the chain of early
+ * returns this replaces did.
+ */
+function firstReason(checks: readonly (() => string | null)[]): string | null {
+  for (const check of checks) {
+    const reason = check();
+    if (reason !== null) return reason;
+  }
+  return null;
 }
 
 function cropFor(context: GenerationContext, candidate: TaskCandidate): CropRecord | null {

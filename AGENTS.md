@@ -24,6 +24,12 @@ Add `pnpm enums:check` to that list, because a hand-edited generated artefact ha
 Tests and the build are deliberately absent from that list.
 They belong to branch validation, which runs them anyway.
 
+**What the complexity gate actually measures is CRAP, not cyclomatic complexity.**
+The configured ceilings are 20 cyclomatic and 15 cognitive, but CRAP 30 is what every function has ever tripped, and at fallow's estimated coverage for this repository that fires at cyclomatic 10.
+So the working limit is nine branches per function.
+Run `fallow health` to see the whole repository, because `fallow audit` reports only the files a branch touched.
+Fix it by extracting named helpers; never raise the threshold, add a baseline, or suppress the rule.
+
 ## Running it
 
 ```
