@@ -39,6 +39,11 @@ pnpm simulate --space fixtures/minneapolis-raised-bed.yaml --date 2027-04-15
 That is the milestone for slices 1 to 4.
 `--space` resolves against `data/`, `--date` is the day being simulated, and `--now` overrides the wall clock for a reproducible run.
 `data/fixtures/minneapolis-greenhouse.yaml` is the same garden's unheated greenhouse and exercises the greenhouse field group.
+`--length metric|imperial` and `--temperature celsius|fahrenheit` state the gardener's two unit settings; both default from the space's country, so a Minneapolis garden reads imperial and Fahrenheit unless told otherwise.
+
+Leave `--now` off unless the simulated date is inside the live forecast horizon.
+The weather source is `auto`, which reads a live forecast when `--now` and `--date` are close enough for one to cover it, and replays the committed recording otherwise.
+Passing `--now` equal to a `--date` years away asks for a live forecast that cannot cover it, so the run now fails with what the forecast does cover instead of printing a season built on zeros.
 
 Other commands:
 
@@ -211,6 +216,16 @@ Where the product must ask for a dimension, offer banded choices or a photograph
 The vocabulary is `packages/crop-schema/src/folk-measures.json`, and two gates read it: a `no-restricted-syntax` rule over `packages/task-engine/src/templates.ts`, and `gardenerProse()` in the crop schema, which covers the observation prompt and the problem symptoms because that prose lives in YAML ESLint never reads.
 Curator-facing prose, such as a conflict note or a bounds hint, is deliberately not gated: it explains the record rather than instructing a gardener.
 
+**Never write a unit into a string.**
+Design system amendment A6: length and temperature are two independent account settings, defaulting to imperial and Fahrenheit in the United States and Canada, because a Canadian gardener routinely reads feet and Celsius together.
+`packages/domain/src/units.ts` is the conversion layer, and `formatMeasurement({ value, unit }, preferences)` is the only place in the product where a number and a unit are joined.
+A template declares which of its slots are measurements and writes prose with no unit in it; `synthesise` renders them, so a task stores the source's own figures and re-renders when a setting changes rather than storing a sentence.
+Curated prose cannot carry a slot, so a measurement inside it is written `{{21.1 C}}` and rendered on the way out.
+Every curated number stays metric and Celsius; the conversion belongs to display.
+Three rules settle a figure: state the source's own number when the source is already in the system being read, so "at least 12 inches" reads `12 in` and never `30.5 cm`; never round finer than the source's precision, because `30.48 cm` is worse than the original; and never round so coarse that a length that is there reads as zero.
+The vocabulary is `packages/crop-schema/src/unit-tokens.json`, read by the same two gates the folk measures use.
+Storage keeps `profiles.length_unit_system` and `profiles.temperature_unit`; the app keeps the choice on the device until the slice that first writes this database at run time exists.
+
 **The free tier of Open-Meteo is non-commercial.**
 See `docs/licensing.md`.
 It is a release gate, not a preference.
@@ -224,6 +239,8 @@ Provider keys, the gateway key and the Supabase secret key belong to `apps/engin
 It has its own `tsconfig.json` and is excluded from the root one, and its local imports carry no `.js` extension.
 The two build-time modules at the app's root are the exception and carry `.ts`, because Expo hands their imports to Node.
 `eslint.config.mjs` states the rule for each side, and `pnpm typecheck` runs both programs.
+Metro does not understand the `.js` a workspace package writes for a `.ts` file, so `apps/app/metro.config.js` rewrites a relative `.js` request to the extensionless form when the sibling `.ts` is really there.
+That is what lets a screen import `@trellis/domain`, and it is the file to look at when a workspace import resolves everywhere except in the app.
 
 ## The design system
 
@@ -244,6 +261,10 @@ The package has no hand-written source, which is why its `exports` points straig
 `pnpm design:pull --from <path to tokens.json>` regenerates all three from a freshly pulled token file, and `pnpm design:pull` on its own regenerates them from the committed copy, which is what a change to the generator needs.
 **Only firstmate pulls from the live design project**, because it is the only party that touches it; the pull itself is one `DesignSync.get_file` written to a path, and this command takes it from there.
 `pnpm design:check` is the offline half of the drift check: it fails when the three artefacts no longer agree, which is what a hand edit produces. It runs in CI beside `pnpm enums:check` and needs no network and no credential. Comparing against the live project is firstmate's scheduled job, where the credential already lives.
+
+**The token version moves whenever a key is added, removed or renamed**, under ordinary semantic versioning, so a removal is a major bump.
+It is a field inside `tokens.json`, which is generated, so bump it in the token file the pull reads and regenerate rather than editing the generated copy.
+Both sides have to carry the same version or the online drift check disagrees with the repository, and only firstmate can move the design project's half.
 
 **The lint rules are what hold the policy up.**
 `tools/design-sync/eslint-design-rules.json` bans a hex colour, an off-scale size and a size worked out by arithmetic in `apps/app/**/*.tsx`, and `eslint.config.mjs` loads it. The same file is what `tools/design-sync` tests, so the selectors under test are the selectors that run.

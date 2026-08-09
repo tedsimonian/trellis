@@ -1,6 +1,6 @@
 {
   "$comment": "GENERATED FILE. DO NOT EDIT. Regenerate with: pnpm design:pull",
   "project": "815381a1-3be3-429e-a89c-153cd81223b5",
-  "version": "1.0.0",
-  "tokensSha256": "c107612b988b569c5449ecf4b2795225f8ebc9cdbadfbbf2d9470855444eabf2"
+  "version": "2.0.0",
+  "tokensSha256": "0dc72140ddb6c33b68bb07349b5d3ce2bfb78eb37064659e0bb9374c4dd364db"
 }

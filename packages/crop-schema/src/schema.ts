@@ -29,6 +29,7 @@ import {
 import { z } from 'zod';
 
 import { findFolkMeasure, folkMeasureMessage } from './folk-measures.js';
+import { findHardcodedUnit, hardcodedUnitMessage } from './unit-tokens.js';
 
 /** The tier a field group must reach at least once. See the citation gate below. */
 const TIER_1 = 1;
@@ -37,23 +38,29 @@ const TIER_1 = 1;
  * A curated string the gardener reads, rather than one a curator or the engine
  * reads.
  *
- * Design system amendment A5 applies to every one of them: no folk measures,
- * and every dimension stated as a number with a unit. The gate lives here
- * because this prose is in YAML, which ESLint never reads. Its sibling is the
- * `no-restricted-syntax` rule over the task-engine template catalogue, and both
- * read the same vocabulary file, so neither can drift.
+ * Two amendments apply to every one of them. A5: no folk measures, and every
+ * dimension stated as a number with a unit. A6: that unit is never hardcoded,
+ * because the gardener chooses whether they read millimetres or inches, so a
+ * measurement is written `{{12.7 mm}}` and the conversion layer states it. The
+ * gates live here because this prose is in YAML, which ESLint never reads. Their
+ * siblings are the `no-restricted-syntax` rules over the task-engine template
+ * catalogue and the phone app, and each pair reads the same vocabulary file, so
+ * neither can drift.
  *
  * Anything a curator reads, such as a conflict note or a source locator, is
  * deliberately not gated: it explains the record rather than instructing a
- * gardener, and it has to be able to say what a source got wrong.
+ * gardener, and it has to be able to say what a source got wrong in the units
+ * that source used.
  */
 function gardenerProse() {
   return z
     .string()
     .min(1)
     .superRefine((text, ctx) => {
-      const match = findFolkMeasure(text);
-      if (match !== null) ctx.addIssue({ code: 'custom', message: folkMeasureMessage(match) });
+      const folk = findFolkMeasure(text);
+      if (folk !== null) ctx.addIssue({ code: 'custom', message: folkMeasureMessage(folk) });
+      const unit = findHardcodedUnit(text);
+      if (unit !== null) ctx.addIssue({ code: 'custom', message: hardcodedUnitMessage(unit) });
     });
 }
 

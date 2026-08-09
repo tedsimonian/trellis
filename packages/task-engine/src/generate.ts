@@ -6,9 +6,11 @@ import {
   addDays,
   differenceInDays,
   formatIsoDate,
+  formatMeasurement,
   parseIsoDate,
   type ForecastDay,
   type FrostBand,
+  type MeasurementUnit,
   type Planting,
   type SlotValue,
   type StageAction,
@@ -73,6 +75,23 @@ interface Builder {
   readonly context: GenerationContext;
   readonly candidates: TaskCandidate[];
   readonly held: HeldCandidate[];
+}
+
+/**
+ * A measurement as the gardener reads it.
+ *
+ * The only way this file states one. Every held reason and every precondition is
+ * prose a person eventually sees, in the simulator today and in the diary when it
+ * stops holding, so amendment A6 applies to them exactly as it does to a task:
+ * the unit comes from the gardener's setting and never from the sentence.
+ *
+ * @param context - The generation context, which carries the two unit settings.
+ * @param value - The figure, in the unit its source stated it in.
+ * @param unit - That unit.
+ * @returns The figure and its unit together.
+ */
+function stated(context: GenerationContext, value: number, unit: MeasurementUnit): string {
+  return formatMeasurement({ value, unit }, context.units);
 }
 
 function forecastFor(context: GenerationContext, date: Date): ForecastDay | undefined {
@@ -231,7 +250,7 @@ function sowDirectHold(
     return `the outdoor sowing window opens on ${formatIsoDate(window.opens)}${anchor}`;
   }
   if (soil !== null && minimum !== undefined && soil < minimum) {
-    return `soil temperature ${soil.toFixed(1)}C is below the ${minimum.toFixed(1)}C minimum for this crop`;
+    return `soil temperature ${stated(context, soil, 'C')} is below the ${stated(context, minimum, 'C')} minimum for this crop`;
   }
   return null;
 }
@@ -313,7 +332,7 @@ function pushSowDirect(builder: Builder, item: ResolvedPlanting, facts: SowDirec
       crop_version: crop.version,
       weather_rows: today === undefined ? [] : [weatherRowKey(context, today.date)],
       observations: [],
-      precondition: sowDirectPrecondition(window, minimum),
+      precondition: sowDirectPrecondition(context, window, minimum),
     },
   });
 }
@@ -351,10 +370,10 @@ function sowDirectSlots(
   return {
     plant_name: crop.common_name.toLowerCase(),
     container_label: containerLabel(context, planting.container_id),
-    sow_depth_mm: crop.sowing.sow_depth_mm.max,
-    spacing_cm: spacing?.max ?? 0,
-    soil_temp_c: soil ?? 0,
-    soil_temp_min_c: minimum ?? 0,
+    sow_depth: crop.sowing.sow_depth_mm.max,
+    spacing: spacing?.max ?? 0,
+    soil_temp: soil ?? 0,
+    soil_temp_min: minimum ?? 0,
   };
 }
 
@@ -365,11 +384,16 @@ function sowDirectSlots(
  * on, so the sentence says the calendar rather than naming a number nobody
  * curated.
  */
-function sowDirectPrecondition(window: SowWindow, minimum: number | undefined): string {
+function sowDirectPrecondition(
+  context: GenerationContext,
+  window: SowWindow,
+  minimum: number | undefined,
+): string {
   if (minimum === undefined) {
     return `the sowing window is open from ${formatIsoDate(window.opens)} to ${formatIsoDate(window.closes)}`;
   }
-  return `soil at ${String(SOIL_TEMPERATURE_DEPTH_CM)} cm is at or above ${minimum.toFixed(1)}C`;
+  const depth = stated(context, SOIL_TEMPERATURE_DEPTH_CM, 'cm');
+  return `soil at ${depth} is at or above ${stated(context, minimum, 'C')}`;
 }
 
 /** Sowing under cover, counted back from the date the plants go out. */
@@ -410,7 +434,7 @@ function ruleSowIndoor(builder: Builder, item: ResolvedPlanting): void {
     template_id: 'sow.indoor.open_window',
     slot_values: {
       plant_name: crop.common_name.toLowerCase(),
-      sow_depth_mm: crop.sowing.sow_depth_mm.max,
+      sow_depth: crop.sowing.sow_depth_mm.max,
       weeks_to_planting_out: Math.round(differenceInDays(start, plantOut) / DAYS_PER_WEEK),
     },
     weather_dependent: false,
@@ -527,7 +551,7 @@ function ruleWaterOutdoor(builder: Builder, item: ResolvedPlanting): void {
       builder,
       'water.outdoor',
       item,
-      `${rainMm.toFixed(1)} mm of rain is forecast over the next ${String(cadence)} days, which covers the ${needOverCadence.toFixed(1)} mm this crop needs`,
+      `${stated(context, rainMm, 'mm')} of rain is forecast over the next ${String(cadence)} days, which covers the ${stated(context, needOverCadence, 'mm')} this crop needs`,
     );
     return;
   }
@@ -541,8 +565,10 @@ function ruleWaterOutdoor(builder: Builder, item: ResolvedPlanting): void {
     slot_values: {
       plant_name: crop.common_name.toLowerCase(),
       container_label: containerLabel(context, planting.container_id),
-      water_mm: Number(needOverCadence.toFixed(1)),
-      rain_mm: Number(rainMm.toFixed(1)),
+      water_depth: Number(needOverCadence.toFixed(1)),
+      // The same figure again, which the template states as the volume it is.
+      water_per_area: Number(needOverCadence.toFixed(1)),
+      rain_depth: Number(rainMm.toFixed(1)),
     },
     weather_dependent: true,
     window_start: bounds.start,
@@ -555,7 +581,7 @@ function ruleWaterOutdoor(builder: Builder, item: ResolvedPlanting): void {
       crop_version: crop.version,
       weather_rows: horizon.map((day) => weatherRowKey(context, day.date)),
       observations: [],
-      precondition: `less than ${needOverCadence.toFixed(1)} mm of rain in the next ${String(cadence)} days`,
+      precondition: `less than ${stated(context, needOverCadence, 'mm')} of rain in the next ${String(cadence)} days`,
     },
   });
 }
@@ -574,7 +600,7 @@ function ruleThin(builder: Builder, item: ResolvedPlanting): void {
     family: 'thin',
     rule_id: 'thin.seedlings',
     template_id: 'thin.seedlings',
-    slot_values: { plant_name: crop.common_name.toLowerCase(), spacing_cm: spacing.max },
+    slot_values: { plant_name: crop.common_name.toLowerCase(), spacing: spacing.max },
     weather_dependent: false,
     window_start: bounds.start,
     window_end: bounds.end,
@@ -680,7 +706,7 @@ function pushFrostProtect(builder: Builder, item: ResolvedPlanting, day: Forecas
       plant_name: crop.common_name.toLowerCase(),
       container_label: containerLabel(context, planting.container_id),
       frost_probability_percent: Math.round(day.frost_probability * 100),
-      temperature_min_c: day.temperature_min_c,
+      temperature_min: day.temperature_min_c,
     },
     urgency: FROST_URGENCY_BY_BAND[band],
     weather_dependent: true,
@@ -733,11 +759,11 @@ function ruleGreenhouseCondition(builder: Builder, item: ResolvedPlanting): void
     template_id: 'greenhouse.condition.hold_band',
     slot_values: {
       plant_name: crop.common_name.toLowerCase(),
-      day_temp_min_c: target.air_temp_day_c.min,
-      day_temp_max_c: target.air_temp_day_c.max,
-      night_temp_min_c: target.air_temp_night_c.min,
-      night_temp_max_c: target.air_temp_night_c.max,
-      damage_temp_min_c: target.damage_temp_min_c,
+      day_temp_min: target.air_temp_day_c.min,
+      day_temp_max: target.air_temp_day_c.max,
+      night_temp_min: target.air_temp_night_c.min,
+      night_temp_max: target.air_temp_night_c.max,
+      damage_temp_min: target.damage_temp_min_c,
     },
     weather_dependent: false,
     window_start: bounds.start,

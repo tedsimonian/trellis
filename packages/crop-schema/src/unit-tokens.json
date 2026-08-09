@@ -1,0 +1,15 @@
+{
+  "$comment": "The unit vocabulary, in one place. Design system amendment A6: no string in the product hardcodes a unit, because the gardener chooses their own. A measurement reaches a person through formatMeasurement() in packages/domain/src/units.ts and never as a number with a unit typed beside it. Read by packages/crop-schema/src/unit-tokens.ts for the curated-prose gate, and by eslint.config.mjs for the task-engine and phone-app gates. Change it here and every gate changes together. Each entry is a regular expression source, applied case sensitively so that a bare C or F means the scale and not a letter.",
+  "$shape": "Each pattern requires the unit to follow a space or a closing brace, so it matches a unit inside a sentence and not a unit named as data. That distinction is what lets the same vocabulary gate prose in a file that also has to say `unit: 'mm'` to declare which unit a slot carries. The number is never next to the unit anyway: in a template it is a slot, and in curated prose it is a placeholder.",
+  "$absent": "Two gaps, both deliberate. Inches have no bare pattern, because \"in\" is indistinguishable from the English preposition and a gate that fired on \"in the raised bed\" would be turned off within a day; the spelled-out imperial words cover the rest. And a unit written straight onto a slot with no space, as in `{temp}C`, is missed, because that form is what the pre-A6 templates used and nothing writes it now that the slot carries its own unit.",
+  "patterns": [
+    "°[CF]\\b",
+    "[ }][CF]\\b",
+    "[ }](?:mm|cm|km)\\b",
+    "[ }]m\\b",
+    "[ }](?:inch|inches|ft|feet|foot)\\b",
+    "[ }](?:[Ll]itres?|[Ll]iters?|L)\\b",
+    "[ }](?:gal|[Gg]allons?)\\b",
+    "\\b[Ss]q(?:uare)?\\.? ?(?:metres?|meters?|feet|foot|yards?)\\b"
+  ]
+}

@@ -1,4 +1,19 @@
-import type { TaskFamily } from '@trellis/domain';
+import type { MeasurementUnit, TaskFamily } from '@trellis/domain';
+
+/**
+ * How a measurement slot is written out.
+ *
+ * `figure` states the measurement itself. `water_over_area` states the same depth
+ * as the volume it is over one unit of area, which is the second sentence of the
+ * watering task and not a second figure.
+ */
+export type MeasurementRendering = 'figure' | 'water_over_area';
+
+/** A slot carrying a measurement, and the unit the source states it in. */
+export interface MeasurementSlot {
+  readonly unit: MeasurementUnit;
+  readonly rendering: MeasurementRendering;
+}
 
 /**
  * One written template.
@@ -7,12 +22,28 @@ import type { TaskFamily } from '@trellis/domain';
  * validated data in named slots, plus at most one connective weather sentence
  * the model may write. Every other slot is a value from a crop record or a
  * forecast, and no model ever touches one.
+ *
+ * **No template names a unit.** Design system amendment A6: the gardener chooses
+ * whether they read millimetres or inches and Celsius or Fahrenheit, so a slot
+ * carrying a dimension declares the unit its *source* stated it in and the
+ * conversion layer writes the figure and the unit together. A template that said
+ * `{sow_depth} mm` would read wrongly for most of the launch market, and an
+ * ESLint rule over this file rejects one that tries.
  */
 export interface TaskTemplate {
   readonly id: string;
   readonly family: TaskFamily;
   /** Slots the template needs. A missing one is a rejection, not an empty string. */
   readonly required_slots: readonly string[];
+  /**
+   * The slots that carry a dimension, against the unit their source used.
+   *
+   * Every one of these reaches the gardener through the conversion layer, which
+   * is what makes the same sentence correct in two unit systems. A slot absent
+   * from this map is written out as it stands, which is right for a name, a date
+   * or a count of days.
+   */
+  readonly measurement_slots: Readonly<Record<string, MeasurementSlot>>;
   readonly headline: string;
   readonly body: string;
   /**
@@ -34,6 +65,18 @@ export interface TaskTemplate {
   readonly fallback_clauses: Readonly<Record<string, string>>;
 }
 
+/** A dimension a crop record states in millimetres, such as a sowing depth. */
+const MILLIMETRES: MeasurementSlot = { unit: 'mm', rendering: 'figure' };
+
+/** A dimension a crop record states in centimetres, such as a spacing. */
+const CENTIMETRES: MeasurementSlot = { unit: 'cm', rendering: 'figure' };
+
+/** A temperature, which every curated record and every forecast states in Celsius. */
+const TEMPERATURE: MeasurementSlot = { unit: 'C', rendering: 'figure' };
+
+/** A depth of water, stated as the volume it is over one unit of area. */
+const WATER_OVER_AREA: MeasurementSlot = { unit: 'mm', rendering: 'water_over_area' };
+
 /**
  * The template catalogue.
  *
@@ -48,33 +91,40 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     required_slots: [
       'plant_name',
       'container_label',
-      'sow_depth_mm',
-      'spacing_cm',
-      'soil_temp_c',
-      'soil_temp_min_c',
+      'sow_depth',
+      'spacing',
+      'soil_temp',
+      'soil_temp_min',
     ],
+    measurement_slots: {
+      sow_depth: MILLIMETRES,
+      spacing: CENTIMETRES,
+      soil_temp: TEMPERATURE,
+      soil_temp_min: TEMPERATURE,
+    },
     headline: 'Sow {plant_name} in the {container_label}',
     body: [
       '{connective_weather_clause}',
-      'Make a shallow drill about {sow_depth_mm} mm deep and sow thinly along the row.',
+      'Make a shallow drill about {sow_depth} deep and sow thinly along the row.',
       'Cover lightly and firm the soil down.',
-      'Thin the seedlings to about {spacing_cm} cm apart once they have their first proper leaves.',
+      'Thin the seedlings to about {spacing} apart once they have their first proper leaves.',
     ].join('\n'),
     model_writable_slots: ['connective_weather_clause'],
     safety_critical: false,
     fallback_clauses: {
       connective_weather_clause:
-        'The ground is warm enough now, at {soil_temp_c} C against the {soil_temp_min_c} C this crop needs.',
+        'The ground is warm enough now, at {soil_temp} against the {soil_temp_min} this crop needs.',
     },
   },
   {
     id: 'sow.indoor.open_window',
     family: 'sow.indoor',
-    required_slots: ['plant_name', 'sow_depth_mm', 'weeks_to_planting_out'],
+    required_slots: ['plant_name', 'sow_depth', 'weeks_to_planting_out'],
+    measurement_slots: { sow_depth: MILLIMETRES },
     headline: 'Sow {plant_name} indoors',
     body: [
       '{connective_weather_clause}',
-      'Fill a small pot or tray with damp compost and sow about {sow_depth_mm} mm deep.',
+      'Fill a small pot or tray with damp compost and sow about {sow_depth} deep.',
       'Keep it somewhere warm and bright, and keep the compost just damp.',
       'These plants go outside in about {weeks_to_planting_out} weeks, once the frosts have finished.',
     ].join('\n'),
@@ -88,6 +138,9 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     id: 'harden_off.start',
     family: 'harden_off',
     required_slots: ['plant_name', 'hardening_days', 'planting_out_date'],
+    // A count of days and a date are the same in every unit system, so neither
+    // is a measurement and neither goes through the conversion layer.
+    measurement_slots: {},
     headline: 'Start hardening off the {plant_name}',
     body: [
       '{connective_weather_clause}',
@@ -105,12 +158,13 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'transplant.plant_out',
     family: 'transplant',
-    required_slots: ['plant_name', 'container_label', 'spacing_cm'],
+    required_slots: ['plant_name', 'container_label', 'spacing'],
+    measurement_slots: { spacing: CENTIMETRES },
     headline: 'Plant out the {plant_name} into the {container_label}',
     body: [
       '{connective_weather_clause}',
       'Dig a hole a little wider than the pot and set the plant in at the same depth it was growing.',
-      'Space the plants about {spacing_cm} cm apart.',
+      'Space the plants about {spacing} apart.',
       'Firm the soil around each one and water it in well.',
     ].join('\n'),
     model_writable_slots: ['connective_weather_clause'],
@@ -122,31 +176,45 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'water.outdoor.dry_spell',
     family: 'water.outdoor',
-    required_slots: ['plant_name', 'container_label', 'water_mm', 'rain_mm'],
+    required_slots: [
+      'plant_name',
+      'container_label',
+      'water_depth',
+      'water_per_area',
+      'rain_depth',
+    ],
+    // A depth of water over an area is a volume, exactly. `water_per_area` is
+    // the same figure as `water_depth`, which is why the generator supplies the
+    // one number twice: the second sentence is that conversion and never a
+    // second measurement. The conversion layer derives the volume from the
+    // rounded depth, so the two sentences can never disagree.
+    measurement_slots: {
+      water_depth: MILLIMETRES,
+      water_per_area: WATER_OVER_AREA,
+      rain_depth: MILLIMETRES,
+    },
     headline: 'Water the {plant_name} in the {container_label}',
     body: [
       '{connective_weather_clause}',
-      // A depth of water over an area is a volume, exactly: 1 mm over 1 square
-      // metre is 1 litre. The second sentence is that conversion and not a
-      // second figure, which is why it reuses the same slot.
-      'Give the bed about {water_mm} mm of water.',
-      'Over every square metre of bed that is {water_mm} litres.',
+      'Give the bed about {water_depth} of water.',
+      'That is {water_per_area} of bed.',
       'Water the soil at the base of the plants and not the leaves.',
     ].join('\n'),
     model_writable_slots: ['connective_weather_clause'],
     safety_critical: false,
     fallback_clauses: {
       connective_weather_clause:
-        'Only {rain_mm} mm of rain is forecast over the next few days, which is not enough for this crop.',
+        'Only {rain_depth} of rain is forecast over the next few days, which is not enough for this crop.',
     },
   },
   {
     id: 'thin.seedlings',
     family: 'thin',
-    required_slots: ['plant_name', 'spacing_cm'],
+    required_slots: ['plant_name', 'spacing'],
+    measurement_slots: { spacing: CENTIMETRES },
     headline: 'Thin the {plant_name} seedlings',
     body: [
-      'Pull out the smaller seedlings so the ones left standing are about {spacing_cm} cm apart.',
+      'Pull out the smaller seedlings so the ones left standing are about {spacing} apart.',
       'It feels wasteful and it is the difference between a row of roots and a row of leaves.',
     ].join('\n'),
     model_writable_slots: [],
@@ -157,14 +225,16 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     id: 'support.stake',
     family: 'support',
     required_slots: ['plant_name', 'support_kind'],
+    measurement_slots: {},
     headline: 'Put a {support_kind} in for the {plant_name}',
     body: [
-      // No figure here, deliberately. The 45 cm depth this line used to state
-      // was invented: no crop record carries a stake depth, and no consulted
-      // source publishes one, so it was a synthesised number the product had no
-      // right to state. The offset from the stem was "a hand span", which
-      // amendment A5 bans outright. Both come back as numbers the day a curated
-      // support field group exists with citations behind it, and not before.
+      // No figure here, deliberately. The depth this line used to state was
+      // invented: no crop record carries a stake depth, and no consulted source
+      // publishes one, so it was a synthesised number the product had no right
+      // to state. The offset from the stem was a body-part comparison, which
+      // amendment A5 bans outright. Both come back as measurements the day a
+      // curated support field group exists with citations behind it, and not
+      // before.
       'Push the {support_kind} into the ground until it stands firm when you pull on the top.',
       'Set it a little clear of the stem, so you do not drive it through the roots.',
       'Tie the main stem to it loosely, in a figure of eight, so the tie does not cut in as the stem thickens.',
@@ -180,11 +250,14 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'plant_name',
       'container_label',
       'frost_probability_percent',
-      'temperature_min_c',
+      'temperature_min',
     ],
+    // A probability is not a measurement: percent is the same figure in every
+    // unit system, so it is written out as it stands.
+    measurement_slots: { temperature_min: TEMPERATURE },
     headline: 'Cover the {plant_name} in the {container_label} tonight',
     body: [
-      'Frost is likely tonight, at about {frost_probability_percent} percent, with a low around {temperature_min_c} C.',
+      'Frost is likely tonight, at about {frost_probability_percent} percent, with a low around {temperature_min}.',
       'Cover the plants with fleece, an old sheet or an upturned pot before dusk.',
       'Take the cover off in the morning once the air has warmed up.',
     ].join('\n'),
@@ -197,18 +270,25 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     family: 'greenhouse.condition',
     required_slots: [
       'plant_name',
-      'day_temp_min_c',
-      'day_temp_max_c',
-      'night_temp_min_c',
-      'night_temp_max_c',
-      'damage_temp_min_c',
+      'day_temp_min',
+      'day_temp_max',
+      'night_temp_min',
+      'night_temp_max',
+      'damage_temp_min',
     ],
+    measurement_slots: {
+      day_temp_min: TEMPERATURE,
+      day_temp_max: TEMPERATURE,
+      night_temp_min: TEMPERATURE,
+      night_temp_max: TEMPERATURE,
+      damage_temp_min: TEMPERATURE,
+    },
     headline:
-      'Hold the greenhouse between {night_temp_min_c} C and {day_temp_max_c} C for the {plant_name}',
+      'Hold the greenhouse between {night_temp_min} and {day_temp_max} for the {plant_name}',
     body: [
-      'This crop wants {day_temp_min_c} to {day_temp_max_c} C by day and {night_temp_min_c} to {night_temp_max_c} C at night.',
-      'Below {damage_temp_min_c} C it stops setting fruit, so that is the number to watch.',
-      'Open a vent if it climbs above {day_temp_max_c} C, and close up before dusk.',
+      'This crop wants {day_temp_min} to {day_temp_max} by day and {night_temp_min} to {night_temp_max} at night.',
+      'Below {damage_temp_min} it stops setting fruit, so that is the number to watch.',
+      'Open a vent if it climbs above {day_temp_max}, and close up before dusk.',
     ].join('\n'),
     model_writable_slots: [],
     safety_critical: true,
@@ -218,6 +298,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     id: 'harvest.pick',
     family: 'harvest',
     required_slots: ['plant_name', 'container_label'],
+    measurement_slots: {},
     headline: 'Harvest the {plant_name} from the {container_label}',
     body: ['The crop is ready. Take what you want and leave the rest to carry on.'].join('\n'),
     model_writable_slots: [],

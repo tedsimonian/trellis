@@ -1,0 +1,16 @@
+name: temperature_unit
+scope: database
+value_type: string
+postgres_type: temperature_unit
+ordered: false
+summary: >-
+  Which scale a temperature is shown in. Storage is always Celsius; this decides
+  presentation only. Held apart from unit_system, which governs length, area and
+  volume, because design system amendment A6 makes the two independent account
+  settings: mixing feet with Celsius is the normal Canadian reading and one
+  combined setting cannot express it.
+values:
+  - value: celsius
+    rationale: The storage scale, and what every curated crop record is written in.
+  - value: fahrenheit
+    rationale: What the United States and Canada expect to read, and the default there.

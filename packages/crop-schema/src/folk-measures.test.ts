@@ -50,11 +50,14 @@ describe('the crop-record observation prompt', () => {
   });
 
   it('accepts the reworded prompt, which still asks for the same observation', () => {
+    // The dimension is a placeholder rather than text, per amendment A6, so the
+    // gardener reads it in their own units. Stating `2.5 cm` here instead would
+    // pass this gate and fail the hardcoded-unit one.
     expect(
       stageEntryConditionSchema.safeParse({
         kind: 'user_observation',
         prompt:
-          'Is the shoulder of a root showing at the soil surface, and is it about 2.5 cm across?',
+          'Is the shoulder of a root showing at the soil surface, and is it about {{2.5 cm}} across?',
       }).success,
     ).toBe(true);
   });
@@ -77,11 +80,11 @@ describe('the crop-record problem prose', () => {
     expect(JSON.stringify(result.error?.issues)).toContain('amendment A5');
   });
 
-  it('accepts the same symptom stated as a number with a unit', () => {
+  it('accepts the same symptom stated as a measurement the gardener can read', () => {
     expect(
       problemSchema.safeParse({
         ...problem,
-        symptoms: ['A sunken brown patch 20 mm or more across on the bottom of the fruit'],
+        symptoms: ['A sunken brown patch {{20 mm}} or more across on the bottom of the fruit'],
       }).success,
     ).toBe(true);
   });

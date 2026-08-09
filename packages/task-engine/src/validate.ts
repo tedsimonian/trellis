@@ -30,13 +30,16 @@ const ENUM_TYPED_SLOTS: Readonly<Record<string, string>> = {
  * Numeric slots that must sit inside a range the crop record itself states.
  *
  * The check reads the record rather than a table here, so a corrected record
- * immediately tightens the check. Plan section 5.3, unit and range.
+ * immediately tightens the check. Plan section 5.3, unit and range. The slot name
+ * carries no unit, because the template it belongs to declares which unit its
+ * source used; the range is read from the record in that same unit, so the two
+ * are comparable numbers and neither is converted here.
  */
 const RANGE_CHECKED_SLOTS: Readonly<
   Record<string, (crop: CropRecord) => { min: number; max: number } | undefined>
 > = {
-  sow_depth_mm: (crop) => crop.sowing.sow_depth_mm,
-  spacing_cm: (crop) => crop.sowing.spacing_in_row_cm,
+  sow_depth: (crop) => crop.sowing.sow_depth_mm,
+  spacing: (crop) => crop.sowing.spacing_in_row_cm,
 };
 
 /** Why a candidate was refused, in the words the simulator and the diary print. */
@@ -272,8 +275,8 @@ function rejectForGreenhouseProvenance(candidate: TaskCandidate, crop: CropRecor
   const stageKey = cited.slice('greenhouse.targets.'.length);
   const target = crop.greenhouse.targets.find((row) => row.stage_key === stageKey);
   if (target === undefined) return `the cited greenhouse target ${cited} is not in the crop record`;
-  const day = numericSlot(candidate.slot_values, 'day_temp_max_c');
-  const night = numericSlot(candidate.slot_values, 'night_temp_min_c');
+  const day = numericSlot(candidate.slot_values, 'day_temp_max');
+  const night = numericSlot(candidate.slot_values, 'night_temp_min');
   if (day !== target.air_temp_day_c.max || night !== target.air_temp_night_c.min) {
     return 'the greenhouse temperatures in the task do not match the curated target row';
   }
