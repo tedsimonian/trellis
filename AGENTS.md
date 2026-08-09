@@ -139,7 +139,7 @@ One row per completed model call, written by the engine from the provider's own 
 `apps/app` is an Expo app on SDK 57, owned by the EAS project `@tedsimoniandev/trellis`.
 It signs in with Google, creates the gardener's profile row, and opens on four tabs with the Tasks screen as home.
 A sign-in that cannot write the profile row ends the session rather than leaving an account with nothing behind it, so "signed in" always means "has a profile".
-Garden and Diary are honest empty states, and You is the account, the theme and the two unit settings.
+Garden draws the gardener's spaces, Diary is still an honest empty state, and You is the account, the theme and the two unit settings.
 Every value any screen draws with comes from `@trellis/design-tokens`, in both themes; see "The design system" and "The theme".
 
 **Every screen is split into decisions and drawing, and the decisions are where the rules live.**
