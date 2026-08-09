@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { gardenSpaceSchema } from './garden.js';
+import { gardenSpaceSchema, mediaForContainer } from './garden.js';
 
 /** A minimal outdoor space that parses, which every case below varies from. */
 function outdoorSpace(): Record<string, unknown> {
@@ -111,5 +111,59 @@ describe('the garden space schema', () => {
     const space = { ...outdoorSpace(), containers: [] };
 
     expect(gardenSpaceSchema.safeParse(space).success).toBe(false);
+  });
+
+  it('accepts a container that states what it is filled with, and one that does not', () => {
+    const space = outdoorSpace();
+    space['containers'] = [
+      { id: 'bed', kind: 'raised_bed', label: 'bed', depth_cm: 30, quantity: 1 },
+      {
+        id: 'pot',
+        kind: 'pot',
+        label: 'pot',
+        depth_cm: 20,
+        growing_medium: 'soilless_potting_mix',
+        quantity: 1,
+      },
+    ];
+
+    expect(gardenSpaceSchema.safeParse(space).success).toBe(true);
+  });
+
+  it('refuses a fill that is not in the catalogue', () => {
+    const space = outdoorSpace();
+    space['containers'] = [
+      {
+        id: 'bed',
+        kind: 'raised_bed',
+        label: 'bed',
+        depth_cm: 30,
+        growing_medium: 'dirt',
+        quantity: 1,
+      },
+    ];
+
+    expect(gardenSpaceSchema.safeParse(space).success).toBe(false);
+  });
+});
+
+describe('the fill a container may hold', () => {
+  it('never offers garden soil for a pot, which is the failure the table exists to stop', () => {
+    const anything = ['garden_soil', 'raised_bed_mix', 'soilless_potting_mix'] as const;
+
+    expect(mediaForContainer('pot', anything)).toEqual(['soilless_potting_mix']);
+    expect(mediaForContainer('grow_bag', anything)).toEqual(['soilless_potting_mix']);
+    expect(mediaForContainer('ground', anything)).toEqual(['garden_soil']);
+  });
+
+  it('offers a raised bed both the native soil and a blend, because a bed is prepared from both', () => {
+    expect(mediaForContainer('raised_bed', ['garden_soil', 'raised_bed_mix'])).toEqual([
+      'garden_soil',
+      'raised_bed_mix',
+    ]);
+  });
+
+  it('offers nothing where the crop allows nothing the container can hold', () => {
+    expect(mediaForContainer('pot', ['garden_soil'])).toEqual([]);
   });
 });

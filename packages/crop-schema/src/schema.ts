@@ -8,6 +8,7 @@ import {
   daysToMaturityBasisSchema,
   difficultySchema,
   frostToleranceSchema,
+  growingMediumSchema,
   harvestMethodSchema,
   humidityBandSchema,
   indoorViableSchema,
@@ -225,6 +226,37 @@ export const suitabilitySchema = withProvenance({
 });
 
 /**
+ * What the crop is grown in, which is the fill and not the container.
+ *
+ * A separate group from `suitability` because it answers a different question
+ * and carries its own three references: `suitability` says how big a container
+ * has to be and this says what goes in it. The two were conflated once already,
+ * when "fill" on the container spec card was read as the container's volume,
+ * and the captain settled on 2026-08-09 that fill means the growing medium.
+ *
+ * The need this serves is rated crop-dies-if-unmet. A container gardener who
+ * fills a pot with garden soil loses the crop to compaction, and until this
+ * group existed nothing in the product could say so.
+ *
+ * Feeding and composting are deliberately absent. What a gardener adds to the
+ * medium through the season is a schedule rather than a fact about the crop, so
+ * it is scoped before it is built rather than folded in here.
+ */
+export const mediumSchema = withProvenance({
+  /**
+   * The media this crop grows in. An allow-list, exactly like
+   * `container_kinds`: a medium the crop does not name is never offered, and
+   * why it is excluded is the enumeration's own rationale.
+   */
+  media: z.array(growingMediumSchema).min(1),
+  /**
+   * The pH band the sources publish for this crop. Absent where none does,
+   * because a pH nobody stated would be the clearest possible invented figure.
+   */
+  ph: rangeSchema.optional(),
+});
+
+/**
  * How the crop is started and how long it takes.
  *
  * Every date-shaped field is an offset from a local frost date or a soil
@@ -424,6 +456,7 @@ export const cropRecordSchema = z.strictObject({
   lifecycle: lifecycleSchema,
   difficulty: difficultySchema,
   suitability: suitabilitySchema,
+  medium: mediumSchema,
   sowing: sowingSchema,
   water: waterSchema,
   harvest: harvestSchema,

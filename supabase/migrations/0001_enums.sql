@@ -240,6 +240,17 @@ CREATE TYPE grow_light AS ENUM (
   'primary'
 );
 
+-- What a container is filled with, which is a different question from what the container is. Shared
+-- between the crop record's `medium.media` allow-list and the `containers.growing_medium` column,
+-- so a crop cannot declare suitability for a fill a gardener cannot record. The container spec card
+-- reads it for the Fill row, and the failure it exists to prevent is a gardener filling a pot with
+-- garden soil and losing the crop to compaction.
+CREATE TYPE growing_medium AS ENUM (
+  'garden_soil',
+  'raised_bed_mix',
+  'soilless_potting_mix'
+);
+
 -- How the crop is taken, which decides whether `harvest` is one task or a repeating one and
 -- therefore how the task volume for the crop behaves.
 CREATE TYPE harvest_method AS ENUM (

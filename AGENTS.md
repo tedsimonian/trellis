@@ -189,6 +189,12 @@ Change the YAML and run `pnpm enums:generate`.
 Every figure a task states comes from a curated crop record with three citations behind it.
 Nothing averages two sources, and nothing substitutes a constant for a value that exists in the data.
 
+**A container and its fill are two questions.**
+`containers.kind` says what the thing is and `containers.growing_medium` says what is in it, and the second is the one that kills plants.
+Which fills a kind of container may hold is one table, `MEDIA_BY_CONTAINER_KIND` in `packages/domain/src/garden.ts`, because it is a property of the container and identical for every crop.
+The crop record's `medium` group names only the media that crop grows in, and the linter refuses a record whose fill would leave one of its own container kinds empty.
+Feeding and composting are deliberately not in that group: they are things a gardener does on a schedule rather than facts about a crop, and they are unscoped.
+
 **The frost dates and the hardiness zone are checked against the published sources.**
 `docs/climate-validation.md` is the comparison against the NOAA 1991-2020 freeze normals and the USDA 2023 hardiness map, and `packages/climate/src/validation.test.ts` reproduces it offline for seven locations.
 It agrees at every lowland location and fails in mountain terrain, so a derived cell in complex terrain is not trustworthy.

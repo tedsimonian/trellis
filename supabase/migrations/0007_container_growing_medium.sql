@@ -1,0 +1,19 @@
+-- What a container is filled with.
+--
+-- `containers.kind` says what the thing is. This says what is in it, and the
+-- two are separate questions because the second one is the one that kills
+-- plants: a gardener who fills a pot with garden soil loses the crop to
+-- compaction. The container spec card draws a Fill row for every planting, and
+-- until this column existed nothing in the product could answer it.
+--
+-- Nullable, and null means the gardener has not said yet. That is a third state
+-- rather than a default. Choosing one on their behalf would be the product
+-- inventing user context, which the vision forbids outright, and this is the
+-- field where a wrong assumption costs the crop rather than a week.
+--
+-- The crop half of the pair is the curated `medium` field group, whose
+-- `media` allow-list a container's fill is checked against. It stays in
+-- `crops.document` with the rest of the record, for the same reason
+-- `container_volume_min_l` has no column of its own: nothing joins on it yet,
+-- and a column is added when a query needs it.
+ALTER TABLE containers ADD COLUMN growing_medium growing_medium;

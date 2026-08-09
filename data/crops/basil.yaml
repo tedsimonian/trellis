@@ -67,6 +67,78 @@ suitability:
         standard pot is about as deep as it is wide. That reading is why the
         group is medium rather than high.
 
+medium:
+  # The fill, not the container. Which of the three a given planting gets is
+  # decided by the container it sits in rather than by the crop: see
+  # MEDIA_BY_CONTAINER_KIND in packages/domain/src/garden.ts.
+  media: [garden_soil, raised_bed_mix, soilless_potting_mix]
+  # Clemson: bring the soil pH to between 6.0 and 6.5. NC State chapter 16
+  # gives the same band for most vegetables, so the two agree exactly.
+  ph: { min: 6.0, max: 6.5 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-09
+      curator: ted
+      locator: Potting mixes, substrates, or growing media
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-09
+      curator: ted
+      locator: Prepare soil, and container gardening
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1251: Container Vegetable Gardening'
+      url: https://hgic.clemson.edu/factsheet/container-vegetable-gardening/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Media
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1257: Raised Beds'
+      url: https://hgic.clemson.edu/factsheet/raised-beds/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Preparation of beds with sides
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1327: Basil'
+      url: https://hgic.clemson.edu/factsheet/basil/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Culture, soil and pH
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Basil in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/basil-in-the-garden
+      read_on: 2026-08-09
+      curator: ted
+      locator: Soils
+  conflicts:
+    - field: media
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a list of media for basil, so the
+        allow-list is a reading of two things that are published. Utah State and
+        Clemson both describe a rich, well-drained loamy soil for the ground,
+        and the three container sources agree that field soil must not go into a
+        container at all: NC State chapter 16 says never to use soil from the
+        yard in one, chapter 18 says field soils hold too much water and leave
+        too little pore space for oxygen, and Clemson HGIC 1251 says garden soil
+        is too heavy. The reading is why the group is medium rather than high.
+    - field: media
+      resolution: unresolved
+      note: >-
+        The record carries no soil texture. Utah State calls for a loamy soil
+        and Clemson for a rich one, which no closed vocabulary in this
+        repository can yet express, and a free-text texture would be a figure
+        without a unit. It is left out rather than approximated.
+
 sowing:
   propagation_methods: [sow_indoor_transplant, direct_sow]
   # Maryland: sown after all danger of frost has passed. Clemson: not until
@@ -308,4 +380,4 @@ problems:
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-07
+last_reviewed: 2026-08-09
