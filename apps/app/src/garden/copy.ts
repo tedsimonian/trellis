@@ -157,8 +157,31 @@ export const FILL = 'Fill';
 export const SPACING = 'Spacing';
 export const WHY = 'Why';
 
-/** What the disclosure says in each of its two states. */
+/**
+ * What the disclosure says closed, where the container has a name.
+ *
+ * A disclosure label is a question or the word hide, and the system draws the
+ * question naming the thing: "Why a pot that size?", "Why a tray that size?".
+ * The name carries its own article, so the sentence is built around it rather
+ * than in front of it.
+ *
+ * @param containerName - The kind of container this plant is in, in the
+ *        gardener's words.
+ * @returns The question.
+ */
+export function showTheReasonLabel(containerName: string): string {
+  return `Why ${containerName} that size?`;
+}
+
+/**
+ * The same question where the container has no size to ask about.
+ *
+ * Open ground is the one kind that is not a container, so the question stays
+ * general rather than reading as a sentence about a thing nobody owns.
+ */
 export const SHOW_THE_REASON = 'Why that size?';
+
+/** What it says open. The one word the system allows a disclosure instead of a question. */
 export const HIDE_THE_REASON = 'Hide the reason';
 
 /**

@@ -65,8 +65,11 @@ function createStyles(scheme: ColorScheme) {
       flexDirection: 'row',
       justifyContent: 'space-between',
     },
+    // The two ends of the track. The system draws them at 12/700/0.9, which is
+    // `labelSmall` exactly, and the scale reserves that step for axis ticks and
+    // legends. These are the axis ticks.
     endLabel: {
-      ...textStyle('label'),
+      ...textStyle('labelSmall'),
       color: color('text.muted', scheme),
     },
     fill: {

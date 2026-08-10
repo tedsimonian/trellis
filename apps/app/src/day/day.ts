@@ -7,8 +7,9 @@ import {
 } from '@trellis/domain';
 import { synthesise } from '@trellis/task-engine';
 
-import { dayBounds, daysBetween, windowDateOf } from './calendar';
-import { dayOf, type Season, type SeededDay } from './season';
+import { dayBounds, daysBetween, monthAfter, monthKey, windowDateOf } from './calendar';
+import { THIS_MONTH, beforeMonth } from './copy';
+import { dayOf, lastDate, type Season, type SeededDay } from './season';
 
 /**
  * The day's stack: which jobs it holds, in what order, and how much is behind it.
@@ -148,6 +149,21 @@ function heldBackCount(
   return held.size;
 }
 
+/**
+ * The horizon that count was taken over, as the counted line names it.
+ *
+ * `heldBackCount` walks every day of the season after the one being shown, so
+ * the honest horizon is the end of the season and never the end of the week. A
+ * season that runs out inside the month being looked at is stated as this
+ * month, and one that runs past it names the month it all falls before. Both
+ * are true of the same count; the first is simply the tighter of the two, and
+ * the design system draws both.
+ */
+function heldBackHorizon(season: Season, date: string): string {
+  const last = lastDate(season) ?? date;
+  return monthKey(last) === monthKey(date) ? THIS_MONTH : beforeMonth(monthAfter(last));
+}
+
 /** The next dated thing: which day, and the job that leads it. */
 export interface NextThing {
   /** The calendar date it falls on. */
@@ -182,6 +198,11 @@ export interface DayStack {
   readonly tasks: readonly Task[];
   /** How many distinct jobs are being held back, on this day and later ones. */
   readonly heldBack: number;
+  /**
+   * How far that count reaches, as the counted line states it. It is the
+   * horizon `heldBack` was taken over, and the two must never be stated apart.
+   */
+  readonly heldBackHorizon: string;
   /** The next dated thing, for the finished and the quiet day. */
   readonly next: NextThing | null;
 }
@@ -212,6 +233,7 @@ export function buildDay(
     date,
     tasks,
     heldBack: heldBackCount(season, date, tasks, ordered.slice(tokens.renderRule.dayMaxCards)),
+    heldBackHorizon: heldBackHorizon(season, date),
     next: nextThing(season, date, units),
   };
 }

@@ -92,17 +92,57 @@ export function weatherLine(day: ForecastDay, units: UnitPreferences): string {
 }
 
 /**
+ * The same count, as the first word of a sentence spells it.
+ *
+ * The counted line opens on the number, so the number is capitalised there. The
+ * finished sentence carries the same word mid-clause and leaves it lowercase,
+ * which is how the design system draws both.
+ *
+ * @param count - How many things.
+ * @returns The word or the digits, with a capital first letter.
+ */
+function countWordCapitalised(count: number): string {
+  const word = countWord(count);
+  return word.charAt(0).toUpperCase() + word.slice(1);
+}
+
+/**
+ * The horizon a counted line names when everything it counted falls inside the
+ * month being looked at.
+ */
+export const THIS_MONTH = 'this month';
+
+/**
+ * The horizon it names when the count runs past the end of that month.
+ *
+ * @param month - The month the counted work all falls before.
+ * @returns The phrase the line ends on.
+ */
+export function beforeMonth(month: string): string {
+  return `before ${month}`;
+}
+
+/**
  * The counted line, which says exactly how much is being held back.
  *
  * A number is the honest form of that sentence. "More" on its own is a tease,
  * and a hidden overview is a lie the screen would be telling all season.
  *
- * @param count - Everything the day is not showing.
+ * The horizon is half of that honesty and the number is the other half. The
+ * count is taken over everything the season still holds, so the sentence has to
+ * reach as far as the count does: the design system draws it both ways, "Two
+ * more things this month" and "20 more things before September", and a line
+ * naming a nearer horizon than the count covers is the lie this line exists to
+ * prevent.
+ *
+ * @param count - Everything the day is not showing, over the whole horizon.
+ * @param horizon - How far the count reaches, as the two phrases above state it.
  * @returns The line, or null when there is genuinely nothing behind it.
  */
-export function countedLine(count: number): string | null {
+export function countedLine(count: number, horizon: string): string | null {
   if (count <= 0) return null;
-  return count === 1 ? 'One more thing this week' : `${countWord(count)} more things this week`;
+  const things = count === 1 ? 'more thing' : 'more things';
+  return `${countWordCapitalised(count)} ${things} ${horizon}`;
 }
 
 /**
@@ -141,8 +181,27 @@ export function nextThingLine(day: string, headline: string): string {
 /** What the quiet day offers instead of work. An invitation, at the weight of one. */
 export const ADD_A_NOTE = 'Add a note about the garden';
 
-/** The primary action on a card. A verb the gardener would say. */
-export const DONE = 'Done';
+/** The primary action on a card inside its window. A verb the gardener would say. */
+const DONE = 'Done';
+
+/**
+ * The same action on a card whose window has closed.
+ *
+ * The late-completion card draws it as "Mark done", because the tap no longer
+ * says the work happened now: it opens the question of which day it happened on.
+ * The label states that before it is pressed rather than after.
+ */
+const MARK_DONE = 'Mark done';
+
+/**
+ * Which of the two the primary carries.
+ *
+ * @param windowClosed - True once the job is past its own window.
+ * @returns The label the primary draws.
+ */
+export function donePrimaryLabel(windowClosed: boolean): string {
+  return windowClosed ? MARK_DONE : DONE;
+}
 
 /** The quiet action beside it. Deferral is the pressure valve, so it is always there. */
 export const NOT_TODAY = 'Not today';
@@ -170,7 +229,17 @@ export const YESTERDAY = 'Yesterday';
 /** The third, which opens the list rather than answering by itself. */
 export const PICK_A_DAY = 'Pick a day';
 
-/** The heading on the list of days. */
+/**
+ * The heading on the list of days.
+ *
+ * The design system draws this naming the work: "Which day did you pot it on?".
+ * The generic form is kept here on purpose, because the specific one needs a
+ * past-tense verb phrase per task template and no template carries one. Writing
+ * that phrase for every template in the catalogue is new product copy rather
+ * than a conformance fix, so it is a captain decision and it is open. The
+ * generic form is honest in the meantime; it is simply less specific than the
+ * card.
+ */
 export const WHICH_DAY = 'Which day did you do it?';
 
 /** What the row for the day the window closed says about itself. */

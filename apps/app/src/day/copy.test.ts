@@ -2,10 +2,13 @@ import { defaultUnitPreferences, type ForecastDay } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import {
+  THIS_MONTH,
+  beforeMonth,
   countWord,
   countedLine,
   daysLeftSentence,
   daysPastSentence,
+  donePrimaryLabel,
   finishedSentence,
   nextThingLine,
   offlineLine,
@@ -61,13 +64,48 @@ describe('numbers in a sentence', () => {
 
 describe('the counted line', () => {
   it('states the number, because a hidden overview would be a lie', () => {
-    expect(countedLine(1)).toBe('One more thing this week');
-    expect(countedLine(4)).toBe('four more things this week');
-    expect(countedLine(12)).toBe('12 more things this week');
+    const before = beforeMonth('September');
+    expect(countedLine(1, before)).toBe('One more thing before September');
+    expect(countedLine(4, before)).toBe('Four more things before September');
+    expect(countedLine(20, before)).toBe('20 more things before September');
+  });
+
+  it('states the other horizon the design system draws', () => {
+    expect(countedLine(2, THIS_MONTH)).toBe('Two more things this month');
+    expect(countedLine(4, THIS_MONTH)).toBe('Four more things this month');
+  });
+
+  it('names the horizon it was handed and never a nearer one', () => {
+    const lines = [
+      countedLine(2, beforeMonth('January')),
+      countedLine(2, beforeMonth('May')),
+      countedLine(2, THIS_MONTH),
+    ];
+    expect(lines[0]).toBe('Two more things before January');
+    expect(lines[1]).toBe('Two more things before May');
+    for (const line of lines) {
+      // The horizon this line used to claim, and the two nearest to it.
+      expect(line).not.toContain('this week');
+      expect(line).not.toContain('today');
+      expect(line).not.toContain('tomorrow');
+    }
+  });
+
+  it('spells the count one to nine and writes it in digits from ten', () => {
+    expect(countedLine(9, THIS_MONTH)).toBe('Nine more things this month');
+    expect(countedLine(10, THIS_MONTH)).toBe('10 more things this month');
   });
 
   it('says nothing when there is genuinely nothing behind it', () => {
-    expect(countedLine(0)).toBeNull();
+    expect(countedLine(0, THIS_MONTH)).toBeNull();
+    expect(countedLine(-1, THIS_MONTH)).toBeNull();
+  });
+});
+
+describe('the primary on a card', () => {
+  it('says done inside the window and mark done once it has closed', () => {
+    expect(donePrimaryLabel(false)).toBe('Done');
+    expect(donePrimaryLabel(true)).toBe('Mark done');
   });
 });
 

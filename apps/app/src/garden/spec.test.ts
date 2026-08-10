@@ -1,6 +1,7 @@
-import { formatMeasurement, defaultUnitPreferences } from '@trellis/domain';
+import { CONTAINER_KIND_NAMES, formatMeasurement, defaultUnitPreferences } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
+import { SHOW_THE_REASON, showTheReasonLabel } from './copy';
 import { SEEDED_CROPS, SEEDED_SPACE } from './garden.test-helper';
 import type { SupplyMarks } from './marks';
 import { containerSpecs, outstandingCount } from './spec';
@@ -42,6 +43,25 @@ describe('containerSpecs', () => {
     // "At least", because a gardener told "a 30 cm pot" will pass over the 40 cm
     // one they already own.
     expect(radish?.summary).toContain('at least');
+  });
+
+  it('asks its question about the container the gardener actually planted into', () => {
+    const specs = containerSpecs(SEEDED_SPACE, SEEDED_CROPS, METRIC, NOTHING_SAID);
+
+    for (const spec of specs) {
+      const container = SEEDED_SPACE.containers.find((held) =>
+        SEEDED_SPACE.plantings.some(
+          (planting) => planting.id === spec.plantingId && planting.container_id === held.id,
+        ),
+      );
+      const expected =
+        container?.kind === 'ground'
+          ? SHOW_THE_REASON
+          : showTheReasonLabel(CONTAINER_KIND_NAMES[container?.kind ?? 'pot']);
+      expect(spec.reasonLabel).toBe(expected);
+      // A disclosure label is a question or the word hide, never a command.
+      expect(spec.reasonLabel.endsWith('?')).toBe(true);
+    }
   });
 
   it('writes the same floors in the units the gardener chose', () => {

@@ -215,6 +215,25 @@ export function monthName(date: string): string {
   return parts === null ? date : (MONTH_NAMES[parts.month - 1] ?? date);
 }
 
+/** Months in a year, for stepping off the end of one into the next. */
+const MONTHS_PER_YEAR = 12;
+
+/**
+ * The month that follows the one a date falls in, spelled out.
+ *
+ * The counted line names a horizon rather than a date: everything it counts
+ * falls before this month starts. December steps into January, which is right
+ * for a season that crosses a new year and wrong for nothing.
+ *
+ * @param date - A date in `YYYY-MM-DD` form.
+ * @returns The next month's name, or the string unchanged when it is not a date.
+ */
+export function monthAfter(date: string): string {
+  const parts = partsOf(date);
+  if (parts === null) return date;
+  return MONTH_NAMES[parts.month % MONTHS_PER_YEAR] ?? date;
+}
+
 /**
  * The month a date belongs to, as a sortable key.
  *

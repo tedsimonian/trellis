@@ -11,7 +11,6 @@ import {
   NEED_IT,
   NOTHING_OUTSTANDING,
   NOT_SAID,
-  SHOW_THE_REASON,
   WHAT_EACH_NEEDS,
   putOnTheListLabel,
 } from '../../garden/copy';
@@ -98,8 +97,11 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('bodyMedium'),
       color: color('text.secondary', scheme),
     },
+    // The four terms behind the disclosure, and the heading over the whole
+    // list. The system draws its spec terms at 12/700/0.9, which is
+    // `labelSmall`, and nothing on this card is a kicker.
     blockHeading: {
-      ...textStyle('label'),
+      ...textStyle('labelSmall'),
       color: color('text.muted', scheme),
     },
     blocks: {
@@ -158,7 +160,7 @@ function createStyles(scheme: ColorScheme) {
       gap: tokens.space['2xs'],
     },
     heading: {
-      ...textStyle('label'),
+      ...textStyle('labelSmall'),
       color: color('text.muted', scheme),
     },
     list: {
@@ -276,7 +278,7 @@ function SpecCard({
         }}
         style={styles.disclosure}
       >
-        <Text style={styles.disclosureLabel}>{open ? HIDE_THE_REASON : SHOW_THE_REASON}</Text>
+        <Text style={styles.disclosureLabel}>{open ? HIDE_THE_REASON : spec.reasonLabel}</Text>
       </Pressable>
 
       {open ? (
