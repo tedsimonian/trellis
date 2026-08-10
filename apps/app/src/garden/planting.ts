@@ -1,6 +1,7 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { GardenSpace, PlantArchetype, Planting } from '@trellis/domain';
 
+import { FORM_BY_KIND, type ContainerForm } from './container-form';
 import { plantChip } from './copy';
 import { growthStageOf, isFullGrown, type GrowthStage } from './stage';
 
@@ -93,6 +94,8 @@ export interface PlantChip {
   readonly label: string;
   /** True while nothing of it is above ground, which the chip draws differently. */
   readonly sown: boolean;
+  /** What it is standing in, which is the glyph the chip carries. */
+  readonly form: ContainerForm;
 }
 
 /** What is growing here, gathered before it is written into chips. */
@@ -100,6 +103,19 @@ interface CropTotal {
   count: number;
   /** True only while every plant of this crop is still seed in the ground. */
   sown: boolean;
+  /** Taken from the container the gardener first planted it in. */
+  form: ContainerForm;
+}
+
+/**
+ * How each container in a space is looked at, keyed by its identifier.
+ *
+ * Every planting names a container the space really holds, because the schema's
+ * own cross-field check refuses a space where it does not, so a lookup that
+ * missed would be a garden that could not exist.
+ */
+function formsByContainer(space: GardenSpace): ReadonlyMap<string, ContainerForm> {
+  return new Map(space.containers.map((container) => [container.id, FORM_BY_KIND[container.kind]]));
 }
 
 /**
@@ -115,6 +131,7 @@ function totalsByCrop(
   space: GardenSpace,
   crops: ReadonlyMap<string, CropRecord>,
 ): ReadonlyMap<string, CropTotal> {
+  const forms = formsByContainer(space);
   const totals = new Map<string, CropTotal>();
   for (const planting of space.plantings) {
     const crop = crops.get(planting.crop_slug);
@@ -122,8 +139,10 @@ function totalsByCrop(
     if (crop === undefined || stage === null) continue;
     const sown = stage === 'sown';
     const held = totals.get(crop.common_name);
-    if (held === undefined) totals.set(crop.common_name, { count: planting.quantity, sown });
-    else {
+    if (held === undefined) {
+      const form = forms.get(planting.container_id) ?? 'bed';
+      totals.set(crop.common_name, { count: planting.quantity, sown, form });
+    } else {
       held.count += planting.quantity;
       held.sown = held.sown && sown;
     }
@@ -151,6 +170,7 @@ export function plantChips(
     key: name,
     label: plantChip(name, total.count, total.sown),
     sown: total.sown,
+    form: total.form,
   }));
 }
 

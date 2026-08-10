@@ -111,6 +111,24 @@ describe('gardenIndex', () => {
     expect(index.quiet[0]?.meta).toBe('1 container · radish');
   });
 
+  it('draws every row, because a space is a place and a place has a shape', () => {
+    const space = gardenSpaceOf({
+      id: 'two-beds',
+      containers: [{ id: 'bed-one' }, { id: 'bed-two' }],
+      plantings: [{ id: 'planting', container: 'bed-one', crop: 'radish' }],
+    });
+    const row = gardenIndex([{ space, tasks: [] }], CROPS, AT, NOTHING_AHEAD).quiet[0];
+    expect(row?.scene.containers.map((container) => container.containerId)).toStrictEqual([
+      'bed-one',
+      'bed-two',
+    ]);
+    // No plants and no ring on a drawing this small: a glyph would be below the
+    // size its growth stages can be told apart at, and the word on the right of
+    // the row already says what the space wants.
+    expect(row?.scene.containers.flatMap((container) => container.glyphs)).toStrictEqual([]);
+    expect(row?.scene.containers.some((container) => container.asking)).toBe(false);
+  });
+
   it('says nothing under the rows when nothing is asking', () => {
     const index = gardenIndex(
       [{ space: spaceWith('one', 'One'), tasks: [] }],

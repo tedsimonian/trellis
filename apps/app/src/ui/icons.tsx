@@ -163,6 +163,120 @@ export function RingedCheck({ color }: { readonly color: string }): React.JSX.El
 }
 
 /**
+ * A leaf, which a chip carries for a crop standing in a bed.
+ *
+ * The design system's named set draws two paths: the blade, and the midrib that
+ * runs from its stem to its tip. That midrib is what keeps the shape a leaf
+ * rather than a teardrop once it is drawn at chip size.
+ */
+export function LeafIcon({ size, color }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      <Path
+        d="M4.4 19.6C2.8 13.9 6 5.3 19.6 4.4 20 15 13.6 21.2 4.4 19.6z"
+        fill="none"
+        stroke={color}
+        strokeLinejoin="round"
+        strokeWidth={tokens.icon.stroke}
+      />
+      <Path
+        d="M4.4 19.6C8 15.5 12 12.4 16.6 10.4"
+        fill="none"
+        stroke={color}
+        strokeLinecap="round"
+        strokeWidth={tokens.icon.stroke}
+      />
+    </Svg>
+  );
+}
+
+/**
+ * A seed with its first two leaves, which a chip carries for a crop still under
+ * the ground.
+ *
+ * The stem takes the heavier stroke and the two seed leaves the standard one,
+ * which is the system's own weighting: the vertical is the part that has to
+ * survive glare, because without it the two leaves read as a butterfly.
+ */
+export function SeedIcon({ size, color }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      <Path
+        d="M12 21.4V10.2"
+        fill="none"
+        stroke={color}
+        strokeLinecap="round"
+        strokeWidth={tokens.icon.strokeHeavy}
+      />
+      <Path
+        d="M12 12.4c-4.2 0-6.2-2.6-6.2-6.2 4.2 0 6.2 2.2 6.2 6.2z"
+        fill="none"
+        stroke={color}
+        strokeLinejoin="round"
+        strokeWidth={tokens.icon.stroke}
+      />
+      <Path
+        d="M12 13.4c4.2 0 6.2-2.6 6.2-6.8-4.2 0-6.2 2.6-6.2 6.8z"
+        fill="none"
+        stroke={color}
+        strokeLinejoin="round"
+        strokeWidth={tokens.icon.stroke}
+      />
+    </Svg>
+  );
+}
+
+/**
+ * A pot, which a chip carries for a crop standing in one.
+ *
+ * The rim is a separate rectangle rather than part of the body, which is the
+ * same reading the plot scene takes of a pot: a pot is seen from the side, and
+ * its rim is the only part of it that shows what is inside.
+ */
+export function PotIcon({ size, color }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      <Path
+        d="M4.6 8h14.8l-1.5 11.6a2.2 2.2 0 01-2.2 1.9H8.3a2.2 2.2 0 01-2.2-1.9z"
+        fill="none"
+        stroke={color}
+        strokeLinejoin="round"
+        strokeWidth={tokens.icon.stroke}
+      />
+      <Rect
+        fill="none"
+        height={3.4}
+        rx={1.4}
+        stroke={color}
+        strokeWidth={tokens.icon.stroke}
+        transform={[{ translateX: 3 }, { translateY: 4.8 }]}
+        width={18}
+      />
+    </Svg>
+  );
+}
+
+/**
+ * A plus, which is what stands inside the card that adds a space.
+ *
+ * The heavier stroke, because it is drawn on a dashed box rather than beside a
+ * word, and a thin cross inside a dashed outline is two weak lines arguing.
+ */
+export function PlusIcon({ size, color }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      <Path
+        d="M12 4.6v14.8M4.6 12h14.8"
+        fill="none"
+        stroke={color}
+        strokeLinecap="round"
+        strokeWidth={tokens.icon.strokeHeavy}
+      />
+    </Svg>
+  );
+}
+
+/**
  * Back, which is one of the three things an icon is allowed to say without a
  * word beside it.
  *

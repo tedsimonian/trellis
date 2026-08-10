@@ -1,0 +1,184 @@
+import { render, screen } from '@testing-library/react-native';
+import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
+import { describe, expect, it, vi } from 'vitest';
+
+import { GROWING_QUIETLY, NEEDS_YOU_TODAY } from '../../garden/copy';
+import { gardenSpaceOf } from '../../garden/garden.test-helper';
+import { plotScene } from '../../garden/plot';
+import type { GardenIndex, SpaceRow } from '../../garden/rows';
+import { ThemeProvider } from '../../theme';
+import { drawn, styleOf, type Drawn } from '../drawn.test-helper';
+import { SpaceIndex } from './space-index';
+
+/**
+ * The garden index, proved to draw each row rather than to name it.
+ *
+ * Three of the findings in the design-system audit of 2026-08-10 were on this
+ * one screen, and none of them was reachable from a pure module: the rows
+ * carried no drawing where the system draws a thumbnail, the word on the right
+ * of an asking row sat on the canvas where the system draws it on a status
+ * surface, and a quiet row was set in the same type as an asking one. A rule
+ * stated in a stylesheet can only be checked against the tree the component
+ * actually produced.
+ */
+
+/** The palette the screen is drawn in, swapped per test. */
+const palette = vi.hoisted<{ scheme: ColorScheme }>(() => ({ scheme: 'light' }));
+
+/**
+ * The theme, fixed rather than resolved.
+ *
+ * `use-theme` is the platform half, device storage and the light sensor, and
+ * both are already proved elsewhere. Replacing it is what lets this file draw
+ * the screen in a palette it names.
+ */
+vi.mock('../../use-theme', () => ({
+  useTheme: () => ({
+    choice: 'system',
+    scheme: palette.scheme,
+    ready: true,
+    setChoice: () => undefined,
+  }),
+}));
+
+/** Both palettes, because a status surface is where a weak contrast choice shows. */
+const SCHEMES: readonly ColorScheme[] = ['light', 'dark'];
+
+/** What the one asking row in this index says, and what the one quiet row says. */
+const ASKING_WORD = 'Late';
+const QUIET_WORD = 'Next 20 Aug';
+
+/** One row, with a real space behind it so the drawing is the space's own shape. */
+function rowOf(id: string, name: string, need: SpaceRow['need'], next: string | null): SpaceRow {
+  const space = gardenSpaceOf({
+    id,
+    name,
+    containers: [{ id: `${id}-bed-one` }, { id: `${id}-bed-two` }],
+  });
+  return {
+    spaceId: id,
+    name,
+    scene: plotScene({ space, plants: new Map(), asking: new Set() }),
+    meta: '2 containers',
+    need,
+    next,
+    nextDate: null,
+  };
+}
+
+const ASKING = rowOf('asking', 'Back beds', { role: 'late', word: ASKING_WORD }, null);
+const QUIET = rowOf('quiet', 'Greenhouse', null, QUIET_WORD);
+
+const INDEX: GardenIndex = { asking: [ASKING], quiet: [QUIET], summary: null };
+
+/**
+ * Draws the whole index in one palette.
+ *
+ * @param scheme - The palette to draw it in.
+ */
+async function drawTheIndex(scheme: ColorScheme): Promise<void> {
+  palette.scheme = scheme;
+  await render(
+    <ThemeProvider>
+      <SpaceIndex index={INDEX} onOpen={() => undefined} plantings={0} />
+    </ThemeProvider>,
+  );
+}
+
+/**
+ * The pressable one row is drawn as, found from the name the row states.
+ *
+ * @param row - The row to find.
+ * @returns The control the whole row sits inside.
+ * @throws {Error} When the row is not a control, which the index's own rule says it is.
+ */
+function rowElementOf(row: SpaceRow): Drawn {
+  let node: Drawn | null = screen.getByText(row.name);
+  while (node !== null && node.props['accessibilityRole'] !== 'button') node = node.parent;
+  if (node === null) throw new Error(`The ${row.name} row is not a control.`);
+  return node;
+}
+
+/**
+ * The drawing at the head of one row.
+ *
+ * @param row - The row to read.
+ * @returns The frame around the drawing, which is what carries the border.
+ * @throws {Error} When the row drew nothing, which is the finding this file exists for.
+ */
+function thumbnailOf(row: SpaceRow): Drawn {
+  const frame = rowElementOf(row).children[0];
+  if (frame === undefined || typeof frame === 'string' || frame.children.length === 0) {
+    throw new Error(`The ${row.name} row drew no thumbnail.`);
+  }
+  return frame;
+}
+
+describe.each(SCHEMES)('the garden index as it draws itself in %s', (scheme) => {
+  it('draws every row, in the frame the system puts around one', async () => {
+    await drawTheIndex(scheme);
+
+    for (const row of [ASKING, QUIET]) {
+      expect(styleOf(thumbnailOf(row))).toMatchObject({
+        backgroundColor: color('bg.sunken', scheme),
+        borderColor: color('border.hairline', scheme),
+        borderWidth: tokens.border.hairline,
+      });
+    }
+  });
+
+  it('sets an asking row’s word on its own status surface', async () => {
+    // The audit's finding 9. A word in status ink on the canvas is a weaker mark
+    // than the same word on its surface, and the sunlight results gate the pair
+    // rather than the ink alone, so the pill is the form that was measured.
+    await drawTheIndex(scheme);
+
+    const pill = drawn(screen.getByText(ASKING_WORD).parent, 'pill around an asking word');
+
+    expect(styleOf(pill)).toMatchObject({
+      backgroundColor: color('status.late.surface', scheme),
+      borderRadius: tokens.radius.pill,
+    });
+    expect(styleOf(screen.getByText(ASKING_WORD))).toMatchObject({
+      color: color('status.late.ink', scheme),
+    });
+  });
+
+  it('leaves a quiet row’s word on nothing, because a fine space gets no mark', async () => {
+    await drawTheIndex(scheme);
+
+    const word = screen.getByText(QUIET_WORD);
+
+    expect(styleOf(word)).toMatchObject({ color: color('text.muted', scheme) });
+    expect(
+      styleOf(drawn(word.parent, 'row around a quiet word'))['backgroundColor'],
+    ).toBeUndefined();
+  });
+
+  it('sets a quiet space’s name lighter than an asking one', async () => {
+    await drawTheIndex(scheme);
+
+    const asking = styleOf(screen.getByText(ASKING.name));
+    const quiet = styleOf(screen.getByText(QUIET.name));
+
+    expect(asking['color']).toBe(color('text.primary', scheme));
+    expect(quiet['color']).toBe(color('text.secondary', scheme));
+    expect(quiet['fontWeight']).not.toBe(asking['fontWeight']);
+  });
+
+  it('rules off each group, so a heading reads as a division and not as a row', async () => {
+    await drawTheIndex(scheme);
+
+    for (const heading of [NEEDS_YOU_TODAY, GROWING_QUIETLY]) {
+      const rule = drawn(
+        screen.getByText(heading).parent?.children.at(-1),
+        'rule beside a heading',
+      );
+
+      expect(styleOf(rule)).toMatchObject({
+        backgroundColor: color('border.hairline', scheme),
+        height: tokens.border.hairline,
+      });
+    }
+  });
+});

@@ -8,6 +8,7 @@ import { HAVE_IT, NEED_IT, NOT_SAID, SHOW_THE_REASON } from '../../garden/copy';
 import { MARK_SHAPE_SIZE } from '../../garden/mark-appearance';
 import type { ContainerSpec } from '../../garden/spec';
 import { ThemeProvider } from '../../theme';
+import { styleOf, type Drawn } from '../drawn.test-helper';
 import { ContainerSpecList } from './container-spec-card';
 
 /**
@@ -111,41 +112,6 @@ interface DrawnShape {
   readonly corner: number | null;
   /** The side of the square it is drawn in. */
   readonly side: number | null;
-}
-
-/** An element of the rendered tree, as the renderer hands it back. */
-type Drawn = ReturnType<typeof screen.getByLabelText>;
-
-/**
- * Folds one style, or a nest of them, into a single object.
- *
- * React Native accepts a style as an object, as an array, or as an array of
- * arrays with a falsy entry where a conditional style did not apply, and it
- * flattens the lot at draw time. Reading a drawn element means doing the same,
- * or a colour two levels down looks like a colour that is not there.
- *
- * @param node - A style, an array of them, or something that is neither.
- * @param into - The object being folded into.
- */
-function flattenStyle(node: unknown, into: Record<string, unknown>): void {
-  if (Array.isArray(node)) {
-    for (const part of node) flattenStyle(part, into);
-    return;
-  }
-  if (node === null || typeof node !== 'object') return;
-  Object.assign(into, node);
-}
-
-/**
- * Every style the card put on one element.
- *
- * @param element - The drawn element to read.
- * @returns The flattened style, as the renderer would resolve it.
- */
-function styleOf(element: Drawn): Record<string, unknown> {
-  const flat: Record<string, unknown> = {};
-  flattenStyle(element.props['style'], flat);
-  return flat;
 }
 
 /** One plant's card, with nothing behind the disclosure, because the mark is the subject. */

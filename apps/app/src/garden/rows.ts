@@ -4,6 +4,8 @@ import type { GardenSpace, Task } from '@trellis/domain';
 import { shortDate } from '../day/calendar';
 import { needOf, type Need } from './attention';
 import { indexSummary, nextOn } from './copy';
+import type { GlyphPlant } from './planting';
+import { plotScene, type PlotScene } from './plot';
 import { containerCount } from './scale';
 
 /**
@@ -22,6 +24,8 @@ import { containerCount } from './scale';
 export interface SpaceRow {
   readonly spaceId: string;
   readonly name: string;
+  /** The space's own shape, drawn small at the head of the row. */
+  readonly scene: PlotScene;
   /** What is in it: how many containers, and which crops. */
   readonly meta: string;
   /** What it is asking for, or null where it is asking for nothing. */
@@ -48,6 +52,18 @@ export interface SpaceTasks {
 
 /** Which hue outranks which, which is the order the asking group is walked in. */
 const ROLE_ORDER = ['late', 'cold', 'due', 'growth', 'rest'] as const;
+
+/**
+ * What a row's drawing holds, which is the containers and nothing else.
+ *
+ * A row thumbnail is far below the size at which one growth stage can be told
+ * from the one before it, so a glyph there would be decoration claiming to be
+ * information, and a ring would be a second claim about what the word on the
+ * right of the row already says. Both are empty for every row, so they are built
+ * once here rather than per space.
+ */
+const NO_PLANTS: ReadonlyMap<string, readonly GlyphPlant[]> = new Map();
+const NOTHING_ASKING: ReadonlySet<string> = new Set();
 
 /** What is growing in a space, named rather than counted. */
 function cropsIn(space: GardenSpace, crops: ReadonlyMap<string, CropRecord>): readonly string[] {
@@ -88,6 +104,7 @@ function rowOf(
   return {
     spaceId: entry.space.id,
     name: entry.space.name,
+    scene: plotScene({ space: entry.space, plants: NO_PLANTS, asking: NOTHING_ASKING }),
     meta: metaOf(entry.space, crops),
     need: needIn(entry.tasks, at),
     next: nextDate === null ? null : nextOn(shortDate(nextDate)),
