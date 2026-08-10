@@ -1,6 +1,6 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { UnitPreferences } from '@trellis/domain';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { GARDEN_HEADING } from '../garden/copy';
 import type { SpaceRung } from '../garden/scale';
@@ -8,6 +8,7 @@ import type { GardenScreen as GardenScreenValue, SpaceView } from '../garden/scr
 import { useGarden, type GardenHandle } from '../garden/use-garden';
 import { textStyle, useScheme, useThemed } from '../theme';
 import { BackIcon } from '../ui/icons';
+import { Pressable } from '../ui/pressable';
 import { SpaceCarousel } from '../ui/garden/space-carousel';
 import { SpaceIndex } from '../ui/garden/space-index';
 import { SpaceViewBody } from '../ui/garden/space-view';

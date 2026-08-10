@@ -451,6 +451,13 @@ Both sides have to carry the same version or the online drift check disagrees wi
 The rules cover `.tsx` alone, because that is where drawn surfaces live.
 This is the same shape as the folk-measure gate above: one vocabulary file, read by the gate rather than restated in it. `no-restricted-syntax` replaces its option array per file instead of merging, so any block that adds a selector carries `NO_WALL_CLOCK` forward itself.
 
+**Every control is drawn with `apps/app/src/ui/pressable.tsx`, which carries the focus ring.**
+`component-controls.html` gives focus a section of its own, and the audit of 2026-08-10 found no control in the app with any focus treatment at all.
+It is one shared component rather than a hook, because a hook has to be remembered: `eslint.config.mjs` refuses React Native's own `Pressable` everywhere under `apps/app/src` except in that one file, so a new control gets the ring by writing the same import every other control already writes.
+Android decides when the ring shows, which is the part with no React Native answer of its own: a `Pressable` is `focusable` and never `focusableInTouchMode`, so touch mode stops a tap moving input focus and `onFocus` is already the keyboard, D-pad and switch signal rather than a tap.
+React Native 0.86 emits no focus event for a view on iOS at all, where Full Keyboard Access draws the system's own indicator instead.
+`apps/app/src/ui/pressable.test.tsx` proves when the ring shows and `apps/app/pressable-import.test.ts` proves the import ban bites.
+
 The rest of the system, meaning the cards, the components and the voice, is still in its own design workspace.
 Ask for a card rather than approximating what it says.
 

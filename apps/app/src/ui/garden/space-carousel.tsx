@@ -1,11 +1,12 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { ADD_A_SPACE } from '../../garden/copy';
 import { carouselCardWidth, carouselThumbWidth } from '../../garden/scale';
 import type { SpaceCard } from '../../garden/screen';
 import { textStyle, useScheme, useThemed } from '../../theme';
 import { PlusIcon } from '../icons';
+import { Pressable } from '../pressable';
 import { SpaceThumbnail } from './space-thumbnail';
 
 /**

@@ -1,11 +1,12 @@
 import type { Session } from '@supabase/supabase-js';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { signOut } from '../google-auth';
 import { settingValueLabel } from '../settings';
 import { textStyle, useThemed, useThemeHandle } from '../theme';
+import { Pressable } from '../ui/pressable';
 import { nextThemeChoice } from '../theme-choice';
 import {
   nextLengthSystem,

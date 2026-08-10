@@ -1,5 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { StatusRole } from '../../day/card';
 import {
@@ -11,6 +11,7 @@ import {
 } from '../../garden/copy';
 import type { GardenIndex, SpaceRow } from '../../garden/rows';
 import { textStyle, useScheme, useThemed } from '../../theme';
+import { Pressable } from '../pressable';
 import { SpaceThumbnail } from './space-thumbnail';
 
 /**

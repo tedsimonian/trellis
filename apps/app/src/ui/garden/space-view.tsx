@@ -1,7 +1,7 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { ReadinessMark, Task } from '@trellis/domain';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import type { QuietContainer } from '../../garden/attention';
 import { NOTHING_DATED, NOTHING_PLANTED, NOTHING_PLANTED_SENTENCE } from '../../garden/copy';
@@ -9,6 +9,7 @@ import type { PlantChip } from '../../garden/planting';
 import type { SpaceView } from '../../garden/screen';
 import { textStyle, useScheme, useThemed } from '../../theme';
 import { LeafIcon, PotIcon, SeedIcon, type IconProps } from '../icons';
+import { Pressable } from '../pressable';
 import { TaskCard } from '../task-card';
 import { ContainerSpecList } from './container-spec-card';
 import { PlotSceneView } from './plot-scene';
