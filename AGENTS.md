@@ -146,6 +146,8 @@ Every value any screen draws with comes from `@trellis/design-tokens`, in both t
 `apps/app/src/day/`, `apps/app/src/garden/` and `apps/app/src/diary/` are pure TypeScript with no React in them: the day's stack, its order and its cap, the window bar arithmetic, the status hues, the whole garden ladder and its geometry, the diary's chapters, and every sentence the product writes around the engine's own copy.
 `apps/app/src/ui/` and `apps/app/src/screens/` draw what those modules decide and hold no rule of their own.
 That split is why the four-card cap, the sort-once order, the late-completion list, the three failure states and every count the garden changes shape at are covered by ordinary vitest tests with no device and no renderer.
+The auth flow is split the same way and for the same reason: `apps/app/src/profile.ts` and `apps/app/src/sign-out.ts` hold the rules and take the Supabase and Play Services calls as arguments, so `google-auth.ts` is wiring with no decision in it.
+Both return a discriminated outcome rather than throwing, and the screen renders the failure; a promise that rejects into a `void handleX()` is a button that greys out, un-greys, and says nothing.
 
 **The Garden tab is drawn from three primitives and holds no text inside the drawing.**
 `apps/app/src/garden/plot.ts` works the whole scene out as numbers, `apps/app/src/ui/garden/` fills each shape with a token, and nothing in between decides anything.

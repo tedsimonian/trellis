@@ -9,6 +9,7 @@ import type { Session } from '@supabase/supabase-js';
 
 import { env } from './env';
 import { ensureProfile } from './profile';
+import { performSignOut, type SignOutOutcome } from './sign-out';
 import { supabase } from './supabase';
 
 /**
@@ -168,11 +169,15 @@ export async function signInWithGoogle(): Promise<SignInOutcome> {
 /**
  * Ends the Supabase session and clears the cached Google account.
  *
- * Both halves, in that order. Clearing only the Supabase session leaves the
- * next sign-in silently reusing the same Google account, which makes signing
- * in as somebody else look broken.
+ * The rule and its two failure paths live in `sign-out.ts`, which knows nothing
+ * about Supabase or Play Services. This is the wiring: the two calls the rule
+ * needs, and nothing else.
+ *
+ * @returns Whether the gardener is signed out, and what to say if not.
  */
-export async function signOut(): Promise<void> {
-  await supabase.auth.signOut();
-  await GoogleSignin.signOut();
+export async function signOut(): Promise<SignOutOutcome> {
+  return await performSignOut(
+    () => supabase.auth.signOut(),
+    () => GoogleSignin.signOut(),
+  );
 }
