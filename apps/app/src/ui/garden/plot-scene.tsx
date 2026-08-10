@@ -247,7 +247,9 @@ function ContainerView({
       {container.glyphs.map((glyph) => (
         <PlantGlyph
           archetype={glyph.plant.archetype}
+          cropPart={glyph.plant.cropPart}
           key={glyph.key}
+          leaf={glyph.plant.leaf}
           size={glyph.size}
           stage={glyph.plant.stage}
           x={glyph.x}

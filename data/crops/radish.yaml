@@ -20,13 +20,21 @@ difficulty: 1
 flower_sexes: [perfect]
 
 # How it is drawn in the garden plot. Nine silhouettes carry every crop, so
-# this names the shape rather than adding a drawing. Uncited: no extension
-# source publishes what a plant looks like from above.
+# this names the shape rather than adding a drawing, and the two colours are
+# what tell this crop apart from the next one on the same shape. Uncited: no
+# extension source publishes what a plant looks like from above.
 appearance:
   # A tuft of top growth over the swollen root, which is the part worth lifting
   # and the part the mature drawing shows. A brassica by family and a root by
   # shape.
   archetype: root
+  # Radish tops are the lightest foliage in this set: thin, bright and slightly
+  # yellow beside a cucurbit leaf.
+  leaf: leaf1
+  # The earth palette's own root tone. The design system drew the root glyph as
+  # a radish, so this is that drawing's colour rather than a second red chosen
+  # here.
+  crop_part: '#C0503F'
 
 suitability:
   sun_requirement: full_sun

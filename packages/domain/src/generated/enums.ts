@@ -486,6 +486,22 @@ export type IndoorViable = (typeof INDOOR_VIABLE_VALUES)[number];
 export const indoorViableSchema = z.enum(INDOOR_VIABLE_VALUES);
 
 /**
+ * Which step of the design system's four-step leaf ramp a crop's foliage sits on. The garden draws
+ * nine silhouettes rather than one drawing per crop, so colour is the only thing that tells two
+ * crops on the same silhouette apart, and this is the half of it that answers for the leaves. The
+ * values are the earth palette's own leaf tokens and nothing else: a crop chooses a step of a ramp
+ * the design system already publishes, and never a colour of its own. The order is declared, from
+ * the lightest tone to the darkest, and the drawing reads it as an order rather than as a set of
+ * names. Like `plant_archetype` it is uncited, because no extension source publishes how green a
+ * plant is.
+ */
+export const LEAF_TONE_VALUES = ['leaf1', 'leaf2', 'leaf3', 'leaf4'] as const;
+
+export type LeafTone = (typeof LEAF_TONE_VALUES)[number];
+
+export const leafToneSchema = z.enum(LEAF_TONE_VALUES);
+
+/**
  * How long the plant lives and therefore what shape its calendar has. This is the field that
  * decides whether a record needs the `perennial` group.
  */
@@ -2212,6 +2228,41 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         value: 'yes_with_grow_light',
         rationale:
           'Produces indoors only with supplementary light. Distinct from `yes` because the engine must generate a `light.adjust` path for it and must warn at space creation when the space has no grow light.',
+        reserved: null,
+      },
+    ],
+  },
+  leaf_tone: {
+    name: 'leaf_tone',
+    scope: 'crop',
+    valueType: 'string',
+    postgresType: 'leaf_tone',
+    ordered: true,
+    summary:
+      "Which step of the design system's four-step leaf ramp a crop's foliage sits on. The garden draws nine silhouettes rather than one drawing per crop, so colour is the only thing that tells two crops on the same silhouette apart, and this is the half of it that answers for the leaves. The values are the earth palette's own leaf tokens and nothing else: a crop chooses a step of a ramp the design system already publishes, and never a colour of its own. The order is declared, from the lightest tone to the darkest, and the drawing reads it as an order rather than as a set of names. Like `plant_archetype` it is uncited, because no extension source publishes how green a plant is.",
+    values: [
+      {
+        value: 'leaf1',
+        rationale:
+          'The lightest step. Bright, slightly yellow young foliage that reads as new growth even at full size. Radish tops, cress, salad leaves.',
+        reserved: null,
+      },
+      {
+        value: 'leaf2',
+        rationale:
+          "A bright mid-green, and the step the design system's own glyph sheet is drawn around, so a crop that names it is drawn exactly as the plant glyph card draws it. Basil, cucumber, lettuce.",
+        reserved: null,
+      },
+      {
+        value: 'leaf3',
+        rationale:
+          'A deeper mid-green. The step for foliage a gardener would call dark without calling it black-green. Tomato, courgette, chard.',
+        reserved: null,
+      },
+      {
+        value: 'leaf4',
+        rationale:
+          'The darkest step. Heavy, deep green foliage on a large-leaved plant. Winter squash, kale, mature brassica.',
         reserved: null,
       },
     ],

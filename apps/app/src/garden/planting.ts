@@ -1,5 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { GardenSpace, PlantArchetype, Planting } from '@trellis/domain';
+import type { GardenSpace, LeafTone, PlantArchetype, Planting } from '@trellis/domain';
 
 import { FORM_BY_KIND, type ContainerForm } from './container-form';
 import { plantChip } from './copy';
@@ -13,10 +13,11 @@ import { growthStageOf, isFullGrown, type GrowthStage } from './stage';
  * bed. That distinction is what lets one component be a portrait in April and a
  * map in July, so it is made here, once, rather than inside the scene.
  *
- * Which shape each one is drawn as comes from the crop record and nowhere else.
- * The design system draws nine silhouettes rather than one per crop, and the
- * record names which of the nine this crop is; two crops on the same shape are
- * the same drawing, which the system accepts knowingly.
+ * Which shape each one is drawn as comes from the crop record and nowhere else,
+ * and so do the two colours it is drawn in. The design system draws nine
+ * silhouettes rather than one per crop, so two crops on the same shape are the
+ * same drawing and colour is the only thing that tells them apart. That is why
+ * all three fields travel together from here.
  */
 
 /** One plant, ready to be placed and drawn. */
@@ -26,6 +27,10 @@ export interface GlyphPlant {
   /** The crop's own name, as a gardener would say it. */
   readonly cropName: string;
   readonly archetype: PlantArchetype;
+  /** The step of the earth palette's leaf ramp this crop's foliage sits on. */
+  readonly leaf: LeafTone;
+  /** The colour of the part that is harvested, as the record's own hex. */
+  readonly cropPart: string;
   readonly stage: GrowthStage;
   /** True where the glyph is drawn past its cell, which is what closes a canopy. */
   readonly fullGrown: boolean;
@@ -51,6 +56,8 @@ function plantsOf(planting: Planting, crop: CropRecord | undefined): readonly Gl
     plantingId: planting.id,
     cropName: crop.common_name,
     archetype: crop.appearance.archetype,
+    leaf: crop.appearance.leaf,
+    cropPart: crop.appearance.crop_part,
     stage,
     fullGrown: isFullGrown(stage),
   };

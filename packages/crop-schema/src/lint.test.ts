@@ -620,6 +620,35 @@ describe('the consistency linter', () => {
     );
   });
 
+  it('catches two crops on one silhouette that would be the same drawing', async () => {
+    const all = await records();
+    const courgette = all.find((row) => row.slug === 'courgette');
+    const twin = mutate(
+      all.find((row) => row.slug === 'cucumber')!,
+      (draft) => {
+        (draft.appearance as { leaf: string }).leaf = courgette!.appearance.leaf;
+        (draft.appearance as { crop_part: string }).crop_part = courgette!.appearance.crop_part;
+      },
+    );
+    expect(
+      lintCropSet([courgette!, twin]).some((issue) => issue.rule === 'shared-silhouette'),
+    ).toBe(true);
+  });
+
+  it('lets two crops share a silhouette once either colour differs', async () => {
+    const all = await records();
+    const courgette = all.find((row) => row.slug === 'courgette');
+    const twin = mutate(
+      all.find((row) => row.slug === 'cucumber')!,
+      (draft) => {
+        (draft.appearance as { crop_part: string }).crop_part = courgette!.appearance.crop_part;
+      },
+    );
+    expect(
+      lintCropSet([courgette!, twin]).some((issue) => issue.rule === 'shared-silhouette'),
+    ).toBe(false);
+  });
+
   it('catches a value used in a record that the enumeration marks reserved', async () => {
     const radish = (await records()).find((row) => row.slug === 'radish');
     const broken = mutate(radish!, (draft) => {

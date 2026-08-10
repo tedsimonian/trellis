@@ -168,6 +168,8 @@ export const SEEDED_SEASON: WireSeededSeason = {
       flower_sexes: ['perfect'],
       appearance: {
         archetype: 'herb',
+        leaf: 'leaf2',
+        crop_part: '#6FA950',
       },
       suitability: {
         sun_requirement: 'full_sun',
@@ -705,6 +707,8 @@ export const SEEDED_SEASON: WireSeededSeason = {
       flower_sexes: ['perfect'],
       appearance: {
         archetype: 'fruiting',
+        leaf: 'leaf3',
+        crop_part: '#C0503F',
       },
       suitability: {
         sun_requirement: 'full_sun',
@@ -1550,6 +1554,8 @@ export const SEEDED_SEASON: WireSeededSeason = {
       flower_sexes: ['perfect'],
       appearance: {
         archetype: 'root',
+        leaf: 'leaf1',
+        crop_part: '#C0503F',
       },
       suitability: {
         sun_requirement: 'full_sun',
