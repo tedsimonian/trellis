@@ -15,10 +15,10 @@ import { describe, expect, it } from 'vitest';
  *
  * So React Native's own `Pressable` is refused everywhere in app source, and the
  * app's own is the only one there is to import. That rule is what covers the
- * four controls `src/ui/pressable.test.tsx` cannot mount, which are the tab bar,
- * the two You rows, the sign-out control and the Garden tab's way back up: each
- * needs a navigator or a session to exist, and each is drawn by the same
- * component every mounted control is.
+ * controls `src/ui/pressable.test.tsx` cannot mount, which are the four tab bar
+ * destinations, the three You rows, the sign-out control and the Garden tab's
+ * way back up: each needs a navigator or a session to exist, and each is drawn
+ * by the same component every mounted control is.
  *
  * This suite lints probes through the repository's real configuration rather
  * than asserting that the configuration says the right thing, which is the same
