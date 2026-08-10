@@ -43,6 +43,17 @@ const RADISH = colourOf('radish');
  */
 const NOT_A_RADISH = colourOf('basil').cropPart;
 
+/**
+ * A harvest colour for a crop the seeded season does not plant.
+ *
+ * The three cucurbits are curated but unseeded, so their own hexes are not on
+ * the device and cannot be read here the way the radish's is. The bloom tone
+ * stands in: it is the design system's own, so nothing is invented, and it is on
+ * neither the leaf ramp nor the archetype's fallback, so finding it in a drawing
+ * can only mean the record was read.
+ */
+const A_HARVEST_THAT_IS_NOT_A_LEAF = tokens.color.earth.bloom;
+
 /** The box the scene places a glyph in, which is only a scale here. */
 const GLYPH_BOX = 40;
 
@@ -152,6 +163,61 @@ describe('two crops on the vine silhouette', () => {
 
     expect(new Set(painted).size).toBe(1);
     expect(new Set(painted.join().split(','))).toStrictEqual(new Set([tokens.color.earth.spent]));
+  });
+});
+
+describe("the vine's harvest", () => {
+  it('is drawn once the plant is ready, in the colour the crop record carries', async () => {
+    const painted = await coloursOf('vine', 'ready', {
+      leaf: 'leaf3',
+      cropPart: A_HARVEST_THAT_IS_NOT_A_LEAF,
+    });
+
+    expect(painted).toContain(A_HARVEST_THAT_IS_NOT_A_LEAF);
+  });
+
+  it('follows the record rather than the palette when the two disagree', async () => {
+    const painted = await coloursOf('vine', 'ready', {
+      leaf: 'leaf3',
+      cropPart: A_HARVEST_THAT_IS_NOT_A_LEAF,
+    });
+
+    expect(painted).not.toContain(tokens.color.earth.fruit);
+  });
+
+  it('is not drawn while the plant is still growing, because nothing is ready to pick', async () => {
+    const painted = await coloursOf('vine', 'growing', {
+      leaf: 'leaf3',
+      cropPart: A_HARVEST_THAT_IS_NOT_A_LEAF,
+    });
+
+    expect(painted).not.toContain(A_HARVEST_THAT_IS_NOT_A_LEAF);
+  });
+
+  it('is not drawn once the plant is spent, because what is left is the plant', async () => {
+    const painted = await coloursOf('vine', 'spent', {
+      leaf: 'leaf3',
+      cropPart: A_HARVEST_THAT_IS_NOT_A_LEAF,
+    });
+
+    expect(painted).not.toContain(A_HARVEST_THAT_IS_NOT_A_LEAF);
+  });
+
+  it('separates two crops that share a leaf tone, which the silhouette could not do before', async () => {
+    // The point of drawing a harvest at all. Until it existed the vine read only
+    // its leaf tone, so two crops curated onto the same step of the ramp were one
+    // drawing and their curated `crop_part` was stored and never shown.
+    const one = await coloursOf('vine', 'ready', {
+      leaf: 'leaf3',
+      cropPart: A_HARVEST_THAT_IS_NOT_A_LEAF,
+    });
+    const other = await coloursOf('vine', 'ready', {
+      leaf: 'leaf3',
+      cropPart: tokens.color.earth.fruit,
+    });
+
+    expect(other).toHaveLength(one.length);
+    expect(other).not.toStrictEqual(one);
   });
 });
 

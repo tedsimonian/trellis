@@ -321,7 +321,8 @@ Nine shapes are what a 44dp glyph can tell apart in sunlight and forty would not
 `crop_part` is the colour of the thing that is lifted, picked or cut, and it is a hex on the record because no palette of seventeen tones can carry it for forty crops.
 Three gates hold it up: `appearance-category` checks the shape against the crop category, `shared-silhouette` refuses two crops that would be one drawing, and `packages/domain/src/leaf-tone.test.ts` refuses a catalogue that no longer matches the palette.
 `apps/app/src/garden/glyph-palette.ts` turns the two colours into the tones the glyph fills, and a record carrying neither is drawn exactly as the design system's plant glyph card draws it.
-Four of the nine silhouettes draw no separate harvest, the vine among them, so on those the leaf tone does all the work and `crop_part` is curated but unrendered.
+Three of the nine silhouettes draw no separate harvest, so on the rosette, the herb and the micro the leaf tone does all the work and `crop_part` is curated but unrendered.
+The vine was a fourth until the design system drew one for it: its fruit lies on the ground line with the canopy lifted clear, because a harvest laid over a leaf off the same green ramp reads as more leaf.
 
 **The interrupt path handles both ends of the temperature range.**
 `frost.protect` fires on one forecast night, because one night is what kills.
