@@ -316,13 +316,14 @@ That pairing is the `flower-sex-path` rule in `packages/crop-schema/src/lint.ts`
 
 **How a crop is drawn is curated in three uncited fields, and colour is what stops two crops being one drawing.**
 `appearance` carries `archetype`, `leaf` and `crop_part`, and none of the three carries sources, for the reason `crop_family` and `flower_sexes` do not: no extension service publishes what a plant looks like from above, so a citation would be a fabricated one.
-Nine shapes are what a 44dp glyph can tell apart in sunlight and forty would not be, so the design system reuses a silhouette on one condition it states outright: a beetroot and a radish are the same shape in different colours.
+Eleven shapes are what a 44dp glyph can tell apart in sunlight and forty would not be, so the design system reuses a silhouette on one condition it states outright: a beetroot and a radish are the same shape in different colours.
 `leaf` is a step of the earth palette's own ramp, closed by `leaf_tone` in `data/enums/`, so a crop chooses a green the design system already publishes and never invents one.
 `crop_part` is the colour of the thing that is lifted, picked or cut, and it is a hex on the record because no palette of seventeen tones can carry it for forty crops.
 Three gates hold it up: `appearance-category` checks the shape against the crop category, `shared-silhouette` refuses two crops that would be one drawing, and `packages/domain/src/leaf-tone.test.ts` refuses a catalogue that no longer matches the palette.
 `apps/app/src/garden/glyph-palette.ts` turns the two colours into the tones the glyph fills, and a record carrying neither is drawn exactly as the design system's plant glyph card draws it.
-Three of the nine silhouettes draw no separate harvest, so on the rosette, the herb and the micro the leaf tone does all the work and `crop_part` is curated but unrendered.
-The vine was a fourth until the design system drew one for it: its fruit lies on the ground line with the canopy lifted clear, because a harvest laid over a leaf off the same green ramp reads as more leaf.
+Five of the eleven silhouettes paint nothing from `crop_part`, so on the rosette, the herb, the allium, the brassica and the micro the leaf tone does all the work and the curated hex is stored and never shown.
+The allium and the brassica do draw the part that is harvested, in a palette tone rather than the record's; the other three draw only leaf.
+The vine was a sixth until the design system drew a fruit for it, and the tuber and the tree carried one from the day they were drawn: each hangs its harvest clear of the foliage, because a harvest laid over a leaf off the same green ramp reads as more leaf.
 
 **The interrupt path handles both ends of the temperature range.**
 `frost.protect` fires on one forecast night, because one night is what kills.

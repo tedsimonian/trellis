@@ -241,7 +241,7 @@ const HEX_COLOUR = /^#[0-9A-F]{6}$/;
  * fact about the species rather than a preference, which is what keeps it on the
  * record instead of in a table inside the app.
  *
- * Nine silhouettes carry every crop, so two crops of the same archetype are the
+ * Eleven silhouettes carry every crop, so two crops of the same archetype are the
  * same drawing and colour is the only thing left to tell them apart. That is the
  * design system's own mitigation for reusing a shape, and it needs both fields:
  * a beetroot and a radish are one silhouette in two colours, and without these
@@ -256,7 +256,7 @@ const HEX_COLOUR = /^#[0-9A-F]{6}$/;
  * hex anywhere else.
  */
 export const appearanceSchema = z.strictObject({
-  /** Which of the nine drawn silhouettes stands for this crop. */
+  /** Which of the eleven drawn silhouettes stands for this crop. */
   archetype: plantArchetypeSchema,
   /** Which step of the earth palette's leaf ramp this crop's foliage sits on. */
   leaf: leafToneSchema,

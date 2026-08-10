@@ -4,12 +4,12 @@ import { LEAF_TONE_VALUES, type LeafTone } from '@trellis/domain';
 /**
  * The colours one plant is drawn in, worked out before anything is drawn.
  *
- * Nine silhouettes carry every crop, so two crops on the same silhouette are the
- * same drawing and colour is the only thing left to tell them apart. That is the
- * design system's own mitigation for reusing a shape, and this module is where
- * it is applied: a crop record names a step of the earth palette's leaf ramp and
- * the colour of the part that is harvested, and those two answers become the
- * tones the glyph fills its shapes with.
+ * Eleven silhouettes carry every crop, so two crops on the same silhouette are
+ * the same drawing and colour is the only thing left to tell them apart. That
+ * is the design system's own mitigation for reusing a shape, and this module is
+ * where it is applied: a crop record names a step of the earth palette's leaf
+ * ramp and the colour of the part that is harvested, and those two answers
+ * become the tones the glyph fills its shapes with.
  *
  * It is pure TypeScript with no React in it, like the rest of `garden/`, because
  * the claim worth proving is that a courgette and a cucumber come out different,
@@ -38,6 +38,15 @@ export interface GlyphPalette {
   readonly bulb: string;
   /** The eye at the centre of an open flower. */
   readonly eye: string;
+  /**
+   * The woody trunk of a tree, which is the one part of a plant that is not green.
+   *
+   * The same for every tree, because bark is not what tells an apple from a
+   * walnut and a crop record has no field that would say. It is the palette's
+   * `timber`, which the design system already carries for the sawn sides of a
+   * raised bed, so a trunk and a bed frame are one material.
+   */
+  readonly bark: string;
   /** Seed in the ground, which is the colour of wet soil because that is where it is. */
   readonly seed: string;
 }
@@ -85,6 +94,7 @@ const SLOT_OFFSETS = { leaf1: -1, leaf2: 0, leaf3: 1, leaf4: 2 } as const;
 const SHARED = {
   bulb: tokens.color.neutral['paper-50'],
   eye: tokens.color.earth.soilDry,
+  bark: tokens.color.earth.timber,
   seed: tokens.color.earth.soilWet,
 } as const;
 
@@ -145,5 +155,6 @@ export const SPENT_PALETTE: GlyphPalette = {
   bloom: tokens.color.earth.spent,
   bulb: tokens.color.earth.spent,
   eye: tokens.color.earth.spent,
+  bark: tokens.color.earth.spent,
   seed: tokens.color.earth.spent,
 };

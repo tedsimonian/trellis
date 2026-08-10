@@ -10,7 +10,7 @@ import {
 import type { GrowthStage } from '../../garden/stage';
 
 /**
- * The plant glyphs: nine shapes at four stages, plus a spent state.
+ * The plant glyphs: eleven shapes at four stages, plus a spent state.
  *
  * A crop maps onto one of these and its own record supplies the colours, so the
  * fortieth crop costs no drawing at all and still does not look like the
@@ -134,6 +134,98 @@ function rootReady(p: GlyphPalette): React.JSX.Element {
       />
       <Ellipse cx={20} cy={30.4} fill={p.root} rx={7} ry={5.6} />
       <Path d="M20 36v2.6" stroke={p.root} strokeLinecap="round" strokeWidth={1.6} />
+    </G>
+  );
+}
+
+/**
+ * A low haulm over a cluster that is only starting to swell.
+ *
+ * Two swellings rather than three, at the same opacity the root uses while it is
+ * still under the soil, because a potato lifted early has fewer and smaller ones
+ * and drawing the full count here would say it was worth lifting.
+ */
+function tuberGrowing(p: GlyphPalette): React.JSX.Element {
+  return (
+    <G>
+      <Path d="M20 36V26" stroke={p.leaf3} strokeLinecap="round" strokeWidth={2} />
+      <Ellipse cx={20} cy={23.6} fill={p.leaf3} rx={10.4} ry={5} />
+      <Ellipse
+        cx={14.2}
+        cy={20.4}
+        fill={p.leaf2}
+        rx={6.2}
+        ry={3.8}
+        transform="rotate(-12 14.2 20.4)"
+      />
+      <Ellipse cx={25.6} cy={21} fill={p.leaf1} rx={5.8} ry={3.6} transform="rotate(14 25.6 21)" />
+      <Ellipse cx={19.6} cy={17.6} fill={p.leaf2} rx={4.4} ry={3} />
+      <Ellipse
+        cx={13.4}
+        cy={33.4}
+        fill={p.root}
+        opacity={SWELLING_ROOT_OPACITY}
+        rx={3.2}
+        ry={2.6}
+      />
+      <Ellipse
+        cx={26.6}
+        cy={33.4}
+        fill={p.root}
+        opacity={SWELLING_ROOT_OPACITY}
+        rx={3.2}
+        ry={2.6}
+      />
+    </G>
+  );
+}
+
+/**
+ * The same haulm grown out, over three swellings strung on a stolon.
+ *
+ * The one fact this silhouette exists to carry is that a tuber is a cluster.
+ * `root` is one swelling on a taproot, which is a radish exactly, and one potato
+ * plant lifts a handful, so drawing the crop as a single lump would state the
+ * wrong quantity at the moment the gardener is deciding whether to lift it.
+ *
+ * Three, and countable. The swellings are spread far enough apart to leave clear
+ * ground between them, because at the smallest size the garden draws a glyph two
+ * touching ellipses merge into one and it reads as a root again. The stolon
+ * curves under them rather than through them, so the cluster hangs off one plant
+ * instead of looking like three plants in a row.
+ *
+ * The haulm sits low over its own cluster rather than standing above it, which
+ * is both what a potato looks like and what keeps this shape apart from the
+ * tree, whose whole point is the empty ground under it.
+ *
+ * The geometry is transcribed from `g-tuber-mature` on the plant glyph card
+ * rather than drawn again by eye.
+ */
+function tuberReady(p: GlyphPalette): React.JSX.Element {
+  return (
+    <G>
+      <Path d="M20 36V24" stroke={p.leaf4} strokeLinecap="round" strokeWidth={2.2} />
+      <Ellipse cx={20} cy={21.4} fill={p.leaf4} rx={13.2} ry={6} />
+      <Ellipse
+        cx={12.4}
+        cy={17.4}
+        fill={p.leaf3}
+        rx={7.6}
+        ry={4.4}
+        transform="rotate(-14 12.4 17.4)"
+      />
+      <Ellipse cx={27.4} cy={18} fill={p.leaf2} rx={7.2} ry={4.2} transform="rotate(14 27.4 18)" />
+      <Ellipse cx={19.4} cy={13.8} fill={p.leaf1} rx={5.6} ry={3.8} />
+      <Path
+        d="M10.8 31.4C14 34.4 26 34.4 29.2 31.4"
+        fill="none"
+        stroke={p.leaf4}
+        strokeLinecap="round"
+        strokeWidth={1.6}
+      />
+      <Ellipse cx={10.8} cy={31.8} fill={p.root} rx={3.6} ry={3} />
+      <Ellipse cx={20} cy={33} fill={p.root} rx={3.9} ry={3} />
+      <Ellipse cx={29.2} cy={31.8} fill={p.root} rx={3.6} ry={3} />
     </G>
   );
 }
@@ -406,6 +498,66 @@ function flowerReady(p: GlyphPalette): React.JSX.Element {
   );
 }
 
+/**
+ * A young tree: a bare trunk already, under a canopy too small to fruit.
+ *
+ * The trunk is drawn before the crop is, which is the difference between a tree
+ * and a bush at every stage rather than only at the last one.
+ */
+function treeGrowing(p: GlyphPalette): React.JSX.Element {
+  return (
+    <G>
+      <Path d="M20 36V25" stroke={p.bark} strokeLinecap="round" strokeWidth={2.6} />
+      <Ellipse cx={20} cy={19.6} fill={p.leaf3} rx={9} ry={7.2} />
+      <Ellipse cx={16.4} cy={16.4} fill={p.leaf2} rx={5.4} ry={4.4} />
+      <Ellipse cx={24} cy={17} fill={p.leaf1} rx={4.8} ry={4} />
+    </G>
+  );
+}
+
+/**
+ * A cropping tree: a thick bare trunk, two limbs, a canopy, and fruit under it.
+ *
+ * A tree is drawn in the same box as a lettuce, so it cannot answer scale with
+ * size and answers it with absence instead. The lower quarter of the box holds
+ * the trunk and nothing else, because a bush carries foliage to the ground and a
+ * tree does not, and that empty band is the whole silhouette. The trunk is the
+ * thickest stroke in the set and the one part of any glyph drawn in `bark`, so
+ * it reads as wood rather than as a stem even where the canopy is clipped.
+ *
+ * The harvest hangs in the clear air the trunk leaves, which is the vine's rule
+ * applied to a new shape: a crop laid over the canopy would sit on a green off
+ * the same ramp as its own skin and read as more leaf.
+ *
+ * One silhouette for fruit and for nut. An apple and a walnut are a trunk, a
+ * canopy and a round crop hanging under it, and at this size there is no honest
+ * second shape to draw; what separates them is the record's own harvest colour,
+ * which is the same conclusion the vine reached for its three cucurbits.
+ *
+ * The geometry is transcribed from `g-tree-mature` on the plant glyph card
+ * rather than drawn again by eye.
+ */
+function treeReady(p: GlyphPalette): React.JSX.Element {
+  return (
+    <G>
+      <Path d="M20 36V21.6" stroke={p.bark} strokeLinecap="round" strokeWidth={3.4} />
+      <Path
+        d="M20 29L14 23.6M20 29l6-5.4"
+        fill="none"
+        stroke={p.bark}
+        strokeLinecap="round"
+        strokeWidth={2.2}
+      />
+      <Ellipse cx={20} cy={17} fill={p.leaf4} rx={12.6} ry={8.6} />
+      <Ellipse cx={12.6} cy={13} fill={p.leaf3} rx={7.6} ry={5.6} />
+      <Ellipse cx={27.4} cy={13} fill={p.leaf2} rx={7.6} ry={5.6} />
+      <Ellipse cx={20} cy={9.2} fill={p.leaf1} rx={6.6} ry={4.8} />
+      <Circle cx={12.4} cy={30.2} fill={p.fruit} r={3.4} />
+      <Circle cx={27.8} cy={30.8} fill={p.fruit} r={3.2} />
+    </G>
+  );
+}
+
 /** Many seedlings shoulder to shoulder, cut as one, so the drawing is a stand. */
 function microGrowing(p: GlyphPalette): React.JSX.Element {
   return (
@@ -449,12 +601,14 @@ const SHAPES: Readonly<
 > = {
   rosette: [rosetteGrowing, rosetteReady],
   root: [rootGrowing, rootReady],
+  tuber: [tuberGrowing, tuberReady],
   fruiting: [fruitingGrowing, fruitingReady],
   vine: [vineGrowing, vineReady],
   herb: [herbGrowing, herbReady],
   allium: [alliumGrowing, alliumReady],
   brassica: [brassicaGrowing, brassicaReady],
   flower: [flowerGrowing, flowerReady],
+  tree: [treeGrowing, treeReady],
   micro: [microGrowing, microReady],
 };
 
@@ -507,7 +661,7 @@ function sheetFor(colours: CropColours): Readonly<Record<string, React.JSX.Eleme
  * the two fields, or a hand-built one in a test, is drawn in the design system's
  * own ramp rather than not drawn at all: see `garden/glyph-palette.ts`.
  *
- * @param props.archetype - Which of the nine shapes the crop record names.
+ * @param props.archetype - Which of the eleven shapes the crop record names.
  * @param props.stage - How far along the planting is.
  * @param props.x - The left edge of the glyph's box, in scene units.
  * @param props.y - The top edge of it.

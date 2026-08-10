@@ -505,15 +505,21 @@ function checkFlowerSexes(record: CropRecord, push: Push): void {
  * and a category absent here constrains nothing. `vegetable_fruit` is the reason
  * for that split: a tomato and a courgette are both grown for their fruit and
  * are drawn as an upright stem and a sprawling runner, so the category cannot
- * decide between them. The three below can, and without this rule the archetype
+ * decide between them. The ones below can, and without this rule the archetype
  * would be a field nobody could get wrong loudly: a root crop drawn as a bush
  * still renders, it just draws the wrong plant.
+ *
+ * A crop harvested below ground is drawn as a root or as a tuber, because a
+ * radish is one swelling on a taproot and a potato is a handful on a stolon, and
+ * the category cannot tell which. `tree_fruit` can be told, and is: perennial
+ * fruit on a woody framework is the one thing the tree silhouette draws.
  */
 const ARCHETYPES_BY_CATEGORY: Partial<Record<CropCategory, readonly PlantArchetype[]>> = {
-  vegetable_root: ['root'],
+  vegetable_root: ['root', 'tuber'],
   vegetable_leaf: ['rosette', 'micro'],
   herb: ['herb'],
   flowering_annual: ['flower'],
+  tree_fruit: ['tree'],
 };
 
 /** The drawn shape has to be one the crop's own category could produce. */
@@ -1395,16 +1401,19 @@ function checkProblemIdentity(record: CropRecord, registry: CrossSetRegistry): L
 /**
  * Two crops on one silhouette must not be the same drawing.
  *
- * Nine shapes carry forty crops, and the design system accepts that knowingly on
- * one condition, which the density card states outright: a beetroot and a radish
+ * Eleven shapes carry forty crops, and the design system accepts that knowingly
+ * on one condition, which the density card states outright: a beetroot and a
+ * radish are the same silhouette in different colours. Without this rule the two
+ * colour fields are a pair of values nobody has to think about, and the
+ * mitigation is a sentence on a card rather than a fact about the set.
  * are the same silhouette in different colours. Without this rule the two colour
  * fields are a pair of values nobody has to think about, and the mitigation is a
  * sentence on a card rather than a fact about the set.
  *
  * It compares both colours together, because either one on its own is enough to
  * tell two plants apart. It cannot promise the difference is visible on every
- * archetype: four of the nine draw no separate harvest, so on those the leaf
- * tone is doing all the work. That is a gap in the glyph set rather than
+ * archetype: five of the eleven paint nothing from `crop_part`, so on those the
+ * leaf tone is doing all the work. That is a gap in the glyph set rather than
  * something this rule can close.
  */
 function checkSharedSilhouette(record: CropRecord, registry: CrossSetRegistry): LintIssue[] {
