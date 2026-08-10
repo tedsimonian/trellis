@@ -1,0 +1,346 @@
+import { render, screen } from '@testing-library/react-native';
+import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
+import { READINESS_MARK_VALUES, type ReadinessMark } from '@trellis/domain';
+import { describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
+
+import { HAVE_IT, NEED_IT, NOT_SAID, SHOW_THE_REASON } from '../../garden/copy';
+import { MARK_SHAPE_SIZE } from '../../garden/mark-appearance';
+import type { ContainerSpec } from '../../garden/spec';
+import { ThemeProvider } from '../../theme';
+import { ContainerSpecList } from './container-spec-card';
+
+/**
+ * The have-or-need mark, proved to draw three different things.
+ *
+ * `garden/mark-appearance.test.ts` proves the table: three states, three shapes,
+ * still three answers once colour is taken away. It cannot prove the card reads
+ * that table, and on 2026-08-10 the card did not: `need_it` and `not_said` drew
+ * the same pixels, so the one signal the design system bans relying on, colour
+ * alone, was the only thing separating two of the three states. A table can be
+ * right while the component ignores it, which is why this file mounts the card
+ * and reads what came out.
+ *
+ * So nothing here re-asserts the table. Every assertion is against the rendered
+ * tree, in both palettes, and the important one is `drawnShape`: it reads each
+ * state exactly as the card drew it and keeps only geometry, which is what a
+ * gardener in direct sun or with a red-green deficiency is left with. Three
+ * states have to stay three distinct answers after that.
+ */
+
+/**
+ * The palette the card is drawn in, swapped per test.
+ *
+ * Hoisted because `vi.mock` is, and mutable because the same tree is drawn twice.
+ */
+const palette = vi.hoisted<{ scheme: ColorScheme }>(() => ({ scheme: 'light' }));
+
+/**
+ * The theme, fixed rather than resolved.
+ *
+ * `use-theme` is the platform half: device storage for the gardener's choice and
+ * the ambient light sensor for the override. Both are already proved by
+ * `theme-choice.test.ts` and `ambient-scheme.test.ts`, and neither has anything
+ * to say about a box outline. Replacing that one module is what lets this file
+ * draw the card in a palette it names, which is the whole of what it needs from
+ * the theme.
+ */
+vi.mock('../../use-theme', () => ({
+  useTheme: () => ({
+    choice: 'system',
+    scheme: palette.scheme,
+    ready: true,
+    setChoice: () => undefined,
+  }),
+}));
+
+/** Both palettes, because a shape-only signal earns its keep in the dark one. */
+const SCHEMES: readonly ColorScheme[] = ['light', 'dark'];
+
+/** What each state says beside its shape, which is the mark's second signal. */
+const MARK_WORDS: Readonly<Record<ReadinessMark, string>> = {
+  have_it: HAVE_IT,
+  need_it: NEED_IT,
+  not_said: NOT_SAID,
+};
+
+/**
+ * The host element React Native draws a `View` as.
+ *
+ * Named here because two of the three states are a `View` with an outline, and
+ * the third is not a `View` at all. Telling them apart is half the signal.
+ */
+const BOX_HOST = 'RCTView';
+
+/** The host element `react-native-svg` draws the tick's canvas as. */
+const TICK_HOST = 'Svg';
+
+/** The host element React Native draws a `Text` as, which is the word, not the shape. */
+const WORD_HOST = 'RCTText';
+
+/**
+ * As much of a drawn style as this test reads.
+ *
+ * Every other key, `borderColor` first among them, is dropped rather than
+ * ignored: this schema is what "with the colour taken out" means, and an
+ * allow-list is the only version of that which cannot let a hue back in by
+ * accident.
+ */
+const drawnStyleSchema = z
+  .object({
+    borderRadius: z.number(),
+    borderStyle: z.string(),
+    borderWidth: z.number(),
+    height: z.number(),
+    width: z.number(),
+  })
+  .partial();
+
+/** The size a shape carries as props rather than as style, which is how SVG does it. */
+const drawnSizeSchema = z.object({ height: z.number().optional() });
+
+/** One state of the mark, as drawn, carrying no colour at all. */
+interface DrawnShape {
+  /** The host element the shape came out as. */
+  readonly host: string;
+  /** The outline it carries, or null where it carries none. */
+  readonly outline: string | null;
+  /** How heavy that outline is, or null. */
+  readonly weight: number | null;
+  /** Its corner, or null. */
+  readonly corner: number | null;
+  /** The side of the square it is drawn in. */
+  readonly side: number | null;
+}
+
+/** An element of the rendered tree, as the renderer hands it back. */
+type Drawn = ReturnType<typeof screen.getByLabelText>;
+
+/**
+ * Folds one style, or a nest of them, into a single object.
+ *
+ * React Native accepts a style as an object, as an array, or as an array of
+ * arrays with a falsy entry where a conditional style did not apply, and it
+ * flattens the lot at draw time. Reading a drawn element means doing the same,
+ * or a colour two levels down looks like a colour that is not there.
+ *
+ * @param node - A style, an array of them, or something that is neither.
+ * @param into - The object being folded into.
+ */
+function flattenStyle(node: unknown, into: Record<string, unknown>): void {
+  if (Array.isArray(node)) {
+    for (const part of node) flattenStyle(part, into);
+    return;
+  }
+  if (node === null || typeof node !== 'object') return;
+  Object.assign(into, node);
+}
+
+/**
+ * Every style the card put on one element.
+ *
+ * @param element - The drawn element to read.
+ * @returns The flattened style, as the renderer would resolve it.
+ */
+function styleOf(element: Drawn): Record<string, unknown> {
+  const flat: Record<string, unknown> = {};
+  flattenStyle(element.props['style'], flat);
+  return flat;
+}
+
+/** One plant's card, with nothing behind the disclosure, because the mark is the subject. */
+function specFor(mark: ReadinessMark): ContainerSpec {
+  return {
+    plantingId: `planting-${mark}`,
+    cropName: `Crop ${mark}`,
+    archetype: 'root',
+    summary: 'A pot.',
+    mark,
+    reasonLabel: SHOW_THE_REASON,
+    blocks: [],
+  };
+}
+
+/** The three specs the list is drawn from, one per state, in the catalogue's order. */
+const SPECS: readonly ContainerSpec[] = READINESS_MARK_VALUES.map(specFor);
+
+/**
+ * How many of those three are not have it, which is what the foot of the list counts.
+ */
+const OUTSTANDING = SPECS.filter((spec) => spec.mark !== 'have_it').length;
+
+/**
+ * Draws the whole list in one palette.
+ *
+ * @param scheme - The palette to draw it in.
+ */
+async function drawTheList(scheme: ColorScheme): Promise<void> {
+  palette.scheme = scheme;
+  await render(
+    <ThemeProvider>
+      <ContainerSpecList onMark={() => undefined} outstanding={OUTSTANDING} specs={SPECS} />
+    </ThemeProvider>,
+  );
+}
+
+/**
+ * One state's mark, found the way a screen reader finds it.
+ *
+ * @param mark - The state to find.
+ * @returns The pressable the card drew for it.
+ */
+function markFor(mark: ReadinessMark): Drawn {
+  return screen.getByLabelText(`${specFor(mark).cropName}: ${MARK_WORDS[mark]}`);
+}
+
+/**
+ * The element the mark drew beside its word.
+ *
+ * @param mark - The state to read.
+ * @returns The shape, whichever host element it came out as.
+ * @throws {Error} When the mark drew a word and no shape at all, which would be
+ *   the design system's one banned failure rather than a test problem.
+ */
+function shapeOf(mark: ReadinessMark): Drawn {
+  const shape = markFor(mark).children.find(
+    (child): child is Drawn => typeof child !== 'string' && child.type !== WORD_HOST,
+  );
+  if (shape === undefined) {
+    throw new Error(`The ${mark} mark drew no shape beside its word.`);
+  }
+  return shape;
+}
+
+/**
+ * The shape the mark drew, with every colour taken out of it.
+ *
+ * @param mark - The state to read.
+ * @returns The geometry, and nothing that carries a hue.
+ */
+function drawnShape(mark: ReadinessMark): DrawnShape {
+  const shape = shapeOf(mark);
+  const style = drawnStyleSchema.parse(styleOf(shape));
+  const size = drawnSizeSchema.parse(shape.props);
+
+  return {
+    host: shape.type,
+    outline: style.borderStyle ?? null,
+    weight: style.borderWidth ?? null,
+    corner: style.borderRadius ?? null,
+    side: style.height ?? size.height ?? null,
+  };
+}
+
+/**
+ * The outline colour one state was drawn with.
+ *
+ * @param mark - The state to read.
+ * @returns The border colour, which is the thing this file is proving nobody has
+ *   to be able to see.
+ */
+function drawnOutlineColour(mark: ReadinessMark): unknown {
+  return styleOf(shapeOf(mark))['borderColor'];
+}
+
+/**
+ * The colour the word beside the shape was written in.
+ *
+ * @param mark - The state to read.
+ * @returns The ink the card resolved for that state.
+ */
+function drawnInk(mark: ReadinessMark): unknown {
+  return styleOf(screen.getByText(MARK_WORDS[mark]))['color'];
+}
+
+describe.each(SCHEMES)('the mark as the card draws it in %s', (scheme) => {
+  it('answers the state with a tick, which carries no outline at all', async () => {
+    await drawTheList(scheme);
+
+    expect(drawnShape('have_it')).toStrictEqual({
+      host: TICK_HOST,
+      outline: null,
+      weight: null,
+      corner: null,
+      side: MARK_SHAPE_SIZE,
+    });
+  });
+
+  it('asks for the state with an empty box', async () => {
+    await drawTheList(scheme);
+
+    expect(drawnShape('need_it')).toStrictEqual({
+      host: BOX_HOST,
+      outline: 'solid',
+      weight: tokens.border.meaningful,
+      corner: tokens.radius.xs,
+      side: MARK_SHAPE_SIZE,
+    });
+  });
+
+  it('says nobody has answered with the same box, dashed', async () => {
+    await drawTheList(scheme);
+
+    expect(drawnShape('not_said')).toStrictEqual({
+      host: BOX_HOST,
+      outline: 'dashed',
+      weight: tokens.border.meaningful,
+      corner: tokens.radius.xs,
+      side: MARK_SHAPE_SIZE,
+    });
+  });
+
+  it('leaves three distinct drawings once the colour is taken out', async () => {
+    await drawTheList(scheme);
+
+    const drawings = READINESS_MARK_VALUES.map((mark) => JSON.stringify(drawnShape(mark)));
+
+    expect(new Set(drawings).size).toBe(READINESS_MARK_VALUES.length);
+  });
+
+  it('separates the two box states by the dash and not by the hue', async () => {
+    // The defect of 2026-08-10 in one assertion. Both boxes are drawn in the
+    // same ink on purpose, so if the dash ever goes the two states become one
+    // and this fails, rather than passing on a colour difference nobody can rely
+    // on seeing.
+    await drawTheList(scheme);
+
+    expect(drawnOutlineColour('need_it')).toBe(drawnOutlineColour('not_said'));
+    expect(drawnShape('need_it').outline).not.toBe(drawnShape('not_said').outline);
+  });
+
+  it('draws all three in the same square, so the word beside them never moves', async () => {
+    await drawTheList(scheme);
+
+    const sides = READINESS_MARK_VALUES.map((mark) => drawnShape(mark).side);
+
+    expect(sides).toStrictEqual([MARK_SHAPE_SIZE, MARK_SHAPE_SIZE, MARK_SHAPE_SIZE]);
+  });
+
+  it('says the same thing again as a word, which is the mark’s second signal', async () => {
+    await drawTheList(scheme);
+
+    for (const mark of READINESS_MARK_VALUES) {
+      expect(screen.getByText(MARK_WORDS[mark])).toBeTruthy();
+    }
+  });
+
+  it('writes each state in its own ink, taken from the system rather than chosen', async () => {
+    // The colour agrees with the shape rather than carrying the state on its
+    // own, so the card must still resolve a different one per state: growth ink
+    // for the state that needs nothing further, and two steps down the reading
+    // ink for the two that mean "not sorted".
+    await drawTheList(scheme);
+
+    expect(drawnInk('have_it')).toBe(color('status.growth.ink', scheme));
+    expect(drawnInk('need_it')).toBe(color('text.secondary', scheme));
+    expect(drawnInk('not_said')).toBe(color('text.muted', scheme));
+  });
+
+  it('tells a screen reader that not said is neither yes nor no', async () => {
+    await drawTheList(scheme);
+
+    expect(markFor('have_it').props['accessibilityState']).toMatchObject({ checked: true });
+    expect(markFor('need_it').props['accessibilityState']).toMatchObject({ checked: false });
+    expect(markFor('not_said').props['accessibilityState']).toMatchObject({ checked: 'mixed' });
+  });
+});

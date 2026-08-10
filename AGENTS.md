@@ -145,10 +145,11 @@ Every value any screen draws with comes from `@trellis/design-tokens`, in both t
 **Every screen is split into decisions and drawing, and the decisions are where the rules live.**
 `apps/app/src/day/`, `apps/app/src/garden/` and `apps/app/src/diary/` are pure TypeScript with no React in them: the day's stack, its order and its cap, the window bar arithmetic, the status hues, the whole garden ladder and its geometry, the diary's chapters, and every sentence the product writes around the engine's own copy.
 `apps/app/src/ui/` and `apps/app/src/screens/` draw what those modules decide and hold no rule of their own.
-That split is why the four-card cap, the sort-once order, the late-completion list, the three failure states and every count the garden changes shape at are covered by ordinary vitest tests with no device and no renderer.
+That split is why the four-card cap, the sort-once order, the late-completion list, the three failure states and every count the garden changes shape at are covered by ordinary vitest tests with no device and no renderer, and it stays that way: see "The two test suites" for the narrow case that does mount a component.
 The auth flow is split the same way and for the same reason: `apps/app/src/profile.ts` and `apps/app/src/sign-out.ts` hold the rules and take the Supabase and Play Services calls as arguments, so `google-auth.ts` is wiring with no decision in it.
 Both return a discriminated outcome rather than throwing, and the screen renders the failure; a promise that rejects into a `void handleX()` is a button that greys out, un-greys, and says nothing.
-**Where the design system says two states must not look alike, the shape that tells them apart belongs in the decisions half too**, because nothing here can render a `.tsx` and prove it: `apps/app/src/garden/mark-appearance.ts` holds the have-or-need mark's tick, empty box and dashed box, and `mark-appearance.test.ts` deletes every colour from the result before asserting the three are still distinct, in both palettes.
+**Where the design system says two states must not look alike, the shape that tells them apart belongs in the decisions half too**: `apps/app/src/garden/mark-appearance.ts` holds the have-or-need mark's tick, empty box and dashed box, and `mark-appearance.test.ts` deletes every colour from the result before asserting the three are still distinct, in both palettes.
+A table can be right while the component ignores it, though, which is what happened on 2026-08-10, so `container-spec-card.test.tsx` mounts the card and reads the same claim off the rendered tree.
 
 **The Garden tab is drawn from three primitives and holds no text inside the drawing.**
 `apps/app/src/garden/plot.ts` works the whole scene out as numbers, `apps/app/src/ui/garden/` fills each shape with a token, and nothing in between decides anything.
@@ -484,9 +485,30 @@ An explicit Light or Dark therefore survives untouched, and never falls back to 
 The 200 ms cross fade between palettes, the one-time notice the first time the light overrides a setting, and the switch that turns that behaviour off.
 The sensor sampling interval in `ambient-light.ts` is likewise a local number: the system states no sampling rate, and the constant says what it was reasoned from.
 
+## The two test suites
+
+`vitest.config.ts` declares two projects, and the file extension is the line between them.
+
+`pure` is everything the repository had before: `*.test.ts`, plain Node, no React and no React Native.
+It is the great majority of the suite and nothing is allowed to slow it down or drag a renderer into it.
+A rule with a decision in it belongs in a pure module, and its test belongs here.
+
+`drawn` is `*.test.tsx` and mounts real components.
+It is rooted in `apps/app`, because that is where React, React Native and the JSX runtime are declared, and it runs on `vitest-native`, which Flow-strips React Native's own source with the project's Babel preset and mocks only the native boundary.
+So the components under test render the same JavaScript that ships in the app, through `@testing-library/react-native`, on Android.
+Two files use it, and both exist because a live defect got past the pure suite on 2026-08-10: `use-clock.test.tsx` for the day rollover, and `ui/garden/container-spec-card.test.tsx` for the have-or-need mark.
+**Do not sweep the app adding component tests.** A drawn test earns its place by covering something no pure module can express: platform wiring, or a shape the design system says two states must not share.
+
+Three things a drawn test needs to know:
+
+- `render` is asynchronous in React Native Testing Library 14, so `await` it, and drive anything that updates state inside `act`.
+- The clock is one module-scope object that starts when its first screen mounts and stops when its last one goes, so a tree left mounted leaks into the next test. `apps/app/vitest.setup.ts` unmounts after each test, because the library's own cleanup only fires where `afterEach` is a global and Vitest's globals are off here.
+- Reach the platform through public React Native, not through internals. `DeviceEventEmitter.emit('appStateDidChange', ...)` is how a test is the operating system, and mocking `use-theme` is how it fixes the palette without dragging in device storage and the light sensor.
+
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs the gate above on every pull request and on a push to `develop` or `main`, in the same fail-fast order, then `pnpm test` and `pnpm db:verify`.
+`pnpm test` runs both projects; the drawn one needs no device and no emulator, because React Native's JavaScript runs under Node.
 It needs no service and no credential, because every check reads committed data and the migrations are applied to an in-process PostgreSQL.
 Keep it that way: a step that needs a secret does not belong in this workflow.
 
