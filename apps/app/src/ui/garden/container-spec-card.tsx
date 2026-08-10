@@ -15,9 +15,16 @@ import {
   WHAT_EACH_NEEDS,
   putOnTheListLabel,
 } from '../../garden/copy';
+import {
+  MARK_LABEL_ROLE,
+  MARK_SHAPE,
+  MARK_SHAPE_SIZE,
+  markBoxStyle,
+} from '../../garden/mark-appearance';
 import type { ContainerSpec } from '../../garden/spec';
-import { textStyle, useThemed } from '../../theme';
+import { textStyle, useScheme, useThemed } from '../../theme';
 import { CountedLine } from '../controls';
+import { CheckIcon } from '../icons';
 import { PlantGlyph } from './plant-glyph';
 
 /**
@@ -33,8 +40,12 @@ import { PlantGlyph } from './plant-glyph';
  *
  * The mark is the card's real job. A specification nobody has confirmed is a
  * document, so each card carries three states and the two that mean "not sorted"
- * are counted the same way. It never says buy: where a gardener gets a pot is
- * not this product's business, and what happens next is a job in a window.
+ * are counted the same way. Its two signals are shape and word and never colour
+ * alone, so the three states are a tick, an empty box and a dashed box;
+ * `garden/mark-appearance` holds that table away from the drawing, which is what
+ * lets a test prove no two of them render the same. It never says buy: where a
+ * gardener gets a pot is not this product's business, and what happens next is a
+ * job in a window.
  *
  * All four blocks are drawn even where a record publishes nothing for one of
  * them, because a missing block reads as a card that failed to load and the
@@ -43,6 +54,23 @@ import { PlantGlyph } from './plant-glyph';
 
 /** The box the glyph beside a crop's name is drawn in. */
 const GLYPH_BOX = tokens.icon.size.lg;
+
+/**
+ * The gap between the mark's shape and its word.
+ *
+ * The card draws 6px, which falls between the 4 and 8 steps of the spacing
+ * scale. It is the same gap the system puts between any glyph and the word it
+ * belongs to, so it is taken as drawn rather than rounded to a step.
+ */
+const SHAPE_TO_WORD_GAP = 6;
+
+/**
+ * How far the disclosure's rule sits under its label.
+ *
+ * The card draws 1px, which is finer than the smallest step of the spacing
+ * scale: the rule is meant to hug the word it underlines.
+ */
+const DISCLOSURE_RULE_GAP = 1;
 
 /** What each state of the mark says, and how a screen reader hears it. */
 const MARK_WORDS: Readonly<Record<ReadinessMark, string>> = {
@@ -81,9 +109,14 @@ function createStyles(scheme: ColorScheme) {
       marginTop: tokens.space.sm,
       paddingTop: tokens.space.sm,
     },
+    // Separation is a line and a tonal step. The hairline is what holds the card
+    // off the canvas in the dark palette, where the tonal step is small, and no
+    // component here is allowed to depend on its shadow being visible.
     card: {
       backgroundColor: color('bg.raised', scheme),
+      borderColor: color('border.hairline', scheme),
       borderRadius: tokens.radius.md,
+      borderWidth: tokens.border.hairline,
       gap: tokens.touch.gap,
       padding: tokens.space.md,
     },
@@ -91,14 +124,18 @@ function createStyles(scheme: ColorScheme) {
     // tells it apart from the quiet control at the foot of the screen.
     disclosure: {
       alignSelf: 'flex-start',
-      borderBottomColor: color('border.strong', scheme),
-      borderBottomWidth: tokens.border.hairline,
       justifyContent: 'center',
       minHeight: tokens.touch.min,
     },
+    // The rule belongs to the label rather than to the 48dp target: the system
+    // draws it in the label's own colour at the meaningful weight, and that
+    // weight is what says the thing under it is an explanation and not an exit.
     disclosureLabel: {
       ...textStyle('bodyMedium'),
+      borderBottomColor: color('action.quietLabel', scheme),
+      borderBottomWidth: tokens.border.meaningful,
       color: color('action.quietLabel', scheme),
+      paddingBottom: DISCLOSURE_RULE_GAP,
     },
     foot: {
       alignItems: 'center',
@@ -127,24 +164,26 @@ function createStyles(scheme: ColorScheme) {
     list: {
       gap: tokens.space.sm,
     },
-    // The mark. An outlined control at the system's own choice size, so the two
-    // answers a gardener has are equally easy to give and neither is the default.
+    // The mark. A 48dp target at the system's own choice size, so the two answers
+    // a gardener has are equally easy to give and neither is the default. It
+    // carries no outline of its own: the outline belongs to the 20dp shape
+    // inside it, which is the signal that survives glare. The corner is only
+    // ever seen under the pressed fill.
     mark: {
       alignItems: 'center',
-      borderColor: color('action.outline', scheme),
       borderRadius: tokens.radius.md,
-      borderWidth: tokens.border.meaningful,
+      flexDirection: 'row',
+      gap: SHAPE_TO_WORD_GAP,
       justifyContent: 'center',
       minHeight: tokens.touch.min,
-      paddingHorizontal: tokens.space.sm,
+      paddingHorizontal: tokens.space['2xs'],
     },
-    markHave: {
-      backgroundColor: color('status.growth.surface', scheme),
-      borderColor: color('status.growth.line', scheme),
-    },
+    // Need it: an empty box. Not said: the same box, dashed, which is this
+    // system's mark everywhere for a thing nobody has answered yet.
+    markBox: markBoxStyle('box', scheme),
+    markBoxUnanswered: markBoxStyle('dashedBox', scheme),
     markLabel: {
       ...textStyle('titleMedium'),
-      color: color('action.secondaryLabel', scheme),
     },
     markPressed: {
       backgroundColor: color('bg.sunken', scheme),
@@ -162,6 +201,48 @@ function createStyles(scheme: ColorScheme) {
 
 /** Both palettes, built once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+
+/**
+ * The mark: a shape, and the same answer again as a word.
+ *
+ * It is a component of its own because it is the one the design system names,
+ * and because the only thing that may ever separate its three states is the pair
+ * of signals read here. A tick answers the state, an empty box asks for it, and
+ * a dashed box says nobody has been told, so the three differ in outline before
+ * they differ in hue.
+ */
+function Mark({
+  spec,
+  onMark,
+}: {
+  readonly spec: ContainerSpec;
+  readonly onMark: (plantingId: string, current: ReadinessMark) => void;
+}): React.JSX.Element {
+  const scheme = useScheme();
+  const styles = useThemed(THEMES);
+  const shape = MARK_SHAPE[spec.mark];
+
+  return (
+    <Pressable
+      accessibilityLabel={`${spec.cropName}: ${MARK_WORDS[spec.mark]}`}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: MARK_CHECKED[spec.mark] }}
+      onPress={() => {
+        onMark(spec.plantingId, spec.mark);
+      }}
+      style={({ pressed }) => [styles.mark, pressed && styles.markPressed]}
+    >
+      {shape === 'tick' ? (
+        <CheckIcon color={color(MARK_LABEL_ROLE.have_it, scheme)} size={MARK_SHAPE_SIZE} />
+      ) : (
+        <View style={shape === 'dashedBox' ? styles.markBoxUnanswered : styles.markBox} />
+      )}
+      <Text style={[styles.markLabel, { color: color(MARK_LABEL_ROLE[spec.mark], scheme) }]}>
+        {MARK_WORDS[spec.mark]}
+      </Text>
+    </Pressable>
+  );
+}
 
 /** One plant's card, closed or open. */
 function SpecCard({
@@ -184,21 +265,7 @@ function SpecCard({
           <Text style={styles.name}>{spec.cropName}</Text>
           <Text style={styles.summary}>{spec.summary}</Text>
         </View>
-        <Pressable
-          accessibilityLabel={`${spec.cropName}: ${MARK_WORDS[spec.mark]}`}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: MARK_CHECKED[spec.mark] }}
-          onPress={() => {
-            onMark(spec.plantingId, spec.mark);
-          }}
-          style={({ pressed }) => [
-            styles.mark,
-            spec.mark === 'have_it' && styles.markHave,
-            pressed && styles.markPressed,
-          ]}
-        >
-          <Text style={styles.markLabel}>{MARK_WORDS[spec.mark]}</Text>
-        </Pressable>
+        <Mark onMark={onMark} spec={spec} />
       </View>
 
       <Pressable

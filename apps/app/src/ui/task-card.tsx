@@ -45,15 +45,24 @@ function createStyles(scheme: ColorScheme) {
     body: {
       ...textStyle('bodyMedium'),
       color: color('text.secondary', scheme),
+      marginTop: tokens.space['2xs'],
     },
     // A card that sits above the canvas, which is the one elevation the day uses.
+    // Separation is still a line and a tonal step: in the dark palette the step
+    // between the card and the canvas is small, and the system says outright that
+    // no component may depend on its shadow being visible. The padding is graded
+    // rather than uniform, which is what stops the headline and the body reading
+    // as two separate blocks.
     card: {
       alignSelf: 'stretch',
       backgroundColor: color('bg.raised', scheme),
+      borderColor: color('border.hairline', scheme),
       borderRadius: tokens.radius.md,
+      borderWidth: tokens.border.hairline,
       elevation: tokens.elevation.raised.elevation,
-      gap: tokens.space.sm,
-      padding: tokens.space.md,
+      paddingBottom: tokens.space.md,
+      paddingHorizontal: tokens.space.md,
+      paddingTop: tokens.space.sm,
       shadowColor: tokens.elevation.raised.color,
       shadowOffset: { height: tokens.elevation.raised.offsetY, width: 0 },
       shadowOpacity: tokens.elevation.raised.opacity,
@@ -69,6 +78,10 @@ function createStyles(scheme: ColorScheme) {
     },
     status: {
       ...textStyle('bodyMedium'),
+      marginTop: tokens.space.xs,
+    },
+    window: {
+      marginTop: tokens.space.sm,
     },
   });
 }
@@ -103,7 +116,9 @@ export function TaskCard({
           {overdueSentence(task, at)}
         </Text>
       ) : (
-        <WindowBar bar={bar} tag={weatherTag(task)} />
+        <View style={styles.window}>
+          <WindowBar bar={bar} tag={weatherTag(task)} />
+        </View>
       )}
     </View>
   );

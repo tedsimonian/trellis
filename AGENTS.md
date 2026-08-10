@@ -146,6 +146,7 @@ Every value any screen draws with comes from `@trellis/design-tokens`, in both t
 `apps/app/src/day/`, `apps/app/src/garden/` and `apps/app/src/diary/` are pure TypeScript with no React in them: the day's stack, its order and its cap, the window bar arithmetic, the status hues, the whole garden ladder and its geometry, the diary's chapters, and every sentence the product writes around the engine's own copy.
 `apps/app/src/ui/` and `apps/app/src/screens/` draw what those modules decide and hold no rule of their own.
 That split is why the four-card cap, the sort-once order, the late-completion list, the three failure states and every count the garden changes shape at are covered by ordinary vitest tests with no device and no renderer.
+**Where the design system says two states must not look alike, the shape that tells them apart belongs in the decisions half too**, because nothing here can render a `.tsx` and prove it: `apps/app/src/garden/mark-appearance.ts` holds the have-or-need mark's tick, empty box and dashed box, and `mark-appearance.test.ts` deletes every colour from the result before asserting the three are still distinct, in both palettes.
 
 **The Garden tab is drawn from three primitives and holds no text inside the drawing.**
 `apps/app/src/garden/plot.ts` works the whole scene out as numbers, `apps/app/src/ui/garden/` fills each shape with a token, and nothing in between decides anything.
