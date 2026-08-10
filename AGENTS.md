@@ -146,6 +146,8 @@ Every value any screen draws with comes from `@trellis/design-tokens`, in both t
 `apps/app/src/day/`, `apps/app/src/garden/` and `apps/app/src/diary/` are pure TypeScript with no React in them: the day's stack, its order and its cap, the window bar arithmetic, the status hues, the whole garden ladder and its geometry, the diary's chapters, and every sentence the product writes around the engine's own copy.
 `apps/app/src/ui/` and `apps/app/src/screens/` draw what those modules decide and hold no rule of their own.
 That split is why the four-card cap, the sort-once order, the late-completion list, the three failure states and every count the garden changes shape at are covered by ordinary vitest tests with no device and no renderer.
+The auth flow is split the same way and for the same reason: `apps/app/src/profile.ts` and `apps/app/src/sign-out.ts` hold the rules and take the Supabase and Play Services calls as arguments, so `google-auth.ts` is wiring with no decision in it.
+Both return a discriminated outcome rather than throwing, and the screen renders the failure; a promise that rejects into a `void handleX()` is a button that greys out, un-greys, and says nothing.
 
 **The Garden tab is drawn from three primitives and holds no text inside the drawing.**
 `apps/app/src/garden/plot.ts` works the whole scene out as numbers, `apps/app/src/ui/garden/` fills each shape with a token, and nothing in between decides anything.
@@ -409,6 +411,13 @@ Metro does not understand the `.js` a workspace package writes for a `.ts` file,
 That is what lets a screen import `@trellis/domain`, and it is the file to look at when a workspace import resolves everywhere except in the app.
 Metro cannot bundle `node:fs`, so a package the app reaches has to keep its file reading behind a separate entry point: `@trellis/crop-schema/pure` is the schema, the bounds and the linter, and the package root adds the loader on top of it.
 `packages/task-engine` imports the `/pure` half, and `eslint.config.mjs` refuses the root there by name, because the engine now runs on the phone as well as on this machine.
+
+**The app's own source gets Hermes globals, and nothing else.**
+`apps/app/index.ts` and `apps/app/src/**` are the code Metro puts on the device, so `eslint.config.mjs` hands them `REACT_NATIVE_GLOBALS` rather than Node's or a browser's.
+`no-undef` is switched back on for exactly those files, against typescript-eslint's blanket advice, because TypeScript does not catch this: the program inherits the DOM library from `expo/tsconfig.base` and carries Node's types for the build-time files that share it, so `localStorage` and `Buffer` both typecheck and both crash on the phone.
+The rest of `apps/app` really does run in Node at build time and keeps Node's globals.
+`apps/app/app-globals.test.ts` lints the probe through the real configuration, so the hole cannot reopen quietly.
+Dropping `DOM` from the app's `lib` is the other half of the fix and is not done.
 
 ## The design system
 

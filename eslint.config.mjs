@@ -145,6 +145,84 @@ const NO_UNBUNDLABLE_CROP_SCHEMA = {
     'Import @trellis/crop-schema/pure. The package root also exports the loader that reads data/crops, and Metro cannot bundle node:fs into the phone app, which is where this engine now runs.',
 };
 
+/**
+ * What the phone app's own source may name without declaring it.
+ *
+ * The app runs on Hermes, which is neither a browser nor Node. Handing it
+ * `globals.browser` made `localStorage`, `document` and `window.alert` lint
+ * clean in app source, and `globals.node` did the same for `Buffer`,
+ * `process` and `__dirname`; none of the six exists on the device, and every
+ * one of them crashes in the gardener's hands. The audit of 2026-08-10 proved
+ * that with a probe file, and `apps/app/app-globals.test.ts` keeps the probe
+ * as a check so the hole cannot reopen.
+ *
+ * The list is hand-written rather than taken from `eslint-plugin-react-native`
+ * on purpose: that plugin's environment declares `document`, `window`, `alert`
+ * and `__dirname` for React Native Web's benefit, which is the hole rather
+ * than the fix.
+ *
+ * The ECMAScript built-ins, `Intl` and `globalThis` among them, are not listed
+ * because ESLint supplies them from `ecmaVersion`. Everything here is a host
+ * global instead: the runtime provides it, the language does not.
+ *
+ * Adding an entry needs evidence that Hermes or React Native really ships it.
+ * `URL` and `URLSearchParams` are here because `react-native-url-polyfill` is
+ * a dependency of the app and installs them.
+ */
+const REACT_NATIVE_GLOBALS = {
+  __DEV__: 'readonly',
+  AbortController: 'readonly',
+  AbortSignal: 'readonly',
+  Blob: 'readonly',
+  cancelAnimationFrame: 'readonly',
+  cancelIdleCallback: 'readonly',
+  clearImmediate: 'readonly',
+  clearInterval: 'readonly',
+  clearTimeout: 'readonly',
+  console: 'readonly',
+  ErrorUtils: 'readonly',
+  Event: 'readonly',
+  EventTarget: 'readonly',
+  fetch: 'readonly',
+  File: 'readonly',
+  FileReader: 'readonly',
+  FormData: 'readonly',
+  global: 'readonly',
+  Headers: 'readonly',
+  navigator: 'readonly',
+  performance: 'readonly',
+  queueMicrotask: 'readonly',
+  // Not a runtime value: the automatic JSX transform means nothing imports
+  // React, and `@types/react` declares the name as an ambient namespace so
+  // `React.ReactNode` still resolves in a type position. `no-undef` cannot see
+  // the difference, and TypeScript can: using the name as a value in a module
+  // is TS2686, "refers to a UMD global". Verified against this program, so
+  // listing it here gives nothing away.
+  React: 'readonly',
+  Request: 'readonly',
+  requestAnimationFrame: 'readonly',
+  requestIdleCallback: 'readonly',
+  Response: 'readonly',
+  setImmediate: 'readonly',
+  setInterval: 'readonly',
+  setTimeout: 'readonly',
+  URL: 'readonly',
+  URLSearchParams: 'readonly',
+  WebSocket: 'readonly',
+  XMLHttpRequest: 'readonly',
+};
+
+/**
+ * The phone app's own source, meaning everything Metro bundles onto the
+ * device. `index.ts` is the entry point React Native registers; everything
+ * else lives under `src/`.
+ *
+ * The rest of `apps/app`, which is `app.config.ts`, `build-env.ts`,
+ * `scripts/**` and the tests beside them, genuinely runs in Node at build
+ * time and keeps Node's globals.
+ */
+const APP_RUNTIME_FILES = ['apps/app/index.ts', 'apps/app/src/**/*.ts', 'apps/app/src/**/*.tsx'];
+
 const NO_HARDCODED_UNITS = [
   {
     selector: `Literal[value=/${HARDCODED_UNIT_PATTERN}/]`,
@@ -175,7 +253,6 @@ export default tseslint.config(
         projectService: true,
         tsconfigRootDir: import.meta.dirname,
       },
-      globals: { ...globals.node },
     },
     plugins: { 'import-x': importX },
     rules: {
@@ -194,6 +271,37 @@ export default tseslint.config(
       ],
       'no-restricted-syntax': ['error', ...NO_WALL_CLOCK],
       eqeqeq: ['error', 'always'],
+    },
+  },
+  {
+    // Node's globals, for everything that runs in Node: the tools, the CLIs,
+    // the probe harness, the configuration files, and the build-time half of
+    // the phone app. Stated as an exclusion rather than a file list because
+    // Node is the default here and the device is the exception.
+    //
+    // Flat config merges `languageOptions.globals` rather than replacing it,
+    // so a later block cannot take these away again. Withholding them from the
+    // app's runtime source is the only way it gets `no-undef` on `process` and
+    // `Buffer`, which is half of what finding 5 of the 2026-08-10 audit asked
+    // for.
+    ignores: APP_RUNTIME_FILES,
+    languageOptions: { globals: { ...globals.node } },
+  },
+  {
+    // The other half: the device gets the device's globals and nothing else.
+    // See REACT_NATIVE_GLOBALS above.
+    files: APP_RUNTIME_FILES,
+    languageOptions: { globals: REACT_NATIVE_GLOBALS },
+    rules: {
+      // Back on, against typescript-eslint's blanket recommendation to leave it
+      // off. That recommendation holds wherever TypeScript already reports an
+      // undefined name, and here TypeScript does not: the app's program
+      // inherits `"lib": ["ESNext", "DOM"]` from `expo/tsconfig.base` and
+      // carries `"types": ["node"]` for the build-time files in the same
+      // program, so `localStorage` and `Buffer` both typecheck. This rule plus
+      // the globals above is what refuses them, and it is the only thing that
+      // does.
+      'no-undef': 'error',
     },
   },
   {
@@ -249,9 +357,6 @@ export default tseslint.config(
     // hold on this side of the boundary.
     files: ['apps/app/**/*.ts', 'apps/app/**/*.tsx'],
     extends: [reactHooks.configs.flat.recommended],
-    languageOptions: {
-      globals: { ...globals.node, ...globals.browser },
-    },
     rules: {
       'import-x/extensions': [
         'error',
