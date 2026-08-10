@@ -117,6 +117,29 @@ export function YouIcon({ size, color }: IconProps): React.JSX.Element {
 }
 
 /**
+ * The tick the have-or-need mark answers with.
+ *
+ * It is the shape half of that mark's two signals, and it is why the answered
+ * state cannot be confused with either of the two outlined ones: there is no box
+ * around it. The heavier stroke is the system's own, which is what keeps a tick
+ * this small readable in glare.
+ */
+export function CheckIcon({ size, color }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      <Path
+        d="M4 12.5l5.2 5.2L20 6.4"
+        fill="none"
+        stroke={color}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={tokens.icon.strokeHeavy}
+      />
+    </Svg>
+  );
+}
+
+/**
  * The ringed check the finished state and the quiet day both open with.
  *
  * One component with two sentences, which is what the states card says it is.

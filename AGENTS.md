@@ -148,6 +148,7 @@ Every value any screen draws with comes from `@trellis/design-tokens`, in both t
 That split is why the four-card cap, the sort-once order, the late-completion list, the three failure states and every count the garden changes shape at are covered by ordinary vitest tests with no device and no renderer.
 The auth flow is split the same way and for the same reason: `apps/app/src/profile.ts` and `apps/app/src/sign-out.ts` hold the rules and take the Supabase and Play Services calls as arguments, so `google-auth.ts` is wiring with no decision in it.
 Both return a discriminated outcome rather than throwing, and the screen renders the failure; a promise that rejects into a `void handleX()` is a button that greys out, un-greys, and says nothing.
+**Where the design system says two states must not look alike, the shape that tells them apart belongs in the decisions half too**, because nothing here can render a `.tsx` and prove it: `apps/app/src/garden/mark-appearance.ts` holds the have-or-need mark's tick, empty box and dashed box, and `mark-appearance.test.ts` deletes every colour from the result before asserting the three are still distinct, in both palettes.
 
 **The Garden tab is drawn from three primitives and holds no text inside the drawing.**
 `apps/app/src/garden/plot.ts` works the whole scene out as numbers, `apps/app/src/ui/garden/` fills each shape with a token, and nothing in between decides anything.
