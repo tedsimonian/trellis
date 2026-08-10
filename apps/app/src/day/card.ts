@@ -1,5 +1,5 @@
 import { taskWindowState, type Task } from '@trellis/domain';
-import { TEMPLATES_BY_ID } from '@trellis/task-engine';
+import { familyOf } from '@trellis/task-engine';
 
 import { FROST_FAMILY, WEATHER_TAGS } from './copy';
 import { spentShare } from './window';
@@ -56,15 +56,14 @@ export interface WeatherTag {
  *
  * An icon may replace a word only for back, close and camera, so weather always
  * carries its word, and the frost glyph is drawn beside that word rather than in
- * place of it. The family is what the engine already decided, and the template
- * is what still knows it once a task has been synthesised.
+ * place of it. The family is what the engine already decided, and `familyOf` is
+ * how anything downstream reads it back off a written task.
  *
  * @param task - The released task.
  * @returns The tag, or null.
  */
 export function weatherTag(task: Task): WeatherTag | null {
-  const family = TEMPLATES_BY_ID.get(task.template_id)?.family;
-  if (family === undefined) return null;
+  const family = familyOf(task.template_id);
   const word = WEATHER_TAGS[family];
   return word === undefined ? null : { word, frost: family === FROST_FAMILY };
 }

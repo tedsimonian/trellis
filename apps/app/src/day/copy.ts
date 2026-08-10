@@ -2,6 +2,7 @@ import {
   formatMeasurement,
   isFreezing,
   type ForecastDay,
+  type TaskFamily,
   type UnitPreferences,
 } from '@trellis/domain';
 
@@ -281,17 +282,92 @@ export const YESTERDAY = 'Yesterday';
 export const PICK_A_DAY = 'Pick a day';
 
 /**
- * The heading on the list of days.
+ * The verb each kind of job is finished with, as the question of when says it.
  *
- * The design system draws this naming the work: "Which day did you pot it on?".
- * The generic form is kept here on purpose, because the specific one needs a
- * past-tense verb phrase per task template and no template carries one. Writing
- * that phrase for every template in the catalogue is new product copy rather
- * than a conformance fix, so it is a captain decision and it is open. The
- * generic form is honest in the meantime; it is simply less specific than the
- * card.
+ * The design system names the work rather than the tap: "Which day did you pot
+ * it on?", not "Which day did you do it?". A gardener answering three days late
+ * is looking at a list of days and nothing else, so the sentence above it is the
+ * only thing left saying which job is being filed.
+ *
+ * **The record is exhaustive over `TaskFamily`, and that is the whole mechanism.**
+ * A family added to `data/enums/task_family.yaml` with no verb here fails to
+ * compile, which is what the captain settled on 2026-08-10: a new kind of job
+ * cannot ship without its own verb. There is deliberately no fallback sentence,
+ * because a fallback is how the flat wording would come back months later with
+ * nothing failing. `copy.test.ts` proves both halves.
+ *
+ * **The verb is written bare, not inflected.** "Did you" already carries the
+ * past tense, so the phrase after it is "pot it on" rather than "potted it on".
+ * The past-tense form of the same action is the diary's job and the task
+ * catalogue already writes it, one `diary_headline` per template.
+ *
+ * Every phrase below is taken from the family's own templates in
+ * `packages/task-engine/src/templates.ts` where it has any, and from the
+ * family's rationale in `data/enums/task_family.yaml` where it has none yet.
+ * Nothing here is a new register: the words are the ones the catalogue already
+ * puts on the card and in the diary.
  */
-export const WHICH_DAY = 'Which day did you do it?';
+export const COMPLETION_VERB_BY_FAMILY: Readonly<Record<TaskFamily, string>> = {
+  // "Sow {plant_name} indoors" / "outdoors", and the next batch of a crop
+  // already growing. One verb covers all three, because the list of days is
+  // already about one job and the sowing is what the gardener remembers.
+  'sow.indoor': 'sow it',
+  'sow.direct': 'sow it',
+  'sow.succession': 'sow it',
+  // The design system's own words, in `scenario-late-completion.html`.
+  pot_on: 'pot it on',
+  harden_off: 'harden it off',
+  // "Plant out the {plant_name}". The gardener's word for it, not the schema's.
+  transplant: 'plant it out',
+  'water.outdoor': 'water it',
+  'water.indoor': 'water it',
+  'water.greenhouse': 'water it',
+  // "Cover the {plant_name} tonight". The family also covers moving a plant, and
+  // the card that was drawn is what says which; this names the common one.
+  'frost.protect': 'cover it',
+  // "Protect the {plant_name} from the heat", which is the template's own verb.
+  'heat.protect': 'protect it from the heat',
+  // "Thin the {plant_name} seedlings". Plural, because seedlings are.
+  thin: 'thin them',
+  // "Put a {support_kind} in for the {plant_name}". The kind is a slot the
+  // question has no room for, so it says the support.
+  support: 'put the support in',
+  // "Pinch out the side shoots" and "the tips". Both plural.
+  'prune.pinch': 'pinch them out',
+  // "Watch for the female {plant_name} flowers". The job is the watching.
+  pollinate: 'watch for the flowers',
+  // Moving a plant or changing a grow light. The light is what changed either
+  // way, which is the one thing both actions have in common.
+  'light.adjust': 'adjust the light',
+  // "Hold the greenhouse for the {plant_name}", which is the template's verb.
+  'greenhouse.condition': 'hold the greenhouse',
+  // Opening or closing it. One word covers both directions, and it is the
+  // family's own.
+  'greenhouse.vent': 'vent the greenhouse',
+  // The one number the app cannot derive, which a thermometer carries.
+  'greenhouse.read': 'read the thermometer',
+  // "Harvest the {plant_name}" on the card, "Picked the {plant_name}" in the
+  // diary. The diary's word, because this sentence is about what happened.
+  harvest: 'pick it',
+  // "Got the {plant_name} seed in". Never a shop and never a price, per design
+  // system amendment A10, so the verb stops at having it.
+  acquire: 'get it in',
+  // A question the engine cannot answer any other way. What the gardener did
+  // was look.
+  'observe.confirm': 'check it',
+  // "The planting is finished. Clear it and record the outcome."
+  end_of_life: 'clear it',
+};
+
+/**
+ * The heading on the list of days, written from the job's own verb.
+ *
+ * @param family - The kind of job being filed.
+ * @returns The question, naming the work rather than the tap.
+ */
+export function whichDayQuestion(family: TaskFamily): string {
+  return `Which day did you ${COMPLETION_VERB_BY_FAMILY[family]}?`;
+}
 
 /** What the row for the day the window closed says about itself. */
 export const WINDOW_CLOSED = ' - the day the window closed';
@@ -333,9 +409,12 @@ export function filedOnLine(day: string): string {
  * The task family the icon set names a glyph for.
  *
  * Frost is the one weather the design system draws, and the one the app has to
- * name in words wherever it states a figure below freezing.
+ * name in words wherever it states a figure below freezing. Typed against
+ * `TaskFamily` for the reason `COMPLETION_VERB_BY_FAMILY` is: a family renamed
+ * in `data/enums/task_family.yaml` has to fail to compile here rather than
+ * quietly stop matching.
  */
-export const FROST_FAMILY = 'frost.protect';
+export const FROST_FAMILY: TaskFamily = 'frost.protect';
 
 /** The word that names frost, wherever the product marks a figure as one. */
 export const FROST_WORD = 'Frost';
@@ -346,8 +425,13 @@ export const FROST_WORD = 'Frost';
  * The icon set says an icon may replace a word only for back, close and camera,
  * so weather always carries its word. There is one word per weather family and
  * the family is what the engine already decided.
+ *
+ * Partial over `TaskFamily`, deliberately, and the one record in this file that
+ * is: most families are not weather at all, so an exhaustive one would need a
+ * word for potting on. The keys are still checked against the union, which is
+ * what stops a renamed family leaving a tag that matches nothing.
  */
-export const WEATHER_TAGS: Readonly<Record<string, string>> = {
+export const WEATHER_TAGS: Readonly<Partial<Record<TaskFamily, string>>> = {
   [FROST_FAMILY]: FROST_WORD,
   'heat.protect': 'Heat',
 };

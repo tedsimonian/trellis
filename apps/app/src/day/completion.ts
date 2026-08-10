@@ -1,5 +1,6 @@
 import { tokens } from '@trellis/design-tokens';
 import { taskWindowState, type Task } from '@trellis/domain';
+import { familyOf } from '@trellis/task-engine';
 
 import {
   addDays,
@@ -16,6 +17,7 @@ import {
   WINDOW_CLOSED,
   YESTERDAY,
   backstopSentence,
+  whichDayQuestion,
 } from './copy';
 import { lastUsableDate } from './window';
 
@@ -85,8 +87,16 @@ export interface PickerRow {
   readonly detail: string;
 }
 
-/** The bounded list, and the sentence that explains where it stops. */
+/** The bounded list, the question above it, and the sentence that explains where it stops. */
 export interface CompletionPicker {
+  /**
+   * The heading, naming the job by its own verb.
+   *
+   * It is written here rather than in the sheet because the sheet is handed one
+   * object and draws it: the question, the boundary and the rows are three
+   * statements about the same job and they must never come from two places.
+   */
+  readonly question: string;
   /** Most recent first, at most `renderRule.completionBackstopDays` long. */
   readonly rows: readonly PickerRow[];
   /** What the list says about its own earliest day. */
@@ -155,6 +165,7 @@ export function completionPicker(task: Task, today: string): CompletionPicker {
   }
 
   return {
+    question: whichDayQuestion(familyOf(task.template_id)),
     rows,
     boundary: backstopSentence(
       `${weekdayName(earliest)} the ${ordinalDay(earliest)}`,

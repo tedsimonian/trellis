@@ -101,10 +101,17 @@ function proseFigures(text: string, units: UnitPreferences): readonly string[] {
  * @param task - The released task, already written in the gardener's units.
  * @param units - The gardener's two unit settings, which decide how it reads.
  * @returns Each distinct freezing figure, exactly as it appears in the copy.
+ * @throws {Error} When the identifier names no template, which `synthesise`
+ *   already refuses, so no released task can reach this. It refuses rather than
+ *   returning nothing, for the reason `familyOf` in the engine does: a template
+ *   this cannot find would leave a figure below freezing silently unmarked,
+ *   which is the failure this module exists to prevent.
  */
 export function freezingFigures(task: Task, units: UnitPreferences): readonly string[] {
   const template = TEMPLATES_BY_ID.get(task.template_id);
-  if (template === undefined) return [];
+  if (template === undefined) {
+    throw new Error(`Template ${task.template_id} is not in the catalogue.`);
+  }
   const figures = new Set<string>();
   for (const [name, value] of Object.entries(task.slot_values)) {
     const slot = template.measurement_slots[name];

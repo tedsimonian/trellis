@@ -46,6 +46,12 @@ describe('the figures a task states below freezing', () => {
   it('says nothing about a job carrying no measurement at all', () => {
     expect(freezingFigures(taskOf({ id: 'job-stake', from: FROM, to: TO }), METRIC)).toEqual([]);
   });
+
+  it('refuses a template it cannot find rather than marking nothing', () => {
+    const task = { ...taskOf({ id: 'job-stake', from: FROM, to: TO }), template_id: 'no.such.job' };
+
+    expect(() => freezingFigures(task, METRIC)).toThrow('not in the catalogue');
+  });
 });
 
 describe('the figures marked inside a sentence', () => {
