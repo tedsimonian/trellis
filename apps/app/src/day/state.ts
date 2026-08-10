@@ -3,6 +3,7 @@ import type { ForecastDay, Task, UnitPreferences } from '@trellis/domain';
 import { noticeFor, type Notice, type Reachability } from '../notice';
 import type { Answers } from '../record/answers';
 import { dayBounds, instantWithinDay } from './calendar';
+import { THIS_MONTH } from './copy';
 import { buildDay, type DayStack, type NextThing } from './day';
 import { dayOf, lastDate, weatherOf, type Season } from './season';
 
@@ -51,6 +52,8 @@ export interface DayScreen {
   readonly progress: readonly ProgressSegment[];
   /** Everything the day is not showing, as a count of distinct jobs. */
   readonly heldBack: number;
+  /** How far that count reaches, which the counted line states beside it. */
+  readonly heldBackHorizon: string;
   /** The next dated thing, which the finished and quiet days end on. */
   readonly next: NextThing | null;
   readonly notice: Notice | null;
@@ -111,7 +114,9 @@ function stageOf(stack: DayStack, answers: Answers): Stage {
 
 /** The empty stack a day the season has never heard of produces. */
 function emptyStack(date: string): DayStack {
-  return { date, tasks: [], heldBack: 0, next: null };
+  // Nothing is held back, so the horizon is never drawn; it is still the
+  // tightest true one rather than a placeholder.
+  return { date, tasks: [], heldBack: 0, heldBackHorizon: THIS_MONTH, next: null };
 }
 
 /**
@@ -131,6 +136,7 @@ export function dayScreen(input: DayInput): DayScreen {
     stage: stageOf(stack, input.answers),
     progress: progressOf(stack, input.answers),
     heldBack: stack.heldBack,
+    heldBackHorizon: stack.heldBackHorizon,
     next: stack.next,
     notice: noticeFor({
       today: input.today,
