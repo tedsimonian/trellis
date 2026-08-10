@@ -1,5 +1,4 @@
 import type { UnitPreferences } from '@trellis/domain';
-import { useMemo } from 'react';
 
 import { useReachability } from '../reachability';
 import { answersOn, type AnswerDraft } from '../record/answers';
@@ -58,21 +57,18 @@ export function useDay(units: UnitPreferences): DayHandle {
   const record = useRecord();
   const log = record.log;
 
-  const screen = useMemo(
-    () =>
-      log === null
-        ? null
-        : dayScreen({
-            season: SEASON,
-            today,
-            clock,
-            units,
-            answers: answersOn(log, today),
-            reachability,
-            saveFailed: record.saveFailed,
-          }),
-    [log, today, clock, units, reachability, record.saveFailed],
-  );
+  const screen =
+    log === null
+      ? null
+      : dayScreen({
+          season: SEASON,
+          today,
+          clock,
+          units,
+          answers: answersOn(log, today),
+          reachability,
+          saveFailed: record.saveFailed,
+        });
 
   return { screen, today, answer: record.append, retry: record.retry };
 }

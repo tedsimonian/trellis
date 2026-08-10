@@ -1,5 +1,4 @@
 import type { UnitPreferences } from '@trellis/domain';
-import { useMemo } from 'react';
 
 import { deviceDateOf } from '../day/calendar';
 import { lastDate, loadSeason } from '../day/season';
@@ -51,23 +50,18 @@ export function useDiary(units: UnitPreferences): DiaryHandle {
   const record = useRecord();
   const log = record.log;
 
-  const chrome = useMemo(() => bookChrome(SEASON, today), [today]);
-  const rows = useMemo(
-    () => (log === null ? null : bookRows(SEASON, log, today, units)),
-    [log, today, units],
-  );
+  const chrome = bookChrome(SEASON, today);
+  const rows = log === null ? null : bookRows(SEASON, log, today, units);
 
-  const notice = useMemo(() => {
-    // A season that runs past today is not stale; one that stops short of today
-    // is, and the book's last chapter is then older than the day it ends on.
-    const reach = lastDate(SEASON) ?? today;
-    return noticeFor({
-      today,
-      lastKnown: reach < today ? reach : today,
-      reachability,
-      saveFailed: record.saveFailed,
-    });
-  }, [today, reachability, record.saveFailed]);
+  // A season that runs past today is not stale; one that stops short of today
+  // is, and the book's last chapter is then older than the day it ends on.
+  const reach = lastDate(SEASON) ?? today;
+  const notice = noticeFor({
+    today,
+    lastKnown: reach < today ? reach : today,
+    reachability,
+    saveFailed: record.saveFailed,
+  });
 
   return { chrome, rows, notice, retry: record.retry };
 }

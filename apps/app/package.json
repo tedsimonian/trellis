@@ -34,7 +34,9 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@babel/core": "^7.29.7",
     "@testing-library/react-native": "^14.0.1",
+    "@types/babel__core": "^7.20.5",
     "@types/react": "~19.2.18",
     "eslint": "^9.39.1",
     "test-renderer": "^1.2.0",
