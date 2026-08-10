@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { CompletionPicker } from '../day/completion';
 import { HIDE_THE_REASON, SHOW_THE_REASON } from '../garden/copy';
-import { gardenSpaceOf } from '../garden/garden.test-helper';
+import { colourOf, gardenSpaceOf } from '../garden/garden.test-helper';
 import { plotScene } from '../garden/plot';
 import type { GardenIndex } from '../garden/rows';
 import type { SpaceCard, SpaceView } from '../garden/screen';
@@ -290,6 +290,9 @@ function specFor(mark: ReadinessMark): ContainerSpec {
     plantingId: 'planting-one',
     cropName: 'Carrot',
     archetype: 'root',
+    // Read off a curated record rather than typed in, because a colour written
+    // here would be a second claim about a plant that already has one.
+    ...colourOf('radish'),
     summary: 'A pot.',
     mark,
     reasonLabel: SHOW_THE_REASON,

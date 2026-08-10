@@ -494,8 +494,8 @@ export function PlantGlyph({
   readonly x: number;
   readonly y: number;
   readonly size: number;
-  readonly leaf?: LeafTone;
-  readonly cropPart?: string;
+  readonly leaf?: LeafTone | undefined;
+  readonly cropPart?: string | undefined;
 }): React.JSX.Element | null {
   const sheet = stage === 'spent' ? SPENT_SHEET : sheetFor({ leaf, cropPart });
   const shape = sheet[`${archetype}:${stage}`];

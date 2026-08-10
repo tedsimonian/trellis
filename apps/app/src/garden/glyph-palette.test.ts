@@ -2,6 +2,7 @@ import { tokens } from '@trellis/design-tokens';
 import { LEAF_TONE_VALUES, type LeafTone } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
+import { colourOf } from './garden.test-helper';
 import { glyphPalette, SPENT_PALETTE, type GlyphPalette } from './glyph-palette';
 
 /**
@@ -10,16 +11,33 @@ import { glyphPalette, SPENT_PALETTE, type GlyphPalette } from './glyph-palette'
  * because the claim is about colours.
  */
 
-/** The two crops in the curated set that are drawn as a vine and must not match. */
-const COURGETTE = { leaf: 'leaf3', cropPart: '#27562B' } as const;
-const CUCUMBER = { leaf: 'leaf2', cropPart: '#3F7A3D' } as const;
+/**
+ * Two of the three curated crops drawn as a vine, which must not come out alike.
+ *
+ * Their harvest colours are left out on purpose: the vine silhouette draws no
+ * separate harvest, so the leaf tone is the whole of what a gardener has to tell
+ * these two apart, and stating a crop part here would prove the wrong thing.
+ */
+const COURGETTE = { leaf: 'leaf3', cropPart: undefined } as const;
+const CUCUMBER = { leaf: 'leaf2', cropPart: undefined } as const;
 
-/** The one crop whose harvest the root silhouette actually draws. */
-const RADISH = { leaf: 'leaf1', cropPart: '#C0503F' } as const;
+/** The one seeded crop whose harvest the root silhouette actually draws. */
+const RADISH = colourOf('radish');
 
 /** Every tone a palette carries, so two palettes can be compared as a whole. */
 function tones(palette: GlyphPalette): readonly string[] {
-  return Object.values<string>(palette);
+  return [
+    palette.leaf1,
+    palette.leaf2,
+    palette.leaf3,
+    palette.leaf4,
+    palette.fruit,
+    palette.root,
+    palette.bloom,
+    palette.bulb,
+    palette.eye,
+    palette.seed,
+  ];
 }
 
 /** Every colour the earth palette publishes, which is the whole set a crop may draw from. */

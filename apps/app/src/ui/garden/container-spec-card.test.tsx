@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { HAVE_IT, NEED_IT, NOT_SAID, SHOW_THE_REASON } from '../../garden/copy';
+import { colourOf } from '../../garden/garden.test-helper';
 import { MARK_SHAPE_SIZE } from '../../garden/mark-appearance';
 import type { ContainerSpec } from '../../garden/spec';
 import { ThemeProvider } from '../../theme';
@@ -114,12 +115,16 @@ interface DrawnShape {
   readonly side: number | null;
 }
 
+/** The colours the card's glyph is drawn in, read off the curated radish record. */
+const RADISH_COLOURS = colourOf('radish');
+
 /** One plant's card, with nothing behind the disclosure, because the mark is the subject. */
 function specFor(mark: ReadinessMark): ContainerSpec {
   return {
     plantingId: `planting-${mark}`,
     cropName: `Crop ${mark}`,
     archetype: 'root',
+    ...RADISH_COLOURS,
     summary: 'A pot.',
     mark,
     reasonLabel: SHOW_THE_REASON,
