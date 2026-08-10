@@ -1,20 +1,21 @@
 import type { UnitPreferences } from '@trellis/domain';
 import { useMemo } from 'react';
 
-import { now } from '../clock';
 import { deviceDateOf } from '../day/calendar';
 import { lastDate, loadSeason } from '../day/season';
 import { noticeFor, type Notice } from '../notice';
 import { useReachability } from '../reachability';
 import { useRecord } from '../record/provider';
+import { useClock } from '../use-clock';
 import { bookChrome, bookRows, type DiaryChrome, type DiaryRow } from './book';
 
 /**
- * The diary, read once per mount.
+ * The diary.
  *
  * The same two facts the Tasks screen is built from, read the same way round:
- * the wall clock once at the edge, and the answer log from above the tab bar so
- * that a job marked done on the other tab is already here.
+ * the instant from the app's one clock, so the book cannot be a day behind the
+ * stack, and the answer log from above the tab bar so that a job marked done on
+ * the other tab is already here.
  *
  * The book is null for exactly one frame, while device storage is read. That is
  * what the skeleton is for, and it is the only loading state in the product: the
@@ -44,7 +45,8 @@ const SEASON = loadSeason();
  * @returns The book and whatever the app could not check.
  */
 export function useDiary(units: UnitPreferences): DiaryHandle {
-  const today = useMemo(() => deviceDateOf(now()), []);
+  const clock = useClock();
+  const today = deviceDateOf(clock);
   const reachability = useReachability();
   const record = useRecord();
   const log = record.log;

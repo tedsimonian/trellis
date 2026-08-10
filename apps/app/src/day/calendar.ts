@@ -102,6 +102,23 @@ export function deviceDateOf(instant: Date): string {
 }
 
 /**
+ * How long until the phone's own calendar turns over to the next day.
+ *
+ * Local rather than UTC, because the day the gardener is working through is the
+ * day where they are standing, which is the day `deviceDateOf` states. The date
+ * constructor is what carries a daylight-saving shift: asking for the start of
+ * tomorrow in local terms gives the instant that day actually begins, whether
+ * that is 23, 24 or 25 hours away.
+ *
+ * @param instant - The instant to count from, read at the edge of the app.
+ * @returns Milliseconds from that instant to the next local midnight.
+ */
+export function millisecondsUntilNextDeviceDay(instant: Date): number {
+  const nextDay = new Date(instant.getFullYear(), instant.getMonth(), instant.getDate() + 1);
+  return nextDay.getTime() - instant.getTime();
+}
+
+/**
  * The calendar date an engine-produced instant sits on.
  *
  * Every window the engine writes is placed on a UTC day boundary, so a window's

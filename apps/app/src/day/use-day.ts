@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { useReachability } from '../reachability';
 import { answersOn, type AnswerDraft } from '../record/answers';
 import { useRecord } from '../record/provider';
-import { now } from '../clock';
+import { useClock } from '../use-clock';
 import { deviceDateOf } from './calendar';
 import { loadSeason } from './season';
 import { dayScreen, type DayScreen } from './state';
@@ -12,15 +12,18 @@ import { dayScreen, type DayScreen } from './state';
 /**
  * The day the gardener is working through.
  *
- * The wall clock is read exactly once, here, which is the edge of the app. Every
- * function below this point takes the instant as an argument, which is the same
- * rule the engine is built on and the reason a season can be replayed at all.
+ * The wall clock is not read here. It is read by the app's one clock, which
+ * every screen shares, and handed down as an instant; every function below this
+ * point takes that instant as an argument, which is the same rule the engine is
+ * built on and the reason a season can be replayed at all.
  *
  * The stack is built once for the day and does not resort while the gardener is
  * working through it. That is a design system requirement rather than an
  * optimisation: a card that moved while it was being read would destroy the one
- * thing this screen is selling. It is held by memoising on the day, the units
- * and the answers, none of which reorders the stack.
+ * thing this screen is selling. A refreshed instant does not reorder it, because
+ * `rankOf` ranks on window states and on whole days remaining and both are fixed
+ * for the whole of one calendar day; what it does move is how far through the
+ * day a window bar reads.
  *
  * What the gardener has answered lives above the tab bar rather than here,
  * because the diary reads the same log and two copies of it would disagree the
@@ -49,8 +52,8 @@ const SEASON = loadSeason();
  * @returns The screen and the two ways to change it.
  */
 export function useDay(units: UnitPreferences): DayHandle {
-  const clock = useMemo(() => now(), []);
-  const today = useMemo(() => deviceDateOf(clock), [clock]);
+  const clock = useClock();
+  const today = deviceDateOf(clock);
   const reachability = useReachability();
   const record = useRecord();
   const log = record.log;
