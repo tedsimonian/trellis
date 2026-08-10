@@ -34,8 +34,10 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@testing-library/react-native": "^14.0.1",
     "@types/react": "~19.2.18",
     "eslint": "^9.39.1",
+    "test-renderer": "^1.2.0",
     "typescript-eslint": "^8.46.2"
   }
 }

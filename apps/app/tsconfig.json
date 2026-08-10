@@ -34,6 +34,10 @@
     // Lints a probe through the repository's real ESLint configuration, so it
     // runs in Node beside the two above rather than on the device.
     "app-globals.test.ts",
+    // The drawn suite's own setup, which runs in Node under Vitest rather than
+    // on the device. Named for the same reason: type-aware lint rules need it in
+    // a program.
+    "vitest.setup.ts",
     "expo-env.d.ts",
     "src/**/*.ts",
     "src/**/*.tsx",
