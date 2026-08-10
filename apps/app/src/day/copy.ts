@@ -229,7 +229,17 @@ export const YESTERDAY = 'Yesterday';
 /** The third, which opens the list rather than answering by itself. */
 export const PICK_A_DAY = 'Pick a day';
 
-/** The heading on the list of days. */
+/**
+ * The heading on the list of days.
+ *
+ * The design system draws this naming the work: "Which day did you pot it on?".
+ * The generic form is kept here on purpose, because the specific one needs a
+ * past-tense verb phrase per task template and no template carries one. Writing
+ * that phrase for every template in the catalogue is new product copy rather
+ * than a conformance fix, so it is a captain decision and it is open. The
+ * generic form is honest in the meantime; it is simply less specific than the
+ * card.
+ */
 export const WHICH_DAY = 'Which day did you do it?';
 
 /** What the row for the day the window closed says about itself. */
