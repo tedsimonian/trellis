@@ -181,7 +181,7 @@ export function gardenSpaceOf(spec: SpaceFixture): GardenSpace {
  *
  * @param slug - The crop's slug.
  * @param name - What a gardener calls it.
- * @param archetype - Which of the nine shapes it is drawn as.
+ * @param archetype - Which of the eleven shapes it is drawn as.
  * @param colours - Its two drawn colours, where the case under test cares which.
  * @returns Enough of a record for the drawing to read.
  */

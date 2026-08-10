@@ -465,6 +465,39 @@ describe('bounds checking', () => {
   });
 });
 
+describe('the drawn shape against the crop category', () => {
+  it('lets a crop harvested below ground be a root or a tuber, because the category cannot tell', async () => {
+    const radish = (await records()).find((row) => row.slug === 'radish');
+
+    for (const archetype of ['root', 'tuber'] as const) {
+      const drawn = mutate(radish!, (draft) => {
+        (draft.appearance as { archetype: string }).archetype = archetype;
+      });
+      expect(lintCropSet([drawn]).some((issue) => issue.rule === 'appearance-category')).toBe(
+        false,
+      );
+    }
+  });
+
+  it('still refuses a root crop drawn as something that grows above ground', async () => {
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const broken = mutate(radish!, (draft) => {
+      (draft.appearance as { archetype: string }).archetype = 'tree';
+    });
+
+    expect(lintCropSet([broken]).some((issue) => issue.rule === 'appearance-category')).toBe(true);
+  });
+
+  it('refuses tree fruit drawn as anything but a tree, which is the one shape it can be', async () => {
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const broken = mutate(radish!, (draft) => {
+      (draft as { crop_category: string }).crop_category = 'tree_fruit';
+    });
+
+    expect(lintCropSet([broken]).some((issue) => issue.rule === 'appearance-category')).toBe(true);
+  });
+});
+
 describe('the consistency linter', () => {
   it('catches a container-suitable crop whose fill would leave a pot empty', async () => {
     const radish = (await records()).find((row) => row.slug === 'radish');

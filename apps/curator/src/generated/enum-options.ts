@@ -1306,7 +1306,7 @@ export const ENUM_OPTIONS: Readonly<Record<string, EnumOptionGroup>> = {
   },
   plant_archetype: {
     summary:
-      'Which drawn silhouette stands for this crop in the garden plot. The design system draws nine shapes at four growth stages rather than one drawing per crop, so a crop names the shape it is drawn as and the fortieth crop costs no drawing at all. It is a fact about how the plant looks from above, which is why it sits beside `crop_family` on the record rather than inside a cited field group: no extension source publishes a silhouette.',
+      'Which drawn silhouette stands for this crop in the garden plot. The design system draws eleven shapes at four growth stages rather than one drawing per crop, so a crop names the shape it is drawn as and the fortieth crop costs no drawing at all. It is a fact about how the plant looks from above, which is why it sits beside `crop_family` on the record rather than inside a cited field group: no extension source publishes a silhouette.',
     options: [
       {
         value: 'rosette',
@@ -1321,6 +1321,14 @@ export const ENUM_OPTIONS: Readonly<Record<string, EnumOptionGroup>> = {
         rationale:
           'A tuft of top growth over a swollen root, and the root is drawn once it is the part worth lifting. Radish, carrot, beetroot, turnip.',
         reserved: null,
+      },
+      {
+        value: 'tuber',
+        label: 'tuber',
+        rationale:
+          'A low haulm sitting close over a cluster of swellings strung on a stolon, so the drawing counts them rather than showing one. Potato, sweet potato, Jerusalem artichoke.',
+        reserved:
+          'Declared with the silhouette. Nothing in this set is a tuber, and the first one is a potato.',
       },
       {
         value: 'fruiting',
@@ -1364,6 +1372,14 @@ export const ENUM_OPTIONS: Readonly<Record<string, EnumOptionGroup>> = {
         rationale:
           'A slim stem with small leaves and an open bloom at the top, which is the part the gardener is growing it for. Marigold, nasturtium, calendula.',
         reserved: 'Declared for the seven flowers plan section 7.5 admits to v1.',
+      },
+      {
+        value: 'tree',
+        label: 'tree',
+        rationale:
+          'A bare woody trunk under a canopy that holds the crop clear of the ground, drawn the same whether the crop is a fruit or a nut. Apple, plum, cherry, walnut, hazel.',
+        reserved:
+          'Declared with the silhouette. Nothing in this set is a tree, and the first one is an apple.',
       },
       {
         value: 'micro',

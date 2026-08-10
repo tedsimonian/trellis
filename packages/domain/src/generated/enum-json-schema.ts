@@ -287,9 +287,21 @@ export const ENUM_JSON_SCHEMA_DEFS = {
   },
   plant_archetype: {
     description:
-      'Which drawn silhouette stands for this crop in the garden plot. The design system draws nine shapes at four growth stages rather than one drawing per crop, so a crop names the shape it is drawn as and the fortieth crop costs no drawing at all. It is a fact about how the plant looks from above, which is why it sits beside `crop_family` on the record rather than inside a cited field group: no extension source publishes a silhouette.',
+      'Which drawn silhouette stands for this crop in the garden plot. The design system draws eleven shapes at four growth stages rather than one drawing per crop, so a crop names the shape it is drawn as and the fortieth crop costs no drawing at all. It is a fact about how the plant looks from above, which is why it sits beside `crop_family` on the record rather than inside a cited field group: no extension source publishes a silhouette.',
     type: 'string',
-    enum: ['rosette', 'root', 'fruiting', 'vine', 'herb', 'allium', 'brassica', 'flower', 'micro'],
+    enum: [
+      'rosette',
+      'root',
+      'tuber',
+      'fruiting',
+      'vine',
+      'herb',
+      'allium',
+      'brassica',
+      'flower',
+      'tree',
+      'micro',
+    ],
   },
   planting_source: {
     description:

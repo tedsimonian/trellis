@@ -364,7 +364,7 @@ CREATE TYPE pinch_style AS ENUM (
   'growing_tip'
 );
 
--- Which drawn silhouette stands for this crop in the garden plot. The design system draws nine
+-- Which drawn silhouette stands for this crop in the garden plot. The design system draws eleven
 -- shapes at four growth stages rather than one drawing per crop, so a crop names the shape it is
 -- drawn as and the fortieth crop costs no drawing at all. It is a fact about how the plant looks
 -- from above, which is why it sits beside `crop_family` on the record rather than inside a cited
@@ -372,12 +372,14 @@ CREATE TYPE pinch_style AS ENUM (
 CREATE TYPE plant_archetype AS ENUM (
   'rosette',
   'root',
+  'tuber',
   'fruiting',
   'vine',
   'herb',
   'allium',
   'brassica',
   'flower',
+  'tree',
   'micro'
 );
 
