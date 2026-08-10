@@ -8,7 +8,7 @@
 export const tokens = {
   $schema: 'https://trellis.app/schemas/design-tokens-1.json',
   name: 'trellis-design-system',
-  version: '2.0.0',
+  version: '2.1.0',
   description:
     'Design tokens for Trellis. Values are React Native ready: colours are hex strings and every size is a density-independent pixel.',
   referenceTheme: 'light',
@@ -90,6 +90,7 @@ export const tokens = {
       'border.hairline': '#E0D6C6',
       'border.strong': '#CAC0AF',
       'action.primaryFill': '#191715',
+      'action.primaryFillPressed': '#524D46',
       'action.primaryLabel': '#F7F0E5',
       'action.outline': '#827B70',
       'action.secondaryLabel': '#191715',
@@ -130,6 +131,7 @@ export const tokens = {
       'border.hairline': '#2d2923',
       'border.strong': '#49443b',
       'action.primaryFill': '#f1eadf',
+      'action.primaryFillPressed': '#bdb5a9',
       'action.primaryLabel': '#191715',
       'action.outline': '#787166',
       'action.secondaryLabel': '#f1eadf',
@@ -236,6 +238,14 @@ export const tokens = {
         letterSpacing: 0,
         usage: 'Secondary prose and card bodies.',
       },
+      counted: {
+        family: 'text',
+        size: 13.5,
+        lineHeight: 19,
+        weight: '600',
+        letterSpacing: 0,
+        usage: 'The counted line, which names how much the season is holding back.',
+      },
       label: {
         family: 'text',
         size: 13,
@@ -271,7 +281,9 @@ export const tokens = {
     spineGutter: 68,
     spineWidth: 2,
     statusRuleWidth: 4,
+    windowBarTrack: 14,
     maxMeasureChars: 62,
+    sheetMaxHeightShare: 0.82,
   },
   touch: {
     min: 48,
@@ -326,6 +338,12 @@ export const tokens = {
       usage: 'The action moment, which covers the surface it interrupts.',
     },
   },
+  scrim: {
+    color: '#191715',
+    opacity: 0.34,
+    usage:
+      'The dimmed surface behind a sheet or a moment. Ink in both palettes, so it darkens the screen rather than washing it out, and it is also how a sheet is dismissed without a control that competes with the answers.',
+  },
   motion: {
     duration: {
       feedback: 120,
@@ -345,6 +363,7 @@ export const tokens = {
       md: 24,
       lg: 28,
       xl: 40,
+      '2xl': 44,
     },
     stroke: 2,
     strokeHeavy: 2.4,

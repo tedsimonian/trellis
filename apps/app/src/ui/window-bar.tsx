@@ -16,11 +16,6 @@ import { textStyle, useScheme, useThemed } from '../theme';
  * The two hatches are the one genuine awkwardness in React Native, which has no
  * repeating gradient. The design system's own answer is a `Pattern` in
  * `react-native-svg`, which is what these are.
- *
- * One value here is not a token and should be. The system draws the track 14dp
- * tall and its token document carries no track height, so this takes the nearest
- * step of the spacing scale rather than typing 14 into a screen. It is the one
- * addition this slice needs taken back into the system.
  */
 
 /** The pattern cell for the spent hatch, in the drawing's own coordinates. */
@@ -108,7 +103,7 @@ function createStyles(scheme: ColorScheme) {
       borderColor: color('border.hairline', scheme),
       borderRadius: tokens.radius.pill,
       borderWidth: tokens.border.hairline,
-      height: tokens.space.md,
+      height: tokens.layout.windowBarTrack,
       marginTop: tokens.space['2xs'],
       overflow: 'hidden',
       position: 'relative',

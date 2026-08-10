@@ -47,15 +47,13 @@ function createStyles(scheme: ColorScheme) {
       flexShrink: 1,
     },
     // The dimmed surface behind the sheet, which is also how the sheet is
-    // dismissed without a control that competes with the answers. The system
-    // states no scrim of its own, so it takes the colour and the opacity the
-    // moment elevation already uses to cover the surface it interrupts, which
-    // is ink in both themes and therefore darkens rather than washes out.
+    // dismissed without a control that competes with the answers. Ink in both
+    // themes, so it darkens rather than washes out.
     scrim: {
-      backgroundColor: tokens.elevation.moment.color,
+      backgroundColor: tokens.scrim.color,
       flexGrow: 1,
       flexShrink: 1,
-      opacity: tokens.elevation.moment.opacity,
+      opacity: tokens.scrim.opacity,
     },
     row: {
       alignItems: 'baseline',
