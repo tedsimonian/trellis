@@ -44,6 +44,16 @@ const DESIGN_ROW_WIDTH = 348;
  */
 const THUMBNAIL_ASPECT = 73 / 57;
 
+/**
+ * How many lines a card's name is allowed.
+ *
+ * Two, because the system's own row wraps every one of them: "Back beds",
+ * "Kitchen sill" and "Add a space" are each drawn over two lines in a 73dp
+ * card, and the row is aligned at the top so cards of different heights sit
+ * level. One line would truncate almost every real space name.
+ */
+const NAME_LINES = 2;
+
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     // The card that adds a space: the system's dashed box with the plus inside
@@ -133,7 +143,7 @@ function SpaceCardView({
         style={[styles.thumb, card.current && styles.thumbCurrent]}
         width={thumbWidth}
       />
-      <Text numberOfLines={1} style={[styles.name, card.current && styles.nameCurrent]}>
+      <Text numberOfLines={NAME_LINES} style={[styles.name, card.current && styles.nameCurrent]}>
         {card.name}
       </Text>
       <Text numberOfLines={1} style={styles.meta}>
@@ -161,7 +171,7 @@ function AddSpaceCard({ width }: { readonly width: number }): React.JSX.Element 
       <View style={[styles.add, { height: boxWidth / THUMBNAIL_ASPECT, width: boxWidth }]}>
         <PlusIcon color={color('text.secondary', scheme)} size={tokens.icon.size.md} />
       </View>
-      <Text numberOfLines={1} style={styles.name}>
+      <Text numberOfLines={NAME_LINES} style={styles.name}>
         {ADD_A_SPACE}
       </Text>
     </View>
