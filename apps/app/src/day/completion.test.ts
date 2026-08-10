@@ -1,7 +1,7 @@
 import { tokens } from '@trellis/design-tokens';
 import { describe, expect, it } from 'vitest';
 
-import { asksWhen, completionPicker, filedOn } from './completion';
+import { COMPLETION_DEGREES, asksWhen, completionPicker, filedOn } from './completion';
 import { taskOf } from './season.test-helper';
 
 /**
@@ -21,6 +21,39 @@ const TODAY = '2026-04-12';
 
 /** An instant inside that day, which is what a window state is derived at. */
 const NOW = new Date('2026-04-12T09:15:00.000Z');
+
+/** How many answers a boolean offers, which the system's rule says is not enough. */
+const BOOLEAN_ANSWERS = 2;
+
+describe('the degrees the question is answered in', () => {
+  it('never grows past the number of degrees a confirmation may carry', () => {
+    // The test `renderRule.confirmationMaxDegrees` exists for. The token was
+    // written, in the system's own words, "so that a test can assert them,
+    // rather than prose that a later screen quietly ignores", and until this
+    // assertion existed a fourth answer would have failed nothing.
+    expect(COMPLETION_DEGREES.length).toBeLessThanOrEqual(tokens.renderRule.confirmationMaxDegrees);
+  });
+
+  it('is a confirmation rather than a boolean, which needs more than two of them', () => {
+    expect(COMPLETION_DEGREES.length).toBeGreaterThan(BOOLEAN_ANSWERS);
+  });
+
+  it('runs from the most recent answer to the one that needs a list', () => {
+    // The order is the thing being measured, which here is how long ago. The
+    // last degree is the only one that answers nothing by itself.
+    expect(COMPLETION_DEGREES.map((degree) => degree.answer)).toStrictEqual([
+      { kind: 'just-now' },
+      { kind: 'yesterday' },
+      null,
+    ]);
+  });
+
+  it('says something different on every one of them', () => {
+    const labels = COMPLETION_DEGREES.map((degree) => degree.label);
+
+    expect(new Set(labels).size).toBe(labels.length);
+  });
+});
 
 describe('when the gardener is asked', () => {
   it('is only once the window has closed', () => {

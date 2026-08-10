@@ -1,7 +1,7 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { Task, UnitPreferences } from '@trellis/domain';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { weekdayName } from '../day/calendar';
 import {
@@ -13,13 +13,9 @@ import {
 } from '../day/completion';
 import {
   ADD_A_NOTE,
-  JUST_NOW,
   NOT_TODAY,
-  PICK_A_DAY,
   REST_HEADING,
   REST_SENTENCE,
-  WHEN_DID_YOU_DO_IT,
-  YESTERDAY,
   countedLine,
   donePrimaryLabel,
   filedOnLine,
@@ -29,13 +25,14 @@ import type { NextThing } from '../day/day';
 import type { DayScreen, Stage } from '../day/state';
 import { useDay } from '../day/use-day';
 import type { AnswerDraft, CompletionSource } from '../record/answers';
-import { textStyle, useThemed } from '../theme';
-import { ChoiceButton, ChoiceRow, CountedLine, PrimaryButton, QuietButton } from '../ui/controls';
+import { useThemed } from '../theme';
+import { ChoiceButton, CountedLine, PrimaryButton, QuietButton } from '../ui/controls';
 import { DateHeader } from '../ui/date-header';
 import { DayProgress } from '../ui/day-progress';
 import { DayPickerSheet } from '../ui/day-picker';
 import { NoticeStrip, Statement } from '../ui/statements';
 import { TaskCard } from '../ui/task-card';
+import { WhenQuestion } from '../ui/when-question';
 
 /**
  * The season screen, which is home.
@@ -75,12 +72,6 @@ function createStyles(scheme: ColorScheme) {
     page: {
       backgroundColor: color('bg.canvas', scheme),
       flex: 1,
-    },
-    // The question a late completion asks, directly above its three answers.
-    question: {
-      ...textStyle('titleMedium'),
-      color: color('text.primary', scheme),
-      paddingBottom: tokens.space['2xs'],
     },
     // The stage. The card and the statements live directly on the canvas: no
     // container, and no card around the whole screen.
@@ -131,47 +122,6 @@ function StageView({
 }
 
 /**
- * The three degrees a late completion is answered in.
- *
- * Up to three, never a boolean, in the order of the thing being measured, which
- * here is how long ago. `Just now` is the primary at the system's primary height
- * because it is the common case; the other two sit below it at the control
- * height, side by side and 8dp apart.
- */
-function WhenView({
-  onAnswer,
-  onPickADay,
-}: {
-  readonly onAnswer: (answer: CompletionDay) => void;
-  readonly onPickADay: () => void;
-}): React.JSX.Element {
-  const styles = useThemed(THEMES);
-  return (
-    <>
-      <Text style={styles.question}>{WHEN_DID_YOU_DO_IT}</Text>
-      <PrimaryButton
-        label={JUST_NOW}
-        onPress={() => {
-          onAnswer({ kind: 'just-now' });
-        }}
-      />
-      <ChoiceRow>
-        {[
-          <ChoiceButton
-            key="yesterday"
-            label={YESTERDAY}
-            onPress={() => {
-              onAnswer({ kind: 'yesterday' });
-            }}
-          />,
-          <ChoiceButton key="pick" label={PICK_A_DAY} onPress={onPickADay} />,
-        ]}
-      </ChoiceRow>
-    </>
-  );
-}
-
-/**
  * The footer, which is a different pair of controls in each state.
  *
  * Working hands over one job with two ways to answer it, and both advance the
@@ -199,7 +149,7 @@ function FooterView({
   readonly onOpenDiary: () => void;
 }): React.JSX.Element | null {
   if (stage.kind === 'working') {
-    if (asking) return <WhenView onAnswer={onAnswerWhen} onPickADay={onPickADay} />;
+    if (asking) return <WhenQuestion onAnswer={onAnswerWhen} onPickADay={onPickADay} />;
     return (
       <>
         <PrimaryButton label={donePrimaryLabel(windowClosed)} onPress={onDone} />

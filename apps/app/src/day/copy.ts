@@ -212,11 +212,15 @@ export const TRY_AGAIN = 'Try again';
 /**
  * The question a late completion asks, and its three answers.
  *
- * The design system's confirmation rule is degrees rather than a boolean, up to
- * three of them, in the order of the thing being measured. Here the thing being
- * measured is how long ago, so the order runs from the most recent answer to the
- * one that needs a list. Nothing here implies the gardener failed: the question
- * is about the record, never about them.
+ * The design system's confirmation rule is degrees rather than a boolean, no
+ * more of them than `renderRule.confirmationMaxDegrees` allows, in the order of
+ * the thing being measured. Here the thing being measured is how long ago, so
+ * the order runs from the most recent answer to the one that needs a list.
+ * Nothing here implies the gardener failed: the question is about the record,
+ * never about them.
+ *
+ * These are the words. `COMPLETION_DEGREES` in `./completion` is the list the
+ * footer draws, and it is what that ceiling is asserted against.
  */
 export const WHEN_DID_YOU_DO_IT = 'When did you do it?';
 

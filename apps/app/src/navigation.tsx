@@ -75,13 +75,16 @@ function createStyles(scheme: ColorScheme) {
     label: {
       ...textStyle('labelSmall'),
     },
+    // One destination. The system sets the bar's own floor at the control
+    // height rather than the 48dp minimum every target has to clear, because a
+    // tab carries a glyph above a word and the two need the room.
     tab: {
       alignItems: 'center',
       flexGrow: 1,
       flexShrink: 1,
       gap: tokens.space['2xs'],
       justifyContent: 'center',
-      minHeight: tokens.touch.min,
+      minHeight: tokens.touch.control,
       paddingTop: tokens.space.xs,
     },
     tabPressed: {

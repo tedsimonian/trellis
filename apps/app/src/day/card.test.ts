@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { headlineStep, statusRole, weatherTag } from './card';
+import { statusRole, weatherTag } from './card';
 import { taskOf } from './season.test-helper';
 
 /** The instant a `YYYY-MM-DD` day starts at, on the engine's own boundary. */
@@ -31,22 +31,6 @@ describe('which hue the status rule carries', () => {
     const heat = taskOf({ id: 'job-heat', from: '2026-08-09', to: '2026-08-10', weather: true });
 
     expect(statusRole(heat, at('2026-08-12'))).toBe('late');
-  });
-});
-
-describe('how large the headline is set', () => {
-  it('takes the large step at urgency five, which is loss inside a day', () => {
-    const task = taskOf({ id: 'job-heat', from: '2026-08-09', to: '2026-08-10', urgency: 5 });
-
-    expect(headlineStep(task)).toBe('actionTitle');
-  });
-
-  it('takes the ordinary card step at every other urgency', () => {
-    for (const urgency of [1, 2, 3, 4] as const) {
-      const task = taskOf({ id: 'job-week', from: '2026-08-09', to: '2026-08-16', urgency });
-
-      expect(headlineStep(task)).toBe('titleLarge');
-    }
   });
 });
 
