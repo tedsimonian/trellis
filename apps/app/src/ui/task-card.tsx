@@ -2,7 +2,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { Task } from '@trellis/domain';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { headlineStep, statusRole, weatherTag, type StatusRole } from '../day/card';
+import { statusRole, weatherTag, type StatusRole } from '../day/card';
 import { overdueSentence, windowBar } from '../day/window';
 import { textStyle, useScheme, useThemed } from '../theme';
 import { elevation } from './elevation';
@@ -66,7 +66,13 @@ function createStyles(scheme: ColorScheme) {
       // The half of the raised token this platform reads. See `elevation`.
       ...elevation('raised'),
     },
+    // One step for every urgency. The scale names `titleLarge` "a task card
+    // headline on the day", and this card is the day; `actionTitle` is the
+    // action moment, which is a whole screen asking for one thing and is not a
+    // surface this slice draws. Urgency 5 is told apart by its rule colour and
+    // by the inline action, never by a larger headline.
     headline: {
+      ...textStyle('titleLarge'),
       color: color('text.primary', scheme),
     },
     // The status rule. A 4dp left border on the card itself, which is what the
@@ -107,7 +113,7 @@ export function TaskCard({
 
   return (
     <View style={[styles.card, styles.rule, { borderLeftColor: color(RULE_ROLE[role], scheme) }]}>
-      <Text style={[textStyle(headlineStep(task)), styles.headline]}>{task.headline}</Text>
+      <Text style={styles.headline}>{task.headline}</Text>
       <Text style={styles.body}>{task.card_body}</Text>
       {bar === null ? (
         <Text style={[styles.status, { color: color(INK_ROLE[role], scheme) }]}>

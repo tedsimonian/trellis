@@ -1,4 +1,3 @@
-import type { TypeToken } from '@trellis/design-tokens';
 import { taskWindowState, type Task } from '@trellis/domain';
 import { TEMPLATES_BY_ID } from '@trellis/task-engine';
 
@@ -13,6 +12,9 @@ import { spentShare } from './window';
  * ladder is ordered by the kind of pressure a job is under, and that already
  * says how much it matters. This module is that mapping, and the card component
  * reads it rather than working it out again.
+ *
+ * Size is not part of that mapping. Every card on the day is set at one step,
+ * which is why nothing here decides a headline's size; see `ui/task-card`.
  */
 
 /** The status hues, as the design system names them. */
@@ -24,9 +26,6 @@ export type StatusRole = 'late' | 'cold' | 'due' | 'growth' | 'rest';
  * same statement drawn twice.
  */
 const CLOSING_FROM_SPENT_SHARE = 0.75;
-
-/** The urgency the design system draws with a large headline and the action inline. */
-const INTERRUPT_URGENCY = 5;
 
 /**
  * Which hue the card's status rule carries.
@@ -43,20 +42,6 @@ export function statusRole(task: Task, at: Date): StatusRole {
   if (taskWindowState(task, at) === 'overdue') return 'late';
   if (task.weather_dependent) return 'cold';
   return spentShare(task, at) >= CLOSING_FROM_SPENT_SHARE ? 'due' : 'growth';
-}
-
-/**
- * Which step of the type scale the headline is set at.
- *
- * Urgency 5 means irreversible loss inside a day, and the card gives it the
- * large headline. Everything else takes the step the scale names for a task card
- * headline on the day.
- *
- * @param task - The released task.
- * @returns The scale step.
- */
-export function headlineStep(task: Task): TypeToken {
-  return task.urgency >= INTERRUPT_URGENCY ? 'actionTitle' : 'titleLarge';
 }
 
 /**

@@ -2,7 +2,7 @@ import { GoogleSigninButton } from '@react-native-google-signin/google-signin';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { AccountProvider } from './account';
@@ -91,17 +91,16 @@ function SignInView(): React.JSX.Element {
 
 /** Whichever of the three the session is in. */
 function Root(): React.JSX.Element {
-  const scheme = useScheme();
   const styles = useThemed(THEMES);
   const state = useSession();
 
-  if (state.status === 'loading') {
-    return (
-      <View style={styles.page}>
-        <ActivityIndicator color={color('text.muted', scheme)} />
-      </View>
-    );
-  }
+  // No spinner, and nothing in its place. The states card devotes a section to
+  // why: the loading vocabulary in this system is a skeleton or nothing, and a
+  // skeleton is the season sheet's alone because the sheet's own chrome is known
+  // before its rows are. Nothing here is known yet, and reading a stored session
+  // takes a frame, so a spinner would be an animation the gardener never sees
+  // finish. The canvas is drawn so the first paint is already the right colour.
+  if (state.status === 'loading') return <View style={styles.page} />;
   if (state.status === 'signed-in') {
     return (
       <AccountProvider session={state.session}>

@@ -114,7 +114,12 @@ export function Statement({
   const styles = useThemed(THEMES);
   return (
     <View style={styles.statement}>
-      <RingedCheck color={color('status.growth.base', scheme)} />
+      {/* Drawn in ink, which is what the states card rings it in. Green would
+          read as a status, and this mark reports no status: a quiet day is the
+          garden being fine rather than a job going well. Growth ink is also the
+          scarcest colour in the palette, and spending it here would cost the
+          crops that are drawn in it. */}
+      <RingedCheck color={color('text.primary', scheme)} />
       <Text style={styles.sentence}>{sentence}</Text>
       {detail === null ? null : <Text style={styles.detail}>{detail}</Text>}
       {next === null ? null : (

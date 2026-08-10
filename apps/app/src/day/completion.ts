@@ -9,7 +9,14 @@ import {
   weekdayName,
   windowDateOf,
 } from './calendar';
-import { GAVE_YOU_THIS, WINDOW_CLOSED, YESTERDAY, backstopSentence } from './copy';
+import {
+  GAVE_YOU_THIS,
+  JUST_NOW,
+  PICK_A_DAY,
+  WINDOW_CLOSED,
+  YESTERDAY,
+  backstopSentence,
+} from './copy';
 import { lastUsableDate } from './window';
 
 /**
@@ -41,6 +48,32 @@ export type CompletionDay =
   | { readonly kind: 'yesterday' }
   /** A day off the list. */
   | { readonly kind: 'picked'; readonly date: string };
+
+/** One of the answers the question of when offers. */
+export interface CompletionDegree {
+  /** The words on it, which are the answer rather than a label for one. */
+  readonly label: string;
+  /** What it files, or null where it opens the list instead of answering. */
+  readonly answer: CompletionDay | null;
+}
+
+/**
+ * The degrees the question of when is answered in, in the order of the thing
+ * being measured, which here is how long ago.
+ *
+ * The design system's confirmation rule is degrees rather than a boolean, and
+ * `renderRule.confirmationMaxDegrees` is the ceiling on how many. That token
+ * exists, in the system's own words, "so that a test can assert them, rather
+ * than prose that a later screen quietly ignores", so this list is what the
+ * footer draws from and `completion.test.ts` is what holds it to the ceiling.
+ * The first degree is the primary because one tap covers the common case; the
+ * rest are equal to each other and sit below it side by side.
+ */
+export const COMPLETION_DEGREES: readonly CompletionDegree[] = [
+  { label: JUST_NOW, answer: { kind: 'just-now' } },
+  { label: YESTERDAY, answer: { kind: 'yesterday' } },
+  { label: PICK_A_DAY, answer: null },
+];
 
 /** One row of the picker. */
 export interface PickerRow {

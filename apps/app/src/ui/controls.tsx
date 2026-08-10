@@ -1,4 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
+import { Children } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { textStyle, useThemed } from '../theme';
@@ -169,25 +170,36 @@ export function ChoiceButton({ label, onPress }: ControlProps): React.JSX.Elemen
 }
 
 /**
- * Two choices of equal weight, on one line.
+ * Choices of equal weight, on one line.
  *
- * The design system's late-completion scenario puts the two secondary answers
- * side by side under the primary, each at the control height and 8dp apart,
- * which is what keeps both above the 48dp floor with a gloved hand while still
- * reading as one question rather than as three separate offers.
+ * The design system's late-completion scenario puts the secondary answers side
+ * by side under the primary, each at the control height and 8dp apart, which is
+ * what keeps every one of them above the 48dp floor with a gloved hand while
+ * still reading as one question rather than as separate offers.
  *
- * @param props.children - Exactly two controls.
+ * How many there are is the caller's to state and not this row's to cap: the
+ * ceiling is `renderRule.confirmationMaxDegrees`, and it counts the primary
+ * above the row as well. The row shares its width out evenly, so a caller that
+ * broke that ceiling would draw a visibly cramped row rather than silently
+ * dropping an answer.
+ *
+ * @param props.children - The controls, in the order they are drawn.
  */
 export function ChoiceRow({
   children,
 }: {
-  readonly children: readonly [React.ReactNode, React.ReactNode];
+  readonly children: readonly React.ReactNode[];
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
     <View style={styles.choiceRow}>
-      <View style={styles.choiceRowItem}>{children[0]}</View>
-      <View style={styles.choiceRowItem}>{children[1]}</View>
+      {/* `Children.map` rather than a plain map, because it carries each
+          control's own key onto the box drawn around it. An index would key the
+          boxes by position, which is the one thing a row of answers must not do
+          if an answer is ever added or taken away. */}
+      {Children.map(children, (child) => (
+        <View style={styles.choiceRowItem}>{child}</View>
+      ))}
     </View>
   );
 }
