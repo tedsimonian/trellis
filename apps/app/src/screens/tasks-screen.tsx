@@ -13,7 +13,6 @@ import {
 } from '../day/completion';
 import {
   ADD_A_NOTE,
-  DONE,
   JUST_NOW,
   NOT_TODAY,
   PICK_A_DAY,
@@ -22,6 +21,7 @@ import {
   WHEN_DID_YOU_DO_IT,
   YESTERDAY,
   countedLine,
+  donePrimaryLabel,
   filedOnLine,
   finishedSentence,
 } from '../day/copy';
@@ -181,6 +181,7 @@ function WhenView({
 function FooterView({
   stage,
   asking,
+  windowClosed,
   onDone,
   onDefer,
   onAnswerWhen,
@@ -189,6 +190,8 @@ function FooterView({
 }: {
   readonly stage: Stage;
   readonly asking: boolean;
+  /** True once the job on the stage is past its own window, which renames the primary. */
+  readonly windowClosed: boolean;
   readonly onDone: () => void;
   readonly onDefer: () => void;
   readonly onAnswerWhen: (answer: CompletionDay) => void;
@@ -199,7 +202,7 @@ function FooterView({
     if (asking) return <WhenView onAnswer={onAnswerWhen} onPickADay={onPickADay} />;
     return (
       <>
-        <PrimaryButton label={DONE} onPress={onDone} />
+        <PrimaryButton label={donePrimaryLabel(windowClosed)} onPress={onDone} />
         <QuietButton label={NOT_TODAY} onPress={onDefer} />
       </>
     );
@@ -229,7 +232,7 @@ interface DayViewProps {
 function DayView(props: DayViewProps): React.JSX.Element {
   const styles = useThemed(THEMES);
   const { screen } = props;
-  const counted = countedLine(screen.heldBack);
+  const counted = countedLine(screen.heldBack, screen.heldBackHorizon);
 
   return (
     <View style={styles.page}>
@@ -250,6 +253,7 @@ function DayView(props: DayViewProps): React.JSX.Element {
           onOpenDiary={props.onOpenDiary}
           onPickADay={props.onPickADay}
           stage={screen.stage}
+          windowClosed={windowClosedOn(screen)}
         />
         {counted === null ? null : <CountedLine label={counted} />}
       </View>
@@ -267,6 +271,18 @@ function DayView(props: DayViewProps): React.JSX.Element {
 /** The job on the stage, or null in every other state. */
 function taskOn(stage: Stage): Task | null {
   return stage.kind === 'working' ? stage.task : null;
+}
+
+/**
+ * Whether the job on the stage is already past its own window.
+ *
+ * It is the same question the footer asks before it files an answer, so it is
+ * the same function: the label on the primary and what pressing it does must
+ * never disagree about where the job is.
+ */
+function windowClosedOn(screen: DayScreen): boolean {
+  const task = taskOn(screen.stage);
+  return task !== null && asksWhen(task, screen.at);
 }
 
 /**

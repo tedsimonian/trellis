@@ -68,12 +68,18 @@ function createStyles(scheme: ColorScheme) {
     markCurrent: {
       backgroundColor: color('text.primary', scheme),
     },
+    // The two lines under a thumbnail, and neither is a label. The system draws
+    // the name at 13/600 and the count under it at 12/400 in `text.secondary`,
+    // both in sentence case: "5 plants", never "5 PLANTS". Neither size is a
+    // step of this scale and both sit under the outdoor floor of 15, so each
+    // takes the nearest step at or above the floor and keeps the system's own
+    // weight and colour relationship: a 600 name over a 400 count.
     meta: {
-      ...textStyle('labelSmall'),
-      color: color('text.muted', scheme),
+      ...textStyle('bodyMedium'),
+      color: color('text.secondary', scheme),
     },
     name: {
-      ...textStyle('bodyMedium'),
+      ...textStyle('titleMedium'),
       color: color('text.secondary', scheme),
     },
     nameCurrent: {

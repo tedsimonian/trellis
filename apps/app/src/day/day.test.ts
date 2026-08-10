@@ -1,7 +1,9 @@
 import { tokens } from '@trellis/design-tokens';
 import { describe, expect, it } from 'vitest';
 
+import { THIS_MONTH, countedLine } from './copy';
 import { buildDay } from './day';
+import type { SeededDay } from './season';
 import { METRIC, candidateOf, seasonOf, type CandidateSpec } from './season.test-helper';
 
 /** The instant a day is being drawn at. Midday, so a job can be past its own deadline. */
@@ -196,6 +198,138 @@ describe('which jobs a day holds', () => {
     expect(
       buildDay(oneDay('2026-08-09', MIXED), '2026-09-01', at('2026-09-01'), METRIC),
     ).toBeNull();
+  });
+});
+
+/** The month names, so a test can check a sentence against the season's own dates. */
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+] as const;
+
+/** The first day of a month, carrying an overflowing month into the next year. */
+function firstOfMonth(year: number, month: number): string {
+  const rolled = month > MONTHS.length;
+  const carriedYear = rolled ? year + 1 : year;
+  const carriedMonth = rolled ? month - MONTHS.length : month;
+  return `${String(carriedYear)}-${String(carriedMonth).padStart(2, '0')}-01`;
+}
+
+/**
+ * The first day the horizon a counted line names no longer covers.
+ *
+ * This is the whole point of the assertion: it turns the sentence back into a
+ * date, so a test can check that nothing the count reached falls outside what
+ * the sentence claims.
+ */
+function horizonEnd(phrase: string, shownDate: string): string {
+  const year = Number(shownDate.slice(0, 'YYYY'.length));
+  const shownMonth = Number(shownDate.slice('YYYY-'.length, 'YYYY-MM'.length));
+  if (phrase === THIS_MONTH) return firstOfMonth(year, shownMonth + 1);
+  const named = MONTHS.indexOf(phrase.replace('before ', '') as (typeof MONTHS)[number]) + 1;
+  return named > shownMonth ? firstOfMonth(year, named) : firstOfMonth(year + 1, named);
+}
+
+/** A season that runs on into two later months, which is where a week-long claim breaks. */
+const LATER_MONTHS: readonly SeededDay[] = [
+  {
+    date: '2026-08-09',
+    released: [candidateOf({ id: 'job-today', from: '2026-08-09', to: '2026-08-20' })],
+  },
+  {
+    date: '2026-08-30',
+    released: [candidateOf({ id: 'job-august', from: '2026-08-30', to: '2026-09-02' })],
+  },
+  {
+    date: '2026-09-14',
+    released: [candidateOf({ id: 'job-september', from: '2026-09-14', to: '2026-09-20' })],
+  },
+  {
+    date: '2026-10-02',
+    released: [candidateOf({ id: 'job-october', from: '2026-10-02', to: '2026-10-09' })],
+  },
+];
+
+describe('the horizon the counted line states', () => {
+  // The number was always right and the sentence was not: it counted the rest
+  // of the season and said "this week". The two are asserted together here,
+  // because stating either one without the other is what made it a lie.
+  it('names the month everything it counted falls before', () => {
+    const day = buildDay(seasonOf(LATER_MONTHS), '2026-08-09', at('2026-08-09'), METRIC);
+
+    expect(day?.heldBack).toBe(3);
+    expect(countedLine(day?.heldBack ?? 0, day?.heldBackHorizon ?? '')).toBe(
+      'Three more things before November',
+    );
+  });
+
+  it('says this month where the season runs out inside it', () => {
+    const season = seasonOf([
+      { date: '2026-08-09', released: [] },
+      {
+        date: '2026-08-15',
+        released: [candidateOf({ id: 'job-thin', from: '2026-08-15', to: '2026-08-18' })],
+      },
+    ]);
+
+    const day = buildDay(season, '2026-08-09', at('2026-08-09'), METRIC);
+
+    expect(day?.heldBackHorizon).toBe(THIS_MONTH);
+    expect(countedLine(day?.heldBack ?? 0, day?.heldBackHorizon ?? '')).toBe(
+      'One more thing this month',
+    );
+  });
+
+  it('counts nothing that falls outside the horizon it names', () => {
+    const shown = '2026-08-09';
+
+    for (const days of [LATER_MONTHS, LATER_MONTHS.slice(0, 2)]) {
+      const season = seasonOf(days);
+      const day = buildDay(season, shown, at(shown), METRIC);
+      const end = horizonEnd(day?.heldBackHorizon ?? '', shown);
+
+      // Every job the count reached is a job on one of these days, so the days
+      // are what the sentence has to be true of.
+      for (const seeded of season.days) {
+        expect(seeded.date < end).toBe(true);
+      }
+    }
+  });
+
+  it('steps into the next year for a season that runs out in December', () => {
+    const season = seasonOf([
+      { date: '2026-11-30', released: [] },
+      {
+        date: '2026-12-20',
+        released: [candidateOf({ id: 'job-winter', from: '2026-12-20', to: '2026-12-27' })],
+      },
+    ]);
+
+    const day = buildDay(season, '2026-11-30', at('2026-11-30'), METRIC);
+
+    expect(countedLine(day?.heldBack ?? 0, day?.heldBackHorizon ?? '')).toBe(
+      'One more thing before January',
+    );
+    expect(horizonEnd(day?.heldBackHorizon ?? '', '2026-11-30')).toBe('2027-01-01');
+  });
+
+  it('states the same horizon for work the four-card cap held back', () => {
+    const day = buildDay(oneDay('2026-08-09', SIX_JOBS), '2026-08-09', at('2026-08-09'), METRIC);
+
+    expect(day?.heldBack).toBe(SIX_JOBS.length - tokens.renderRule.dayMaxCards);
+    expect(countedLine(day?.heldBack ?? 0, day?.heldBackHorizon ?? '')).toBe(
+      'Two more things this month',
+    );
   });
 });
 

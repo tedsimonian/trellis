@@ -5,6 +5,7 @@ import {
   mediaForContainer,
   readinessMarkFor,
   type Container,
+  type ContainerKind,
   type GardenSpace,
   type Measurement,
   type PlantArchetype,
@@ -17,12 +18,14 @@ import {
   FILL,
   MATERIAL,
   NOTHING_CURATED,
+  SHOW_THE_REASON,
   SPACING,
   WHY,
   andList,
   containerFloors,
   orList,
   sentenceCase,
+  showTheReasonLabel,
   spacingLine,
 } from './copy';
 import type { SupplyMarks } from './marks';
@@ -47,6 +50,9 @@ const KINDS_ON_THE_CLOSED_LINE = 2;
 /** The value `support_required` takes when the crop stands up on its own. */
 const NO_SUPPORT = 'none';
 
+/** The one container kind that is not a container, and so has no size to ask about. */
+const NOT_A_CONTAINER: ContainerKind = 'ground';
+
 /** One block behind the disclosure. Always drawn, even with nothing to say. */
 export interface SpecBlock {
   readonly heading: string;
@@ -62,6 +68,8 @@ export interface ContainerSpec {
   readonly summary: string;
   /** What the gardener has said about owning it. */
   readonly mark: ReadinessMark;
+  /** What the disclosure asks closed, which names the container it is asking about. */
+  readonly reasonLabel: string;
   /** Material, fill, spacing and the reason, in that order, always all four. */
   readonly blocks: readonly SpecBlock[];
 }
@@ -131,6 +139,18 @@ function fillBlock(crop: CropRecord, container: Container): SpecBlock {
   return { heading: FILL, body };
 }
 
+/**
+ * What the disclosure asks, which names the container the question is about.
+ *
+ * The kind comes off the container the gardener actually planted into rather
+ * than off the crop's allow-list, because the question is about the thing in
+ * front of them.
+ */
+function reasonLabelFor(container: Container): string {
+  if (container.kind === NOT_A_CONTAINER) return SHOW_THE_REASON;
+  return showTheReasonLabel(CONTAINER_KIND_NAMES[container.kind]);
+}
+
 /** How far apart they go, as the record's own range. */
 function spacingBlock(crop: CropRecord, units: UnitPreferences): SpecBlock {
   const spacing = crop.sowing.spacing_in_row_cm;
@@ -182,6 +202,7 @@ function specOf(
     archetype: crop.appearance.archetype,
     summary: summaryOf(crop, units),
     mark,
+    reasonLabel: reasonLabelFor(container),
     blocks: [
       materialBlock(crop),
       fillBlock(crop, container),

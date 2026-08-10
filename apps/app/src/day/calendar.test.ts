@@ -10,6 +10,7 @@ import {
   instantWithinDay,
   longDate,
   millisecondsUntilNextDeviceDay,
+  monthAfter,
   monthKey,
   monthName,
   ordinalDay,
@@ -147,6 +148,18 @@ describe('a date as the diary sets it', () => {
     expect(monthName('2026-08-09')).toBe('August');
     expect(monthKey('2026-08-09')).toBe('2026-08');
     expect(monthKey('2027-01-02')).not.toBe(monthKey('2026-01-02'));
+  });
+});
+
+describe('the horizon a counted line names', () => {
+  it('names the month after the one a date falls in', () => {
+    expect(monthAfter('2026-08-31')).toBe('September');
+    expect(monthAfter('2026-08-01')).toBe('September');
+    expect(monthAfter('2026-01-15')).toBe('February');
+  });
+
+  it('steps off the end of a year into January', () => {
+    expect(monthAfter('2026-12-20')).toBe('January');
   });
 });
 
