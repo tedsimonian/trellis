@@ -254,6 +254,12 @@ export const ENUM_JSON_SCHEMA_DEFS = {
     type: 'string',
     enum: ['no', 'yes', 'yes_with_grow_light'],
   },
+  leaf_tone: {
+    description:
+      "Which step of the design system's four-step leaf ramp a crop's foliage sits on. The garden draws nine silhouettes rather than one drawing per crop, so colour is the only thing that tells two crops on the same silhouette apart, and this is the half of it that answers for the leaves. The values are the earth palette's own leaf tokens and nothing else: a crop chooses a step of a ramp the design system already publishes, and never a colour of its own. The order is declared, from the lightest tone to the darkest, and the drawing reads it as an order rather than as a set of names. Like `plant_archetype` it is uncited, because no extension source publishes how green a plant is.",
+    type: 'string',
+    enum: ['leaf1', 'leaf2', 'leaf3', 'leaf4'],
+  },
   lifecycle: {
     description:
       'How long the plant lives and therefore what shape its calendar has. This is the field that decides whether a record needs the `perennial` group.',

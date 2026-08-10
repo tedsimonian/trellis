@@ -21,11 +21,19 @@ difficulty: 2
 flower_sexes: [perfect]
 
 # How it is drawn in the garden plot. Nine silhouettes carry every crop, so
-# this names the shape rather than adding a drawing. Uncited: no extension
-# source publishes what a plant looks like from above.
+# this names the shape rather than adding a drawing, and the two colours are
+# what tell this crop apart from the next one on the same shape. Uncited: no
+# extension source publishes what a plant looks like from above.
 appearance:
   # Paired leaves on branching stems, picked a sprig at a time and never lifted.
   archetype: herb
+  # Sweet basil is a bright mid-green, which is the step the design system's own
+  # glyph sheet is drawn around.
+  leaf: leaf2
+  # What a gardener picks off a basil is the leaf, so the harvested part and the
+  # foliage are one colour and this states the same green rather than a second
+  # one.
+  crop_part: '#6FA950'
 
 suitability:
   sun_requirement: full_sun

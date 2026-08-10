@@ -3,6 +3,7 @@ import {
   gardenSpaceSchema,
   type ContainerKind,
   type GardenSpace,
+  type LeafTone,
   type PlantArchetype,
   type PlantingStatus,
   type StageKey,
@@ -50,6 +51,26 @@ function seedRecord(): CropRecord {
 }
 
 const RADISH = seedRecord();
+
+/**
+ * What one seeded crop says about how it is coloured.
+ *
+ * Read off the curated record rather than restated, for the reason the record
+ * exists: a colour typed into a test is a second claim about the plant, and the
+ * two drift. It is also what keeps a hex out of a drawn test file, which the
+ * design lint rules refuse for the same reason.
+ *
+ * @param slug - The crop, which the seeded season has to plant.
+ * @returns Its leaf tone and the colour of the part that is harvested.
+ * @throws {Error} When the seeded season does not plant that crop.
+ */
+export function colourOf(slug: string): { readonly leaf: LeafTone; readonly cropPart: string } {
+  const record = SEEDED_CROPS.get(slug);
+  if (record === undefined) {
+    throw new Error(`The seeded season plants no ${slug}, so its curated colours cannot be read.`);
+  }
+  return { leaf: record.appearance.leaf, cropPart: record.appearance.crop_part };
+}
 
 /** What a test says about one container. Everything else is filled in. */
 export interface ContainerFixture {
@@ -161,14 +182,20 @@ export function gardenSpaceOf(spec: SpaceFixture): GardenSpace {
  * @param slug - The crop's slug.
  * @param name - What a gardener calls it.
  * @param archetype - Which of the nine shapes it is drawn as.
+ * @param colours - Its two drawn colours, where the case under test cares which.
  * @returns Enough of a record for the drawing to read.
  */
-export function cropOf(slug: string, name: string, archetype: PlantArchetype): CropRecord {
+export function cropOf(
+  slug: string,
+  name: string,
+  archetype: PlantArchetype,
+  colours: Partial<Pick<CropRecord['appearance'], 'leaf' | 'crop_part'>> = {},
+): CropRecord {
   return {
     ...RADISH,
     slug,
     common_name: name,
-    appearance: { archetype },
+    appearance: { ...RADISH.appearance, archetype, ...colours },
   };
 }
 

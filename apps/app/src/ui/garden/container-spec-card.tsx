@@ -262,7 +262,15 @@ function SpecCard({
     <View style={styles.card}>
       <View style={styles.head}>
         <Svg height={GLYPH_BOX} width={GLYPH_BOX}>
-          <PlantGlyph archetype={spec.archetype} size={GLYPH_BOX} stage="ready" x={0} y={0} />
+          <PlantGlyph
+            archetype={spec.archetype}
+            cropPart={spec.cropPart}
+            leaf={spec.leaf}
+            size={GLYPH_BOX}
+            stage="ready"
+            x={0}
+            y={0}
+          />
         </Svg>
         <View style={styles.headBody}>
           <Text style={styles.name}>{spec.cropName}</Text>

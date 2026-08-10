@@ -16,6 +16,7 @@ import {
   heatStressResponseSchema,
   humidityBandSchema,
   indoorViableSchema,
+  leafToneSchema,
   lifecycleSchema,
   pinchStyleSchema,
   plantArchetypeSchema,
@@ -221,7 +222,18 @@ export function fieldConfidence(
 }
 
 /**
- * How the crop is drawn in the garden plot.
+ * A colour written the way the design system writes one: six upper-case digits.
+ *
+ * The design system publishes every colour as a plain hex string, because a
+ * `StyleSheet` and a `react-native-svg` fill both take one and React Native
+ * supports neither `color-mix` nor `oklch`. Three digits and a lower-case form
+ * are refused rather than normalised, so two records cannot state the same
+ * colour in two spellings.
+ */
+const HEX_COLOUR = /^#[0-9A-F]{6}$/;
+
+/**
+ * How the crop is drawn in the garden plot: one shape and two colours.
  *
  * Uncited on purpose, and it sits beside `flower_sexes` for the same reason: no
  * extension source publishes what a plant looks like from above, so a citation
@@ -229,17 +241,35 @@ export function fieldConfidence(
  * fact about the species rather than a preference, which is what keeps it on the
  * record instead of in a table inside the app.
  *
- * One field, because one field is what the design system's glyph set actually
- * reads. Nine silhouettes carry every crop, and each one is drawn in the shared
- * earth ramp that `@trellis/design-tokens` publishes: two crops on the same
- * archetype are the same drawing in the same colours, which the design system
- * accepts knowingly. A per-crop colour would be a field nothing draws with until
- * the system draws one, and the moment it does, the colour is a token added
- * there rather than a hex typed here.
+ * Nine silhouettes carry every crop, so two crops of the same archetype are the
+ * same drawing and colour is the only thing left to tell them apart. That is the
+ * design system's own mitigation for reusing a shape, and it needs both fields:
+ * a beetroot and a radish are one silhouette in two colours, and without these
+ * they are one silhouette in one colour. Captain's decision, 2026-08-10.
+ *
+ * The two fields answer different questions and are therefore shaped
+ * differently. `leaf` is a step of a ramp the design system already publishes,
+ * so it is a closed vocabulary and a crop may not invent a green. `crop_part` is
+ * the colour of the thing a gardener lifts, picks or cuts, which no palette of
+ * seventeen tones can carry for forty crops, so it is a hex on the record. That
+ * is the shape the density card specifies, and it is not a licence to write a
+ * hex anywhere else.
  */
 export const appearanceSchema = z.strictObject({
   /** Which of the nine drawn silhouettes stands for this crop. */
   archetype: plantArchetypeSchema,
+  /** Which step of the earth palette's leaf ramp this crop's foliage sits on. */
+  leaf: leafToneSchema,
+  /**
+   * The colour of the part that is harvested, as a real one on a real plant.
+   *
+   * Taken from the plant and never from the plate: a beetroot's root is deep
+   * magenta because that is what comes out of the ground. Where the design
+   * system already draws this crop, it is that drawing's own colour, because the
+   * earth palette's fruit and root tones were taken from a tomato and a radish
+   * in the first place.
+   */
+  crop_part: z.string().regex(HEX_COLOUR, 'a colour is six upper-case hex digits, such as #8E3B6B'),
 });
 
 /** What the plant needs from a space, which drives recommendation and the difficulty warning. */

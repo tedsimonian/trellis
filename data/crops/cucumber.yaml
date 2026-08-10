@@ -34,12 +34,21 @@ difficulty: 3
 flower_sexes: [male, female]
 
 # How it is drawn in the garden plot. Nine silhouettes carry every crop, so
-# this names the shape rather than adding a drawing. Uncited: no extension
-# source publishes what a plant looks like from above.
+# this names the shape rather than adding a drawing, and the two colours are
+# what tell this crop apart from the next one on the same shape. Three records
+# in this set are drawn as a vine, so these two fields are the whole of what
+# separates a cucumber from a courgette and a squash on screen.
+# Uncited: no extension source publishes what a plant looks like from above.
 appearance:
   # The same sprawl as the other cucurbits. Grown up a trellis it still reads as
   # one crown and a spread of large leaves.
   archetype: vine
+  # Cucumber foliage is the lightest of the three cucurbits here: a bright
+  # mid-green with a yellow cast beside a courgette leaf.
+  leaf: leaf2
+  # The mid-deep green skin of a slicing cucumber ready to cut. The design system
+  # draws no fruit on the vine glyph yet, so nothing renders this today.
+  crop_part: '#3F7A3D'
 
 suitability:
   sun_requirement: full_sun
