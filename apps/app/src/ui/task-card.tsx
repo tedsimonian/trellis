@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { headlineStep, statusRole, weatherTag, type StatusRole } from '../day/card';
 import { overdueSentence, windowBar } from '../day/window';
 import { textStyle, useScheme, useThemed } from '../theme';
+import { elevation } from './elevation';
 import { WindowBar } from './window-bar';
 
 /**
@@ -59,14 +60,11 @@ function createStyles(scheme: ColorScheme) {
       borderColor: color('border.hairline', scheme),
       borderRadius: tokens.radius.md,
       borderWidth: tokens.border.hairline,
-      elevation: tokens.elevation.raised.elevation,
       paddingBottom: tokens.space.md,
       paddingHorizontal: tokens.space.md,
       paddingTop: tokens.space.sm,
-      shadowColor: tokens.elevation.raised.color,
-      shadowOffset: { height: tokens.elevation.raised.offsetY, width: 0 },
-      shadowOpacity: tokens.elevation.raised.opacity,
-      shadowRadius: tokens.elevation.raised.radius,
+      // The half of the raised token this platform reads. See `elevation`.
+      ...elevation('raised'),
     },
     headline: {
       color: color('text.primary', scheme),

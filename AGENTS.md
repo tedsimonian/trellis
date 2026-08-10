@@ -481,9 +481,25 @@ Captain's decision, 2026-08-09: no guessing, and no silent switch.
 Android reads real illuminance from `expo-sensors`. iOS publishes no ambient light sensor, so the design system infers from the panel, and that inference needs to know that auto-brightness is on. `expo-brightness` implements `getSystemBrightnessModeAsync` on Android only, so the read fails on iOS every time, and a failed read clears the override rather than replacing the setting.
 An explicit Light or Dark therefore survives untouched, and never falls back to the phone's own appearance. `apps/app/src/ambient-scheme.test.ts` is where that is held.
 
-**Three parts of the theme card are deliberately not built yet**, because each needs the design system rather than a local choice.
-The 200 ms cross fade between palettes, the one-time notice the first time the light overrides a setting, and the switch that turns that behaviour off.
+**The palette change is a cross fade through the incoming canvas, not two stacked trees.**
+`use-theme-cross-fade.ts` holds it and `theme.tsx` draws the overlay it returns.
+A literal cross fade would mean drawing the whole app twice for a fifth of a second, so instead one overlay in the colour the app is moving to covers the old palette over the first half of `theme.switchDuration`, the palette swaps underneath while nobody can see through it, and the overlay clears over the second half.
+That is also why `useScheme()` lags `useTheme().scheme` for 100 ms, and why the memoised per-scheme stylesheets matter: the frame where every row restyles happens behind the cover.
+
+**Two parts of the theme card are still deliberately not built**, because each needs the design system rather than a local choice.
+The one-time notice the first time the light overrides a setting, and the switch that turns that behaviour off.
 The sensor sampling interval in `ambient-light.ts` is likewise a local number: the system states no sampling rate, and the constant says what it was reasoned from.
+
+## Motion
+
+**Every animation reads its curve and its duration from the tokens, through `apps/app/src/motion.ts`.**
+The system states two curves, one for anything arriving and one for anything leaving, and `ARRIVING` and `LEAVING` are those two, built once from `motion.easing`.
+`motionDuration(ms, reduced)` is the other half of the rule: when the phone asks for reduced motion every duration collapses to `motion.reducedDuration` rather than the animation being skipped, so one code path reaches one end state.
+`use-reduced-motion.ts` is where that answer comes from, and it subscribes rather than reading once, because the setting can be flipped while the app is open.
+
+**A shadow token is a pair, not a value**, so it is read through `apps/app/src/ui/elevation.ts`.
+`elevation(token)` spreads the half the running platform can use.
+Setting both halves is harmless until somebody tunes the one their phone throws away, which is the whole reason the rule exists.
 
 ## The two test suites
 
@@ -496,14 +512,16 @@ A rule with a decision in it belongs in a pure module, and its test belongs here
 `drawn` is `*.test.tsx` and mounts real components.
 It is rooted in `apps/app`, because that is where React, React Native and the JSX runtime are declared, and it runs on `vitest-native`, which Flow-strips React Native's own source with the project's Babel preset and mocks only the native boundary.
 So the components under test render the same JavaScript that ships in the app, through `@testing-library/react-native`, on Android.
-Two files use it, and both exist because a live defect got past the pure suite on 2026-08-10: `use-clock.test.tsx` for the day rollover, and `ui/garden/container-spec-card.test.tsx` for the have-or-need mark.
+The first two exist because a live defect got past the pure suite on 2026-08-10: `use-clock.test.tsx` for the day rollover, and `ui/garden/container-spec-card.test.tsx` for the have-or-need mark.
+The other three cover motion and the platform split, which are the same kind of thing: `theme.test.tsx`, `ui/skeleton.test.tsx` and `ui/elevation.test.tsx`.
 **Do not sweep the app adding component tests.** A drawn test earns its place by covering something no pure module can express: platform wiring, or a shape the design system says two states must not share.
 
-Three things a drawn test needs to know:
+Four things a drawn test needs to know:
 
 - `render` is asynchronous in React Native Testing Library 14, so `await` it, and drive anything that updates state inside `act`.
 - The clock is one module-scope object that starts when its first screen mounts and stops when its last one goes, so a tree left mounted leaks into the next test. `apps/app/vitest.setup.ts` unmounts after each test, because the library's own cleanup only fires where `afterEach` is a global and Vitest's globals are off here.
 - Reach the platform through public React Native, not through internals. `DeviceEventEmitter.emit('appStateDidChange', ...)` is how a test is the operating system, and mocking `use-theme` is how it fixes the palette without dragging in device storage and the light sensor.
+- `Animated` is a mock here, and its animations finish the instant they are started. So a duration cannot be measured by waiting, and a looping animation recurses until the stack gives out. `apps/app/src/motion.test-helper.ts` holds every animation instead: it records what each one was asked for and lets a test release them one at a time.
 
 ## Continuous integration
 
