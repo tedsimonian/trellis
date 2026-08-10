@@ -27,12 +27,6 @@ export interface ControlProps {
   readonly disabled?: boolean;
 }
 
-/** The step along the ink ramp a pressed ink fill takes, in each theme. */
-const PRESSED_INK: Readonly<Record<ColorScheme, string>> = {
-  light: tokens.color.neutral['ink-700'],
-  dark: tokens.color.neutral['paper-100'],
-};
-
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     choice: {
@@ -84,19 +78,18 @@ function createStyles(scheme: ColorScheme) {
       color: color('action.primaryLabel', scheme),
     },
     primaryPressed: {
-      backgroundColor: PRESSED_INK[scheme],
+      backgroundColor: color('action.primaryFillPressed', scheme),
     },
     // The counted line. Quiet text with a hairline under it, below the primary
     // action and outside the stage: findable at a glance, never competing with
-    // the job in hand. Set at the reading floor rather than below it, because
-    // nothing actionable in this system is smaller than 15.
+    // the job in hand.
     counted: {
       alignSelf: 'center',
       borderBottomColor: color('border.hairline', scheme),
       borderBottomWidth: tokens.border.hairline,
     },
     countedLabel: {
-      ...textStyle('bodyMedium'),
+      ...textStyle('counted'),
       color: color('text.muted', scheme),
     },
     // The quiet control. Full width and centred, with an underline, which is one

@@ -459,9 +459,9 @@ The cards' own SVGs carry a handful of colours the palette does not define: a gr
 Each one is drawn from the nearest real token instead, and `apps/app/src/ui/garden/plot-scene.tsx` and `plant-glyph.tsx` name which.
 Ask for the card's intent rather than eyedropping its SVG, and where the palette genuinely has no answer, take the gap back to the system.
 
-**Two gaps were found drawing the Tasks screen, and both are waiting on the system rather than settled locally.**
-The token document carries no window-bar track height, so the bar takes `tokens.space.md` rather than a number typed into a screen.
+**One gap found drawing the Tasks screen is still waiting on the system rather than settled locally.**
 The status palette predates the heat family, so a heat task takes the blue the task card defines as "weather you cannot argue with", which is the closest true statement the system currently makes.
+The window-bar track height was the other one, and it is now `layout.windowBarTrack`.
 The display family, Source Serif 4, is not bundled yet, so nothing may use a display step of the type scale until `expo-font` carries the file: Android has no serif to fall back to.
 
 ## The theme
