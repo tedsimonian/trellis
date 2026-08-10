@@ -166,7 +166,12 @@ function fruitingReady(p: GlyphPalette): React.JSX.Element {
   );
 }
 
-/** A runner spreading away from one crown, which is why it overflows its pot. */
+/**
+ * A runner spreading away from one crown, which is why it overflows its pot.
+ *
+ * No fruit here, for the reason the fruiting stem carries none while it is
+ * growing: there is nothing worth picking yet.
+ */
 function vineGrowing(p: GlyphPalette): React.JSX.Element {
   return (
     <G>
@@ -183,6 +188,28 @@ function vineGrowing(p: GlyphPalette): React.JSX.Element {
   );
 }
 
+/**
+ * The same runner grown out, carrying one fruit on the ground.
+ *
+ * The harvest is drawn clear of the foliage rather than over it. A crop's
+ * harvest colour is its own but its leaf tone comes off the same green ramp, so
+ * a courgette's dark skin and its darkest leaf are one tone at a glance and a
+ * fruit laid over that leaf reads as more leaf. That is why the canopy is lifted
+ * two units and the low leaf moved aside: the fruit gets a band of its own at
+ * the foot of the plant, the way the root hangs below the leaves and the bloom
+ * stands above them.
+ *
+ * One ellipse serves the whole vine family. A courgette, a cucumber and a winter
+ * squash are the same shape at 44dp, so drawing three would claim a difference
+ * the glyph cannot show; colour is what separates them, which is the design
+ * system's own condition for reusing a silhouette.
+ *
+ * The geometry is the design system's, not this file's: it is transcribed from
+ * `g-vine-mature` on the plant glyph card rather than drawn again by eye. Under
+ * the 8 degree tilt the fruit's lowest point lands on the ground line at y 36,
+ * and at 16.8 units long it is the widest single shape in the set, which is what
+ * makes it read as a fruit lying down rather than as one more leaf.
+ */
 function vineReady(p: GlyphPalette): React.JSX.Element {
   return (
     <G>
@@ -193,10 +220,18 @@ function vineReady(p: GlyphPalette): React.JSX.Element {
         strokeLinecap="round"
         strokeWidth={2}
       />
-      <Ellipse cx={11} cy={26} fill={p.leaf3} rx={7.4} ry={5.4} />
-      <Ellipse cx={28.4} cy={21} fill={p.leaf2} rx={7} ry={5.2} />
-      <Ellipse cx={19.4} cy={15.4} fill={p.leaf1} rx={6} ry={4.6} />
-      <Ellipse cx={24} cy={31} fill={p.leaf4} rx={6.4} ry={4.4} />
+      <Ellipse cx={11} cy={24} fill={p.leaf3} rx={7.4} ry={5.4} />
+      <Ellipse cx={28.4} cy={19} fill={p.leaf2} rx={7} ry={5.2} />
+      <Ellipse cx={19.4} cy={13.4} fill={p.leaf1} rx={6} ry={4.6} />
+      <Ellipse cx={27} cy={25.5} fill={p.leaf4} rx={6.4} ry={4.4} />
+      <Ellipse
+        cx={17}
+        cy={32.25}
+        fill={p.fruit}
+        rx={8.4}
+        ry={3.6}
+        transform="rotate(-8 17 32.25)"
+      />
     </G>
   );
 }

@@ -14,9 +14,13 @@ import { glyphPalette, SPENT_PALETTE, type GlyphPalette } from './glyph-palette'
 /**
  * Two of the three curated crops drawn as a vine, which must not come out alike.
  *
- * Their harvest colours are left out on purpose: the vine silhouette draws no
- * separate harvest, so the leaf tone is the whole of what a gardener has to tell
- * these two apart, and stating a crop part here would prove the wrong thing.
+ * Their harvest colours are left out on purpose. The vine draws one now, but it
+ * is a single band at the foot of the plant and measurement says it does not
+ * separate these two: a courgette's skin and a cucumber's are both dark greens
+ * off the same family, and at the size a crowded container draws them the leaf
+ * tone is what a gardener actually reads. So the claim worth holding here is
+ * still the one about foliage, and stating a crop part would let a difference
+ * nobody can see stand in for one they can.
  */
 const COURGETTE = { leaf: 'leaf3', cropPart: undefined } as const;
 const CUCUMBER = { leaf: 'leaf2', cropPart: undefined } as const;
@@ -49,8 +53,9 @@ describe('two crops on one silhouette', () => {
   });
 
   it('differ in their foliage and not only in the part that is eaten', () => {
-    // The vine silhouette draws no separate harvest, so a difference confined to
-    // `crop_part` would leave the two plants identical on screen.
+    // A difference confined to `crop_part` would rest the whole of telling these
+    // two apart on one small band at the foot of the plant, which measurement
+    // says a gardener cannot read at garden size.
     const courgette = glyphPalette(COURGETTE);
     const cucumber = glyphPalette(CUCUMBER);
     expect([courgette.leaf1, courgette.leaf2, courgette.leaf3, courgette.leaf4]).not.toStrictEqual([
