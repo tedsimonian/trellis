@@ -294,6 +294,11 @@ Change the YAML and run `pnpm enums:generate`.
 `apps/app/src/generated/seeded-season.ts` comes from the curated data run through the engine; see "The season the app opens on".
 `tools/artefacts` is what all three generators write and check through, and `runArtefactCommand` is the command every one of them is: the same two words, the same formatting, and one implementation of the drift report.
 
+**A new task family needs a completion verb, or the build stops.**
+`COMPLETION_VERB_BY_FAMILY` in `apps/app/src/day/copy.ts` is a `Record<TaskFamily, string>`, so adding a value to `data/enums/task_family.yaml` without a verb fails to typecheck.
+The verb is what heads the late-completion list of days, "Which day did you pot it on?", and there is deliberately no flat fallback sentence.
+Take the words from the family's own templates in `packages/task-engine/src/templates.ts`, and write the verb bare, because "did you" already carries the tense.
+
 **Never invent a number.**
 Every figure a task states comes from a curated crop record with three citations behind it.
 Nothing averages two sources, and nothing substitutes a constant for a value that exists in the data.

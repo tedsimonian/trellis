@@ -310,6 +310,7 @@ const OUTSTANDING = SPECS.filter((spec) => spec.mark !== 'have_it').length;
 const PICKER_ROW_LABEL = 'Yesterday';
 
 const PICKER: CompletionPicker = {
+  question: 'Which day did you put the support in?',
   rows: [{ date: '2027-04-14', label: PICKER_ROW_LABEL, detail: '14 Apr' }],
   boundary: 'The list stops at 14 Apr.',
 };

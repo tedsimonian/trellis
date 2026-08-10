@@ -2,7 +2,6 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { FlatList, Modal, StyleSheet, Text, View } from 'react-native';
 
 import type { CompletionPicker, PickerRow } from '../day/completion';
-import { WHICH_DAY } from '../day/copy';
 import { textStyle, useThemed } from '../theme';
 import { elevation } from './elevation';
 import { Pressable } from './pressable';
@@ -19,6 +18,11 @@ import { Pressable } from './pressable';
  * One row a day at the system's control height, most recent first, and the last
  * row states the boundary rather than hiding it. Nothing here is a badge and
  * nothing implies the gardener was late: the rows are days, and a day is a fact.
+ *
+ * The heading names the job by its own verb, "Which day did you pot it on?",
+ * because a list of days is all there is left on the screen to say which job is
+ * being filed. It arrives written, on the picker, so this sheet holds no copy of
+ * its own; `COMPLETION_VERB_BY_FAMILY` in `../day/copy` is where the verbs are.
  */
 
 function createStyles(scheme: ColorScheme) {
@@ -161,7 +165,7 @@ export function DayPickerSheet({
         </Pressable>
         <View style={styles.sheet}>
           <View style={styles.grab} />
-          <Text style={styles.heading}>{WHICH_DAY}</Text>
+          <Text style={styles.heading}>{picker.question}</Text>
           <Text style={styles.boundary}>{picker.boundary}</Text>
           <FlatList
             data={picker.rows}
