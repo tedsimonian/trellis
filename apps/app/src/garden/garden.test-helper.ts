@@ -161,14 +161,20 @@ export function gardenSpaceOf(spec: SpaceFixture): GardenSpace {
  * @param slug - The crop's slug.
  * @param name - What a gardener calls it.
  * @param archetype - Which of the nine shapes it is drawn as.
+ * @param colours - Its two drawn colours, where the case under test cares which.
  * @returns Enough of a record for the drawing to read.
  */
-export function cropOf(slug: string, name: string, archetype: PlantArchetype): CropRecord {
+export function cropOf(
+  slug: string,
+  name: string,
+  archetype: PlantArchetype,
+  colours: Partial<Pick<CropRecord['appearance'], 'leaf' | 'crop_part'>> = {},
+): CropRecord {
   return {
     ...RADISH,
     slug,
     common_name: name,
-    appearance: { archetype },
+    appearance: { ...RADISH.appearance, archetype, ...colours },
   };
 }
 

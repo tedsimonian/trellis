@@ -1183,6 +1183,40 @@ export const ENUM_OPTIONS: Readonly<Record<string, EnumOptionGroup>> = {
       },
     ],
   },
+  leaf_tone: {
+    summary:
+      "Which step of the design system's four-step leaf ramp a crop's foliage sits on. The garden draws nine silhouettes rather than one drawing per crop, so colour is the only thing that tells two crops on the same silhouette apart, and this is the half of it that answers for the leaves. The values are the earth palette's own leaf tokens and nothing else: a crop chooses a step of a ramp the design system already publishes, and never a colour of its own. The order is declared, from the lightest tone to the darkest, and the drawing reads it as an order rather than as a set of names. Like `plant_archetype` it is uncited, because no extension source publishes how green a plant is.",
+    options: [
+      {
+        value: 'leaf1',
+        label: 'leaf1',
+        rationale:
+          'The lightest step. Bright, slightly yellow young foliage that reads as new growth even at full size. Radish tops, cress, salad leaves.',
+        reserved: null,
+      },
+      {
+        value: 'leaf2',
+        label: 'leaf2',
+        rationale:
+          "A bright mid-green, and the step the design system's own glyph sheet is drawn around, so a crop that names it is drawn exactly as the plant glyph card draws it. Basil, cucumber, lettuce.",
+        reserved: null,
+      },
+      {
+        value: 'leaf3',
+        label: 'leaf3',
+        rationale:
+          'A deeper mid-green. The step for foliage a gardener would call dark without calling it black-green. Tomato, courgette, chard.',
+        reserved: null,
+      },
+      {
+        value: 'leaf4',
+        label: 'leaf4',
+        rationale:
+          'The darkest step. Heavy, deep green foliage on a large-leaved plant. Winter squash, kale, mature brassica.',
+        reserved: null,
+      },
+    ],
+  },
   lifecycle: {
     summary:
       'How long the plant lives and therefore what shape its calendar has. This is the field that decides whether a record needs the `perennial` group.',

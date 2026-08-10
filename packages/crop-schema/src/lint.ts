@@ -1170,6 +1170,7 @@ function collectTopLevelEnums(record: CropRecord, use: Use): void {
   use('difficulty', record.difficulty);
   for (const sex of record.flower_sexes) use('flower_sex', sex);
   use('plant_archetype', record.appearance.archetype);
+  use('leaf_tone', record.appearance.leaf);
 
   use('sun_requirement', record.suitability.sun_requirement);
   use('frost_tolerance', record.suitability.frost_tolerance);
@@ -1282,6 +1283,8 @@ interface CrossSetRegistry {
   readonly sourceIdentity: Map<string, { crop: string; tier: number; publisher: string }>;
   /** Problem name to the kind and severity first seen for it. */
   readonly problemIdentity: Map<string, { crop: string; kind: string; severity: string }>;
+  /** Silhouette and both colours to the slug that claimed that exact drawing. */
+  readonly drawing: Map<string, string>;
 }
 
 function emptyRegistry(): CrossSetRegistry {
@@ -1291,6 +1294,7 @@ function emptyRegistry(): CrossSetRegistry {
     familyTolerance: new Map(),
     sourceIdentity: new Map(),
     problemIdentity: new Map(),
+    drawing: new Map(),
   };
 }
 
@@ -1388,6 +1392,37 @@ function checkProblemIdentity(record: CropRecord, registry: CrossSetRegistry): L
   return issues;
 }
 
+/**
+ * Two crops on one silhouette must not be the same drawing.
+ *
+ * Nine shapes carry forty crops, and the design system accepts that knowingly on
+ * one condition, which the density card states outright: a beetroot and a radish
+ * are the same silhouette in different colours. Without this rule the two colour
+ * fields are a pair of values nobody has to think about, and the mitigation is a
+ * sentence on a card rather than a fact about the set.
+ *
+ * It compares both colours together, because either one on its own is enough to
+ * tell two plants apart. It cannot promise the difference is visible on every
+ * archetype: four of the nine draw no separate harvest, so on those the leaf
+ * tone is doing all the work. That is a gap in the glyph set rather than
+ * something this rule can close.
+ */
+function checkSharedSilhouette(record: CropRecord, registry: CrossSetRegistry): LintIssue[] {
+  const drawing = `${record.appearance.archetype}:${record.appearance.leaf}:${record.appearance.crop_part}`;
+  const known = registry.drawing.get(drawing);
+  registry.drawing.set(drawing, known ?? record.slug);
+  if (known === undefined) return [];
+
+  return [
+    {
+      rule: 'shared-silhouette',
+      crop: record.slug,
+      path: 'appearance',
+      message: `${known} is already drawn as a ${record.appearance.archetype} in these two colours, so the two crops would be one drawing. Give this record a leaf tone or a crop part colour of its own.`,
+    },
+  ];
+}
+
 /** A family whose members span too many frost bands is a transcription error, not botany. */
 function checkFamilySpread(registry: CrossSetRegistry): LintIssue[] {
   const issues: LintIssue[] = [];
@@ -1425,6 +1460,7 @@ export function lintCropSet(records: readonly CropRecord[]): LintIssue[] {
     issues.push(...checkIdentity(record, registry));
     issues.push(...checkSourceIdentity(record, registry));
     issues.push(...checkProblemIdentity(record, registry));
+    issues.push(...checkSharedSilhouette(record, registry));
   }
 
   issues.push(...checkFamilySpread(registry));

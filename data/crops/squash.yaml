@@ -39,12 +39,23 @@ difficulty: 2
 flower_sexes: [male, female]
 
 # How it is drawn in the garden plot. Nine silhouettes carry every crop, so
-# this names the shape rather than adding a drawing. Uncited: no extension
-# source publishes what a plant looks like from above.
+# this names the shape rather than adding a drawing, and the two colours are
+# what tell this crop apart from the next one on the same shape. Three records
+# in this set are drawn as a vine, so these two fields are the whole of what
+# separates a squash from a courgette and a cucumber on screen.
+# Uncited: no extension source publishes what a plant looks like from above.
 appearance:
   # The widest sprawl in the set. Drawn as one crown and a spread of large
   # leaves, like the other two cucurbits.
   archetype: vine
+  # The heaviest, deepest green foliage of the three cucurbits, on much the
+  # largest leaves.
+  leaf: leaf4
+  # This record is Cucurbita maxima, the kabocha and hubbard kinds, grown on to a
+  # hard skin and stored. The deep orange is what a gardener carries in off the
+  # vine at the end of the season. The design system draws no fruit on the vine
+  # glyph yet, so nothing renders this today.
+  crop_part: '#C4651F'
 
 suitability:
   sun_requirement: full_sun

@@ -309,11 +309,14 @@ The linter refuses two records sharing a `scientific_name`, so courgette holds C
 A crop that carries both must also carry a curated problem covering the `flowering` stage, because its opening flush is male and drops and a beginner reads that as failure.
 That pairing is the `flower-sex-path` rule in `packages/crop-schema/src/lint.ts`, and it is why a cucurbit record cannot ship silent about it.
 
-**Which of the nine shapes a crop is drawn as is curated, and it is the one field with no citation.**
-`appearance.archetype` on every crop record names its silhouette, and `plant_archetype` in `data/enums/` is the closed vocabulary.
-It carries no sources on purpose, and it sits beside `crop_family` and `flower_sexes` for the same reason: no extension service publishes what a plant looks like from above, so a citation would be a fabricated one.
-The linter checks it against the crop category instead, which is the only check available: a root vegetable is drawn as a root, a herb as a herb.
-Two crops on the same shape are the same drawing, which the design system accepts knowingly, because nine shapes are what a 44dp glyph can tell apart in sunlight and forty would not be.
+**How a crop is drawn is curated in three uncited fields, and colour is what stops two crops being one drawing.**
+`appearance` carries `archetype`, `leaf` and `crop_part`, and none of the three carries sources, for the reason `crop_family` and `flower_sexes` do not: no extension service publishes what a plant looks like from above, so a citation would be a fabricated one.
+Nine shapes are what a 44dp glyph can tell apart in sunlight and forty would not be, so the design system reuses a silhouette on one condition it states outright: a beetroot and a radish are the same shape in different colours.
+`leaf` is a step of the earth palette's own ramp, closed by `leaf_tone` in `data/enums/`, so a crop chooses a green the design system already publishes and never invents one.
+`crop_part` is the colour of the thing that is lifted, picked or cut, and it is a hex on the record because no palette of seventeen tones can carry it for forty crops.
+Three gates hold it up: `appearance-category` checks the shape against the crop category, `shared-silhouette` refuses two crops that would be one drawing, and `packages/domain/src/leaf-tone.test.ts` refuses a catalogue that no longer matches the palette.
+`apps/app/src/garden/glyph-palette.ts` turns the two colours into the tones the glyph fills, and a record carrying neither is drawn exactly as the design system's plant glyph card draws it.
+Four of the nine silhouettes draw no separate harvest, the vine among them, so on those the leaf tone does all the work and `crop_part` is curated but unrendered.
 
 **The interrupt path handles both ends of the temperature range.**
 `frost.protect` fires on one forecast night, because one night is what kills.

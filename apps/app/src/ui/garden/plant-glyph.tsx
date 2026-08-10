@@ -1,26 +1,37 @@
-import { tokens } from '@trellis/design-tokens';
-import type { PlantArchetype } from '@trellis/domain';
+import type { LeafTone, PlantArchetype } from '@trellis/domain';
 import { Circle, Ellipse, G, Path } from 'react-native-svg';
 
+import {
+  glyphPalette,
+  SPENT_PALETTE,
+  type CropColours,
+  type GlyphPalette,
+} from '../../garden/glyph-palette';
 import type { GrowthStage } from '../../garden/stage';
 
 /**
  * The plant glyphs: nine shapes at four stages, plus a spent state.
  *
- * A crop maps onto one of these and the earth palette supplies the colour, so
- * the fortieth crop costs no drawing at all. Two of the four stages are shared
- * across every archetype on purpose: a lettuce seedling and a chard seedling
- * look the same, so they are drawn the same, and a distinguishing detail there
- * would be the interface inventing a fact.
+ * A crop maps onto one of these and its own record supplies the colours, so the
+ * fortieth crop costs no drawing at all and still does not look like the
+ * thirty-ninth. Two of the four stages are shared across every archetype on
+ * purpose: a lettuce seedling and a chard seedling look the same, so they are
+ * drawn the same, and a distinguishing detail there would be the interface
+ * inventing a fact.
  *
  * Growth is drawn as height and mass rather than as detail. A glyph that gets
  * taller and wider between stages survives glare; a glyph that changes only its
  * internal detail does not, which is why every archetype grows upward through
  * its stages rather than simply gaining leaves.
  *
- * Every sprite below is built once at module load rather than as JSX rebuilt on
- * each render, because symbol reuse across a large scene is where
- * `react-native-svg` is slowest and a garden in July is a large scene.
+ * `garden/glyph-palette.ts` decides which tones a crop is drawn in and this file
+ * decides which shape they fill, which is the same split as everywhere else in
+ * the app: nothing here holds a rule.
+ *
+ * Every sprite below is built once per set of colours rather than as JSX rebuilt
+ * on each render, because symbol reuse across a large scene is where
+ * `react-native-svg` is slowest and a garden in July is a large scene. A garden
+ * holds a handful of crops, so the cache holds a handful of sheets.
  */
 
 /** The box every glyph is authored in, standing on a ground line near its foot. */
@@ -35,59 +46,6 @@ const GLYPH_BOX = 40;
  * strength would say it was ready to lift.
  */
 const SWELLING_ROOT_OPACITY = 0.55;
-
-/** The tones a glyph is drawn from, which are the earth palette's own names. */
-interface GlyphPalette {
-  readonly leaf1: string;
-  readonly leaf2: string;
-  readonly leaf3: string;
-  readonly leaf4: string;
-  readonly fruit: string;
-  readonly root: string;
-  readonly bloom: string;
-  /** The bulb at the foot of an allium, which is the palest thing in the set. */
-  readonly bulb: string;
-  /** The eye at the centre of an open flower. */
-  readonly eye: string;
-  /** Seed in the ground, which is the colour of wet soil because that is where it is. */
-  readonly seed: string;
-}
-
-/** The palette a living plant is drawn in. */
-const LIVING: GlyphPalette = {
-  leaf1: tokens.color.earth.leaf1,
-  leaf2: tokens.color.earth.leaf2,
-  leaf3: tokens.color.earth.leaf3,
-  leaf4: tokens.color.earth.leaf4,
-  fruit: tokens.color.earth.fruit,
-  root: tokens.color.earth.root,
-  bloom: tokens.color.earth.bloom,
-  bulb: tokens.color.neutral['paper-50'],
-  eye: tokens.color.earth.soilDry,
-  seed: tokens.color.earth.soilWet,
-};
-
-/**
- * The palette a spent plant is drawn in: the same shape, drained.
- *
- * A plant that has finished and a plant that died are drawn identically. The
- * difference is what the diary says about it, never what the drawing claims, and
- * a dedicated dead-plant glyph would be the interface passing judgement. The
- * design system carries one colour for this and every tone becomes it, so the
- * silhouette survives and nothing inside it competes for attention.
- */
-const SPENT: GlyphPalette = {
-  leaf1: tokens.color.earth.spent,
-  leaf2: tokens.color.earth.spent,
-  leaf3: tokens.color.earth.spent,
-  leaf4: tokens.color.earth.spent,
-  fruit: tokens.color.earth.spent,
-  root: tokens.color.earth.spent,
-  bloom: tokens.color.earth.spent,
-  bulb: tokens.color.earth.spent,
-  eye: tokens.color.earth.spent,
-  seed: tokens.color.earth.spent,
-};
 
 /** Seed in the ground and a dashed row mark, because nothing is up yet. */
 function sown(p: GlyphPalette): React.JSX.Element {
@@ -480,17 +438,47 @@ function buildSprite(p: GlyphPalette): Readonly<Record<string, React.JSX.Element
   return sheet;
 }
 
-/** Both sprite sheets, built once at module load. */
-const SPRITE = { living: buildSprite(LIVING), spent: buildSprite(SPENT) } as const;
+/** One sprite sheet per set of colours, so a crop's shapes are built once. */
+const SHEETS = new Map<string, Readonly<Record<string, React.JSX.Element>>>();
+
+/** The spent sheet, built once: every crop is drained to the same one colour. */
+const SPENT_SHEET = buildSprite(SPENT_PALETTE);
+
+/** What separates one crop's sheet from another's, which is only its two colours. */
+function sheetKey(colours: CropColours): string {
+  return `${colours.leaf ?? ''}:${colours.cropPart ?? ''}`;
+}
+
+/**
+ * The sheet a crop's colours draw from, built on first use and kept.
+ *
+ * @param colours - What the crop record says about how it is coloured.
+ * @returns Every archetype at every stage, in that crop's own tones.
+ */
+function sheetFor(colours: CropColours): Readonly<Record<string, React.JSX.Element>> {
+  const key = sheetKey(colours);
+  const held = SHEETS.get(key);
+  if (held !== undefined) return held;
+
+  const built = buildSprite(glyphPalette(colours));
+  SHEETS.set(key, built);
+  return built;
+}
 
 /**
  * One plant, at a size and a place the scene worked out.
+ *
+ * Both colours are optional and absence is not a defect. A record that predates
+ * the two fields, or a hand-built one in a test, is drawn in the design system's
+ * own ramp rather than not drawn at all: see `garden/glyph-palette.ts`.
  *
  * @param props.archetype - Which of the nine shapes the crop record names.
  * @param props.stage - How far along the planting is.
  * @param props.x - The left edge of the glyph's box, in scene units.
  * @param props.y - The top edge of it.
  * @param props.size - How wide and tall the box is.
+ * @param props.leaf - The step of the leaf ramp the crop record names, if it names one.
+ * @param props.cropPart - The colour of the part that is harvested, if the record carries one.
  */
 export function PlantGlyph({
   archetype,
@@ -498,14 +486,18 @@ export function PlantGlyph({
   x,
   y,
   size,
+  leaf,
+  cropPart,
 }: {
   readonly archetype: PlantArchetype;
   readonly stage: GrowthStage;
   readonly x: number;
   readonly y: number;
   readonly size: number;
+  readonly leaf?: LeafTone;
+  readonly cropPart?: string;
 }): React.JSX.Element | null {
-  const sheet = stage === 'spent' ? SPRITE.spent : SPRITE.living;
+  const sheet = stage === 'spent' ? SPENT_SHEET : sheetFor({ leaf, cropPart });
   const shape = sheet[`${archetype}:${stage}`];
   if (shape === undefined) return null;
   return <G transform={`translate(${x} ${y}) scale(${size / GLYPH_BOX})`}>{shape}</G>;

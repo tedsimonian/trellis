@@ -34,12 +34,22 @@ difficulty: 2
 flower_sexes: [male, female]
 
 # How it is drawn in the garden plot. Nine silhouettes carry every crop, so
-# this names the shape rather than adding a drawing. Uncited: no extension
-# source publishes what a plant looks like from above.
+# this names the shape rather than adding a drawing, and the two colours are
+# what tell this crop apart from the next one on the same shape. Three records
+# in this set are drawn as a vine, so these two fields are the whole of what
+# separates a courgette from a cucumber and a squash on screen.
+# Uncited: no extension source publishes what a plant looks like from above.
 appearance:
   # One crown throwing large leaves outward, which is why the drawing spills
   # past the container it is in.
   archetype: vine
+  # Courgette leaves are a deeper green than a cucumber's, and silver-mottled,
+  # which reads as darker at a glance.
+  leaf: leaf3
+  # A courgette is picked young, when the skin is a very dark glossy green. The
+  # design system draws no fruit on the vine glyph yet, so nothing renders this
+  # today.
+  crop_part: '#27562B'
 
 suitability:
   sun_requirement: full_sun

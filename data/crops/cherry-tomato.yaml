@@ -25,13 +25,21 @@ difficulty: 3
 flower_sexes: [perfect]
 
 # How it is drawn in the garden plot. Nine silhouettes carry every crop, so
-# this names the shape rather than adding a drawing. Uncited: no extension
-# source publishes what a plant looks like from above.
+# this names the shape rather than adding a drawing, and the two colours are
+# what tell this crop apart from the next one on the same shape. Uncited: no
+# extension source publishes what a plant looks like from above.
 appearance:
   # One upright stem carrying leaves in tiers, with the fruit hanging off it.
   # The stake in `suitability.support_required` is why it stands rather than
   # sprawls.
   archetype: fruiting
+  # Tomato foliage is a deep, dull green, darker than either cucurbit leaf and
+  # far darker than a radish top.
+  leaf: leaf3
+  # The earth palette's own fruit tone. The design system drew the fruiting glyph
+  # as a tomato, so this is that drawing's colour rather than a second red chosen
+  # here.
+  crop_part: '#C0503F'
 
 suitability:
   sun_requirement: full_sun
