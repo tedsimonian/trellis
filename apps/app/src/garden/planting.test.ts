@@ -77,6 +77,36 @@ describe('plantChips', () => {
     expect(chip?.sown).toBe(true);
   });
 
+  it('carries the form of what the crop is standing in, which is the glyph it draws', () => {
+    const space = gardenSpaceOf({
+      id: 'space',
+      containers: [
+        { id: 'bed', kind: 'raised_bed' },
+        { id: 'pot', kind: 'pot' },
+      ],
+      plantings: [
+        { id: 'in-the-bed', container: 'bed', crop: 'radish' },
+        { id: 'in-the-pot', container: 'pot', crop: 'basil' },
+      ],
+    });
+    expect(plantChips(space, CROPS).map((chip) => chip.form)).toStrictEqual(['bed', 'pot']);
+  });
+
+  it('takes that form from the container the crop was first planted in', () => {
+    const space = gardenSpaceOf({
+      id: 'space',
+      containers: [
+        { id: 'pot', kind: 'pot' },
+        { id: 'bed', kind: 'raised_bed' },
+      ],
+      plantings: [
+        { id: 'first', container: 'pot', crop: 'radish' },
+        { id: 'second', container: 'bed', crop: 'radish' },
+      ],
+    });
+    expect(plantChips(space, CROPS)[0]?.form).toBe('pot');
+  });
+
   it('carries at most two, because a garden that annotates everything is a list', () => {
     const space = gardenSpaceOf({
       id: 'space',

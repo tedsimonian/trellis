@@ -1,12 +1,12 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import Svg, { G, Rect } from 'react-native-svg';
 
 import { ADD_A_SPACE } from '../../garden/copy';
-import type { PlotScene } from '../../garden/plot';
 import { carouselCardWidth, carouselThumbWidth } from '../../garden/scale';
 import type { SpaceCard } from '../../garden/screen';
 import { textStyle, useScheme, useThemed } from '../../theme';
+import { PlusIcon } from '../icons';
+import { SpaceThumbnail } from './space-thumbnail';
 
 /**
  * The space carousel: a row of drawn cards under the plot, and the way between
@@ -23,31 +23,43 @@ import { textStyle, useScheme, useThemed } from '../../theme';
  * the fact the drawing is too small to carry. There is no badge on any card
  * either, here or anywhere else in this product.
  *
- * The current card is marked in ink and never in colour: a bar above it and a
- * full-contrast name. Colour in this system means a kind of pressure, and which
- * space you happen to be looking at is not one.
+ * The current card is marked in ink and never in colour: the frame the system
+ * draws around every thumbnail changes from hairline to full-contrast ink, and
+ * the name goes with it. A mark that is a state on an element already drawn is
+ * the system's own; an extra element above the card would be a second thing that
+ * appears and disappears, and it would say with a bar what the tab bar's bar
+ * already says about something else.
  */
 
 /** The card width the design system draws, on the frame it draws it in. */
 const DESIGN_ROW_WIDTH = 348;
 
+/**
+ * The shape of the box a thumbnail is drawn in.
+ *
+ * `garden-scale.html` draws `.spacecar button` 73 wide and `.spacecar .thumb`
+ * 57 tall. The width here comes from the phone rather than from that number, so
+ * the rule the rung rests on stays true on every screen, and the ratio is what
+ * keeps the drawn box the shape the system drew it.
+ */
+const THUMBNAIL_ASPECT = 73 / 57;
+
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
+    // The card that adds a space: the system's dashed box with the plus inside
+    // it, and the words underneath in the same place every other card puts its
+    // name. Two dp, because the dashed line is the whole of the shape.
     add: {
       alignItems: 'center',
       borderColor: color('border.strong', scheme),
       borderRadius: tokens.radius.sm,
       borderStyle: 'dashed',
-      borderWidth: tokens.border.hairline,
-      gap: tokens.space['2xs'],
+      borderWidth: tokens.border.meaningful,
       justifyContent: 'center',
-      minHeight: tokens.touch.min,
-      padding: tokens.space.xs,
     },
     addLabel: {
-      ...textStyle('labelSmall'),
-      color: color('text.muted', scheme),
-      textAlign: 'center',
+      ...textStyle('bodyMedium'),
+      color: color('text.secondary', scheme),
     },
     card: {
       borderRadius: tokens.radius.sm,
@@ -57,16 +69,6 @@ function createStyles(scheme: ColorScheme) {
     },
     cardPressed: {
       backgroundColor: color('bg.sunken', scheme),
-    },
-    // The mark on the space being looked at. The same bar the tab bar uses, at
-    // the one line weight in this system that carries state.
-    mark: {
-      alignSelf: 'stretch',
-      borderRadius: tokens.radius.pill,
-      height: tokens.border.strong,
-    },
-    markCurrent: {
-      backgroundColor: color('text.primary', scheme),
     },
     meta: {
       ...textStyle('labelSmall'),
@@ -80,53 +82,27 @@ function createStyles(scheme: ColorScheme) {
       color: color('text.primary', scheme),
     },
     row: {
+      alignItems: 'flex-start',
       gap: tokens.touch.gap,
       paddingHorizontal: tokens.space.md,
+    },
+    // The frame around the drawing, which is also the mark on the space being
+    // looked at. Two dp, so the edge survives against the canvas in both themes.
+    thumb: {
+      backgroundColor: color('bg.sunken', scheme),
+      borderColor: color('border.hairline', scheme),
+      borderRadius: tokens.radius.sm,
+      borderWidth: tokens.border.meaningful,
+      overflow: 'hidden',
+    },
+    thumbCurrent: {
+      borderColor: color('text.primary', scheme),
     },
   });
 }
 
 /** Both palettes, built once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
-
-/**
- * The shape of one space, with nothing growing in it.
- *
- * The containers only, in a single tone, because at this size the difference
- * between timber and terracotta is smaller than a pixel and the difference
- * between one arrangement of beds and another is not.
- */
-function Thumbnail({
-  scene,
-  width,
-}: {
-  readonly scene: PlotScene;
-  readonly width: number;
-}): React.JSX.Element {
-  const scheme = useScheme();
-  return (
-    <Svg
-      height={(width * scene.height) / scene.width}
-      opacity={tokens.theme.sceneOpacity[scheme]}
-      viewBox={`0 0 ${scene.width} ${scene.height}`}
-      width={width}
-    >
-      <Rect fill={tokens.color.neutral['paper-200']} height={scene.height} width={scene.width} />
-      <G>
-        {scene.containers.map((container) => (
-          <Rect
-            fill={tokens.color.earth.soilDry}
-            height={container.height}
-            key={container.key}
-            rx={tokens.radius.xs}
-            transform={`translate(${container.x} ${container.y})`}
-            width={container.width}
-          />
-        ))}
-      </G>
-    </Svg>
-  );
-}
 
 /** One space, as a card. */
 function SpaceCardView({
@@ -139,6 +115,7 @@ function SpaceCardView({
   readonly onOpen: (spaceId: string) => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const thumbWidth = carouselThumbWidth(width);
   return (
     <Pressable
       accessibilityRole="button"
@@ -148,8 +125,12 @@ function SpaceCardView({
       }}
       style={({ pressed }) => [styles.card, { width }, pressed && styles.cardPressed]}
     >
-      <View style={[styles.mark, card.current && styles.markCurrent]} />
-      <Thumbnail scene={card.scene} width={carouselThumbWidth(width)} />
+      <SpaceThumbnail
+        height={thumbWidth / THUMBNAIL_ASPECT}
+        scene={card.scene}
+        style={[styles.thumb, card.current && styles.thumbCurrent]}
+        width={thumbWidth}
+      />
       <Text numberOfLines={1} style={[styles.name, card.current && styles.nameCurrent]}>
         {card.name}
       </Text>
@@ -170,10 +151,17 @@ function SpaceCardView({
  * worse than a card that states what will go here.
  */
 function AddSpaceCard({ width }: { readonly width: number }): React.JSX.Element {
+  const scheme = useScheme();
   const styles = useThemed(THEMES);
+  const boxWidth = carouselThumbWidth(width);
   return (
-    <View style={[styles.add, { width }]}>
-      <Text style={styles.addLabel}>{ADD_A_SPACE}</Text>
+    <View style={[styles.card, { width }]}>
+      <View style={[styles.add, { height: boxWidth / THUMBNAIL_ASPECT, width: boxWidth }]}>
+        <PlusIcon color={color('text.secondary', scheme)} size={tokens.icon.size.md} />
+      </View>
+      <Text numberOfLines={1} style={styles.addLabel}>
+        {ADD_A_SPACE}
+      </Text>
     </View>
   );
 }

@@ -1,6 +1,7 @@
 import { tokens } from '@trellis/design-tokens';
 import { assertNever, type Container, type ContainerKind, type GardenSpace } from '@trellis/domain';
 
+import { FORM_BY_KIND, type ContainerForm } from './container-form';
 import { containerRung, type ContainerRung } from './scale';
 import type { GlyphPlant } from './planting';
 
@@ -62,35 +63,29 @@ const GRID_ROWS = 2;
 /** How much of a container's own width one plant standing alone is drawn at. */
 const PORTRAIT_WIDTH_SHARE = 0.86;
 
-/** How the shape of a container is drawn: flat from above, or side on. */
-export type ContainerForm = 'bed' | 'pot';
-
 /** What one kind of container looks like, in the scene's own units. */
 interface ContainerShape {
   /** How many columns of a row it takes up. */
   readonly columns: number;
   /** How tall it is drawn at full size. */
   readonly height: number;
-  readonly form: ContainerForm;
 }
 
 /**
- * The drawn shape of each kind of container.
+ * The drawn size of each kind of container.
  *
- * Two forms, because two things are genuinely being looked at. A bed, a bag, a
- * tray and open ground are seen from above: a rectangle of soil with the plants
- * standing in it. A pot is seen from the side, because that is the only way its
- * depth is visible, and its plants stand on the rim. Everything else is a
- * proportion: open ground is the whole width because it has no edges, and a pot
- * is one column because a windowsill holds several.
+ * Which of the two forms it takes lives in `container-form`, because the chip
+ * under the picture reads the same fact. Everything left here is a proportion:
+ * open ground is the whole width because it has no edges, and a pot is one
+ * column because a windowsill holds several.
  */
 const SHAPE_BY_KIND: Readonly<Record<ContainerKind, ContainerShape>> = {
-  ground: { columns: 4, height: 96, form: 'bed' },
-  raised_bed: { columns: 2, height: 96, form: 'bed' },
-  grow_bag: { columns: 2, height: 62, form: 'bed' },
-  windowsill_tray: { columns: 2, height: 52, form: 'bed' },
-  pot: { columns: 1, height: 58, form: 'pot' },
-  plastic_container: { columns: 1, height: 58, form: 'pot' },
+  ground: { columns: 4, height: 96 },
+  raised_bed: { columns: 2, height: 96 },
+  grow_bag: { columns: 2, height: 62 },
+  windowsill_tray: { columns: 2, height: 52 },
+  pot: { columns: 1, height: 58 },
+  plastic_container: { columns: 1, height: 58 },
 };
 
 /** How thick the rim around a bed's soil is drawn. */
@@ -439,7 +434,7 @@ function placeRow(
     const span = Math.min(shape.columns, columns);
     const unitWidth = width * span + SCENE_GUTTER * (span - 1);
     const height = shape.height * heightScale;
-    const frame = frameOf(unit, shape, {
+    const frame = frameOf(unit, {
       x,
       y: top + row.height - height,
       width: unitWidth,
@@ -455,7 +450,6 @@ function placeRow(
 /** Where one container sits, before its plants are laid out. */
 function frameOf(
   unit: ContainerUnit,
-  shape: ContainerShape,
   box: {
     readonly x: number;
     readonly y: number;
@@ -464,12 +458,13 @@ function frameOf(
     readonly asking: boolean;
   },
 ): PlacedContainerFrame {
-  const soil = soilOf(shape.form, box.x, box.y, box.width, box.height);
+  const form = FORM_BY_KIND[unit.container.kind];
+  const soil = soilOf(form, box.x, box.y, box.width, box.height);
   return {
     key: `${unit.container.id}:${String(unit.index)}`,
     containerId: unit.container.id,
     kind: unit.container.kind,
-    form: shape.form,
+    form,
     label: unit.index === 0 ? unit.container.label : null,
     x: box.x,
     y: box.y,

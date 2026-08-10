@@ -7,7 +7,8 @@ import type { QuietContainer } from '../../garden/attention';
 import { NOTHING_DATED, NOTHING_PLANTED, NOTHING_PLANTED_SENTENCE } from '../../garden/copy';
 import type { PlantChip } from '../../garden/planting';
 import type { SpaceView } from '../../garden/screen';
-import { textStyle, useThemed } from '../../theme';
+import { textStyle, useScheme, useThemed } from '../../theme';
+import { LeafIcon, PotIcon, SeedIcon, type IconProps } from '../icons';
 import { TaskCard } from '../task-card';
 import { ContainerSpecList } from './container-spec-card';
 import { PlotSceneView } from './plot-scene';
@@ -28,27 +29,66 @@ import { PlotSceneView } from './plot-scene';
  * and tapping one does nothing.
  */
 
+/**
+ * The chip the design system draws, whose numbers sit off the token scale.
+ *
+ * The shared component stylesheet, identical across the cards, states it as
+ * `min-height:34px; padding:0 12px; gap:6px; font-size:14px; font-weight:600`
+ * with a 16px glyph. Only the padding lands on a step of the spacing scale, so
+ * the rest are stated here with the rule they came from, and they belong with
+ * the window bar's track height in the set of numbers the system draws and
+ * carries no token for. The height is not a touch floor: this chip states what
+ * is growing and is not a target, unlike the 48dp choice chips on the inputs
+ * card.
+ */
+const CHIP_HEIGHT = 34;
+const CHIP_ICON_GAP = 6;
+const CHIP_ICON_SIZE = 16;
+const CHIP_LABEL_SIZE = 14;
+const CHIP_LABEL_WEIGHT = '600' as const;
+
+/**
+ * Which glyph a chip carries, which is what the design system distinguishes its
+ * chips by.
+ *
+ * A seed for a crop with nothing above ground yet, and otherwise the shape of
+ * the thing it is standing in: `garden-plot.html` draws lettuce in the raised
+ * beds with the leaf and the two potted tomatoes with the pot. The dashed
+ * outline the app used instead is the system's mark for a thing that is folded
+ * or does not exist yet, which is the horizon, the add card and the panel of
+ * quiet containers, and spending it here left that meaning shared between two
+ * different things.
+ *
+ * @param chip - The chip.
+ * @returns The component that draws its glyph.
+ */
+function glyphFor(chip: PlantChip): (props: IconProps) => React.JSX.Element {
+  if (chip.sown) return SeedIcon;
+  return chip.form === 'pot' ? PotIcon : LeafIcon;
+}
+
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     body: {
       gap: tokens.space.lg,
       padding: tokens.layout.screenGutter,
     },
-    // A chip. An outline and a word, never a fill and never a count of anything
-    // the gardener could be blamed for.
+    // A chip: a filled pill with a glyph and a word. Filled and never outlined,
+    // because an outline in this system is a control and a chip is a statement,
+    // and it never counts anything the gardener could be blamed for.
     chip: {
-      borderColor: color('border.strong', scheme),
+      alignItems: 'center',
+      backgroundColor: color('bg.sunken', scheme),
       borderRadius: tokens.radius.pill,
-      borderWidth: tokens.border.hairline,
+      flexDirection: 'row',
+      gap: CHIP_ICON_GAP,
+      minHeight: CHIP_HEIGHT,
       paddingHorizontal: tokens.space.sm,
-      paddingVertical: tokens.space['2xs'],
     },
     chipLabel: {
-      ...textStyle('bodyMedium'),
       color: color('text.secondary', scheme),
-    },
-    chipSown: {
-      borderStyle: 'dashed',
+      fontSize: CHIP_LABEL_SIZE,
+      fontWeight: CHIP_LABEL_WEIGHT,
     },
     chips: {
       flexDirection: 'row',
@@ -70,9 +110,15 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('titleLarge'),
       color: color('text.primary', scheme),
     },
+    // The panel the drawing folded its quiet containers into. Dashed, which is
+    // this system's one mark for a thing that is here and folded: the horizon on
+    // the season screen and the card that adds a space carry the same outline.
+    // A fill would say the panel was a surface of its own.
     panel: {
-      backgroundColor: color('bg.sunken', scheme),
+      borderColor: color('border.strong', scheme),
       borderRadius: tokens.radius.md,
+      borderStyle: 'dashed',
+      borderWidth: tokens.border.hairline,
       gap: tokens.space.xs,
       padding: tokens.space.md,
     },
@@ -109,15 +155,20 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
 
 /** What is growing here, in at most two chips. */
 function ChipsView({ chips }: { readonly chips: readonly PlantChip[] }): React.JSX.Element | null {
+  const scheme = useScheme();
   const styles = useThemed(THEMES);
   if (chips.length === 0) return null;
   return (
     <View style={styles.chips}>
-      {chips.map((chip) => (
-        <View key={chip.key} style={[styles.chip, chip.sown && styles.chipSown]}>
-          <Text style={styles.chipLabel}>{chip.label}</Text>
-        </View>
-      ))}
+      {chips.map((chip) => {
+        const Glyph = glyphFor(chip);
+        return (
+          <View key={chip.key} style={styles.chip}>
+            <Glyph color={color('text.secondary', scheme)} size={CHIP_ICON_SIZE} />
+            <Text style={styles.chipLabel}>{chip.label}</Text>
+          </View>
+        );
+      })}
     </View>
   );
 }
