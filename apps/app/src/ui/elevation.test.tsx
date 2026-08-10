@@ -54,6 +54,7 @@ const AT = new Date('2027-06-03T09:00:00.000Z');
 
 /** One day to choose from, which is all the sheet needs to draw itself. */
 const PICKER: CompletionPicker = {
+  question: 'Which day did you put the support in?',
   rows: [{ date: '2027-06-02', label: 'Yesterday', detail: 'Wednesday 2 June' }],
   boundary: 'The list stops there.',
 };

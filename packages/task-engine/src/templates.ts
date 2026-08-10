@@ -882,3 +882,25 @@ export const HEAT_TEMPLATE_BY_RESPONSE: Readonly<Record<HeatStressResponse, stri
 export const TEMPLATES_BY_ID: ReadonlyMap<string, TaskTemplate> = new Map(
   TEMPLATES.map((template) => [template.id, template]),
 );
+
+/**
+ * The kind of job a written task is, read back from the template that wrote it.
+ *
+ * A released task carries the template it was written from and not the family,
+ * because the family is a fact about the template rather than about the task and
+ * storing it twice is how the two come apart. Anything downstream that has to
+ * switch on the kind of job reads it back through here, which is a lookup rather
+ * than a second copy.
+ *
+ * @param templateId - The template the task was written from.
+ * @returns The family that template belongs to.
+ * @throws {Error} When the identifier names no template, which `synthesise`
+ *   already refuses, so no released task can reach this.
+ */
+export function familyOf(templateId: string): TaskFamily {
+  const template = TEMPLATES_BY_ID.get(templateId);
+  if (template === undefined) {
+    throw new Error(`Template ${templateId} is not in the catalogue.`);
+  }
+  return template.family;
+}

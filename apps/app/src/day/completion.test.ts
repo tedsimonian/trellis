@@ -82,6 +82,13 @@ describe('which day an answer files against', () => {
 describe('the list of days', () => {
   const picker = completionPicker(LATE_JOB, TODAY);
 
+  it('is headed by the job’s own verb, because the days say nothing about which job', () => {
+    // `LATE_JOB` is a staking job, which is the family the test season builds.
+    // The verbs themselves are held in `completion-verb.test.ts`; this is the
+    // wiring, and it is what stops the sheet drawing a heading of its own.
+    expect(picker.question).toBe('Which day did you put the support in?');
+  });
+
   it('runs most recent first and starts at yesterday, because today is the primary answer', () => {
     expect(picker.rows.map((row) => row.date)).toEqual([
       '2026-04-11',
