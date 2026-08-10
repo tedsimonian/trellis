@@ -305,6 +305,41 @@ export function PotIcon({ size, color }: IconProps): React.JSX.Element {
 }
 
 /**
+ * The frost glyph: a six-armed flake, which the icon set names `frost`.
+ *
+ * The one weather glyph this slice draws, and it never stands alone. The set's
+ * own rule is that an icon may replace a word only for back, close and camera,
+ * and it names frost among the four that always carry their word as well, so
+ * every surface that draws this also states the word beside it.
+ *
+ * Two paths at two weights, which is the card's own drawing. The three long
+ * strokes take the heavier weight the set gives its weather icons, because they
+ * are the shape the eye finds in glare; the six barbs take the standard weight,
+ * because they are what stops the shape reading as an asterisk.
+ */
+export function FrostIcon({ size, color }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      <Path
+        d="M12 2.6v18.8M4 7.3l16 9.4M20 7.3L4 16.7"
+        fill="none"
+        stroke={color}
+        strokeLinecap="round"
+        strokeWidth={tokens.icon.strokeHeavy}
+      />
+      <Path
+        d="M9.4 4.3L12 6.7l2.6-2.4M9.4 19.7L12 17.3l2.6 2.4M4.4 11.1L5 8l3.1.5M19.6 12.9L19 16l-3.1-.5M4.4 12.9L5 16l3.1-.5M19.6 11.1L19 8l-3.1.5"
+        fill="none"
+        stroke={color}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={tokens.icon.stroke}
+      />
+    </Svg>
+  );
+}
+
+/**
  * A plus, which is what stands inside the card that adds a space.
  *
  * The heavier stroke, because it is drawn on a dashed box rather than beside a

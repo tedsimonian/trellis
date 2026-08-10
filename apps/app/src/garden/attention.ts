@@ -44,7 +44,7 @@ export interface Need {
 export function needOf(task: Task, at: Date): Need {
   const role = statusRole(task, at);
   if (taskWindowState(task, at) === 'overdue') return { role, word: LATE };
-  if (task.weather_dependent) return { role, word: weatherTag(task) ?? WEATHER };
+  if (task.weather_dependent) return { role, word: weatherTag(task)?.word ?? WEATHER };
   return { role, word: byDay(weekdayName(windowDateOf(task.window_end))) };
 }
 

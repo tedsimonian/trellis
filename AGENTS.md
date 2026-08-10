@@ -385,6 +385,16 @@ Three rules settle a figure: state the source's own number when the source is al
 The vocabulary is `packages/crop-schema/src/unit-tokens.json`, read by the same two gates the folk measures use.
 Storage keeps `profiles.length_unit_system` and `profiles.temperature_unit`; the app keeps the choice on the device until the slice that first writes this database at run time exists.
 
+**Frost is named in words, and every figure below freezing is marked.**
+Captain's decision, 9 August 2026, and it is both halves rather than either.
+A night at minus two reads `-2°C` to one gardener and `28°F` to another, and every bit of the alarm is in the minus sign, so the number can never carry the warning on its own.
+`isFreezing(measurement)` in `packages/domain/src/units.ts` is the test, and it is made against the stored value in the unit its source stored it in, against `FROST_THRESHOLD_C` and the Fahrenheit figure derived from it: reading the rendered string would stop marking anything the moment a setting changed.
+At or below, because that is what `shareBelowFreezing` in the weather package already counts as frost.
+`apps/app/src/day/frost.ts` decides which figures on a task are freezing and where they sit in its prose, and `apps/app/src/ui/frost.tsx` draws them: the figure in `status.cold.ink`, and the frost glyph beside the word on the design system's cold statusline.
+The glyph is `FrostIcon` in `ui/icons.tsx`, the icon set's own `frost`, and it never appears without its word.
+Three surfaces state a temperature and all three are marked: the header's weather line, the task card body, and the diary note.
+The seeded season has no frost in it, so none of this is visible in the app today; it is the live forecast that will show it.
+
 **A task carries three copy fields, and two of them are capped.**
 `headline` and `card_body` are the task card, held to `renderRule.taskHeadlineMaxChars` and `renderRule.cardBodyMaxChars`; `instructions` is the full instruction the design system puts behind a disclosure or in the task detail view, and it is not capped because the detail is the product.
 Never shorten an instruction to fit a card: write the short line instead, which is what `card_body` is for.

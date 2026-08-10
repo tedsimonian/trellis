@@ -3,7 +3,7 @@ import { tokens, type ColorScheme } from '@trellis/design-tokens';
 import { URGENCY_VALUES, type Urgency } from '@trellis/domain';
 import { describe, expect, it, vi } from 'vitest';
 
-import { taskOf } from '../day/season.test-helper';
+import { METRIC, taskOf } from '../day/season.test-helper';
 import { ThemeProvider } from '../theme';
 import { styleOf } from './drawn.test-helper';
 import { TaskCard } from './task-card';
@@ -60,7 +60,7 @@ async function headlineOf(urgency: Urgency): Promise<ReturnType<typeof screen.ge
   });
   await render(
     <ThemeProvider>
-      <TaskCard at={AT} task={task} />
+      <TaskCard at={AT} task={task} units={METRIC} />
     </ThemeProvider>,
   );
   return screen.getByText(task.headline);

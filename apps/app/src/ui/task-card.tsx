@@ -1,11 +1,13 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import type { Task } from '@trellis/domain';
+import type { Task, UnitPreferences } from '@trellis/domain';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { statusRole, weatherTag, type StatusRole } from '../day/card';
+import { freezingFigures, markFreezing } from '../day/frost';
 import { overdueSentence, windowBar } from '../day/window';
 import { textStyle, useScheme, useThemed } from '../theme';
 import { elevation } from './elevation';
+import { FrostMarkedText } from './frost';
 import { WindowBar } from './window-bar';
 
 /**
@@ -21,6 +23,12 @@ import { WindowBar } from './window-bar';
  * is not drawn yet. Tapping the card does nothing for the same reason. The card
  * body is what the gardener reads until that screen exists, which is what the
  * engine writes it for.
+ *
+ * **A figure below freezing in the body takes the frost colour**, and the frost
+ * glyph sits on the window bar's tag beside the word. The card needs the
+ * gardener's unit settings for that and takes them as a prop: which figures are
+ * below freezing is decided on the stored value, but where they sit in the
+ * sentence depends on how they were written.
  */
 
 /** The colour role each status hue fills its rule with. */
@@ -98,13 +106,16 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  *
  * @param props.task - The released task, already written in the gardener's units.
  * @param props.at - The instant the day is being drawn at.
+ * @param props.units - The gardener's two unit settings, which the body was written in.
  */
 export function TaskCard({
   task,
   at,
+  units,
 }: {
   readonly task: Task;
   readonly at: Date;
+  readonly units: UnitPreferences;
 }): React.JSX.Element {
   const scheme = useScheme();
   const styles = useThemed(THEMES);
@@ -114,7 +125,10 @@ export function TaskCard({
   return (
     <View style={[styles.card, styles.rule, { borderLeftColor: color(RULE_ROLE[role], scheme) }]}>
       <Text style={styles.headline}>{task.headline}</Text>
-      <Text style={styles.body}>{task.card_body}</Text>
+      <FrostMarkedText
+        runs={markFreezing(task.card_body, freezingFigures(task, units))}
+        style={styles.body}
+      />
       {bar === null ? (
         <Text style={[styles.status, { color: color(INK_ROLE[role], scheme) }]}>
           {overdueSentence(task, at)}

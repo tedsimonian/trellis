@@ -2,6 +2,7 @@ import type { GardenSpace, TaskCandidate, UnitPreferences } from '@trellis/domai
 import { synthesise } from '@trellis/task-engine';
 
 import { daysBetween, monthKey, monthName } from '../day/calendar';
+import { freezingFigures } from '../day/frost';
 import type { Season } from '../day/season';
 import { completions, type AnswerLog, type Completion } from '../record/answers';
 import { NOTHING_FILED, NOTHING_WRITTEN, chapterCount } from './copy';
@@ -40,6 +41,16 @@ export interface DiaryEntry {
   readonly headline: string;
   /** The sentence under it, carrying the figure the work was done to. */
   readonly note: string;
+  /**
+   * Every figure in that sentence which is at or below freezing, as it is
+   * written there.
+   *
+   * A dated entry states the figures the work was done to, so it can state a
+   * frost. Which of them is freezing is decided on the stored value rather than
+   * on the sentence, so a change to the temperature setting re-writes the note
+   * and this list together and neither can go stale against the other.
+   */
+  readonly freezing: readonly string[];
   /** Where it happened. A line under the note, never a way to file. */
   readonly place: string | null;
 }
@@ -127,6 +138,7 @@ function entryFor(
     date: completion.effectiveOn,
     headline: task.diary_headline,
     note: task.diary_note,
+    freezing: freezingFigures(task, units),
     place: placeOf(candidate, space),
   };
 }

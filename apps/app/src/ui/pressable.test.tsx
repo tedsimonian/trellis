@@ -5,6 +5,7 @@ import { StyleSheet, Text } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { CompletionPicker } from '../day/completion';
+import { METRIC } from '../day/season.test-helper';
 import { HIDE_THE_REASON, SHOW_THE_REASON } from '../garden/copy';
 import { colourOf, gardenSpaceOf } from '../garden/garden.test-helper';
 import { plotScene } from '../garden/plot';
@@ -476,7 +477,7 @@ const CONTROLS: readonly ControlCase[] = [
   },
   {
     what: "an opened space's folded panel",
-    surface: <SpaceViewBody at={AT} onMark={() => undefined} space={VIEW} />,
+    surface: <SpaceViewBody at={AT} onMark={() => undefined} space={VIEW} units={METRIC} />,
     find: () => screen.getByRole('button', { name: QUIET_HEADING }),
   },
 ];

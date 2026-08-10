@@ -5,6 +5,8 @@ import {
   defaultUnitPreferences,
   formatMeasurement,
   formatWaterOverArea,
+  isFreezing,
+  isTemperatureUnit,
   renderMeasurementProse,
   withoutMeasurementPlaceholders,
   type Measurement,
@@ -219,5 +221,43 @@ describe('renderMeasurementProse', () => {
   it('takes placeholders out for the gate that searches for a hardcoded unit', () => {
     expect(withoutMeasurementPlaceholders(CONDITION)).not.toContain('C}}');
     expect(withoutMeasurementPlaceholders(CONDITION)).toContain('Nights above');
+  });
+});
+
+describe('isFreezing', () => {
+  it('reads the same night as freezing on either scale', () => {
+    expect(isFreezing({ value: -2, unit: 'C' })).toBe(true);
+    expect(isFreezing({ value: 28, unit: 'F' })).toBe(true);
+  });
+
+  it('reads the same mild night as above freezing on either scale', () => {
+    expect(isFreezing({ value: 4, unit: 'C' })).toBe(false);
+    expect(isFreezing({ value: 39, unit: 'F' })).toBe(false);
+  });
+
+  it('counts the threshold itself, which is what the frost rule already counts', () => {
+    expect(isFreezing({ value: 0, unit: 'C' })).toBe(true);
+    expect(isFreezing({ value: 32, unit: 'F' })).toBe(true);
+    expect(isFreezing({ value: 0.1, unit: 'C' })).toBe(false);
+    expect(isFreezing({ value: 32.1, unit: 'F' })).toBe(false);
+  });
+
+  it('never converts first, so a stored Fahrenheit figure is exact at the threshold', () => {
+    // 32°F is 0°C exactly, and the round trip through a division is not. The
+    // test that goes through a conversion would answer this one wrongly.
+    expect(isFreezing({ value: 32, unit: 'F' })).toBe(isFreezing({ value: 0, unit: 'C' }));
+  });
+
+  it('refuses a measurement that is not a temperature at all', () => {
+    expect(() => isFreezing({ value: -5, unit: 'mm' })).toThrow('not a temperature');
+  });
+});
+
+describe('isTemperatureUnit', () => {
+  it('knows the two scales from every other unit', () => {
+    expect(isTemperatureUnit('C')).toBe(true);
+    expect(isTemperatureUnit('F')).toBe(true);
+    expect(isTemperatureUnit('cm')).toBe(false);
+    expect(isTemperatureUnit('celsius')).toBe(false);
   });
 });

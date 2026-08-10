@@ -91,15 +91,18 @@ function steppable(rung: SpaceRung): boolean {
  *
  * @param props.screen - The whole screen, for the rung and the carousel.
  * @param props.space - The space being looked at.
+ * @param props.units - The gardener's two unit settings, which every figure is written in.
  * @param props.garden - The three ways the gardener can change any of it.
  */
 function OpenSpace({
   screen,
   space,
+  units,
   garden,
 }: {
   readonly screen: GardenScreenValue;
   readonly space: SpaceView;
+  readonly units: UnitPreferences;
   readonly garden: GardenHandle;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
@@ -107,7 +110,7 @@ function OpenSpace({
     <View style={styles.page}>
       <ScrollView>
         {steppable(screen.rung) ? <BackToIndex onPress={garden.openIndex} /> : null}
-        <SpaceViewBody at={screen.at} onMark={garden.mark} space={space} />
+        <SpaceViewBody at={screen.at} onMark={garden.mark} space={space} units={units} />
       </ScrollView>
       {screen.carousel === null ? null : (
         <View style={styles.carousel}>
@@ -136,5 +139,5 @@ export function GardenScreen({ units }: { readonly units: UnitPreferences }): Re
     return <SpaceIndex index={screen.index} onOpen={garden.open} plantings={garden.plantings} />;
   }
   if (screen.space === null) return <View style={styles.page} />;
-  return <OpenSpace garden={garden} screen={screen} space={screen.space} />;
+  return <OpenSpace garden={garden} screen={screen} space={screen.space} units={units} />;
 }

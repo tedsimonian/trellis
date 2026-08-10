@@ -5,7 +5,7 @@ import type { JsonNode } from 'test-renderer';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { CompletionPicker } from '../day/completion';
-import { taskOf } from '../day/season.test-helper';
+import { METRIC, taskOf } from '../day/season.test-helper';
 import { ThemeProvider } from '../theme';
 import { DayPickerSheet } from './day-picker';
 import { elevationOn, type ElevationToken } from './elevation';
@@ -125,7 +125,7 @@ describe('the surfaces that carry one', () => {
   it('draws a task card with the Android half of the raised step alone', async () => {
     await render(
       <ThemeProvider>
-        <TaskCard at={AT} task={TASK} />
+        <TaskCard at={AT} task={TASK} units={METRIC} />
       </ThemeProvider>,
     );
     const style = shadowDrawn();

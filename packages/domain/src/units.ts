@@ -1,3 +1,4 @@
+import { FROST_THRESHOLD_C } from './constants.js';
 import type { TemperatureUnit, UnitSystem } from './generated/enums.js';
 
 /**
@@ -82,6 +83,9 @@ export type MeasurementUnit = (typeof MEASUREMENT_UNITS)[number];
 /** The units that measure a length. */
 type LengthUnit = Extract<MeasurementUnit, 'mm' | 'cm' | 'm' | 'in' | 'ft'>;
 
+/** The units that state a temperature. */
+export type TemperatureMeasurementUnit = Extract<MeasurementUnit, 'C' | 'F'>;
+
 /** The units that measure a volume. */
 type VolumeUnit = Extract<MeasurementUnit, 'l' | 'gal'>;
 
@@ -137,6 +141,63 @@ const UNIT_SYSTEM: Readonly<Record<MeasurementUnit, UnitSystem | TemperatureUnit
   l: 'metric',
   gal: 'imperial',
 };
+
+/**
+ * Where frost is counted, on each scale a temperature can be stored in.
+ *
+ * The Celsius figure is the engine's own `FROST_THRESHOLD_C` and never a second
+ * constant beside it, so the product has one definition of frost rather than a
+ * display one and an engine one that can drift apart. The Fahrenheit figure is
+ * derived from it through the two definitions above rather than transcribed,
+ * because a typed 32 would be a number nothing owns.
+ *
+ * Both are needed rather than one, because the test is made against the value as
+ * it is stored: a reading stored in Fahrenheit is compared against the
+ * Fahrenheit threshold and is never converted first, which is what keeps the
+ * answer exact on both scales.
+ */
+const FROST_THRESHOLD: Readonly<Record<TemperatureMeasurementUnit, number>> = {
+  C: FROST_THRESHOLD_C,
+  F: FROST_THRESHOLD_C * FAHRENHEIT_PER_CELSIUS + FREEZING_POINT_FAHRENHEIT,
+};
+
+/**
+ * True when the unit states a temperature rather than a length or a volume.
+ *
+ * @param unit - A measurement unit, or any token that claims to be one.
+ * @returns Whether it is one of the two temperature scales.
+ */
+export function isTemperatureUnit(unit: string): unit is TemperatureMeasurementUnit {
+  return unit in FROST_THRESHOLD;
+}
+
+/**
+ * True when a reading is at or below freezing.
+ *
+ * **Decided on the stored value, never on the rendered string.** The same night
+ * reads `-2°C` to one gardener and `28°F` to another, and 28 carries none of the
+ * alarm minus does, so a product that tested the string would stop warning the
+ * moment a setting changed. The figure is compared against the threshold for its
+ * own unit instead, so the answer is a property of the weather and not of who is
+ * reading it.
+ *
+ * At or below, rather than below, because that is what the engine already counts
+ * as frost: `shareBelowFreezing` in the weather package uses the same threshold
+ * and the same comparison, and a screen that disagreed with the rule that
+ * generated the task would be the product arguing with itself.
+ *
+ * @param measurement - The reading, in the unit its source stated it in.
+ * @returns Whether it is at or below freezing.
+ * @throws {Error} When the measurement is not a temperature at all.
+ */
+export function isFreezing(measurement: Measurement): boolean {
+  if (!isTemperatureUnit(measurement.unit)) {
+    throw new Error(
+      `${measurement.unit} is not a temperature, so it is neither above nor below freezing.`,
+    );
+  }
+  return measurement.value <= FROST_THRESHOLD[measurement.unit];
+}
 
 /**
  * The step each unit is rounded to when it is already in the system being read.
@@ -380,7 +441,7 @@ function renderNative(measurement: Measurement): string {
   const { unit, value } = measurement;
   if (unit === 'in') return renderInches(value);
   const rounded = roundTo(value, stepFor(unit, value));
-  if (unit === 'C' || unit === 'F') return `${renderNumber(rounded)}°${unit}`;
+  if (isTemperatureUnit(unit)) return `${renderNumber(rounded)}°${unit}`;
   if (isVolumeUnit(unit)) return renderVolume(rounded, unit);
   return renderNativeLength(value, unit);
 }
@@ -439,7 +500,7 @@ function renderConvertedVolume(measurement: Measurement, target: UnitSystem): st
  */
 export function formatMeasurement(measurement: Measurement, preferences: UnitPreferences): string {
   const system = UNIT_SYSTEM[measurement.unit];
-  if (measurement.unit === 'C' || measurement.unit === 'F') {
+  if (isTemperatureUnit(measurement.unit)) {
     return system === preferences.temperature
       ? renderNative(measurement)
       : renderTemperature(measurement, preferences.temperature);

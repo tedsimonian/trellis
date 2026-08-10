@@ -51,6 +51,29 @@ const WEATHER_TEMPLATE = {
   },
 } as const;
 
+/** How likely the frost is on a hand-built frost job. Nothing under test reads it. */
+const FROST_PROBABILITY_PERCENT = 70;
+
+/**
+ * The template a frost interrupt takes, which is the one job in the catalogue
+ * that can state a figure below freezing.
+ *
+ * Its forecast low is the one slot a test sets, because that figure is what the
+ * marking is decided on.
+ */
+function frostTemplate(lowC: number) {
+  return {
+    id: 'frost.protect.cover',
+    family: 'frost.protect',
+    slots: {
+      plant_name: 'tomato',
+      container_label: 'the two pots',
+      frost_probability_percent: FROST_PROBABILITY_PERCENT,
+      temperature_min: lowC,
+    },
+  } as const;
+}
+
 /** What a test says about one job. Everything else is filled in. */
 export interface CandidateSpec {
   readonly id: string;
@@ -61,8 +84,19 @@ export interface CandidateSpec {
   readonly urgency?: Urgency;
   /** True for a job the weather forces, which outranks everything else. */
   readonly weather?: boolean;
+  /**
+   * A frost interrupt with this forecast low, in the Celsius every source states
+   * one in. Absent for every other kind of job.
+   */
+  readonly frostLowC?: number;
   /** What the job is about, which is what tells one job from another across days. */
   readonly planting?: string;
+}
+
+/** Which template a spec asks for, and the slot values that go with it. */
+function templateOf(spec: CandidateSpec) {
+  if (spec.frostLowC !== undefined) return frostTemplate(spec.frostLowC);
+  return spec.weather === true ? WEATHER_TEMPLATE : ROUTINE_TEMPLATE;
 }
 
 /**
@@ -83,7 +117,7 @@ function instantOf(value: string): Date {
  * @returns The candidate.
  */
 export function candidateOf(spec: CandidateSpec): TaskCandidate {
-  const template = spec.weather === true ? WEATHER_TEMPLATE : ROUTINE_TEMPLATE;
+  const template = templateOf(spec);
   return {
     id: spec.id,
     garden_space_id: 'space-test',
@@ -103,14 +137,18 @@ export function candidateOf(spec: CandidateSpec): TaskCandidate {
 /** The settings most of these tests read in. A gardener who reads metric and Celsius. */
 export const METRIC: UnitPreferences = defaultUnitPreferences('DE');
 
+/** The other gardener: feet and Fahrenheit, which is what the launch market defaults to. */
+export const IMPERIAL: UnitPreferences = defaultUnitPreferences('US');
+
 /**
  * One released task, which is a candidate that has been written out.
  *
  * @param spec - What the test cares about.
+ * @param units - The settings the copy is written in. Metric and Celsius by default.
  * @returns The task.
  */
-export function taskOf(spec: CandidateSpec): Task {
-  return synthesise(candidateOf(spec), instantOf(spec.from), METRIC);
+export function taskOf(spec: CandidateSpec, units: UnitPreferences = METRIC): Task {
+  return synthesise(candidateOf(spec), instantOf(spec.from), units);
 }
 
 /**

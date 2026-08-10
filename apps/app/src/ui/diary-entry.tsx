@@ -2,9 +2,12 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { dayOfMonth, longDate, shortWeekdayName } from '../day/calendar';
+import { FROST_WORD } from '../day/copy';
+import { markFreezing } from '../day/frost';
 import { TODAY_LABEL } from '../diary/copy';
 import type { DiaryEntry } from '../diary/book';
 import { textStyle, useThemed } from '../theme';
+import { FrostMarkedText, FrostTag } from './frost';
 
 /**
  * The three things the diary lane draws: a chapter, an entry and the mark for
@@ -58,6 +61,12 @@ function createStyles(scheme: ColorScheme) {
       flexGrow: 1,
       flexShrink: 1,
       minWidth: 0,
+    },
+    // The frost statusline, which sits under the note it belongs to and only on
+    // an entry whose note states a figure below freezing.
+    entryFrost: {
+      alignSelf: 'flex-start',
+      paddingTop: tokens.space['2xs'],
     },
     entryHeadline: {
       ...textStyle('titleLarge'),
@@ -152,6 +161,13 @@ export function DiaryChapter({
 /**
  * One dated entry.
  *
+ * An entry whose note states a figure below freezing carries the pair the icon
+ * set asks for: the figure in the frost colour where it stands in the sentence,
+ * and the glyph beside its word underneath. That statusline under a card's own
+ * prose is the shape the design system already draws, and a reader a season
+ * later needs the mark more than a reader on the night does, because by then the
+ * only thing left of that night is this line.
+ *
  * @param props.entry - The entry, already written in the gardener's own units.
  */
 export function DiaryEntryRow({ entry }: { readonly entry: DiaryEntry }): React.JSX.Element {
@@ -164,7 +180,12 @@ export function DiaryEntryRow({ entry }: { readonly entry: DiaryEntry }): React.
       </View>
       <View style={styles.entryBody}>
         <Text style={styles.entryHeadline}>{entry.headline}</Text>
-        <Text style={styles.entryNote}>{entry.note}</Text>
+        <FrostMarkedText runs={markFreezing(entry.note, entry.freezing)} style={styles.entryNote} />
+        {entry.freezing.length === 0 ? null : (
+          <View style={styles.entryFrost}>
+            <FrostTag word={FROST_WORD} />
+          </View>
+        )}
         {entry.place === null ? null : <Text style={styles.place}>{entry.place}</Text>}
       </View>
     </View>
