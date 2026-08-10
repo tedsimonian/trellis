@@ -279,7 +279,11 @@ The engine reads `forecast.days` as the days ahead of it, so a fixed recording f
 
 **Never read the clock inside the engine.**
 `taskWindowState(task, at)` and every generator rule take the time as an argument.
-The wall clock is read exactly once, at the edge: `tools/simulate/src/cli.ts` on the command line, and `apps/app/src/clock.ts` in the phone app, which `useDay` reads once per mount and then passes down.
+The wall clock is read at the edge and nowhere else: `tools/simulate/src/cli.ts` on the command line, and `apps/app/src/clock.ts` in the phone app.
+A command line run reads it once, because the run ends.
+A phone does not end, so it holds one clock for the whole app, in `createClock`, and reads again on the two events that can make the held instant wrong: the app returning to the foreground, and the phone's own calendar turning over.
+`use-clock.ts` wires that to the real `AppState` and the real timer, and `useDay`, `useGarden` and `useDiary` all take their instant from it, which is what stops two tabs disagreeing about what day it is.
+A screen that reads the clock for itself is the defect that hook exists to prevent.
 The SQL side agrees: `trellis_task_window_state(status, start, end, at)` holds the rule and `task_view` passes `now()` into it.
 
 **Never hand-edit a generated file.**

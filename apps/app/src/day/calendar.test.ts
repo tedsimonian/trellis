@@ -9,6 +9,7 @@ import {
   deviceDateOf,
   instantWithinDay,
   longDate,
+  millisecondsUntilNextDeviceDay,
   monthKey,
   monthName,
   ordinalDay,
@@ -69,6 +70,49 @@ describe('the two clocks', () => {
 
   it('reports nothing when either side is not a date', () => {
     expect(daysBetween('2026-08-09', 'tomorrow')).toBeNull();
+  });
+});
+
+describe('the wait for the phone to turn its calendar over', () => {
+  /** The instant the wait lands on, which is the boundary itself. */
+  function landing(instant: Date): Date {
+    return new Date(instant.getTime() + millisecondsUntilNextDeviceDay(instant));
+  }
+
+  /**
+   * Asserts the wait ends on the boundary and not a moment either side of it.
+   *
+   * Stated as a property rather than as a fixed number of hours, because the
+   * tests run on whatever timezone the machine is set to and a daylight-saving
+   * day is 23 or 25 hours long.
+   */
+  function landsOn(instant: Date, expected: string): void {
+    const landed = landing(instant);
+    expect(deviceDateOf(landed)).toBe(expected);
+    expect(deviceDateOf(new Date(landed.getTime() - 1))).toBe(deviceDateOf(instant));
+  }
+
+  it('ends on the phone own next day, not on the next UTC one', () => {
+    landsOn(new Date(2026, 7, 10, 22, 30, 0), '2026-08-11');
+  });
+
+  it('is a whole day at midnight itself, never nothing at all', () => {
+    const midnight = new Date(2026, 7, 10, 0, 0, 0);
+
+    expect(millisecondsUntilNextDeviceDay(midnight)).toBeGreaterThan(0);
+    landsOn(midnight, '2026-08-11');
+  });
+
+  it('crosses a month end and a year end without special-casing either', () => {
+    landsOn(new Date(2026, 7, 31, 23, 59, 59), '2026-09-01');
+    landsOn(new Date(2026, 11, 31, 23, 59, 59), '2027-01-01');
+  });
+
+  it('carries a daylight-saving shift rather than assuming every day is 24 hours', () => {
+    // The northern and southern shift weekends. On a machine that observes
+    // neither, these are ordinary days and the property still holds.
+    landsOn(new Date(2027, 2, 27, 12, 0, 0), '2027-03-28');
+    landsOn(new Date(2027, 9, 30, 12, 0, 0), '2027-10-31');
   });
 });
 
