@@ -1,8 +1,10 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View, type EasingFunction } from 'react-native';
 
+import { ARRIVING, LEAVING } from '../motion';
 import { useThemed } from '../theme';
+import { useReducedMotion } from '../use-reduced-motion';
 
 /**
  * The one skeleton in the product, and it is in the diary lane.
@@ -63,23 +65,6 @@ function createStyles(scheme: ColorScheme) {
 /** Both palettes, built once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-/** Whether the phone is asking for less movement. */
-function useReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(false);
-  useEffect(() => {
-    let subscribed = true;
-    void AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
-      if (subscribed) setReduced(enabled);
-    });
-    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduced);
-    return () => {
-      subscribed = false;
-      subscription.remove();
-    };
-  }, []);
-  return reduced;
-}
-
 /** The pulse, or a still opacity where the phone asked for no movement. */
 function usePulse(reduced: boolean): Animated.Value {
   // Held in state with a lazy initialiser rather than in a ref, because the
@@ -92,14 +77,15 @@ function usePulse(reduced: boolean): Animated.Value {
       opacity.setValue(PULSE_TO);
       return;
     }
-    const step = (toValue: number): Animated.CompositeAnimation =>
-      Animated.timing(opacity, {
-        toValue,
-        duration: PULSE_MS,
-        easing: Easing.inOut(Easing.ease),
-        useNativeDriver: true,
-      });
-    const loop = Animated.loop(Animated.sequence([step(PULSE_TO), step(PULSE_FROM)]));
+    // Each half of the pulse takes the curve the system states for its
+    // direction: the rows brighten as something arriving and dim as something
+    // leaving. Both curves end where the other begins at speed, which is what
+    // keeps a loop from reading as two separate movements.
+    const step = (toValue: number, easing: EasingFunction): Animated.CompositeAnimation =>
+      Animated.timing(opacity, { toValue, duration: PULSE_MS, easing, useNativeDriver: true });
+    const loop = Animated.loop(
+      Animated.sequence([step(PULSE_TO, ARRIVING), step(PULSE_FROM, LEAVING)]),
+    );
     loop.start();
     return () => {
       loop.stop();

@@ -4,6 +4,7 @@ import { FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native
 import type { CompletionPicker, PickerRow } from '../day/completion';
 import { WHICH_DAY } from '../day/copy';
 import { textStyle, useThemed } from '../theme';
+import { elevation } from './elevation';
 
 /**
  * The list of days a late completion may be filed on.
@@ -88,15 +89,12 @@ function createStyles(scheme: ColorScheme) {
       borderTopLeftRadius: tokens.radius.xl,
       borderTopRightRadius: tokens.radius.xl,
       borderTopWidth: tokens.border.hairline,
-      elevation: tokens.elevation.sheet.elevation,
       flexShrink: 1,
       paddingBottom: tokens.space.md,
       paddingHorizontal: tokens.space.md,
       paddingTop: tokens.space.xs,
-      shadowColor: tokens.elevation.sheet.color,
-      shadowOffset: { height: tokens.elevation.sheet.offsetY, width: 0 },
-      shadowOpacity: tokens.elevation.sheet.opacity,
-      shadowRadius: tokens.elevation.sheet.radius,
+      // The half of the sheet token this platform reads. See `elevation`.
+      ...elevation('sheet'),
     },
     surface: {
       flex: 1,

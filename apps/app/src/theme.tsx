@@ -1,8 +1,9 @@
-import { tokens, type ColorScheme, type TypeToken } from '@trellis/design-tokens';
+import { color, tokens, type ColorScheme, type TypeToken } from '@trellis/design-tokens';
 import { createContext, useContext } from 'react';
-import { type TextStyle } from 'react-native';
+import { Animated, StyleSheet, View, type TextStyle } from 'react-native';
 
 import { useTheme, type ThemeHandle } from './use-theme';
+import { useThemeCrossFade } from './use-theme-cross-fade';
 
 /**
  * The two things every drawn surface in this app needs: which palette it is in,
@@ -45,10 +46,37 @@ export function textStyle(step: TypeToken): TextStyle {
 const ThemeContext = createContext<ThemeHandle | null>(null);
 
 /**
+ * How a test finds the surface the two palettes fade through.
+ *
+ * The overlay is hidden from a screen reader and carries no text, so there is
+ * nothing else about it for a test to hold on to.
+ */
+export const THEME_CROSS_FADE_ID = 'theme-cross-fade';
+
+/** The layout of the root, which is the same in both palettes. */
+const LAYOUT = StyleSheet.create({ root: { flex: 1 } });
+
+/**
+ * The colour the fade passes through, which is the canvas of whichever palette
+ * the app is moving to.
+ *
+ * Built once per palette at module load, for the same reason every screen does
+ * it: `StyleSheet.create` allocates, and there are exactly two answers.
+ */
+const COVERS = {
+  light: StyleSheet.create({ cover: { backgroundColor: color('bg.canvas', 'light') } }),
+  dark: StyleSheet.create({ cover: { backgroundColor: color('bg.canvas', 'dark') } }),
+} as const;
+
+/**
  * Resolves the theme once, for everything under it.
  *
  * It sits above the session rather than inside it, because the sign-in screen is
  * drawn in a palette too and the light does not wait for somebody to sign in.
+ *
+ * The palette it hands down is the one being drawn rather than the one that was
+ * asked for. The two disagree for the length of the cross fade, and
+ * `use-theme-cross-fade` says why.
  *
  * @param props.children - The whole app.
  */
@@ -57,7 +85,30 @@ export function ThemeProvider({
 }: {
   readonly children: React.ReactNode;
 }): React.JSX.Element {
-  return <ThemeContext.Provider value={useTheme()}>{children}</ThemeContext.Provider>;
+  const handle = useTheme();
+  const fade = useThemeCrossFade(handle.scheme);
+
+  return (
+    <ThemeContext.Provider value={{ ...handle, scheme: fade.scheme }}>
+      <View style={LAYOUT.root}>
+        {children}
+        {/*
+          Always drawn rather than mounted for the fade. It is one inert view at
+          opacity nought, and keeping it means the palette is the only state this
+          provider holds: a `fading` flag would have to be set from inside an
+          effect, which is a cascading render and the one thing React asks an
+          effect not to do.
+        */}
+        <Animated.View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, COVERS[handle.scheme].cover, { opacity: fade.cover }]}
+          testID={THEME_CROSS_FADE_ID}
+        />
+      </View>
+    </ThemeContext.Provider>
+  );
 }
 
 /**
