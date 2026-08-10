@@ -38,7 +38,13 @@ describe('the word naming the weather', () => {
   it('names the family the engine already decided on', () => {
     const heat = taskOf({ id: 'job-heat', from: '2026-08-09', to: '2026-08-10', weather: true });
 
-    expect(weatherTag(heat)).toBe('Heat');
+    expect(weatherTag(heat)?.word).toBe('Heat');
+  });
+
+  it('claims the frost glyph for frost alone, because the icon set names one glyph', () => {
+    const heat = taskOf({ id: 'job-heat', from: '2026-08-09', to: '2026-08-10', weather: true });
+
+    expect(weatherTag(heat)?.frost).toBe(false);
   });
 
   it('says nothing on a job no weather is closing', () => {

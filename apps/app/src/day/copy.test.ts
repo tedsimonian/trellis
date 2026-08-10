@@ -20,11 +20,18 @@ import {
 const METRIC = defaultUnitPreferences('DE');
 const IMPERIAL = defaultUnitPreferences('US');
 
+/** A night warm enough that nothing the header says is about frost. */
+const MILD_NIGHT_C = 18;
+
 /** A forecast row with the two figures the header states, and nothing decided about it. */
-function forecastDay(temperatureMax: number, precipitation: number): ForecastDay {
+function forecastDay(
+  temperatureMax: number,
+  precipitation: number,
+  temperatureMin = MILD_NIGHT_C,
+): ForecastDay {
   return {
     date: '2026-08-09',
-    temperature_min_c: 18,
+    temperature_min_c: temperatureMin,
     temperature_max_c: temperatureMax,
     precipitation_mm: precipitation,
     precipitation_probability: null,
@@ -121,13 +128,38 @@ describe('the finished day', () => {
 
 describe('the header weather', () => {
   it('states the day high in whichever scale the gardener reads', () => {
-    expect(weatherLine(forecastDay(29.6, 0), METRIC)).toBe('30°C');
-    expect(weatherLine(forecastDay(29.6, 0), IMPERIAL)).toBe('85°F');
+    expect(weatherLine(forecastDay(29.6, 0), METRIC).sentence).toBe('30°C');
+    expect(weatherLine(forecastDay(29.6, 0), IMPERIAL).sentence).toBe('85°F');
   });
 
   it('names rain only once there is enough of it to matter', () => {
-    expect(weatherLine(forecastDay(22, 0.1), METRIC)).toBe('22°C');
-    expect(weatherLine(forecastDay(22, 4), METRIC)).toBe('22°C, rain');
+    expect(weatherLine(forecastDay(22, 0.1), METRIC).sentence).toBe('22°C');
+    expect(weatherLine(forecastDay(22, 4), METRIC).sentence).toBe('22°C, rain');
+  });
+
+  it('names frost in words, before the figure, in both scales', () => {
+    const night = forecastDay(4, 0, -2);
+
+    expect(weatherLine(night, METRIC).sentence).toBe('Frost, a low around -2°C');
+    expect(weatherLine(night, IMPERIAL).sentence).toBe('Frost, a low around 28°F');
+  });
+
+  it('marks the same night as a frost whichever scale it is read in', () => {
+    const night = forecastDay(4, 0, -2);
+
+    expect(weatherLine(night, METRIC).frost).toBe(true);
+    expect(weatherLine(night, IMPERIAL).frost).toBe(true);
+  });
+
+  it('counts a night at exactly the threshold as a frost, and one above it as none', () => {
+    expect(weatherLine(forecastDay(6, 0, 0), METRIC).sentence).toBe('Frost, a low around 0°C');
+    expect(weatherLine(forecastDay(6, 0, 0.4), METRIC).frost).toBe(false);
+  });
+
+  it('still names the rain on a freezing day', () => {
+    expect(weatherLine(forecastDay(1, 4, -1), METRIC).sentence).toBe(
+      'Frost, a low around -1°C, rain',
+    );
   });
 });
 

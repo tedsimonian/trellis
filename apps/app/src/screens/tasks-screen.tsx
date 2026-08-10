@@ -102,13 +102,15 @@ function StageView({
   at,
   next,
   filed,
+  units,
 }: {
   readonly stage: Stage;
   readonly at: Date;
   readonly next: NextThing | null;
   readonly filed: string | null;
+  readonly units: UnitPreferences;
 }): React.JSX.Element {
-  if (stage.kind === 'working') return <TaskCard at={at} task={stage.task} />;
+  if (stage.kind === 'working') return <TaskCard at={at} task={stage.task} units={units} />;
   if (stage.kind === 'finished') {
     return (
       <Statement
@@ -192,7 +194,13 @@ function DayView(props: DayViewProps): React.JSX.Element {
         {screen.notice === null ? null : (
           <NoticeStrip notice={screen.notice} onRetry={props.onRetry} />
         )}
-        <StageView at={screen.at} filed={props.filed} next={screen.next} stage={screen.stage} />
+        <StageView
+          at={screen.at}
+          filed={props.filed}
+          next={screen.next}
+          stage={screen.stage}
+          units={props.units}
+        />
       </View>
       <View style={styles.footer}>
         <FooterView

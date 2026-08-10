@@ -2,8 +2,10 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View, type DimensionValue } from 'react-native';
 import Svg, { Defs, Pattern, Rect } from 'react-native-svg';
 
+import type { WeatherTag } from '../day/card';
 import type { WindowBar as WindowBarModel } from '../day/window';
 import { textStyle, useScheme, useThemed } from '../theme';
+import { FrostTag } from './frost';
 
 /**
  * The window bar: a start, a finish, and how much slack is left.
@@ -162,17 +164,33 @@ function Hatch({
 }
 
 /**
+ * The weather closing the window, named in words and glyphed where the set has
+ * one.
+ *
+ * Frost is the one weather family the icon set draws, so a frost window says so
+ * twice: the word, which every weather tag carries, and the glyph beside it.
+ * Heat has no glyph in the named set and takes the word alone rather than
+ * borrowing one.
+ */
+function TagView({ tag }: { readonly tag: WeatherTag | null }): React.JSX.Element | null {
+  const styles = useThemed(THEMES);
+  if (tag === null) return null;
+  if (tag.frost) return <FrostTag word={tag.word} />;
+  return <Text style={styles.tag}>{tag.word}</Text>;
+}
+
+/**
  * Draws one window bar.
  *
  * @param props.bar - The bar, already worked out as fractions and a sentence.
- * @param props.tag - The word naming the weather that closes it, or null.
+ * @param props.tag - The weather that closes it, or null where none does.
  */
 export function WindowBar({
   bar,
   tag,
 }: {
   readonly bar: WindowBarModel;
-  readonly tag: string | null;
+  readonly tag: WeatherTag | null;
 }): React.JSX.Element {
   const scheme = useScheme();
   const styles = useThemed(THEMES);
@@ -210,7 +228,7 @@ export function WindowBar({
       </View>
       <View style={styles.slack}>
         <Text style={styles.sentence}>{bar.sentence}</Text>
-        {tag === null ? null : <Text style={styles.tag}>{tag}</Text>}
+        <TagView tag={tag} />
       </View>
     </View>
   );

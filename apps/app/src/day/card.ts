@@ -1,7 +1,7 @@
 import { taskWindowState, type Task } from '@trellis/domain';
-import { TEMPLATES_BY_ID } from '@trellis/task-engine';
+import { familyOf } from '@trellis/task-engine';
 
-import { WEATHER_TAGS } from './copy';
+import { FROST_FAMILY, WEATHER_TAGS } from './copy';
 import { spentShare } from './window';
 
 /**
@@ -44,17 +44,26 @@ export function statusRole(task: Task, at: Date): StatusRole {
   return spentShare(task, at) >= CLOSING_FROM_SPENT_SHARE ? 'due' : 'growth';
 }
 
+/** The weather that closes a window: the word naming it, and whether it is frost. */
+export interface WeatherTag {
+  readonly word: string;
+  /** True for frost, which is the one weather family the icon set draws a glyph for. */
+  readonly frost: boolean;
+}
+
 /**
- * The word naming the weather that closes this window, or null where none does.
+ * The tag naming the weather that closes this window, or null where none does.
  *
  * An icon may replace a word only for back, close and camera, so weather always
- * carries its word. The family is what the engine already decided, and the
- * template is what still knows it once a task has been synthesised.
+ * carries its word, and the frost glyph is drawn beside that word rather than in
+ * place of it. The family is what the engine already decided, and `familyOf` is
+ * how anything downstream reads it back off a written task.
  *
  * @param task - The released task.
  * @returns The tag, or null.
  */
-export function weatherTag(task: Task): string | null {
-  const family = TEMPLATES_BY_ID.get(task.template_id)?.family;
-  return family === undefined ? null : (WEATHER_TAGS[family] ?? null);
+export function weatherTag(task: Task): WeatherTag | null {
+  const family = familyOf(task.template_id);
+  const word = WEATHER_TAGS[family];
+  return word === undefined ? null : { word, frost: family === FROST_FAMILY };
 }

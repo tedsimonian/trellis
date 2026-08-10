@@ -1,5 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import type { ReadinessMark, Task } from '@trellis/domain';
+import type { ReadinessMark, Task, UnitPreferences } from '@trellis/domain';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -247,16 +247,18 @@ function HoldingView({ space }: { readonly space: SpaceView }): React.JSX.Elemen
 function TaskList({
   tasks,
   at,
+  units,
 }: {
   readonly tasks: readonly Task[];
   readonly at: Date;
+  readonly units: UnitPreferences;
 }): React.JSX.Element | null {
   const styles = useThemed(THEMES);
   if (tasks.length === 0) return null;
   return (
     <View style={styles.tasks}>
       {tasks.map((task) => (
-        <TaskCard at={at} key={task.id} task={task} />
+        <TaskCard at={at} key={task.id} task={task} units={units} />
       ))}
     </View>
   );
@@ -279,15 +281,18 @@ function QuietView({ space }: { readonly space: SpaceView }): React.JSX.Element 
  *
  * @param props.space - The space, as a value.
  * @param props.at - The instant every window state on it was derived at.
+ * @param props.units - The gardener's two unit settings, which every figure is written in.
  * @param props.onMark - What tapping a have-or-need mark does.
  */
 export function SpaceViewBody({
   space,
   at,
+  units,
   onMark,
 }: {
   readonly space: SpaceView;
   readonly at: Date;
+  readonly units: UnitPreferences;
   readonly onMark: (plantingId: string, current: ReadinessMark) => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
@@ -302,7 +307,7 @@ export function SpaceViewBody({
       <ChipsView chips={space.chips} />
       <HoldingView space={space} />
       <QuietView space={space} />
-      <TaskList at={at} tasks={space.tasks} />
+      <TaskList at={at} tasks={space.tasks} units={units} />
       <ContainerSpecList onMark={onMark} outstanding={space.outstanding} specs={space.specs} />
     </View>
   );

@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react-native';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { describe, expect, it, vi } from 'vitest';
 
+import { METRIC } from '../../day/season.test-helper';
 import { gardenSpaceOf } from '../../garden/garden.test-helper';
 import type { PlantChip } from '../../garden/planting';
 import { plotScene } from '../../garden/plot';
@@ -96,7 +97,12 @@ async function drawTheSpace(scheme: ColorScheme): Promise<void> {
   palette.scheme = scheme;
   await render(
     <ThemeProvider>
-      <SpaceViewBody at={new Date('2027-04-15T09:00:00Z')} onMark={() => undefined} space={VIEW} />
+      <SpaceViewBody
+        at={new Date('2027-04-15T09:00:00Z')}
+        onMark={() => undefined}
+        space={VIEW}
+        units={METRIC}
+      />
     </ThemeProvider>,
   );
 }

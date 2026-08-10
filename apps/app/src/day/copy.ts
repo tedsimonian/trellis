@@ -1,5 +1,6 @@
 import {
   formatMeasurement,
+  isFreezing,
   type ForecastDay,
   type TaskFamily,
   type UnitPreferences,
@@ -81,19 +82,61 @@ export function daysPastSentence(days: number): string {
 }
 
 /**
- * The line under the day's weather: the temperature, and rain when there is any.
+ * How the weather line opens on a day that goes below freezing.
  *
- * The recording is daily, so the figure is the day's high. It goes through the
- * conversion layer like every other measurement in the product, which is why
- * this function needs the gardener's settings to write one number.
+ * The word comes first and the figure follows it, which is the shape the design
+ * system's own frost sentence takes: "Frost is forecast for Thursday night, at
+ * minus 2°C". A line that led with the figure would be carrying the warning in
+ * the number, and the number changes: minus 2 becomes 28 for a Fahrenheit
+ * reader, and 28 carries no alarm at all.
+ *
+ * "A low around" is the frost task's own phrase for the same figure, so the
+ * header and the card say one thing one way.
+ */
+const FROST_OPENING = 'Frost, a low around';
+
+/** The day's weather, as the header states it. */
+export interface WeatherLine {
+  /** The sentence, which names frost in words before it states any figure. */
+  readonly sentence: string;
+  /**
+   * True when the day goes below freezing, which is what marks the line in the
+   * frost colour and puts the frost glyph in front of it.
+   */
+  readonly frost: boolean;
+}
+
+/**
+ * The line under the day's date: the temperature, and rain when there is any.
+ *
+ * The recording is daily, so the figure is the day's high on an ordinary day.
+ * On a freezing one it is the day's low instead, because the low is the figure
+ * the warning is about and stating the high beside the word frost would be
+ * answering a question nobody asked.
+ *
+ * The freezing test is made against the stored Celsius value the recording
+ * carries, never against the string this function returns, so the same night is
+ * named a frost whichever scale the gardener reads. It is the reading's own
+ * temperature rather than the forecast's frost band, because the band is a
+ * probability across ensemble members and belongs to the task the engine
+ * generates; this line states what the day itself does.
+ *
+ * Every figure goes through the conversion layer like every other measurement in
+ * the product, which is why this function needs the gardener's settings.
  *
  * @param day - The forecast row for the day being shown.
  * @param units - The gardener's two unit settings.
- * @returns The weather in a few words.
+ * @returns The weather in a few words, and whether it is a frost.
  */
-export function weatherLine(day: ForecastDay, units: UnitPreferences): string {
-  const temperature = formatMeasurement({ value: day.temperature_max_c, unit: 'C' }, units);
-  return day.precipitation_mm >= RAIN_WORTH_NAMING_MM ? `${temperature}, rain` : temperature;
+export function weatherLine(day: ForecastDay, units: UnitPreferences): WeatherLine {
+  const frost = isFreezing({ value: day.temperature_min_c, unit: 'C' });
+  const reading = frost ? day.temperature_min_c : day.temperature_max_c;
+  const figure = formatMeasurement({ value: reading, unit: 'C' }, units);
+  const named = frost ? `${FROST_OPENING} ${figure}` : figure;
+  return {
+    sentence: day.precipitation_mm >= RAIN_WORTH_NAMING_MM ? `${named}, rain` : named,
+    frost,
+  };
 }
 
 /**
@@ -363,14 +406,33 @@ export function filedOnLine(day: string): string {
 }
 
 /**
+ * The task family the icon set names a glyph for.
+ *
+ * Frost is the one weather the design system draws, and the one the app has to
+ * name in words wherever it states a figure below freezing. Typed against
+ * `TaskFamily` for the reason `COMPLETION_VERB_BY_FAMILY` is: a family renamed
+ * in `data/enums/task_family.yaml` has to fail to compile here rather than
+ * quietly stop matching.
+ */
+export const FROST_FAMILY: TaskFamily = 'frost.protect';
+
+/** The word that names frost, wherever the product marks a figure as one. */
+export const FROST_WORD = 'Frost';
+
+/**
  * The word that names the weather closing a window.
  *
  * The icon set says an icon may replace a word only for back, close and camera,
  * so weather always carries its word. There is one word per weather family and
  * the family is what the engine already decided.
+ *
+ * Partial over `TaskFamily`, deliberately, and the one record in this file that
+ * is: most families are not weather at all, so an exhaustive one would need a
+ * word for potting on. The keys are still checked against the union, which is
+ * what stops a renamed family leaving a tag that matches nothing.
  */
-export const WEATHER_TAGS: Readonly<Record<string, string>> = {
-  'frost.protect': 'Frost',
+export const WEATHER_TAGS: Readonly<Partial<Record<TaskFamily, string>>> = {
+  [FROST_FAMILY]: FROST_WORD,
   'heat.protect': 'Heat',
 };
 

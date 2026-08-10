@@ -3,8 +3,9 @@ import type { ForecastDay, UnitPreferences } from '@trellis/domain';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { longDate } from '../day/calendar';
-import { weatherLine } from '../day/copy';
+import { weatherLine, type WeatherLine } from '../day/copy';
 import { textStyle, useThemed } from '../theme';
+import { FrostSentence } from './frost';
 
 /**
  * The header, which is a date rather than a title.
@@ -16,6 +17,11 @@ import { textStyle, useThemed } from '../theme';
  * The system sets this surface in its serif, because it narrates. Source Serif 4
  * is not bundled yet and must never fall back to a system serif, so it takes the
  * nearest text step until `expo-font` carries the file. See `theme.ts`.
+ *
+ * **A day that goes below freezing is drawn as a frost rather than as a
+ * figure.** The line names frost in words, takes the frost ink and carries the
+ * frost glyph, because the number on its own cannot carry the warning: minus two
+ * becomes 28 for a Fahrenheit reader and the alarm is gone with the minus sign.
  */
 
 function createStyles(scheme: ColorScheme) {
@@ -39,6 +45,14 @@ function createStyles(scheme: ColorScheme) {
 /** Both palettes, built once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
+/** The weather under the date, drawn as a frost when the day goes below freezing. */
+function WeatherView({ line }: { readonly line: WeatherLine | null }): React.JSX.Element | null {
+  const styles = useThemed(THEMES);
+  if (line === null) return null;
+  if (line.frost) return <FrostSentence sentence={line.sentence} />;
+  return <Text style={styles.weather}>{line.sentence}</Text>;
+}
+
 /**
  * Draws the date header for the day being shown.
  *
@@ -56,10 +70,12 @@ export function DateHeader({
   readonly units: UnitPreferences;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const line = weather === null ? null : weatherLine(weather, units);
+
   return (
     <View style={styles.header}>
       <Text style={styles.date}>{longDate(date)}</Text>
-      {weather === null ? null : <Text style={styles.weather}>{weatherLine(weather, units)}</Text>}
+      <WeatherView line={line} />
     </View>
   );
 }
