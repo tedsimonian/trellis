@@ -13,7 +13,7 @@ import NO_HARDCODED_DESIGN_VALUES from './tools/design-sync/eslint-design-rules.
 /**
  * Repository-wide ESLint configuration.
  *
- * Four rule sets here are architectural rather than stylistic and are the
+ * Five rule sets here are architectural rather than stylistic and are the
  * reason this file is not just the recommended presets:
  *
  * 1. `import-x/extensions` enforces the `.js` extension on every local import,
@@ -29,6 +29,9 @@ import NO_HARDCODED_DESIGN_VALUES from './tools/design-sync/eslint-design-rules.
  *    source of truth for anything a user sees" a build failure rather than a
  *    standing instruction. They live in a JSON file so the same selectors that
  *    run here are the ones the test in `tools/design-sync` runs.
+ * 5. `no-restricted-imports` inside the phone app refuses React Native's own
+ *    `Pressable`, so every control is drawn by the one that carries the design
+ *    system's focus ring. See NO_UNRINGED_PRESSABLE below.
  */
 
 /**
@@ -213,6 +216,24 @@ const REACT_NATIVE_GLOBALS = {
 };
 
 /**
+ * The one `Pressable` the phone app may draw a control with.
+ *
+ * `component-controls.html` gives focus a section of its own, and the audit of
+ * 2026-08-10 found no control in the app carrying a focus treatment at all.
+ * `apps/app/src/ui/pressable.tsx` is that treatment, and it is a component
+ * rather than a hook so that a control cannot be drawn without one. This rule is
+ * the other half of that: React Native's own `Pressable` is refused everywhere
+ * in app source, so a new control gets the ring by writing the import every
+ * existing control already writes rather than by somebody remembering.
+ */
+const NO_UNRINGED_PRESSABLE = {
+  name: 'react-native',
+  importNames: ['Pressable'],
+  message:
+    "Import Pressable from the app's own `ui/pressable`, which carries the design system's focus ring. React Native's own Pressable draws no focus treatment, and a control without one cannot be reached by a hardware keyboard, by switch access or by voice control. See component-controls.html, section Focus.",
+};
+
+/**
  * The phone app's own source, meaning everything Metro bundles onto the
  * device. `index.ts` is the entry point React Native registers; everything
  * else lives under `src/`.
@@ -293,6 +314,8 @@ export default tseslint.config(
     files: APP_RUNTIME_FILES,
     languageOptions: { globals: REACT_NATIVE_GLOBALS },
     rules: {
+      'no-restricted-imports': ['error', { paths: [NO_UNRINGED_PRESSABLE] }],
+
       // Back on, against typescript-eslint's blanket recommendation to leave it
       // off. That recommendation holds wherever TypeScript already reports an
       // undefined name, and here TypeScript does not: the app's program
@@ -402,6 +425,15 @@ export default tseslint.config(
     files: ['apps/app/src/clock.ts'],
     rules: {
       'no-restricted-syntax': ['error', ...NO_HARDCODED_UNITS],
+    },
+  },
+  {
+    // The one file allowed to reach for React Native's own `Pressable`, because
+    // it is the file that wraps it. See NO_UNRINGED_PRESSABLE above. Every other
+    // rule stays on; only the import ban is lifted, and only here.
+    files: ['apps/app/src/ui/pressable.tsx'],
+    rules: {
+      'no-restricted-imports': 'off',
     },
   },
   {

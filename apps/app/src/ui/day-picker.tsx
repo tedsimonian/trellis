@@ -1,10 +1,11 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Modal, StyleSheet, Text, View } from 'react-native';
 
 import type { CompletionPicker, PickerRow } from '../day/completion';
 import { WHICH_DAY } from '../day/copy';
 import { textStyle, useThemed } from '../theme';
 import { elevation } from './elevation';
+import { Pressable } from './pressable';
 
 /**
  * The list of days a late completion may be filed on.
@@ -47,13 +48,21 @@ function createStyles(scheme: ColorScheme) {
     list: {
       flexShrink: 1,
     },
-    // The dimmed surface behind the sheet, which is also how the sheet is
-    // dismissed without a control that competes with the answers. Ink in both
-    // themes, so it darkens rather than washes out.
+    // The surface behind the sheet, which is also how the sheet is dismissed
+    // without a control that competes with the answers. It is a target and
+    // draws nothing itself, so its focus ring is drawn at full strength.
     scrim: {
-      backgroundColor: tokens.scrim.color,
       flexGrow: 1,
       flexShrink: 1,
+    },
+    // The dimming, on its own view inside that target rather than on the target.
+    // `opacity` fades everything a view draws, the focus ring included, and a
+    // ring at the scrim's own opacity is not an indicator. The values are the
+    // system's own scrim token: ink in both themes, so it darkens rather than
+    // washes out.
+    scrimFill: {
+      backgroundColor: tokens.scrim.color,
+      flexGrow: 1,
       opacity: tokens.scrim.opacity,
     },
     row: {
@@ -147,7 +156,9 @@ export function DayPickerSheet({
   return (
     <Modal animationType="slide" onRequestClose={onDismiss} transparent visible>
       <View style={styles.surface}>
-        <Pressable accessibilityRole="button" onPress={onDismiss} style={styles.scrim} />
+        <Pressable accessibilityRole="button" onPress={onDismiss} style={styles.scrim}>
+          <View style={styles.scrimFill} />
+        </Pressable>
         <View style={styles.sheet}>
           <View style={styles.grab} />
           <Text style={styles.heading}>{WHICH_DAY}</Text>

@@ -5,7 +5,7 @@ import {
 } from '@react-navigation/bottom-tabs';
 import { NavigationContainer, useNavigation } from '@react-navigation/native';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAccount } from './account';
@@ -16,6 +16,7 @@ import { TasksScreen } from './screens/tasks-screen';
 import { YouScreen } from './screens/you-screen';
 import { textStyle, useScheme, useThemed } from './theme';
 import { DiaryIcon, GardenIcon, TasksIcon, YouIcon } from './ui/icons';
+import { Pressable } from './ui/pressable';
 
 /**
  * Four destinations, and nothing else competing with them.

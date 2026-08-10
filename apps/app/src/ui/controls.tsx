@@ -1,7 +1,8 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { textStyle, useThemed } from '../theme';
+import { Pressable } from './pressable';
 
 /**
  * Three of the design system's five controls, at the sizes it states.
@@ -18,6 +19,9 @@ import { textStyle, useThemed } from '../theme';
  * rather than a `TouchableOpacity`, which fades the whole control and therefore
  * drops its contrast at exactly the moment the gardener is looking at it. A
  * press is a step along the ink ramp instead.
+ *
+ * The `Pressable` is this app's own rather than React Native's, which is what
+ * puts the system's focus ring on all three. See `./pressable`.
  */
 
 /** What every control here needs. */

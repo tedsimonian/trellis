@@ -1,7 +1,7 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { ReadinessMark } from '@trellis/domain';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Svg from 'react-native-svg';
 
 import {
@@ -24,6 +24,7 @@ import type { ContainerSpec } from '../../garden/spec';
 import { textStyle, useScheme, useThemed } from '../../theme';
 import { CountedLine } from '../controls';
 import { CheckIcon } from '../icons';
+import { Pressable } from '../pressable';
 import { PlantGlyph } from './plant-glyph';
 
 /**
