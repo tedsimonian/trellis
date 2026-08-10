@@ -406,6 +406,13 @@ That is what lets a screen import `@trellis/domain`, and it is the file to look 
 Metro cannot bundle `node:fs`, so a package the app reaches has to keep its file reading behind a separate entry point: `@trellis/crop-schema/pure` is the schema, the bounds and the linter, and the package root adds the loader on top of it.
 `packages/task-engine` imports the `/pure` half, and `eslint.config.mjs` refuses the root there by name, because the engine now runs on the phone as well as on this machine.
 
+**The app's own source gets Hermes globals, and nothing else.**
+`apps/app/index.ts` and `apps/app/src/**` are the code Metro puts on the device, so `eslint.config.mjs` hands them `REACT_NATIVE_GLOBALS` rather than Node's or a browser's.
+`no-undef` is switched back on for exactly those files, against typescript-eslint's blanket advice, because TypeScript does not catch this: the program inherits the DOM library from `expo/tsconfig.base` and carries Node's types for the build-time files that share it, so `localStorage` and `Buffer` both typecheck and both crash on the phone.
+The rest of `apps/app` really does run in Node at build time and keeps Node's globals.
+`apps/app/app-globals.test.ts` lints the probe through the real configuration, so the hole cannot reopen quietly.
+Dropping `DOM` from the app's `lib` is the other half of the fix and is not done.
+
 ## The design system
 
 **The design system is the source of truth for anything a user sees.**
