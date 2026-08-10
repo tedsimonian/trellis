@@ -35,6 +35,10 @@
     // runs in Node beside the two above rather than on the device.
     "app-globals.test.ts",
     "pressable-import.test.ts",
+    // Compiles a probe through the Babel preset Metro loads, for the same
+    // reason and in the same place: Node, at build time, not on the device.
+    "react-compiler.test.ts",
+    "babel-caller.d.ts",
     // The drawn suite's own setup, which runs in Node under Vitest rather than
     // on the device. Named for the same reason: type-aware lint rules need it in
     // a program.

@@ -6,7 +6,7 @@ import {
   type UnitPreferences,
   type UnitSystem,
 } from '@trellis/domain';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import {
   UNIT_PREFERENCES_KEY,
@@ -55,18 +55,30 @@ export function nextTemperatureUnit(current: TemperatureUnit): TemperatureUnit {
  * failure gets a visible retry, because losing an account setting silently is a
  * different matter from losing a device one.
  *
+ * Both setters take the previous value from React rather than from the render
+ * that drew the row, and the write follows what React settled on rather than
+ * being computed beside it. Two changes in one tick then keep both, in state and
+ * on the device alike; building each next value from the render's own snapshot
+ * meant the second one overwrote the first.
+ *
  * @returns The settings, whether they have been read yet, and a setter for each.
  */
 export function useUnitPreferences(): UnitPreferencesHandle {
   const [preferences, setPreferences] = useState<UnitPreferences>(deviceUnitPreferences);
   const [ready, setReady] = useState(false);
+  // What was on the device when the app opened. Held so the read is not written
+  // straight back: it is the one value already in storage, and every value after
+  // it is a change the gardener made.
+  const opened = useRef<UnitPreferences | null>(null);
 
   useEffect(() => {
     let subscribed = true;
 
     void AsyncStorage.getItem(UNIT_PREFERENCES_KEY).then((stored) => {
       if (!subscribed) return;
-      setPreferences(unitPreferencesFrom(stored));
+      const read = unitPreferencesFrom(stored);
+      opened.current = read;
+      setPreferences(read);
       setReady(true);
     });
 
@@ -75,19 +87,21 @@ export function useUnitPreferences(): UnitPreferencesHandle {
     };
   }, []);
 
-  const store = (next: UnitPreferences): void => {
-    setPreferences(next);
-    void AsyncStorage.setItem(UNIT_PREFERENCES_KEY, JSON.stringify(next));
-  };
+  useEffect(() => {
+    // Before the read lands there is nothing to store, and writing the device
+    // default now would overwrite the choice being read.
+    if (!ready || preferences === opened.current) return;
+    void AsyncStorage.setItem(UNIT_PREFERENCES_KEY, JSON.stringify(preferences));
+  }, [ready, preferences]);
 
   return {
     preferences,
     ready,
     setLength: (value) => {
-      store({ ...preferences, length: value });
+      setPreferences((current) => ({ ...current, length: value }));
     },
     setTemperature: (value) => {
-      store({ ...preferences, temperature: value });
+      setPreferences((current) => ({ ...current, temperature: value }));
     },
   };
 }

@@ -1,5 +1,5 @@
 import type { Session } from '@supabase/supabase-js';
-import { createContext, useContext, useMemo } from 'react';
+import { createContext, useContext } from 'react';
 
 import { useUnitPreferences, type UnitPreferencesHandle } from './use-unit-preferences';
 
@@ -36,8 +36,7 @@ export function AccountProvider({
   readonly children: React.ReactNode;
 }): React.JSX.Element {
   const units = useUnitPreferences();
-  const value = useMemo(() => ({ session, units }), [session, units]);
-  return <AccountContext.Provider value={value}>{children}</AccountContext.Provider>;
+  return <AccountContext.Provider value={{ session, units }}>{children}</AccountContext.Provider>;
 }
 
 /**

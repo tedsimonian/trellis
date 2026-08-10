@@ -421,6 +421,18 @@ The rest of `apps/app` really does run in Node at build time and keeps Node's gl
 `apps/app/app-globals.test.ts` lints the probe through the real configuration, so the hole cannot reopen quietly.
 Dropping `DOM` from the app's `lib` is the other half of the fix and is not done.
 
+**The React Compiler memoises the app, so nothing memoises it by hand.**
+`experiments.reactCompiler` in `app.config.ts` is the whole switch; Expo carries it the rest of the way and `babel-preset-expo` already depends on the plugin, which is why there is no `babel.config.js` and no dependency to add.
+There is not one `useMemo`, `useCallback` or `React.memo` left in `apps/app`, and a new one needs profiler evidence rather than a hunch.
+What is still built once by hand is the two stylesheets every drawn file holds at module load, `const THEMES = { light: createStyles('light'), dark: createStyles('dark') }`, because that is not memoisation at all: `StyleSheet.create` is called twice for the life of the process rather than cached per render, and the compiler has no way to reach it.
+`apps/app/react-compiler.test.ts` compiles a probe through the same Babel preset Metro loads and fails if the flag stops producing compiler output, because a build setting that quietly does nothing is the failure this is worth guarding.
+
+**A setter takes the previous value from React, never from the render it was drawn in.**
+`useUnitPreferences`, `useGarden` and `RecordProvider` each keep the gardener's answers, and each folds a change in with `setState(current => ...)`.
+Two changes in one tick then keep both; building the next value from the render's own snapshot meant the second erased the first, in React state and in the device write that followed it.
+The write follows the settled value rather than being computed beside it, which is why each of the three stores writes from an effect and holds what the device already had, so the value just read is not written straight back.
+`use-unit-preferences.test.tsx`, `garden/use-garden.test.tsx` and `record/provider.test.tsx` press one control that makes two changes, which is the only shape that can catch this.
+
 ## The design system
 
 **The design system is the source of truth for anything a user sees.**
@@ -521,6 +533,7 @@ It is rooted in `apps/app`, because that is where React, React Native and the JS
 So the components under test render the same JavaScript that ships in the app, through `@testing-library/react-native`, on Android.
 The first two exist because a live defect got past the pure suite on 2026-08-10: `use-clock.test.tsx` for the day rollover, and `ui/garden/container-spec-card.test.tsx` for the have-or-need mark.
 The other three cover motion and the platform split, which are the same kind of thing: `theme.test.tsx`, `ui/skeleton.test.tsx` and `ui/elevation.test.tsx`.
+Three more cover the three stores, because a lost write only happens when two changes land in one tick and no pure module can hold a tick: `use-unit-preferences.test.tsx`, `garden/use-garden.test.tsx` and `record/provider.test.tsx`.
 **Do not sweep the app adding component tests.** A drawn test earns its place by covering something no pure module can express: platform wiring, or a shape the design system says two states must not share.
 
 Four things a drawn test needs to know:

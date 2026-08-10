@@ -111,6 +111,22 @@ export default ({ projectRoot }: ConfigContext): ExpoConfig => {
     // brightness, in order to never change it, is a permission prompt the
     // product would have to explain and could not justify.
     plugins: ['expo-status-bar'],
+    // The React Compiler memoises the app for us, so the drawing layer holds no
+    // hand-written `useMemo`, `useCallback` or `React.memo` at all.
+    //
+    // This one flag is the whole switch on SDK 57. Expo passes it to Metro as a
+    // transform option, `@expo/metro-config` turns it into the
+    // `supportsReactCompiler` Babel caller flag, and `babel-preset-expo` then
+    // adds `babel-plugin-react-compiler`, which it already depends on. So there
+    // is no `babel.config.js` here and no dependency to add: writing either by
+    // hand would be a second place for this to be wrong.
+    //
+    // The compiler skips `node_modules`, so this covers this app's source and
+    // nothing else. It also honours the `use no memo` directive on a function
+    // that must not be touched; nothing needs one today.
+    experiments: {
+      reactCompiler: true,
+    },
     extra: {
       eas: { projectId: EAS_PROJECT_ID },
       [PUBLIC_ENV_EXTRA_KEY]: publicEnv,

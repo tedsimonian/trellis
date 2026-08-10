@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { ReadinessMark, UnitPreferences } from '@trellis/domain';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { deviceDateOf } from '../day/calendar';
 import { loadSeason } from '../day/season';
@@ -59,12 +59,17 @@ export function useGarden(units: UnitPreferences): GardenHandle {
   const [atIndex, setAtIndex] = useState(false);
   const [marks, setMarks] = useState<SupplyMarks>({});
   const [ready, setReady] = useState(false);
+  // What was on the device when the app opened, so the read is not written
+  // straight back. Every value after it is a mark the gardener made.
+  const opened = useRef<SupplyMarks | null>(null);
 
   useEffect(() => {
     let subscribed = true;
     void AsyncStorage.getItem(MARKS_KEY).then((stored) => {
       if (!subscribed) return;
-      setMarks(marksFrom(stored));
+      const read = marksFrom(stored);
+      opened.current = read;
+      setMarks(read);
       setReady(true);
     });
     return () => {
@@ -72,44 +77,46 @@ export function useGarden(units: UnitPreferences): GardenHandle {
     };
   }, []);
 
-  const screen = useMemo(
-    () =>
-      ready
-        ? gardenScreen({
-            garden: GARDEN,
-            season: SEASON,
-            today,
-            clock,
-            units,
-            openSpaceId,
-            atIndex,
-            marks,
-          })
-        : null,
-    [ready, today, clock, units, openSpaceId, atIndex, marks],
-  );
+  useEffect(() => {
+    // Before the read lands there is nothing to store, and writing the empty
+    // starting value now would erase the marks being read.
+    if (!ready || marks === opened.current) return;
+    // The mark stays on screen whatever the store does. Nothing is lost when the
+    // write fails: the gardener said it, and they can say it again on the next
+    // screen they open. There is no error to report and nobody to blame, so the
+    // screen says nothing.
+    void AsyncStorage.setItem(MARKS_KEY, JSON.stringify(marks)).catch(() => undefined);
+  }, [ready, marks]);
+
+  const screen = ready
+    ? gardenScreen({
+        garden: GARDEN,
+        season: SEASON,
+        today,
+        clock,
+        units,
+        openSpaceId,
+        atIndex,
+        marks,
+      })
+    : null;
 
   return {
     screen,
     plantings: PLANTINGS,
-    open: useCallback((spaceId: string) => {
+    open: (spaceId: string) => {
       setOpenSpaceId(spaceId);
       setAtIndex(false);
-    }, []),
-    openIndex: useCallback(() => {
+    },
+    openIndex: () => {
       setAtIndex(true);
-    }, []),
-    mark: useCallback(
-      (plantingId: string, current: ReadinessMark) => {
-        const next = withMark(marks, plantingId, nextMark(current));
-        setMarks(next);
-        // The mark stays on screen whatever the store does. Nothing is lost when
-        // the write fails: the gardener said it, and they can say it again on
-        // the next screen they open. There is no error to report and nobody to
-        // blame, so the screen says nothing.
-        void AsyncStorage.setItem(MARKS_KEY, JSON.stringify(next)).catch(() => undefined);
-      },
-      [marks],
-    ),
+    },
+    // Each mark is folded into whatever React holds rather than into the set the
+    // card was drawn from, so marking two plants before either render lands
+    // keeps both. The card knows the mark it is moving on from, which is what
+    // `current` is; the set it belongs to is React's to supply.
+    mark: (plantingId: string, current: ReadinessMark) => {
+      setMarks((existing) => withMark(existing, plantingId, nextMark(current)));
+    },
   };
 }
