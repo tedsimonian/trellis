@@ -69,6 +69,15 @@ function createStyles(scheme: ColorScheme) {
       justifyContent: 'center',
       padding: tokens.layout.screenGutter,
     },
+    // What went wrong on the way out, in the same shape the sign-in screen
+    // states its own failure in: the late ink, one step below the label, said
+    // under the control that failed rather than over the whole screen.
+    problem: {
+      ...textStyle('bodyMedium'),
+      color: color('status.late.ink', scheme),
+      marginTop: tokens.space.md,
+      textAlign: 'center',
+    },
     // One row of the You screen, as `component-surfaces.html` draws it: a name
     // on the left and its current answer in words on the right. The card's own
     // rule is "values, not switches", so the row states `Metric` rather than
@@ -229,36 +238,46 @@ function AppSettings({ units }: { readonly units: UnitPreferencesHandle }): Reac
 }
 
 /**
- * The button that ends the session, and whether it is mid-flight.
+ * The button that ends the session, whether it is mid-flight, and whatever went
+ * wrong last time.
  *
  * Its own component because the pending flag is nobody else's business. The
  * account screen around it does not change while a sign-out runs, so holding the
  * flag here keeps that screen a layout rather than a state machine.
+ *
+ * A failure is said out loud rather than swallowed. Without it the button greys
+ * out, un-greys, and the gardener is still signed in with nothing said, which is
+ * indistinguishable from a button that does nothing.
  */
 function SignOutButton(): React.JSX.Element {
   const styles = useThemed(THEMES);
   const [signingOut, setSigningOut] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
 
   const handleSignOut = async (): Promise<void> => {
     setSigningOut(true);
     try {
-      await signOut();
+      const outcome = await signOut();
+      setProblem(outcome.kind === 'failed' ? outcome.message : null);
     } finally {
       setSigningOut(false);
     }
   };
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      disabled={signingOut}
-      onPress={() => {
-        void handleSignOut();
-      }}
-      style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
-    >
-      <Text style={styles.buttonLabel}>{signingOut ? 'Signing out...' : 'Sign out'}</Text>
-    </Pressable>
+    <>
+      <Pressable
+        accessibilityRole="button"
+        disabled={signingOut}
+        onPress={() => {
+          void handleSignOut();
+        }}
+        style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+      >
+        <Text style={styles.buttonLabel}>{signingOut ? 'Signing out...' : 'Sign out'}</Text>
+      </Pressable>
+      {problem === null ? null : <Text style={styles.problem}>{problem}</Text>}
+    </>
   );
 }
 
@@ -279,7 +298,6 @@ function AccountIdentity({ session }: { readonly session: Session }): React.JSX.
       <Text style={styles.heading}>Signed in</Text>
       <Text style={styles.value}>{session.user.email ?? 'no email on this account'}</Text>
       <Text style={styles.caption}>via {session.user.app_metadata.provider ?? 'unknown'}</Text>
-      <Text style={styles.caption}>{session.user.id}</Text>
     </>
   );
 }
