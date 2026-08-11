@@ -156,7 +156,13 @@ function reasonLabelFor(container: Container): string {
   return showTheReasonLabel(CONTAINER_KIND_NAMES[container.kind]);
 }
 
-/** How far apart they go, as the record's own range. */
+/**
+ * How far apart the plants stand, as the record's own range.
+ *
+ * `spacing_in_row_cm` and not `sow_spacing_cm`. The container spec card asks
+ * what the bed has to hold, which is the standing spacing; how far apart the
+ * seed goes is a sowing instruction and belongs to the task detail card.
+ */
 function spacingBlock(crop: CropRecord, units: UnitPreferences): SpecBlock {
   const spacing = crop.sowing.spacing_in_row_cm;
   if (spacing === undefined) return { heading: SPACING, body: NOTHING_CURATED };

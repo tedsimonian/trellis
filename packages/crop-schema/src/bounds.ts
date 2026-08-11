@@ -114,7 +114,18 @@ export const FROST_RELATIVE_WEEKS_BOUND: Bound = {
   hint: 'Offsets beyond a season either way mean the anchor is wrong, not the number.',
 };
 
-/** In-row spacing between plants, in centimetres. */
+/**
+ * In-row spacing, in centimetres, for both figures a record states.
+ *
+ * One bound rather than two, because `sow_spacing_cm` and `spacing_in_row_cm`
+ * are the same physical quantity read at two moments: a gap along a row, before
+ * anything is thinned and after. The floor is under the closest any consulted
+ * source sows a v1 crop, which is Clemson's inch between radish seeds, and the
+ * ceiling is above the widest standing spacing any of them publishes, which is
+ * five feet for a large-vined winter squash. The linter separately refuses a
+ * sowing gap wider than the standing one, which is the check that catches the
+ * two figures being entered the wrong way round.
+ */
 export const SPACING_CM_BOUND: Bound = {
   min: 1,
   max: 300,

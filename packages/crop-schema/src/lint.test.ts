@@ -453,6 +453,21 @@ describe('bounds checking', () => {
     ).toBe(true);
   });
 
+  it('catches a sowing gap recorded in inches rather than centimetres', async () => {
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const broken = mutate(radish!, (draft) => {
+      // 400 is past the ceiling on a row spacing however the figure was meant.
+      (draft.sowing as { sow_spacing_cm?: { min: number; max: number } }).sow_spacing_cm = {
+        min: 400,
+        max: 400,
+      };
+    });
+    const issues = lintCropSet([broken]);
+    expect(
+      issues.some((issue) => issue.rule === 'bounds' && issue.path.includes('sow_spacing_cm')),
+    ).toBe(true);
+  });
+
   it('catches a percentage typed into the pH field', async () => {
     const basil = (await records()).find((row) => row.slug === 'basil');
     const broken = mutate(basil!, (draft) => {
@@ -516,6 +531,40 @@ describe('the consistency linter', () => {
     });
     const issues = lintCropSet([broken]);
     expect(issues.some((issue) => issue.message.includes('garden_soil, and no place'))).toBe(true);
+  });
+
+  it('catches the two spacings entered the wrong way round', async () => {
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const broken = mutate(radish!, (draft) => {
+      // The record's own two figures, swapped. Both are plausible spacings on
+      // their own, so nothing but this rule would notice.
+      const sown = draft.sowing.sow_spacing_cm;
+      const standing = draft.sowing.spacing_in_row_cm;
+      (draft.sowing as { sow_spacing_cm?: typeof standing }).sow_spacing_cm = standing;
+      (draft.sowing as { spacing_in_row_cm?: typeof sown }).spacing_in_row_cm = sown;
+    });
+    const issues = lintCropSet([broken]);
+    expect(issues.some((issue) => issue.rule === 'spacing-path')).toBe(true);
+    expect(issues.some((issue) => issue.message.includes('wrong way round'))).toBe(true);
+  });
+
+  it('catches a sowing gap on a crop that is only ever started under cover', async () => {
+    const tomato = (await records()).find((row) => row.slug === 'cherry-tomato');
+    const broken = mutate(tomato!, (draft) => {
+      (draft.sowing as { sow_spacing_cm?: { min: number; max: number } }).sow_spacing_cm = {
+        min: 45.7,
+        max: 45.7,
+      };
+    });
+    const issues = lintCropSet([broken]);
+    expect(issues.some((issue) => issue.rule === 'spacing-path')).toBe(true);
+    expect(issues.some((issue) => issue.message.includes('cannot be direct sown'))).toBe(true);
+  });
+
+  it('leaves the record alone where the sowing gap is honestly absent', async () => {
+    const basil = (await records()).find((row) => row.slug === 'basil');
+    expect(basil?.sowing.sow_spacing_cm).toBeUndefined();
+    expect(lintCropSet([basil!]).some((issue) => issue.rule === 'spacing-path')).toBe(false);
   });
 
   it('catches a sun band that disagrees with the hours beside it', async () => {

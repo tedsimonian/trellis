@@ -341,6 +341,7 @@ function lintBounds(record: CropRecord): LintIssue[] {
     sowing.days_to_maturity,
     DAYS_TO_MATURITY_BOUND,
   );
+  checkRangeBound(issues, crop, 'sowing.sow_spacing_cm', sowing.sow_spacing_cm, SPACING_CM_BOUND);
   checkRangeBound(
     issues,
     crop,
@@ -1040,6 +1041,43 @@ function checkSoilTempOrder(record: CropRecord, push: Push): void {
   );
 }
 
+/**
+ * The two spacings have to describe the same row, read at two moments.
+ *
+ * `sow_spacing_cm` is the gap between seeds and `spacing_in_row_cm` is the gap
+ * between the plants that are left standing. Thinning only ever takes plants
+ * out of a row, so the gap widens and never narrows, and a record whose sowing
+ * figure is the wider of the two has the two numbers the wrong way round. That
+ * is the mistake worth catching: both figures are a distance in centimetres in
+ * the same field group, so nothing else would notice.
+ *
+ * A sowing figure on a crop that cannot be direct sown is the other half of the
+ * same check. There is no line in the ground to space seed along for a crop
+ * that is only ever started under cover, so the figure would be a number no
+ * task could ever state.
+ */
+function checkSpacingPath(record: CropRecord, push: Push): void {
+  const { sow_spacing_cm: sown, spacing_in_row_cm: standing } = record.sowing;
+  if (sown === undefined) return;
+
+  if (!record.sowing.propagation_methods.includes('direct_sow')) {
+    push(
+      'spacing-path',
+      'sowing.sow_spacing_cm',
+      'The crop cannot be direct sown, so there is no row of seed to space and no task that could state this figure.',
+    );
+  }
+  if (standing === undefined) return;
+
+  if (sown.min > standing.min || sown.max > standing.max) {
+    push(
+      'spacing-path',
+      'sowing.sow_spacing_cm',
+      `Seed is sown ${String(sown.min)} to ${String(sown.max)} cm apart and the plants stand ${String(standing.min)} to ${String(standing.max)} cm apart, so the row would have to close up as it is thinned. The two figures are the wrong way round.`,
+    );
+  }
+}
+
 /** Lifecycle and the perennial group must agree. Plan section 7.7 point 3. */
 function checkLifecyclePerennial(record: CropRecord, push: Push): void {
   const isAnnual = ANNUAL_LIFECYCLES.includes(record.lifecycle);
@@ -1150,6 +1188,7 @@ const RECORD_RULES: readonly ((record: CropRecord, push: Push) => void)[] = [
   checkHeatNightBand,
   checkHeatAboveGermination,
   checkSoilTempOrder,
+  checkSpacingPath,
   checkLifecyclePerennial,
   checkGreenhouse,
   checkIndoorLightPath,

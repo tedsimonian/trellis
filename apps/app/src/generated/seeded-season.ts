@@ -393,6 +393,15 @@ export const SEEDED_SEASON: WireSeededSeason = {
             curator: 'ted',
             locator: 'Hardening off',
           },
+          {
+            tier: 1,
+            publisher: 'UMass Extension',
+            title: 'Basil, Vegetable Program fact sheet',
+            url: 'https://www.umass.edu/agriculture-food-environment/vegetable/fact-sheets/basil',
+            read_on: '2026-08-11',
+            curator: 'ted',
+            locator: 'Spacing and seeding, the eight to 10 seeds per inch for direct seeding',
+          },
         ],
         conflicts: [
           {
@@ -409,6 +418,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
             field: 'germination_days',
             resolution: 'widened_range',
             note: 'Clemson gives 5 to 10 days at 70 F and Utah State gives 10 to 14 days without stating a temperature. The range covers both, and the spread is why the group is medium.',
+          },
+          {
+            field: 'sow_spacing_cm',
+            resolution: 'unresolved',
+            note: 'The field is absent, because no consulted source publishes a distance between basil seeds. Utah State gives the seed depth and then thins twice, first to 3 to 4 inches and then to a final 12, and never says what the row was sown at. Clemson and Maryland give only the spacing the plants end at. UMass is the one source that describes direct seeding at all, at eight to 10 seeds per inch, and that is a seeding rate rather than a distance: it converts to under 3 mm between seeds, which is below the plausibility bound this repository enforces for a spacing, and converting it at all would state a figure no source published. So the sowing task states the depth and the thinning distance for basil and no sowing distance, which is exactly what the sources support.',
           },
           {
             field: 'spacing_in_row_cm',
@@ -950,6 +964,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
             field: 'soil_temp_germination_min_c',
             resolution: 'unresolved',
             note: 'University of Georgia tabulates emergence down to 59 F but does not call it a minimum. The record takes the lowest tabulated temperature as the floor, which is conservative for a sowing gate.',
+          },
+          {
+            field: 'sow_spacing_cm',
+            resolution: 'unresolved',
+            note: 'The field is absent, and it is absent for a different reason from every other record in this set. Utah State does publish a sowing distance, at 4 to 6 seeds every 18 inches in the row, but that is a direct sowing and propagation_methods on this record is sow_indoor_transplant alone: a cherry tomato is started under cover here, so there is no row of seed in the ground for the figure to describe. No consulted source publishes a distance between tomato seeds sown into a tray or a pot, which is the sowing this record actually schedules. The 18 inch figure is recorded here rather than borrowed into a field it does not fit.',
           },
         ],
       },
@@ -1724,6 +1743,10 @@ export const SEEDED_SEASON: WireSeededSeason = {
           max: 45,
         },
         days_to_maturity_basis: 'sowing',
+        sow_spacing_cm: {
+          min: 2.5,
+          max: 5.1,
+        },
         spacing_in_row_cm: {
           min: 2.5,
           max: 10.2,
@@ -1745,9 +1768,10 @@ export const SEEDED_SEASON: WireSeededSeason = {
             publisher: 'University of Maryland Extension',
             title: 'Radishes',
             url: 'https://extension.umd.edu/resource/radishes/',
-            read_on: '2026-08-07',
+            read_on: '2026-08-11',
             curator: 'ted',
-            locator: 'Planting, seed depth and spacing, and Planting radish facts',
+            locator:
+              'Planting, seed depth and spacing, and Planting radish facts, which gives the sowing gap and the thinning gap as two separate figures',
           },
           {
             tier: 1,
@@ -1763,9 +1787,10 @@ export const SEEDED_SEASON: WireSeededSeason = {
             publisher: 'Clemson Cooperative Extension',
             title: 'HGIC 1305: Carrot, Beet, Radish & Parsnip',
             url: 'https://hgic.clemson.edu/factsheet/carrot-beet-radish-parsnip/',
-            read_on: '2026-08-09',
+            read_on: '2026-08-11',
             curator: 'ted',
-            locator: 'Cultural Practices, the seven to 10 day planting interval',
+            locator:
+              'Radish, Cultural Practices, the seven to 10 day planting interval and the inch between seeds',
           },
         ],
         conflicts: [
@@ -1778,6 +1803,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
             field: 'days_to_maturity',
             resolution: 'widened_range',
             note: 'Utah State gives 25 to 45 days from seeding and Maryland gives 25 to 35. Both are tier 1, so the range widens to cover both.',
+          },
+          {
+            field: 'sow_spacing_cm',
+            resolution: 'widened_range',
+            note: 'Maryland sows 1 to 2 inches apart in the row and Clemson HGIC 1305 places the seed with about 1 inch between seeds. Both are tier 1 and the range covers both, and no midpoint is stated because no source states one. Utah State publishes no sowing distance for radish at all, only a thinning distance, which is the gap this pair of fields exists to keep apart.',
           },
           {
             field: 'spacing_in_row_cm',

@@ -1,0 +1,53 @@
+-- The two spacings a gardener is actually given, as two columns rather than one.
+--
+-- The design system's task detail card asks for both and names them: a "How far
+-- apart" row, which is the gap between one seed and the next at sowing time, and
+-- a "Thin to" row, which is what the row is left at once the seedlings are
+-- reduced. The crop schema published only the second of the two, so every
+-- surface that stated a sowing distance was stating a thinning distance. For
+-- radish that is wrong by a factor of four: the seed goes in 2.5 to 5.1 cm apart
+-- and the row is thinned to as much as 10.2 cm, and a gardener told to sow at
+-- the thinning figure loses most of the row.
+--
+-- `sowing.sow_spacing_cm` is the new curated field and `sowing.spacing_in_row_cm`
+-- keeps its name, because the design system's container spec card names that
+-- field in code and because the figure is reached two ways: by thinning for a
+-- crop that is direct sown, and by how far apart the plants are set for one that
+-- is transplanted.
+--
+-- Both arrive here as a min and a max, because both are a curated band and the
+-- record forbids a midpoint no source published. That is the shape every other
+-- range on this table already uses, such as `sow_depth_mm_min` and `_max`.
+--
+-- The thinning figure gets columns in the same migration as the sowing one even
+-- though it existed before, because until now it travelled only inside
+-- `crops.document`. Splitting a pair of figures across a column and a jsonb key
+-- would make the pair unreadable to anything querying either half, and the whole
+-- point of the pair is that they are read together.
+--
+-- Nullable, because a crop record may honestly state neither. Two of the six
+-- curated records carry no sowing distance at all: no consulted source publishes
+-- one for basil, and cherry tomato is started under cover and never sown along a
+-- line in the ground. Absent is a claim the curator checked, and a default would
+-- turn it into a number nobody cited.
+ALTER TABLE crops ADD COLUMN sow_spacing_cm_min      real;
+ALTER TABLE crops ADD COLUMN sow_spacing_cm_max      real;
+ALTER TABLE crops ADD COLUMN spacing_in_row_cm_min   real;
+ALTER TABLE crops ADD COLUMN spacing_in_row_cm_max   real;
+
+-- No GRANT and no policy, and both omissions are deliberate.
+--
+-- 0006 grants SELECT on `crops` at table level to `trellis_app` and to
+-- `authenticated`, and a table-level privilege covers columns added afterwards.
+-- Re-granting per column here would be noise; worse, it would suggest that the
+-- table-level grant is not what carries these four, and the GRANT block in 0006
+-- opens by warning that table-level and column-level privileges do not compose
+-- the way they look like they should. Neither role gains anything it did not
+-- already hold, because neither holds INSERT or UPDATE on `crops` at all: the
+-- catalogue is written by the publisher in tools/crop-publish, which connects as
+-- the owner.
+--
+-- `crops` carries no row level security and gains none. It is the shared curated
+-- catalogue, identical for every gardener, so there is no owning profile to scope
+-- a row to. Every table that does have one is scoped in 0006, and adding a
+-- policy here would be inventing an owner for data that has none.
