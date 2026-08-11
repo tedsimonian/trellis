@@ -97,8 +97,16 @@ export function lastUsableDate(task: Task): string {
  *
  * Counted between calendar days rather than between instants, because "3 days
  * left" is a promise about days and not about a rolling 72 hours.
+ *
+ * Exported because the status kicker above the card names the same deadline in
+ * words. The kicker and the bar under it are two statements about one window,
+ * so they count it once.
+ *
+ * @param task - The released task.
+ * @param at - The instant the day is being drawn at.
+ * @returns Whole days left, negative once the window has closed.
  */
-function daysLeft(task: Task, at: Date): number {
+export function daysLeft(task: Task, at: Date): number {
   return daysBetween(windowDateOf(at), lastUsableDate(task)) ?? 0;
 }
 

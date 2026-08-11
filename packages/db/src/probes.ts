@@ -137,15 +137,15 @@ VALUES
   ('99999999-9999-9999-9999-999999999999', '${SPACE_A}', 'probe', 'probe', '{}', 2, false, now() - interval '2 days', now() + interval '5 days', '{}', 'approved'),
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '88888888-8888-8888-8888-888888888888', 'probe', 'probe', '{}', 2, false, now() - interval '2 days', now() + interval '5 days', '{}', 'approved');
 
-INSERT INTO tasks (id, garden_space_id, candidate_id, template_id, slot_values, headline, card_body, instructions, diary_headline, diary_note, urgency, weather_dependent, window_start, window_end, created_at)
+INSERT INTO tasks (id, garden_space_id, candidate_id, template_id, slot_values, headline, card_body, instructions, diary_headline, diary_note, success_criterion, urgency, weather_dependent, window_start, window_end, created_at)
 VALUES
   ('${TASK_A}', '${SPACE_A}', '99999999-9999-9999-9999-999999999999', 'probe',
    '{"volume_ml": 1000}', 'Water the radish', 'About 1000 ml a pot.', 'Give each pot about 1000 ml.',
-   'Watered the radish', 'About 1000 ml a pot.', 2, false,
+   'Watered the radish', 'About 1000 ml a pot.', 'The leaves lift again by evening.', 2, false,
    now() - interval '2 days', now() + interval '5 days', now() - interval '2 days'),
   ('${TASK_B}', '88888888-8888-8888-8888-888888888888', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'probe',
    '{"volume_ml": 1000}', 'Water the radish', 'About 1000 ml a pot.', 'Give each pot about 1000 ml.',
-   'Watered the radish', 'About 1000 ml a pot.', 2, false,
+   'Watered the radish', 'About 1000 ml a pot.', 'The leaves lift again by evening.', 2, false,
    now() - interval '2 days', now() + interval '5 days', now() - interval '2 days');
 
 INSERT INTO task_status_events (task_id, to_status, actor, effective_at)
@@ -359,9 +359,9 @@ async function probeAppendOnlyLog(db: PGlite): Promise<ProbeResult[]> {
  */
 async function probeStatusFunction(db: PGlite): Promise<ProbeResult[]> {
   await db.exec(`
-      INSERT INTO tasks (id, garden_space_id, candidate_id, template_id, slot_values, headline, card_body, instructions, diary_headline, diary_note, urgency, weather_dependent, window_start, window_end, created_at)
+      INSERT INTO tasks (id, garden_space_id, candidate_id, template_id, slot_values, headline, card_body, instructions, diary_headline, diary_note, success_criterion, urgency, weather_dependent, window_start, window_end, created_at)
       VALUES ('${TASK_B}', '88888888-8888-8888-8888-888888888888', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'probe',
-              '{}', 'B task', 'B card body', 'B instructions', 'B diary headline', 'B diary note', 2, false,
+              '{}', 'B task', 'B card body', 'B instructions', 'B diary headline', 'B diary note', 'B success criterion', 2, false,
               now() - interval '2 days', now() + interval '5 days', now() - interval '2 days');
     `);
 

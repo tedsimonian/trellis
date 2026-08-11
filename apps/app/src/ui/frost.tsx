@@ -4,6 +4,7 @@ import { StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-na
 import type { Run } from '../day/frost';
 import { textStyle, useScheme, useThemed } from '../theme';
 import { FrostIcon } from './icons';
+import { StatusLine } from './status-line';
 
 /**
  * How the product marks a frost: in the frost colour, beside the frost glyph,
@@ -19,17 +20,6 @@ import { FrostIcon } from './icons';
  * Everything here draws and decides nothing. `day/frost.ts` is what works out
  * which figures are below freezing, and it does it from the stored value.
  */
-
-/**
- * The glyph's size on a statusline, which the shared component stylesheet states
- * as 15px beside its 13px text.
- *
- * Off the icon scale, whose smallest step is 20dp, and it belongs with the
- * carousel chip's 16dp glyph in the small set of numbers the design system draws
- * and carries no token for. A step of the icon scale here would stand taller
- * than the line it sits on.
- */
-const STATUS_GLYPH_SIZE = 15;
 
 /** The glyph's size beside body text, which is the smallest step the icon scale states. */
 const SENTENCE_GLYPH_SIZE = tokens.icon.size.sm;
@@ -48,10 +38,6 @@ function createStyles(scheme: ColorScheme) {
       color: color('status.cold.ink', scheme),
       flexShrink: 1,
     },
-    word: {
-      ...textStyle('label'),
-      color: color('status.cold.ink', scheme),
-    },
   });
 }
 
@@ -69,14 +55,7 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  * @param props.word - The word naming the weather, which the copy owns.
  */
 export function FrostTag({ word }: { readonly word: string }): React.JSX.Element {
-  const scheme = useScheme();
-  const styles = useThemed(THEMES);
-  return (
-    <View style={styles.line}>
-      <FrostIcon color={color('status.cold.ink', scheme)} size={STATUS_GLYPH_SIZE} />
-      <Text style={styles.word}>{word}</Text>
-    </View>
-  );
+  return <StatusLine mark="frost" phrase={word} role="cold" />;
 }
 
 /**

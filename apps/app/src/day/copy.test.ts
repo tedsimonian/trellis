@@ -3,12 +3,17 @@ import { describe, expect, it } from 'vitest';
 
 import {
   THIS_MONTH,
+  afterLine,
   beforeMonth,
   countWord,
   countedLine,
+  dayCountLine,
   daysLeftSentence,
   daysPastSentence,
+  daysRange,
+  deadlineKicker,
   donePrimaryLabel,
+  figureRange,
   finishedSentence,
   nextThingLine,
   offlineLine,
@@ -117,12 +122,81 @@ describe('the primary on a card', () => {
 });
 
 describe('the finished day', () => {
-  it('counts what was done and says nothing else needs the gardener', () => {
-    expect(finishedSentence(3, 0)).toBe('three done, and nothing else needs you today.');
+  it('says the day is over and leaves the tally to the count line', () => {
+    expect(finishedSentence(0)).toBe('That is everything for today.');
   });
 
   it('owns up to what it kept back, with the number', () => {
-    expect(finishedSentence(2, 5)).toBe('two done, and I have kept five more back for tomorrow.');
+    expect(finishedSentence(5)).toBe(
+      'That is everything for today. I have kept five more back for tomorrow.',
+    );
+  });
+});
+
+describe('the count line over the stage', () => {
+  it('names the position in the day and the size of it, in words', () => {
+    expect(dayCountLine(0, 3)).toBe('The first of three');
+    expect(dayCountLine(1, 3)).toBe('The second of three');
+    expect(dayCountLine(2, 3)).toBe('The third of three');
+  });
+
+  it('has a sentence of its own for a day holding one job', () => {
+    expect(dayCountLine(0, 1)).toBe('The only one today');
+    expect(dayCountLine(1, 1)).toBe('Nothing left today');
+  });
+
+  it('states the tally once every job has been answered', () => {
+    expect(dayCountLine(3, 3)).toBe('All three done');
+  });
+
+  it('says there is nothing on a day with nothing on it', () => {
+    expect(dayCountLine(0, 0)).toBe('Nothing today');
+  });
+
+  it('falls back to digits past the ordinals it spells', () => {
+    expect(dayCountLine(9, 12)).toBe('10 of 12');
+  });
+});
+
+describe('the after line under the card', () => {
+  it('counts what is still behind this job, in digits', () => {
+    expect(afterLine(2)).toBe('2 more after this');
+    expect(afterLine(1)).toBe('1 more after this');
+  });
+
+  it('says so when there is nothing behind it', () => {
+    expect(afterLine(0)).toBe('The last one');
+  });
+});
+
+describe('the kicker over a card', () => {
+  it('names the day weather closes the window on', () => {
+    expect(deadlineKicker(3, 'Thursday', true)).toBe('Before Thursday');
+  });
+
+  it('states a routine window as a span rather than as a deadline', () => {
+    expect(deadlineKicker(5, 'Saturday', false)).toBe('Any day up to Saturday');
+  });
+
+  it('drops the weekday inside a day of the deadline, on either kind of job', () => {
+    expect(deadlineKicker(0, 'Wednesday', true)).toBe('Today is the last day');
+    expect(deadlineKicker(1, 'Thursday', false)).toBe('Tomorrow is the last day');
+  });
+
+  it('names weeks once a weekday would be ambiguous', () => {
+    expect(deadlineKicker(15, 'Saturday', false)).toBe('Any time in the next two weeks');
+  });
+});
+
+describe('a figure on the task detail view', () => {
+  it('states both ends of a published range', () => {
+    expect(figureRange('2 cm', '5 cm')).toBe('2 cm to 5 cm');
+    expect(daysRange(25, 30)).toBe('25 to 30 days');
+  });
+
+  it('collapses a range whose ends meet', () => {
+    expect(figureRange('13 mm', '13 mm')).toBe('13 mm');
+    expect(daysRange(30, 30)).toBe('30 days');
   });
 });
 

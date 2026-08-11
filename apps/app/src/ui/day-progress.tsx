@@ -1,8 +1,8 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import type { ProgressSegment } from '../day/state';
-import { useScheme, useThemed } from '../theme';
+import { textStyle, useScheme, useThemed } from '../theme';
 
 /**
  * The day progress row: one segment per job, filled as each is answered.
@@ -14,6 +14,10 @@ import { useScheme, useThemed } from '../theme';
  * Colour appears in exactly one case. A weather-forced job carries the status
  * hue, which is what makes the interrupt state visible before the card is read.
  * Every other segment is drawn in ink.
+ *
+ * The count line under it is the row's legend, and it is what makes the row
+ * honest: the segments say how much is left and the words say how much that is.
+ * They are one thing drawn twice and they live in one file for that reason.
  */
 
 function createStyles(scheme: ColorScheme) {
@@ -33,6 +37,20 @@ function createStyles(scheme: ColorScheme) {
     },
     unfilled: {
       backgroundColor: color('bg.sunken', scheme),
+    },
+    // The legend under the row. `labelSmall`, whose stated use is axis ticks and
+    // legends and nothing actionable, and this is exactly that: it names the
+    // amount the segments above it draw, and it is not a target.
+    count: {
+      ...textStyle('labelSmall'),
+      color: color('text.muted', scheme),
+      paddingHorizontal: tokens.layout.screenGutter,
+      // The gap down to the card, moved onto the scale at `space.lg`. The
+      // prototype sets ten here and the captain marked it too tight on
+      // 2026-08-11; twenty-four is the step above the sixteen the stage already
+      // carries, so the line reads as the row's legend rather than as the
+      // card's own kicker.
+      paddingBottom: tokens.space.lg,
     },
   });
 }
@@ -78,4 +96,18 @@ export function DayProgress({
       ))}
     </View>
   );
+}
+
+/**
+ * The line under the progress row: where in the day the stage is.
+ *
+ * A statement and never a target, which is why it is a `Text` and not a
+ * control. The one counted line in this product that leads anywhere is the one
+ * under the footer, and it leads to the season.
+ *
+ * @param props.label - The line, which `day/state.ts` derived from the stack.
+ */
+export function DayCount({ label }: { readonly label: string }): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return <Text style={styles.count}>{label}</Text>;
 }

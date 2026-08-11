@@ -242,10 +242,10 @@ export const PROTOTYPE_SURFACES: readonly PrototypeSurface[] = [
 /**
  * The surfaces the app on `develop` has today.
  *
- * Ten, against the prototype's twenty-seven, and the gap is the point of the
- * instrument rather than a shortcoming of it. The task detail, onboarding and
- * the lock screen have no counterpart in the app yet, so there is nothing to
- * drive them to and nothing to photograph.
+ * Twelve, against the prototype's twenty-seven, and the gap is the point of the
+ * instrument rather than a shortcoming of it. Onboarding and the lock screen
+ * have no counterpart in the app yet, so there is nothing to drive them to and
+ * nothing to photograph.
  *
  * The four garden surfaces after the first are drawn on the fixture garden, for
  * the reason `fixtureGarden` gives.
@@ -267,6 +267,25 @@ const QUIET_ROW = 'The strawberry row';
 
 /** What the panel of folded containers on the allotment is called. */
 const QUIET_PANEL_HEADING = 'Eleven containers are fine';
+
+/**
+ * The words in the middle of the day card's accessible name, which is how the
+ * detail view is reached.
+ *
+ * A card is one control with the kicker, the headline, the card body and the
+ * whole window bar read out as its name, so the job's own words are neither the
+ * name nor the start of it and `clickByName` matches them where they are. This
+ * is the opening of the watering headline, which the seeded season puts first on
+ * the stage every day it still reaches; a regenerated season that opened on a
+ * different job would move it.
+ */
+const THE_JOB_ON_THE_STAGE = 'Water the';
+
+/** The panel title over the success criterion, which only the detail view draws. */
+const KNOW_IT_WORKED = 'You will know it worked when';
+
+/** What the reason behind the job says once it is open. */
+const HIDE_THE_REASON = 'Hide the reason';
 
 export const APP_SURFACES: readonly AppSurface[] = [
   {
@@ -292,6 +311,29 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Tasks',
     drawnWhen: 'Your first season',
     steps: ['The whole season'],
+  },
+  {
+    name: 'task-detail',
+    summary: 'One task in full, one step from the card, with every disclosure closed.',
+    signedIn: true,
+    // The detail is a screen pushed over the Tasks tab rather than a fifth
+    // destination, and the browser title is the innermost focused route, so this
+    // is what tells a picture of the detail from a picture of the day beneath it.
+    titledWhen: 'Task',
+    drawnWhen: KNOW_IT_WORKED,
+    steps: [THE_JOB_ON_THE_STAGE],
+  },
+  {
+    name: 'task-detail-expanded',
+    summary: 'The same task with the reason behind it open.',
+    signedIn: true,
+    titledWhen: 'Task',
+    drawnWhen: HIDE_THE_REASON,
+    // One disclosure rather than the prototype's two. The technique control is
+    // drawn only for a job with a named action behind it, and the watering job
+    // the seeded season opens on has none: a gardener told to water is not
+    // being asked to learn anything the figure does not already say.
+    steps: [THE_JOB_ON_THE_STAGE, 'Why now?'],
   },
   {
     name: 'garden',

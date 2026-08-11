@@ -2,13 +2,20 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { Task, UnitPreferences } from '@trellis/domain';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { STATUS_BASE_ROLE, STATUS_INK_ROLE, statusRole, weatherTag } from '../day/card';
+import {
+  STATUS_BASE_ROLE,
+  STATUS_INK_ROLE,
+  statusKicker,
+  statusRole,
+  weatherTag,
+} from '../day/card';
 import { freezingFigures, markFreezing } from '../day/frost';
 import { overdueSentence, windowBar } from '../day/window';
 import { textStyle, useScheme, useThemed } from '../theme';
 import { elevation } from './elevation';
 import { FrostMarkedText } from './frost';
 import { Pressable } from './pressable';
+import { StatusLine } from './status-line';
 import { WindowBar } from './window-bar';
 
 /**
@@ -19,14 +26,17 @@ import { WindowBar } from './window-bar';
  * urgency badge, because kind and urgency are the same axis in this system and
  * the rule colour already says which kind of pressure the job is under.
  *
- * Four of the five are here. The fifth is the inline action urgency 5 carries,
- * and it is missing on purpose: its destination is the task detail view, which
- * is not drawn yet. The card body is what the gardener reads until that screen
- * exists, which is what the engine writes it for.
+ * **Where the status line sits is the whole of the difference between the two
+ * surfaces.** On the day it is a kicker above the headline, saying when the job
+ * runs out, because the day hands over one job at a time and the gardener is
+ * deciding whether this is the morning for it. In a list it stays under the
+ * prose and appears only where a job is late, because a list is read for what
+ * is in it rather than for when each row expires. `timeline-task-card.html`
+ * draws the second and the prototype's own season screen draws the first.
  *
- * `onPress` is how the card becomes the way into that screen. Without it the
- * card is a View and a tap does nothing, which is what every surface drawing a
- * card today wants.
+ * `onPress` is how the card becomes the way into the task detail view. Without
+ * it the card is a View and a tap does nothing, which is what every surface
+ * drawing a card outside the day wants.
  *
  * **A figure below freezing in the body takes the frost colour**, and the frost
  * glyph sits on the window bar's tag beside the word. The card needs the
@@ -87,6 +97,13 @@ function createStyles(scheme: ColorScheme) {
     rule: {
       borderLeftWidth: tokens.layout.statusRuleWidth,
     },
+    // The kicker over the headline on the day. The drawing sets ten under it and
+    // the spacing scale's neighbouring step is eight, so the step wins: `space`
+    // is the token document's own vocabulary for a gap and a card is not the
+    // place to spend a value the system does not carry.
+    kicker: {
+      marginBottom: tokens.space.xs,
+    },
     status: {
       ...textStyle('bodyMedium'),
       marginTop: tokens.space.xs,
@@ -143,8 +160,10 @@ export function TaskCard({
 }): React.JSX.Element {
   const scheme = useScheme();
   const styles = useThemed(THEMES);
+  const onTheDay = surface === 'day';
   const role = statusRole(task, at);
   const bar = windowBar(task, at);
+  const kicker = onTheDay ? statusKicker(task, at) : null;
   const box = [
     styles.card,
     styles.rule,
@@ -153,20 +172,36 @@ export function TaskCard({
 
   const content = (
     <>
-      <Text style={surface === 'day' ? styles.headlineOnTheDay : styles.headline}>
-        {task.headline}
-      </Text>
+      {kicker === null ? null : (
+        <View style={styles.kicker}>
+          <StatusLine mark={kicker.mark} phrase={kicker.phrase} role={kicker.role} />
+        </View>
+      )}
+      <Text style={onTheDay ? styles.headlineOnTheDay : styles.headline}>{task.headline}</Text>
       <FrostMarkedText
         runs={markFreezing(task.card_body, freezingFigures(task, units))}
         style={styles.body}
       />
       {bar === null ? (
-        <Text style={[styles.status, { color: color(STATUS_INK_ROLE[role], scheme) }]}>
-          {overdueSentence(task, at)}
-        </Text>
+        // A late job has no bar to draw, and on the day the kicker above the
+        // headline has already said how many days past. Saying it twice on one
+        // card would be the card arguing with itself.
+        onTheDay ? null : (
+          <Text style={[styles.status, { color: color(STATUS_INK_ROLE[role], scheme) }]}>
+            {overdueSentence(task, at)}
+          </Text>
+        )
       ) : (
         <View style={styles.window}>
-          <WindowBar bar={bar} tag={weatherTag(task)} />
+          {/* The kicker and the bar's legend answer the same question, and on
+              the last day or two of a window they answer it with the same
+              sentence. The kicker keeps it, because it is the line the eye
+              reaches first. */}
+          <WindowBar
+            bar={bar}
+            statedAbove={kicker?.phrase === bar.sentence}
+            tag={weatherTag(task)}
+          />
         </View>
       )}
     </>

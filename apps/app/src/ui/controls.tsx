@@ -432,9 +432,17 @@ export function CountedLine({
  * what the next press will do. That is why the caller supplies it rather than
  * this control holding an open flag and two strings of its own.
  *
+ * `expanded` is optional, and leaving it out is not the same as passing false.
+ * The design system draws this control twice on the task detail view: twice as
+ * a disclosure with a region under it, and once as the escape at the foot of
+ * the screen, which is a plain action wearing the same clothes. A control that
+ * opens nothing must not tell a screen reader it is collapsed, because the
+ * gardener would then be listening for something that is never going to appear.
+ *
  * @param props.label - What the next press does, in the gardener's own words.
  * @param props.onPress - What pressing it does.
- * @param props.expanded - Whether the region it opens is showing, for a screen reader.
+ * @param props.expanded - Whether the region it opens is showing, for a screen
+ *        reader. Left out where the control opens nothing.
  */
 export function DisclosureButton({
   label,
@@ -443,13 +451,13 @@ export function DisclosureButton({
 }: {
   readonly label: string;
   readonly onPress: () => void;
-  readonly expanded: boolean;
+  readonly expanded?: boolean;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ expanded }}
+      accessibilityState={expanded === undefined ? undefined : { expanded }}
       onPress={onPress}
       style={styles.disclosure}
     >

@@ -2,8 +2,9 @@ import type { ColorRole } from '@trellis/design-tokens';
 import { taskWindowState, type Task } from '@trellis/domain';
 import { familyOf } from '@trellis/task-engine';
 
-import { FROST_FAMILY, WEATHER_TAGS } from './copy';
-import { spentShare } from './window';
+import { weekdayName } from './calendar';
+import { FROST_FAMILY, WEATHER_TAGS, deadlineKicker } from './copy';
+import { daysLeft, lastUsableDate, overdueSentence, spentShare } from './window';
 
 /**
  * A task card, as decisions rather than as drawing.
@@ -68,6 +69,59 @@ export function statusRole(task: Task, at: Date): StatusRole {
   if (taskWindowState(task, at) === 'overdue') return 'late';
   if (task.weather_dependent) return 'cold';
   return spentShare(task, at) >= CLOSING_FROM_SPENT_SHARE ? 'due' : 'growth';
+}
+
+/**
+ * The glyph a status kicker carries, or none where the icon set draws none.
+ *
+ * Three of them, and every one is a pairing the design system already draws: an
+ * alert beside a job that is late, the flake beside a frost, a leaf beside work
+ * that is simply growing. Heat is the fourth weather the engine generates and
+ * the set names no glyph for it, so a heat kicker carries its words alone. That
+ * is allowed and a fourth glyph is not: an icon may replace a word only for
+ * back, close and camera, so a word without a glyph is a complete statement and
+ * a glyph nobody drew is an invention.
+ */
+export type StatusMark = 'alert' | 'frost' | 'leaf' | null;
+
+/** The kicker over a card on the day: when the job runs out, and in which ink. */
+export interface StatusKicker {
+  /** The phrase, at the kicker step and in capitals. */
+  readonly phrase: string;
+  /** The glyph before it, or null where the set draws none for this weather. */
+  readonly mark: StatusMark;
+  /** Which status hue writes it, which is the hue the card's own rule carries. */
+  readonly role: StatusRole;
+}
+
+/**
+ * The line above the headline on the day, which says when the job runs out.
+ *
+ * The one thing the card cannot say any other way. Its rule carries the hue and
+ * its window bar carries the slack, but neither names the day, and a gardener
+ * looking at one job at a time is deciding whether this is the morning for it.
+ *
+ * The phrase is the deadline in words and never a second opinion about it: it
+ * is built from the same `daysLeft` the bar draws its track from, so the kicker
+ * and the bar cannot disagree. A late job has no bar at all, and there the
+ * kicker carries the sentence the bar would have carried.
+ *
+ * @param task - The released task.
+ * @param at - The instant the day is being drawn at.
+ * @returns The kicker, ready to draw.
+ */
+export function statusKicker(task: Task, at: Date): StatusKicker {
+  const role = statusRole(task, at);
+  if (role === 'late') {
+    return { phrase: overdueSentence(task, at), mark: 'alert', role };
+  }
+  const tag = weatherTag(task);
+  const forced = task.weather_dependent;
+  return {
+    phrase: deadlineKicker(daysLeft(task, at), weekdayName(lastUsableDate(task)), forced),
+    mark: forced ? (tag?.frost === true ? 'frost' : null) : 'leaf',
+    role,
+  };
 }
 
 /** The weather that closes a window: the word naming it, and whether it is frost. */

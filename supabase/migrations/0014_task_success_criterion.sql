@@ -1,0 +1,32 @@
+-- What the gardener will see if the job went right.
+--
+-- The sixth copy field on a task, and the fourth surface the product draws one
+-- on: the task detail view. None of the five columns `tasks` already carries
+-- answers the question this one does. `headline` and `card_body` ask for the
+-- work, `instructions` explains how to do it, and the two diary lines report
+-- that it happened. A gardener standing over a bare patch a week after sowing is
+-- asking something none of them answers, which is whether to wait or to sow
+-- again.
+--
+-- It comes from the same template as the other five, written once per template
+-- and rendered in the gardener's own units, so nothing here is generated at read
+-- time and no model writes it.
+--
+-- NOT NULL with no default, for the reason 0010 gives for `card_body` and 0011
+-- gives for the diary pair. Every task is synthesised from a template, every
+-- template declares this field or the build fails, and nothing has ever written
+-- this table at run time, so there is no back-fill and no row that could be
+-- missing one. A default would let a writer that forgot the column file a task
+-- that promises nothing.
+ALTER TABLE tasks ADD COLUMN success_criterion text NOT NULL;
+
+-- Nothing else changes, for the reason 0011 gives. `task_view` is `SELECT t.*`,
+-- so it carries the column already, and the immutability trigger in 0005
+-- compares the whole row as jsonb minus the two mutable keys, so a column added
+-- to `tasks` is immutable from the moment it exists.
+--
+-- The technique behind a figure, which the same detail view draws beside this,
+-- is deliberately not here. It carries no slot, so it is the same explanation of
+-- the same named action for every task a template ever writes, and it stays in
+-- the catalogue where `packages/task-engine` keeps it rather than being copied
+-- onto every row that could read it.

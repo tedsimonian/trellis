@@ -178,6 +178,12 @@ It was not until 2026-08-11, and `app.tsx` said so in a comment; the captain ove
 One departure from the card is deliberate and written where it is made: the returning variant drops the card's line about how long the gardener has been away, because it is a claim about a garden and nothing signed out has read one.
 `apps/app/src/ui/logo-placeholder.tsx` is a **placeholder** mark and says so: the design system has no logo, the real icon and splash are their own queued work, and replacing it is one deletion.
 
+**The task detail view is a screen pushed over the Tasks tab, never a fifth destination.**
+`apps/app/src/screens/task-detail-screen.tsx` is reached by tapping the card on the day and left by the back control in its own bar, and the tab bar is not drawn while it is up.
+`apps/app/src/day/detail.ts` decides everything on it, and the figures table is the part worth knowing: each row comes from a dotted path the generator cited in `justification.crop_fields`, read out of the curated record behind that job, so a figure the record does not publish or that its own basis says is counted from somewhere else is absent rather than estimated.
+There is no second list of what a template ought to show, because a second list drifts away from the first.
+The technique behind a figure and the reason a job is being asked for now are two closed disclosures that open in place, and both the day's card and this screen file an answer through `apps/app/src/day/use-answering.ts`, because the design system says they are one action.
+
 **The season sheet is the one surface that shows a whole season, and it has no close control.**
 `apps/app/src/season/sheet.ts` folds the whole season onto one row per job, groups the rows by month, collapses a run of thin months into `June to August`, and picks each row's when-label off a closed vocabulary: `Done`, `Late`, `Today`, `By Sat`, `Wk of 20`, `Ongoing`, `Early Jun`.
 Every threshold behind that ladder is a named constant carrying the design-system example it was read off, and `sheet.test.ts` holds all of them.
@@ -465,8 +471,9 @@ The glyph is `FrostIcon` in `ui/icons.tsx`, the icon set's own `frost`, and it n
 Three surfaces state a temperature and all three are marked: the header's weather line, the task card body, and the diary note.
 The seeded season has no frost in it, so none of this is visible in the app today; it is the live forecast that will show it.
 
-**A task carries three copy fields, and two of them are capped.**
+**A task carries four copy fields outside the diary, and two of them are capped.**
 `headline` and `card_body` are the task card, held to `renderRule.taskHeadlineMaxChars` and `renderRule.cardBodyMaxChars`; `instructions` is the full instruction the design system puts behind a disclosure or in the task detail view, and it is not capped because the detail is the product.
+`success_criterion` is what the gardener will see in their own bed if the job went right, it is required on every template, and it is uncapped for the same reason the instructions are.
 Never shorten an instruction to fit a card: write the short line instead, which is what `card_body` is for.
 The gate is `packages/task-engine/src/copy-length.test.ts`, a test rather than a lint rule because a template is a sentence with slots and its length is known only once it is rendered in the gardener's own units.
 It reads both caps from `@trellis/design-tokens`, so moving one in the design system moves the gate with it.

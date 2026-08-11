@@ -77,7 +77,7 @@ export interface JudgedCandidate {
  * database by a column grant, a row trigger and an append-only event log rather
  * than by convention in application code.
  *
- * Five copy fields, because the product draws the task in three places. The
+ * Six copy fields, because the product draws the task in four places. The
  * headline and the card body are the task card, and the design system caps the
  * length of both. The instructions are the whole thing, which the card does not
  * try to hold: the design system puts them behind a disclosure or in the task
@@ -85,10 +85,14 @@ export interface JudgedCandidate {
  * is here for. A card that truncated the instructions to fit would be throwing
  * away the product's whole value, so the short line is written rather than cut.
  *
- * The last two are the diary, which is the third place and the only one written
+ * The next two are the diary, which is the third place and the only one written
  * in the past tense. A task the gardener said they did becomes one dated entry,
  * and the entry has to state what was done and the figure it was done to, so
  * that the record is worth reading back a season later.
+ *
+ * The sixth belongs to the detail view, which is the fourth place, and it is the
+ * only one that describes the future: what the gardener should be able to see
+ * once the job has worked.
  */
 export interface Task {
   readonly id: string;
@@ -108,6 +112,15 @@ export interface Task {
   readonly diary_headline: string;
   /** The sentence under it, carrying the figure the work was done to. */
   readonly diary_note: string;
+  /**
+   * What the gardener will see if this went right, uncapped.
+   *
+   * The sixth copy field and the fourth place the product draws a task, which
+   * is the task detail view. It is the one part of a job no other surface
+   * carries: a week after sowing it is what tells a slow seed from a dead one,
+   * and no window bar, card body or diary line answers that.
+   */
+  readonly success_criterion: string;
   readonly urgency: Urgency;
   readonly weather_dependent: boolean;
   readonly window_start: Date;

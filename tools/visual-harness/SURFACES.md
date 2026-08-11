@@ -55,24 +55,34 @@ The three fractional steps are named after the state machine's own transitions r
 
 ## The app side
 
-Six names.
-Most of what sits past the tab bar in the prototype has no counterpart in the app yet, so there is nothing to drive it to and nothing to photograph.
+Twelve names.
+What sits past the tab bar in the prototype's onboarding and lock screens has no counterpart in the app yet, so there is nothing to drive it to and nothing to photograph.
 The gap is what the instrument is for.
 
 Every row also names the page title it sits under and one sentence only it draws, and both are checked in the moment before the shutter.
 The tab bar draws `TASKS` on every signed-in screen and the Garden screen embeds the day's own card, so a run that watched for either photographed whichever screen happened to be up and filed it under the name it meant to capture.
+The task detail view is pushed over the Tasks tab rather than being a fifth destination, so the title under it is `Task` and the title under the day it came off is `Tasks`.
 
-| Name           | How it is reached                                              | Its prototype counterpart                                                                                              |
-| -------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `signin`       | No session seeded.                                             | `repo`, and only loosely: `repo` is what the repository drew when the prototype was made, and the app has moved since. |
-| `tasks`        | Stub session, no further steps. Tasks is home.                 | `tasks`, though the app is on the real date and the prototype is on 13 April.                                          |
-| `season-sheet` | Stub session, then the ringed control called The whole season. | `season-sheet`. The app's season is the seeded one, so it holds fewer jobs than the prototype's picture.               |
-| `garden`       | Stub session, then the Garden tab.                             | Whichever of `garden-index`, `garden-space` and `garden-allotment` the seeded garden's scale puts it on.               |
-| `diary`        | Stub session, then the Diary tab.                              | `diary`.                                                                                                               |
-| `you`          | Stub session, then the You tab.                                | `you`.                                                                                                                 |
+| Name                      | How it is reached                                              | Its prototype counterpart                                                                                              |
+| ------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `signin`                  | No session seeded.                                             | `repo`, and only loosely: `repo` is what the repository drew when the prototype was made, and the app has moved since. |
+| `tasks`                   | Stub session, no further steps. Tasks is home.                 | `tasks`, though the app is on the real date and the prototype is on 13 April.                                          |
+| `season-sheet`            | Stub session, then the ringed control called The whole season. | `season-sheet`. The app's season is the seeded one, so it holds fewer jobs than the prototype's picture.               |
+| `task-detail`             | Stub session, then the card on the stage.                      | `task-detail`. The seeded day opens on a watering job, so the app's picture has no figures table and no technique.     |
+| `task-detail-expanded`    | The same, then the control called Why now?                     | `task-detail-expanded`, with one disclosure open rather than two, for the same reason.                                 |
+| `garden`                  | Stub session, then the Garden tab.                             | Whichever of `garden-index`, `garden-space` and `garden-allotment` the seeded garden's scale puts it on.               |
+| `garden-index`            | The fixture garden, then the Garden tab.                       | `garden-index`.                                                                                                        |
+| `garden-space`            | The fixture garden, then Garden and the Back beds row.         | `garden-space`.                                                                                                        |
+| `garden-allotment`        | The fixture garden, then Garden and the Allotment row.         | `garden-allotment`.                                                                                                    |
+| `garden-allotment-quiets` | The same, then the panel of folded containers.                 | `garden-allotment-quiets`.                                                                                             |
+| `diary`                   | Stub session, then the Diary tab.                              | `diary`.                                                                                                               |
+| `you`                     | Stub session, then the You tab.                                | `you`.                                                                                                                 |
+
+The card on the stage is named by the words in the middle of it.
+A card is one control with the kicker, the headline, the card body and the whole window bar read out as its accessible name, so the job's own words are neither the name nor the start of it, and the step names them where they are.
 
 Nothing here is missing because it was hard.
-`task-detail`, `task-detail-expanded`, `garden-allotment-quiets`, the eleven onboarding steps, `plants` and `lock` are all surfaces the app does not have.
+The eleven onboarding steps, `plants` and `lock` are all surfaces the app does not have.
 When one of them lands, it gets a row in `APP_SURFACES` naming the controls that reach it, and its counterpart is already here waiting.
 
 A step that opens an animated surface is waited out rather than raced: `STEP_SETTLE_MS` in `src/app-web.ts` is the longest motion the design system states plus a margin, so a picture is never taken part way through one.

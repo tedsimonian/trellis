@@ -16,6 +16,23 @@ export interface MeasurementSlot {
 }
 
 /**
+ * The technique behind a figure, and the question that opens it.
+ *
+ * Two labels rather than one plus a rotating glyph, because the design system's
+ * disclosure has no glyph: the label is already the state, and it says what the
+ * next press will do. `component-controls.html` states that, and
+ * `DisclosureButton` in the app takes the label for the same reason.
+ */
+export interface TaskTechnique {
+  /** What the control says while it is closed, in the gardener's own words. */
+  readonly question: string;
+  /** What it says once it is open, which is what the next press will do. */
+  readonly hide: string;
+  /** The technique itself, uncapped, and never written by a model. */
+  readonly method: string;
+}
+
+/**
  * One written template.
  *
  * The captain chose the hybrid: a template per plant and task type, with
@@ -93,6 +110,37 @@ export interface TaskTemplate {
    */
   readonly diary_note: string;
   /**
+   * What the gardener will see if this went right, in their own bed.
+   *
+   * The one part of a job no other surface carries, and the reason the detail
+   * view has it: a week after sowing, this is what tells a slow seed from a
+   * dead one. It states what to look for rather than a date, because the date
+   * is the window bar's job and looking is the gardener's.
+   *
+   * Required on every template, which is the mechanism rather than the wish. A
+   * job added with no answer to "how will I know" stops the build, in the same
+   * way a task family added with no completion verb does.
+   */
+  readonly success_criterion: string;
+  /**
+   * The named action behind a figure, one tap from it, or absent where there is
+   * none.
+   *
+   * The task detail view's rule, from `timeline-task-detail.html`: a beginner
+   * told to thin to a distance still does not know what thinning is, so every
+   * figure with a real technique behind it carries a closed disclosure and what
+   * opens is the technique. Only where there is a real one: a control that
+   * opened onto a restatement of the figure would teach the gardener that these
+   * controls are not worth pressing.
+   *
+   * It carries no slot, and that is what keeps it off the task. A copy field
+   * with a slot in it is written once per task and stored with it, because the
+   * figure it carries is that task's. A technique is the same explanation of
+   * the same named action for every task the template ever writes, so it stays
+   * catalogue prose and the surface reads it back through `techniqueFor`.
+   */
+  readonly technique?: TaskTechnique;
+  /**
    * Slots a model may write, and only those.
    *
    * A `safety_critical` template has none, and the validator enforces it. No
@@ -125,6 +173,95 @@ const WATER_OVER_AREA: MeasurementSlot = { unit: 'mm', rendering: 'water_over_ar
 
 /** A volume a container holds, which the gardener states about their own space. */
 const LITRES: MeasurementSlot = { unit: 'l', rendering: 'figure' };
+
+/**
+ * The six named actions the design system says carry a technique.
+ *
+ * `timeline-task-detail.html` names them in one line: "Transplanting, hardening
+ * off, pinching a side shoot, staking, and judging ripeness are all the same
+ * shape", with thinning as the worked example. Each is written once and shared
+ * by every template that asks a gardener to perform it, so two templates cannot
+ * explain one action two ways.
+ *
+ * None of them restates a figure. The figure is already on the screen, in the
+ * table directly above the control, and a technique that repeated it would be
+ * the restatement the card warns against.
+ */
+
+/** Thinning, which is the design card's own worked example. */
+const THINNING: TaskTechnique = {
+  question: 'How do I thin?',
+  hide: 'Hide how to thin',
+  method: [
+    'Pull the weaker seedling of each close pair and leave the stronger one standing.',
+    'Do it when the soil is damp, and take each one off at ground level rather than tugging it out, so the roots of the one you are keeping stay where they are.',
+    'It feels wasteful, and it is the difference between a row of roots and a row of leaves.',
+  ].join(' '),
+};
+
+/** Hardening off, which is a run rather than a job and has to say so. */
+const HARDENING_OFF: TaskTechnique = {
+  question: 'What does hardening off mean?',
+  hide: 'Hide what hardening off means',
+  method: [
+    'A plant raised under cover has soft leaves and has never felt wind.',
+    'Going outside for a little longer each day thickens the leaf surface and stiffens the stem, until it can stand a full day and then a night outside.',
+    'Nothing about the plant looks wrong before you start, which is why this run is easy to skip and expensive to skip.',
+  ].join(' '),
+};
+
+/** Planting out, which is where a beginner damages the roots. */
+const TRANSPLANTING: TaskTechnique = {
+  question: 'How do I plant one out?',
+  hide: 'Hide how to plant one out',
+  method: [
+    'Water the plant in its pot an hour beforehand, then tip the pot over and let the root ball slide out rather than pulling the plant up by its stem.',
+    'Set it in the hole at the same depth it was growing, firm the soil back around it, and water it in straight away so the soil settles against the roots.',
+  ].join(' '),
+};
+
+/** Telling a side shoot from a leaf, which is the whole difficulty of that job. */
+const PINCHING_SIDE_SHOOTS: TaskTechnique = {
+  question: 'How do I tell a side shoot from a leaf?',
+  hide: 'Hide how to tell them apart',
+  method: [
+    'A leaf joins the main stem on its own. A side shoot comes out of the V between that leaf and the stem, and it carries small leaves of its own.',
+    'Take it out while it is still soft and it snaps off cleanly with nothing but your fingertips. Left a week it is a stem, and removing it then leaves a wound.',
+  ].join(' '),
+};
+
+/** Taking out a growing tip, which is the opposite instruction and reads like it. */
+const PINCHING_TIPS: TaskTechnique = {
+  question: 'How do I pinch out a tip?',
+  hide: 'Hide how to pinch out a tip',
+  method: [
+    'Follow a stem up to the topmost pair of leaves you want to keep, and take off the growth above it just clear of them.',
+    'Soft young growth comes away cleanly and needs no tool.',
+    'The plant answers by branching from the pair of leaves below the cut, which is how one stem becomes a bushy plant.',
+  ].join(' '),
+};
+
+/** Tying a stem in, which is the half of staking that goes wrong later. */
+const STAKING: TaskTechnique = {
+  question: 'How do I tie it in?',
+  hide: 'Hide how to tie it in',
+  method: [
+    'Loop the tie around the support, cross it over itself, then bring it around the stem, so the stem sits in one loop and the support in the other.',
+    'That figure of eight holds the stem clear of the support and leaves it room to thicken.',
+    'Look at the ties every few weeks and loosen any that have gone tight.',
+  ].join(' '),
+};
+
+/** Judging and taking one fruit without disturbing the rest of the plant. */
+const JUDGING_RIPENESS: TaskTechnique = {
+  question: 'How do I pick one?',
+  hide: 'Hide how to pick one',
+  method: [
+    'Hold the stem steady and lift or twist the fruit away from it, so the plant itself is not pulled about.',
+    'Anything that does not come away easily is not ready yet.',
+    'Pick while it is still cool in the morning, and take what is ready rather than clearing the plant.',
+  ].join(' '),
+};
 
 /**
  * The template catalogue.
@@ -162,6 +299,9 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     ].join('\n'),
     diary_headline: 'Sowed the {plant_name} outdoors',
     diary_note: 'Sown thinly in the {container_label}, about {sow_depth} deep.',
+    success_criterion:
+      'The first seedlings break the surface in a line you can follow along the row. A long bare stretch where nothing came up is usually seed that went in too deep.',
+    technique: THINNING,
     model_writable_slots: ['connective_weather_clause'],
     safety_critical: false,
     fallback_clauses: {
@@ -186,6 +326,8 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     diary_headline: 'Sowed the {plant_name} indoors',
     diary_note:
       'About {sow_depth} deep in damp compost, somewhere warm and bright. Outside in about {weeks_to_planting_out} weeks.',
+    success_criterion:
+      'Green shows at the surface of the compost, evenly across the tray rather than in one corner. Compost that dried out at the top is the usual reason nothing comes up.',
     model_writable_slots: ['connective_weather_clause'],
     safety_critical: false,
     fallback_clauses: {
@@ -213,6 +355,8 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     // No connective clause, because nothing about this task turns on the
     // weather. It is offered because a date arrived, and the date came from
     // when the gardener last sowed rather than from a forecast.
+    success_criterion:
+      'A young row comes up behind the one already growing, so the bed is carrying two batches at different sizes rather than one that all arrives at once.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -252,6 +396,9 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     diary_headline: 'Started hardening off the {plant_name}',
     diary_note:
       'One hour outside, shaded and out of the wind. {hardening_days} days of this before the ground is safe for them.',
+    success_criterion:
+      'The plants come back in looking exactly as they went out. Anything wilted or bleached means the spot was brighter or windier than a first day can take.',
+    technique: HARDENING_OFF,
     model_writable_slots: ['connective_weather_clause'],
     safety_critical: false,
     fallback_clauses: {
@@ -276,6 +423,9 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     diary_headline: 'Hardened off the {plant_name}, day {hardening_day}',
     diary_note:
       '{outdoor_hours} hours outside, still shaded and out of the wind. Planting out on about {planting_out_date}.',
+    success_criterion:
+      'The leaves stay firm and green through the whole session. A plant that flags in the shade is short of water rather than short of shelter.',
+    technique: HARDENING_OFF,
     model_writable_slots: ['connective_weather_clause'],
     safety_critical: false,
     fallback_clauses: {
@@ -300,6 +450,9 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     diary_headline: 'Hardened off the {plant_name}, day {hardening_day}',
     diary_note:
       '{outdoor_hours} hours out in the open sun, then back in for the night. Planting out on about {planting_out_date}.',
+    success_criterion:
+      'The leaves take a full day of sun without bleaching or scorching. Pale patches mean the run reached the open too quickly, so give them another shaded day before trying again.',
+    technique: HARDENING_OFF,
     model_writable_slots: ['connective_weather_clause'],
     safety_critical: false,
     fallback_clauses: {
@@ -323,6 +476,9 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     diary_headline: 'Left the {plant_name} out overnight',
     diary_note:
       'Day {hardening_day}, and the last of the run. They go in the ground on about {planting_out_date}.',
+    success_criterion:
+      'The plants stand out all night and look the same in the morning as they did at dusk. That is a plant ready for the ground.',
+    technique: HARDENING_OFF,
     model_writable_slots: ['connective_weather_clause'],
     safety_critical: false,
     fallback_clauses: {
@@ -346,6 +502,9 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     diary_headline: 'Planted out the {plant_name}',
     diary_note:
       'Into the {container_label}, about {spacing} apart and at the same depth they were growing.',
+    success_criterion:
+      'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
+    technique: TRANSPLANTING,
     model_writable_slots: ['connective_weather_clause'],
     safety_critical: false,
     fallback_clauses: {
@@ -384,6 +543,8 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     diary_headline: 'Watered the {plant_name}',
     diary_note:
       'About {water_depth} over the {container_label}, at the base of the plants rather than over the leaves.',
+    success_criterion:
+      'The soil is damp well below the surface rather than only on top, and the plants that flagged in the afternoon are standing up again by evening.',
     model_writable_slots: ['connective_weather_clause'],
     safety_critical: false,
     fallback_clauses: {
@@ -425,6 +586,8 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     diary_headline: 'Watered the {plant_name}',
     diary_note:
       'About {water_depth} over the {container_label}. Keeping it even is what holds off {fault_names}.',
+    success_criterion:
+      'The soil stays evenly damp between waterings rather than swinging from dry to soaked. That is what holds off {fault_names}, and the fruit that follows shows it first.',
     model_writable_slots: ['connective_weather_clause'],
     safety_critical: false,
     fallback_clauses: {
@@ -446,6 +609,9 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     ].join('\n'),
     diary_headline: 'Thinned the {plant_name} seedlings',
     diary_note: 'The ones left standing are about {spacing} apart.',
+    success_criterion:
+      'The seedlings left standing have light and room on every side, and they thicken up over the next week or two instead of stretching upwards.',
+    technique: THINNING,
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -474,6 +640,9 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     diary_headline: 'Put a {support_kind} in for the {plant_name}',
     diary_note:
       'In far enough to stand firm, set clear of the stem, with the main stem tied loosely to it.',
+    success_criterion:
+      'The {support_kind} stays put when you pull on the top of it, and the plant stands upright in wind rather than hanging off the tie.',
+    technique: STAKING,
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -503,6 +672,9 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     ].join('\n'),
     diary_headline: 'Pinched out the {plant_name} side shoots',
     diary_note: 'In the {container_label}. They come back, so this is a weekly job from here on.',
+    success_criterion:
+      'The plant keeps one main stem, and the V where each leaf meets it stays empty. New shoots there next week is this job working, not failing.',
+    technique: PINCHING_SIDE_SHOOTS,
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -523,6 +695,9 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     diary_headline: 'Pinched out the {plant_name} tips',
     diary_note:
       'In the {container_label}. The plant answers by branching from the leaves below the cut.',
+    success_criterion:
+      'New shoots come away from the pair of leaves below the cut within a week or two, so one stem becomes several.',
+    technique: PINCHING_TIPS,
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -549,6 +724,8 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     diary_headline: 'Watched for the female {plant_name} flowers',
     diary_note:
       'The first flush is male and drops. A female flower has a small {plant_name} already formed behind the petals.',
+    success_criterion:
+      'A small {plant_name} behind a spent flower keeps swelling instead of yellowing and dropping off. That one was pollinated.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -576,6 +753,8 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     diary_headline: 'Covered the {plant_name} against frost',
     diary_note:
       'The {container_label} covered before dusk, with a low around {temperature_min} forecast.',
+    success_criterion:
+      'The plants look the same in the morning as they did at dusk. Blackened or glassy leaves mean the cover came off too early, or that it never reached the ground.',
     model_writable_slots: [],
     safety_critical: true,
     fallback_clauses: {},
@@ -610,6 +789,8 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     diary_headline: 'Protected the {plant_name} from the heat',
     diary_note:
       '{run_days} days reaching {peak_temperature} over the {container_label}, which is what sends this crop to seed.',
+    success_criterion:
+      'No flower stalk comes up through the middle of the plant, and what you are growing it for stays crisp rather than turning bitter and woody.',
     model_writable_slots: [],
     safety_critical: true,
     fallback_clauses: {},
@@ -637,6 +818,8 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     diary_headline: 'Protected the {plant_name} from the heat',
     diary_note:
       '{run_days} days reaching {peak_temperature} over the {container_label}, which is what makes it drop its open flowers.',
+    success_criterion:
+      'Open flowers stay on the plant instead of yellowing at the stem and falling, and small fruit forms behind them once the run breaks.',
     model_writable_slots: [],
     safety_critical: true,
     fallback_clauses: {},
@@ -664,6 +847,8 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     diary_headline: 'Protected the {plant_name} from the heat',
     diary_note:
       '{run_days} days reaching {peak_temperature} over the {container_label}, which pushes it towards flowers that cannot fruit.',
+    success_criterion:
+      'Fruit starts to swell behind the flowers, rather than the plant carrying plenty of flowers and almost nothing behind them.',
     model_writable_slots: [],
     safety_critical: true,
     fallback_clauses: {},
@@ -697,6 +882,8 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     diary_headline: 'Held the greenhouse for the {plant_name}',
     diary_note:
       '{day_temp_min} to {day_temp_max} by day and {night_temp_min} to {night_temp_max} at night.',
+    success_criterion:
+      'The thermometer sits inside the band by day and by night, and the plant carries on setting fruit rather than flowering and dropping it.',
     model_writable_slots: [],
     safety_critical: true,
     fallback_clauses: {},
@@ -727,6 +914,8 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     ].join('\n'),
     diary_headline: 'Got the {plant_name} seed in',
     diary_note: 'Enough for {plant_count} plants, and it was wanted by {needed_by}.',
+    success_criterion:
+      'The seed is in the house before the sowing job appears, so the window opens on a day you can act on.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -748,6 +937,8 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     diary_headline: 'Got the {plant_name} plants in',
     diary_note:
       '{plant_count} of them. They need {hardening_days} days outside before the ground is safe for them.',
+    success_criterion:
+      'The plants are here with time to spare before the ground is ready for them, so the run outside can start unhurried.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -768,6 +959,8 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     diary_headline: 'Got the {medium_name} in',
     diary_note:
       'About {medium_volume} for the {container_label}, before anything was sown into it.',
+    success_criterion:
+      'There is enough {medium_name} to fill the {container_label} to the top, with none of it made up out of garden soil.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -787,6 +980,8 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     ].join('\n'),
     diary_headline: 'Got the {plant_name} supports in',
     diary_note: '{plant_count} of them, one for each plant, ahead of {needed_by}.',
+    success_criterion:
+      'There is one support for every plant, in the house on planting day rather than fetched afterwards.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -813,6 +1008,9 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     diary_headline: 'Picked the {plant_name}',
     diary_note:
       'From the {container_label}, judged by what a ripe one looks like rather than by the date.',
+    success_criterion:
+      'What you picked matches the cues above rather than the calendar, and what you left behind carries on swelling for the next pick.',
+    technique: JUDGING_RIPENESS,
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -903,4 +1101,26 @@ export function familyOf(templateId: string): TaskFamily {
     throw new Error(`Template ${templateId} is not in the catalogue.`);
   }
   return template.family;
+}
+
+/**
+ * The technique a written task offers behind its disclosure, or null where the
+ * job has none.
+ *
+ * Read back off the catalogue rather than stored with the task, for the reason
+ * `TaskTemplate.technique` gives: it carries no slot, so it is the same
+ * explanation of the same named action for every task the template ever writes,
+ * and a copy of it on each one would be a second place for it to drift.
+ *
+ * @param templateId - The template the task was written from.
+ * @returns The technique, or null where the job has no named action behind it.
+ * @throws {Error} When the identifier names no template, which `synthesise`
+ *   already refuses, so no released task can reach this.
+ */
+export function techniqueFor(templateId: string): TaskTechnique | null {
+  const template = TEMPLATES_BY_ID.get(templateId);
+  if (template === undefined) {
+    throw new Error(`Template ${templateId} is not in the catalogue.`);
+  }
+  return template.technique ?? null;
 }

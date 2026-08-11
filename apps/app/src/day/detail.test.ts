@@ -1,0 +1,343 @@
+import type { CropRecord } from '@trellis/crop-schema/pure';
+import type { Justification, TaskCandidate, UnitPreferences } from '@trellis/domain';
+import { synthesise } from '@trellis/task-engine';
+import { describe, expect, it } from 'vitest';
+
+import { figuresFrom, taskDetail } from './detail';
+import { loadSeason, type Season } from './season';
+import { IMPERIAL, METRIC, seasonOf } from './season.test-helper';
+
+/**
+ * The figures table, and the two sentences either side of it.
+ *
+ * Every assertion here rests on a real curated record, because the whole claim
+ * the screen makes is that the figure on it was published by somebody. Radish is
+ * the crop the seeded garden direct sows, so it carries all four of the
+ * questions; cherry tomato is started under cover and set out, so it is the
+ * record that is short of two of them, and that is the case the table has to
+ * draw rather than fill in.
+ */
+
+/** The day the seeded season is written around, which every window here sits inside. */
+const AT = new Date('2026-08-12T09:30:00.000Z');
+
+/** The planting of the crop this garden direct sows. */
+const RADISH_PLANTING = 'planting-radish-july';
+
+/** The planting of the crop it starts under cover, which the table is short on. */
+const TOMATO_PLANTING = 'planting-cherry-tomato';
+
+/** The one curated record every spacing assertion below is read out of. */
+function cropRecord(slug: string): CropRecord {
+  const crop = loadSeason().crops.get(slug);
+  if (crop === undefined) throw new Error(`The seeded season carries no ${slug} record.`);
+  return crop;
+}
+
+/** A justification carrying the paths a test wants cited, and nothing else. */
+function justificationCiting(cropFields: readonly string[]): Justification {
+  return {
+    crop_fields: cropFields,
+    crop_version: 1,
+    weather_rows: [],
+    observations: [],
+    precondition: 'The test says so.',
+  };
+}
+
+/** What a test says about one job on this screen. Everything else is filled in. */
+interface DetailSpec {
+  readonly templateId: string;
+  readonly family: TaskCandidate['family'];
+  readonly planting: string;
+  readonly slots: TaskCandidate['slot_values'];
+  readonly cropFields: readonly string[];
+}
+
+/** One candidate, in the shape the generator produces. */
+function candidateOf(spec: DetailSpec): TaskCandidate {
+  return {
+    id: `candidate-${spec.templateId}`,
+    garden_space_id: 'space-minneapolis',
+    planting_id: spec.planting,
+    family: spec.family,
+    rule_id: spec.templateId,
+    template_id: spec.templateId,
+    slot_values: spec.slots,
+    urgency: 3,
+    weather_dependent: false,
+    window_start: new Date('2026-08-11T00:00:00.000Z'),
+    window_end: new Date('2026-08-18T00:00:00.000Z'),
+    justification: justificationCiting(spec.cropFields),
+  };
+}
+
+/** A season of one day holding that one job, over the seeded garden and its records. */
+function seasonWith(spec: DetailSpec): Season {
+  return seasonOf([{ date: '2026-08-12', released: [candidateOf(spec)] }]);
+}
+
+/** The whole screen for that one job, as the gardener's units write it. */
+function detailOf(spec: DetailSpec, units: UnitPreferences = METRIC) {
+  const season = seasonWith(spec);
+  const candidate = season.days[0]?.released[0];
+  if (candidate === undefined) throw new Error('The hand-built season lost its candidate.');
+  return taskDetail(season, synthesise(candidate, AT, units), AT, units);
+}
+
+/** The thinning job the seeded garden actually released, which cites one spacing. */
+const THINNING: DetailSpec = {
+  templateId: 'thin.seedlings',
+  family: 'thin',
+  planting: RADISH_PLANTING,
+  slots: { plant_name: 'radish', spacing: 10.2 },
+  cropFields: ['sowing.spacing_in_row_cm'],
+};
+
+/** A direct sowing of the same crop, which is the job that cites all four. */
+const DIRECT_SOWING: DetailSpec = {
+  templateId: 'sow.direct.open_window',
+  family: 'sow.direct',
+  planting: RADISH_PLANTING,
+  slots: {
+    plant_name: 'radish',
+    container_label: 'the back raised bed',
+    sow_depth: 12.7,
+    spacing: 10.2,
+    soil_temp: 18,
+    soil_temp_min: 4.4,
+  },
+  cropFields: [
+    'sowing.sow_depth_mm',
+    'sowing.sow_spacing_cm',
+    'sowing.spacing_in_row_cm',
+    'sowing.days_to_maturity',
+  ],
+};
+
+describe('the figures table', () => {
+  it('draws a row for every dimension the justification cites', () => {
+    const rows = figuresFrom(
+      ['sowing.sow_depth_mm', 'sowing.sow_spacing_cm'],
+      cropRecord('radish'),
+      'sow.direct',
+      METRIC,
+    );
+
+    expect(rows.map((row) => row.question)).toStrictEqual(['How deep', 'How far apart']);
+  });
+
+  it('draws nothing for a path the justification does not cite', () => {
+    // The whole rule the screen rests on. A second list of what a template ought
+    // to show is a list that drifts away from the citations, so there is not
+    // one: an uncited figure is absent however well the record carries it.
+    const rows = figuresFrom([], cropRecord('radish'), 'sow.direct', METRIC);
+
+    expect(rows).toStrictEqual([]);
+  });
+
+  it('keeps its own order rather than the order the rule reasoned in', () => {
+    const rows = figuresFrom(
+      ['sowing.days_to_maturity', 'sowing.sow_depth_mm'],
+      cropRecord('radish'),
+      'sow.direct',
+      METRIC,
+    );
+
+    expect(rows.map((row) => row.question)).toStrictEqual(['How deep', 'Ready in']);
+  });
+
+  it('states both ends of a published range and never a midpoint', () => {
+    // Read as the conversion layer writes it, which is how every other figure
+    // in the product reaches a gardener: the record's 2.5 to 5.1 cm rounds the
+    // way a person would say it rather than the way the source stored it.
+    const rows = figuresFrom(['sowing.sow_spacing_cm'], cropRecord('radish'), 'sow.direct', METRIC);
+
+    expect(rows[0]?.figure).toBe('2.5 cm to 5 cm');
+  });
+
+  it('collapses a range whose ends meet, because that is one figure', () => {
+    const rows = figuresFrom(
+      ['sowing.sow_depth_mm'],
+      cropRecord('cherry-tomato'),
+      'transplant',
+      METRIC,
+    );
+
+    expect(rows[0]?.figure).toBe('13 mm');
+  });
+
+  it('writes every figure in the gardener own units', () => {
+    const rows = figuresFrom(
+      ['sowing.sow_spacing_cm'],
+      cropRecord('radish'),
+      'sow.direct',
+      IMPERIAL,
+    );
+
+    expect(rows[0]?.figure).toBe('1 in to 2 in');
+  });
+
+  it('counts days in days, because a day is the same word in both unit systems', () => {
+    const rows = figuresFrom(
+      ['sowing.days_to_maturity'],
+      cropRecord('radish'),
+      'sow.direct',
+      IMPERIAL,
+    );
+
+    expect(rows[0]?.figure).toBe('25 to 45 days');
+  });
+
+  it('calls the standing spacing a thinning distance on a job that thins to it', () => {
+    const rows = figuresFrom(['sowing.spacing_in_row_cm'], cropRecord('radish'), 'thin', METRIC);
+
+    expect(rows[0]).toStrictEqual({
+      question: 'Thin to',
+      figure: '2.5 cm to 10 cm',
+      qualifier: 'once the first true leaves open',
+    });
+  });
+
+  it('calls the same field a distance apart on a job that sets plants out at it', () => {
+    // Asking a gardener planting out to thin to a distance is asking them to
+    // pull up plants they have just put in.
+    const rows = figuresFrom(
+      ['sowing.spacing_in_row_cm'],
+      cropRecord('cherry-tomato'),
+      'transplant',
+      METRIC,
+    );
+
+    expect(rows[0]?.question).toBe('How far apart');
+    expect(rows[0]?.qualifier).toBeNull();
+  });
+
+  it('leaves out a figure the record does not publish rather than filling it in', () => {
+    // Cherry tomato is never direct sown, so it has no gap between one seed and
+    // the next, and the linter over the records enforces that it states none.
+    const rows = figuresFrom(
+      ['sowing.sow_spacing_cm', 'sowing.spacing_in_row_cm'],
+      cropRecord('cherry-tomato'),
+      'transplant',
+      METRIC,
+    );
+
+    expect(rows.map((row) => row.question)).toStrictEqual(['How far apart']);
+  });
+
+  it('leaves out how long it takes when the record counts it from somewhere else', () => {
+    // Cherry tomato counts its days from the plant going out, so stating them
+    // on the sowing job would have a gardener looking for fruit months early.
+    const rows = figuresFrom(
+      ['sowing.days_to_maturity'],
+      cropRecord('cherry-tomato'),
+      'sow.indoor',
+      METRIC,
+    );
+
+    expect(rows).toStrictEqual([]);
+  });
+
+  it('states it on the job the record counts from', () => {
+    const rows = figuresFrom(
+      ['sowing.days_to_maturity'],
+      cropRecord('cherry-tomato'),
+      'transplant',
+      METRIC,
+    );
+
+    expect(rows[0]?.figure).toBe('55 to 70 days');
+  });
+});
+
+describe('the whole screen for one job', () => {
+  it('carries the job the card carried, word for word', () => {
+    const detail = detailOf(THINNING);
+
+    expect(detail.task.headline).toBe('Thin the radish seedlings');
+  });
+
+  it('carries the window bar the card carries, while the window is open', () => {
+    expect(detailOf(THINNING).bar).not.toBeNull();
+  });
+
+  it('joins the instruction into one thing to do rather than a list of steps', () => {
+    const detail = detailOf(THINNING);
+
+    expect(detail.instruction).not.toContain('\n');
+    expect(detail.instruction.length).toBeGreaterThan(0);
+  });
+
+  it('opens the technique behind the figure for a job that has one', () => {
+    expect(detailOf(THINNING).technique?.question).toBe('How do I thin?');
+  });
+
+  it('carries the success criterion the catalogue wrote for this job', () => {
+    const detail = detailOf(THINNING);
+
+    expect(detail.task.success_criterion.length).toBeGreaterThan(0);
+    expect(detail.task.success_criterion).not.toMatch(/[{}]/);
+  });
+
+  it('draws all four questions for a direct sowing of a crop that answers them', () => {
+    const detail = detailOf(DIRECT_SOWING);
+
+    expect(detail.figures.map((row) => row.question)).toStrictEqual([
+      'How deep',
+      'How far apart',
+      'Thin to',
+      'Ready in',
+    ]);
+  });
+
+  it('says nothing about the timing on a job no weather forced', () => {
+    // The clause is the one slot a model may ever write, and a template that
+    // writes none leaves the control off rather than opening it onto silence.
+    expect(detailOf(THINNING).whyNow).toBeNull();
+  });
+
+  it('lifts the timing sentence out of the instruction and into the reason', () => {
+    // The candidate carries no clause, which is the shape the seeded season is
+    // in: there is no model yet, so the clause is the template's own fallback
+    // and synthesis writes it onto the task. The screen has to find it there.
+    const watering: DetailSpec = {
+      templateId: 'water.outdoor.dry_spell',
+      family: 'water.outdoor',
+      planting: RADISH_PLANTING,
+      slots: {
+        plant_name: 'radish',
+        container_label: 'the back raised bed',
+        water_depth: 16.3,
+        water_per_area: 16.3,
+        rain_depth: 0,
+      },
+      cropFields: [],
+    };
+
+    const detail = detailOf(watering);
+
+    expect(detail.whyNow).not.toBeNull();
+    expect(detail.instruction).not.toContain(detail.whyNow ?? 'nothing');
+  });
+
+  it('draws the rest of the screen for a job whose crop has no record at all', () => {
+    // A missing record is not a reason to refuse the gardener the instruction,
+    // the reason and the success criterion, which are the other four fifths of
+    // the screen.
+    const orphan: Season = { ...seasonWith(THINNING), crops: new Map() };
+    const candidate = orphan.days[0]?.released[0];
+    if (candidate === undefined) throw new Error('The hand-built season lost its candidate.');
+
+    const detail = taskDetail(orphan, synthesise(candidate, AT, METRIC), AT, METRIC);
+
+    expect(detail.figures).toStrictEqual([]);
+    expect(detail.instruction.length).toBeGreaterThan(0);
+  });
+
+  it('draws no table for a job whose crop record is short of every figure', () => {
+    const detail = detailOf({ ...THINNING, planting: TOMATO_PLANTING, cropFields: [] });
+
+    expect(detail.figures).toStrictEqual([]);
+  });
+});
