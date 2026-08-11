@@ -64,6 +64,7 @@ Other commands:
 | `pnpm seed:generate`                    | Replays the engine over the seeded garden into the artefact the app opens on.                           |
 | `pnpm seed:check`                       | Fails when that artefact and the curated data disagree.                                                 |
 | `pnpm crops:validate`                   | Schema, bounds, citations and the cross-crop consistency linter.                                        |
+| `pnpm crops:publish`                    | Publishes the curated crop records into the development Supabase project. See "The database".           |
 | `pnpm curator`                          | The crop curation tool, on `http://127.0.0.1:4319`. Local only, no framework, writes the YAML in place. |
 | `pnpm climate:derive --lat .. --lon ..` | Derives a climate cell from the ERA5-Land archive into `data/climate`.                                  |
 | `pnpm weather:record --lat .. --lon ..` | Records a forecast, or replays observed weather, into `data/fixtures/weather`.                          |
@@ -112,12 +113,23 @@ The migrations in `supabase/migrations` are the schema, in filename order.
 `0001_enums.sql` is generated and must not be hand-edited.
 
 Local Supabase is `supabase start`, which needs Docker and the Supabase CLI.
-**Neither is installed in this environment, so it has never been run here.**
+The CLI is installed here; **Docker is not, so a local stack has never been run in this environment.**
 The migrations are verified instead by `pnpm db:verify`, which applies every one of them to an in-process PostgreSQL (PGlite) along with the test-only `supabase/probes/auth-shim.sql`, then runs the Appendix A probes.
 That is the same SQL Supabase would run, so a probe failure is a real failure.
 
-There is no `supabase/config.toml` yet, and no `db:migrate` or `db:seed` script.
-Both belong to slice 5, which is the first slice that reads or writes the database at runtime.
+There is no `supabase/config.toml` yet and no `db:migrate` script, so how the hosted projects got their schema is not recorded here.
+The hosted database is reached over PostgREST rather than over a Postgres connection: `db.<ref>.supabase.co` resolves to IPv6 only and this machine has no IPv6 route, so anything that needs raw SQL has to go through the pooler or the Supabase CLI.
+
+**The crop catalogue is published into the database by `pnpm crops:publish`, and nothing else writes it.**
+`data/crops/*.yaml` stays the source of truth; the six `crop*` tables are the validated copy the engine joins against, which is what `0003_crops.sql` says they are for.
+The contract is the one the schema encodes: `crops.published_version` mirrors the record's `version`, `crop_revisions` is append-only, and a record edited without a new `version` is refused rather than rewritten, because a task or a diary entry pins the version it was built from.
+Three columns are left null because no curated field answers them; `tools/crop-publish/README.md` names them and says why, and reshaping them into ranges would be a migration.
+The command is not in CI and must not be: it needs a secret and writes to a live project.
+
+**Everything else in the database is per-person and comes from somebody using the app.**
+`profiles` is written by `ensure_profile` at sign-in, and spaces, containers, plantings, tasks and diary entries follow from what that person does.
+The only other non-personal table is `climate_cells`, which is a derived cache keyed on a rounded coordinate and is filled when a garden needs its cell rather than seeded ahead of time.
+The enumeration catalogue needs no publishing at all: `0001_enums.sql` makes each vocabulary a Postgres type, so the values live in the type system rather than in rows, and `enum_extensions` is the audit trail for adding one.
 
 **A profile's id is its auth user's id, and a check constraint says so.**
 `current_profile_id()` returns `auth.uid()` and every policy compares against it, so a `profiles` row keyed on anything else is invisible to the person who owns it.
