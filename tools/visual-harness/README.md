@@ -73,6 +73,12 @@ The prototype loads React and Babel from a public CDN and compiles itself in the
 
 **`chrome-devtools-axi`**, which is already installed globally.
 The harness runs it under its own named browser session, so it never touches a browser somebody is driving by hand.
+The name carries a digest of the checkout, because two worktrees of this repository would otherwise share one browser and drive each other's pages.
+
+**One checkout at a time on the app port.**
+A dev server that is already answering is reused, and the harness first asks it which checkout it is serving.
+A neighbouring worktree's server is refused by name rather than photographed, since the two serve the same app under the same address and nothing else would tell them apart.
+Pass `--port` when two checkouts need to run at once.
 
 ## Two things this cost
 

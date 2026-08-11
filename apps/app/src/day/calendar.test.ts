@@ -5,15 +5,20 @@ import {
   dayAndMonth,
   dayBounds,
   dayOfMonth,
+  dayOfMonthNumber,
+  dayOfYear,
   daysBetween,
   deviceDateOf,
   instantWithinDay,
   longDate,
   millisecondsUntilNextDeviceDay,
+  mondayOfWeek,
   monthAfter,
   monthKey,
   monthName,
+  monthsApart,
   ordinalDay,
+  shortMonthName,
   shortDate,
   shortWeekdayName,
   weekdayName,
@@ -191,5 +196,48 @@ describe('a date the completion picker states', () => {
     expect(dayAndMonth('soon')).toBe('soon');
     expect(ordinalDay('soon')).toBe('soon');
     expect(addDays('soon', -1)).toBeNull();
+  });
+});
+
+describe('the dates the season sheet reads', () => {
+  it('names the Monday a week is called after, from any day inside it', () => {
+    // Monday 13 April 2026 is the day the design system draws its own sheet on.
+    expect(mondayOfWeek('2026-04-13')).toBe('2026-04-13');
+    expect(mondayOfWeek('2026-04-19')).toBe('2026-04-13');
+    expect(mondayOfWeek('2026-04-20')).toBe('2026-04-20');
+  });
+
+  it('steps back over a month end to find that Monday', () => {
+    expect(mondayOfWeek('2026-05-01')).toBe('2026-04-27');
+  });
+
+  it('counts whole months across a new year', () => {
+    expect(monthsApart('2026-04-13', '2026-06-01')).toBe(2);
+    expect(monthsApart('2026-04-13', '2026-04-30')).toBe(0);
+    expect(monthsApart('2026-12-20', '2027-02-01')).toBe(2);
+  });
+
+  it('names a month in the three letters a part of one is written with', () => {
+    expect(shortMonthName('2026-06-11')).toBe('Jun');
+    expect(shortMonthName('2026-09-30')).toBe('Sep');
+  });
+
+  it('counts a day of the year the way a climate cell states one', () => {
+    expect(dayOfYear('2026-01-01')).toBe(1);
+    // The seeded cell puts the median last spring frost on day 111.
+    expect(dayOfYear('2026-04-21')).toBe(111);
+    expect(dayOfYear('2026-12-31')).toBe(365);
+  });
+
+  it('counts the leap day in', () => {
+    expect(dayOfYear('2028-12-31')).toBe(366);
+  });
+
+  it('hands back anything that is not a date unchanged', () => {
+    expect(mondayOfWeek('soon')).toBe('soon');
+    expect(shortMonthName('soon')).toBe('soon');
+    expect(monthsApart('soon', '2026-04-13')).toBeNull();
+    expect(dayOfYear('soon')).toBeNull();
+    expect(dayOfMonthNumber('soon')).toBeNull();
   });
 });

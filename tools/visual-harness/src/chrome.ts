@@ -1,7 +1,10 @@
 import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { access } from 'node:fs/promises';
 import process from 'node:process';
 import { promisify } from 'node:util';
+
+import { REPO_ROOT } from '@trellis/config';
 
 import { DEVICE_HEIGHT, DEVICE_WIDTH } from './device.js';
 
@@ -15,14 +18,27 @@ import { DEVICE_HEIGHT, DEVICE_WIDTH } from './device.js';
  * it turns the CLI's printed output back into values.
  */
 
+/** How much of the checkout's digest goes in the session name. */
+const CHECKOUT_DIGEST_LENGTH = 8;
+
 /**
  * The session name this harness runs under.
  *
  * Named rather than left at `default`, because the default session is the one a
  * person driving a browser by hand is already in, and taking a screenshot in it
  * would resize their window and navigate their tab.
+ *
+ * The checkout is in the name, and that part is not cosmetic. Two worktrees of
+ * this repository run this same harness under the same name, and the name is
+ * what picks the bridge and its browser; two runs then drove one another's
+ * pages. The pictures did not fail, which is the worst way for this to go
+ * wrong: on 2026-08-11 a run filed a neighbouring worktree's Garden screen
+ * under this one's Tasks. One name per checkout is what keeps them apart.
  */
-const SESSION = 'trellis-visual-harness';
+const SESSION = `trellis-visual-harness-${createHash('sha256')
+  .update(REPO_ROOT)
+  .digest('hex')
+  .slice(0, CHECKOUT_DIGEST_LENGTH)}`;
 
 /**
  * How long any one browser command may take, in milliseconds.
@@ -188,6 +204,29 @@ export async function clickByName(name: string): Promise<void> {
   await run(['click', `@${found.uid}`]);
 }
 
+/** Pulls `<id>,<url>,<selected>` out of a page listing. */
+const PAGE_ROW = /^\s+(\d+),(.*),(true|false)\s*$/u;
+
+/**
+ * Makes the page this harness drives the selected one.
+ *
+ * A capture reads the browser's selected page, and the commands that drive a
+ * page do not select it. A run whose page was left unselected photographed a
+ * blank frame and, worse, a frame from a screen it had never driven to, and
+ * filed both under the surface it thought it was on. So the selection is set
+ * rather than assumed, immediately before every capture.
+ *
+ * The first page in the listing is the one, because this harness opens exactly
+ * one and never opens a second.
+ */
+async function selectDrivenPage(): Promise<void> {
+  const listing = await run(['pages']);
+  const rows = listing.split('\n').map((line) => PAGE_ROW.exec(line));
+  const first = rows.find((row) => row !== null);
+  if (first === undefined || first[3] === 'true') return;
+  await run(['selectpage', first[1] ?? '']);
+}
+
 /**
  * Writes the current viewport to a file.
  *
@@ -206,6 +245,7 @@ export async function clickByName(name: string): Promise<void> {
  * @throws {Error} When nothing was written.
  */
 export async function screenshot(path: string): Promise<void> {
+  await selectDrivenPage();
   await run(['screenshot', path]);
   try {
     await access(path);

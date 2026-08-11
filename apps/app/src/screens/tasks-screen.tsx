@@ -26,10 +26,12 @@ import type { DayScreen, Stage } from '../day/state';
 import { useDay } from '../day/use-day';
 import type { AnswerDraft, CompletionSource } from '../record/answers';
 import { useThemed } from '../theme';
+import type { SeasonSheet } from '../season/sheet';
 import { ChoiceButton, CountedLine, PrimaryButton, QuietButton } from '../ui/controls';
 import { DateHeader } from '../ui/date-header';
 import { DayProgress } from '../ui/day-progress';
 import { DayPickerSheet } from '../ui/day-picker';
+import { SeasonSheetView } from '../ui/season-sheet';
 import { NoticeStrip, Statement } from '../ui/statements';
 import { TaskCard } from '../ui/task-card';
 import { WhenQuestion } from '../ui/when-question';
@@ -53,11 +55,11 @@ import { WhenQuestion } from '../ui/when-question';
  * anything: the record goes on the day the work happened, and the diary files it
  * there.
  *
- * Two things are drawn here that the design system puts elsewhere, and both are
- * waiting on a surface this slice does not build. The Season control in the app
- * bar and the counted line both lead to the season sheet, which is the one
- * surface that shows a whole season at once; the counted line still states its
- * number, because that number is what stops holding work back from being a lie.
+ * **Two controls lead off the day and both lead to the same place.** The ringed
+ * season control in the header is always there, and the counted line under the
+ * footer is there whenever the day is holding anything back. Both open the
+ * season sheet, which is the one surface that shows a whole season at once, and
+ * the design system's own state machine has them call one handler.
  */
 
 function createStyles(scheme: ColorScheme) {
@@ -163,21 +165,57 @@ function FooterView({
   return null;
 }
 
+/** What either sheet over the day needs, and nothing else. */
+interface SheetsOverProps {
+  /** The bounded list of days, or null while nothing is being filed late. */
+  readonly picker: CompletionPicker | null;
+  readonly onPicked: (date: string) => void;
+  readonly onDismissPicker: () => void;
+  /** True once one of the two controls that lead to the season has been pressed. */
+  readonly seasonOpen: boolean;
+  /** The whole season, or null until device storage has been read. */
+  readonly sheet: SeasonSheet | null;
+  readonly onCloseSeason: () => void;
+}
+
 /** Everything the screen needs beyond the day itself. */
-interface DayViewProps {
+interface DayViewProps extends SheetsOverProps {
   readonly screen: DayScreen;
   readonly units: UnitPreferences;
+  readonly onOpenSeason: () => void;
   readonly asking: boolean;
-  readonly picker: CompletionPicker | null;
   readonly filed: string | null;
   readonly onDone: () => void;
   readonly onDefer: () => void;
   readonly onAnswerWhen: (answer: CompletionDay) => void;
   readonly onPickADay: () => void;
-  readonly onPicked: (date: string) => void;
-  readonly onDismissPicker: () => void;
   readonly onRetry: () => void;
   readonly onOpenDiary: () => void;
+}
+
+/**
+ * Whatever is currently over the day.
+ *
+ * Two sheets, and never both: the completion picker is reached from inside a
+ * job and the season sheet from the header or the counted line, and answering a
+ * job is what closes the picker. They are drawn together because a sheet
+ * belongs to the screen rather than to any one control on it.
+ */
+function SheetsOver(props: SheetsOverProps): React.JSX.Element {
+  return (
+    <>
+      {props.picker === null ? null : (
+        <DayPickerSheet
+          onDismiss={props.onDismissPicker}
+          onPick={props.onPicked}
+          picker={props.picker}
+        />
+      )}
+      {props.seasonOpen && props.sheet !== null ? (
+        <SeasonSheetView onDismiss={props.onCloseSeason} sheet={props.sheet} />
+      ) : null}
+    </>
+  );
 }
 
 /** Draws the whole screen from one reading of the day. */
@@ -188,7 +226,12 @@ function DayView(props: DayViewProps): React.JSX.Element {
 
   return (
     <View style={styles.page}>
-      <DateHeader date={screen.date} units={props.units} weather={screen.weather} />
+      <DateHeader
+        date={screen.date}
+        onOpenSeason={props.onOpenSeason}
+        units={props.units}
+        weather={screen.weather}
+      />
       <DayProgress segments={screen.progress} />
       <View style={styles.stage}>
         {screen.notice === null ? null : (
@@ -213,15 +256,9 @@ function DayView(props: DayViewProps): React.JSX.Element {
           stage={screen.stage}
           windowClosed={windowClosedOn(screen)}
         />
-        {counted === null ? null : <CountedLine label={counted} />}
+        {counted === null ? null : <CountedLine label={counted} onPress={props.onOpenSeason} />}
       </View>
-      {props.picker === null ? null : (
-        <DayPickerSheet
-          onDismiss={props.onDismissPicker}
-          onPick={props.onPicked}
-          picker={props.picker}
-        />
-      )}
+      <SheetsOver {...props} />
     </View>
   );
 }
@@ -260,6 +297,7 @@ export function TasksScreen({
   const day = useDay(units);
   const [asking, setAsking] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [seasonOpen, setSeasonOpen] = useState(false);
   const [filed, setFiled] = useState<string | null>(null);
   const screen = day.screen;
 
@@ -310,7 +348,13 @@ export function TasksScreen({
         if (asksWhen(task, screen.at)) setAsking(true);
         else file({ kind: 'just-now' });
       }}
+      onCloseSeason={() => {
+        setSeasonOpen(false);
+      }}
       onOpenDiary={onOpenDiary}
+      onOpenSeason={() => {
+        setSeasonOpen(true);
+      }}
       onPickADay={() => {
         setPicking(true);
       }}
@@ -320,6 +364,8 @@ export function TasksScreen({
       onRetry={day.retry}
       picker={picking && task !== null ? completionPicker(task, day.today) : null}
       screen={screen}
+      seasonOpen={seasonOpen}
+      sheet={day.sheet}
       units={units}
     />
   );

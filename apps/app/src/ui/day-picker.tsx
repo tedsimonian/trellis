@@ -4,6 +4,7 @@ import { FlatList, Modal, StyleSheet, Text, View } from 'react-native';
 import type { CompletionPicker, PickerRow } from '../day/completion';
 import { textStyle, useThemed } from '../theme';
 import { elevation } from './elevation';
+import { SheetGrab } from './sheet';
 import { Pressable } from './pressable';
 
 /**
@@ -31,16 +32,6 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('bodyMedium'),
       color: color('text.secondary', scheme),
       paddingBottom: tokens.space.xs,
-    },
-    // The grab handle. The system carries no size of its own for one, so it
-    // takes the pill radius and the smallest step of the scale.
-    grab: {
-      alignSelf: 'center',
-      backgroundColor: color('border.strong', scheme),
-      borderRadius: tokens.radius.pill,
-      height: tokens.space['2xs'],
-      marginBottom: tokens.space.sm,
-      width: tokens.touch.min,
     },
     heading: {
       ...textStyle('titleLarge'),
@@ -164,7 +155,7 @@ export function DayPickerSheet({
           <View style={styles.scrimFill} />
         </Pressable>
         <View style={styles.sheet}>
-          <View style={styles.grab} />
+          <SheetGrab />
           <Text style={styles.heading}>{picker.question}</Text>
           <Text style={styles.boundary}>{picker.boundary}</Text>
           <FlatList

@@ -4,8 +4,10 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { longDate } from '../day/calendar';
 import { weatherLine, type WeatherLine } from '../day/copy';
+import { SEASON_CONTROL_LABEL } from '../season/copy';
 import { textStyle, useThemed } from '../theme';
 import { FrostSentence } from './frost';
+import { SeasonButton } from './icons';
 
 /**
  * The header, which is a date rather than a title.
@@ -15,16 +17,19 @@ import { FrostSentence } from './frost';
  * what the weather is doing in it.
  *
  * The system sets this surface in its serif, because it narrates rather than
- * asking for anything, and the serif is bundled now: see `display-font.tsx`. The
- * step is `displaySmall`, read whole from the token document, and it is the same
- * size the header was already drawn at, so the family is the only thing that
- * changed here.
+ * asking for anything, and the serif is bundled: see `display-font.tsx`. The
+ * step is `displayHeader`, read whole from the token document, which names this
+ * date and a sheet's title as the two things it is for. It arrived in token
+ * version 2.2.0 and it is the design system settling the mismatch this file
+ * used to record: the cards drew their narrative headings a point or two off
+ * every display step there was, and the answer was a step rather than a
+ * rounding.
  *
- * The design cards draw this date a point or two off every display step in the
- * scale, and so do their other narrative headings. That mismatch is the design
- * system's to settle and it is escalated as its own work, so nothing here splits
- * the difference: a surface takes the step the document defines, at the size the
- * document defines it.
+ * **The way to the whole season sits here**, because the design system's own app
+ * bar puts it here: a ringed glyph rather than a word, so the row can hold a
+ * date and still fit. The weather stays on a line of its own underneath, which
+ * is where this app already had it; a frost is named in words before it states
+ * a figure, and that sentence does not fit beside a date on a phone.
  *
  * **A day that goes below freezing is drawn as a frost rather than as a
  * figure.** The line names frost in words, takes the frost ink and carries the
@@ -35,8 +40,17 @@ import { FrostSentence } from './frost';
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     date: {
-      ...textStyle('displaySmall'),
+      ...textStyle('displayHeader'),
       color: color('text.primary', scheme),
+      flexGrow: 1,
+      flexShrink: 1,
+    },
+    // The date and the way to the season share one line, which is what the ring
+    // is a ring for.
+    dateRow: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      gap: tokens.space.sm,
     },
     header: {
       gap: tokens.space['2xs'],
@@ -67,22 +81,28 @@ function WeatherView({ line }: { readonly line: WeatherLine | null }): React.JSX
  * @param props.date - The day, in `YYYY-MM-DD` form.
  * @param props.weather - That day's forecast row, or null where there is none.
  * @param props.units - The gardener's two unit settings, which the figure is written in.
+ * @param props.onOpenSeason - What the ringed control opens, which is the season sheet.
  */
 export function DateHeader({
   date,
   weather,
   units,
+  onOpenSeason,
 }: {
   readonly date: string;
   readonly weather: ForecastDay | null;
   readonly units: UnitPreferences;
+  readonly onOpenSeason: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const line = weather === null ? null : weatherLine(weather, units);
 
   return (
     <View style={styles.header}>
-      <Text style={styles.date}>{longDate(date)}</Text>
+      <View style={styles.dateRow}>
+        <Text style={styles.date}>{longDate(date)}</Text>
+        <SeasonButton label={SEASON_CONTROL_LABEL} onPress={onOpenSeason} />
+      </View>
       <WeatherView line={line} />
     </View>
   );
