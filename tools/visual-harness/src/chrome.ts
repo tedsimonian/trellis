@@ -177,6 +177,23 @@ interface Control {
 const BUTTON_PATTERN = /uid=(\S+) button "([^"]*)"/gu;
 
 /**
+ * How long the page is given to offer a control, in milliseconds.
+ *
+ * A screen change in this app has no event to wait on, so the harness looks
+ * again until the control it was told to press is there. Without it a step is a
+ * race: the snapshot after a tab change comes back full of the screen that is
+ * on its way out, which is a picture of the wrong surface under the right name.
+ * Bounded so a control that never arrives fails the run rather than hanging it.
+ */
+const CONTROL_TIMEOUT_MS = 15_000;
+
+/** How often the page is looked at again while the control is not there yet. */
+const CONTROL_POLL_MS = 250;
+
+/** What the browser says when a reference outlived the snapshot it came from. */
+const STALE_REF = 'STALE_REF';
+
+/**
  * Every button the page currently offers, by accessible name.
  *
  * @returns The buttons, in the order the snapshot lists them.
@@ -190,7 +207,34 @@ async function buttons(): Promise<readonly Control[]> {
 }
 
 /**
- * Presses the button with this accessible name.
+ * The one button a step names, out of what a page is offering.
+ *
+ * A name matches exactly where a control carries only its own word, and by its
+ * beginning otherwise: a row in this app is one control with several lines of
+ * text on it, so its accessible name is the whole row read out, and a step names
+ * the part a person would call it. Two matches are an error rather than a guess.
+ *
+ * @param offered - Every button on the page.
+ * @param wanted - What was asked for, lower cased.
+ * @returns The one match, or null where none or several match.
+ */
+function pick(offered: readonly Control[], wanted: string): Control | null {
+  const exact = only(offered.filter((control) => control.name.toLowerCase() === wanted));
+  return exact ?? only(offered.filter((control) => control.name.toLowerCase().startsWith(wanted)));
+}
+
+/**
+ * The one control in a list, where there is exactly one.
+ *
+ * @param controls - The matches.
+ * @returns The single one, or null for none and for several.
+ */
+function only(controls: readonly Control[]): Control | null {
+  return controls.length === 1 ? (controls[0] ?? null) : null;
+}
+
+/**
+ * Presses the button with this accessible name, once the page offers it.
  *
  * By name rather than by position, because a name is the one thing about a
  * control that is also what a person sees, so a rename that breaks this is a
@@ -200,19 +244,59 @@ async function buttons(): Promise<readonly Control[]> {
  * the text is drawn and this design system sets several labels in capitals.
  * Matching `Garden` against `GARDEN` is the same control, not a different one.
  *
- * @param name - The accessible name, in any case.
- * @throws {Error} When no button carries that name.
+ * @param name - The accessible name, in any case, or the start of one.
+ * @throws {Error} When the page never offers exactly one control by that name.
  */
 export async function clickByName(name: string): Promise<void> {
-  const offered = await buttons();
   const wanted = name.toLowerCase();
-  const found = offered.find((control) => control.name.toLowerCase() === wanted);
-  if (found === undefined) {
-    throw new Error(
-      `No button named ${name}. The page offers: ${offered.map((control) => control.name).join(', ')}`,
-    );
+  const deadline = Date.now() + CONTROL_TIMEOUT_MS;
+  let offered: readonly Control[] = [];
+  while (Date.now() < deadline) {
+    offered = await buttons();
+    const found = pick(offered, wanted);
+    if (found !== null && (await pressed(found))) return;
+    await wait(CONTROL_POLL_MS);
   }
-  await run(['click', `@${found.uid}`]);
+  throw new Error(
+    `The page never offered exactly one button named ${name}. It offers: ${offered.map((control) => control.name).join(', ')}`,
+  );
+}
+
+/**
+ * Whether a failed command failed only because the page had moved on.
+ *
+ * The CLI reports it on its own output rather than by exit status alone, and
+ * `execFile` hands that back on the error it rejects with.
+ *
+ * @param error - Whatever the command rejected with.
+ * @returns True for a stale reference.
+ */
+function staleRef(error: unknown): boolean {
+  const stdout = (error as { stdout?: unknown }).stdout;
+  return typeof stdout === 'string' && stdout.includes(STALE_REF);
+}
+
+/**
+ * Presses one control, and says so when the page moved underneath it.
+ *
+ * A reference belongs to the snapshot it came out of, and the app re-renders on
+ * its own: a screen that has just been reached commits again as its drawings
+ * settle, which retires every reference taken before it. That is a stale look
+ * rather than a missing control, so it is answered by looking again rather than
+ * by failing the run.
+ *
+ * @param control - The control to press.
+ * @returns True where the press landed.
+ * @throws {Error} When the press failed for any other reason.
+ */
+async function pressed(control: Control): Promise<boolean> {
+  try {
+    await run(['click', `@${control.uid}`]);
+    return true;
+  } catch (error) {
+    if (staleRef(error)) return false;
+    throw error;
+  }
 }
 
 /** Pulls `<id>,<url>,<selected>` out of a page listing. */

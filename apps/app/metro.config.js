@@ -26,6 +26,53 @@ const WRITTEN = '.js';
 const MEANT = '.ts';
 
 /**
+ * The environment variable that turns the visual harness's fixtures on.
+ *
+ * Set by `tools/visual-harness` when it starts the dev server and by nothing
+ * else. No app script sets it, no EAS profile sets it, and CI does not, so a
+ * shipped bundle never reaches a `.harness.ts` file. It exists because the
+ * garden the app opens on is fixed at build time, which leaves two of the three
+ * garden surfaces unreachable and therefore unphotographable; see
+ * `src/garden/harness-garden.ts`.
+ */
+const HARNESS_FLAG = 'TRELLIS_VISUAL_HARNESS';
+
+/** What a file is called when it stands in for its neighbour under the harness. */
+const HARNESS_SUFFIX = '.harness.ts';
+
+/**
+ * The file that stands in for this one, where the harness wrote one.
+ *
+ * @param {string} resolvedPath - The file Metro's own resolver landed on.
+ * @param {string} sibling - The stand-in beside it.
+ * @returns {string | null} That file, or null when there is none.
+ */
+function standInBeside(resolvedPath, sibling) {
+  if (resolvedPath.endsWith(HARNESS_SUFFIX)) return null;
+  return fs.existsSync(sibling) ? sibling : null;
+}
+
+/**
+ * The harness's stand-in for a module, when there is one and it is wanted.
+ *
+ * A file `x.ts` is replaced by `x.harness.ts` beside it. The stand-in's own
+ * imports are left alone, which is what lets it fall back to the module it
+ * replaced rather than resolving to itself.
+ *
+ * @param {string} resolvedPath - The file Metro's own resolver landed on.
+ * @param {string} originModulePath - The file that asked for it.
+ * @returns {string | null} The file to use instead, or null to keep this one.
+ */
+function harnessStandIn(resolvedPath, originModulePath) {
+  const wanted =
+    process.env[HARNESS_FLAG] === '1' &&
+    resolvedPath.endsWith(MEANT) &&
+    !originModulePath.endsWith(HARNESS_SUFFIX);
+  if (!wanted) return null;
+  return standInBeside(resolvedPath, `${resolvedPath.slice(0, -MEANT.length)}${HARNESS_SUFFIX}`);
+}
+
+/**
  * The extensionless form of a request, when the file it means is TypeScript.
  *
  * `originModulePath` is taken as always present because Metro's resolution
@@ -50,7 +97,10 @@ const config = getDefaultConfig(__dirname);
 // being installed, which Expo leaves null.
 config.resolver.resolveRequest = (context, moduleName, platform) => {
   const rewritten = typescriptRequest(moduleName, context.originModulePath);
-  return context.resolveRequest(context, rewritten ?? moduleName, platform);
+  const resolution = context.resolveRequest(context, rewritten ?? moduleName, platform);
+  if (resolution.type !== 'sourceFile') return resolution;
+  const standIn = harnessStandIn(resolution.filePath, context.originModulePath);
+  return standIn === null ? resolution : { type: 'sourceFile', filePath: standIn };
 };
 
 module.exports = config;

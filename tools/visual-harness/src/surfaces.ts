@@ -58,6 +58,17 @@ export interface AppSurface {
    * those could photograph any of them. One did, on 2026-08-11.
    */
   readonly drawnWhen: string;
+
+  /**
+   * Whether the app draws the fixture garden instead of its own.
+   *
+   * The garden the app opens on is generated at build time from one curated
+   * space, so the ladder never reaches the index and never shortlists a
+   * drawing. Two of the three garden surfaces the design system draws are
+   * unreachable without this, and a surface with no picture cannot be reviewed.
+   * `apps/app/src/garden/harness-garden.ts` is the fixture and says the rest.
+   */
+  readonly fixtureGarden?: boolean;
 }
 
 /**
@@ -231,11 +242,32 @@ export const PROTOTYPE_SURFACES: readonly PrototypeSurface[] = [
 /**
  * The surfaces the app on `develop` has today.
  *
- * Six, against the prototype's twenty-seven, and the gap is the point of the
- * instrument rather than a shortcoming of it. The task detail, the garden's
- * deeper rungs, onboarding and the lock screen have no counterpart in the app
- * yet, so there is nothing to drive them to and nothing to photograph.
+ * Ten, against the prototype's twenty-seven, and the gap is the point of the
+ * instrument rather than a shortcoming of it. The task detail, onboarding and
+ * the lock screen have no counterpart in the app yet, so there is nothing to
+ * drive them to and nothing to photograph.
+ *
+ * The four garden surfaces after the first are drawn on the fixture garden, for
+ * the reason `fixtureGarden` gives.
  */
+/**
+ * The two spaces the harness opens from the index.
+ *
+ * A row is one control with several lines of text on it, so its accessible name
+ * is the whole row read out. These name the part of it a person would call the
+ * row, and `clickByName` matches the rest.
+ */
+const GARDEN_ROW = { backBeds: 'Back beds', allotment: 'Allotment' } as const;
+
+/** The heading over the quiet group of the index, which only the index draws. */
+const GROWING_QUIETLY = 'Growing quietly';
+
+/** A container the allotment lists only once its quiet panel is open. */
+const QUIET_ROW = 'The strawberry row';
+
+/** What the panel of folded containers on the allotment is called. */
+const QUIET_PANEL_HEADING = 'Eleven containers are fine';
+
 export const APP_SURFACES: readonly AppSurface[] = [
   {
     name: 'signin',
@@ -263,11 +295,50 @@ export const APP_SURFACES: readonly AppSurface[] = [
   },
   {
     name: 'garden',
-    summary: "The Garden tab, drawing the gardener's own spaces.",
+    summary: "The Garden tab, on the app's own garden: one space, drawn.",
     signedIn: true,
     titledWhen: 'Garden',
-    drawnWhen: 'The garden',
+    // The seeded space's own name, because the garden the app ships with holds
+    // one space and the tab therefore opens on that space rather than on the
+    // index. `The garden` is the index's title and this surface never draws it.
+    drawnWhen: 'Back yard raised bed',
     steps: ['Garden'],
+  },
+  {
+    name: 'garden-index',
+    summary: 'Garden, the index: eight spaces sorted by what needs you.',
+    signedIn: true,
+    titledWhen: 'Garden',
+    drawnWhen: GROWING_QUIETLY,
+    steps: ['Garden'],
+    fixtureGarden: true,
+  },
+  {
+    name: 'garden-space',
+    summary: 'Garden, one space drawn: ground, containers and plant glyphs.',
+    signedIn: true,
+    titledWhen: 'Garden',
+    drawnWhen: GARDEN_ROW.backBeds,
+    steps: ['Garden', GARDEN_ROW.backBeds],
+    fixtureGarden: true,
+  },
+  {
+    name: 'garden-allotment',
+    summary: 'Garden, one space of fourteen containers, with the quiets folded away.',
+    signedIn: true,
+    titledWhen: 'Garden',
+    drawnWhen: QUIET_PANEL_HEADING,
+    steps: ['Garden', GARDEN_ROW.allotment],
+    fixtureGarden: true,
+  },
+  {
+    name: 'garden-allotment-quiets',
+    summary: 'The same space with the eleven quiet containers disclosed.',
+    signedIn: true,
+    titledWhen: 'Garden',
+    drawnWhen: QUIET_ROW,
+    steps: ['Garden', GARDEN_ROW.allotment, QUIET_PANEL_HEADING],
+    fixtureGarden: true,
   },
   {
     name: 'diary',

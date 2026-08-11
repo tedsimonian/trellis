@@ -91,6 +91,8 @@ export interface CandidateSpec {
   readonly frostLowC?: number;
   /** What the job is about, which is what tells one job from another across days. */
   readonly planting?: string;
+  /** Which space it belongs to, for the cases that hold more than one. */
+  readonly space?: string;
 }
 
 /** Which template a spec asks for, and the slot values that go with it. */
@@ -120,7 +122,7 @@ export function candidateOf(spec: CandidateSpec): TaskCandidate {
   const template = templateOf(spec);
   return {
     id: spec.id,
-    garden_space_id: 'space-test',
+    garden_space_id: spec.space ?? 'space-test',
     planting_id: spec.planting ?? `planting-${spec.id}`,
     family: template.family,
     rule_id: 'rule.test',

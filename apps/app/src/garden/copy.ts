@@ -21,6 +21,21 @@ import { countWord } from '../day/copy';
 /** The heading over the whole garden, which is what the index is called. */
 export const GARDEN_HEADING = 'The garden';
 
+/**
+ * The word in the pill at the right of the garden index's bar.
+ *
+ * The design system's own label, which is not the heading: the heading names the
+ * place and this names the shape the place is drawn in. `garden-scale.html`
+ * draws both in the same bar and spells them differently for that reason.
+ */
+export const AT_THE_INDEX = 'Index';
+
+/** The word in the pill that steps back up from a space to that index. */
+export const UP_TO_GARDEN = 'Garden';
+
+/** The heading over a drawing that has become a shortlist of what is asking. */
+export const ASKING_TODAY = 'Asking today';
+
 /** The last card in the space carousel, which opens the flow that adds one. */
 export const ADD_A_SPACE = 'Add a space';
 
@@ -72,6 +87,21 @@ export function spaceMeta(exposure: string, containers: number, sunHours: number
  */
 export function shortlistMeta(containers: number, asking: number): string {
   return `${String(containers)} containers · ${String(asking)} asking`;
+}
+
+/**
+ * How many of a space's containers the drawing is showing, of how many it has.
+ *
+ * The one count on this surface, and it counts the picture rather than the
+ * gardener: it says the drawing is a shortlist. Nothing here counts something
+ * anybody could be blamed for.
+ *
+ * @param asking - How many containers are drawn.
+ * @param containers - How many the space has.
+ * @returns The figure at the end of the heading row.
+ */
+export function askingOfAll(asking: number, containers: number): string {
+  return `${String(asking)} of ${String(containers)}`;
 }
 
 /**

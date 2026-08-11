@@ -6,6 +6,7 @@ import { dayOf, lastDate, type Season } from '../day/season';
 import { needsByContainer, quietContainers, type Need, type QuietContainer } from './attention';
 import {
   NOTHING_TO_DO_IN_ANY,
+  askingOfAll,
   quietContainersHeading,
   shortlistMeta,
   soonestLine,
@@ -61,6 +62,14 @@ export interface SpaceView {
    * whole garden.
    */
   readonly shortlist: string | null;
+  /**
+   * How many containers the drawing shows, of how many there are, or null.
+   *
+   * The figure at the right of the heading over a shortlisted drawing, and null
+   * everywhere the drawing is the whole space: a heading saying four of four is
+   * the screen telling the gardener something they can already see.
+   */
+  readonly askingCount: string | null;
   readonly scene: PlotScene;
   /** What each container is asking for, which is what a ring on the scene means. */
   readonly needs: ReadonlyMap<string, Need>;
@@ -182,6 +191,7 @@ function spaceView(
     name: space.name,
     meta: spaceMeta(EXPOSURE_WORDS[space.exposure], containers, space.sun_hours_estimate),
     shortlist: shortlisted ? shortlistMeta(containers, asking.size) : null,
+    askingCount: shortlisted ? askingOfAll(asking.size, containers) : null,
     scene: plotScene({ space, plants, asking }),
     needs,
     chips: plantChips(space, garden.crops),

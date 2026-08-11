@@ -1,4 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';
 
@@ -32,6 +33,19 @@ const APP_DIR = join(REPO_ROOT, 'apps/app');
  * starts beside it.
  */
 export const APP_PORT = 19_006;
+
+/**
+ * The environment variable that links the fixture garden into the app's bundle.
+ *
+ * Read by `apps/app/metro.config.js`, and set here and nowhere else. A dev
+ * server somebody started by hand does not carry it, which is why a run that
+ * reuses one refuses the surfaces that need it rather than photographing the
+ * wrong garden.
+ */
+const HARNESS_FLAG = 'TRELLIS_VISUAL_HARNESS';
+
+/** Where the app reads which garden to draw. `use-garden.harness.ts` states the key. */
+const HARNESS_GARDEN_KEY = 'trellis.harness.garden.v1';
 
 /**
  * How long the Expo dev server is given to start listening, in milliseconds.
@@ -225,6 +239,20 @@ async function waitForPort(port: number, timeoutMs: number): Promise<void> {
   throw new Error(`Nothing came up on port ${String(port)}. See the Expo output above.`);
 }
 
+/**
+ * Where the dev server this harness starts keeps its bundler cache.
+ *
+ * Under the checkout rather than beside every other one, and made before the
+ * server is started because Metro does not create it.
+ *
+ * @returns The directory.
+ */
+function cacheDirectory(): string {
+  const directory = join(REPO_ROOT, 'node_modules/.cache/visual-harness-metro');
+  mkdirSync(directory, { recursive: true });
+  return directory;
+}
+
 /** A dev server this harness started, and therefore has to stop. */
 export interface StartedServer {
   readonly process: ChildProcess | null;
@@ -258,7 +286,24 @@ export async function startAppServer(port: number): Promise<StartedServer> {
     // This is the flag that stops it, and it is not optional: the app's
     // tsconfig explains four decisions in comments that a screenshot run must
     // not delete.
-    env: { ...process.env, EXPO_NO_TYPESCRIPT_SETUP: '1', CI: '1' },
+    env: {
+      ...process.env,
+      EXPO_NO_TYPESCRIPT_SETUP: '1',
+      CI: '1',
+      // Links the harness's fixture garden into the bundle. Which garden a
+      // surface actually draws is still decided per surface, in device storage;
+      // this only makes the fixture reachable. `apps/app/metro.config.js` reads
+      // it and `apps/app/src/garden/harness-garden.ts` says why it exists.
+      [HARNESS_FLAG]: '1',
+      // Metro's own cache store sits in the system temporary directory, which
+      // every checkout on this machine shares. Two of them bundling the same
+      // app from different sources then read each other's entries, and the app
+      // comes up built against another checkout's environment: the session is
+      // written under a key its Supabase client never reads, and the run
+      // photographs the sign-in screen. A directory of its own is the same cure
+      // the browser session name got, applied to the bundler.
+      TMPDIR: cacheDirectory(),
+    },
     detached: true,
     stdio: 'ignore',
   });
@@ -310,15 +355,18 @@ async function seedStorage(
   url: string,
   storageKey: string,
   theme: Theme,
-  signedIn: boolean,
+  surface: AppSurface,
 ): Promise<void> {
-  const session = signedIn ? JSON.stringify(stubSession()) : null;
+  const session = surface.signedIn ? JSON.stringify(stubSession()) : null;
+  const fixture = surface.fixtureGarden === true ? 'on' : null;
   await navigate(url);
   await chrome.evaluate(`() => {
     window.localStorage.clear();
     window.localStorage.setItem('trellis.theme-choice.v1', ${JSON.stringify(theme)});
     const session = ${JSON.stringify(session)};
     if (session !== null) window.localStorage.setItem(${JSON.stringify(storageKey)}, session);
+    const fixture = ${JSON.stringify(fixture)};
+    if (fixture !== null) window.localStorage.setItem(${JSON.stringify(HARNESS_GARDEN_KEY)}, fixture);
     return 'seeded';
   }`);
   await navigate(BLANK_PAGE);
@@ -412,7 +460,10 @@ async function waitForText(needle: string, signedIn: boolean): Promise<Arrival> 
     if (arrival !== null) return arrival;
     await chrome.wait(RENDER_POLL_MS);
   }
-  throw new Error(`The app never drew ${needle}. Check the Expo output for a bundling failure.`);
+  const drawn = await chrome.evaluate<string>('() => document.body.innerText.slice(0, 300)');
+  throw new Error(
+    `The app never drew ${needle}. It drew: ${drawn}\nCheck the Expo output for a bundling failure.`,
+  );
 }
 
 /**
@@ -458,7 +509,7 @@ async function reachSurface(
 ): Promise<void> {
   const ready = surface.signedIn ? HOME_TEXT.signedIn : HOME_TEXT.signedOut;
   for (let attempt = 0; attempt < SEED_ATTEMPTS; attempt += 1) {
-    await seedStorage(context.url, context.storageKey, theme, surface.signedIn);
+    await seedStorage(context.url, context.storageKey, theme, surface);
     if ((await waitForText(ready, surface.signedIn)) === 'drawn') return;
   }
   throw new Error(
@@ -514,6 +565,28 @@ async function capture(
 }
 
 /**
+ * Stops a run that would photograph the wrong garden.
+ *
+ * A dev server somebody else started does not carry the flag that links the
+ * fixture in, and a bundle without it draws the app's own one-space garden. The
+ * surfaces that need the fixture would then quietly photograph the wrong thing
+ * under the right name, which is the one failure a comparison harness must
+ * never produce.
+ *
+ * @param started - What `startAppServer` returned.
+ * @param surfaces - The surfaces this run was asked for.
+ * @throws {Error} When a fixture surface was asked for on a reused server.
+ */
+function refuseReusedServer(started: StartedServer, surfaces: readonly AppSurface[]): void {
+  if (started.process !== null) return;
+  const needing = surfaces.filter((surface) => surface.fixtureGarden === true);
+  if (needing.length === 0) return;
+  throw new Error(
+    `${needing.map((surface) => surface.name).join(', ')} need the fixture garden, which is linked in when this harness starts the dev server. The server on this port was started by somebody else. Stop it and run again.`,
+  );
+}
+
+/**
  * Photographs a set of app surfaces in a set of palettes.
  *
  * @param options.surfaces - The surfaces to capture.
@@ -534,6 +607,7 @@ export async function captureAppWeb({
   readonly port: number;
 }): Promise<readonly string[]> {
   const started = await startAppServer(port);
+  refuseReusedServer(started, surfaces);
   try {
     const url = `http://${LOOPBACK}:${String(port)}/`;
     const storageKey = sessionStorageKey(await readSupabaseUrl(port));

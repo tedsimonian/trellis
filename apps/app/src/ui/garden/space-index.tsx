@@ -5,12 +5,15 @@ import type { StatusRole } from '../../day/card';
 import {
   GARDEN_HEADING,
   GROWING_QUIETLY,
+  AT_THE_INDEX,
   NEEDS_YOU_TODAY,
   NOTHING_DATED,
   gardenMeta,
 } from '../../garden/copy';
 import type { GardenIndex, SpaceRow } from '../../garden/rows';
 import { textStyle, useScheme, useThemed } from '../../theme';
+import { AppBar, UpPill } from '../app-bar';
+import { GridIcon } from '../icons';
 import { Pressable } from '../pressable';
 import { SpaceThumbnail } from './space-thumbnail';
 
@@ -113,15 +116,6 @@ function createStyles(scheme: ColorScheme) {
       flexShrink: 1,
       height: tokens.border.hairline,
     },
-    // The screen's own title, over the line of meta the cards pair it with.
-    // `displayMedium` is the step for a screen title on a narrative surface, and
-    // it is what `.appbar .title` is set in across every garden card: the serif
-    // at 25. This screen says what the gardener has and asks for nothing, which
-    // is the half of the type rule the serif belongs to.
-    heading: {
-      ...textStyle('displayMedium'),
-      color: color('text.primary', scheme),
-    },
     meta: {
       ...textStyle('bodyMedium'),
       color: color('text.muted', scheme),
@@ -145,14 +139,24 @@ function createStyles(scheme: ColorScheme) {
       backgroundColor: color('bg.canvas', scheme),
       flex: 1,
     },
+    // The gutter down both sides and under the last row, and nothing on top: the
+    // bar above already ends on its own padding, and the first group heading
+    // carries its own. `.index` is `padding: 2px var(--gutter) 24px` for the
+    // same reason.
     pageContent: {
-      padding: tokens.layout.screenGutter,
+      paddingBottom: tokens.layout.screenGutter,
+      paddingHorizontal: tokens.layout.screenGutter,
     },
     // What a quiet row says instead: when it will next want something, in muted
     // ink and on nothing. A surface here would put a mark on a space that is
     // fine, which is the crowding this screen exists to prevent.
+    //
+    // `counted` and not `label`. The label step is upper case by definition,
+    // because it is the step for a kicker or a status word, and this is a date:
+    // `garden-scale.html` draws `.index .sp .rest` in mixed case on no transform
+    // at all, and a shouted date reads as a warning on a row that is fine.
     rest: {
-      ...textStyle('label'),
+      ...textStyle('counted'),
       color: color('text.muted', scheme),
       flexShrink: 0,
       textAlign: 'right',
@@ -181,10 +185,6 @@ function createStyles(scheme: ColorScheme) {
     spaceNameQuiet: {
       color: color('text.secondary', scheme),
       fontWeight: QUIET_NAME_WEIGHT,
-    },
-    subheading: {
-      ...textStyle('bodyMedium'),
-      color: color('text.muted', scheme),
     },
     summary: {
       ...textStyle('bodyLarge'),
@@ -301,12 +301,18 @@ export function SpaceIndex({
   const spaces = index.asking.length + index.quiet.length;
 
   return (
-    <ScrollView contentContainerStyle={styles.pageContent} style={styles.page}>
-      <Text style={styles.heading}>{GARDEN_HEADING}</Text>
-      <Text style={styles.subheading}>{gardenMeta(spaces, plantings)}</Text>
-      <GroupView heading={NEEDS_YOU_TODAY} onOpen={onOpen} quiet={false} rows={index.asking} />
-      <GroupView heading={GROWING_QUIETLY} onOpen={onOpen} quiet rows={index.quiet} />
-      {index.summary === null ? null : <Text style={styles.summary}>{index.summary}</Text>}
-    </ScrollView>
+    <View style={styles.page}>
+      <AppBar
+        leading={null}
+        meta={gardenMeta(spaces, plantings)}
+        title={GARDEN_HEADING}
+        trailing={<UpPill glyph={GridIcon} label={AT_THE_INDEX} onPress={null} />}
+      />
+      <ScrollView contentContainerStyle={styles.pageContent}>
+        <GroupView heading={NEEDS_YOU_TODAY} onOpen={onOpen} quiet={false} rows={index.asking} />
+        <GroupView heading={GROWING_QUIETLY} onOpen={onOpen} quiet rows={index.quiet} />
+        {index.summary === null ? null : <Text style={styles.summary}>{index.summary}</Text>}
+      </ScrollView>
+    </View>
   );
 }
