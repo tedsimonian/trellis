@@ -204,6 +204,11 @@ Every template in `packages/task-engine/src/templates.ts` carries `diary_headlin
 Nothing is generated at completion time and the figures are rendered in the gardener's own units, so a change to a unit setting re-writes every entry from the source numbers.
 `tasks` carries the two columns as of `0011_task_diary_copy.sql`.
 
+**The design system's diary has six kinds of entry; four are drawn and two of those four are dormant.**
+The failure entry and the first-of-the-year badge are built in `diary/book.ts` and `ui/diary-entry.tsx`, and each one names the table it is waiting on: `diary_entries` for the second voice, `planting_stage_events` for the badge.
+Neither can be lit from the answer log, so do not light one by inferring it; the constants that would fill them say why in full.
+The weather line and the photo plate are not built at all, because there is no observation history joined to this lane and nowhere to keep a photograph.
+
 **What the gardener answered lives above the tab bar, appended and never edited.**
 `apps/app/src/record/` is the log, in the shape `task_status_events` already has: the day the work happened, which the diary files against, and the instant we heard, which nothing shows.
 It is a provider rather than a hook because both tabs read it, and a second copy would let the Diary miss a job marked done on Tasks.

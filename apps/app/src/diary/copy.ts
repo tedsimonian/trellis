@@ -59,3 +59,23 @@ export const NOTHING_WRITTEN = 'Nothing written yet.';
 
 /** What the whole book says on the first day, before there is anything in it. */
 export const NOTHING_FILED = 'Nothing is filed yet. The season files itself here as it happens.';
+
+/**
+ * The label over the rule a failure changed.
+ *
+ * The design system's own words, from the diary entry card: "What happened, why,
+ * and **what we changed**. The third line is what makes it a diary rather than a
+ * log." It is a label rather than a sentence, so the step it is drawn at shouts
+ * it and nothing here does.
+ */
+export const CHANGED_LABEL = 'What we changed';
+
+/**
+ * The badge over the headline of the year's first sprouting, flowering or
+ * fruiting.
+ *
+ * The card's own words, and the card's own scope: "Sprouting, flowering,
+ * fruiting." It says the fact and nothing about how the gardener should feel
+ * about it, which is the same rule every other line in this file follows.
+ */
+export const FIRST_OF_THE_YEAR = 'First of the year';

@@ -162,6 +162,29 @@ describe('the book', () => {
   });
 });
 
+describe('the two rows the book cannot fill yet', () => {
+  /** Both entries the season can produce, which is every entry there is. */
+  const BOTH = [done('job-basil', '2026-07-31'), done('job-tomato', '2026-08-11')];
+
+  it('writes every answered job as a record and never in the second voice', () => {
+    const rows = bookRows(SEASON, BOTH, '2026-08-12', METRIC);
+
+    // The failure entry needs two things this build has neither of: a
+    // `diary_entries` row saying an assumption was made, and a template written
+    // in that voice carrying the rule that changed. See `CHANGED_RULES`.
+    expect(rows.filter((row) => row.kind === 'failure')).toEqual([]);
+    expect(entriesOf(rows)).toHaveLength(BOTH.length);
+  });
+
+  it('marks no entry as the first of the year, because nothing records a first', () => {
+    const rows = bookRows(SEASON, BOTH, '2026-08-12', METRIC);
+
+    // `planting_stage_events` is what decides one, and the app carries a stage
+    // snapshot rather than the transitions. See `FIRSTS_OF_THE_YEAR`.
+    expect(entriesOf(rows).map((entry) => entry.firstOfYear)).toEqual([false, false]);
+  });
+});
+
 describe('what the book draws before it has read anything', () => {
   it('spans the months the season covers, marking the one today falls in', () => {
     expect(bookChrome(SEASON, '2026-08-12').strip).toEqual([
