@@ -215,6 +215,29 @@ export async function clickByName(name: string): Promise<void> {
   await run(['click', `@${found.uid}`]);
 }
 
+/** Pulls `<id>,<url>,<selected>` out of a page listing. */
+const PAGE_ROW = /^\s+(\d+),(.*),(true|false)\s*$/u;
+
+/**
+ * Makes the page this harness drives the selected one.
+ *
+ * A capture reads the browser's selected page, and the commands that drive a
+ * page do not select it. A run whose page was left unselected photographed a
+ * blank frame and, worse, a frame from a screen it had never driven to, and
+ * filed both under the surface it thought it was on. So the selection is set
+ * rather than assumed, immediately before every capture.
+ *
+ * The first page in the listing is the one, because this harness opens exactly
+ * one and never opens a second.
+ */
+async function selectDrivenPage(): Promise<void> {
+  const listing = await run(['pages']);
+  const rows = listing.split('\n').map((line) => PAGE_ROW.exec(line));
+  const first = rows.find((row) => row !== null);
+  if (first === undefined || first[3] === 'true') return;
+  await run(['selectpage', first[1] ?? '']);
+}
+
 /**
  * Writes the current viewport to a file.
  *
@@ -233,6 +256,7 @@ export async function clickByName(name: string): Promise<void> {
  * @throws {Error} When nothing was written.
  */
 export async function screenshot(path: string): Promise<void> {
+  await selectDrivenPage();
   await run(['screenshot', path]);
   try {
     await access(path);

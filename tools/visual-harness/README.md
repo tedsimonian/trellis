@@ -77,6 +77,11 @@ The name carries a digest of the checkout, so two worktrees capturing at the sam
 Sharing one would mean the second run navigating the first one's page, and what comes back then is a white rectangle or a picture of the wrong surface rather than an error.
 Give the second run `--port` as well, because the dev server ports are the other thing two runs share.
 
+**One checkout at a time on the app port.**
+A dev server that is already answering is reused, and the harness first asks it which checkout it is serving.
+A neighbouring worktree's server is refused by name rather than photographed, since the two serve the same app under the same address and nothing else would tell them apart.
+Pass `--port` when two checkouts need to run at once.
+
 ## Two things this cost
 
 **The app declares a web platform now.**
