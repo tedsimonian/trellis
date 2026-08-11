@@ -36,6 +36,28 @@ const WEEKDAY_LONG = [
   'Saturday',
 ] as const;
 
+/**
+ * The same months in their three-letter form, which is how a part of a month is
+ * named.
+ *
+ * `Early Jun`, `Late Sep`. The season sheet says a month this way once a job is
+ * far enough out that naming a week would be a false precision.
+ */
+const MONTH_SHORT = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+] as const;
+
 /** The month names, in the order `Date.getUTCMonth` returns them. */
 const MONTH_NAMES = [
   'January',
@@ -57,6 +79,9 @@ const ISO_FIELD_WIDTH = 2;
 
 /** Milliseconds in one day, for counting whole days between two calendar dates. */
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
+
+/** Days in one week, for naming the Monday a week is called after. */
+const DAYS_PER_WEEK = 7;
 
 /** Milliseconds in one hour, for reading a wall clock's time of day. */
 const MILLISECONDS_PER_HOUR = 60 * 60 * 1000;
@@ -183,14 +208,27 @@ export function daysBetween(from: string, to: string): number | null {
 }
 
 /**
+ * The day of the month, as a number a threshold can be compared against.
+ *
+ * The season sheet halves a month at a day, so it needs the numeral rather than
+ * the string the diary sets in its margin.
+ *
+ * @param date - A date in `YYYY-MM-DD` form.
+ * @returns The day, or null when the string is not a date.
+ */
+export function dayOfMonthNumber(date: string): number | null {
+  return partsOf(date)?.day ?? null;
+}
+
+/**
  * The day of the month, which is the numeral the diary sets in its margin.
  *
  * @param date - A date in `YYYY-MM-DD` form.
  * @returns The day as a number, or the string unchanged when it is not a date.
  */
 export function dayOfMonth(date: string): string {
-  const parts = partsOf(date);
-  return parts === null ? date : String(parts.day);
+  const day = dayOfMonthNumber(date);
+  return day === null ? date : String(day);
 }
 
 /**
@@ -345,4 +383,74 @@ export function longDate(date: string): string {
 export function weekdayName(date: string): string {
   const instant = utcMidnight(date);
   return instant === null ? date : (WEEKDAY_LONG[instant.getUTCDay()] ?? date);
+}
+
+/**
+ * The month a date falls in, in its three-letter form.
+ *
+ * @param date - A date in `YYYY-MM-DD` form.
+ * @returns The short month, or the string unchanged when it is not a date.
+ */
+export function shortMonthName(date: string): string {
+  const parts = partsOf(date);
+  return parts === null ? date : (MONTH_SHORT[parts.month - 1] ?? date);
+}
+
+/**
+ * Whole months from one calendar date to another, ignoring the day.
+ *
+ * A season crossing a new year is counted right, because the year is part of
+ * the arithmetic rather than being dropped the way a bare month number would
+ * drop it.
+ *
+ * @param from - The earlier date, in `YYYY-MM-DD` form.
+ * @param to - The later date, in the same form.
+ * @returns The signed count of months, or null when either string is not a date.
+ */
+export function monthsApart(from: string, to: string): number | null {
+  const start = partsOf(from);
+  const end = partsOf(to);
+  if (start === null || end === null) return null;
+  return (end.year - start.year) * MONTHS_PER_YEAR + (end.month - start.month);
+}
+
+/**
+ * The Monday of the week a date falls in.
+ *
+ * The season sheet names a week by that Monday's day of the month, `Wk of 20`,
+ * so a week has to have one day that stands for it. Monday is that day because
+ * the design system's own examples are all Mondays: `Wk of 20` and `Wk of 27`
+ * against a Monday 13 April, and `Wk of 4`, `Wk of 11`, `Wk of 18` and `Wk of
+ * 25` in the May that follows it.
+ *
+ * @param date - A date in `YYYY-MM-DD` form.
+ * @returns That Monday, in `YYYY-MM-DD` form, or the string unchanged when it is
+ *   not a date.
+ */
+export function mondayOfWeek(date: string): string {
+  const instant = utcMidnight(date);
+  if (instant === null) return date;
+  // `getUTCDay` counts from Sunday, and a week here starts on Monday, so the
+  // Sunday at the end of a week is six days past its Monday rather than one
+  // day before it.
+  const sinceMonday = (instant.getUTCDay() + DAYS_PER_WEEK - 1) % DAYS_PER_WEEK;
+  return addDays(date, -sinceMonday) ?? date;
+}
+
+/**
+ * Which day of the year a date is, counting the first of January as one.
+ *
+ * The climate cell states its frost bands as days of the year rather than as
+ * dates, because a percentile taken over thirty years belongs to no single one
+ * of them. Reading a date the same way is what lets the two be compared.
+ *
+ * @param date - A date in `YYYY-MM-DD` form.
+ * @returns The day of the year, or null when the string is not a date.
+ */
+export function dayOfYear(date: string): number | null {
+  const parts = partsOf(date);
+  const instant = utcMidnight(date);
+  if (parts === null || instant === null) return null;
+  const yearStart = Date.UTC(parts.year, 0, 1);
+  return Math.round((instant.getTime() - yearStart) / MILLISECONDS_PER_DAY) + 1;
 }

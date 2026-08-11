@@ -1,7 +1,10 @@
 import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { access } from 'node:fs/promises';
 import process from 'node:process';
 import { promisify } from 'node:util';
+
+import { REPO_ROOT } from '@trellis/config';
 
 import { DEVICE_HEIGHT, DEVICE_WIDTH } from './device.js';
 
@@ -16,13 +19,37 @@ import { DEVICE_HEIGHT, DEVICE_WIDTH } from './device.js';
  */
 
 /**
+ * How much of the checkout's digest goes into the session name.
+ *
+ * Enough that two worktrees of one pool cannot collide, short enough that the
+ * name is still readable in a process list.
+ */
+const CHECKOUT_DIGEST_CHARS = 8;
+
+/**
  * The session name this harness runs under.
  *
  * Named rather than left at `default`, because the default session is the one a
  * person driving a browser by hand is already in, and taking a screenshot in it
  * would resize their window and navigate their tab.
+ *
+ * **The checkout is part of the name, and that is load bearing.** Each session
+ * name gets its own bridge process and its own browser, so two checkouts
+ * capturing at once want two of them. One shared name means the second run
+ * navigates the first one's page: what comes back is a white rectangle, a
+ * screenshot of the wrong surface, or a `localStorage` denial from a page that
+ * has no origin yet, and none of those says what actually went wrong. This
+ * repository is worked on out of a worktree pool, so that is the ordinary case
+ * rather than an unlucky one.
+ *
+ * A digest of the path rather than its last segment, because every worktree of
+ * a pool ends in the same directory name and only the whole path tells them
+ * apart.
  */
-const SESSION = 'trellis-visual-harness';
+const SESSION = `trellis-visual-harness-${createHash('sha256')
+  .update(REPO_ROOT)
+  .digest('hex')
+  .slice(0, CHECKOUT_DIGEST_CHARS)}`;
 
 /**
  * How long any one browser command may take, in milliseconds.
@@ -188,6 +215,29 @@ export async function clickByName(name: string): Promise<void> {
   await run(['click', `@${found.uid}`]);
 }
 
+/** Pulls `<id>,<url>,<selected>` out of a page listing. */
+const PAGE_ROW = /^\s+(\d+),(.*),(true|false)\s*$/u;
+
+/**
+ * Makes the page this harness drives the selected one.
+ *
+ * A capture reads the browser's selected page, and the commands that drive a
+ * page do not select it. A run whose page was left unselected photographed a
+ * blank frame and, worse, a frame from a screen it had never driven to, and
+ * filed both under the surface it thought it was on. So the selection is set
+ * rather than assumed, immediately before every capture.
+ *
+ * The first page in the listing is the one, because this harness opens exactly
+ * one and never opens a second.
+ */
+async function selectDrivenPage(): Promise<void> {
+  const listing = await run(['pages']);
+  const rows = listing.split('\n').map((line) => PAGE_ROW.exec(line));
+  const first = rows.find((row) => row !== null);
+  if (first === undefined || first[3] === 'true') return;
+  await run(['selectpage', first[1] ?? '']);
+}
+
 /**
  * Writes the current viewport to a file.
  *
@@ -206,6 +256,7 @@ export async function clickByName(name: string): Promise<void> {
  * @throws {Error} When nothing was written.
  */
 export async function screenshot(path: string): Promise<void> {
+  await selectDrivenPage();
   await run(['screenshot', path]);
   try {
     await access(path);

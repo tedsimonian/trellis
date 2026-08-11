@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import process from 'node:process';
 
 import { REPO_ROOT } from '@trellis/config';
+import { tokens } from '@trellis/design-tokens';
 
 import * as chrome from './chrome.js';
 import { captureFileName, type Theme } from './device.js';
@@ -48,20 +49,29 @@ const SERVER_POLL_MS = 500;
  * milliseconds.
  *
  * The first navigation of a run pays for a cold web bundle; the rest are a
- * reload of a bundle Metro already has.
+ * reload of a bundle Metro already has. Ten minutes rather than five, because a
+ * cold bundle of this app measured over eight on a loaded machine on 2026-08-11
+ * and the run failed saying the app had never drawn, which reads as a bundling
+ * failure and was not one. The ceiling is there to name a real failure rather
+ * than to pace anything, so it is set well clear of a slow machine.
  */
-const RENDER_TIMEOUT_MS = 300_000;
+const RENDER_TIMEOUT_MS = 600_000;
 
 /** How often the harness looks to see whether the app has painted, in milliseconds. */
 const RENDER_POLL_MS = 500;
 
 /**
- * How long a tab change is given to settle, in milliseconds.
+ * How long a step is given to settle, in milliseconds.
  *
- * The tab bar has no transition of its own, so this is a frame and a margin
- * rather than a wait on an animation.
+ * The tab bar has no transition of its own, but a step can now open the season
+ * sheet, which does. So a step waits out the longest motion the design system
+ * states and then some: a picture taken part way through an animation is a
+ * difference the harness caused rather than one the app has.
  */
-const TAB_SETTLE_MS = 300;
+const SETTLE_MARGIN_MS = 300;
+
+/** The longest motion the system states, plus that margin. */
+const STEP_SETTLE_MS = tokens.motion.duration.settle + SETTLE_MARGIN_MS;
 
 /**
  * When the stub session expires, as a Unix timestamp in seconds.
@@ -182,6 +192,29 @@ async function readSupabaseUrl(port: number): Promise<string> {
   return url;
 }
 
+/**
+ * Reads which checkout a running dev server is serving.
+ *
+ * Two worktrees of this repository run the same app under the same name on the
+ * same default port, so answering on the port is no evidence at all that the
+ * server belongs here. On 2026-08-11 a run reused a neighbouring worktree's
+ * server and photographed its app: no error anywhere, and every picture wrong.
+ * The manifest carries the absolute project root, which settles it.
+ *
+ * @param port - The port the dev server is on.
+ * @returns The `apps/app` directory it is serving, or an empty string when the
+ *   manifest does not say.
+ */
+async function readProjectRoot(port: number): Promise<string> {
+  const response = await fetch(`http://${LOOPBACK}:${String(port)}/`, {
+    headers: { 'expo-platform': 'android', accept: 'application/json' },
+  });
+  const manifest = (await response.json()) as {
+    extra?: { expoClient?: { _internal?: { projectRoot?: string } } };
+  };
+  return manifest.extra?.expoClient?._internal?.projectRoot ?? '';
+}
+
 /** Waits until something answers on a port, or gives up. */
 async function waitForPort(port: number, timeoutMs: number): Promise<void> {
   const deadline = Date.now() + timeoutMs;
@@ -209,6 +242,12 @@ export interface StartedServer {
  */
 export async function startAppServer(port: number): Promise<StartedServer> {
   if (await portAnswers(port)) {
+    const serving = await readProjectRoot(port);
+    if (serving !== APP_DIR) {
+      throw new Error(
+        `Port ${String(port)} is serving ${serving}, not ${APP_DIR}. That is another checkout's app, and photographing it would file its screens under this one's name. Pass --port, or stop that server.`,
+      );
+    }
     process.stdout.write(`Reusing the dev server already on port ${String(port)}.\n`);
     return { process: null };
   }
@@ -246,12 +285,21 @@ export function stopAppServer(started: StartedServer): void {
   }
 }
 
+/** A page with nothing on it, which is how a running app is ended. */
+const BLANK_PAGE = 'about:blank';
+
 /**
  * Puts device storage into the state a surface needs, then reloads onto it.
  *
  * Everything is cleared first. Device storage on the web is `localStorage`, and
  * a run that inherited the marks and answers of the run before it would not be
  * repeatable.
+ *
+ * The app is ended between the write and the reload, by way of a blank page.
+ * The instance whose storage was just rewritten is still running, and its auth
+ * client keeps its own view of the session and writes that view back; the
+ * second picture of a run then found the seeded session gone and the app on the
+ * sign-in screen. Ending the instance first is what makes the seed hold.
  *
  * @param url - The app's address.
  * @param storageKey - Where the app's Supabase client keeps its session.
@@ -265,6 +313,7 @@ async function seedStorage(
   signedIn: boolean,
 ): Promise<void> {
   const session = signedIn ? JSON.stringify(stubSession()) : null;
+  await navigate(url);
   await chrome.evaluate(`() => {
     window.localStorage.clear();
     window.localStorage.setItem('trellis.theme-choice.v1', ${JSON.stringify(theme)});
@@ -272,33 +321,150 @@ async function seedStorage(
     if (session !== null) window.localStorage.setItem(${JSON.stringify(storageKey)}, session);
     return 'seeded';
   }`);
-  await chrome.open(url);
+  await navigate(BLANK_PAGE);
+  await navigate(url);
 }
 
 /**
- * Waits until the app has painted something the surface is recognised by.
+ * How many times a navigation is asked for before the run is called failed.
+ *
+ * More than one, because a navigation that waits on a cold Metro bundle can be
+ * abandoned by the browser before Metro answers, and asking again is the cure.
+ */
+const NAVIGATION_ATTEMPTS = 6;
+
+/**
+ * Navigates, and does not return until the browser really is on the page.
+ *
+ * The check is the point, and it is not defensive programming. The browser
+ * abandons a navigation it finds slow, reports nothing, and leaves the previous
+ * page in the tab. Everything after that reads a page from somewhere else: the
+ * seed is written into the storage of whatever origin was still loaded, the
+ * wait for the app's first paint passes against stale text, and the picture is
+ * of a screen the run never drove to. On 2026-08-11 that produced pictures of
+ * the prototype filed as the app, and a picture of the sign-in screen filed as
+ * the season sheet. A comparison harness that can do that is worse than none.
+ *
+ * @param target - Where to go.
+ * @throws {Error} When the browser is still somewhere else after every attempt.
+ */
+async function navigate(target: string): Promise<void> {
+  for (let attempt = 0; attempt < NAVIGATION_ATTEMPTS; attempt += 1) {
+    await chrome.open(target);
+    const here = await chrome.evaluate<string>('() => window.location.href');
+    if (here.startsWith(target)) return;
+  }
+  throw new Error(`The browser never reached ${target}. It is still on another page.`);
+}
+
+/**
+ * Whether this text is on the page, ignoring case.
  *
  * Without case, because `innerText` reports text as it is drawn and the tab bar
  * draws its labels in capitals.
  *
- * @param needle - Text that is on the surface and nowhere before it.
- * @throws {Error} When it never appears.
+ * @param needle - The text to look for.
+ * @returns Whether the page is drawing it.
  */
-async function waitForText(needle: string): Promise<void> {
+async function pageSays(needle: string): Promise<boolean> {
+  return await chrome.evaluate<boolean>(
+    `() => document.body.innerText.toLowerCase().includes(${JSON.stringify(needle.toLowerCase())})`,
+  );
+}
+
+/** How a wait for a surface ended. */
+type Arrival = 'drawn' | 'signed-out';
+
+/**
+ * Waits until the app has painted something the surface is recognised by.
+ *
+ * A surface behind the session is watched for the sign-in screen as well, and
+ * that is not a nicety. The session is seeded under a key derived from the
+ * address the app was built with, so an app running a bundle built against a
+ * different address reads a different key, finds nothing, and draws sign-in.
+ * Waiting the full deadline out and then blaming the bundler sent an afternoon
+ * after the wrong cause on 2026-08-11: the bundle was fine and Metro's cache
+ * was holding one built with the example environment. So the sign-in screen
+ * ends the wait rather than running it down.
+ *
+ * @param needle - Text that is on the surface and nowhere before it.
+ * @param signedIn - Whether the surface is behind the session.
+ * @returns What the app has drawn, or null while it has drawn neither.
+ */
+async function arrivalNow(needle: string, signedIn: boolean): Promise<Arrival | null> {
+  if (await pageSays(needle)) return 'drawn';
+  if (!signedIn) return null;
+  return (await pageSays(SIGNED_OUT_TEXT)) ? 'signed-out' : null;
+}
+
+/**
+ * Waits for one of those two answers, or gives up.
+ *
+ * @param needle - Text that is on the surface and nowhere before it.
+ * @param signedIn - Whether the surface is behind the session.
+ * @returns What the app drew.
+ * @throws {Error} When the app never draws at all.
+ */
+async function waitForText(needle: string, signedIn: boolean): Promise<Arrival> {
   const deadline = Date.now() + RENDER_TIMEOUT_MS;
-  const wanted = needle.toLowerCase();
   while (Date.now() < deadline) {
-    const found = await chrome.evaluate<boolean>(
-      `() => document.body.innerText.toLowerCase().includes(${JSON.stringify(wanted)})`,
-    );
-    if (found) return;
+    const arrival = await arrivalNow(needle, signedIn);
+    if (arrival !== null) return arrival;
     await chrome.wait(RENDER_POLL_MS);
   }
   throw new Error(`The app never drew ${needle}. Check the Expo output for a bundling failure.`);
 }
 
-/** The word that means the app has finished its first paint, for each of the two gates. */
-const READY_TEXT = { signedOut: 'Trellis', signedIn: 'Tasks' } as const;
+/**
+ * What the app draws once it is back where every run starts.
+ *
+ * Both are text that one screen says and no other does. The tab bar's own
+ * labels were here until 2026-08-11, and `Tasks` is drawn by the tab bar on
+ * every signed-in screen, so the gate passed on whatever screen happened to be
+ * up and the steps were then clicked against it. `apps/app/src/day/copy.ts` and
+ * `apps/app/src/sign-in/copy.ts` are where these two are written, and they are
+ * restated rather than imported: the app is bundled by Metro and this harness
+ * is run by Node, and the two programs are kept apart on purpose.
+ */
+const HOME_TEXT = {
+  signedOut: 'You will not be asked for anything else until it is needed.',
+  signedIn: 'Not today',
+} as const;
+
+/** A sentence only the sign-in screen says. */
+const SIGNED_OUT_TEXT = HOME_TEXT.signedOut;
+
+/**
+ * How many times a surface is seeded before the run is called failed.
+ *
+ * More than one, because the app that is being reloaded can wipe the session
+ * seeded for it on its way out, and the cure for that is to seed it again.
+ */
+const SEED_ATTEMPTS = 3;
+
+/**
+ * Seeds a surface's storage and reloads onto it, until the app takes it.
+ *
+ * @param surface - The surface to reach.
+ * @param theme - The palette to draw it in.
+ * @param context.url - The app's address.
+ * @param context.storageKey - Where the app's Supabase client keeps its session.
+ * @throws {Error} When the app keeps drawing sign-in.
+ */
+async function reachSurface(
+  surface: AppSurface,
+  theme: Theme,
+  context: { readonly url: string; readonly storageKey: string },
+): Promise<void> {
+  const ready = surface.signedIn ? HOME_TEXT.signedIn : HOME_TEXT.signedOut;
+  for (let attempt = 0; attempt < SEED_ATTEMPTS; attempt += 1) {
+    await seedStorage(context.url, context.storageKey, theme, surface.signedIn);
+    if ((await waitForText(ready, surface.signedIn)) === 'drawn') return;
+  }
+  throw new Error(
+    'The app kept refusing the seeded session and drawing sign-in. Its bundle is built against a different Supabase address than the manifest reports, so the session is in a key it never reads. Restart the dev server with `--clear`.',
+  );
+}
 
 /**
  * Drives the app to one surface in one palette and photographs it.
@@ -315,8 +481,7 @@ async function capture(
   theme: Theme,
   context: { readonly url: string; readonly storageKey: string; readonly outputDirectory: string },
 ): Promise<string> {
-  await seedStorage(context.url, context.storageKey, theme, surface.signedIn);
-  await waitForText(surface.signedIn ? READY_TEXT.signedIn : READY_TEXT.signedOut);
+  await reachSurface(surface, theme, context);
 
   for (const step of surface.steps) {
     await chrome.clickByName(step);
@@ -329,7 +494,17 @@ async function capture(
       if (focused && typeof focused.blur === 'function') focused.blur();
       return 'blurred';
     }`);
-    await chrome.wait(TAB_SETTLE_MS);
+    await chrome.wait(STEP_SETTLE_MS);
+  }
+
+  // The last two things before the shutter, because the picture is named after a
+  // surface and the surface has to be the one on the screen.
+  await waitForText(surface.drawnWhen, false);
+  const title = await chrome.evaluate<string>('() => document.title');
+  if (title !== surface.titledWhen) {
+    throw new Error(
+      `The picture would be filed as ${surface.name}, and the screen under it is ${title} rather than ${surface.titledWhen}.`,
+    );
   }
 
   await chrome.resizeToDevice();
@@ -363,9 +538,9 @@ export async function captureAppWeb({
     const url = `http://${LOOPBACK}:${String(port)}/`;
     const storageKey = sessionStorageKey(await readSupabaseUrl(port));
 
-    // The first navigation is what gives the page an origin to write storage
-    // into. Nothing is captured from it.
-    await chrome.open(url);
+    // The first navigation is what pays for the cold bundle, so that the first
+    // capture's own deadline is not spent on it. Nothing is captured from it.
+    await navigate(url);
     await chrome.resizeToDevice();
 
     const written: string[] = [];

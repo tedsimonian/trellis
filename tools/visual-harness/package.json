@@ -10,6 +10,7 @@
     "lint": "eslint src"
   },
   "dependencies": {
-    "@trellis/config": "workspace:*"
+    "@trellis/config": "workspace:*",
+    "@trellis/design-tokens": "workspace:*"
   }
 }

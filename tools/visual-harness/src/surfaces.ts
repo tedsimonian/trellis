@@ -39,6 +39,25 @@ export interface AppSurface {
   readonly signedIn: boolean;
   /** The accessible names of the controls pressed after load, in order. */
   readonly steps: readonly string[];
+  /**
+   * The page title the surface sits under.
+   *
+   * React Navigation writes the screen's own name into the document title on
+   * the web, so this says which screen is underneath even when a sheet is over
+   * it. It is the check that no amount of shared copy can fool: the Garden
+   * screen embeds the day's own card, so `Not today` is drawn there too, and
+   * text alone let a run photograph Garden and file it as Tasks.
+   */
+  readonly titledWhen: string;
+
+  /**
+   * Text this surface draws and no other one does.
+   *
+   * Checked after the steps and before the shutter, because the tab bar's own
+   * labels are on every signed-in screen and a run that watched for one of
+   * those could photograph any of them. One did, on 2026-08-11.
+   */
+  readonly drawnWhen: string;
 }
 
 /**
@@ -212,28 +231,60 @@ export const PROTOTYPE_SURFACES: readonly PrototypeSurface[] = [
 /**
  * The surfaces the app on `develop` has today.
  *
- * Five, against the prototype's twenty-seven, and the gap is the point of the
- * instrument rather than a shortcoming of it. Everything past the tab bar in the
- * prototype, meaning the season sheet, the task detail, the garden's deeper
- * rungs, onboarding and the lock screen, has no counterpart in the app yet, so
- * there is nothing to drive it to and nothing to photograph.
+ * Six, against the prototype's twenty-seven, and the gap is the point of the
+ * instrument rather than a shortcoming of it. The task detail, the garden's
+ * deeper rungs, onboarding and the lock screen have no counterpart in the app
+ * yet, so there is nothing to drive them to and nothing to photograph.
  */
 export const APP_SURFACES: readonly AppSurface[] = [
   {
     name: 'signin',
     summary: 'The sign-in surface, with no session.',
     signedIn: false,
+    titledWhen: 'Trellis',
+    drawnWhen: 'You will not be asked for anything else until it is needed.',
     steps: [],
   },
-  { name: 'tasks', summary: 'The Tasks tab, which is home.', signedIn: true, steps: [] },
+  {
+    name: 'tasks',
+    summary: 'The Tasks tab, which is home.',
+    signedIn: true,
+    titledWhen: 'Tasks',
+    drawnWhen: 'Not today',
+    steps: [],
+  },
+  {
+    name: 'season-sheet',
+    summary: 'The whole season, in the sheet over the Tasks screen.',
+    signedIn: true,
+    titledWhen: 'Tasks',
+    drawnWhen: 'Your first season',
+    steps: ['The whole season'],
+  },
   {
     name: 'garden',
     summary: "The Garden tab, drawing the gardener's own spaces.",
     signedIn: true,
+    titledWhen: 'Garden',
+    drawnWhen: 'The garden',
     steps: ['Garden'],
   },
-  { name: 'diary', summary: 'The Diary tab.', signedIn: true, steps: ['Diary'] },
-  { name: 'you', summary: 'The You tab.', signedIn: true, steps: ['You'] },
+  {
+    name: 'diary',
+    summary: 'The Diary tab.',
+    signedIn: true,
+    titledWhen: 'Diary',
+    drawnWhen: 'The diary',
+    steps: ['Diary'],
+  },
+  {
+    name: 'you',
+    summary: 'The You tab.',
+    signedIn: true,
+    titledWhen: 'You',
+    drawnWhen: 'The app',
+    steps: ['You'],
+  },
 ];
 
 /**
