@@ -178,6 +178,21 @@ It was not until 2026-08-11, and `app.tsx` said so in a comment; the captain ove
 One departure from the card is deliberate and written where it is made: the returning variant drops the card's line about how long the gardener has been away, because it is a claim about a garden and nothing signed out has read one.
 `apps/app/src/ui/logo-placeholder.tsx` is a **placeholder** mark and says so: the design system has no logo, the real icon and splash are their own queued work, and replacing it is one deletion.
 
+**The season sheet is the one surface that shows a whole season, and it has no close control.**
+`apps/app/src/season/sheet.ts` folds the whole season onto one row per job, groups the rows by month, collapses a run of thin months into `June to August`, and picks each row's when-label off a closed vocabulary: `Done`, `Late`, `Today`, `By Sat`, `Wk of 20`, `Ongoing`, `Early Jun`.
+Every threshold behind that ladder is a named constant carrying the design-system example it was read off, and `sheet.test.ts` holds all of them.
+`ui/season-sheet.tsx` draws what it returns and decides nothing.
+The scrim is how the sheet goes away, because a button on the sheet would compete with the answers on it, and `season-sheet.test.tsx` counts the controls so a helpful addition later cannot reverse that quietly.
+
+**A row of the sheet speaks for the occurrence the gardener can still act on.**
+A watering job re-issued every morning is one row, not seven, and the occurrence it speaks for is the earliest one that is neither answered nor past its own window.
+Yesterday's closed window says nothing about where the job stands today, and reading the earliest outstanding one instead painted every ongoing job rust on the day the app was opened.
+`day/day.ts` exports the `jobKey` both the sheet and the counted line fold on, because two definitions of one job would make the two numbers disagree for a reason nobody could see.
+
+**The week of the season is counted off the climate cell, never off the compiled season.**
+The artefact the app carries is a window onto a season rather than the season itself, so counting its own first and last day would say `week 1 of 1` about a garden in the middle of August.
+`Zone 5a · week 17 of 26` comes from the median last spring frost and `growing_season_days`, which are the same two numbers, so the position and the length cannot disagree.
+
 **The Garden tab is drawn from three primitives and holds no text inside the drawing.**
 `apps/app/src/garden/plot.ts` works the whole scene out as numbers, `apps/app/src/ui/garden/` fills each shape with a token, and nothing in between decides anything.
 A word inside an SVG scene would be drawn at the scene's own scale rather than at a step of the type scale, so it could honour neither the outdoor floor of 15 nor the phone's text size; anything the picture cannot carry is stated underneath it in real type, which is what the tally captions are.
@@ -512,6 +527,10 @@ The screen-level cards were hand-lifted from the same system, and they carry fig
 Where the card and the scale disagree, the scale wins and the code says so in a comment.
 Where a figure is off the scale entirely, such as a 1.5dp boundary or a 36dp ring, it is taken as the card draws it, as a named constant naming the card it came from; `FOCUS_RING_OFFSET` in `apps/app/src/ui/pressable.tsx` is the pattern.
 Never round a real gap onto a step the system did not use, and never retype a figure that a token already holds.
+A type step is the exception to the second half of that: it is five coupled values rather than one number, so a surface takes the whole step the document declares and never assembles one out of a card's literals.
+
+**Token version 2.2.0 settled the narrative headings**, which the date header used to record as an open escalation.
+`displayHeader` at 22 over 28 is the header of a surface inside a screen, meaning the date at the top of the day and a sheet's title, and `displayStage` at 28 is the one thing on the day's stage.
 
 **The tokens are in the repository, as `@trellis/design-tokens`.**
 `packages/design-tokens/src/generated/` holds five files and every one of them is generated.

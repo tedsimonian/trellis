@@ -55,21 +55,27 @@ The three fractional steps are named after the state machine's own transitions r
 
 ## The app side
 
-Five names.
-Everything past the tab bar in the prototype has no counterpart in the app yet, so there is nothing to drive it to and nothing to photograph.
+Six names.
+Most of what sits past the tab bar in the prototype has no counterpart in the app yet, so there is nothing to drive it to and nothing to photograph.
 The gap is what the instrument is for.
 
-| Name     | How it is reached                              | Its prototype counterpart                                                                                              |
-| -------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `signin` | No session seeded.                             | `repo`, and only loosely: `repo` is what the repository drew when the prototype was made, and the app has moved since. |
-| `tasks`  | Stub session, no further steps. Tasks is home. | `tasks`, though the app is on the real date and the prototype is on 13 April.                                          |
-| `garden` | Stub session, then the Garden tab.             | Whichever of `garden-index`, `garden-space` and `garden-allotment` the seeded garden's scale puts it on.               |
-| `diary`  | Stub session, then the Diary tab.              | `diary`.                                                                                                               |
-| `you`    | Stub session, then the You tab.                | `you`.                                                                                                                 |
+Every row also names the page title it sits under and one sentence only it draws, and both are checked in the moment before the shutter.
+The tab bar draws `TASKS` on every signed-in screen and the Garden screen embeds the day's own card, so a run that watched for either photographed whichever screen happened to be up and filed it under the name it meant to capture.
+
+| Name           | How it is reached                                              | Its prototype counterpart                                                                                              |
+| -------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `signin`       | No session seeded.                                             | `repo`, and only loosely: `repo` is what the repository drew when the prototype was made, and the app has moved since. |
+| `tasks`        | Stub session, no further steps. Tasks is home.                 | `tasks`, though the app is on the real date and the prototype is on 13 April.                                          |
+| `season-sheet` | Stub session, then the ringed control called The whole season. | `season-sheet`. The app's season is the seeded one, so it holds fewer jobs than the prototype's picture.               |
+| `garden`       | Stub session, then the Garden tab.                             | Whichever of `garden-index`, `garden-space` and `garden-allotment` the seeded garden's scale puts it on.               |
+| `diary`        | Stub session, then the Diary tab.                              | `diary`.                                                                                                               |
+| `you`          | Stub session, then the You tab.                                | `you`.                                                                                                                 |
 
 Nothing here is missing because it was hard.
-`season-sheet`, `task-detail`, `task-detail-expanded`, `garden-allotment-quiets`, the eleven onboarding steps, `plants` and `lock` are all surfaces the app does not have.
+`task-detail`, `task-detail-expanded`, `garden-allotment-quiets`, the eleven onboarding steps, `plants` and `lock` are all surfaces the app does not have.
 When one of them lands, it gets a row in `APP_SURFACES` naming the controls that reach it, and its counterpart is already here waiting.
+
+A step that opens an animated surface is waited out rather than raced: `STEP_SETTLE_MS` in `src/app-web.ts` is the longest motion the design system states plus a margin, so a picture is never taken part way through one.
 
 ## Adding a surface
 

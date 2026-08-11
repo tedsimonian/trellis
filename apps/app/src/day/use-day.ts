@@ -3,6 +3,7 @@ import type { UnitPreferences } from '@trellis/domain';
 import { useReachability } from '../reachability';
 import { answersOn, type AnswerDraft } from '../record/answers';
 import { useRecord } from '../record/provider';
+import { seasonSheet, type SeasonSheet } from '../season/sheet';
 import { useClock } from '../use-clock';
 import { deviceDateOf } from './calendar';
 import { loadSeason } from './season';
@@ -33,6 +34,15 @@ import { dayScreen, type DayScreen } from './state';
 export interface DayHandle {
   /** The screen, or null until device storage has been read. */
   readonly screen: DayScreen | null;
+  /**
+   * The whole season, for the sheet that slides up over the day.
+   *
+   * Built here rather than where it is drawn, from the same season, the same
+   * day, the same instant and the same answer log the screen above it is built
+   * from. The sheet is the day's own context, so the two must never disagree
+   * about which day it is or about what has been answered.
+   */
+  readonly sheet: SeasonSheet | null;
   /** Today, as the phone's own calendar states it. */
   readonly today: string;
   /** Answers the job on the stage and advances to the next one. */
@@ -70,5 +80,13 @@ export function useDay(units: UnitPreferences): DayHandle {
           saveFailed: record.saveFailed,
         });
 
-  return { screen, today, answer: record.append, retry: record.retry };
+  // The sheet is derived from the day rather than from the clock, because the
+  // day the screen settled on is the day the sheet is about: a season that does
+  // not reach today shows its last known day on both.
+  const sheet =
+    screen === null || log === null
+      ? null
+      : seasonSheet({ season: SEASON, date: screen.date, at: screen.at, units, log });
+
+  return { screen, sheet, today, answer: record.append, retry: record.retry };
 }

@@ -40,6 +40,26 @@ export interface AppSurface {
   /** The accessible names of the controls pressed after load, in order. */
   readonly steps: readonly string[];
   /**
+   * The page title the surface sits under.
+   *
+   * React Navigation writes the screen's own name into the document title on
+   * the web, so this says which screen is underneath even when a sheet is over
+   * it. It is the check that no amount of shared copy can fool: the Garden
+   * screen embeds the day's own card, so `Not today` is drawn there too, and
+   * text alone let a run photograph Garden and file it as Tasks.
+   */
+  readonly titledWhen: string;
+
+  /**
+   * Text this surface draws and no other one does.
+   *
+   * Checked after the steps and before the shutter, because the tab bar's own
+   * labels are on every signed-in screen and a run that watched for one of
+   * those could photograph any of them. One did, on 2026-08-11.
+   */
+  readonly drawnWhen: string;
+
+  /**
    * Whether the app draws the fixture garden instead of its own.
    *
    * The garden the app opens on is generated at build time from one curated
@@ -222,12 +242,12 @@ export const PROTOTYPE_SURFACES: readonly PrototypeSurface[] = [
 /**
  * The surfaces the app on `develop` has today.
  *
- * Nine, against the prototype's twenty-seven. The gap is the point of the
- * instrument rather than a shortcoming of it: the season sheet, the task
- * detail, onboarding and the lock screen have no counterpart in the app yet, so
- * there is nothing to drive them to and nothing to photograph.
+ * Ten, against the prototype's twenty-seven, and the gap is the point of the
+ * instrument rather than a shortcoming of it. The task detail, onboarding and
+ * the lock screen have no counterpart in the app yet, so there is nothing to
+ * drive them to and nothing to photograph.
  *
- * The four garden surfaces below the first are drawn on the fixture garden, for
+ * The four garden surfaces after the first are drawn on the fixture garden, for
  * the reason `fixtureGarden` gives.
  */
 /**
@@ -239,6 +259,12 @@ export const PROTOTYPE_SURFACES: readonly PrototypeSurface[] = [
  */
 const GARDEN_ROW = { backBeds: 'Back beds', allotment: 'Allotment' } as const;
 
+/** The heading over the quiet group of the index, which only the index draws. */
+const GROWING_QUIETLY = 'Growing quietly';
+
+/** A container the allotment lists only once its quiet panel is open. */
+const QUIET_ROW = 'The strawberry row';
+
 /** What the panel of folded containers on the allotment is called. */
 const QUIET_PANEL_HEADING = 'Eleven containers are fine';
 
@@ -247,19 +273,40 @@ export const APP_SURFACES: readonly AppSurface[] = [
     name: 'signin',
     summary: 'The sign-in surface, with no session.',
     signedIn: false,
+    titledWhen: 'Trellis',
+    drawnWhen: 'You will not be asked for anything else until it is needed.',
     steps: [],
   },
-  { name: 'tasks', summary: 'The Tasks tab, which is home.', signedIn: true, steps: [] },
+  {
+    name: 'tasks',
+    summary: 'The Tasks tab, which is home.',
+    signedIn: true,
+    titledWhen: 'Tasks',
+    drawnWhen: 'Not today',
+    steps: [],
+  },
+  {
+    name: 'season-sheet',
+    summary: 'The whole season, in the sheet over the Tasks screen.',
+    signedIn: true,
+    titledWhen: 'Tasks',
+    drawnWhen: 'Your first season',
+    steps: ['The whole season'],
+  },
   {
     name: 'garden',
     summary: "The Garden tab, drawing the gardener's own spaces.",
     signedIn: true,
+    titledWhen: 'Garden',
+    drawnWhen: 'The garden',
     steps: ['Garden'],
   },
   {
     name: 'garden-index',
     summary: 'Garden, the index: eight spaces sorted by what needs you.',
     signedIn: true,
+    titledWhen: 'Garden',
+    drawnWhen: GROWING_QUIETLY,
     steps: ['Garden'],
     fixtureGarden: true,
   },
@@ -267,6 +314,8 @@ export const APP_SURFACES: readonly AppSurface[] = [
     name: 'garden-space',
     summary: 'Garden, one space drawn: ground, containers and plant glyphs.',
     signedIn: true,
+    titledWhen: 'Garden',
+    drawnWhen: GARDEN_ROW.backBeds,
     steps: ['Garden', GARDEN_ROW.backBeds],
     fixtureGarden: true,
   },
@@ -274,6 +323,8 @@ export const APP_SURFACES: readonly AppSurface[] = [
     name: 'garden-allotment',
     summary: 'Garden, one space of fourteen containers, with the quiets folded away.',
     signedIn: true,
+    titledWhen: 'Garden',
+    drawnWhen: QUIET_PANEL_HEADING,
     steps: ['Garden', GARDEN_ROW.allotment],
     fixtureGarden: true,
   },
@@ -281,11 +332,27 @@ export const APP_SURFACES: readonly AppSurface[] = [
     name: 'garden-allotment-quiets',
     summary: 'The same space with the eleven quiet containers disclosed.',
     signedIn: true,
+    titledWhen: 'Garden',
+    drawnWhen: QUIET_ROW,
     steps: ['Garden', GARDEN_ROW.allotment, QUIET_PANEL_HEADING],
     fixtureGarden: true,
   },
-  { name: 'diary', summary: 'The Diary tab.', signedIn: true, steps: ['Diary'] },
-  { name: 'you', summary: 'The You tab.', signedIn: true, steps: ['You'] },
+  {
+    name: 'diary',
+    summary: 'The Diary tab.',
+    signedIn: true,
+    titledWhen: 'Diary',
+    drawnWhen: 'The diary',
+    steps: ['Diary'],
+  },
+  {
+    name: 'you',
+    summary: 'The You tab.',
+    signedIn: true,
+    titledWhen: 'You',
+    drawnWhen: 'The app',
+    steps: ['You'],
+  },
 ];
 
 /**

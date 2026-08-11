@@ -72,15 +72,28 @@ function coversDay(candidate: TaskCandidate, date: string): boolean {
   );
 }
 
+/** The three fields that say which piece of work a job is, on a task or a candidate alike. */
+export type JobIdentity = Pick<TaskCandidate, 'template_id' | 'planting_id' | 'garden_space_id'>;
+
 /**
  * What tells one job from another across days.
  *
  * A watering job re-issued every morning is one job the gardener still has to
  * do, not five. The engine keys a candidate on the day it was generated, so the
- * template and the planting are what identify the work itself.
+ * template and the planting are what identify the work itself. A job with no
+ * planting behind it belongs to a space, and the space is what separates two of
+ * them.
+ *
+ * Exported because the season sheet counts rows the same way. The sheet's own
+ * count and the counted line under the day are answers to two different
+ * questions, but both are counts of jobs, and two definitions of one job would
+ * make the two numbers disagree for a reason nobody could see.
+ *
+ * @param job - A candidate or a written task.
+ * @returns The key the work itself is identified by.
  */
-function jobKey(candidate: TaskCandidate): string {
-  return `${candidate.template_id}|${candidate.planting_id ?? candidate.garden_space_id}`;
+export function jobKey(job: JobIdentity): string {
+  return `${job.template_id}|${job.planting_id ?? job.garden_space_id}`;
 }
 
 /**
@@ -133,10 +146,10 @@ function heldBackCount(
   shown: readonly Task[],
   droppedByCap: readonly Task[],
 ): number {
-  const onScreen = new Set(shown.map((task) => `${task.template_id}|${task.planting_id ?? ''}`));
+  const onScreen = new Set(shown.map(jobKey));
   const held = new Set<string>();
   for (const task of droppedByCap) {
-    const key = `${task.template_id}|${task.planting_id ?? ''}`;
+    const key = jobKey(task);
     if (!onScreen.has(key)) held.add(key);
   }
   for (const day of season.days) {

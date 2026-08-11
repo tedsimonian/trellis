@@ -2,7 +2,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { Task, UnitPreferences } from '@trellis/domain';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { statusRole, weatherTag, type StatusRole } from '../day/card';
+import { STATUS_BASE_ROLE, STATUS_INK_ROLE, statusRole, weatherTag } from '../day/card';
 import { freezingFigures, markFreezing } from '../day/frost';
 import { overdueSentence, windowBar } from '../day/window';
 import { textStyle, useScheme, useThemed } from '../theme';
@@ -34,24 +34,6 @@ import { WindowBar } from './window-bar';
  * below freezing is decided on the stored value, but where they sit in the
  * sentence depends on how they were written.
  */
-
-/** The colour role each status hue fills its rule with. */
-const RULE_ROLE: Readonly<Record<StatusRole, Parameters<typeof color>[0]>> = {
-  late: 'status.late.base',
-  cold: 'status.cold.base',
-  due: 'status.due.base',
-  growth: 'status.growth.base',
-  rest: 'status.rest.base',
-};
-
-/** The colour role each status hue writes its overdue sentence in. */
-const INK_ROLE: Readonly<Record<StatusRole, Parameters<typeof color>[0]>> = {
-  late: 'status.late.ink',
-  cold: 'status.cold.ink',
-  due: 'status.due.ink',
-  growth: 'status.growth.ink',
-  rest: 'status.rest.ink',
-};
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -163,7 +145,11 @@ export function TaskCard({
   const styles = useThemed(THEMES);
   const role = statusRole(task, at);
   const bar = windowBar(task, at);
-  const box = [styles.card, styles.rule, { borderLeftColor: color(RULE_ROLE[role], scheme) }];
+  const box = [
+    styles.card,
+    styles.rule,
+    { borderLeftColor: color(STATUS_BASE_ROLE[role], scheme) },
+  ];
 
   const content = (
     <>
@@ -175,7 +161,7 @@ export function TaskCard({
         style={styles.body}
       />
       {bar === null ? (
-        <Text style={[styles.status, { color: color(INK_ROLE[role], scheme) }]}>
+        <Text style={[styles.status, { color: color(STATUS_INK_ROLE[role], scheme) }]}>
           {overdueSentence(task, at)}
         </Text>
       ) : (

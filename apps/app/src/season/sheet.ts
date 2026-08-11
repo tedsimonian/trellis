@@ -1,0 +1,428 @@
+import { tokens } from '@trellis/design-tokens';
+import {
+  taskWindowState,
+  type ClimateCell,
+  type Task,
+  type UnitPreferences,
+} from '@trellis/domain';
+import { synthesise } from '@trellis/task-engine';
+
+import { statusRole, type StatusRole } from '../day/card';
+import {
+  dayOfMonth,
+  dayOfMonthNumber,
+  dayOfYear,
+  daysBetween,
+  mondayOfWeek,
+  monthKey,
+  monthName,
+  monthsApart,
+  shortMonthName,
+  shortWeekdayName,
+} from '../day/calendar';
+import { jobKey } from '../day/day';
+import type { Season } from '../day/season';
+import { lastUsableDate } from '../day/window';
+import { completions, type AnswerLog } from '../record/answers';
+import {
+  SEASON_TITLE,
+  WHEN_DONE,
+  WHEN_LATE,
+  WHEN_ONGOING,
+  WHEN_TODAY,
+  monthRange,
+  seasonMeta,
+  whenByWeekday,
+  whenInPartOfMonth,
+  whenInWeekOf,
+  type MonthPart,
+} from './copy';
+
+/**
+ * The whole season, as one scrollable surface: which jobs it holds, in which
+ * months, and when each of them is wanted.
+ *
+ * It answers the one question the day screen deliberately refuses to answer.
+ * The day is a short stack worked through one card at a time and it says
+ * nothing about what comes after; this is the only place in the product that
+ * shows a whole season at once, which is why it is a sheet over the day rather
+ * than a screen beside it.
+ *
+ * Everything here is a pure function of a season, a day, an instant and what
+ * the gardener has answered. The view below it decides nothing: it is handed
+ * the groups, the headings, the counts, the labels and the dimming already
+ * worked out.
+ *
+ * **A row is one job, not one day of one.** A watering job re-issued every
+ * morning is one thing the gardener has left to do, so the whole season is
+ * folded onto `jobKey`, which is the same key the counted line under the day
+ * counts by.
+ */
+
+/**
+ * How far ahead a job still gets a weekday rather than a week, in days.
+ *
+ * The design system's own sheet is drawn on Monday 13 April. `Thin the
+ * radishes` closes on Saturday the 18th, five days out, and reads `By Sat`;
+ * `Harden off the tomatoes` closes seven days out and reads `Wk of 20`. So a
+ * weekday covers anything inside a week, and a week takes over at seven, which
+ * is also the point at which a bare weekday name stops being unambiguous.
+ */
+const WEEKDAY_WITHIN_DAYS = 7;
+
+/**
+ * How many months ahead a job still gets a week rather than a part of a month.
+ *
+ * The same sheet: every job in April, the month it is drawn in, and every job
+ * in the May after it reads `Wk of` something, and from June onward the labels
+ * become `Early Jun` and `Late Jul`. So the shown month and the one after it
+ * are named by their weeks and everything past them by a part of a month.
+ *
+ * A calendar boundary rather than a count of days on purpose. The sheet already
+ * draws a month change as a heading, so this is a change the gardener can see
+ * coming; a threshold in days would flip a label from `Wk of 25` to `Late May`
+ * on a morning with nothing on the surface to explain it.
+ */
+const WEEK_WITHIN_MONTHS = 1;
+
+/**
+ * The day of the month the late half of a month starts on.
+ *
+ * `Early` and `Late` are the only two parts the design system names, so a month
+ * is halved rather than cut into thirds. No card states a date behind `Early
+ * Jun` or `Late Jul`, so the split is the midpoint of an ordinary month rather
+ * than a figure read off one of them.
+ */
+const LATE_FROM_DAY_OF_MONTH = 16;
+
+/**
+ * How many jobs a month has to hold to keep a heading of its own.
+ *
+ * The design system's sheet gives March three rows, April six, May five and
+ * September three, and every one of those months keeps its own name. June, July
+ * and August hold two, one and one, and the three are drawn as a single `June
+ * to August` heading over four rows. So three is where a month stands alone.
+ */
+const MONTH_STANDS_ALONE_FROM = 3;
+
+/** Days in one week, for counting a growing season off its frost bands. */
+const DAYS_PER_WEEK = 7;
+
+/** One job of the season, as one row of the sheet. */
+export interface SeasonSheetRow {
+  /** What identifies the work itself, which is what makes a row stable across days. */
+  readonly id: string;
+  /** The job's own headline, as the engine wrote it. */
+  readonly sentence: string;
+  /** When it is wanted, in the sheet's own closed vocabulary. */
+  readonly when: string;
+  /**
+   * Which hue its mark carries, or null for a job already answered done.
+   *
+   * Null rather than a `done` hue, because a finished job is under no pressure
+   * at all and the status ladder only ranks kinds of pressure. The mark is
+   * still drawn; it simply has nothing to say.
+   */
+  readonly status: StatusRole | null;
+  /** True for the one row the day being shown is about. */
+  readonly today: boolean;
+  /** True where the row is far enough behind to be drawn back. */
+  readonly dim: boolean;
+}
+
+/** One heading and the rows under it. */
+export interface SeasonSheetGroup {
+  /** The month, or the stretch of months, this heading covers. */
+  readonly heading: string;
+  /** How many jobs fall under it, which the heading states on its right. */
+  readonly count: number;
+  /** True for the group holding the day being shown. */
+  readonly now: boolean;
+  readonly rows: readonly SeasonSheetRow[];
+}
+
+/** The whole sheet, ready to draw. */
+export interface SeasonSheet {
+  readonly title: string;
+  /** The zone, the week of the season and how much of it is left. */
+  readonly meta: string;
+  readonly groups: readonly SeasonSheetGroup[];
+}
+
+/** Everything the sheet is derived from. */
+export interface SeasonSheetInput {
+  readonly season: Season;
+  /** The day being shown, in `YYYY-MM-DD` form. It is the day the screen under the sheet is on. */
+  readonly date: string;
+  /** The instant inside that day every window state is derived at. */
+  readonly at: Date;
+  /** The gardener's two unit settings, which every sentence is written in. */
+  readonly units: UnitPreferences;
+  /** The whole answer log, which is what says a job is behind the gardener. */
+  readonly log: AnswerLog;
+}
+
+/** Where the day being shown sits in this garden's own growing season. */
+interface SeasonWeek {
+  readonly week: number;
+  readonly weeks: number;
+}
+
+/**
+ * The season the sheet counts weeks against: frost to frost, at the median.
+ *
+ * The compiled season the app carries is a window onto a season rather than the
+ * season itself, so counting weeks off its first and last day would say `week 1
+ * of 1` about a garden in the middle of August. What a gardener means by their
+ * season is the stretch between the last spring frost and the first autumn one,
+ * and the climate cell states both, with `growing_season_days` already counting
+ * the days between them. Both halves of the answer therefore come off the same
+ * two numbers and cannot disagree.
+ *
+ * Clamped at both ends, because a day outside the growing season is still a day
+ * the app can be opened on, and `week 0` says nothing to anybody.
+ */
+function seasonWeek(climate: ClimateCell, date: string): SeasonWeek {
+  const weeks = Math.ceil(climate.growing_season_days / DAYS_PER_WEEK);
+  const today = dayOfYear(date);
+  if (today === null) return { week: 1, weeks };
+  const sinceFrost = today - climate.last_spring_frost.p50_day_of_year;
+  const week = Math.floor(sinceFrost / DAYS_PER_WEEK) + 1;
+  return { week: Math.min(Math.max(week, 1), weeks), weeks };
+}
+
+/**
+ * Every job the season holds, keyed by the work itself and in date order.
+ *
+ * The season's days are in order and each day's list is in generation order, so
+ * the occurrences of one job come out in the order they were issued.
+ */
+function jobsOfSeason(
+  season: Season,
+  at: Date,
+  units: UnitPreferences,
+): ReadonlyMap<string, readonly Task[]> {
+  const seen = new Set<string>();
+  const byJob = new Map<string, Task[]>();
+  for (const day of season.days) {
+    for (const candidate of day.released) {
+      if (seen.has(candidate.id)) continue;
+      seen.add(candidate.id);
+      const task = synthesise(candidate, at, units);
+      const key = jobKey(task);
+      const already = byJob.get(key);
+      if (already === undefined) byJob.set(key, [task]);
+      else already.push(task);
+    }
+  }
+  return byJob;
+}
+
+/** One job of the season, folded out of however many days issued it. */
+interface Job {
+  readonly key: string;
+  /**
+   * The occurrence the row speaks for.
+   *
+   * The earliest one the gardener can still act on: not answered done, and not
+   * past its own window. A row is about what its job wants next, and a watering
+   * job issued every morning has a fresh window every morning, so yesterday's
+   * closed one says nothing about where the job stands today.
+   *
+   * It falls back to the most recent outstanding occurrence where every one of
+   * them has closed, which is a job genuinely behind the gardener, and to the
+   * last of all where they have all been answered.
+   */
+  readonly governing: Task;
+  /** The last day that occurrence can still be done on. */
+  readonly due: string;
+  /** True once every occurrence has been answered done. */
+  readonly done: boolean;
+  /** True where the season issues this job on more than one day. */
+  readonly repeating: boolean;
+}
+
+/** One job, or null for a key with nothing behind it, which cannot happen. */
+function jobFrom(
+  key: string,
+  occurrences: readonly Task[],
+  done: ReadonlySet<string>,
+  at: Date,
+): Job | null {
+  const outstanding = occurrences.filter((task) => !done.has(task.id));
+  const actionable = outstanding.filter((task) => taskWindowState(task, at) !== 'overdue');
+  const governing = actionable[0] ?? outstanding.at(-1) ?? occurrences.at(-1);
+  if (governing === undefined) return null;
+  return {
+    key,
+    governing,
+    due: lastUsableDate(governing),
+    done: outstanding.length === 0,
+    repeating: occurrences.length > 1,
+  };
+}
+
+/**
+ * The order the sheet reads in: by when each job is wanted.
+ *
+ * Chronological rather than by pressure, because the sheet answers what is
+ * coming and when. Two jobs wanted on the same day are separated by the higher
+ * urgency, and the key breaks the last tie so that the order never depends on
+ * the order the season happened to be walked in.
+ */
+function compareJobs(left: Job, right: Job): number {
+  if (left.due !== right.due) return left.due < right.due ? -1 : 1;
+  const byUrgency = right.governing.urgency - left.governing.urgency;
+  return byUrgency === 0 ? left.key.localeCompare(right.key) : byUrgency;
+}
+
+/** Which half of its month a date falls in. */
+function partOfMonth(date: string): MonthPart {
+  return (dayOfMonthNumber(date) ?? 1) >= LATE_FROM_DAY_OF_MONTH ? 'Late' : 'Early';
+}
+
+/** What a job past the coming week is called: a week, or a part of a month. */
+function distantLabel(due: string, date: string): string {
+  const months = monthsApart(date, due) ?? 0;
+  if (months <= WEEK_WITHIN_MONTHS) return whenInWeekOf(dayOfMonth(mondayOfWeek(due)));
+  return whenInPartOfMonth(partOfMonth(due), shortMonthName(due));
+}
+
+/**
+ * When a job is wanted, in the sheet's own vocabulary.
+ *
+ * The ladder runs from the most definite answer to the least: a job that is
+ * behind the gardener, then one the season keeps asking for and so has no
+ * single date at all, then a day, then a week, then a part of a month. Each
+ * step down is a step the product takes only because the one above it would be
+ * a precision the data does not have.
+ */
+function whenLabel(job: Job, date: string): string {
+  if (job.done) return WHEN_DONE;
+  if (job.repeating) return WHEN_ONGOING;
+  const ahead = daysBetween(date, job.due) ?? 0;
+  if (ahead < 0) return WHEN_LATE;
+  if (ahead === 0) return WHEN_TODAY;
+  if (ahead < WEEKDAY_WITHIN_DAYS) return whenByWeekday(shortWeekdayName(job.due));
+  return distantLabel(job.due, date);
+}
+
+/**
+ * Whether a row is drawn back rather than lit.
+ *
+ * Only a finished job ever dims, and not straight away. The render rule
+ * `seasonSheetUndimmedPastDays` is how long a finished job stays lit behind the
+ * gardener, which is a week, so opening the sheet still shows what has just been
+ * got through in full ink. Anything still wanted stays lit however far behind it
+ * is, which is what keeps a late job from fading into the past instead of asking.
+ */
+function dimmed(job: Job, date: string): boolean {
+  if (!job.done) return false;
+  return (daysBetween(job.due, date) ?? 0) > tokens.renderRule.seasonSheetUndimmedPastDays;
+}
+
+/** One job, as the row that stands for it. */
+function rowOf(job: Job, date: string, at: Date): SeasonSheetRow {
+  const when = whenLabel(job, date);
+  return {
+    id: job.key,
+    sentence: job.governing.headline,
+    when,
+    status: job.done ? null : statusRole(job.governing, at),
+    // Read off the label rather than worked out again, so the row the day
+    // belongs to and the word `Today` can never end up on two different rows.
+    today: when === WHEN_TODAY,
+    dim: dimmed(job, date),
+  };
+}
+
+/** A row with the month it files under still attached. */
+interface DatedRow {
+  readonly due: string;
+  readonly row: SeasonSheetRow;
+}
+
+/** One month of the sheet, before any of them are collapsed together. */
+interface MonthOfRows {
+  readonly name: string;
+  readonly now: boolean;
+  readonly rows: SeasonSheetRow[];
+}
+
+/** The rows split by the month each falls in, in order. */
+function monthsOf(dated: readonly DatedRow[], date: string): readonly MonthOfRows[] {
+  const shown = monthKey(date);
+  const months: MonthOfRows[] = [];
+  let key: string | null = null;
+  for (const item of dated) {
+    const itemKey = monthKey(item.due);
+    if (itemKey !== key) {
+      key = itemKey;
+      months.push({ name: monthName(item.due), now: itemKey === shown, rows: [] });
+    }
+    months.at(-1)?.rows.push(item.row);
+  }
+  return months;
+}
+
+/** One heading over a run of months, which is one month wherever the run is one long. */
+function groupOf(run: readonly MonthOfRows[]): SeasonSheetGroup {
+  const first = run[0];
+  const last = run.at(-1);
+  const rows = run.flatMap((month) => month.rows);
+  const heading =
+    first === undefined || last === undefined || first === last
+      ? (first?.name ?? '')
+      : monthRange(first.name, last.name);
+  return { heading, count: rows.length, now: run.some((month) => month.now), rows };
+}
+
+/**
+ * The months, with the thin ones read as one stretch.
+ *
+ * A month holding one or two jobs is not worth a heading of its own: three
+ * headings over four rows is a table of contents rather than a season. So a run
+ * of consecutive thin months is drawn as `June to August`, and a month holding
+ * enough to stand on always keeps its own name. A single thin month between two
+ * full ones is a run of one and keeps its name too.
+ */
+function collapseThinMonths(months: readonly MonthOfRows[]): readonly SeasonSheetGroup[] {
+  const groups: SeasonSheetGroup[] = [];
+  let run: MonthOfRows[] = [];
+  const flush = (): void => {
+    if (run.length > 0) groups.push(groupOf(run));
+    run = [];
+  };
+  for (const month of months) {
+    if (month.rows.length < MONTH_STANDS_ALONE_FROM) {
+      run.push(month);
+      continue;
+    }
+    flush();
+    groups.push(groupOf([month]));
+  }
+  flush();
+  return groups;
+}
+
+/**
+ * Builds the whole sheet.
+ *
+ * @param input - The season, the day being shown, the settings and the whole answer log.
+ * @returns The sheet, grouped, labelled and ordered.
+ */
+export function seasonSheet(input: SeasonSheetInput): SeasonSheet {
+  const done = new Set(completions(input.log).map((completion) => completion.taskId));
+  const jobs = [...jobsOfSeason(input.season, input.at, input.units)]
+    .map(([key, occurrences]) => jobFrom(key, occurrences, done, input.at))
+    .filter((job): job is Job => job !== null)
+    .sort(compareJobs);
+  const dated = jobs.map((job) => ({ due: job.due, row: rowOf(job, input.date, input.at) }));
+  const { week, weeks } = seasonWeek(input.season.climate, input.date);
+  const left = jobs.filter((job) => !job.done).length;
+  return {
+    title: SEASON_TITLE,
+    meta: seasonMeta(input.season.climate.hardiness_zone, week, weeks, left),
+    groups: collapseThinMonths(monthsOf(dated, input.date)),
+  };
+}
