@@ -22,7 +22,7 @@ import {
 } from '../../garden/mark-appearance';
 import type { ContainerSpec } from '../../garden/spec';
 import { textStyle, useScheme, useThemed } from '../../theme';
-import { CountedLine } from '../controls';
+import { CountedLine, DisclosureButton } from '../controls';
 import { CheckIcon } from '../icons';
 import { Pressable } from '../pressable';
 import { PlantGlyph } from './plant-glyph';
@@ -63,14 +63,6 @@ const GLYPH_BOX = tokens.icon.size.lg;
  * belongs to, so it is taken as drawn rather than rounded to a step.
  */
 const SHAPE_TO_WORD_GAP = 6;
-
-/**
- * How far the disclosure's rule sits under its label.
- *
- * The card draws 1px, which is finer than the smallest step of the spacing
- * scale: the rule is meant to hug the word it underlines.
- */
-const DISCLOSURE_RULE_GAP = 1;
 
 /** What each state of the mark says, and how a screen reader hears it. */
 const MARK_WORDS: Readonly<Record<ReadinessMark, string>> = {
@@ -122,23 +114,6 @@ function createStyles(scheme: ColorScheme) {
       borderWidth: tokens.border.hairline,
       gap: tokens.touch.gap,
       padding: tokens.space.md,
-    },
-    // The disclosure. Inline, left aligned and carrying a rule, which is what
-    // tells it apart from the quiet control at the foot of the screen.
-    disclosure: {
-      alignSelf: 'flex-start',
-      justifyContent: 'center',
-      minHeight: tokens.touch.min,
-    },
-    // The rule belongs to the label rather than to the 48dp target: the system
-    // draws it in the label's own colour at the meaningful weight, and that
-    // weight is what says the thing under it is an explanation and not an exit.
-    disclosureLabel: {
-      ...textStyle('bodyMedium'),
-      borderBottomColor: color('action.quietLabel', scheme),
-      borderBottomWidth: tokens.border.meaningful,
-      color: color('action.quietLabel', scheme),
-      paddingBottom: DISCLOSURE_RULE_GAP,
     },
     foot: {
       alignItems: 'center',
@@ -279,16 +254,13 @@ function SpecCard({
         <Mark onMark={onMark} spec={spec} />
       </View>
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
+      <DisclosureButton
+        expanded={open}
+        label={open ? HIDE_THE_REASON : spec.reasonLabel}
         onPress={() => {
           setOpen(!open);
         }}
-        style={styles.disclosure}
-      >
-        <Text style={styles.disclosureLabel}>{open ? HIDE_THE_REASON : spec.reasonLabel}</Text>
-      </Pressable>
+      />
 
       {open ? (
         <View style={styles.blocks}>

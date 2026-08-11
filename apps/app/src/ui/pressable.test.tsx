@@ -5,7 +5,7 @@ import { StyleSheet, Text } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { CompletionPicker } from '../day/completion';
-import { METRIC } from '../day/season.test-helper';
+import { METRIC, taskOf } from '../day/season.test-helper';
 import { HIDE_THE_REASON, SHOW_THE_REASON } from '../garden/copy';
 import { colourOf, gardenSpaceOf } from '../garden/garden.test-helper';
 import { plotScene } from '../garden/plot';
@@ -13,13 +13,15 @@ import type { GardenIndex } from '../garden/rows';
 import type { SpaceCard, SpaceView } from '../garden/screen';
 import type { ContainerSpec } from '../garden/spec';
 import { ThemeProvider } from '../theme';
-import { ChoiceButton, PrimaryButton, QuietButton } from './controls';
+import { ChoiceButton, CountedLine, OutlineButton, PrimaryButton, QuietButton } from './controls';
 import { DayPickerSheet } from './day-picker';
 import { styleOf, type Drawn } from './drawn.test-helper';
 import { ContainerSpecList } from './garden/container-spec-card';
+import { SeasonButton } from './icons';
 import { SpaceCarousel } from './garden/space-carousel';
 import { SpaceIndex } from './garden/space-index';
 import { SpaceViewBody } from './garden/space-view';
+import { TaskCard } from './task-card';
 import { FOCUS_HALO_WIDTH, FOCUS_RING_OFFSET, Pressable } from './pressable';
 
 /**
@@ -401,6 +403,18 @@ function scrimControl(): Drawn {
   return scrim;
 }
 
+/** The verb the outline control carries in the system's own season screen. */
+const OUTLINE_LABEL = 'Add a note about the garden';
+
+/** The count the season holds back, which is what the counted line states. */
+const COUNTED_LABEL = '20 more things before September';
+
+/** What a screen reader says in place of the season control's rings. */
+const SEASON_LABEL = 'The whole season';
+
+/** One job, for the card that leads to the task detail screen. */
+const A_JOB = taskOf({ id: 'ringed-job', from: '2026-08-09', to: '2026-08-16', urgency: 3 });
+
 /** One control the app draws, and the surface it has to be drawn on to exist. */
 interface ControlCase {
   /** What the control is, in the words the design system uses for it. */
@@ -440,6 +454,26 @@ const CONTROLS: readonly ControlCase[] = [
     what: 'the quiet control',
     surface: <QuietButton label={QUIET_LABEL} onPress={() => undefined} />,
     find: () => screen.getByRole('button', { name: QUIET_LABEL }),
+  },
+  {
+    what: 'the outline control',
+    surface: <OutlineButton label={OUTLINE_LABEL} onPress={() => undefined} />,
+    find: () => screen.getByRole('button', { name: OUTLINE_LABEL }),
+  },
+  {
+    what: 'the counted line where it leads somewhere',
+    surface: <CountedLine label={COUNTED_LABEL} onPress={() => undefined} />,
+    find: () => screen.getByRole('button', { name: new RegExp(COUNTED_LABEL, 'u') }),
+  },
+  {
+    what: 'the season control',
+    surface: <SeasonButton label={SEASON_LABEL} onPress={() => undefined} />,
+    find: () => screen.getByRole('button', { name: SEASON_LABEL }),
+  },
+  {
+    what: 'a task card where it leads somewhere',
+    surface: <TaskCard at={AT} onPress={() => undefined} task={A_JOB} units={METRIC} />,
+    find: () => screen.getByRole('button', { name: new RegExp(A_JOB.headline, 'u') }),
   },
   {
     what: 'the have-or-need mark',

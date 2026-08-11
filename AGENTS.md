@@ -476,6 +476,12 @@ Never invent a component, a colour, a spacing step or a piece of product voice t
 Where a genuine need is not covered, extend the system deliberately: name the addition, define its tokens, say why the existing components could not do the job, and take it back into the system.
 A silent one-off is the exact failure the system exists to prevent.
 
+**A design card's literal is not the token.**
+The screen-level cards were hand-lifted from the same system, and they carry figures that drifted off it: a 52dp control where the touch scale says 56, a 44dp target where the floor is 48, a 7dp gap where the smallest spacing step is 8, a 15/600 label where no such step exists.
+Where the card and the scale disagree, the scale wins and the code says so in a comment.
+Where a figure is off the scale entirely, such as a 1.5dp boundary or a 36dp ring, it is taken as the card draws it, as a named constant naming the card it came from; `FOCUS_RING_OFFSET` in `apps/app/src/ui/pressable.tsx` is the pattern.
+Never round a real gap onto a step the system did not use, and never retype a figure that a token already holds.
+
 **The tokens are in the repository, as `@trellis/design-tokens`.**
 `packages/design-tokens/src/generated/` holds five files and every one of them is generated.
 `tokens.json` and `sunlight-results.json` are the design system's own files byte for byte; `tokens.ts` is the typed module the app imports; `sunlight.ts` is the one figure the theme rule reads out of the measurements; and `source.json` records the project, the token version and a SHA-256 of each of the two source files.
