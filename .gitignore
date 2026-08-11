@@ -20,3 +20,7 @@ supabase/.temp/
 # repository root, so apps/app/eas.json is unaffected.
 /app.json
 /eas.json
+
+# Screenshots from the visual harness. Regenerated on demand; see
+# tools/visual-harness/README.md.
+/shots/

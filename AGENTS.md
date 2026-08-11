@@ -74,6 +74,8 @@ Other commands:
 | `pnpm app:update`                       | Publishes a JavaScript-only update to the `preview` branch.                                             |
 | `pnpm app:env:push`                     | Copies the public half of the root `.env` up to all three EAS environments.                             |
 | `pnpm eas <command>`                    | Any EAS command, run inside `apps/app`. See "Expo commands run inside the app".                         |
+| `pnpm shots:proto`                      | Photographs every prototype surface, light and dark. See "The visual harness".                          |
+| `pnpm shots:app`                        | Photographs every app surface the app has, light and dark.                                              |
 | `pnpm expo <command>`                   | Any Expo command, run inside `apps/app`.                                                                |
 
 ## Where the data lives
@@ -562,6 +564,20 @@ Four things a drawn test needs to know:
 - The clock is one module-scope object that starts when its first screen mounts and stops when its last one goes, so a tree left mounted leaks into the next test. `apps/app/vitest.setup.ts` unmounts after each test, because the library's own cleanup only fires where `afterEach` is a global and Vitest's globals are off here.
 - Reach the platform through public React Native, not through internals. `DeviceEventEmitter.emit('appStateDidChange', ...)` is how a test is the operating system, and mocking `use-theme` is how it fixes the palette without dragging in device storage and the light sensor.
 - `Animated` is a mock here, and its animations finish the instant they are started. So a duration cannot be measured by waiting, and a looping animation recurses until the stack gives out. `apps/app/src/motion.test-helper.ts` holds every animation instead: it records what each one was asked for and lets a test release them one at a time.
+
+## The visual harness
+
+`pnpm shots:proto` and `pnpm shots:app` photograph the prototype and the app at the same phone size, in both palettes, into `<out>/<surface>.<theme>.<side>.png`.
+That is how a screen is judged against the prototype without a phone in the room.
+`tools/visual-harness/README.md` says what the comparison proves and what it does not, and `SURFACES.md` beside it names every surface and the prototype state behind it.
+
+**The app has a web target now, and it exists only for this.**
+`platforms` in `app.config.ts` names `web`, and `react-dom` and `react-native-web` are devDependencies of the workspace root.
+Nothing is built or shipped for the web.
+Both changes move the EAS fingerprint, so the first merge after they landed builds an APK rather than publishing an update.
+
+**Neither command belongs in CI.**
+They start servers and a browser, and the workflow below is deliberately one that needs no service and no credential.
 
 ## Continuous integration
 
