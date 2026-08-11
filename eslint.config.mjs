@@ -441,11 +441,13 @@ export default tseslint.config(
     // engine's templates cover the task copy; these cover everything around it,
     // which is the window bar's slack, the counted line, the quiet day, what the
     // app says when it cannot check the weather, every sentence the diary files,
-    // and every sentence the Garden tab writes about a container's size.
+    // every sentence the Garden tab writes about a container's size, and what
+    // the first surface anybody sees promises.
     files: [
       'apps/app/src/day/copy.ts',
       'apps/app/src/diary/copy.ts',
       'apps/app/src/garden/copy.ts',
+      'apps/app/src/sign-in/copy.ts',
     ],
     rules: {
       'no-restricted-syntax': [

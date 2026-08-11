@@ -38,6 +38,24 @@ export function configureGoogleSignIn(): void {
 }
 
 /**
+ * Whether this phone has signed in with Google before.
+ *
+ * Play Services holds the answer and this reads it; nothing here remembers or
+ * infers it. That is what lets the sign-in screen state the provider the
+ * gardener used last time rather than guess at it, which the voice card would
+ * make an invented fact.
+ *
+ * Synchronous, and safe from the first frame: `configureGoogleSignIn` runs once
+ * in `index.ts` before the root component is registered.
+ *
+ * @returns True where an account has signed in on this phone and not been
+ *          cleared since.
+ */
+export function hasSignedInBefore(): boolean {
+  return GoogleSignin.hasPreviousSignIn();
+}
+
+/**
  * The native failures worth rewording, keyed by the code the module reports.
  *
  * Only these two. Every other code is shown as itself, because inventing

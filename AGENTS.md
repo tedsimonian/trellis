@@ -165,6 +165,12 @@ Both return a discriminated outcome rather than throwing, and the screen renders
 **Where the design system says two states must not look alike, the shape that tells them apart belongs in the decisions half too**: `apps/app/src/garden/mark-appearance.ts` holds the have-or-need mark's tick, empty box and dashed box, and `mark-appearance.test.ts` deletes every colour from the result before asserting the three are still distinct, in both palettes.
 A table can be right while the component ignores it, though, which is what happened on 2026-08-10, so `container-spec-card.test.tsx` mounts the card and reads the same claim off the rendered tree.
 
+**The sign-in screen is drawn by the design system, like every other surface.**
+It was not until 2026-08-11, and `app.tsx` said so in a comment; the captain overruled that.
+`scenario-onboarding.html` states the screen in full and `apps/app/src/screens/sign-in-screen.tsx` is that card, in both of its variants: a first run, and somebody whose phone has signed in before, picked apart by `hasSignedInBefore` reading Play Services rather than by a guess.
+One departure from the card is deliberate and written where it is made: the returning variant drops the card's line about how long the gardener has been away, because it is a claim about a garden and nothing signed out has read one.
+`apps/app/src/ui/logo-placeholder.tsx` is a **placeholder** mark and says so: the design system has no logo, the real icon and splash are their own queued work, and replacing it is one deletion.
+
 **The Garden tab is drawn from three primitives and holds no text inside the drawing.**
 `apps/app/src/garden/plot.ts` works the whole scene out as numbers, `apps/app/src/ui/garden/` fills each shape with a token, and nothing in between decides anything.
 A word inside an SVG scene would be drawn at the scene's own scale rather than at a step of the type scale, so it could honour neither the outdoor floor of 15 nor the phone's text size; anything the picture cannot carry is stated underneath it in real type, which is what the tally captions are.
@@ -581,11 +587,12 @@ The other three cover motion and the platform split, which are the same kind of 
 Three more cover the three stores, because a lost write only happens when two changes land in one tick and no pure module can hold a tick: `use-unit-preferences.test.tsx`, `garden/use-garden.test.tsx` and `record/provider.test.tsx`.
 **Do not sweep the app adding component tests.** A drawn test earns its place by covering something no pure module can express: platform wiring, or a shape the design system says two states must not share.
 
-Four things a drawn test needs to know:
+Five things a drawn test needs to know:
 
 - `render` is asynchronous in React Native Testing Library 14, so `await` it, and drive anything that updates state inside `act`.
 - The clock is one module-scope object that starts when its first screen mounts and stops when its last one goes, so a tree left mounted leaks into the next test. `apps/app/vitest.setup.ts` unmounts after each test, because the library's own cleanup only fires where `afterEach` is a global and Vitest's globals are off here.
 - Reach the platform through public React Native, not through internals. `DeviceEventEmitter.emit('appStateDidChange', ...)` is how a test is the operating system, and mocking `use-theme` is how it fixes the palette without dragging in device storage and the light sensor.
+- `vitest-native` replaces whole native modules with its own, and `react-native-safe-area-context` is one of them: its `useSafeAreaInsets` answers from the preset's fixed state and ignores any provider or context put around the tree. A test that needs to say what the phone reserved has to `vi.mock` the module, which `screens/sign-in-screen.test.tsx` does.
 - `Animated` is a mock here, and its animations finish the instant they are started. So a duration cannot be measured by waiting, and a looping animation recurses until the stack gives out. `apps/app/src/motion.test-helper.ts` holds every animation instead: it records what each one was asked for and lets a test release them one at a time.
 
 ## The visual harness
