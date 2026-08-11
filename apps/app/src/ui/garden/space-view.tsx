@@ -4,7 +4,12 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { QuietContainer } from '../../garden/attention';
-import { NOTHING_DATED, NOTHING_PLANTED, NOTHING_PLANTED_SENTENCE } from '../../garden/copy';
+import {
+  ASKING_TODAY,
+  NOTHING_DATED,
+  NOTHING_PLANTED,
+  NOTHING_PLANTED_SENTENCE,
+} from '../../garden/copy';
 import type { PlantChip } from '../../garden/planting';
 import type { SpaceView } from '../../garden/screen';
 import { textStyle, useScheme, useThemed } from '../../theme';
@@ -13,6 +18,7 @@ import { Pressable } from '../pressable';
 import { TaskCard } from '../task-card';
 import { ContainerSpecList } from './container-spec-card';
 import { PlotSceneView } from './plot-scene';
+import { SpaceThumbnail } from './space-thumbnail';
 
 /**
  * One space, opened: the place drawn, then everything the picture cannot carry.
@@ -47,6 +53,18 @@ const CHIP_ICON_GAP = 6;
 const CHIP_ICON_SIZE = 16;
 const CHIP_LABEL_SIZE = 14;
 const CHIP_LABEL_WEIGHT = '600' as const;
+
+/**
+ * The box the drawing at the head of a quiet container's row sits in.
+ *
+ * `garden-scale.html` draws `.crow .mini` at 34 by 26 with a 5dp radius. It is
+ * the index thumbnail's own shape at two thirds the size, because a row inside a
+ * folded panel is shorter than a row on a screen of its own; neither size nor
+ * radius is a step of any scale, in the same way the index thumbnail's is not.
+ */
+const MINI_WIDTH = 34;
+const MINI_HEIGHT = 26;
+const MINI_RADIUS = 5;
 
 /**
  * Which glyph a chip carries, which is what the design system distinguishes its
@@ -107,13 +125,37 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('bodyMedium'),
       color: color('text.muted', scheme),
     },
-    // The space's name, which is this screen's title and takes the step the
-    // system gives one: `displayMedium`, the serif at 25, as `garden-scale.html`
-    // and `garden-plot.html` both draw `.appbar .title`. A space is a place
-    // being described rather than a job being handed over.
-    name: {
-      ...textStyle('displayMedium'),
-      color: color('text.primary', scheme),
+    // The heading over a drawing that has become a shortlist: a word on the left
+    // and the figure it is a shortlist of on the right. Without it the picture
+    // claims to be the whole space, which is the one thing this rung of the
+    // ladder must not do.
+    groupHeading: {
+      alignItems: 'baseline',
+      flexDirection: 'row',
+      gap: tokens.space.xs,
+      justifyContent: 'space-between',
+    },
+    // The figure beside that heading. `counted` and not `label`, because the
+    // label step is upper case by definition and this is a number rather than a
+    // kicker: `garden-scale.html` draws it in mixed case, on no case transform at
+    // all. It is the one step the token document names for a count.
+    groupHeadingCount: {
+      ...textStyle('counted'),
+      color: color('text.muted', scheme),
+    },
+    groupHeadingLabel: {
+      ...textStyle('label'),
+      color: color('text.muted', scheme),
+    },
+    // The frame around a quiet row's drawing. A hairline, as the index row's is,
+    // because the box is small enough that a heavier line would be most of what
+    // a gardener saw of it.
+    mini: {
+      backgroundColor: color('bg.sunken', scheme),
+      borderColor: color('border.hairline', scheme),
+      borderRadius: MINI_RADIUS,
+      borderWidth: tokens.border.hairline,
+      overflow: 'hidden',
     },
     // The panel the drawing folded its quiet containers into. Dashed, which is
     // this system's one mark for a thing that is here and folded: the horizon on
@@ -135,15 +177,19 @@ function createStyles(scheme: ColorScheme) {
       alignItems: 'center',
       flexDirection: 'row',
       gap: tokens.space.sm,
-      justifyContent: 'space-between',
       minHeight: tokens.touch.min,
+    },
+    // The container's own name takes the rest of the row, so the date stays hard
+    // against the right edge whatever the name's length.
+    panelRowLabel: {
+      ...textStyle('bodyLarge'),
+      color: color('text.secondary', scheme),
+      flexGrow: 1,
+      flexShrink: 1,
     },
     panelToggle: {
       justifyContent: 'center',
       minHeight: tokens.touch.min,
-    },
-    section: {
-      gap: tokens.space.sm,
     },
     sentence: {
       ...textStyle('bodyLarge'),
@@ -213,7 +259,13 @@ function QuietPanel({
       {open
         ? containers.map((container) => (
             <View key={container.containerId} style={styles.panelRow}>
-              <Text style={styles.sentence}>{container.label}</Text>
+              <SpaceThumbnail
+                height={MINI_HEIGHT}
+                scene={container.scene}
+                style={styles.mini}
+                width={MINI_WIDTH}
+              />
+              <Text style={styles.panelRowLabel}>{container.label}</Text>
               <Text style={styles.meta}>{container.next ?? NOTHING_DATED}</Text>
             </View>
           ))
@@ -268,6 +320,23 @@ function TaskList({
   );
 }
 
+/**
+ * The heading over a drawing that is only what is asking.
+ *
+ * Drawn nowhere else. A space whose picture holds every container it has needs
+ * no heading over it, because there is nothing the picture is leaving out.
+ */
+function AskingHeading({ count }: { readonly count: string | null }): React.JSX.Element | null {
+  const styles = useThemed(THEMES);
+  if (count === null) return null;
+  return (
+    <View style={styles.groupHeading}>
+      <Text style={styles.groupHeadingLabel}>{ASKING_TODAY}</Text>
+      <Text style={styles.groupHeadingCount}>{count}</Text>
+    </View>
+  );
+}
+
 /** The panel of quiet containers, where the drawing has become a shortlist. */
 function QuietView({ space }: { readonly space: SpaceView }): React.JSX.Element | null {
   if (space.quietHeading === null || space.quietSentence === null) return null;
@@ -303,10 +372,7 @@ export function SpaceViewBody({
 
   return (
     <View style={styles.body}>
-      <View style={styles.section}>
-        <Text style={styles.name}>{space.name}</Text>
-        <Text style={styles.meta}>{space.shortlist ?? space.meta}</Text>
-      </View>
+      <AskingHeading count={space.askingCount} />
       <PlotSceneView label={space.meta} needs={space.needs} scene={space.scene} />
       <ChipsView chips={space.chips} />
       <HoldingView space={space} />

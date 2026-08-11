@@ -391,6 +391,52 @@ export function BackIcon({ size, color }: IconProps): React.JSX.Element {
 }
 
 /**
+ * The four cells of the grid glyph, on the icon set's own 24 unit box.
+ *
+ * Taken from the symbol the design system draws, `#i-grid`: four 7.4 unit
+ * squares at a 1.8 unit corner, set 3.2 units in from each edge with a 2.8 unit
+ * channel between them. Coordinates rather than tokens, in the same way every
+ * other path in this file is.
+ */
+const GRID_CELL_SIZE = 7.4;
+const GRID_CELL_RADIUS = 1.8;
+const GRID_NEAR_EDGE = 3.2;
+const GRID_FAR_EDGE = 13.4;
+const GRID_CELLS: readonly { readonly x: number; readonly y: number }[] = [
+  { x: GRID_NEAR_EDGE, y: GRID_NEAR_EDGE },
+  { x: GRID_FAR_EDGE, y: GRID_NEAR_EDGE },
+  { x: GRID_NEAR_EDGE, y: GRID_FAR_EDGE },
+  { x: GRID_FAR_EDGE, y: GRID_FAR_EDGE },
+];
+
+/**
+ * A grid of four, which is what the garden index is: every space at once, in one
+ * picture each.
+ *
+ * It never stands alone. It sits inside the pill in the garden index's app bar,
+ * beside the word Index, because the icon rule allows a glyph without a word only
+ * for back, close and camera.
+ */
+export function GridIcon({ size, color }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      {GRID_CELLS.map((cell) => (
+        <Rect
+          fill="none"
+          height={GRID_CELL_SIZE}
+          key={`${String(cell.x)}:${String(cell.y)}`}
+          rx={GRID_CELL_RADIUS}
+          stroke={color}
+          strokeWidth={tokens.icon.stroke}
+          transform={`translate(${String(cell.x)} ${String(cell.y)})`}
+          width={GRID_CELL_SIZE}
+        />
+      ))}
+    </Svg>
+  );
+}
+
+/**
  * A question mark in a ring, which is what a band carries when it is telling
  * the gardener something rather than warning them.
  *

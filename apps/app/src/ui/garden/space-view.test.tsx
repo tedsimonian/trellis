@@ -1,14 +1,16 @@
-import { render, screen } from '@testing-library/react-native';
+import { render, screen, userEvent } from '@testing-library/react-native';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { describe, expect, it, vi } from 'vitest';
 
 import { METRIC } from '../../day/season.test-helper';
+import type { QuietContainer } from '../../garden/attention';
+import { ASKING_TODAY } from '../../garden/copy';
 import { gardenSpaceOf } from '../../garden/garden.test-helper';
 import type { PlantChip } from '../../garden/planting';
 import { plotScene } from '../../garden/plot';
 import type { SpaceView } from '../../garden/screen';
-import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../../theme';
-import { styleOf, type Drawn } from '../drawn.test-helper';
+import { ThemeProvider } from '../../theme';
+import { drawn, styleOf, type Drawn } from '../drawn.test-helper';
 import { SpaceViewBody } from './space-view';
 
 /**
@@ -75,6 +77,7 @@ const VIEW: SpaceView = {
   name: 'Back beds',
   meta: '2 containers',
   shortlist: null,
+  askingCount: null,
   scene: plotScene({ space: SPACE, plants: new Map(), asking: new Set() }),
   needs: new Map(),
   chips: CHIPS,
@@ -88,22 +91,74 @@ const VIEW: SpaceView = {
   empty: false,
 };
 
+/** What the heading over a shortlisted drawing counts, on the surface below. */
+const ASKING_COUNT = '2 of 14';
+
+/** Two containers the drawing stopped drawing, each with a shape of its own. */
+const QUIET: readonly QuietContainer[] = [
+  {
+    containerId: 'bed-one',
+    label: 'Bed one, onions',
+    kind: 'raised_bed',
+    next: 'Next 20 Apr',
+    nextDate: '2027-04-20',
+    scene: plotScene({
+      space: gardenSpaceOf({ id: 'back-beds', name: 'Back beds', containers: [{ id: 'bed-one' }] }),
+      plants: new Map(),
+      asking: new Set(),
+    }),
+  },
+  {
+    containerId: 'bed-two',
+    label: 'Bed two, asparagus',
+    kind: 'raised_bed',
+    next: 'Next 27 Apr',
+    nextDate: '2027-04-27',
+    scene: plotScene({
+      space: gardenSpaceOf({ id: 'back-beds', name: 'Back beds', containers: [{ id: 'bed-two' }] }),
+      plants: new Map(),
+      asking: new Set(),
+    }),
+  },
+];
+
+/** The same space at the rung where the drawing has become a shortlist. */
+const SHORTLISTED: SpaceView = {
+  ...VIEW,
+  shortlist: '14 containers · 2 asking',
+  askingCount: ASKING_COUNT,
+  quiet: QUIET,
+};
+
 /**
  * Draws the whole opened space in one palette.
  *
  * @param scheme - The palette to draw it in.
  */
-async function drawTheSpace(scheme: ColorScheme): Promise<void> {
+async function drawTheSpace(scheme: ColorScheme, space: SpaceView = VIEW): Promise<void> {
   palette.scheme = scheme;
   await render(
     <ThemeProvider>
       <SpaceViewBody
         at={new Date('2027-04-15T09:00:00Z')}
         onMark={() => undefined}
-        space={VIEW}
+        space={space}
         units={METRIC}
       />
     </ThemeProvider>,
+  );
+}
+
+/**
+ * The first shape of one kind anywhere under an element.
+ *
+ * @param root - The element to search under.
+ * @param type - The shape to look for.
+ * @returns True where the drawing holds one.
+ */
+function holdsShape(root: Drawn, type: string): boolean {
+  return root.children.some(
+    (child) => typeof child !== 'string' && (child.type === type || holdsShape(child, type)),
   );
 }
 
@@ -202,17 +257,30 @@ describe.each(SCHEMES)('the opened space as it draws itself in %s', (scheme) => 
   });
 });
 
-describe('the name at the head of an opened space', () => {
-  it('takes the step the system gives a screen title, in the bundled serif', async () => {
+describe('the space whose drawing has become a shortlist', () => {
+  it('says so over the picture, and says how much of the space it is', async () => {
+    // Without this the picture claims to be the whole space, which is the one
+    // thing this rung of the ladder must not do. `garden-scale.html` draws it as
+    // a group heading with the figure hard against the right edge.
+    await drawTheSpace('light', SHORTLISTED);
+
+    expect(screen.getByText(ASKING_TODAY)).toBeTruthy();
+    expect(screen.getByText(ASKING_COUNT)).toBeTruthy();
+  });
+
+  it('draws no such heading where the picture holds the whole space', async () => {
     await drawTheSpace('light');
 
-    // `displayMedium`, the serif at 25, which is what `garden-scale.html` and
-    // `garden-plot.html` both set `.appbar .title` in. A space is a place being
-    // described rather than a job being handed over.
-    expect(styleOf(screen.getByText(VIEW.name))).toMatchObject({
-      fontFamily: DISPLAY_FONT_FAMILY,
-      fontSize: tokens.type.scale.displayMedium.size,
-      lineHeight: tokens.type.scale.displayMedium.lineHeight,
-    });
+    expect(screen.queryByText(ASKING_TODAY)).toBeNull();
+  });
+
+  it('draws each folded container at the head of its own row', async () => {
+    await drawTheSpace('light', SHORTLISTED);
+    await userEvent.press(screen.getByRole('button', { name: QUIET_HEADING }));
+
+    for (const container of QUIET) {
+      const row = drawn(screen.getByText(container.label).parent, `${container.label} row`);
+      expect(holdsShape(row, 'Svg')).toBe(true);
+    }
   });
 });

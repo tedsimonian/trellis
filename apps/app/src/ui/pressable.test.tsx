@@ -357,6 +357,7 @@ const VIEW: SpaceView = {
   name: SPACE_NAME,
   meta: '2 containers',
   shortlist: null,
+  askingCount: null,
   scene: SCENE,
   needs: new Map(),
   chips: [],

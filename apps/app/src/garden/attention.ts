@@ -3,6 +3,7 @@ import { taskWindowState, type GardenSpace, type Task } from '@trellis/domain';
 import { shortDate, weekdayName, windowDateOf } from '../day/calendar';
 import { statusRole, weatherTag, type StatusRole } from '../day/card';
 import { LATE, WEATHER, byDay, nextOn } from './copy';
+import { plotScene, type PlotScene } from './plot';
 
 /**
  * What is asking for something, where it is, and in what words.
@@ -100,6 +101,34 @@ export interface QuietContainer {
   readonly next: string | null;
   /** The same date unformatted, which is what the list is sorted on. */
   readonly nextDate: string | null;
+  /** The shape of this one container, for the drawing at the head of its row. */
+  readonly scene: PlotScene;
+}
+
+/**
+ * The shape of one container on its own, in the same geometry the whole space
+ * is drawn in.
+ *
+ * The scene builder already knows how to place a container of each kind; what it
+ * has never been given is a space holding exactly one of them. Scoping it that
+ * way is what turns the picture at the head of an index row into the picture at
+ * the head of a container row, rather than a second drawing with rules of its
+ * own. No plants and nothing asking: the row is one line tall and a glyph there
+ * would be far below the size a growth stage can be told apart at.
+ *
+ * @param space - The space the container belongs to, for the ground it stands on.
+ * @param container - The container.
+ * @returns A scene holding that container and nothing else.
+ */
+function containerScene(
+  space: GardenSpace,
+  container: GardenSpace['containers'][number],
+): PlotScene {
+  return plotScene({
+    space: { ...space, containers: [container] },
+    plants: new Map(),
+    asking: new Set(),
+  });
 }
 
 /**
@@ -153,6 +182,7 @@ export function quietContainers(
       kind: container.kind,
       next: nextDate === null ? null : nextOn(shortDate(nextDate)),
       nextDate,
+      scene: containerScene(space, container),
     });
   }
   return quiet.sort(compareByDate);

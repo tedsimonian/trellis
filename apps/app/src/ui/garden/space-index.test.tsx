@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react-native';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { describe, expect, it, vi } from 'vitest';
 
-import { GARDEN_HEADING, GROWING_QUIETLY, NEEDS_YOU_TODAY } from '../../garden/copy';
+import { AT_THE_INDEX, GARDEN_HEADING, GROWING_QUIETLY, NEEDS_YOU_TODAY } from '../../garden/copy';
 import { gardenSpaceOf } from '../../garden/garden.test-helper';
 import { plotScene } from '../../garden/plot';
 import type { GardenIndex, SpaceRow } from '../../garden/rows';
@@ -194,5 +194,17 @@ describe('the title over the garden index', () => {
       fontSize: tokens.type.scale.displayMedium.size,
       lineHeight: tokens.type.scale.displayMedium.lineHeight,
     });
+  });
+});
+
+describe('the pill at the right of the index bar', () => {
+  it('names the surface without offering to leave it', async () => {
+    // The index is the top of the garden ladder, so the pill states where the
+    // gardener is rather than where they could go. `garden-scale.html` draws it
+    // as a span and not a button for exactly that reason.
+    await drawTheIndex('light');
+
+    expect(screen.getByText(AT_THE_INDEX)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: AT_THE_INDEX })).toBeNull();
   });
 });

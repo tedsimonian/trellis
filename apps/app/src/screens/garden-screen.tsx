@@ -1,14 +1,14 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { UnitPreferences } from '@trellis/domain';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { GARDEN_HEADING } from '../garden/copy';
+import { UP_TO_GARDEN } from '../garden/copy';
 import type { SpaceRung } from '../garden/scale';
 import type { GardenScreen as GardenScreenValue, SpaceView } from '../garden/screen';
 import { useGarden, type GardenHandle } from '../garden/use-garden';
-import { textStyle, useScheme, useThemed } from '../theme';
+import { useThemed } from '../theme';
+import { AppBar, UpPill } from '../ui/app-bar';
 import { BackIcon } from '../ui/icons';
-import { Pressable } from '../ui/pressable';
 import { SpaceCarousel } from '../ui/garden/space-carousel';
 import { SpaceIndex } from '../ui/garden/space-index';
 import { SpaceViewBody } from '../ui/garden/space-view';
@@ -27,24 +27,6 @@ import { SpaceViewBody } from '../ui/garden/space-view';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
-    // The one step-up in this product. Every other destination is a tab, which
-    // is arrived at rather than returned from.
-    back: {
-      alignItems: 'center',
-      alignSelf: 'flex-start',
-      flexDirection: 'row',
-      gap: tokens.space['2xs'],
-      justifyContent: 'center',
-      minHeight: tokens.touch.min,
-      paddingHorizontal: tokens.layout.screenGutter,
-    },
-    backLabel: {
-      ...textStyle('bodyLarge'),
-      color: color('action.quietLabel', scheme),
-    },
-    backPressed: {
-      backgroundColor: color('bg.sunken', scheme),
-    },
     carousel: {
       borderTopColor: color('border.hairline', scheme),
       borderTopWidth: tokens.border.hairline,
@@ -59,22 +41,6 @@ function createStyles(scheme: ColorScheme) {
 
 /** Both palettes, built once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
-
-/** The way back up to the index, drawn only where there is an index to go to. */
-function BackToIndex({ onPress }: { readonly onPress: () => void }): React.JSX.Element {
-  const scheme = useScheme();
-  const styles = useThemed(THEMES);
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [styles.back, pressed && styles.backPressed]}
-    >
-      <BackIcon color={color('action.quietLabel', scheme)} size={tokens.icon.size.md} />
-      <Text style={styles.backLabel}>{GARDEN_HEADING}</Text>
-    </Pressable>
-  );
-}
 
 /**
  * Whether a space was arrived at from the index and can therefore be left for it.
@@ -108,8 +74,17 @@ function OpenSpace({
   const styles = useThemed(THEMES);
   return (
     <View style={styles.page}>
+      <AppBar
+        leading={
+          steppable(screen.rung) ? (
+            <UpPill glyph={BackIcon} label={UP_TO_GARDEN} onPress={garden.openIndex} />
+          ) : null
+        }
+        meta={space.shortlist ?? space.meta}
+        title={space.name}
+        trailing={null}
+      />
       <ScrollView>
-        {steppable(screen.rung) ? <BackToIndex onPress={garden.openIndex} /> : null}
         <SpaceViewBody at={screen.at} onMark={garden.mark} space={space} units={units} />
       </ScrollView>
       {screen.carousel === null ? null : (
