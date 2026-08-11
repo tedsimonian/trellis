@@ -33,8 +33,13 @@ function createStyles(scheme: ColorScheme) {
       color: color('text.secondary', scheme),
       paddingBottom: tokens.space.xs,
     },
+    // `displayHeader`, whose stated use is a sheet's title, and which
+    // `scenario-late-completion.html` draws this very question in: serif at 22
+    // inside the sheet's own head. The step arrived with version 2.2.0 of the
+    // token document; the heading was `titleLarge` while the scale had nothing
+    // between 20 and 25 to put it on.
     heading: {
-      ...textStyle('titleLarge'),
+      ...textStyle('displayHeader'),
       color: color('text.primary', scheme),
     },
     // The list is capped at `renderRule.completionBackstopDays` rows, so it is

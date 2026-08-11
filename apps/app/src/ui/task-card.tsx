@@ -60,13 +60,26 @@ function createStyles(scheme: ColorScheme) {
       // The half of the raised token this platform reads. See `elevation`.
       ...elevation('raised'),
     },
-    // One step for every urgency. The scale names `titleLarge` "a task card
-    // headline on the day", and this card is the day; `actionTitle` is the
-    // action moment, which is a whole screen asking for one thing and is not a
-    // surface this slice draws. Urgency 5 is told apart by its rule colour and
-    // by the inline action, never by a larger headline.
+    // One step for every urgency, on either surface. Urgency 5 is told apart by
+    // its rule colour and by the inline action, never by a larger headline, and
+    // `actionTitle` is the action moment, which is a whole screen asking for one
+    // thing and is not a surface this slice draws.
+    //
+    // Which step the two surfaces take is the captain's answer of 2026-08-11,
+    // decision `job-headline-family`, which split the question by surface rather
+    // than by family. A headline in a list stays in the text family, at the step
+    // it was already drawn at.
     headline: {
       ...textStyle('titleLarge'),
+      color: color('text.primary', scheme),
+    },
+    // The other half of that answer. On the day one job is shown at a time and
+    // that job is the subject of the whole screen, so the headline is the
+    // narrative subject rather than an instruction in a list, and it takes the
+    // serif step the day's stage is set in: `displayStage` at 28, which is what
+    // the nine screen cards draw `.job h4` in.
+    headlineOnTheDay: {
+      ...textStyle('displayStage'),
       color: color('text.primary', scheme),
     },
     // The status rule. A 4dp left border on the card itself, which is what the
@@ -94,21 +107,38 @@ function createStyles(scheme: ColorScheme) {
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
 /**
- * Draws one task card at the size the day hands it over at.
+ * Which surface a card is on.
+ *
+ * `day` is the season screen, where one job is shown at a time. `elsewhere` is
+ * every list of cards, such as the jobs under a space.
+ */
+export type TaskCardSurface = 'day' | 'elsewhere';
+
+/**
+ * Draws one task card at the size the surface it is on hands it over at.
+ *
+ * `surface` is the whole of that difference and nothing else reads it. It
+ * defaults to `elsewhere`, because a card in a list is the common case and a
+ * caller that says nothing is drawing one: the day is the single surface that
+ * shows one job on its own, and it says so.
  *
  * @param props.task - The released task, already written in the gardener's units.
  * @param props.at - The instant the day is being drawn at.
  * @param props.units - The gardener's two unit settings, which the body was written in.
+ * @param props.surface - Which surface the card is on, which decides its headline step.
+ * @param props.onPress - Where the card leads, or nothing where it leads nowhere.
  */
 export function TaskCard({
   task,
   at,
   units,
+  surface = 'elsewhere',
   onPress,
 }: {
   readonly task: Task;
   readonly at: Date;
   readonly units: UnitPreferences;
+  readonly surface?: TaskCardSurface;
   readonly onPress?: () => void;
 }): React.JSX.Element {
   const scheme = useScheme();
@@ -123,7 +153,9 @@ export function TaskCard({
 
   const content = (
     <>
-      <Text style={styles.headline}>{task.headline}</Text>
+      <Text style={surface === 'day' ? styles.headlineOnTheDay : styles.headline}>
+        {task.headline}
+      </Text>
       <FrostMarkedText
         runs={markFreezing(task.card_body, freezingFigures(task, units))}
         style={styles.body}

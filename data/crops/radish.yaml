@@ -186,7 +186,12 @@ sowing:
   germination_days: { min: 5, max: 10 }
   days_to_maturity: { min: 25, max: 45 }
   days_to_maturity_basis: sowing
-  # Utah State thins to 1 to 2 inches, Maryland to 2 to 4 inches.
+  # Maryland sows 1 to 2 inches apart, Clemson HGIC 1305 about 1 inch between
+  # seeds. 1 inch is 2.5 cm and 2 inches is 5.1 cm. This is the gap the seed
+  # goes in at, not the gap the plants end at. See the conflict note below.
+  sow_spacing_cm: { min: 2.5, max: 5.1 }
+  # What the row is thinned to, which is four times the sowing gap at the top
+  # end. Utah State thins to 1 to 2 inches, Maryland to 2 to 4 inches.
   spacing_in_row_cm: { min: 2.5, max: 10.2 }
   confidence: medium
   sources:
@@ -201,9 +206,11 @@ sowing:
       publisher: University of Maryland Extension
       title: Radishes
       url: https://extension.umd.edu/resource/radishes/
-      read_on: 2026-08-07
+      read_on: 2026-08-11
       curator: ted
-      locator: Planting, seed depth and spacing, and Planting radish facts
+      locator: >-
+        Planting, seed depth and spacing, and Planting radish facts, which gives
+        the sowing gap and the thinning gap as two separate figures
     - tier: 1
       publisher: Colorado State University Extension
       title: 'CMG GardenNotes #720: Vegetable Planting Guide'
@@ -215,9 +222,11 @@ sowing:
       publisher: Clemson Cooperative Extension
       title: 'HGIC 1305: Carrot, Beet, Radish & Parsnip'
       url: https://hgic.clemson.edu/factsheet/carrot-beet-radish-parsnip/
-      read_on: 2026-08-09
+      read_on: 2026-08-11
       curator: ted
-      locator: Cultural Practices, the seven to 10 day planting interval
+      locator: >-
+        Radish, Cultural Practices, the seven to 10 day planting interval and
+        the inch between seeds
   conflicts:
     - field: sow_depth_mm
       resolution: widened_range
@@ -230,6 +239,15 @@ sowing:
       note: >-
         Utah State gives 25 to 45 days from seeding and Maryland gives 25 to 35.
         Both are tier 1, so the range widens to cover both.
+    - field: sow_spacing_cm
+      resolution: widened_range
+      note: >-
+        Maryland sows 1 to 2 inches apart in the row and Clemson HGIC 1305
+        places the seed with about 1 inch between seeds. Both are tier 1 and the
+        range covers both, and no midpoint is stated because no source states
+        one. Utah State publishes no sowing distance for radish at all, only a
+        thinning distance, which is the gap this pair of fields exists to keep
+        apart.
     - field: spacing_in_row_cm
       resolution: widened_range
       note: >-

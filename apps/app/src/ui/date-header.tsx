@@ -17,13 +17,16 @@ import { SeasonButton } from './icons';
  * what the weather is doing in it.
  *
  * The system sets this surface in its serif, because it narrates rather than
- * asking for anything, and the serif is bundled: see `display-font.tsx`. The
- * step is `displayHeader`, read whole from the token document, which names this
- * date and a sheet's title as the two things it is for. It arrived in token
- * version 2.2.0 and it is the design system settling the mismatch this file
- * used to record: the cards drew their narrative headings a point or two off
- * every display step there was, and the answer was a step rather than a
- * rounding.
+ * asking for anything, and the serif is bundled now: see `display-font.tsx`. The
+ * step is `displayHeader`, read whole from the token document, whose stated use
+ * is the header of a surface inside a screen and names this date in the words
+ * that define it.
+ *
+ * That step arrived with version 2.2.0, which consolidated the display scale the
+ * cards were drawing off. The mismatch this file used to record, where the cards
+ * set their narrative headings a point or two off every step, is settled: the
+ * scale now carries the sizes the cards draw, so the step and the card agree at
+ * 22 and nothing here splits a difference.
  *
  * **The way to the whole season sits here**, because the design system's own app
  * bar puts it here: a ringed glyph rather than a word, so the row can hold a

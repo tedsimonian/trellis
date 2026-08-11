@@ -384,6 +384,45 @@ export const sowingSchema = withProvenance({
   hardening_off_days: rangeSchema.optional(),
   days_to_maturity: rangeSchema,
   days_to_maturity_basis: daysToMaturityBasisSchema,
+  /**
+   * How far apart the seed goes at sowing time, in centimetres.
+   *
+   * The task detail card asks for two spacings and calls them "How far apart"
+   * and "Thin to". This is the first of the two: the gap between one seed and
+   * the next along the line, before anything has come up. It is not the gap the
+   * plants end at, and for a crop that is thinned the two are far apart. A
+   * gardener sowing radish drops a seed every 2.5 cm and thins to as much as
+   * 10 cm later, so publishing the thinning figure at sowing time would have
+   * them sow four times too thinly and lose most of the row.
+   *
+   * Optional, because a source that states only one spacing has not stated
+   * this one. Several extension services publish a seeding rate instead, such
+   * as four to five seeds per foot or eight to 10 seeds per inch, and a rate is
+   * not a distance: turning one into the other is arithmetic no source
+   * published, which is exactly what `rangeSchema` exists to refuse. Where no
+   * consulted source states a distance the field is absent and the record's
+   * `conflicts` block says which sources were read and what they gave instead.
+   *
+   * It only means anything where `propagation_methods` includes `direct_sow`,
+   * which the consistency linter enforces, because a crop that is only ever
+   * started under cover is never sown along a line in the ground.
+   */
+  sow_spacing_cm: rangeSchema.optional(),
+  /**
+   * How far apart the plants stand once they are established, in centimetres.
+   *
+   * The second of the task detail card's two spacings, which it labels "Thin
+   * to", and the figure the container spec card draws as "Spacing ... between
+   * plants". The name stays `spacing_in_row_cm` because the design system's own
+   * container spec card names this field in code, and because the figure is
+   * reached two ways: by thinning for a crop that is direct sown, and by how
+   * far apart the plants are set for one that is transplanted. Cherry tomato is
+   * the second case and carries no thinning at all.
+   *
+   * Never below `sow_spacing_cm`, which the consistency linter enforces:
+   * thinning only ever takes plants out of a row, so the gap can widen and
+   * never narrow.
+   */
   spacing_in_row_cm: rangeSchema.optional(),
 }).superRefine((sowing, ctx) => {
   checkSuccessionShape(sowing, ctx);

@@ -4,20 +4,26 @@ import { URGENCY_VALUES, type Urgency } from '@trellis/domain';
 import { describe, expect, it, vi } from 'vitest';
 
 import { METRIC, taskOf } from '../day/season.test-helper';
-import { ThemeProvider } from '../theme';
+import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../theme';
 import { holdDown, styleOf } from './drawn.test-helper';
-import { TaskCard } from './task-card';
+import { TaskCard, type TaskCardSurface } from './task-card';
 
 /**
- * The task card's headline, proved to be set at the one step the scale names for
- * it.
+ * The task card's headline, proved to be set at the one step its surface names,
+ * whichever urgency the job carries.
  *
- * `foundations-type.html` reserves `titleLarge` for "a task card headline on the
- * day" and `actionTitle` for "the action moment, the one thing being asked for",
- * which is a whole screen this slice does not draw. On 2026-08-10 the card set
- * urgency 5 at `actionTitle`, so the one job most likely to be on the screen was
- * the one drawn at a step the timeline never uses. `timeline-task-card.html`
- * draws its own urgency 5 example at `t-titleLarge`.
+ * Two surfaces and two steps, which is the captain's answer of 2026-08-11,
+ * decision `job-headline-family`. On the day one job is shown at a time and the
+ * headline is the narrative subject of the screen, so it takes the serif
+ * `displayStage`. In a list it is one instruction among several and stays in the
+ * text family at `titleLarge`. The nine screen cards draw the day's headline in
+ * the serif and always did; the answer is what made the token document agree
+ * with them.
+ *
+ * `actionTitle` is the action moment, which is a whole screen asking for one
+ * thing and is not a surface this slice draws. On 2026-08-10 the card set
+ * urgency 5 at that step, so the one job most likely to be on the screen was the
+ * one drawn largest of all.
  *
  * Urgency is still visible on the card. It is the rule colour, and the system is
  * explicit that kind and urgency are the same axis, so nothing here should tell
@@ -46,12 +52,16 @@ vi.mock('../use-theme', () => ({
 const AT = new Date('2026-08-10T09:00:00.000Z');
 
 /**
- * Draws one job's card.
+ * Draws one job's card on the surface asked for.
  *
  * @param urgency - The urgency the engine released the job at.
+ * @param surface - Which surface the card is drawn on.
  * @returns The headline the card drew.
  */
-async function headlineOf(urgency: Urgency): Promise<ReturnType<typeof screen.getByText>> {
+async function headlineOf(
+  urgency: Urgency,
+  surface: TaskCardSurface,
+): Promise<ReturnType<typeof screen.getByText>> {
   const task = taskOf({
     id: `job-${String(urgency)}`,
     from: '2026-08-09',
@@ -60,36 +70,55 @@ async function headlineOf(urgency: Urgency): Promise<ReturnType<typeof screen.ge
   });
   await render(
     <ThemeProvider>
-      <TaskCard at={AT} task={task} units={METRIC} />
+      <TaskCard at={AT} surface={surface} task={task} units={METRIC} />
     </ThemeProvider>,
   );
   return screen.getByText(task.headline);
 }
 
-/** The step the scale names for a task card headline on the day. */
-const ON_THE_DAY = tokens.type.scale.titleLarge;
+/** The step the answer gives the day, where one job is the whole screen. */
+const ON_THE_DAY = tokens.type.scale.displayStage;
+
+/** The step it gives a card in a list, which is the one the card always had. */
+const ELSEWHERE = tokens.type.scale.titleLarge;
 
 describe('how large the task card sets its headline', () => {
-  it.each(URGENCY_VALUES)(
-    'sets urgency %i at the step the scale names for the day',
-    async (urgency) => {
-      const style = styleOf(await headlineOf(urgency));
+  it.each(URGENCY_VALUES)('sets urgency %i at the step the day takes', async (urgency) => {
+    const style = styleOf(await headlineOf(urgency, 'day'));
 
-      expect(style).toMatchObject({
-        fontSize: ON_THE_DAY.size,
-        fontWeight: ON_THE_DAY.weight,
-        lineHeight: ON_THE_DAY.lineHeight,
-      });
-    },
-  );
+    expect(style).toMatchObject({
+      fontFamily: DISPLAY_FONT_FAMILY,
+      fontSize: ON_THE_DAY.size,
+      fontWeight: ON_THE_DAY.weight,
+      lineHeight: ON_THE_DAY.lineHeight,
+    });
+  });
+
+  it.each(URGENCY_VALUES)('sets urgency %i at the step a list takes', async (urgency) => {
+    const style = styleOf(await headlineOf(urgency, 'elsewhere'));
+
+    expect(style).toMatchObject({
+      fontSize: ELSEWHERE.size,
+      fontWeight: ELSEWHERE.weight,
+      lineHeight: ELSEWHERE.lineHeight,
+    });
+  });
+
+  it('leaves a card in a list to the platform sans, which is where the split is', async () => {
+    const style = styleOf(await headlineOf(3, 'elsewhere'));
+
+    expect(style['fontFamily']).toBeUndefined();
+  });
 
   it('never reaches the action moment, which is a screen and not a card', async () => {
     // Urgency 5 is the one that used to. It is irreversible loss inside a day,
     // and the system answers that with the rule colour and an inline action
-    // rather than with a headline half again as large as every other card's.
-    const style = styleOf(await headlineOf(5));
+    // rather than with a headline heavier than every other card's. The day's own
+    // step shares the action moment's 28, so what tells them apart is the family
+    // and the weight rather than the size.
+    const style = styleOf(await headlineOf(5, 'day'));
 
-    expect(style['fontSize']).not.toBe(tokens.type.scale.actionTitle.size);
+    expect(style['fontWeight']).not.toBe(tokens.type.scale.actionTitle.weight);
   });
 });
 

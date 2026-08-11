@@ -218,7 +218,12 @@ sowing:
   # from planting, and Maryland gives 50 to 65 from seed.
   days_to_maturity: { min: 50, max: 70 }
   days_to_maturity_basis: sowing
-  # Clemson thins to 8 to 10 inches, Minnesota to 8 to 12, Maryland and
+  # Minnesota sows a vining cucumber two inches apart, which is 5.1 cm. One
+  # figure rather than a band, stated twice rather than widened, because that is
+  # what the source publishes. See the conflict note below.
+  sow_spacing_cm: { min: 5.1, max: 5.1 }
+  # What the row is thinned to, which is four times the sowing gap at the near
+  # end. Clemson thins to 8 to 10 inches, Minnesota to 8 to 12, Maryland and
   # University of Georgia to about 12, and Utah State sows at 12 to 18 inches.
   # 8 inches is 20.3 cm and 18 inches is 45.7 cm.
   spacing_in_row_cm: { min: 20.3, max: 45.7 }
@@ -242,9 +247,11 @@ sowing:
       publisher: University of Minnesota Extension
       title: Growing cucumbers in home gardens
       url: https://extension.umn.edu/vegetables/growing-cucumbers
-      read_on: 2026-08-09
+      read_on: 2026-08-11
       curator: ted
-      locator: Planting, seed depth, thinning and indoor sowing
+      locator: >-
+        Starting seeds, the seed depth, the two inches between seeds for a
+        vining type, thinning, and indoor sowing
     - tier: 1
       publisher: University of Georgia Extension
       title: 'Growing Cucumbers in the Home Garden, Circular 1034'
@@ -333,6 +340,18 @@ sowing:
       note: >-
         Minnesota gives half an inch and Utah State gives one inch. The range
         covers both, and no midpoint is stated because no source states one.
+    - field: sow_spacing_cm
+      resolution: unresolved
+      note: >-
+        Minnesota is the only consulted source that publishes a distance between
+        cucumber seeds. Clemson, University of Georgia and Maryland all give four
+        to five seeds per foot for a trellised row, which is a seeding rate and
+        not a distance; turning one into the other is arithmetic no source
+        published, and this record does not do it. Utah State and University of
+        Georgia otherwise sow in hills of four to six seeds spaced 12 to 18
+        inches or four to five feet apart, which states how far apart the hills
+        go and not how far apart the seeds inside one go. One published figure
+        rather than two is why the group stays medium.
     - field: spacing_in_row_cm
       resolution: widened_range
       note: >-

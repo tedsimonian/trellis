@@ -48,6 +48,27 @@ describe('rowsForCrop', () => {
     expect(row.harvest_window_days_min).toBe(radish.harvest.harvest_window_days.min);
   });
 
+  it('carries the two spacings as two column pairs, never as one', () => {
+    const radish = crop('radish');
+    const { crop: row } = rowsForCrop(radish);
+
+    expect(row.sow_spacing_cm_min).toBe(radish.sowing.sow_spacing_cm?.min);
+    expect(row.sow_spacing_cm_max).toBe(radish.sowing.sow_spacing_cm?.max);
+    expect(row.spacing_in_row_cm_min).toBe(radish.sowing.spacing_in_row_cm?.min);
+    expect(row.spacing_in_row_cm_max).toBe(radish.sowing.spacing_in_row_cm?.max);
+    // The gap the seed goes in at is not the gap the row is thinned to, which
+    // is the whole reason there are two pairs.
+    expect(row.sow_spacing_cm_max).not.toBe(row.spacing_in_row_cm_max);
+  });
+
+  it('leaves the sowing spacing null where no source publishes one', () => {
+    const { crop: row } = rowsForCrop(crop('basil'));
+
+    expect(row.sow_spacing_cm_min).toBeNull();
+    expect(row.sow_spacing_cm_max).toBeNull();
+    expect(row.spacing_in_row_cm_min).toBe(crop('basil').sowing.spacing_in_row_cm?.min);
+  });
+
   it('leaves a column null where the record answers no field for it', () => {
     for (const record of crops.values()) {
       const { crop: row } = rowsForCrop(record);

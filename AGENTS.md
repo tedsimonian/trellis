@@ -355,6 +355,12 @@ Giving it a task-engine effect would be inventing a policy the design system arg
 Every figure a task states comes from a curated crop record with three citations behind it.
 Nothing averages two sources, and nothing substitutes a constant for a value that exists in the data.
 
+**A crop record states two spacings and they are not interchangeable.**
+`sowing.sow_spacing_cm` is the gap between one seed and the next at sowing time, which the design system's task detail card labels "How far apart".
+`sowing.spacing_in_row_cm` is what the plants stand at, which the same card labels "Thin to" and the container spec card labels "Spacing".
+For radish the second is four times the first, so reusing one for the other loses most of the row.
+Many extension sources publish a seeding rate rather than a distance, such as four to five seeds per foot; a rate is not this field, and the sowing figure is absent on the two records no source gives a distance for.
+
 **A citation is a claim, and one low-confidence field silences the whole task.**
 `packages/task-engine/src/validate.ts` rejects a candidate outright when any field it cites is marked `low`, so a rule cites the fields it actually used rather than a bibliography.
 `ruleHarvest` cited `harvest.harvest_window_days`, which every record marks `low` because no consulted extension source publishes a picking period in days for a home garden, and the product therefore told nobody to pick anything.
@@ -569,6 +575,16 @@ Source Serif 4 Semibold is committed in `apps/app/assets/fonts` with its Open Fo
 A family React Native cannot find is not an error, it substitutes, and iOS finds Georgia while Android finds a sans, so `DisplayFontGate` holds the first frame at the canvas colour until the face is registered and throws if it cannot be.
 Never draw a text step with a family, and never name `System`: the absence is what leaves San Francisco and Roboto to the platform.
 The licence is recorded in `docs/licensing.md`; the app has no third-party notice screen, and that is a gate on any public release.
+
+**Which display step a heading takes is decided by the step's own `usage` string, never by measuring the card.**
+Version 2.2.0 consolidated the display scale onto five steps and gave each one a sentence naming the surfaces it is for, which is what settled the drift where the cards drew narrative headings at 19, 21, 22, 27 and 28 and the scale had three steps none of them landed on.
+So read `tokens.type.scale.<step>.usage` and take the step whose sentence names the surface: `displayHeader` says the date at the top of the day and a sheet's title, `displayStage` says the one thing on the day's stage, `displayMedium` says a screen title on a narrative surface, and `displaySmall` says the diary.
+The type rule behind them is unchanged: the serif narrates and the platform sans instructs.
+
+**The task card headline is the one heading that splits by surface.**
+The captain settled it on 2026-08-11, decision `job-headline-family`: on the day, where one job is shown at a time and is the subject of the whole screen, the headline is the serif `displayStage`; in any list of cards it stays in the text family.
+`TaskCard` takes a `surface` prop for exactly that and reads it nowhere else, and it defaults to `elsewhere` because a list is the common case.
+Dividing `titleLarge` and `titleMedium` between the remaining surfaces is still open with the design system.
 
 ## The theme
 

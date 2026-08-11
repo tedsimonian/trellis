@@ -2,8 +2,8 @@ import { render, screen } from '@testing-library/react-native';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { describe, expect, it, vi } from 'vitest';
 
-import { ThemeProvider } from '../theme';
-import { drawn, type Drawn } from './drawn.test-helper';
+import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../theme';
+import { drawn, styleOf, type Drawn } from './drawn.test-helper';
 import { Statement } from './statements';
 
 /**
@@ -148,5 +148,22 @@ describe.each(SCHEMES)('the ringed check as it draws itself in %s', (scheme) => 
     expect(shapeUnder(markDrawing(), 'Circle')['stroke']).not.toBe(
       color('status.growth.base', scheme),
     );
+  });
+});
+
+describe('the sentence the statement fills the stage with', () => {
+  it('takes the step the system keeps for the stage, in the bundled serif', async () => {
+    await drawTheStatement('light');
+
+    // `displayStage`, whose stated use is the task in hand or the reason there
+    // is none. A quiet day is the reason there is none, and it says what the
+    // garden is rather than asking for anything, which is the half of the type
+    // rule the serif carries.
+    expect(styleOf(screen.getByText(SENTENCE))).toMatchObject({
+      fontFamily: DISPLAY_FONT_FAMILY,
+      fontSize: tokens.type.scale.displayStage.size,
+      fontWeight: tokens.type.scale.displayStage.weight,
+      lineHeight: tokens.type.scale.displayStage.lineHeight,
+    });
   });
 });
