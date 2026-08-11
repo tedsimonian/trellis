@@ -75,6 +75,10 @@ export interface CropRow {
   readonly days_to_maturity_min: number | null;
   readonly days_to_maturity_max: number | null;
   readonly days_to_maturity_basis: string;
+  readonly sow_spacing_cm_min: number | null;
+  readonly sow_spacing_cm_max: number | null;
+  readonly spacing_in_row_cm_min: number | null;
+  readonly spacing_in_row_cm_max: number | null;
   readonly sowing_confidence: string;
   readonly water_need: string;
   readonly water_mm_per_week: number | null;
@@ -310,6 +314,10 @@ export function rowsForCrop(record: CropRecord): CropRowSet {
     days_to_maturity_min: minimumOf(sowing.days_to_maturity),
     days_to_maturity_max: maximumOf(sowing.days_to_maturity),
     days_to_maturity_basis: sowing.days_to_maturity_basis,
+    sow_spacing_cm_min: minimumOf(sowing.sow_spacing_cm),
+    sow_spacing_cm_max: maximumOf(sowing.sow_spacing_cm),
+    spacing_in_row_cm_min: minimumOf(sowing.spacing_in_row_cm),
+    spacing_in_row_cm_max: maximumOf(sowing.spacing_in_row_cm),
     sowing_confidence: sowing.confidence,
 
     water_need: water.water_need,

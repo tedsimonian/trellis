@@ -195,7 +195,12 @@ sowing:
   hardening_off_days: { min: 14, max: 14 }
   days_to_maturity: { min: 55, max: 70 }
   days_to_maturity_basis: transplant
-  # Utah State: 18 inches in the row from seed, 2 feet apart for transplants.
+  # No sow_spacing_cm. This record is started under cover and set out, and a
+  # crop that is never direct sown has no row of seed to space along, which the
+  # consistency linter enforces. See the conflict note below.
+  #
+  # What the plants stand at. Utah State: 18 inches in the row from seed, 2 feet
+  # apart for transplants.
   spacing_in_row_cm: { min: 45.7, max: 61.0 }
   confidence: high
   field_confidence:
@@ -257,6 +262,18 @@ sowing:
         University of Georgia tabulates emergence down to 59 F but does not call
         it a minimum. The record takes the lowest tabulated temperature as the
         floor, which is conservative for a sowing gate.
+    - field: sow_spacing_cm
+      resolution: unresolved
+      note: >-
+        The field is absent, and it is absent for a different reason from every
+        other record in this set. Utah State does publish a sowing distance, at
+        4 to 6 seeds every 18 inches in the row, but that is a direct sowing and
+        propagation_methods on this record is sow_indoor_transplant alone: a
+        cherry tomato is started under cover here, so there is no row of seed in
+        the ground for the figure to describe. No consulted source publishes a
+        distance between tomato seeds sown into a tray or a pot, which is the
+        sowing this record actually schedules. The 18 inch figure is recorded
+        here rather than borrowed into a field it does not fit.
 
 water:
   water_need: high

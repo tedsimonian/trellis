@@ -58,7 +58,10 @@ const FIELD_GUIDE: Readonly<Record<string, string>> = {
     'Drives the harvest estimate. Read together with the basis field below.',
   'sowing.days_to_maturity_basis':
     'Says what day zero is. Getting this wrong shifts every harvest date by the length of the seedling phase.',
-  'sowing.spacing_in_row_cm': 'Stated in the sowing task and again in the thinning task.',
+  'sowing.sow_spacing_cm':
+    'The task detail card\'s "How far apart" row: the gap between one seed and the next, before anything is thinned. Leave it empty where the source gives a seeding rate rather than a distance, because a rate is not this field.',
+  'sowing.spacing_in_row_cm':
+    'The task detail card\'s "Thin to" row, and the container spec card\'s spacing. What the plants stand at, never what the seed goes in at.',
 
   // Water.
   'water.water_mm_per_week':

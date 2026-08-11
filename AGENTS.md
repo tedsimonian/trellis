@@ -340,6 +340,12 @@ Giving it a task-engine effect would be inventing a policy the design system arg
 Every figure a task states comes from a curated crop record with three citations behind it.
 Nothing averages two sources, and nothing substitutes a constant for a value that exists in the data.
 
+**A crop record states two spacings and they are not interchangeable.**
+`sowing.sow_spacing_cm` is the gap between one seed and the next at sowing time, which the design system's task detail card labels "How far apart".
+`sowing.spacing_in_row_cm` is what the plants stand at, which the same card labels "Thin to" and the container spec card labels "Spacing".
+For radish the second is four times the first, so reusing one for the other loses most of the row.
+Many extension sources publish a seeding rate rather than a distance, such as four to five seeds per foot; a rate is not this field, and the sowing figure is absent on the two records no source gives a distance for.
+
 **A citation is a claim, and one low-confidence field silences the whole task.**
 `packages/task-engine/src/validate.ts` rejects a candidate outright when any field it cites is marked `low`, so a rule cites the fields it actually used rather than a bibliography.
 `ruleHarvest` cited `harvest.harvest_window_days`, which every record marks `low` because no consulted extension source publishes a picking period in days for a home garden, and the product therefore told nobody to pick anything.

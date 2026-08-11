@@ -230,9 +230,15 @@ sowing:
   # to mature.
   days_to_maturity: { min: 60, max: 120 }
   days_to_maturity_basis: sowing
-  # Clemson gives 2 to 3 feet for a bush type and 3 to 5 feet for a large-vined
-  # one, Minnesota gives 24 to 36 inches, and Maryland gives 3 to 4 feet. 2 feet
-  # is 61 cm and 5 feet is 152.4 cm.
+  # Minnesota sows the seed 24 to 36 inches apart and Maryland every 3 to 4
+  # feet. 24 inches is 61 cm and 4 feet is 121.9 cm. Winter squash is sown at
+  # about the spacing it stands at rather than sown thickly and thinned back to
+  # it, which is why this band sits inside the one below rather than well under
+  # it. See the conflict note below.
+  sow_spacing_cm: { min: 61.0, max: 121.9 }
+  # What the plants stand at. Clemson gives 2 to 3 feet for a bush type and 3 to
+  # 5 feet for a large-vined one, Minnesota gives 24 to 36 inches, and Maryland
+  # gives 3 to 4 feet. 2 feet is 61 cm and 5 feet is 152.4 cm.
   spacing_in_row_cm: { min: 61.0, max: 152.4 }
   confidence: medium
   field_confidence:
@@ -256,16 +262,20 @@ sowing:
       publisher: University of Minnesota Extension
       title: Growing pumpkins and winter squash in home gardens
       url: https://extension.umn.edu/vegetables/pumpkins-and-winter-squash
-      read_on: 2026-08-09
+      read_on: 2026-08-11
       curator: ted
-      locator: Planting, soil temperature, seed depth, spacing and indoor sowing
+      locator: >-
+        Planting, direct seeding, soil temperature, the seed depth and the 24 to
+        36 inches between seeds, spacing, and indoor sowing
     - tier: 1
       publisher: University of Maryland Extension
       title: Growing Winter Squash in a Home Garden
       url: https://extension.umd.edu/resource/growing-winter-squash-home-garden
-      read_on: 2026-08-09
+      read_on: 2026-08-11
       curator: ted
-      locator: Planting winter squash facts, days to maturity, spacing and transplants
+      locator: >-
+        Planting winter squash facts, the 3 to 4 feet between seeds, days to
+        maturity, spacing and transplants
     - tier: 1
       publisher: University of Georgia Extension
       title: 'Commercial Squash Production, Circular 527'
@@ -368,6 +378,26 @@ sowing:
         squash figure. The range is the curator's estimate, so the field alone is
         marked low. Everything else in this group is supported by two or more
         sources.
+    - field: sow_spacing_cm
+      resolution: widened_range
+      note: >-
+        Minnesota plants the seed 24 to 36 inches apart and Maryland every 3 to 4
+        feet. Both are tier 1 and the range covers both. Maryland puts 2 to 3
+        seeds at each of its stations and thins to the strongest, so its figure is
+        how far apart the stations go rather than how far apart two neighbouring
+        seeds go; the record takes the source at its word, which is that seeds are
+        planted every 3 to 4 feet, and names the nuance here.
+    - field: sow_spacing_cm
+      resolution: unresolved
+      note: >-
+        Clemson, Iowa State, Utah State and West Virginia all sow winter squash in
+        hills or mounds of two to six seeds, which states how far apart the hills
+        go and not how far apart the seeds inside one go, so none of them is a
+        figure this field can carry. What every source agrees on is the thing the
+        two spacings on this record show: winter squash is sown at about the
+        spacing it grows at, and the seedlings are reduced to one rather than
+        spread out. It is the opposite of the radish record, where the sowing gap
+        is a quarter of the standing gap.
     - field: spacing_in_row_cm
       resolution: widened_range
       note: >-

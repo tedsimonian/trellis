@@ -184,7 +184,12 @@ sowing:
   hardening_off_days: { min: 14, max: 14 }
   days_to_maturity: { min: 42, max: 42 }
   days_to_maturity_basis: transplant
-  # Utah State and Maryland both give 12 inches, Clemson gives 2 feet.
+  # No sow_spacing_cm. Not one consulted source publishes a distance between
+  # basil seeds, and the field is absent rather than filled with the thinning
+  # figure below. See the conflict note below.
+  #
+  # What the plants stand at. Utah State and Maryland both give 12 inches,
+  # Clemson gives 2 feet.
   spacing_in_row_cm: { min: 30.5, max: 61.0 }
   confidence: medium
   sources:
@@ -216,6 +221,13 @@ sowing:
       read_on: 2026-08-07
       curator: ted
       locator: Hardening off
+    - tier: 1
+      publisher: UMass Extension
+      title: 'Basil, Vegetable Program fact sheet'
+      url: https://www.umass.edu/agriculture-food-environment/vegetable/fact-sheets/basil
+      read_on: 2026-08-11
+      curator: ted
+      locator: Spacing and seeding, the eight to 10 seeds per inch for direct seeding
   conflicts:
     - field: succession_habit
       resolution: unresolved
@@ -238,6 +250,20 @@ sowing:
         Clemson gives 5 to 10 days at 70 F and Utah State gives 10 to 14 days
         without stating a temperature. The range covers both, and the spread is
         why the group is medium.
+    - field: sow_spacing_cm
+      resolution: unresolved
+      note: >-
+        The field is absent, because no consulted source publishes a distance
+        between basil seeds. Utah State gives the seed depth and then thins twice,
+        first to 3 to 4 inches and then to a final 12, and never says what the row
+        was sown at. Clemson and Maryland give only the spacing the plants end at.
+        UMass is the one source that describes direct seeding at all, at eight to
+        10 seeds per inch, and that is a seeding rate rather than a distance: it
+        converts to under 3 mm between seeds, which is below the plausibility
+        bound this repository enforces for a spacing, and converting it at all
+        would state a figure no source published. So the sowing task states the
+        depth and the thinning distance for basil and no sowing distance, which is
+        exactly what the sources support.
     - field: spacing_in_row_cm
       resolution: widened_range
       note: >-
