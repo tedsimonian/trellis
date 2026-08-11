@@ -16,9 +16,15 @@ import { FrostSentence } from './frost';
  *
  * The system sets this surface in its serif, because it narrates rather than
  * asking for anything, and the serif is bundled now: see `display-font.tsx`. The
- * step is `displaySmall`, which is the nearest display step to the 21px the
- * system draws this date at and the same size the header was already set at, so
- * the family is the only thing that changed here.
+ * step is `displaySmall`, read whole from the token document, and it is the same
+ * size the header was already drawn at, so the family is the only thing that
+ * changed here.
+ *
+ * The design cards draw this date a point or two off every display step in the
+ * scale, and so do their other narrative headings. That mismatch is the design
+ * system's to settle and it is escalated as its own work, so nothing here splits
+ * the difference: a surface takes the step the document defines, at the size the
+ * document defines it.
  *
  * **A day that goes below freezing is drawn as a frost rather than as a
  * figure.** The line names frost in words, takes the frost ink and carries the
