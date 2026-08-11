@@ -19,27 +19,52 @@ import { useThemeCrossFade } from './use-theme-cross-fade';
  */
 
 /**
- * The metrics of one step of the type scale, without its family.
+ * The name the bundled serif is registered under, which is the name the display
+ * steps ask for.
  *
- * The family is left out on purpose. The system's display family is Source
- * Serif 4, which has to be bundled with `expo-font` and must never fall back to
- * a system serif, because Android has no Georgia. Nothing is bundled yet, so
- * every surface here uses text-family steps only and never a display step, which
- * includes the narrative surfaces the system sets in serif: the date header and
- * the quiet day take the nearest text step until the file ships. Bundling the
- * serif belongs with the rest of the design system's arrival.
+ * Read from the token document rather than typed, because it has to be the same
+ * string in two places: here, where a style asks for it, and `display-font.tsx`,
+ * where the file is registered. Two spellings of it would draw the platform's own
+ * serif and say nothing about it.
+ */
+export const DISPLAY_FONT_FAMILY = tokens.type.fontFamily.display.token;
+
+/**
+ * The metrics of one step of the type scale, and the family it is set in.
+ *
+ * **The family comes off the step, not off the caller.** Every step in the token
+ * document declares which of the system's two families it belongs to, which is
+ * the type rule the system states in one line: the serif narrates and the sans
+ * instructs. A display step therefore carries the bundled serif, and a text step
+ * carries no family at all. That absence is deliberate and the system asks for
+ * it: the text family is San Francisco on iOS and Roboto on Android, and naming
+ * `System` would pin a choice that belongs to the platform.
+ *
+ * **A display step is only safe because nothing is drawn until the face is
+ * registered.** An unregistered family does not fail, it substitutes: iOS finds
+ * Georgia and Android finds its sans, so the surface looks close enough on the
+ * phone it was checked on and wrong on the other. `DisplayFontGate` in
+ * `display-font.tsx` is what closes that path, by holding the first frame until
+ * `expo-font` has the file.
  *
  * The case transform is part of the step where the system declares one, so it is
  * read here rather than typed on the style that uses it: the label step is
  * uppercase by definition and a caller that forgot would draw the wrong step.
  *
  * @param step - The scale step to read.
- * @returns The size, leading, weight, tracking and case the system states for it.
+ * @returns The family, size, leading, weight, tracking and case the system
+ *          states for it.
  */
 export function textStyle(step: TypeToken): TextStyle {
   const metrics = tokens.type.scale[step];
   const { size, lineHeight, weight, letterSpacing } = metrics;
-  const base: TextStyle = { fontSize: size, lineHeight, fontWeight: weight, letterSpacing };
+  const base: TextStyle = {
+    fontSize: size,
+    lineHeight,
+    fontWeight: weight,
+    letterSpacing,
+    ...(metrics.family === 'display' ? { fontFamily: DISPLAY_FONT_FAMILY } : {}),
+  };
   return 'transform' in metrics ? { ...base, textTransform: metrics.transform } : base;
 }
 

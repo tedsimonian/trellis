@@ -6,6 +6,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { AccountProvider } from './account';
+import { DisplayFontGate } from './display-font';
 import { signInWithGoogle } from './google-auth';
 import { TabShell } from './navigation';
 import { ReachabilityProvider } from './reachability';
@@ -124,6 +125,10 @@ function Root(): React.JSX.Element {
  * unreadable in the one case this whole slice exists for, which is the app
  * being light while the phone is dark because the gardener is standing in
  * the sun.
+ *
+ * The font gate is inside the palette rather than around it, because the frame it
+ * holds is drawn in the app's own canvas colour. It is above the session because
+ * the serif is the same file whether anybody has signed in or not.
  */
 function Shell(): React.JSX.Element {
   const styles = useThemed(THEMES);
@@ -132,7 +137,9 @@ function Shell(): React.JSX.Element {
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <SafeAreaView edges={['top']} style={styles.shell}>
-        <Root />
+        <DisplayFontGate>
+          <Root />
+        </DisplayFontGate>
       </SafeAreaView>
     </>
   );

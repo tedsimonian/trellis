@@ -15,3 +15,7 @@ packages/design-tokens/src/generated/sunlight-results.json
 data/fixtures/weather
 data/fixtures/climate-validation
 .claude
+
+# The Open Font Licence, copied byte for byte out of the Source Serif 4 release.
+# A licence is quoted, never reformatted.
+apps/app/assets/fonts/LICENSE.md
