@@ -295,10 +295,13 @@ export const APP_SURFACES: readonly AppSurface[] = [
   },
   {
     name: 'garden',
-    summary: "The Garden tab, drawing the gardener's own spaces.",
+    summary: "The Garden tab, on the app's own garden: one space, drawn.",
     signedIn: true,
     titledWhen: 'Garden',
-    drawnWhen: 'The garden',
+    // The seeded space's own name, because the garden the app ships with holds
+    // one space and the tab therefore opens on that space rather than on the
+    // index. `The garden` is the index's title and this surface never draws it.
+    drawnWhen: 'Back yard raised bed',
     steps: ['Garden'],
   },
   {

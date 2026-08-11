@@ -1,4 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';
 
@@ -238,6 +239,20 @@ async function waitForPort(port: number, timeoutMs: number): Promise<void> {
   throw new Error(`Nothing came up on port ${String(port)}. See the Expo output above.`);
 }
 
+/**
+ * Where the dev server this harness starts keeps its bundler cache.
+ *
+ * Under the checkout rather than beside every other one, and made before the
+ * server is started because Metro does not create it.
+ *
+ * @returns The directory.
+ */
+function cacheDirectory(): string {
+  const directory = join(REPO_ROOT, 'node_modules/.cache/visual-harness-metro');
+  mkdirSync(directory, { recursive: true });
+  return directory;
+}
+
 /** A dev server this harness started, and therefore has to stop. */
 export interface StartedServer {
   readonly process: ChildProcess | null;
@@ -280,6 +295,14 @@ export async function startAppServer(port: number): Promise<StartedServer> {
       // this only makes the fixture reachable. `apps/app/metro.config.js` reads
       // it and `apps/app/src/garden/harness-garden.ts` says why it exists.
       [HARNESS_FLAG]: '1',
+      // Metro's own cache store sits in the system temporary directory, which
+      // every checkout on this machine shares. Two of them bundling the same
+      // app from different sources then read each other's entries, and the app
+      // comes up built against another checkout's environment: the session is
+      // written under a key its Supabase client never reads, and the run
+      // photographs the sign-in screen. A directory of its own is the same cure
+      // the browser session name got, applied to the bundler.
+      TMPDIR: cacheDirectory(),
     },
     detached: true,
     stdio: 'ignore',
