@@ -18,8 +18,13 @@ import { DEVICE_HEIGHT, DEVICE_WIDTH } from './device.js';
  * it turns the CLI's printed output back into values.
  */
 
-/** How much of the checkout's digest goes in the session name. */
-const CHECKOUT_DIGEST_LENGTH = 8;
+/**
+ * How much of the checkout's digest goes into the session name.
+ *
+ * Enough that two worktrees of one pool cannot collide, short enough that the
+ * name is still readable in a process list.
+ */
+const CHECKOUT_DIGEST_CHARS = 8;
 
 /**
  * The session name this harness runs under.
@@ -28,17 +33,23 @@ const CHECKOUT_DIGEST_LENGTH = 8;
  * person driving a browser by hand is already in, and taking a screenshot in it
  * would resize their window and navigate their tab.
  *
- * The checkout is in the name, and that part is not cosmetic. Two worktrees of
- * this repository run this same harness under the same name, and the name is
- * what picks the bridge and its browser; two runs then drove one another's
- * pages. The pictures did not fail, which is the worst way for this to go
- * wrong: on 2026-08-11 a run filed a neighbouring worktree's Garden screen
- * under this one's Tasks. One name per checkout is what keeps them apart.
+ * **The checkout is part of the name, and that is load bearing.** Each session
+ * name gets its own bridge process and its own browser, so two checkouts
+ * capturing at once want two of them. One shared name means the second run
+ * navigates the first one's page: what comes back is a white rectangle, a
+ * screenshot of the wrong surface, or a `localStorage` denial from a page that
+ * has no origin yet, and none of those says what actually went wrong. This
+ * repository is worked on out of a worktree pool, so that is the ordinary case
+ * rather than an unlucky one.
+ *
+ * A digest of the path rather than its last segment, because every worktree of
+ * a pool ends in the same directory name and only the whole path tells them
+ * apart.
  */
 const SESSION = `trellis-visual-harness-${createHash('sha256')
   .update(REPO_ROOT)
   .digest('hex')
-  .slice(0, CHECKOUT_DIGEST_LENGTH)}`;
+  .slice(0, CHECKOUT_DIGEST_CHARS)}`;
 
 /**
  * How long any one browser command may take, in milliseconds.
