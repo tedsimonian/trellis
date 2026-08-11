@@ -180,8 +180,12 @@ export async function contextAt(
     crops: await realCrops(),
     climate: MINNEAPOLIS,
     forecast: forecastFrom(APRIL_DATES),
+    // No budget by default, so every test that is not about the budget sees the
+    // caps it always saw. A test about it states the band and the count.
+    timeBudget: null,
     openTasks: [],
     releasedToday: 0,
+    releasedThisWeek: 0,
     ...overrides,
   };
 }

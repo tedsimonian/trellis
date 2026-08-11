@@ -699,6 +699,18 @@ export type SpacePlacement = (typeof SPACE_PLACEMENT_VALUES)[number];
 export const spacePlacementSchema = z.enum(SPACE_PLACEMENT_VALUES);
 
 /**
+ * What the gardener says this space is for. Onboarding step 5 asks it and nothing else in the
+ * product can derive it: a south-facing bed suits food and flowers equally well, and the place says
+ * nothing about which one this person wants. It is the axis the crop shortlist balances, alongside
+ * `crop_category`.
+ */
+export const SPACE_PURPOSE_VALUES = ['food', 'flowers', 'both', 'trying_it'] as const;
+
+export type SpacePurpose = (typeof SPACE_PURPOSE_VALUES)[number];
+
+export const spacePurposeSchema = z.enum(SPACE_PURPOSE_VALUES);
+
+/**
  * What the gardener does during a stage. An array field. This is the vocabulary the generator maps
  * onto task families, so a value with no family is a crop that carries an instruction nothing will
  * ever say.
@@ -1009,6 +1021,18 @@ export const WEATHER_OBSERVATION_SOURCE_VALUES = ['grid', 'user_confirmed'] as c
 export type WeatherObservationSource = (typeof WEATHER_OBSERVATION_SOURCE_VALUES)[number];
 
 export const weatherObservationSourceSchema = z.enum(WEATHER_OBSERVATION_SOURCE_VALUES);
+
+/**
+ * How much time the gardener has in a week, as the three bands onboarding step 6 offers. It is the
+ * only input that governs how many jobs the generator may hand one person in a week, and it never
+ * decides what they can grow. Ordered, low to high, because an unanswered question falls to the
+ * lowest band.
+ */
+export const WEEKLY_TIME_BUDGET_VALUES = ['ten_minutes', 'thirty_minutes', 'hour_plus'] as const;
+
+export type WeeklyTimeBudget = (typeof WEEKLY_TIME_BUDGET_VALUES)[number];
+
+export const weeklyTimeBudgetSchema = z.enum(WEEKLY_TIME_BUDGET_VALUES);
 
 /**
  * Where a hardiness zone came from. Ordered by authority. An official map beats a derived value
@@ -2805,6 +2829,41 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       },
     ],
   },
+  space_purpose: {
+    name: 'space_purpose',
+    scope: 'database',
+    valueType: 'string',
+    postgresType: 'space_purpose',
+    ordered: false,
+    summary:
+      'What the gardener says this space is for. Onboarding step 5 asks it and nothing else in the product can derive it: a south-facing bed suits food and flowers equally well, and the place says nothing about which one this person wants. It is the axis the crop shortlist balances, alongside `crop_category`.',
+    values: [
+      {
+        value: 'food',
+        rationale:
+          'Something to eat. The shortlist leans on the edible categories, which are the four vegetable and legume values plus `herb`.',
+        reserved: null,
+      },
+      {
+        value: 'flowers',
+        rationale:
+          'Flowers to look at. Deliberately not named `ornamental`, because `crop_category.ornamental` is a narrower botanical statement that excludes `flowering_annual`, and one word meaning two things across two scopes is how a vocabulary drifts.',
+        reserved: null,
+      },
+      {
+        value: 'both',
+        rationale:
+          'Food and flowers together, which is a real answer and not an absence of one. A bed with both is the case the design system draws for a south aspect, so it is a value rather than a null.',
+        reserved: null,
+      },
+      {
+        value: 'trying_it',
+        rationale:
+          'The gardener is finding out whether they like gardening. It is not `both` and it is not a skip: it says the shortlist should favour what succeeds quickly over what the space could carry.',
+        reserved: null,
+      },
+    ],
+  },
   stage_action: {
     name: 'stage_action',
     scope: 'crop',
@@ -3629,6 +3688,35 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         value: 'user_confirmed',
         rationale:
           "The user answered a confirmation question. Authoritative for that space, because the user's input is the source of truth.",
+        reserved: null,
+      },
+    ],
+  },
+  weekly_time_budget: {
+    name: 'weekly_time_budget',
+    scope: 'shared',
+    valueType: 'string',
+    postgresType: 'weekly_time_budget',
+    ordered: true,
+    summary:
+      'How much time the gardener has in a week, as the three bands onboarding step 6 offers. It is the only input that governs how many jobs the generator may hand one person in a week, and it never decides what they can grow. Ordered, low to high, because an unanswered question falls to the lowest band.',
+    values: [
+      {
+        value: 'ten_minutes',
+        rationale:
+          'About ten minutes a week. Also where an unanswered or refused question lands, because everything this setting changes is a volume of work, so a wrong guess costs jobs rather than plants.',
+        reserved: null,
+      },
+      {
+        value: 'thirty_minutes',
+        rationale:
+          "About thirty minutes a week. The middle band, and the one the design system's own week of notifications is drawn against.",
+        reserved: null,
+      },
+      {
+        value: 'hour_plus',
+        rationale:
+          'An hour a week or more. Open at the top rather than banded further, because past an hour the caps that already exist bind before this one does.',
         reserved: null,
       },
     ],

@@ -1,0 +1,25 @@
+name: weekly_time_budget
+scope: shared
+value_type: string
+postgres_type: weekly_time_budget
+ordered: true
+summary: >-
+  How much time the gardener has in a week, as the three bands onboarding step 6
+  offers. It is the only input that governs how many jobs the generator may hand
+  one person in a week, and it never decides what they can grow. Ordered, low to
+  high, because an unanswered question falls to the lowest band.
+values:
+  - value: ten_minutes
+    rationale: >-
+      About ten minutes a week. Also where an unanswered or refused question
+      lands, because everything this setting changes is a volume of work, so a
+      wrong guess costs jobs rather than plants.
+  - value: thirty_minutes
+    rationale: >-
+      About thirty minutes a week. The middle band, and the one the design
+      system's own week of notifications is drawn against.
+  - value: hour_plus
+    rationale: >-
+      An hour a week or more. Open at the top rather than banded further,
+      because past an hour the caps that already exist bind before this one
+      does.

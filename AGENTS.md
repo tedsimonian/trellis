@@ -48,6 +48,7 @@ That is the milestone for slices 1 to 4.
 `data/fixtures/minneapolis-succession-bed.yaml` is a bed holding one radish sowing with nothing chosen to follow it, which is the garden succession sowing exists for.
 `data/fixtures/minneapolis-bought-plants.yaml` is the gardener who started at a garden centre: run it on `--date 2027-04-27` to see the hardening-off run, and the three days one tray lost moving its planting-out date by exactly three days.
 `--length metric|imperial` and `--temperature celsius|fahrenheit` state the gardener's two unit settings; both default from the space's country, so a Minneapolis garden reads imperial and Fahrenheit unless told otherwise.
+`--time-budget ten_minutes|thirty_minutes|hour_plus` is onboarding step 6 on the command line and is the only flag that changes how many tasks are released; leaving it off means nobody was asked, which leaves the per-day and per-space caps to do the work on their own.
 
 Leave `--now` off unless the simulated date is inside the live forecast horizon.
 The weather source is `auto`, which reads a live forecast when `--now` and `--date` are close enough for one to cover it, and replays the committed recording otherwise.
@@ -140,9 +141,15 @@ The enumeration catalogue needs no publishing at all: `0001_enums.sql` makes eac
 The app calls it once per sign-in and it writes `auth.uid()` itself, so a client cannot get the keying wrong; it is idempotent and never overwrites an existing row.
 
 **The signed-in role writes nothing directly, anywhere.**
-`authenticated` holds `SELECT` under row level security and `EXECUTE` on two functions, and no `INSERT`, `UPDATE` or `DELETE` privilege on any table.
+`authenticated` holds `SELECT` under row level security and `EXECUTE` on three functions, and no `INSERT`, `UPDATE` or `DELETE` privilege on any table.
 Every client write goes through a `SECURITY DEFINER` function that re-checks ownership by hand and pins its `search_path`, because `SECURITY DEFINER` bypasses row level security.
 A new client-writable thing is a new function of that shape, not a new grant.
+
+**`push_devices` is the one per-person table the phone cannot read.**
+A push token is an address rather than an identity: it belongs to an installation and not to a person, it rotates without warning, and anyone holding it can post a notification to that handset.
+So it is a table keyed on the token rather than a column on `profiles`, it is written only through `register_push_device`, which takes the profile from the session, and `authenticated` is granted nothing on it at all.
+`0012_purpose_time_budget_and_reach.sql` says why in full.
+Deleting a token the platform has reported dead is the sending slice's job and the only way a row ever leaves.
 
 **`agent_runs` is append-only and it is the whole cost model.**
 One row per completed model call, written by the engine from the provider's own usage block, never amended.
@@ -318,6 +325,16 @@ Change the YAML and run `pnpm enums:generate`.
 `COMPLETION_VERB_BY_FAMILY` in `apps/app/src/day/copy.ts` is a `Record<TaskFamily, string>`, so adding a value to `data/enums/task_family.yaml` without a verb fails to typecheck.
 The verb is what heads the late-completion list of days, "Which day did you pot it on?", and there is deliberately no flat fallback sentence.
 Take the words from the family's own templates in `packages/task-engine/src/templates.ts`, and write the verb bare, because "did you" already carries the tense.
+
+**A gardener's weekly time budget is the one input that changes how much work they get.**
+`profiles.weekly_time_budget` is the band onboarding step 6 asks for, `WEEKLY_RELEASE_CAP_BY_TIME_BUDGET` in `packages/domain/src/constants.ts` is the only place it becomes a number, and `rejectForVolume` in `packages/task-engine/src/validate.ts` is the only gate that reads it.
+It is counted per profile over a trailing week, because it is the gardener's time and a bed does not have any.
+Retuning the promise is retuning that one table and nothing else.
+
+**A garden space's purpose is storage, and the crop shortlist is its reader.**
+`garden_spaces.purpose` records what onboarding step 5 asks, and nothing in `packages/task-engine` reads it or should.
+The design system is explicit that "Purpose changes what, time changes how many": purpose decides which crops go on the shortlist at onboarding step 7, alongside `crop_category`, and every generator rule is gated on a crop record's own curated fields and the space's physical facts, none of which a stated purpose can honestly change.
+Giving it a task-engine effect would be inventing a policy the design system argues against.
 
 **Never invent a number.**
 Every figure a task states comes from a curated crop record with three citations behind it.

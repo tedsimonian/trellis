@@ -63,6 +63,15 @@ const SPACE_A = '77777777-7777-7777-7777-777777777777';
  */
 const PROFILE_C = 'cccccccc-cccc-cccc-cccc-cccccccccccc';
 
+/**
+ * Two push tokens for one gardener, which is the case a column could not hold.
+ *
+ * The shape is Expo's rather than a bare string, so the probes read as the
+ * thing they are about. Neither is a real token.
+ */
+const PUSH_TOKEN_PHONE = 'ExponentPushToken[probe-phone]';
+const PUSH_TOKEN_TABLET = 'ExponentPushToken[probe-tablet]';
+
 /** Two recorded model calls: one belonging to the seeded gardener, one to the new one. */
 const AGENT_RUN_A = 'dddddddd-dddd-dddd-dddd-dddddddddddd';
 const AGENT_RUN_C = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee';
@@ -556,6 +565,148 @@ async function probeProfileCreation(db: PGlite): Promise<ProbeResult[]> {
 }
 
 /**
+ * The five answers onboarding and the You screen collect, read back by the
+ * gardener who gave them.
+ *
+ * A column nobody can read is a silent failure, so this is the check that the
+ * table-level GRANT SELECT in 0006 really does cover a column added later and
+ * that the read policies scope the new ones exactly as they scope the rest of
+ * the row. The delivery hour is bounded here too, because it is the only one of
+ * the five whose vocabulary is a range rather than a Postgres type.
+ */
+async function probeOnboardingAnswers(db: PGlite): Promise<ProbeResult[]> {
+  await asOwner(db);
+  await db.exec(`UPDATE garden_spaces SET purpose = 'food' WHERE id = '${SPACE_A}';`);
+
+  const hourOutOfRange = await probe(
+    db,
+    'profiles: a delivery hour of 24',
+    'rejected',
+    `UPDATE profiles SET digest_hour_local = 24 WHERE id = '${PROFILE_A}';`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const ownSettings = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM profiles
+       WHERE id = '${PROFILE_A}'
+         AND weekly_time_budget = 'ten_minutes'
+         AND daily_digest_enabled
+         AND digest_hour_local = 7;`,
+  );
+  const ownPurpose = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM garden_spaces WHERE id = '${SPACE_A}' AND purpose = 'food';`,
+  );
+
+  await signIn(db, PROFILE_B);
+  const strangerPurpose = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM garden_spaces WHERE id = '${SPACE_A}' AND purpose = 'food';`,
+  );
+
+  await asOwner(db);
+  return [
+    hourOutOfRange,
+    counted(
+      'profiles: the gardener reads their own budget, digest and hour',
+      'allowed',
+      ownSettings,
+    ),
+    counted('garden_spaces: the gardener reads what their own bed is for', 'allowed', ownPurpose),
+    counted('garden_spaces: a stranger reads what that bed is for', 'rejected', strangerPurpose),
+  ];
+}
+
+/**
+ * The way the product reaches a phone, and the three things about a token that
+ * decided the shape.
+ *
+ * That it belongs to an installation rather than to a person, so one gardener
+ * registers two and keeps both. That it rotates, and moves with a handset, so
+ * the newest claim on one wins in a single statement rather than leaving two
+ * rows disagreeing about who a phone belongs to. And that it is a credential,
+ * so the signed-in role can write one through the function and can neither
+ * insert one directly nor read the table back.
+ */
+async function probePushDevices(db: PGlite): Promise<ProbeResult[]> {
+  await signedOut(db);
+  const anonymous = await probe(
+    db,
+    'register_push_device: a caller with no session',
+    'rejected',
+    `SELECT register_push_device('${PUSH_TOKEN_PHONE}');`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const registered = await probe(
+    db,
+    'register_push_device: the gardener registers their phone',
+    'allowed',
+    `SELECT register_push_device('${PUSH_TOKEN_PHONE}');`,
+  );
+  const secondDevice = await probe(
+    db,
+    'register_push_device: the same gardener registers a tablet too',
+    'allowed',
+    `SELECT register_push_device('${PUSH_TOKEN_TABLET}');`,
+  );
+  const empty = await probe(
+    db,
+    'register_push_device: an empty token',
+    'rejected',
+    `SELECT register_push_device('   ');`,
+  );
+  const direct = await probe(
+    db,
+    'push_devices: the signed-in role inserts a token directly',
+    'rejected',
+    `INSERT INTO push_devices (token, profile_id)
+       VALUES ('${PUSH_TOKEN_PHONE}', '${PROFILE_A}');`,
+  );
+  const readBack = await probe(
+    db,
+    'push_devices: the signed-in role reads the table back',
+    'rejected',
+    `SELECT count(*) FROM push_devices;`,
+  );
+
+  // The handset changes hands. One statement has to start reaching its new
+  // owner and stop reaching the old one, which is what the token being the
+  // primary key buys.
+  await signIn(db, PROFILE_B);
+  await db.exec(`SELECT register_push_device('${PUSH_TOKEN_PHONE}');`);
+
+  await db.exec('RESET ROLE;');
+  await db.exec('SET ROLE trellis_app;');
+  const engineSawBoth = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM push_devices WHERE profile_id = '${PROFILE_A}';`,
+  );
+  const engineSawTheMove = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM push_devices
+       WHERE token = '${PUSH_TOKEN_PHONE}' AND profile_id = '${PROFILE_B}';`,
+  );
+
+  await asOwner(db);
+  return [
+    anonymous,
+    registered,
+    secondDevice,
+    empty,
+    direct,
+    readBack,
+    counted(
+      'push_devices: the gardener the phone left keeps their tablet',
+      'allowed',
+      engineSawBoth,
+    ),
+    counted('push_devices: the phone now reaches its new owner', 'allowed', engineSawTheMove),
+  ];
+}
+
+/**
  * The metering table: the engine writes it, the gardener reads their own rows
  * and nothing else, and nobody amends it.
  *
@@ -740,6 +891,8 @@ export async function runProbes(): Promise<ProbeReport> {
       ...(await probeActorConstraints(db)),
       ...(await probeProfileWritePaths(db)),
       ...(await probeProfileCreation(db)),
+      ...(await probeOnboardingAnswers(db)),
+      ...(await probePushDevices(db)),
       ...(await probeAgentRuns(db)),
       ...(await probePurgeWithAgentRuns(db)),
     ];

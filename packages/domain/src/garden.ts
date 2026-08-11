@@ -18,6 +18,7 @@ import {
   readinessMarkSchema,
   shadeLevelSchema,
   spacePlacementSchema,
+  spacePurposeSchema,
   stageKeySchema,
   supplyKindSchema,
   type ContainerKind,
@@ -327,6 +328,22 @@ const spaceShapeSchema = z.strictObject({
   name: z.string().min(1),
   exposure: exposureSchema,
   placement: spacePlacementSchema,
+  /**
+   * What the gardener says the space is for.
+   *
+   * Optional, and absent means they have not said. Onboarding step 5 gives the
+   * question no default and no skip, so a space that came through that flow
+   * always carries one; a fixture written before the question existed does not,
+   * and inventing an answer for it would be the product guessing at the one
+   * thing the flow calls "the one thing I cannot work out from anywhere else".
+   *
+   * Nothing in the task engine reads it, deliberately. The design system puts
+   * purpose on the onboarding shortlist, the crops offered at step 7, alongside
+   * `crop_category`: "Purpose changes what, time changes how many". Every
+   * generator rule is gated on a crop record's own curated fields and on this
+   * space's physical facts, none of which a stated purpose can honestly change.
+   */
+  purpose: spacePurposeSchema.optional(),
   location: locationSchema,
   /** Compass bearing the space faces, in degrees clockwise from north. */
   aspect_degrees: z.number().min(0).max(DEGREES_IN_A_TURN).optional(),

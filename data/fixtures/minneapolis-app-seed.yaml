@@ -19,6 +19,11 @@ id: space-minneapolis-app-seed
 name: Back yard raised bed
 exposure: outdoor
 placement: backyard
+# What onboarding step 5 asks, and this garden's answer: radish, cherry tomato
+# and basil is a bed somebody eats out of. Nothing in the task engine reads it.
+# Its reader is the crop shortlist, which is where the design system puts
+# purpose: "Purpose changes what, time changes how many."
+purpose: food
 location:
   label: Minneapolis, MN
   latitude: 44.98
