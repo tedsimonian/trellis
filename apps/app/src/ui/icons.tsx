@@ -391,6 +391,36 @@ export function BackIcon({ size, color }: IconProps): React.JSX.Element {
 }
 
 /**
+ * A question mark in a ring, which is what a band carries when it is telling
+ * the gardener something rather than warning them.
+ *
+ * Three paths at two weights, as the set draws it: the ring and the hook at the
+ * standard stroke, and the point below at the heavier one. The point is two
+ * tenths of a unit long, so it exists as a round cap rather than as a line, and
+ * at the standard weight it would read as dirt on the screen.
+ */
+export function QuestionIcon({ size, color }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      <Circle cx={12} cy={12} fill="none" r={9} stroke={color} strokeWidth={tokens.icon.stroke} />
+      <Path
+        d="M9.4 9.4a2.7 2.7 0 015.2.9c0 1.8-2.6 2.2-2.6 4"
+        fill="none"
+        stroke={color}
+        strokeLinecap="round"
+        strokeWidth={tokens.icon.stroke}
+      />
+      <Path
+        d="M12 17.2v.2"
+        stroke={color}
+        strokeLinecap="round"
+        strokeWidth={tokens.icon.strokeHeavy}
+      />
+    </Svg>
+  );
+}
+
+/**
  * The season control's outer edge, in dp.
  *
  * `.day .bar .season` in `screens-season-today.html` draws 36. That is not a

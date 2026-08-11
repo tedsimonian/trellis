@@ -54,6 +54,26 @@ const DISCLOSURE_RULE_GAP = 1;
 const SCREEN_BOUNDARY_WIDTH = 1.5;
 
 /**
+ * How big a glyph standing inside the primary control is, in dp.
+ *
+ * The design system draws it at 22 wherever a primary carries one, which is the
+ * three buttons in `scenario-onboarding.html`. That is off the icon scale,
+ * which steps 20 then 24, and it is taken as the card draws it rather than
+ * rounded onto a step the system did not use. The caller draws the glyph, so
+ * the size the control expects is stated here rather than assumed there.
+ */
+export const PRIMARY_ICON_SIZE = 22;
+
+/**
+ * How far that glyph stands from the label it introduces, in dp.
+ *
+ * `margin-right:10px` on the same three buttons. Ten is not a step of the
+ * spacing scale, whose neighbours are 8 and 12, so it is taken as drawn for the
+ * same reason the focus ring's 2dp offset is.
+ */
+const PRIMARY_ICON_GAP = 10;
+
+/**
  * The arrow at the end of a counted line that leads somewhere, in dp.
  *
  * `.seasonlink svg` draws 12. The icon scale starts at 20, so there is no step
@@ -104,6 +124,14 @@ function createStyles(scheme: ColorScheme) {
       justifyContent: 'center',
       minHeight: tokens.touch.primary,
       paddingHorizontal: tokens.space.md,
+    },
+    // The glyph and the label as one line, centred together. The row is drawn
+    // whether or not there is a glyph, so a control that gains one later does
+    // not move its label.
+    primaryContent: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      gap: PRIMARY_ICON_GAP,
     },
     primaryDisabled: {
       backgroundColor: color('border.strong', scheme),
@@ -244,12 +272,17 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  * @param props.label - A verb the gardener would say. Never OK, Submit or Confirm.
  * @param props.onPress - What pressing it does.
  * @param props.disabled - Rare by design, and the screen should say why beneath it.
+ * @param props.icon - A glyph before the label, drawn at `PRIMARY_ICON_SIZE` in
+ *        the `action.primaryLabel` role. The system puts one here only where the
+ *        control hands off to something outside the product, so it is the
+ *        caller's to supply and never a decoration this control adds.
  */
 export function PrimaryButton({
   label,
   onPress,
   disabled = false,
-}: ControlProps): React.JSX.Element {
+  icon = null,
+}: ControlProps & { readonly icon?: React.ReactNode }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
     <Pressable
@@ -263,7 +296,10 @@ export function PrimaryButton({
         disabled && styles.primaryDisabled,
       ]}
     >
-      <Text style={styles.primaryLabel}>{label}</Text>
+      <View style={styles.primaryContent}>
+        {icon}
+        <Text style={styles.primaryLabel}>{label}</Text>
+      </View>
     </Pressable>
   );
 }

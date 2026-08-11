@@ -1,47 +1,38 @@
-import { GoogleSigninButton } from '@react-native-google-signin/google-signin';
-import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
+import { color, type ColorScheme } from '@trellis/design-tokens';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { AccountProvider } from './account';
 import { DisplayFontGate } from './display-font';
-import { signInWithGoogle } from './google-auth';
+import { hasSignedInBefore, signInWithGoogle } from './google-auth';
 import { TabShell } from './navigation';
 import { ReachabilityProvider } from './reachability';
 import { RecordProvider } from './record/provider';
-import { textStyle, ThemeProvider, useScheme, useThemed } from './theme';
+import { SignInScreen } from './screens/sign-in-screen';
+import { ThemeProvider, useScheme, useThemed } from './theme';
 import { useSession } from './use-session';
 
 /**
- * The whole app: a session, or the button that starts one.
+ * The whole app: a session, or the screen that starts one.
  *
  * Everything past the session is the four-tab shell, and every screen inside it
- * reads the account from one place. This file holds nothing else, because the
- * sign-in surface and the product are two different things and only one of them
- * is drawn by the design system.
+ * reads the account from one place. This file holds nothing else: it decides
+ * which of the three session states is on the screen and draws none of them
+ * itself.
+ *
+ * The sign-in screen is drawn by the design system like every other surface in
+ * this product. It was not, until 2026-08-11, and this comment said so; the
+ * captain overruled that, `scenario-onboarding.html` states the screen in full,
+ * and `screens/sign-in-screen.tsx` is that card.
  */
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
-    heading: {
-      ...textStyle('titleLarge'),
-      color: color('text.primary', scheme),
-    },
     page: {
-      alignItems: 'center',
       backgroundColor: color('bg.canvas', scheme),
       flex: 1,
-      gap: tokens.space.xs,
-      justifyContent: 'center',
-      padding: tokens.layout.screenGutter,
-    },
-    problem: {
-      ...textStyle('bodyMedium'),
-      color: color('status.late.ink', scheme),
-      marginTop: tokens.space.md,
-      textAlign: 'center',
     },
     shell: {
       backgroundColor: color('bg.canvas', scheme),
@@ -54,40 +45,16 @@ function createStyles(scheme: ColorScheme) {
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
 /**
- * One button, and whatever went wrong last time.
+ * The sign-in screen, wired to the two things only this app can answer: whether
+ * the phone has signed in before, and what pressing the button does.
  *
- * A cancelled sign-in clears the message rather than setting one, because
- * closing the account chooser is not an error.
+ * The provider question is asked once, at mount, rather than on every render.
+ * It cannot change while the screen is up, and a variant that swapped under the
+ * gardener's fingers would be worse than either variant.
  */
-function SignInView(): React.JSX.Element {
-  const styles = useThemed(THEMES);
-  const [signingIn, setSigningIn] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-
-  const handleSignIn = async (): Promise<void> => {
-    setSigningIn(true);
-    try {
-      const outcome = await signInWithGoogle();
-      setProblem(outcome.kind === 'failed' ? outcome.message : null);
-    } finally {
-      setSigningIn(false);
-    }
-  };
-
-  return (
-    <View style={styles.page}>
-      <Text style={styles.heading}>Trellis</Text>
-      <GoogleSigninButton
-        color={GoogleSigninButton.Color.Dark}
-        disabled={signingIn}
-        onPress={() => {
-          void handleSignIn();
-        }}
-        size={GoogleSigninButton.Size.Wide}
-      />
-      {problem === null ? null : <Text style={styles.problem}>{problem}</Text>}
-    </View>
-  );
+function SignIn(): React.JSX.Element {
+  const [returning] = useState(hasSignedInBefore);
+  return <SignInScreen onSignIn={signInWithGoogle} returning={returning} />;
 }
 
 /** Whichever of the three the session is in. */
@@ -113,7 +80,7 @@ function Root(): React.JSX.Element {
       </AccountProvider>
     );
   }
-  return <SignInView />;
+  return <SignIn />;
 }
 
 /**
