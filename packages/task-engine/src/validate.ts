@@ -1,6 +1,8 @@
 import {
   ENUM_DEFINITIONS,
   TASK_VOLUME_CAPS,
+  WEEKLY_RELEASE_CAP_BY_TIME_BUDGET,
+  WEEKLY_RELEASE_WINDOW_DAYS,
   WINDOW_BOUNDS_BY_FAMILY,
   type JudgedCandidate,
   type SlotValue,
@@ -366,11 +368,34 @@ function rejectForDuplicate(
     : `this pass already produced a ${candidate.family} task for this planting`;
 }
 
+/**
+ * The gardener's own answer to "how much time do you have", as a number of
+ * tasks, or null where nobody has been asked.
+ *
+ * The one gate here that is a person's stated choice rather than a designed
+ * ceiling. Onboarding step 6 promises exactly this: "This sets how many jobs I
+ * hand you in a week."
+ */
+function weeklyBudgetReason(
+  context: GenerationContext,
+  accepted: readonly TaskCandidate[],
+): string | null {
+  if (context.timeBudget === null) return null;
+  const cap = WEEKLY_RELEASE_CAP_BY_TIME_BUDGET[context.timeBudget];
+  if (context.releasedThisWeek + accepted.length < cap) return null;
+  return (
+    `this gardener asked for ${String(cap)} jobs a week and has already had ` +
+    `${String(context.releasedThisWeek)} in the last ${String(WEEKLY_RELEASE_WINDOW_DAYS)} days`
+  );
+}
+
 /** The volume cap, which makes reasonable task volume a guarantee rather than a judgement. */
 function rejectForVolume(
   context: GenerationContext,
   accepted: readonly TaskCandidate[],
 ): string | null {
+  const weekly = weeklyBudgetReason(context, accepted);
+  if (weekly !== null) return weekly;
   if (accepted.length >= TASK_VOLUME_CAPS.maxCandidatesPerPass) {
     return `the pass cap of ${String(TASK_VOLUME_CAPS.maxCandidatesPerPass)} candidates is already met`;
   }

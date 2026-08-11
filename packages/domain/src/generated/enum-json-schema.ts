@@ -384,6 +384,12 @@ export const ENUM_JSON_SCHEMA_DEFS = {
       'greenhouse_interior',
     ],
   },
+  space_purpose: {
+    description:
+      'What the gardener says this space is for. Onboarding step 5 asks it and nothing else in the product can derive it: a south-facing bed suits food and flowers equally well, and the place says nothing about which one this person wants. It is the axis the crop shortlist balances, alongside `crop_category`.',
+    type: 'string',
+    enum: ['food', 'flowers', 'both', 'trying_it'],
+  },
   stage_action: {
     description:
       'What the gardener does during a stage. An array field. This is the vocabulary the generator maps onto task families, so a value with no family is a crop that carries an instruction nothing will ever say.',
@@ -564,6 +570,12 @@ export const ENUM_JSON_SCHEMA_DEFS = {
       "Where an observation came from. The user's answer overrides the grid for their own space, which is how the product closes the micro-climate gap without turning the user into a data-entry clerk.",
     type: 'string',
     enum: ['grid', 'user_confirmed'],
+  },
+  weekly_time_budget: {
+    description:
+      'How much time the gardener has in a week, as the three bands onboarding step 6 offers. It is the only input that governs how many jobs the generator may hand one person in a week, and it never decides what they can grow. Ordered, low to high, because an unanswered question falls to the lowest band.',
+    type: 'string',
+    enum: ['ten_minutes', 'thirty_minutes', 'hour_plus'],
   },
   zone_source: {
     description:

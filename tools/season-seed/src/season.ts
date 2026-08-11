@@ -1,5 +1,7 @@
 import { guardFrostDates } from '@trellis/climate';
 import {
+  WEEKLY_RELEASE_WINDOW_DAYS,
+  addDays,
   defaultUnitPreferences,
   parseIsoDate,
   type ClimateCell,
@@ -71,6 +73,23 @@ function stillOpen(tasks: readonly Task[], at: Date): readonly Task[] {
 }
 
 /**
+ * How many tasks were released in the week ending at a given instant.
+ *
+ * The count the weekly time budget is measured against, over the trailing
+ * window `WEEKLY_RELEASE_WINDOW_DAYS` names. Every task in the list belongs to
+ * the one gardener this replay is for, which is the scope the budget has: it is
+ * their time, and a bed does not have any.
+ *
+ * @param tasks - Every task released so far, whether or not its window is open.
+ * @param at - The instant the pass is running at.
+ * @returns How many of them were released inside the window.
+ */
+function releasedInTheWeekBefore(tasks: readonly Task[], at: Date): number {
+  const from = addDays(at, -WEEKLY_RELEASE_WINDOW_DAYS).getTime();
+  return tasks.filter((task) => task.created_at.getTime() > from).length;
+}
+
+/**
  * The recording as a forecast issued on one of its own days.
  *
  * The engine reads `forecast.days` as the days ahead of it: it slices a cadence
@@ -104,6 +123,7 @@ export function replaySeason(input: SeasonInput): ReplayedSeason {
   const units = defaultUnitPreferences(input.space.location.country);
   const days: SeededDay[] = [];
   let open: readonly Task[] = [];
+  let releasedSoFar: readonly Task[] = [];
 
   for (const day of input.forecast.days) {
     const at = parseIsoDate(day.date);
@@ -115,12 +135,21 @@ export function replaySeason(input: SeasonInput): ReplayedSeason {
       crops: input.crops,
       climate,
       forecast: forecastFrom(input.forecast, day.date),
+      // The seeded garden is a fixture and nobody stands behind it, so there is
+      // no answer to onboarding step 6 to read. The scheduler that replaces
+      // this replay reads a real profile, where the column is NOT NULL and a
+      // band always exists. The count beside it is computed either way, so the
+      // stand-in stays faithful to what the scheduler will do with it.
+      timeBudget: null,
       openTasks: carried,
       releasedToday: 0,
+      releasedThisWeek: releasedInTheWeekBefore(releasedSoFar, at),
     };
     const { candidates } = generateCandidates(context);
     const { validated } = validateCandidates(context, candidates);
-    open = [...carried, ...validated.map((candidate) => synthesise(candidate, at, units))];
+    const released = validated.map((candidate) => synthesise(candidate, at, units));
+    open = [...carried, ...released];
+    releasedSoFar = [...releasedSoFar, ...released];
     days.push({ date: day.date, released: validated });
   }
 

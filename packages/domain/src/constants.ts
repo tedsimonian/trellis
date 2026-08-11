@@ -5,6 +5,7 @@ import type {
   FrostProbabilityResolution,
   TaskFamily,
   Urgency,
+  WeeklyTimeBudget,
 } from './generated/enums.js';
 
 /*
@@ -463,6 +464,41 @@ export const TASK_VOLUME_CAPS = {
   /** Candidates promoted out of a single generation pass. */
   maxCandidatesPerPass: 4,
 } as const;
+
+/**
+ * How long "a week" is, for the budget below.
+ *
+ * A trailing seven days ending at the instant the pass runs, and not a calendar
+ * week. A calendar week would need a week-start convention and a timezone to
+ * anchor it in, and it would let a gardener spend a whole budget on Sunday
+ * evening and a second one on Monday morning. A trailing window needs neither
+ * and cannot do that.
+ */
+export const WEEKLY_RELEASE_WINDOW_DAYS = 7;
+
+/**
+ * How many tasks one gardener may be handed in a week, per band.
+ *
+ * Onboarding step 6 asks for the band and tells the gardener exactly what it
+ * buys: "This sets how many jobs I hand you in a week. It does not decide what
+ * you can grow." These three numbers are that promise, and they are the only
+ * place the promise is written as a number.
+ *
+ * Where they come from. The design system's own week of notifications runs one
+ * gardener with two raised beds through seven days and five of those days carry
+ * work, so that gardener is the middle band. The outer two follow from the
+ * bands' own stated minutes, 10 : 30 : 60. Nothing here is a measurement of how
+ * long a job takes, because no task, template or crop record carries a
+ * duration; they are a stated volume, and retuning them is retuning this table.
+ *
+ * Per profile and not per space. It is the gardener's time, a bed does not have
+ * any, and somebody with three beds does not have three times as much.
+ */
+export const WEEKLY_RELEASE_CAP_BY_TIME_BUDGET: Readonly<Record<WeeklyTimeBudget, number>> = {
+  ten_minutes: 2,
+  thirty_minutes: 5,
+  hour_plus: 10,
+};
 
 /**
  * The share of released tasks the engine may cancel before the generator is

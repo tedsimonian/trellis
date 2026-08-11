@@ -13,6 +13,7 @@ import {
   taskWindowState,
   temperatureUnitSchema,
   unitSystemSchema,
+  weeklyTimeBudgetSchema,
   type ClimateCell,
   type Forecast,
   type GardenSpace,
@@ -20,6 +21,7 @@ import {
   type Task,
   type TaskCandidate,
   type UnitPreferences,
+  type WeeklyTimeBudget,
 } from '@trellis/domain';
 import {
   generateCandidates,
@@ -58,6 +60,28 @@ function unitPreferencesFrom(space: GardenSpace): UnitPreferences {
     temperature:
       temperature === undefined ? fallback.temperature : temperatureUnitSchema.parse(temperature),
   };
+}
+
+/**
+ * The weekly time budget this run plans against, or null where none is stated.
+ *
+ * `--time-budget ten_minutes|thirty_minutes|hour_plus` is onboarding step 6 on
+ * the command line, and it is the only lever that changes how many jobs one
+ * gardener is handed in a week. It is read at the edge for the same reason the
+ * clock and the unit settings are: it is an account's answer and never the
+ * engine's.
+ *
+ * Absent means null rather than the lowest band. The flow's own fallback for a
+ * refused question is the lowest band, but that is a rule about a gardener who
+ * declined to answer; a fixture has no gardener behind it to decline, so a
+ * simulator run with no flag leaves the per-day and per-space caps to do the
+ * work exactly as they always have.
+ *
+ * @returns The band, or null.
+ */
+function timeBudgetFrom(): WeeklyTimeBudget | null {
+  const given = argument('time-budget');
+  return given === undefined ? null : weeklyTimeBudgetSchema.parse(given);
 }
 
 /** The span the resolved forecast covers, in words, for the refusal below. */
@@ -230,7 +254,20 @@ const { forecast } = await resolveForecast(
 requireForecastFor(forecast, dateArgument);
 
 const units = unitPreferencesFrom(space);
-const context = { at, units, space, crops, climate, forecast, openTasks: [], releasedToday: 0 };
+// One pass on one day for one space, so nothing has been released before it:
+// both counts start at zero and the caps are measured from there.
+const context = {
+  at,
+  units,
+  space,
+  crops,
+  climate,
+  forecast,
+  timeBudget: timeBudgetFrom(),
+  openTasks: [],
+  releasedToday: 0,
+  releasedThisWeek: 0,
+};
 const { candidates, held } = generateCandidates(context);
 const { validated, judged } = validateCandidates(context, candidates);
 

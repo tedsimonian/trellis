@@ -465,6 +465,17 @@ CREATE TYPE space_placement AS ENUM (
   'greenhouse_interior'
 );
 
+-- What the gardener says this space is for. Onboarding step 5 asks it and nothing else in the
+-- product can derive it: a south-facing bed suits food and flowers equally well, and the place says
+-- nothing about which one this person wants. It is the axis the crop shortlist balances, alongside
+-- `crop_category`.
+CREATE TYPE space_purpose AS ENUM (
+  'food',
+  'flowers',
+  'both',
+  'trying_it'
+);
+
 -- What the gardener does during a stage. An array field. This is the vocabulary the generator maps
 -- onto task families, so a value with no family is a crop that carries an instruction nothing will
 -- ever say.
@@ -627,6 +638,16 @@ CREATE TYPE water_need AS ENUM (
 CREATE TYPE weather_observation_source AS ENUM (
   'grid',
   'user_confirmed'
+);
+
+-- How much time the gardener has in a week, as the three bands onboarding step 6 offers. It is the
+-- only input that governs how many jobs the generator may hand one person in a week, and it never
+-- decides what they can grow. Ordered, low to high, because an unanswered question falls to the
+-- lowest band.
+CREATE TYPE weekly_time_budget AS ENUM (
+  'ten_minutes',
+  'thirty_minutes',
+  'hour_plus'
 );
 
 -- Where a hardiness zone came from. Ordered by authority. An official map beats a derived value

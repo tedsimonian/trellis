@@ -55,6 +55,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
     name: 'Back yard raised bed',
     exposure: 'outdoor',
     placement: 'backyard',
+    purpose: 'food',
     location: {
       label: 'Minneapolis, MN',
       latitude: 44.98,

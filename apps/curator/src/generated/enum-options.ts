@@ -1765,6 +1765,40 @@ export const ENUM_OPTIONS: Readonly<Record<string, EnumOptionGroup>> = {
       },
     ],
   },
+  space_purpose: {
+    summary:
+      'What the gardener says this space is for. Onboarding step 5 asks it and nothing else in the product can derive it: a south-facing bed suits food and flowers equally well, and the place says nothing about which one this person wants. It is the axis the crop shortlist balances, alongside `crop_category`.',
+    options: [
+      {
+        value: 'food',
+        label: 'food',
+        rationale:
+          'Something to eat. The shortlist leans on the edible categories, which are the four vegetable and legume values plus `herb`.',
+        reserved: null,
+      },
+      {
+        value: 'flowers',
+        label: 'flowers',
+        rationale:
+          'Flowers to look at. Deliberately not named `ornamental`, because `crop_category.ornamental` is a narrower botanical statement that excludes `flowering_annual`, and one word meaning two things across two scopes is how a vocabulary drifts.',
+        reserved: null,
+      },
+      {
+        value: 'both',
+        label: 'both',
+        rationale:
+          'Food and flowers together, which is a real answer and not an absence of one. A bed with both is the case the design system draws for a south aspect, so it is a value rather than a null.',
+        reserved: null,
+      },
+      {
+        value: 'trying_it',
+        label: 'trying_it',
+        rationale:
+          'The gardener is finding out whether they like gardening. It is not `both` and it is not a skip: it says the shortlist should favour what succeeds quickly over what the space could carry.',
+        reserved: null,
+      },
+    ],
+  },
   stage_action: {
     summary:
       'What the gardener does during a stage. An array field. This is the vocabulary the generator maps onto task families, so a value with no family is a crop that carries an instruction nothing will ever say.',
@@ -2668,6 +2702,33 @@ export const ENUM_OPTIONS: Readonly<Record<string, EnumOptionGroup>> = {
         label: 'user_confirmed',
         rationale:
           "The user answered a confirmation question. Authoritative for that space, because the user's input is the source of truth.",
+        reserved: null,
+      },
+    ],
+  },
+  weekly_time_budget: {
+    summary:
+      'How much time the gardener has in a week, as the three bands onboarding step 6 offers. It is the only input that governs how many jobs the generator may hand one person in a week, and it never decides what they can grow. Ordered, low to high, because an unanswered question falls to the lowest band.',
+    options: [
+      {
+        value: 'ten_minutes',
+        label: 'ten_minutes',
+        rationale:
+          'About ten minutes a week. Also where an unanswered or refused question lands, because everything this setting changes is a volume of work, so a wrong guess costs jobs rather than plants.',
+        reserved: null,
+      },
+      {
+        value: 'thirty_minutes',
+        label: 'thirty_minutes',
+        rationale:
+          "About thirty minutes a week. The middle band, and the one the design system's own week of notifications is drawn against.",
+        reserved: null,
+      },
+      {
+        value: 'hour_plus',
+        label: 'hour_plus',
+        rationale:
+          'An hour a week or more. Open at the top rather than banded further, because past an hour the caps that already exist bind before this one does.',
         reserved: null,
       },
     ],

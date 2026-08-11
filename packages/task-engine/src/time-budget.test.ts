@@ -1,0 +1,149 @@
+import {
+  TASK_VOLUME_CAPS,
+  WEEKLY_RELEASE_CAP_BY_TIME_BUDGET,
+  type WeeklyTimeBudget,
+} from '@trellis/domain';
+import { describe, expect, it } from 'vitest';
+
+import { generateCandidates } from './generate.js';
+import { validateCandidates } from './validate.js';
+import { APRIL_DATES, contextAt, forecastFrom, planting } from './fixtures.test-helper.js';
+
+/**
+ * The weekly time budget, which is the only input a gardener gives that changes
+ * how much work the engine hands them.
+ *
+ * Onboarding step 6 makes the promise in those words: "This sets how many jobs
+ * I hand you in a week. It does not decide what you can grow." So the claim
+ * under test is a difference in count and never a difference in kind, and the
+ * last case here is the one that proves the second half of that sentence:
+ * whatever the band, the candidates offered are the same candidates and only
+ * the number released moves.
+ */
+
+/**
+ * One radish bed with four plantings at four stages, which is the garden that
+ * produces more candidates than any cap will pass.
+ *
+ * The same fixture the volume cap tests use, for the same reason: a garden that
+ * generates three candidates could not tell a cap of two from a cap of ten.
+ *
+ * @param overrides - The budget, and how much of it has already been spent.
+ * @returns How many tasks were released, and why each drop happened.
+ */
+async function releasedFrom(overrides: {
+  readonly timeBudget: WeeklyTimeBudget | null;
+  readonly releasedThisWeek: number;
+}): Promise<{
+  readonly released: number;
+  readonly candidates: number;
+  readonly reasons: string[];
+}> {
+  const context = await contextAt(
+    '2027-04-15',
+    [
+      planting({ id: 'p1', crop_slug: 'radish' }),
+      planting({ id: 'p2', crop_slug: 'radish', status: 'active', current_stage_key: 'seedling' }),
+      planting({
+        id: 'p3',
+        crop_slug: 'radish',
+        status: 'active',
+        current_stage_key: 'germinated',
+      }),
+      planting({
+        id: 'p4',
+        crop_slug: 'radish',
+        status: 'active',
+        current_stage_key: 'vegetative',
+      }),
+    ],
+    overrides,
+  );
+  const { candidates } = generateCandidates(context);
+  const { validated, judged } = validateCandidates(context, candidates);
+  return {
+    released: validated.length,
+    candidates: candidates.length,
+    reasons: judged.flatMap((row) => (row.reason === null ? [] : [row.reason])),
+  };
+}
+
+describe('the weekly time budget', () => {
+  it('hands the ten minute gardener fewer jobs than the same garden gets with no budget', async () => {
+    const budgeted = await releasedFrom({ timeBudget: 'ten_minutes', releasedThisWeek: 0 });
+    const unbudgeted = await releasedFrom({ timeBudget: null, releasedThisWeek: 0 });
+
+    expect(budgeted.released).toBe(WEEKLY_RELEASE_CAP_BY_TIME_BUDGET.ten_minutes);
+    expect(unbudgeted.released).toBe(TASK_VOLUME_CAPS.maxReleasedPerSpacePerDay);
+    expect(budgeted.released).toBeLessThan(unbudgeted.released);
+  });
+
+  it('separates the three bands once part of the week is already spent', async () => {
+    // Four jobs in already. That is inside the middle band and well inside the
+    // top one, so the middle band has a job left and the top band has room for
+    // everything the day cap will pass. The lowest band is already over.
+    const spent = WEEKLY_RELEASE_CAP_BY_TIME_BUDGET.thirty_minutes - 1;
+
+    const low = await releasedFrom({ timeBudget: 'ten_minutes', releasedThisWeek: spent });
+    const middle = await releasedFrom({ timeBudget: 'thirty_minutes', releasedThisWeek: spent });
+    const high = await releasedFrom({ timeBudget: 'hour_plus', releasedThisWeek: spent });
+
+    expect(low.released).toBe(0);
+    expect(middle.released).toBe(WEEKLY_RELEASE_CAP_BY_TIME_BUDGET.thirty_minutes - spent);
+    expect(high.released).toBe(TASK_VOLUME_CAPS.maxReleasedPerSpacePerDay);
+    expect(low.released).toBeLessThan(middle.released);
+    expect(middle.released).toBeLessThan(high.released);
+  });
+
+  it('says the gardener asked for it, rather than blaming a cap they never saw', async () => {
+    const { reasons } = await releasedFrom({ timeBudget: 'ten_minutes', releasedThisWeek: 0 });
+    const budgetReason = reasons.find((reason) => reason.includes('jobs a week'));
+
+    expect(budgetReason).toContain(
+      `asked for ${String(WEEKLY_RELEASE_CAP_BY_TIME_BUDGET.ten_minutes)} jobs a week`,
+    );
+  });
+
+  it('spends what is left on the most urgent job, not the first one generated', async () => {
+    // One job left in the week, and a frost in the forecast. A frost protection
+    // is the highest urgency the engine has, so it is what the last job goes on.
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({ id: 'p1', crop_slug: 'radish' }),
+        planting({
+          id: 'p2',
+          crop_slug: 'radish',
+          status: 'active',
+          current_stage_key: 'seedling',
+        }),
+        planting({
+          id: 'p3',
+          crop_slug: 'basil',
+          status: 'active',
+          current_stage_key: 'vegetative',
+        }),
+      ],
+      {
+        forecast: forecastFrom(APRIL_DATES, [
+          { frost_probability: 1, frost_band: 'high', temperature_min_c: -2 },
+        ]),
+        timeBudget: 'ten_minutes',
+        releasedThisWeek: WEEKLY_RELEASE_CAP_BY_TIME_BUDGET.ten_minutes - 1,
+      },
+    );
+    const { candidates } = generateCandidates(context);
+    const { validated } = validateCandidates(context, candidates);
+
+    expect(validated).toHaveLength(1);
+    expect(validated[0]?.family).toBe('frost.protect');
+  });
+
+  it('changes how many jobs are offered and never which jobs exist', async () => {
+    const low = await releasedFrom({ timeBudget: 'ten_minutes', releasedThisWeek: 0 });
+    const high = await releasedFrom({ timeBudget: 'hour_plus', releasedThisWeek: 0 });
+
+    expect(low.candidates).toBe(high.candidates);
+    expect(low.released).toBeLessThan(high.released);
+  });
+});
