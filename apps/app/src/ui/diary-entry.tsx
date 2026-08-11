@@ -43,13 +43,12 @@ import { LeafIcon } from './icons';
 /**
  * The leaf beside the first-of-the-year badge, in dp.
  *
- * The diary entry card draws `.first svg` at 13px against its 10.5px label. That
- * is off the icon scale, whose smallest step is 20dp, and it belongs with the
- * frost statusline's 15dp glyph in the small set of sizes the design system
- * draws beside its uppercase labels and carries no token for. A step of the icon
- * scale here would stand taller than the badge it sits in.
+ * The icon scale's floor, which is the captain's answer of 2026-08-11: there is
+ * no step below 20, and an inline mark beside text is drawn at 20. The diary
+ * entry card draws `.first svg` at 13px, and the rule outranks it, in the same
+ * way the scale already outranks the season glyph's 19px.
  */
-const BADGE_GLYPH_SIZE = 13;
+const BADGE_GLYPH_SIZE = tokens.icon.size.sm;
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({

@@ -172,9 +172,10 @@ describe.each(SCHEMES)('the first-of-the-year badge, in %s', (scheme) => {
     const leaf = drawn(badge.children[0], 'leaf glyph');
     const growth = color('status.growth.ink', scheme);
 
-    // Smaller than the icon scale's own floor, because the badge is a line of
-    // uppercase text and a step of that scale would stand taller than it.
-    expect(leaf.props['width']).toBeLessThan(tokens.icon.size.sm);
+    // The icon scale's floor. The captain's answer of 2026-08-11 is that there
+    // is no step below 20 and an inline mark beside text is drawn at 20, which
+    // outranks the 13px the card draws.
+    expect(leaf.props['width']).toBe(tokens.icon.size.sm);
     expect(leaf.children.map((path): unknown => drawn(path, 'leaf path').props['stroke'])).toEqual([
       growth,
       growth,
