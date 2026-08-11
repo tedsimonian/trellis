@@ -2,11 +2,11 @@ import { render, screen } from '@testing-library/react-native';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { describe, expect, it, vi } from 'vitest';
 
-import { GROWING_QUIETLY, NEEDS_YOU_TODAY } from '../../garden/copy';
+import { GARDEN_HEADING, GROWING_QUIETLY, NEEDS_YOU_TODAY } from '../../garden/copy';
 import { gardenSpaceOf } from '../../garden/garden.test-helper';
 import { plotScene } from '../../garden/plot';
 import type { GardenIndex, SpaceRow } from '../../garden/rows';
-import { ThemeProvider } from '../../theme';
+import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../../theme';
 import { drawn, styleOf, type Drawn } from '../drawn.test-helper';
 import { SpaceIndex } from './space-index';
 
@@ -180,5 +180,19 @@ describe.each(SCHEMES)('the garden index as it draws itself in %s', (scheme) => 
         height: tokens.border.hairline,
       });
     }
+  });
+});
+
+describe('the title over the garden index', () => {
+  it('takes the step the system gives a screen title, in the bundled serif', async () => {
+    await drawTheIndex('light');
+
+    // `displayMedium`, which the token document states for a screen title on a
+    // narrative surface and which every garden card draws `.appbar .title` in.
+    expect(styleOf(screen.getByText(GARDEN_HEADING))).toMatchObject({
+      fontFamily: DISPLAY_FONT_FAMILY,
+      fontSize: tokens.type.scale.displayMedium.size,
+      lineHeight: tokens.type.scale.displayMedium.lineHeight,
+    });
   });
 });

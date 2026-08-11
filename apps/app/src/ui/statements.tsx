@@ -78,8 +78,15 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('bodyMedium'),
       color: color('status.rest.ink', scheme),
     },
+    // The one thing on the stage when there is no card on it, which is what
+    // `displayStage` is for: its stated use is the task in hand or the reason
+    // there is none, and this is the reason there is none. Serif, because the
+    // sentence says what the garden is rather than asking for anything, and the
+    // type rule gives the serif every sentence that describes. It was
+    // `actionTitle` before the display scale was consolidated, which drew it at
+    // the same 28 in the sans, so the family is the only thing that moves.
     sentence: {
-      ...textStyle('actionTitle'),
+      ...textStyle('displayStage'),
       color: color('text.primary', scheme),
       textAlign: 'center',
     },

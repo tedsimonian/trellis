@@ -1,10 +1,11 @@
 import { render, screen } from '@testing-library/react-native';
 import { describe, expect, it, vi } from 'vitest';
-import type { ColorScheme } from '@trellis/design-tokens';
+import { tokens, type ColorScheme } from '@trellis/design-tokens';
 
 import { completionPicker } from '../day/completion';
 import { taskOf } from '../day/season.test-helper';
-import { ThemeProvider } from '../theme';
+import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../theme';
+import { styleOf } from './drawn.test-helper';
 import { DayPickerSheet } from './day-picker';
 
 /**
@@ -52,5 +53,22 @@ describe('the list of days a late completion is filed from', () => {
 
     expect(screen.getByText('Which day did you put the support in?')).toBeTruthy();
     expect(screen.queryByText('Which day did you do it?')).toBeNull();
+  });
+
+  it('heads the sheet at the step the system gives a sheet title', async () => {
+    const picker = completionPicker(LATE_JOB, TODAY);
+    await render(
+      <ThemeProvider>
+        <DayPickerSheet onDismiss={() => undefined} onPick={() => undefined} picker={picker} />
+      </ThemeProvider>,
+    );
+
+    // `displayHeader`, which the token document states for a sheet's title and
+    // which `scenario-late-completion.html` draws this very question in.
+    expect(styleOf(screen.getByText(picker.question))).toMatchObject({
+      fontFamily: DISPLAY_FONT_FAMILY,
+      fontSize: tokens.type.scale.displayHeader.size,
+      lineHeight: tokens.type.scale.displayHeader.lineHeight,
+    });
   });
 });

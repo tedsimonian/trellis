@@ -551,6 +551,16 @@ A family React Native cannot find is not an error, it substitutes, and iOS finds
 Never draw a text step with a family, and never name `System`: the absence is what leaves San Francisco and Roboto to the platform.
 The licence is recorded in `docs/licensing.md`; the app has no third-party notice screen, and that is a gate on any public release.
 
+**Which display step a heading takes is decided by the step's own `usage` string, never by measuring the card.**
+Version 2.2.0 consolidated the display scale onto five steps and gave each one a sentence naming the surfaces it is for, which is what settled the drift where the cards drew narrative headings at 19, 21, 22, 27 and 28 and the scale had three steps none of them landed on.
+So read `tokens.type.scale.<step>.usage` and take the step whose sentence names the surface: `displayHeader` says the date at the top of the day and a sheet's title, `displayStage` says the one thing on the day's stage, `displayMedium` says a screen title on a narrative surface, and `displaySmall` says the diary.
+The type rule behind them is unchanged: the serif narrates and the platform sans instructs.
+
+**The task card headline is the one heading that splits by surface.**
+The captain settled it on 2026-08-11, decision `job-headline-family`: on the day, where one job is shown at a time and is the subject of the whole screen, the headline is the serif `displayStage`; in any list of cards it stays in the text family.
+`TaskCard` takes a `surface` prop for exactly that and reads it nowhere else, and it defaults to `elsewhere` because a list is the common case.
+Dividing `titleLarge` and `titleMedium` between the remaining surfaces is still open with the design system.
+
 ## The theme
 
 **Theme is a condition, not a preference, and the condition is measured.**

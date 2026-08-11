@@ -113,8 +113,13 @@ function createStyles(scheme: ColorScheme) {
       flexShrink: 1,
       height: tokens.border.hairline,
     },
+    // The screen's own title, over the line of meta the cards pair it with.
+    // `displayMedium` is the step for a screen title on a narrative surface, and
+    // it is what `.appbar .title` is set in across every garden card: the serif
+    // at 25. This screen says what the gardener has and asks for nothing, which
+    // is the half of the type rule the serif belongs to.
     heading: {
-      ...textStyle('titleLarge'),
+      ...textStyle('displayMedium'),
       color: color('text.primary', scheme),
     },
     meta: {

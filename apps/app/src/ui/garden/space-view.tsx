@@ -107,8 +107,12 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('bodyMedium'),
       color: color('text.muted', scheme),
     },
+    // The space's name, which is this screen's title and takes the step the
+    // system gives one: `displayMedium`, the serif at 25, as `garden-scale.html`
+    // and `garden-plot.html` both draw `.appbar .title`. A space is a place
+    // being described rather than a job being handed over.
     name: {
-      ...textStyle('titleLarge'),
+      ...textStyle('displayMedium'),
       color: color('text.primary', scheme),
     },
     // The panel the drawing folded its quiet containers into. Dashed, which is
