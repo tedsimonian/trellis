@@ -8,6 +8,7 @@ import { overdueSentence, windowBar } from '../day/window';
 import { textStyle, useScheme, useThemed } from '../theme';
 import { elevation } from './elevation';
 import { FrostMarkedText } from './frost';
+import { Pressable } from './pressable';
 import { WindowBar } from './window-bar';
 
 /**
@@ -20,9 +21,12 @@ import { WindowBar } from './window-bar';
  *
  * Four of the five are here. The fifth is the inline action urgency 5 carries,
  * and it is missing on purpose: its destination is the task detail view, which
- * is not drawn yet. Tapping the card does nothing for the same reason. The card
- * body is what the gardener reads until that screen exists, which is what the
- * engine writes it for.
+ * is not drawn yet. The card body is what the gardener reads until that screen
+ * exists, which is what the engine writes it for.
+ *
+ * `onPress` is how the card becomes the way into that screen. Without it the
+ * card is a View and a tap does nothing, which is what every surface drawing a
+ * card today wants.
  *
  * **A figure below freezing in the body takes the frost colour**, and the frost
  * glyph sits on the window bar's tag beside the word. The card needs the
@@ -92,6 +96,12 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('bodyMedium'),
       marginTop: tokens.space.xs,
     },
+    // Pressed, the card steps down the ink ramp rather than fading, for the same
+    // reason every control here does: fading drops the contrast of the thing the
+    // gardener is looking at, at the moment they are looking at it.
+    cardPressed: {
+      backgroundColor: color('bg.sunken', scheme),
+    },
     window: {
       marginTop: tokens.space.sm,
     },
@@ -112,18 +122,21 @@ export function TaskCard({
   task,
   at,
   units,
+  onPress,
 }: {
   readonly task: Task;
   readonly at: Date;
   readonly units: UnitPreferences;
+  readonly onPress?: () => void;
 }): React.JSX.Element {
   const scheme = useScheme();
   const styles = useThemed(THEMES);
   const role = statusRole(task, at);
   const bar = windowBar(task, at);
+  const box = [styles.card, styles.rule, { borderLeftColor: color(RULE_ROLE[role], scheme) }];
 
-  return (
-    <View style={[styles.card, styles.rule, { borderLeftColor: color(RULE_ROLE[role], scheme) }]}>
+  const content = (
+    <>
       <Text style={styles.headline}>{task.headline}</Text>
       <FrostMarkedText
         runs={markFreezing(task.card_body, freezingFigures(task, units))}
@@ -138,6 +151,21 @@ export function TaskCard({
           <WindowBar bar={bar} tag={weatherTag(task)} />
         </View>
       )}
-    </View>
+    </>
+  );
+
+  // A View where the card leads nowhere, rather than a Pressable with no
+  // handler. A target that answers nothing is the one thing worse than no
+  // target: it reports itself to a screen reader as a button.
+  if (onPress === undefined) return <View style={box}>{content}</View>;
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [box, pressed && styles.cardPressed]}
+    >
+      {content}
+    </Pressable>
   );
 }

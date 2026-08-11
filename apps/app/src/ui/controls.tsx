@@ -3,18 +3,19 @@ import { Children } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { textStyle, useThemed } from '../theme';
+import { ArrowIcon } from './icons';
 import { Pressable } from './pressable';
 
 /**
- * Three of the design system's five controls, at the sizes it states.
+ * The design system's shared controls, at the sizes it states.
  *
  * Primary is 64dp and full width, and there is one per screen. Choice is 56dp
  * with a 2dp outline, used where the answers are equal. Quiet is text on the
  * canvas, full width and centred, carrying an underline so it can never be
  * mistaken for the disclosure, which is inline, left aligned and carries a rule
- * instead. The disclosure and the icon-only control are not drawn in this slice:
- * the disclosure's job is to open the reason, and the reason lives in the task
- * detail view, which is not drawn yet.
+ * instead. The disclosure is the fifth, and `DisclosedRegion` is what it opens.
+ * The outline control is the season screen's own secondary, which is a full
+ * width boundary rather than a fill.
  *
  * Every one is a `Pressable` driving its pressed style from the pressed state
  * rather than a `TouchableOpacity`, which fades the whole control and therefore
@@ -31,6 +32,35 @@ export interface ControlProps {
   readonly onPress: () => void;
   readonly disabled?: boolean;
 }
+
+/**
+ * How far the disclosure's rule sits under its label, in dp.
+ *
+ * `.btn-disclose > span` in `component-controls.html` draws `padding-bottom:
+ * 1px`, which is finer than the smallest step of the spacing scale: the rule is
+ * meant to hug the word it underlines rather than sit off it.
+ */
+const DISCLOSURE_RULE_GAP = 1;
+
+/**
+ * The line weight the season screen draws a boundary at, in dp.
+ *
+ * `.btn-outline` and `.seasonlink u` in `screens-season-today.html` both draw
+ * 1.5, which falls between the hairline at 1 and the meaningful rule at 2.
+ * Neither of those two is what is wanted here: a hairline is a separator and the
+ * meaningful weight is what the disclosure uses to say "explanation", so a
+ * control's own boundary is drawn at the weight the card draws it at.
+ */
+const SCREEN_BOUNDARY_WIDTH = 1.5;
+
+/**
+ * The arrow at the end of a counted line that leads somewhere, in dp.
+ *
+ * `.seasonlink svg` draws 12. The icon scale starts at 20, so there is no step
+ * anywhere near it: this arrow is set beside 13.5dp text and a 20dp glyph would
+ * outweigh the words it follows.
+ */
+const COUNTED_ARROW_SIZE = 12;
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -96,6 +126,94 @@ function createStyles(scheme: ColorScheme) {
     countedLabel: {
       ...textStyle('counted'),
       color: color('text.muted', scheme),
+    },
+    // The same line once it leads somewhere. It stops being a statement and
+    // becomes a target, so it takes the quiet label colour, the system's target
+    // floor and an arrow, and the rule moves off the box and under the words.
+    // The card draws the target at 44 and the row at a 7dp gap; the system's own
+    // floor is 48 and its smallest spacing step is 8, and both of those win.
+    countedLink: {
+      alignItems: 'center',
+      alignSelf: 'stretch',
+      flexDirection: 'row',
+      gap: tokens.space.xs,
+      justifyContent: 'center',
+      minHeight: tokens.touch.min,
+    },
+    // The rule is under the linked words only, never under the arrow, which is
+    // what keeps it reading as a link inside a sentence rather than as a box.
+    countedLinkLabel: {
+      ...textStyle('counted'),
+      borderBottomColor: color('border.strong', scheme),
+      borderBottomWidth: SCREEN_BOUNDARY_WIDTH,
+      color: color('action.quietLabel', scheme),
+    },
+    // Pressed, the words and the rule come up to the primary ink together. The
+    // card draws the same swap on hover, which is a pointer's name for it.
+    countedLinkLabelPressed: {
+      borderBottomColor: color('text.primary', scheme),
+      color: color('text.primary', scheme),
+    },
+    // The disclosure. Inline, left aligned and only as wide as its words, which
+    // is the shape half of what tells it apart from the quiet control. It is
+    // never full width, because it belongs to the sentence above it rather than
+    // to the screen.
+    disclosure: {
+      alignSelf: 'flex-start',
+      justifyContent: 'center',
+      minHeight: tokens.touch.min,
+    },
+    // The rule belongs to the label rather than to the 48dp target: the system
+    // draws it in the label's own colour at the meaningful weight, and that
+    // weight is what says the thing under it is an explanation and not an exit.
+    //
+    // The card sets the label at 15/600 and the scale has no semibold step
+    // there. `bodyMedium` is 15/22, which is the sentence this footnotes, and
+    // that is the step it must not outgrow: the card is explicit that the
+    // disclosure never becomes a heading.
+    disclosureLabel: {
+      ...textStyle('bodyMedium'),
+      borderBottomColor: color('action.quietLabel', scheme),
+      borderBottomWidth: tokens.border.meaningful,
+      color: color('action.quietLabel', scheme),
+      paddingBottom: DISCLOSURE_RULE_GAP,
+    },
+    // What the disclosure opens. A rule down the left at the meaningful weight,
+    // which is the same mark the label carries and therefore the same statement:
+    // this is the explanation of the thing above it.
+    disclosed: {
+      borderLeftColor: color('border.hairline', scheme),
+      borderLeftWidth: tokens.border.meaningful,
+      marginTop: tokens.space['2xs'],
+      paddingLeft: tokens.space.sm,
+    },
+    disclosedText: {
+      ...textStyle('bodyMedium'),
+      color: color('text.secondary', scheme),
+    },
+    // The outlined control. A boundary rather than a fill, which is what puts it
+    // below the primary without making it quiet: the season screen uses it for
+    // the one thing a gardener can do on a day that asks nothing of them.
+    //
+    // The card draws it 52 high and the touch scale's control step is 56, so the
+    // step wins. Its label is set at the step the scale names for control
+    // labels, as every other control here is.
+    outline: {
+      alignItems: 'center',
+      alignSelf: 'stretch',
+      borderColor: color('action.outline', scheme),
+      borderRadius: tokens.radius.md,
+      borderWidth: SCREEN_BOUNDARY_WIDTH,
+      justifyContent: 'center',
+      minHeight: tokens.touch.control,
+      paddingHorizontal: tokens.space.md,
+    },
+    outlineLabel: {
+      ...textStyle('titleMedium'),
+      color: color('action.secondaryLabel', scheme),
+    },
+    outlinePressed: {
+      backgroundColor: color('bg.sunken', scheme),
     },
     // The quiet control. Full width and centred, with an underline, which is one
     // of the three things that tell it apart from the disclosure.
@@ -205,21 +323,149 @@ export function ChoiceRow({
 }
 
 /**
+ * The colour the counted line's arrow takes at rest, and when pressed.
+ *
+ * An SVG cannot inherit a colour in React Native, so the pair the label reads
+ * out of its own style sheet has to be resolved separately for the glyph beside
+ * it. Both come from the same two roles the card gives `.seasonlink`.
+ */
+const COUNTED_ARROW_COLOURS = {
+  light: { rest: color('action.quietLabel', 'light'), pressed: color('text.primary', 'light') },
+  dark: { rest: color('action.quietLabel', 'dark'), pressed: color('text.primary', 'dark') },
+} as const;
+
+/**
  * The line that says exactly how much is being held back.
  *
- * Not pressable. Its destination is the season sheet, which is the one surface
- * that shows a whole season at once and which is not drawn yet. A target that
- * answers nothing is worse than a line that states the number, and the number is
- * what stops the holding-back rule from being a lie.
+ * Without `onPress` it is a statement and nothing else: the number is what stops
+ * the holding-back rule from being a lie, and a target that answers nothing is
+ * worse than a line that simply states it. That is what the Garden tab's
+ * outstanding count is, because the list it would open is not drawn.
+ *
+ * With `onPress` it becomes the way into the season, and the card draws that as
+ * a different thing rather than as the same thing with a handler on it: centred
+ * across the width, at the system's target floor, in the quiet label colour,
+ * with the rule moved under the linked words and an arrow after them. The arrow
+ * is what says a press goes somewhere, which a bare underline does not.
  *
  * @param props.label - The count, in words.
+ * @param props.onPress - Where the count leads, where it leads anywhere.
  */
-export function CountedLine({ label }: { readonly label: string }): React.JSX.Element {
+export function CountedLine({
+  label,
+  onPress,
+}: {
+  readonly label: string;
+  readonly onPress?: () => void;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const arrow = useThemed(COUNTED_ARROW_COLOURS);
+
+  if (onPress === undefined) {
+    return (
+      <View style={styles.counted}>
+        <Text style={styles.countedLabel}>{label}</Text>
+      </View>
+    );
+  }
+
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={styles.countedLink}>
+      {({ pressed }: { readonly pressed: boolean }) => (
+        <>
+          <Text style={[styles.countedLinkLabel, pressed && styles.countedLinkLabelPressed]}>
+            {label}
+          </Text>
+          <ArrowIcon color={pressed ? arrow.pressed : arrow.rest} size={COUNTED_ARROW_SIZE} />
+        </>
+      )}
+    </Pressable>
+  );
+}
+
+/**
+ * The footnote that opens an explanation.
+ *
+ * The fifth control, and the one most easily mistaken for the quiet control, so
+ * three things separate them and all three are load bearing: this is inline and
+ * left aligned where quiet is full width and centred, it carries a 2dp rule
+ * where quiet carries a text underline, and it belongs to the sentence above it
+ * where quiet belongs to the screen.
+ *
+ * There is no rotating glyph, because the label is already the state: it says
+ * what the next press will do. That is why the caller supplies it rather than
+ * this control holding an open flag and two strings of its own.
+ *
+ * @param props.label - What the next press does, in the gardener's own words.
+ * @param props.onPress - What pressing it does.
+ * @param props.expanded - Whether the region it opens is showing, for a screen reader.
+ */
+export function DisclosureButton({
+  label,
+  onPress,
+  expanded,
+}: {
+  readonly label: string;
+  readonly onPress: () => void;
+  readonly expanded: boolean;
+}): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
-    <View style={styles.counted}>
-      <Text style={styles.countedLabel}>{label}</Text>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ expanded }}
+      onPress={onPress}
+      style={styles.disclosure}
+    >
+      <Text style={styles.disclosureLabel}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/**
+ * What the disclosure opens.
+ *
+ * A rule down the left rather than a box around it, because a box would make the
+ * explanation a surface of its own and it is not one: it is a continuation of
+ * the sentence above, indented off the same margin the rule marks. Secondary
+ * text, so it never outranks the instruction it explains.
+ *
+ * @param props.text - The explanation.
+ */
+export function DisclosedRegion({ text }: { readonly text: string }): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <View style={styles.disclosed}>
+      <Text style={styles.disclosedText}>{text}</Text>
     </View>
+  );
+}
+
+/**
+ * A secondary action that is neither an answer nor a way out.
+ *
+ * A boundary rather than a fill, which is what puts it below the primary; full
+ * width, which is what keeps it a screen-level offer rather than a footnote. The
+ * season screen draws it on a day that asks nothing of the gardener, where there
+ * is no primary for it to sit under and something is still worth doing.
+ *
+ * It is not the choice control: choice is 2dp and comes in a row of equals, and
+ * this stands alone at a finer weight so the two are never read as the same
+ * offer.
+ *
+ * @param props.label - A verb the gardener would say.
+ * @param props.onPress - What pressing it does.
+ */
+export function OutlineButton({ label, onPress }: ControlProps): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.outline, pressed && styles.outlinePressed]}
+    >
+      <Text style={styles.outlineLabel}>{label}</Text>
+    </Pressable>
   );
 }
 

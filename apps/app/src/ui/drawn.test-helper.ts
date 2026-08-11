@@ -1,4 +1,4 @@
-import type { screen } from '@testing-library/react-native';
+import { fireEvent, type screen } from '@testing-library/react-native';
 
 /**
  * Reading a drawn element, for the tests that mount a component.
@@ -60,4 +60,37 @@ export function drawn(node: Drawn | string | null | undefined, what: string): Dr
     throw new Error(`Nothing was drawn where the ${what} goes.`);
   }
   return node;
+}
+
+/**
+ * A touch that has landed but not lifted, which is the pressed state.
+ *
+ * React Native decides that state inside `Pressability`, off the responder
+ * events the platform sends, and nothing about it is reachable from the
+ * `onPress` a control declares. So the test sends the grant the platform would
+ * send: the control's own style function is then called with `pressed` true, and
+ * the drawn style is the one a finger would actually produce.
+ *
+ * The event is filled out because `Pressability` reads it. `persist` is React's
+ * pooled-event method, which the synthetic object has to carry, and `measure`
+ * is what the responder asks the target for.
+ *
+ * @param element - The control being held down.
+ */
+export async function holdDown(element: Drawn): Promise<void> {
+  await fireEvent(element, 'responderGrant', {
+    currentTarget: { measure: () => undefined },
+    nativeEvent: {
+      changedTouches: [],
+      identifier: 1,
+      locationX: 0,
+      locationY: 0,
+      pageX: 0,
+      pageY: 0,
+      target: 1,
+      timestamp: 0,
+      touches: [],
+    },
+    persist: () => undefined,
+  });
 }

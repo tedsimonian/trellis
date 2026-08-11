@@ -1,5 +1,13 @@
-import { tokens } from '@trellis/design-tokens';
+// `color` is imported under another name here, and only here. Every icon in
+// this file takes a prop called `color`, so the resolver would be shadowed
+// inside eleven functions and a reader would have to work out which one they
+// were looking at.
+import { color as colorRole, tokens, type ColorScheme } from '@trellis/design-tokens';
+import { StyleSheet } from 'react-native';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
+
+import { useThemed } from '../theme';
+import { Pressable } from './pressable';
 
 /**
  * The icons this slice draws, with their geometry taken from the design system.
@@ -379,5 +387,173 @@ export function BackIcon({ size, color }: IconProps): React.JSX.Element {
         strokeWidth={tokens.icon.strokeHeavy}
       />
     </Svg>
+  );
+}
+
+/**
+ * The season control's outer edge, in dp.
+ *
+ * `.day .bar .season` in `screens-season-today.html` draws 36. That is not a
+ * step of the icon scale, which goes 28 then 40, and it is not a touch step
+ * either, so it is taken as the card draws it rather than rounded onto a size
+ * the system never used. The day bar is built around this ring.
+ */
+const SEASON_RING_SIZE = 36;
+
+/**
+ * How wide that ring is, in dp.
+ *
+ * The same rule draws 1.5, which falls between the hairline at 1 and the
+ * meaningful rule at 2. A ring around a control is neither of those two things,
+ * so the card's own weight stands.
+ */
+const SEASON_RING_WIDTH = 1.5;
+
+/**
+ * What brings the ring up to the system's own target floor, in dp.
+ *
+ * The ring is drawn at 36 and `touch.min` is 48, so the target is extended by
+ * six on every side. `hitSlop` grows what a finger reaches without drawing
+ * anything, so the bar still measures 36 and the gardener still gets 48.
+ */
+const SEASON_HIT_SLOP = (tokens.touch.min - SEASON_RING_SIZE) / 2;
+
+/**
+ * The glyph inside that ring.
+ *
+ * The card draws 19 and the icon scale's smallest step is 20, so the step wins:
+ * one dp is inside the drift a hand-lifted stylesheet carries, and the scale is
+ * the thing the system actually declares.
+ */
+const SEASON_GLYPH_SIZE = tokens.icon.size.sm;
+
+/**
+ * The season glyph: two rings, one inside the other.
+ *
+ * A season is a cycle, which is what the concentric pair says without a word.
+ * The set names it `rings`, and it is the only glyph in this file that stands
+ * for a destination rather than for a thing in the garden.
+ *
+ * Not exported, because the ring around it is what makes it a control and the
+ * two are never drawn apart. Export it when something genuinely wants the glyph
+ * on its own.
+ */
+function SeasonIcon({ size, color: stroke }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      <Circle cx={12} cy={12} fill="none" r={9} stroke={stroke} strokeWidth={tokens.icon.stroke} />
+      <Circle
+        cx={12}
+        cy={12}
+        fill="none"
+        r={4.4}
+        stroke={stroke}
+        strokeWidth={tokens.icon.stroke}
+      />
+    </Svg>
+  );
+}
+
+/**
+ * An arrow, which is what a line carrying the gardener somewhere ends in.
+ *
+ * `i-arrow` in `screens-season-today.html`, drawn beside the counted line rather
+ * than in place of a word: the set permits an icon alone only for back, close
+ * and camera, and this is none of the three.
+ *
+ * The card strokes it at 2.6 and the set's heavier weight is 2.4, so the token
+ * stands. The arrow is drawn small enough that the difference is under a tenth
+ * of a dp on the page.
+ */
+export function ArrowIcon({ size, color: stroke }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      <Path
+        d="M4 12h15M13.4 6l6 6-6 6"
+        fill="none"
+        stroke={stroke}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={tokens.icon.strokeHeavy}
+      />
+    </Svg>
+  );
+}
+
+function createSeasonStyles(scheme: ColorScheme) {
+  return StyleSheet.create({
+    // The ring is a border on the target rather than a stroked circle inside an
+    // icon box, because the ring and the glyph are different colours: the ring
+    // is a boundary and takes the border role, the glyph is a mark and takes a
+    // text role. One SVG could not say both.
+    ring: {
+      alignItems: 'center',
+      borderColor: colorRole('border.strong', scheme),
+      borderRadius: tokens.radius.pill,
+      borderWidth: SEASON_RING_WIDTH,
+      height: SEASON_RING_SIZE,
+      justifyContent: 'center',
+      width: SEASON_RING_SIZE,
+    },
+    // Pressed, both the boundary and the mark come up to the primary ink
+    // together. The card draws the same swap on hover, which is the pointer's
+    // name for the state a finger reaches by holding.
+    ringPressed: {
+      borderColor: colorRole('text.primary', scheme),
+    },
+  });
+}
+
+/** Both palettes, built once at module load. */
+const SEASON_THEMES = {
+  light: createSeasonStyles('light'),
+  dark: createSeasonStyles('dark'),
+} as const;
+
+/** The colour the glyph takes at rest, and the one it comes up to when pressed. */
+const SEASON_GLYPH_COLOURS = {
+  light: { rest: colorRole('text.muted', 'light'), pressed: colorRole('text.primary', 'light') },
+  dark: { rest: colorRole('text.muted', 'dark'), pressed: colorRole('text.primary', 'dark') },
+} as const;
+
+/**
+ * The way from one day to the whole season.
+ *
+ * The one ringed control in the product, and the only place an icon stands alone
+ * outside back, close and camera. It earns that by being a destination rather
+ * than an instruction: nothing about it asks the gardener to do a job, so the
+ * label it carries is for a screen reader rather than for the eye. That label is
+ * the caller's, because the sentence belongs to the surface drawing it and not
+ * to the glyph.
+ *
+ * It sits here beside the glyph rather than in `controls.tsx` because the ring
+ * is the glyph: splitting them would put a shape in one file and the two
+ * colours that make it readable in another.
+ *
+ * @param props.label - What a screen reader says in place of the rings.
+ * @param props.onPress - Where it goes.
+ */
+export function SeasonButton({
+  label,
+  onPress,
+}: {
+  readonly label: string;
+  readonly onPress: () => void;
+}): React.JSX.Element {
+  const styles = useThemed(SEASON_THEMES);
+  const glyph = useThemed(SEASON_GLYPH_COLOURS);
+
+  return (
+    <Pressable
+      accessibilityLabel={label}
+      accessibilityRole="button"
+      hitSlop={SEASON_HIT_SLOP}
+      onPress={onPress}
+      style={({ pressed }) => [styles.ring, pressed && styles.ringPressed]}
+    >
+      {({ pressed }: { readonly pressed: boolean }) => (
+        <SeasonIcon color={pressed ? glyph.pressed : glyph.rest} size={SEASON_GLYPH_SIZE} />
+      )}
+    </Pressable>
   );
 }

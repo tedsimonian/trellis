@@ -1,11 +1,11 @@
-import { render, screen } from '@testing-library/react-native';
-import { tokens, type ColorScheme } from '@trellis/design-tokens';
+import { render, screen, userEvent } from '@testing-library/react-native';
+import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { URGENCY_VALUES, type Urgency } from '@trellis/domain';
 import { describe, expect, it, vi } from 'vitest';
 
 import { METRIC, taskOf } from '../day/season.test-helper';
 import { ThemeProvider } from '../theme';
-import { styleOf } from './drawn.test-helper';
+import { holdDown, styleOf } from './drawn.test-helper';
 import { TaskCard } from './task-card';
 
 /**
@@ -90,5 +90,63 @@ describe('how large the task card sets its headline', () => {
     const style = styleOf(await headlineOf(5));
 
     expect(style['fontSize']).not.toBe(tokens.type.scale.actionTitle.size);
+  });
+});
+
+/** One job, on the day it is drawn. */
+const A_JOB = taskOf({ id: 'a-job', from: '2026-08-09', to: '2026-08-16', urgency: 3 });
+
+/**
+ * Draws one card in the theme, which is what every case below needs first.
+ *
+ * The card is passed in whole rather than assembled here, because the prop under
+ * test is optional and `exactOptionalPropertyTypes` is on: passing `undefined`
+ * for it is a different thing from leaving it out, and leaving it out is exactly
+ * what these cases are about.
+ *
+ * @param card - The card to draw.
+ */
+async function drawCard(card: React.JSX.Element): Promise<void> {
+  await render(<ThemeProvider>{card}</ThemeProvider>);
+}
+
+describe('where the task card leads', () => {
+  it('is not a target when nothing was given, which is what every screen draws today', async () => {
+    // The whole discipline of the change that added `onPress`: a caller that
+    // passes none sees the card it saw before, and a screen reader is not told
+    // there is a button where there is nothing to press.
+    await drawCard(<TaskCard at={AT} task={A_JOB} units={METRIC} />);
+
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.getByText(A_JOB.headline)).toBeTruthy();
+  });
+
+  it('becomes a target when a destination was given', async () => {
+    const pressed = vi.fn();
+    await drawCard(<TaskCard at={AT} onPress={pressed} task={A_JOB} units={METRIC} />);
+
+    await userEvent.press(screen.getByRole('button'));
+
+    expect(pressed).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the card it always was, rule colour and all', async () => {
+    await drawCard(<TaskCard at={AT} onPress={() => undefined} task={A_JOB} units={METRIC} />);
+
+    expect(styleOf(screen.getByRole('button'))).toMatchObject({
+      backgroundColor: color('bg.raised', 'light'),
+      borderLeftWidth: tokens.layout.statusRuleWidth,
+      borderRadius: tokens.radius.md,
+    });
+  });
+
+  it('steps down the ink ramp when it is held rather than fading', async () => {
+    await drawCard(<TaskCard at={AT} onPress={() => undefined} task={A_JOB} units={METRIC} />);
+
+    await holdDown(screen.getByRole('button'));
+
+    expect(styleOf(screen.getByRole('button'))['backgroundColor']).toBe(
+      color('bg.sunken', 'light'),
+    );
   });
 });
