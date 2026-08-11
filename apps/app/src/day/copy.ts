@@ -149,7 +149,7 @@ export function weatherLine(day: ForecastDay, units: UnitPreferences): WeatherLi
  * @param count - How many things.
  * @returns The word or the digits, with a capital first letter.
  */
-function countWordCapitalised(count: number): string {
+export function countWordCapitalised(count: number): string {
   const word = countWord(count);
   return word.charAt(0).toUpperCase() + word.slice(1);
 }

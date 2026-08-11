@@ -165,10 +165,19 @@ function DiaryTab(): React.JSX.Element {
   return <DiaryScreen units={units.preferences} />;
 }
 
-/** The You tab, which holds the account and its two unit settings. */
+/** The You tab, which holds the garden's own facts, the account and its settings. */
 function YouTab(): React.JSX.Element {
   const { session, units } = useAccount();
-  return <YouScreen session={session} units={units} />;
+  const navigation = useNavigation<BottomTabNavigationProp<TabParamList>>();
+  return (
+    <YouScreen
+      onOpenGarden={() => {
+        navigation.navigate('Garden');
+      }}
+      session={session}
+      units={units}
+    />
+  );
 }
 
 /** Drawn once rather than inline, so the navigator does not remount its bar each render. */

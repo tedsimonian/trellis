@@ -442,14 +442,16 @@ export default tseslint.config(
     // which is the window bar's slack, the counted line, the quiet day, what the
     // app says when it cannot check the weather, every sentence the diary files,
     // every sentence the Garden tab writes about a container's size, everything
-    // the season sheet says around the jobs on it, and what the first surface
-    // anybody sees promises.
+    // the season sheet says around the jobs on it, what the You tab states about
+    // the garden's own place and how the product reaches the gardener, and what
+    // the first surface anybody sees promises.
     files: [
       'apps/app/src/day/copy.ts',
       'apps/app/src/diary/copy.ts',
       'apps/app/src/garden/copy.ts',
       'apps/app/src/season/copy.ts',
       'apps/app/src/sign-in/copy.ts',
+      'apps/app/src/you/copy.ts',
     ],
     rules: {
       'no-restricted-syntax': [

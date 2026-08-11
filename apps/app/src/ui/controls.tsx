@@ -508,14 +508,25 @@ export function OutlineButton({ label, onPress }: ControlProps): React.JSX.Eleme
 /**
  * The way out. Never the thing being asked for, and never hidden either.
  *
+ * It carries no disabled style, and that is the system's drawing rather than an
+ * omission: the card gives the primary a greyed fill and gives the quiet control
+ * nothing, because the quiet control is a way out and greying one out says the
+ * way is shut. What it is for is the moment the way out is already being taken,
+ * and there the label is already the state, in the same way the disclosure's
+ * label is: it says "Signing out..." and a second press would start a second
+ * sign-out behind the first.
+ *
  * @param props.label - A verb the gardener would say.
  * @param props.onPress - What pressing it does.
+ * @param props.disabled - Whether it can be pressed. The label has to say why.
  */
-export function QuietButton({ label, onPress }: ControlProps): React.JSX.Element {
+export function QuietButton({ label, onPress, disabled = false }: ControlProps): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [styles.quiet, pressed && styles.quietPressed]}
     >
