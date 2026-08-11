@@ -150,8 +150,13 @@ function createStyles(scheme: ColorScheme) {
     // What a quiet row says instead: when it will next want something, in muted
     // ink and on nothing. A surface here would put a mark on a space that is
     // fine, which is the crowding this screen exists to prevent.
+    //
+    // `counted` and not `label`. The label step is upper case by definition,
+    // because it is the step for a kicker or a status word, and this is a date:
+    // `garden-scale.html` draws `.index .sp .rest` in mixed case on no transform
+    // at all, and a shouted date reads as a warning on a row that is fine.
     rest: {
-      ...textStyle('label'),
+      ...textStyle('counted'),
       color: color('text.muted', scheme),
       flexShrink: 0,
       textAlign: 'right',

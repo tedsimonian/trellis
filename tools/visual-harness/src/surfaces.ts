@@ -39,6 +39,16 @@ export interface AppSurface {
   readonly signedIn: boolean;
   /** The accessible names of the controls pressed after load, in order. */
   readonly steps: readonly string[];
+  /**
+   * Whether the app draws the fixture garden instead of its own.
+   *
+   * The garden the app opens on is generated at build time from one curated
+   * space, so the ladder never reaches the index and never shortlists a
+   * drawing. Two of the three garden surfaces the design system draws are
+   * unreachable without this, and a surface with no picture cannot be reviewed.
+   * `apps/app/src/garden/harness-garden.ts` is the fixture and says the rest.
+   */
+  readonly fixtureGarden?: boolean;
 }
 
 /**
@@ -212,12 +222,26 @@ export const PROTOTYPE_SURFACES: readonly PrototypeSurface[] = [
 /**
  * The surfaces the app on `develop` has today.
  *
- * Five, against the prototype's twenty-seven, and the gap is the point of the
- * instrument rather than a shortcoming of it. Everything past the tab bar in the
- * prototype, meaning the season sheet, the task detail, the garden's deeper
- * rungs, onboarding and the lock screen, has no counterpart in the app yet, so
- * there is nothing to drive it to and nothing to photograph.
+ * Nine, against the prototype's twenty-seven. The gap is the point of the
+ * instrument rather than a shortcoming of it: the season sheet, the task
+ * detail, onboarding and the lock screen have no counterpart in the app yet, so
+ * there is nothing to drive them to and nothing to photograph.
+ *
+ * The four garden surfaces below the first are drawn on the fixture garden, for
+ * the reason `fixtureGarden` gives.
  */
+/**
+ * The two spaces the harness opens from the index.
+ *
+ * A row is one control with several lines of text on it, so its accessible name
+ * is the whole row read out. These name the part of it a person would call the
+ * row, and `clickByName` matches the rest.
+ */
+const GARDEN_ROW = { backBeds: 'Back beds', allotment: 'Allotment' } as const;
+
+/** What the panel of folded containers on the allotment is called. */
+const QUIET_PANEL_HEADING = 'Eleven containers are fine';
+
 export const APP_SURFACES: readonly AppSurface[] = [
   {
     name: 'signin',
@@ -231,6 +255,34 @@ export const APP_SURFACES: readonly AppSurface[] = [
     summary: "The Garden tab, drawing the gardener's own spaces.",
     signedIn: true,
     steps: ['Garden'],
+  },
+  {
+    name: 'garden-index',
+    summary: 'Garden, the index: eight spaces sorted by what needs you.',
+    signedIn: true,
+    steps: ['Garden'],
+    fixtureGarden: true,
+  },
+  {
+    name: 'garden-space',
+    summary: 'Garden, one space drawn: ground, containers and plant glyphs.',
+    signedIn: true,
+    steps: ['Garden', GARDEN_ROW.backBeds],
+    fixtureGarden: true,
+  },
+  {
+    name: 'garden-allotment',
+    summary: 'Garden, one space of fourteen containers, with the quiets folded away.',
+    signedIn: true,
+    steps: ['Garden', GARDEN_ROW.allotment],
+    fixtureGarden: true,
+  },
+  {
+    name: 'garden-allotment-quiets',
+    summary: 'The same space with the eleven quiet containers disclosed.',
+    signedIn: true,
+    steps: ['Garden', GARDEN_ROW.allotment, QUIET_PANEL_HEADING],
+    fixtureGarden: true,
   },
   { name: 'diary', summary: 'The Diary tab.', signedIn: true, steps: ['Diary'] },
   { name: 'you', summary: 'The You tab.', signedIn: true, steps: ['You'] },
