@@ -16,15 +16,15 @@ import { FrostSentence } from './frost';
  *
  * The system sets this surface in its serif, because it narrates rather than
  * asking for anything, and the serif is bundled now: see `display-font.tsx`. The
- * step is `displaySmall`, read whole from the token document, and it is the same
- * size the header was already drawn at, so the family is the only thing that
- * changed here.
+ * step is `displayHeader`, read whole from the token document, whose stated use
+ * is the header of a surface inside a screen and names this date in the words
+ * that define it.
  *
- * The design cards draw this date a point or two off every display step in the
- * scale, and so do their other narrative headings. That mismatch is the design
- * system's to settle and it is escalated as its own work, so nothing here splits
- * the difference: a surface takes the step the document defines, at the size the
- * document defines it.
+ * That step arrived with version 2.2.0, which consolidated the display scale the
+ * cards were drawing off. The mismatch this file used to record, where the cards
+ * set their narrative headings a point or two off every step, is settled: the
+ * scale now carries the sizes the cards draw, so the step and the card agree at
+ * 22 and nothing here splits a difference.
  *
  * **A day that goes below freezing is drawn as a frost rather than as a
  * figure.** The line names frost in words, takes the frost ink and carries the
@@ -35,7 +35,7 @@ import { FrostSentence } from './frost';
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     date: {
-      ...textStyle('displaySmall'),
+      ...textStyle('displayHeader'),
       color: color('text.primary', scheme),
     },
     header: {

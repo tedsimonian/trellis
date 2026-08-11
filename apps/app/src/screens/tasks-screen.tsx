@@ -110,7 +110,8 @@ function StageView({
   readonly filed: string | null;
   readonly units: UnitPreferences;
 }): React.JSX.Element {
-  if (stage.kind === 'working') return <TaskCard at={at} task={stage.task} units={units} />;
+  if (stage.kind === 'working')
+    return <TaskCard at={at} surface="day" task={stage.task} units={units} />;
   if (stage.kind === 'finished') {
     return (
       <Statement

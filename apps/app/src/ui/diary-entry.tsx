@@ -20,10 +20,10 @@ import { FrostMarkedText, FrostTag } from './frost';
  *
  * The system sets all three headings in its serif, because the diary narrates,
  * and the serif is bundled now: see `display-font.tsx`. All three take
- * `displaySmall`, whose stated use is a diary entry heading, read whole from the
- * token document and at the size the three were already drawn at. The cards draw
- * each of them a point or two off that step; `date-header.tsx` says why nothing
- * here follows the card instead.
+ * `displaySmall`, read whole from the token document, whose stated use is the
+ * diary itself: its month, its dates and an entry heading. Version 2.2.0 named
+ * the three of them in that one line and brought the cards onto the step, so the
+ * lane and the card now agree at 20.
  */
 
 function createStyles(scheme: ColorScheme) {

@@ -7,7 +7,7 @@ import { gardenSpaceOf } from '../../garden/garden.test-helper';
 import type { PlantChip } from '../../garden/planting';
 import { plotScene } from '../../garden/plot';
 import type { SpaceView } from '../../garden/screen';
-import { ThemeProvider } from '../../theme';
+import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../../theme';
 import { styleOf, type Drawn } from '../drawn.test-helper';
 import { SpaceViewBody } from './space-view';
 
@@ -199,5 +199,20 @@ describe.each(SCHEMES)('the opened space as it draws itself in %s', (scheme) => 
       borderWidth: tokens.border.hairline,
     });
     expect(style['backgroundColor']).toBeUndefined();
+  });
+});
+
+describe('the name at the head of an opened space', () => {
+  it('takes the step the system gives a screen title, in the bundled serif', async () => {
+    await drawTheSpace('light');
+
+    // `displayMedium`, the serif at 25, which is what `garden-scale.html` and
+    // `garden-plot.html` both set `.appbar .title` in. A space is a place being
+    // described rather than a job being handed over.
+    expect(styleOf(screen.getByText(VIEW.name))).toMatchObject({
+      fontFamily: DISPLAY_FONT_FAMILY,
+      fontSize: tokens.type.scale.displayMedium.size,
+      lineHeight: tokens.type.scale.displayMedium.lineHeight,
+    });
   });
 });
