@@ -14,9 +14,11 @@ import { FrostSentence } from './frost';
  * already said the word Tasks. This says where you are in a season: the day, and
  * what the weather is doing in it.
  *
- * The system sets this surface in its serif, because it narrates. Source Serif 4
- * is not bundled yet and must never fall back to a system serif, so it takes the
- * nearest text step until `expo-font` carries the file. See `theme.ts`.
+ * The system sets this surface in its serif, because it narrates rather than
+ * asking for anything, and the serif is bundled now: see `display-font.tsx`. The
+ * step is `displaySmall`, which is the nearest display step to the 21px the
+ * system draws this date at and the same size the header was already set at, so
+ * the family is the only thing that changed here.
  *
  * **A day that goes below freezing is drawn as a frost rather than as a
  * figure.** The line names frost in words, takes the frost ink and carries the
@@ -27,7 +29,7 @@ import { FrostSentence } from './frost';
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     date: {
-      ...textStyle('titleLarge'),
+      ...textStyle('displaySmall'),
       color: color('text.primary', scheme),
     },
     header: {

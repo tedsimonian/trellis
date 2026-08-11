@@ -79,8 +79,12 @@ function createStyles(scheme: ColorScheme) {
       backgroundColor: color('action.primaryFill', scheme),
       color: color('action.primaryLabel', scheme),
     },
+    // The title is `displayMedium`, which is the step the system states for a
+    // screen title on a narrative surface and the exact size it draws an app bar
+    // title at. It is serif for the same reason the book under it is: this screen
+    // says what happened, and nothing on it asks for anything.
     title: {
-      ...textStyle('titleLarge'),
+      ...textStyle('displayMedium'),
       color: color('text.primary', scheme),
     },
   });

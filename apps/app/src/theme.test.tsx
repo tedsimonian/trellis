@@ -1,5 +1,5 @@
 import { act, render, screen } from '@testing-library/react-native';
-import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
+import { color, tokens, type ColorScheme, type TypeToken } from '@trellis/design-tokens';
 import { AccessibilityInfo, StyleSheet, Text, type ViewStyle } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -11,7 +11,13 @@ import {
   holdEveryAnimation,
   LEAVING_CURVE,
 } from './motion.test-helper';
-import { THEME_CROSS_FADE_ID, ThemeProvider, useScheme } from './theme';
+import {
+  DISPLAY_FONT_FAMILY,
+  textStyle,
+  THEME_CROSS_FADE_ID,
+  ThemeProvider,
+  useScheme,
+} from './theme';
 
 /**
  * The theme switch, which used to be instant.
@@ -43,6 +49,21 @@ import { THEME_CROSS_FADE_ID, ThemeProvider, useScheme } from './theme';
  * "the same tree, drawn again, with a different answer from this hook".
  */
 const palette = vi.hoisted<{ scheme: ColorScheme }>(() => ({ scheme: 'light' }));
+/**
+ * Every step of the scale, split by the family the token document puts it in.
+ *
+ * Read off the document rather than listed, so a step added to the system is
+ * covered the day it arrives instead of the day somebody remembers this file.
+ */
+const STEPS_BY_FAMILY = Object.entries(tokens.type.scale).reduce<
+  Record<'display' | 'text', TypeToken[]>
+>(
+  (split, [step, metrics]) => {
+    split[metrics.family].push(step as TypeToken);
+    return split;
+  },
+  { display: [], text: [] },
+);
 
 /**
  * The theme, stated rather than resolved.
@@ -293,5 +314,56 @@ describe('a phone asking for reduced motion', () => {
 
     expect(drawnPalette()).toBe('dark');
     expect(coverStyle().opacity).toBe(CLEAR);
+  });
+});
+
+/**
+ * Which family each step of the scale is set in.
+ *
+ * The design system states the rule in one line: the serif narrates and the sans
+ * instructs. In the token document that rule is the `family` on each step, and
+ * until Source Serif 4 was bundled `textStyle` dropped it on the floor, so every
+ * narrative surface in the app was drawn in the platform sans. The drift is
+ * invisible from a screenshot of an iPhone, which finds Georgia, and obvious on
+ * Android, which does not.
+ *
+ * Nothing here restates a family name or a metric. Both are read from the
+ * document, because a test that types `SourceSerif4-SemiBold` goes on passing on
+ * the day the system renames the face and the app stops asking for it.
+ */
+describe('the family a step of the type scale is set in', () => {
+  it('sets every display step in the bundled serif', () => {
+    for (const step of STEPS_BY_FAMILY.display) {
+      expect(textStyle(step).fontFamily).toBe(DISPLAY_FONT_FAMILY);
+    }
+  });
+
+  it('leaves every text step to the platform, which is what the system asks for', () => {
+    for (const step of STEPS_BY_FAMILY.text) {
+      expect(textStyle(step).fontFamily).toBeUndefined();
+    }
+  });
+
+  it('asks for the face the document names, rather than a serif of its own', () => {
+    expect(DISPLAY_FONT_FAMILY).toBe(tokens.type.fontFamily.display.token);
+  });
+
+  it('is reading steps of both kinds, so neither assertion above passes on an empty list', () => {
+    expect(STEPS_BY_FAMILY.display.length).toBeGreaterThan(0);
+    expect(STEPS_BY_FAMILY.text.length).toBeGreaterThan(0);
+    expect(STEPS_BY_FAMILY.display.length + STEPS_BY_FAMILY.text.length).toBe(
+      Object.keys(tokens.type.scale).length,
+    );
+  });
+
+  it('carries the size, leading, weight and tracking the document states, family or not', () => {
+    for (const [step, metrics] of Object.entries(tokens.type.scale)) {
+      expect(textStyle(step as TypeToken)).toMatchObject({
+        fontSize: metrics.size,
+        lineHeight: metrics.lineHeight,
+        fontWeight: metrics.weight,
+        letterSpacing: metrics.letterSpacing,
+      });
+    }
   });
 });

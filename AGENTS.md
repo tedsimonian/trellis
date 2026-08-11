@@ -195,8 +195,8 @@ Add a new root script the same way rather than reaching for a bare command.
 Google native sign-in cannot work in Expo Go, so a development build is required from the start.
 `pnpm app:build:android` produces an installable APK and prints a download link, which opens straight from the phone's browser.
 Install it once, then `pnpm app:start` and the phone attaches to this machine over the network.
-From then on JavaScript changes reload instantly; only a new native module needs another build.
-React Native Skia arrives in build stretch 9b and is exactly that case.
+From then on JavaScript changes reload instantly; a change to the native inputs needs another build.
+A new native module is the obvious case, and React Native Skia arrives in build stretch 9b; a bundled font file is the quiet one, because it moves the fingerprint the same way.
 
 **Four build profiles, in `apps/app/eas.json`.**
 `development` is the one on the phone: a development client, internal distribution, an APK.
@@ -501,7 +501,12 @@ Ask for the card's intent rather than eyedropping its SVG, and where the palette
 **One gap found drawing the Tasks screen is still waiting on the system rather than settled locally.**
 The status palette predates the heat family, so a heat task takes the blue the task card defines as "weather you cannot argue with", which is the closest true statement the system currently makes.
 The window-bar track height was the other one, and it is now `layout.windowBarTrack`.
-The display family, Source Serif 4, is not bundled yet, so nothing may use a display step of the type scale until `expo-font` carries the file: Android has no serif to fall back to.
+
+**The display family is bundled, and a display step is only safe because of a gate.**
+Source Serif 4 Semibold is committed in `apps/app/assets/fonts` with its Open Font Licence, registered by `apps/app/src/display-font.tsx`, and asked for by the `family` each step of the scale carries: `textStyle` reads the family off the step, so the serif narrates and the platform sans instructs without a caller choosing either.
+A family React Native cannot find is not an error, it substitutes, and iOS finds Georgia while Android finds a sans, so `DisplayFontGate` holds the first frame at the canvas colour until the face is registered and throws if it cannot be.
+Never draw a text step with a family, and never name `System`: the absence is what leaves San Francisco and Roboto to the platform.
+The licence is recorded in `docs/licensing.md`; the app has no third-party notice screen, and that is a gate on any public release.
 
 ## The theme
 
