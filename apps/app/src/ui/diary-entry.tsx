@@ -4,14 +4,15 @@ import { StyleSheet, Text, View } from 'react-native';
 import { dayOfMonth, longDate, shortWeekdayName } from '../day/calendar';
 import { FROST_WORD } from '../day/copy';
 import { markFreezing } from '../day/frost';
-import { TODAY_LABEL } from '../diary/copy';
-import type { DiaryEntry } from '../diary/book';
-import { textStyle, useThemed } from '../theme';
+import { CHANGED_LABEL, FIRST_OF_THE_YEAR, TODAY_LABEL } from '../diary/copy';
+import type { DiaryEntry, DiaryFailureEntry } from '../diary/book';
+import { textStyle, useScheme, useThemed } from '../theme';
 import { FrostMarkedText, FrostTag } from './frost';
+import { LeafIcon } from './icons';
 
 /**
- * The three things the diary lane draws: a chapter, an entry and the mark for
- * today.
+ * The four things the diary lane draws: a chapter, an entry, the mark for today,
+ * and an entry in the product's second voice.
  *
  * The entry is a date in the margin, a line, one sentence and where it happened.
  * The place is the last and quietest of the four on purpose: it is a line under
@@ -24,7 +25,30 @@ import { FrostMarkedText, FrostTag } from './frost';
  * diary itself: its month, its dates and an entry heading. Version 2.2.0 named
  * the three of them in that one line and brought the cards onto the step, so the
  * lane and the card now agree at 20.
+ *
+ * **The second voice is the failure entry**, and it is one entry drawn twice
+ * rather than two components: the same date, the same margin, the same note, the
+ * same place. What changes is the ink on the headline and a block under the note
+ * naming the rule that changed, which is what the design system says makes the
+ * surface a diary rather than a log. Everything else stays put so that two
+ * entries a day apart still read as one lane.
+ *
+ * **The first-of-the-year badge sits over the headline**, in the growth ink,
+ * and it is a mark on an ordinary entry rather than a variant of one. Both of
+ * the two rows the prototype draws that this file does not are absent on
+ * purpose: the weather line has no observation history behind it, and the photo
+ * plate has nowhere to keep a photograph.
  */
+
+/**
+ * The leaf beside the first-of-the-year badge, in dp.
+ *
+ * The icon scale's floor, which is the captain's answer of 2026-08-11: there is
+ * no step below 20, and an inline mark beside text is drawn at 20. The diary
+ * entry card draws `.first svg` at 13px, and the rule outranks it, in the same
+ * way the scale already outranks the season glyph's 19px.
+ */
+const BADGE_GLYPH_SIZE = tokens.icon.size.sm;
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -50,6 +74,30 @@ function createStyles(scheme: ColorScheme) {
       flexShrink: 1,
       height: tokens.border.hairline,
     },
+    // The rule that changed, under the note of the entry that changed it. A
+    // block quoted off a left rule in the late colour, which is the one place in
+    // the lane anything is ruled: an entry is otherwise separated by a hairline
+    // under it and nothing else.
+    //
+    // The rule is drawn at `layout.statusRuleWidth`, which is 4. The card draws
+    // 3, the token document names 3 as `border.strong`, and the space and shape
+    // card teaches 4 as the heavy weight. That disagreement is open with the
+    // captain; this rule carries state, and the status rule is the token that
+    // names a weight for a rule that does.
+    changed: {
+      borderLeftColor: color('status.late.line', scheme),
+      borderLeftWidth: tokens.layout.statusRuleWidth,
+      marginTop: tokens.space.xs,
+      paddingLeft: tokens.space.sm,
+    },
+    changedLabel: {
+      ...textStyle('labelSmall'),
+      color: color('status.late.ink', scheme),
+    },
+    changedRule: {
+      ...textStyle('bodyMedium'),
+      color: color('text.secondary', scheme),
+    },
     // The entry itself. A hairline under each one is what separates two days
     // without drawing a card around either.
     entry: {
@@ -74,10 +122,32 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('displaySmall'),
       color: color('text.primary', scheme),
     },
+    // The failure headline. The same step and the same serif as every other
+    // headline in the lane, in the late ink. Nothing about a failure is drawn
+    // larger: the colour is the whole of the difference, because a bigger
+    // headline would rank the day the radishes did not come up above the day
+    // they did.
+    entryHeadlineFailed: {
+      color: color('status.late.ink', scheme),
+    },
     entryNote: {
       ...textStyle('bodyMedium'),
       color: color('text.secondary', scheme),
       paddingTop: tokens.space['2xs'],
+    },
+    // The first-of-the-year badge, over the headline it belongs to. Growth ink,
+    // which is the scarcest colour in the palette and is spent here because this
+    // is the one thing in the lane that is about a plant growing.
+    first: {
+      alignItems: 'center',
+      alignSelf: 'flex-start',
+      flexDirection: 'row',
+      gap: tokens.space['2xs'],
+      paddingBottom: tokens.space['2xs'],
+    },
+    firstLabel: {
+      ...textStyle('labelSmall'),
+      color: color('status.growth.ink', scheme),
     },
     // The date margin. A fixed width so every line in the lane starts at the
     // same place, which is what makes the book scannable by date.
@@ -161,7 +231,7 @@ export function DiaryChapter({
 }
 
 /**
- * One dated entry.
+ * One dated entry, in whichever of the product's two voices it was written in.
  *
  * An entry whose note states a figure below freezing carries the pair the icon
  * set asks for: the figure in the frost colour where it stands in the sentence,
@@ -170,9 +240,20 @@ export function DiaryChapter({
  * later needs the mark more than a reader on the night does, because by then the
  * only thing left of that night is this line.
  *
+ * The changed block sits under that statusline and above the place, which is the
+ * order the design card draws: what happened, why, what we changed, and where.
+ *
  * @param props.entry - The entry, already written in the gardener's own units.
+ * @param props.changed - The rule that changed, or null on an ordinary record.
  */
-export function DiaryEntryRow({ entry }: { readonly entry: DiaryEntry }): React.JSX.Element {
+function EntryRow({
+  entry,
+  changed,
+}: {
+  readonly entry: DiaryEntry;
+  readonly changed: string | null;
+}): React.JSX.Element {
+  const scheme = useScheme();
   const styles = useThemed(THEMES);
   return (
     <View style={styles.entry}>
@@ -181,17 +262,59 @@ export function DiaryEntryRow({ entry }: { readonly entry: DiaryEntry }): React.
         <Text style={styles.marginWeekday}>{shortWeekdayName(entry.date)}</Text>
       </View>
       <View style={styles.entryBody}>
-        <Text style={styles.entryHeadline}>{entry.headline}</Text>
+        {entry.firstOfYear ? (
+          <View style={styles.first}>
+            <LeafIcon color={color('status.growth.ink', scheme)} size={BADGE_GLYPH_SIZE} />
+            <Text style={styles.firstLabel}>{FIRST_OF_THE_YEAR}</Text>
+          </View>
+        ) : null}
+        <Text style={[styles.entryHeadline, changed !== null && styles.entryHeadlineFailed]}>
+          {entry.headline}
+        </Text>
         <FrostMarkedText runs={markFreezing(entry.note, entry.freezing)} style={styles.entryNote} />
         {entry.freezing.length === 0 ? null : (
           <View style={styles.entryFrost}>
             <FrostTag word={FROST_WORD} />
           </View>
         )}
+        {changed === null ? null : (
+          <View style={styles.changed}>
+            <Text style={styles.changedLabel}>{CHANGED_LABEL}</Text>
+            <Text style={styles.changedRule}>{changed}</Text>
+          </View>
+        )}
         {entry.place === null ? null : <Text style={styles.place}>{entry.place}</Text>}
       </View>
     </View>
   );
+}
+
+/**
+ * One dated entry: something the gardener did, reported back to them.
+ *
+ * @param props.entry - The entry, already written in the gardener's own units.
+ */
+export function DiaryEntryRow({ entry }: { readonly entry: DiaryEntry }): React.JSX.Element {
+  return <EntryRow changed={null} entry={entry} />;
+}
+
+/**
+ * One dated entry in the product's second voice: something went wrong, and this
+ * is the rule that changed because of it.
+ *
+ * The headline takes the late ink and nothing else moves. That restraint is the
+ * design system's: a failure is one entry among the season's entries, and
+ * drawing it larger, boxing it or tinting its surface would make the book harder
+ * to read back for the sake of a day the gardener already knows about.
+ *
+ * @param props.entry - The entry, with the rule that changed on it.
+ */
+export function DiaryFailureRow({
+  entry,
+}: {
+  readonly entry: DiaryFailureEntry;
+}): React.JSX.Element {
+  return <EntryRow changed={entry.changed} entry={entry} />;
 }
 
 /**

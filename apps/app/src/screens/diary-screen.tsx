@@ -7,7 +7,13 @@ import { DIARY_TITLE, seasonProgressLine } from '../diary/copy';
 import { useDiary } from '../diary/use-diary';
 import type { Notice } from '../notice';
 import { textStyle, useThemed } from '../theme';
-import { DiaryChapter, DiaryEntryRow, DiaryQuietLine, DiaryTodayMark } from '../ui/diary-entry';
+import {
+  DiaryChapter,
+  DiaryEntryRow,
+  DiaryFailureRow,
+  DiaryQuietLine,
+  DiaryTodayMark,
+} from '../ui/diary-entry';
 import { DiarySkeleton } from '../ui/skeleton';
 import { NoticeStrip } from '../ui/statements';
 
@@ -110,20 +116,40 @@ function MonthStrip({ months }: { readonly months: readonly StripMonth[] }): Rea
   );
 }
 
-/** One row of the lane, whichever of the four it is. */
-function LaneRow({ row }: { readonly row: DiaryRow }): React.JSX.Element {
-  if (row.kind === 'chapter') return <DiaryChapter count={row.count} name={row.name} />;
-  if (row.kind === 'entry') return <DiaryEntryRow entry={row.entry} />;
-  if (row.kind === 'today') return <DiaryTodayMark date={row.date} />;
-  return <DiaryQuietLine sentence={row.sentence} />;
+/** The two rows that carry a dated entry: an ordinary record, and the second voice. */
+type DatedRow = Extract<DiaryRow, { readonly kind: 'entry' | 'failure' }>;
+
+/**
+ * One dated entry, in whichever voice the book wrote it in.
+ *
+ * Split from `LaneRow` because these two are one thing drawn twice rather than
+ * two rows: the same entry, the same place in the lane, and a headline in the
+ * late ink where the product changed a rule off the back of it.
+ */
+function DatedLaneRow({ row }: { readonly row: DatedRow }): React.JSX.Element {
+  if (row.kind === 'failure') return <DiaryFailureRow entry={row.entry} />;
+  return <DiaryEntryRow entry={row.entry} />;
 }
 
-/** A stable key for a row, so the lane does not remount as entries arrive. */
+/** One row of the lane, whichever of the five it is. */
+function LaneRow({ row }: { readonly row: DiaryRow }): React.JSX.Element {
+  if (row.kind === 'chapter') return <DiaryChapter count={row.count} name={row.name} />;
+  if (row.kind === 'today') return <DiaryTodayMark date={row.date} />;
+  if (row.kind === 'quiet') return <DiaryQuietLine sentence={row.sentence} />;
+  return <DatedLaneRow row={row} />;
+}
+
+/**
+ * A stable key for a row, so the lane does not remount as entries arrive.
+ *
+ * A record and a failure share one key space, because they are the same entry
+ * drawn two ways: a job that turns out to have failed keeps its place in the
+ * lane rather than remounting as a new row.
+ */
 function keyOf(row: DiaryRow, index: number): string {
   if (row.kind === 'chapter') return `chapter-${row.key}`;
-  if (row.kind === 'entry') return `entry-${row.entry.id}`;
   if (row.kind === 'today') return 'today';
-  return `quiet-${index}`;
+  return row.kind === 'quiet' ? `quiet-${index}` : `entry-${row.entry.id}`;
 }
 
 /**

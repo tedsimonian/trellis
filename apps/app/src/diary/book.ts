@@ -24,12 +24,67 @@ import { NOTHING_FILED, NOTHING_WRITTEN, chapterCount } from './copy';
  * generated at completion time and no figure is invented: the entry states the
  * numbers the task carried, rendered in whichever units the account is set to.
  *
+ * **The design system's diary draws six kinds of entry and this draws four of
+ * them.** The record and the today mark were here already; the failure entry and
+ * the first-of-the-year badge are declared below and are dormant, each with the
+ * table it is waiting on named. The weather line and the photo plate are absent
+ * on purpose and are not declared at all: nothing joins an observation history
+ * to this lane, and there is nowhere in the product to keep a photograph.
+ *
  * The whole book is a pure function of the season, the answer log and a day, so
  * every rule below is testable without a device or a renderer.
  */
 
 /** Days in a week, for saying how far into the season the gardener is. */
 const DAYS_PER_WEEK = 7;
+
+/**
+ * The rule the product changed after a job went wrong, keyed by that job.
+ *
+ * **Empty in this build, and that is a statement about the data rather than a
+ * placeholder.** Two things have to exist before an entry can be written in this
+ * voice, and neither does.
+ *
+ * The first is the record itself. `diary_entries` in migration 0005 is where a
+ * failure would live: it carries `kind`, so `stage_change` and
+ * `engine_assumption` are told apart from a job the gardener did, and it carries
+ * `actor`, which its own comment says is there so an assumption renders "in two
+ * visually distinct voices" with "a one-tap correction". The app reads no such
+ * table. It derives the whole book from the answer log and the season, and the
+ * answer log holds two answers: the work happened, or not today. Neither is a
+ * failure, and neither is a rule change.
+ *
+ * The second is the sentence. The diary never writes a line of its own: every
+ * entry comes out of the template the task was written from, which is what
+ * `entryFor` refuses to work around. No template in the catalogue is written in
+ * the failure voice and none carries a rule that changed, so there is nothing
+ * for this to say even where a job could be shown to have gone wrong.
+ *
+ * The row is drawn and waiting. When those entries arrive this reads them and
+ * the lane picks them up with nothing else moving.
+ */
+const CHANGED_RULES: ReadonlyMap<string, string> = new Map();
+
+/**
+ * The jobs whose entry is the year's first sprouting, flowering or fruiting.
+ *
+ * **Empty in this build, for the same reason and a second one on top.**
+ *
+ * `planting_stage_events` in migration 0003 is what decides a first: one row per
+ * move along the spine, with `from_stage`, `to_stage` and the `evidence` behind
+ * it, so the earliest row of the year naming a `to_stage` is the first of that
+ * year. The app has no reader for that table and nothing local that stands in
+ * for it. What the season carries is `current_stage_key` and `stage_entered_on`,
+ * which say where a planting stands now and when it got there: a planting that
+ * has moved on has already overwritten the day it reached the stage before, so
+ * the snapshot cannot be walked backwards into the history the badge needs.
+ *
+ * A completion cannot stand in for one either. Sprouting is not a job, so no
+ * answer the gardener gives records it, and inferring it from a sowing the
+ * gardener confirmed would be the product deciding a seed came up because it was
+ * planted.
+ */
+const FIRSTS_OF_THE_YEAR: ReadonlySet<string> = new Set();
 
 /** One dated entry. */
 export interface DiaryEntry {
@@ -53,6 +108,31 @@ export interface DiaryEntry {
   readonly freezing: readonly string[];
   /** Where it happened. A line under the note, never a way to file. */
   readonly place: string | null;
+  /**
+   * True where this entry is the year's first sprouting, flowering or fruiting.
+   *
+   * The badge the design system draws over the headline in the growth ink. It
+   * is a fact about the garden rather than about the job, which is why it sits
+   * on the entry rather than making a row kind of its own: an entry either
+   * carries the mark or it does not, and everything else about it is unchanged.
+   *
+   * Always false in this build. See `FIRSTS_OF_THE_YEAR` for what decides it and
+   * why the app cannot know it yet.
+   */
+  readonly firstOfYear: boolean;
+}
+
+/**
+ * An entry that records something going wrong, and what the product did about it.
+ *
+ * The design system's `failure` variant: the headline in the late ink, and under
+ * the note the rule that changed. Its own card is explicit that the third part
+ * is what earns the surface its name: "What happened, why, and what we changed.
+ * The third line is what makes it a diary rather than a log."
+ */
+export interface DiaryFailureEntry extends DiaryEntry {
+  /** The rule that changed as a result, stated as a rule and never as an apology. */
+  readonly changed: string;
 }
 
 /** One row of the lane, in the order it is drawn. */
@@ -65,6 +145,11 @@ export type DiaryRow =
       readonly count: string;
     }
   | { readonly kind: 'entry'; readonly entry: DiaryEntry }
+  /**
+   * A dated entry in the product's second voice, which is what the failure
+   * variant is. See `CHANGED_RULES` for what fills it.
+   */
+  | { readonly kind: 'failure'; readonly entry: DiaryFailureEntry }
   | { readonly kind: 'today'; readonly date: string }
   /** What the book says where there is nothing to draw. Never an apology. */
   | { readonly kind: 'quiet'; readonly sentence: string };
@@ -140,7 +225,24 @@ function entryFor(
     note: task.diary_note,
     freezing: freezingFigures(task, units),
     place: placeOf(candidate, space),
+    firstOfYear: FIRSTS_OF_THE_YEAR.has(completion.taskId),
   };
+}
+
+/**
+ * The row one entry becomes: an ordinary record, or the second voice.
+ *
+ * The whole of the difference is whether the product changed a rule off the back
+ * of it, because that is what the design system's failure variant is: the same
+ * dated entry, in the late ink, with the rule under the note.
+ *
+ * @param entry - The entry.
+ * @returns The row it is drawn as.
+ */
+function rowFor(entry: DiaryEntry): DiaryRow {
+  const changed = CHANGED_RULES.get(entry.id);
+  if (changed === undefined) return { kind: 'entry', entry };
+  return { kind: 'failure', entry: { ...entry, changed } };
 }
 
 /** Every entry the log releases, oldest day first. */
@@ -181,22 +283,18 @@ function chapterRows(
   const inMonth = entries.filter((entry) => monthKey(entry.date) === key);
   const rows: DiaryRow[] = [chapterRow(key, entries, today)];
   if (key !== monthKey(today)) {
-    rows.push(...inMonth.map((entry): DiaryRow => ({ kind: 'entry', entry })));
+    rows.push(...inMonth.map(rowFor));
     return rows;
   }
   // The current chapter carries the mark that separates what happened from the
   // day the gardener is standing in, and today's own entries sit under it.
-  rows.push(
-    ...inMonth
-      .filter((entry) => entry.date < today)
-      .map((entry): DiaryRow => ({ kind: 'entry', entry })),
-  );
+  rows.push(...inMonth.filter((entry) => entry.date < today).map(rowFor));
   rows.push({ kind: 'today', date: today });
   const filedToday = inMonth.filter((entry) => entry.date >= today);
   if (filedToday.length === 0) {
     rows.push({ kind: 'quiet', sentence: bookEmpty ? NOTHING_FILED : NOTHING_WRITTEN });
   }
-  rows.push(...filedToday.map((entry): DiaryRow => ({ kind: 'entry', entry })));
+  rows.push(...filedToday.map(rowFor));
   return rows;
 }
 
