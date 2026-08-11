@@ -44,12 +44,10 @@ import { RestBand } from '../ui/weather-band';
  * been away and that nothing has gone wrong. It is not drawn here: it is a claim
  * about a garden, and nothing signed out has read one. See `sign-in/copy.ts`.
  *
- * The title takes `actionTitle` rather than the card's `displayLarge`. Source
- * Serif 4 is not bundled yet and must never fall back to a system serif, so
- * every surface takes the nearest text step until `expo-font` carries the file,
- * the same substitution the date header makes. It is also the step the type
- * scale names for exactly this surface: the action moment, the one thing being
- * asked for.
+ * The title takes `displayLarge`, which is the step the card sets it at and a
+ * serif step. That is only safe because `DisplayFontGate` holds the first frame
+ * until Source Serif 4 is registered: an unregistered family substitutes rather
+ * than failing, and this is the first screen anybody sees.
  */
 
 function createStyles(scheme: ColorScheme) {
@@ -98,7 +96,7 @@ function createStyles(scheme: ColorScheme) {
       paddingVertical: tokens.space.lg,
     },
     title: {
-      ...textStyle('actionTitle'),
+      ...textStyle('displayLarge'),
       color: color('text.primary', scheme),
       marginTop: tokens.space.md,
     },

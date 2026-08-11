@@ -12,7 +12,7 @@ import {
   RETURNING_PROVIDER_LINE,
   RETURNING_TITLE,
 } from '../sign-in/copy';
-import { ThemeProvider } from '../theme';
+import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../theme';
 import { PRIMARY_ICON_SIZE } from '../ui/controls';
 import { drawn, styleOf, type Drawn } from '../ui/drawn.test-helper';
 import { PLACEHOLDER_LOGO_ID, PLACEHOLDER_LOGO_SIZE } from '../ui/logo-placeholder';
@@ -178,16 +178,18 @@ describe.each(SCHEMES)('the first run, in %s', (scheme) => {
     expect(screen.queryByText(RETURNING_PROVIDER_LINE)).toBeNull();
   });
 
-  it('sets the title at the step the scale names for the one thing being asked', async () => {
+  it('sets the title in the serif, at the step the card sets it at', async () => {
     await drawSignIn(scheme, false);
 
-    // `displayLarge` on the card, taken at the nearest text step because Source
-    // Serif 4 is not bundled and must never fall back to a system serif. It is
-    // also the step the scale itself names for the action moment.
+    // A display step, so the family is read off the scale as well as the size.
+    // The family is what the assertion is really for: an unregistered face
+    // substitutes rather than failing, so a title drawn in the platform sans
+    // looks nearly right and is wrong.
     expect(styleOf(line(FIRST_RUN_TITLE))).toMatchObject({
       color: color('text.primary', scheme),
-      fontSize: tokens.type.scale.actionTitle.size,
-      lineHeight: tokens.type.scale.actionTitle.lineHeight,
+      fontFamily: DISPLAY_FONT_FAMILY,
+      fontSize: tokens.type.scale.displayLarge.size,
+      lineHeight: tokens.type.scale.displayLarge.lineHeight,
     });
   });
 

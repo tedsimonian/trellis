@@ -168,9 +168,7 @@ A table can be right while the component ignores it, though, which is what happe
 **The sign-in screen is drawn by the design system, like every other surface.**
 It was not until 2026-08-11, and `app.tsx` said so in a comment; the captain overruled that.
 `scenario-onboarding.html` states the screen in full and `apps/app/src/screens/sign-in-screen.tsx` is that card, in both of its variants: a first run, and somebody whose phone has signed in before, picked apart by `hasSignedInBefore` reading Play Services rather than by a guess.
-Two departures from the card are deliberate and written where they are made.
-The title takes the nearest text step, because Source Serif 4 is still not bundled.
-The returning variant drops the card's line about how long the gardener has been away, because it is a claim about a garden and nothing signed out has read one.
+One departure from the card is deliberate and written where it is made: the returning variant drops the card's line about how long the gardener has been away, because it is a claim about a garden and nothing signed out has read one.
 `apps/app/src/ui/logo-placeholder.tsx` is a **placeholder** mark and says so: the design system has no logo, the real icon and splash are their own queued work, and replacing it is one deletion.
 
 **The Garden tab is drawn from three primitives and holds no text inside the drawing.**
