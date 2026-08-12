@@ -8,7 +8,7 @@ import {
   TRELLIS_STROKE_UNITS,
   UNIT_IN_DP,
   VIEWPORT_UNITS,
-} from './geometry.js';
+} from '@trellis/app-mark';
 
 /**
  * The note that stands beside the generated files.

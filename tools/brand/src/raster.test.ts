@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { LAYER_PIXELS } from './assets.js';
 import { adaptiveForeground, squareIcon } from './drawings.js';
-import { CENTRE_UNITS, round } from './geometry.js';
+import { CENTRE_UNITS, round } from '@trellis/app-mark';
 import { pixelDistance, rasterise, readPngHeader } from './raster.js';
 
 /**

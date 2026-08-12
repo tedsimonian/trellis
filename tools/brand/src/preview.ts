@@ -10,7 +10,7 @@ import {
   splashMark,
   squareIcon,
 } from './drawings.js';
-import { BOX_UNITS, LAUNCHER_ICON_DP, MARK_COLOURS, VIEWPORT_UNITS } from './geometry.js';
+import { BOX_UNITS, LAUNCHER_ICON_DP, MARK_COLOURS, VIEWPORT_UNITS } from '@trellis/app-mark';
 import { rasterise } from './raster.js';
 
 /**

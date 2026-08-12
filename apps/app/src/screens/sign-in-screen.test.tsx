@@ -1,4 +1,5 @@
 import { render, screen, userEvent } from '@testing-library/react-native';
+import { LEAF_BLADE_PATH, MARK_COLOURS, leafTransform } from '@trellis/app-mark';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 import { describe, expect, it, vi } from 'vitest';
@@ -15,9 +16,9 @@ import {
   SIGNING_YOU_IN,
 } from '../sign-in/copy';
 import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../theme';
+import { APP_MARK_ID, APP_MARK_SIZE } from '../ui/app-mark';
 import { PRIMARY_ICON_SIZE } from '../ui/controls';
 import { drawn, styleOf, type Drawn } from '../ui/drawn.test-helper';
-import { PLACEHOLDER_LOGO_ID, PLACEHOLDER_LOGO_SIZE } from '../ui/logo-placeholder';
 import { SignInScreen } from './sign-in-screen';
 
 /**
@@ -160,7 +161,7 @@ function ancestorStyled(from: Drawn, key: string): Drawn {
 }
 
 /**
- * The placeholder mark.
+ * The mark at the top of the screen.
  *
  * Found with hidden elements included, because the mark hides itself from a
  * screen reader on purpose: the title beside it is the word Trellis, and a
@@ -169,8 +170,27 @@ function ancestorStyled(from: Drawn, key: string): Drawn {
  * @returns The drawing itself, inside the box that carries the identifier.
  */
 function mark(): Drawn {
-  const box = screen.getByTestId(PLACEHOLDER_LOGO_ID, { includeHiddenElements: true });
-  return drawn(box.children[0], 'placeholder mark');
+  const box = screen.getByTestId(APP_MARK_ID, { includeHiddenElements: true });
+  return drawn(box.children[0], 'app mark');
+}
+
+/**
+ * Every shape the mark draws, at whatever depth it draws it.
+ *
+ * The leaf sits under a transform group and its mask sits under a `Defs`, so a
+ * check that the drawing is the one the brand publishes has to walk rather than
+ * read one level.
+ *
+ * @param from - Where to start walking, which is the drawing itself.
+ * @returns Every element beneath it.
+ */
+function shapes(from: Drawn): readonly Drawn[] {
+  const found: Drawn[] = [];
+  for (const child of from.children) {
+    if (typeof child === 'string') continue;
+    found.push(child, ...shapes(child));
+  }
+  return found;
 }
 
 describe.each(SCHEMES)('the first run, in %s', (scheme) => {
@@ -283,13 +303,41 @@ describe.each(SCHEMES)('the first run, in %s', (scheme) => {
     });
   });
 
-  it('draws the placeholder mark at the size the card marks the screen with', async () => {
+  it('draws the mark at the size the card marks the screen with', async () => {
     await drawSignIn(scheme, false);
 
-    expect(mark().props).toMatchObject({
-      height: PLACEHOLDER_LOGO_SIZE,
-      width: PLACEHOLDER_LOGO_SIZE,
-    });
+    expect(mark().props).toMatchObject({ height: APP_MARK_SIZE, width: APP_MARK_SIZE });
+  });
+
+  it('draws the leaf the brand publishes, and no trellis behind it', async () => {
+    await drawSignIn(scheme, false);
+
+    // The blade, its fill and the transform that places it are read from
+    // `@trellis/app-mark`, which is the same source `splash-mark.svg` is written
+    // from. Asserting them here is what stops the screen quietly acquiring a
+    // second drawing of the leaf.
+    const blade = shapes(mark()).filter((shape) => shape.props['d'] === LEAF_BLADE_PATH);
+    expect(blade).toHaveLength(1);
+    expect(drawn(blade[0], 'the blade').props['fill']).toBe(MARK_COLOURS.leaf);
+    expect(drawn(drawn(blade[0], 'the blade').parent, 'its group').props['transform']).toBe(
+      leafTransform(),
+    );
+    // The captain settled this slot on the leaf alone on 2026-08-12: a sign-in
+    // screen is already drawn on the product's paper, so a trellis behind the
+    // leaf would be wallpaper. The battens are a stroke in the paper ramp, and
+    // nothing on this screen may draw one.
+    for (const shape of shapes(mark())) {
+      expect(shape.props['stroke']).not.toBe(MARK_COLOURS.batten);
+      expect(shape.props['fill']).not.toBe(MARK_COLOURS.ground);
+    }
+  });
+
+  it('dims the drawing in the dark palette rather than repainting it', async () => {
+    await drawSignIn(scheme, false);
+
+    // What `foundations-dark-theme.html` says about a picture, and what
+    // `splash-mark-dark.svg` already does with this same leaf.
+    expect(mark().props['opacity']).toBe(tokens.theme.sceneOpacity[scheme]);
   });
 });
 

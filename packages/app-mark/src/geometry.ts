@@ -3,10 +3,15 @@ import { color, tokens } from '@trellis/design-tokens';
 /**
  * Where the app mark comes from, and every number it is drawn with.
  *
- * The mark is a trellis with one leaf climbing it, which is the drawing
- * `screens-sign-in.html` already carries as `#brand-provisional` and calls a
- * placeholder. Nothing here is invented: the leaf is the icon set's own `leaf`
- * glyph, the colours are token roles, and the box is Android's.
+ * The mark is a trellis with one leaf climbing it, and `foundations-app-mark.html`
+ * is the card that states it. Nothing here is invented: the leaf is the icon
+ * set's own `leaf` glyph, the colours are token roles, and the box is Android's.
+ *
+ * **This is a package rather than a tool because two things read it.**
+ * `tools/brand` writes the launcher and splash files from it at build time, and
+ * `apps/app/src/ui/app-mark.tsx` draws the leaf on the sign-in screen from the
+ * same paths and the same transform. Nothing here touches a file or a raster,
+ * so Metro can bundle all of it.
  *
  * **An icon is not an icon-set glyph blown up**, so three things did change,
  * and each one is written where it is made:
@@ -93,6 +98,17 @@ export const SAFE_DIAMETER_UNITS = 66;
 export const SAFE_RADIUS_UNITS = SAFE_DIAMETER_UNITS / 2;
 
 /**
+ * Where a window cropped to the safe circle sits on the 108 unit box.
+ *
+ * Two surfaces show the leaf and nothing else, and both crop to this square:
+ * the splash, because Android sizes a splash icon by the circle it fits in, and
+ * the sign-in screen, because the captain settled that slot on the leaf alone on
+ * 2026-08-12. Deriving the origin here rather than in each of them is what keeps
+ * the two the same drawing.
+ */
+export const SAFE_CROP_ORIGIN_UNITS = (BOX_UNITS - SAFE_DIAMETER_UNITS) / 2;
+
+/**
  * How far inside the safe circle the mark stops.
  *
  * One unit of this box, which is two thirds of a dp at launcher size. The leaf
@@ -149,6 +165,18 @@ export const LEAF_BLADE_PATH = 'M4.4 19.6C2.8 13.9 6 5.3 19.6 4.4 20 15 13.6 21.
 
 /** The same glyph's midrib. */
 export const LEAF_MIDRIB_PATH = 'M4.4 19.6C8 15.5 12 12.4 16.6 10.4';
+
+/**
+ * What a luminance mask shows through, and what it holds back.
+ *
+ * Neither is a colour the design system has an opinion about. An SVG mask is
+ * read as brightness, so white passes the pixel under it and black stops it, and
+ * these two are the drawing's own machinery rather than paint. They are named
+ * here because three surfaces cut the midrib out of the blade this way: the
+ * themed icon, the splash, and the sign-in screen.
+ */
+export const MASK_SHOWS = '#FFFFFF';
+export const MASK_HIDES = '#000000';
 
 /**
  * How wide the midrib is drawn, in the glyph's own 24 unit box.
