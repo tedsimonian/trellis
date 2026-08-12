@@ -82,6 +82,11 @@ A dev server that is already answering is reused, and the harness first asks it 
 A neighbouring worktree's server is refused by name rather than photographed, since the two serve the same app under the same address and nothing else would tell them apart.
 Pass `--port` when two checkouts need to run at once.
 
+That refusal is the polite half of sharing a port, and the other half is not polite.
+A neighbouring session that frees the port by pattern, which is the ordinary way to clear a server somebody left behind, ends your run wherever it had got to: on 2026-08-12 two loaded runs died that way, part way through a capture, with nothing in the output to say who did it.
+A run killed like that also leaves its own dev server behind, because the harness never reaches the line that stops it.
+So give a run its own port whenever another session in the pool might be capturing, rather than finding out afterwards.
+
 ## Where a run says its time went
 
 Every picture prints one line, whether it was taken or the capture failed on the way to it.
