@@ -8,7 +8,7 @@ import type { FigureRow } from '../day/detail';
 import { METRIC } from '../day/season.test-helper';
 import { ThemeProvider } from '../theme';
 import { drawn, styleOf } from './drawn.test-helper';
-import { TaskFigures } from './task-figures';
+import { FiguresTable, type FigureColumns } from './figures-table';
 
 /**
  * The figures table, proved to state a figure the way the design system does.
@@ -54,11 +54,19 @@ const ROWS: readonly FigureRow[] = [
   { question: 'Thin to', figure: SPACING, qualifier: WHEN_TO_THIN },
 ];
 
-/** Draws the table. */
-async function drawTable(rows: readonly FigureRow[] = ROWS): Promise<void> {
+/**
+ * Draws the table.
+ *
+ * @param rows - The rows, or the two a real direct sowing produces.
+ * @param columns - Which way the split leans, or the way the task detail leans.
+ */
+async function drawTable(
+  rows: readonly FigureRow[] = ROWS,
+  columns: FigureColumns = 'figureLed',
+): Promise<void> {
   await render(
     <ThemeProvider>
-      <TaskFigures rows={rows} />
+      <FiguresTable columns={columns} rows={rows} />
     </ThemeProvider>,
   );
 }
@@ -111,5 +119,25 @@ describe('the figures table', () => {
     await drawTable([]);
 
     expect(screen.queryByText('How deep')).toBeNull();
+  });
+});
+
+describe('how the two columns share a row', () => {
+  it('gives the figure the larger share where the answers are the long half', async () => {
+    await drawTable(ROWS, 'figureLed');
+
+    const question = styleOf(screen.getByText('How deep'));
+    const figure = styleOf(drawn(screen.getByText(DEPTH).parent, 'figure cell'));
+
+    expect(Number(figure['flexGrow'])).toBeGreaterThan(Number(question['flexGrow']));
+  });
+
+  it('turns that around where the questions are', async () => {
+    await drawTable(ROWS, 'questionLed');
+
+    const question = styleOf(screen.getByText('How deep'));
+    const figure = styleOf(drawn(screen.getByText(DEPTH).parent, 'figure cell'));
+
+    expect(Number(question['flexGrow'])).toBeGreaterThan(Number(figure['flexGrow']));
   });
 });

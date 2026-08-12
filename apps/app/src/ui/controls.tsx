@@ -1,5 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { Children } from 'react';
+import { Children, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { textStyle, useScheme, useThemed } from '../theme';
@@ -711,6 +711,47 @@ export function DisclosedRegion({ text }: { readonly text: string }): React.JSX.
   return (
     <View style={styles.disclosed}>
       <Text style={styles.disclosedText}>{text}</Text>
+    </View>
+  );
+}
+
+/**
+ * One disclosure and whatever it opens, as a pair that holds its own state.
+ *
+ * Closed by default, always. A gardener who already knows how to thin must
+ * never scroll past an explanation of it, and an expanded-by-default control is
+ * that failure with extra steps.
+ *
+ * The pair is here rather than on either screen that draws it, because the two
+ * halves only work together: the label says what the next press will do, so the
+ * control and the region have to agree about whether the region is showing.
+ * Two copies of that agreement is one copy too many.
+ *
+ * @param props.closed - What the control says while the region is shut.
+ * @param props.open - What it says once the region is showing, which is what the
+ *        next press will do.
+ * @param props.text - The explanation.
+ */
+export function Disclosure({
+  closed,
+  open,
+  text,
+}: {
+  readonly closed: string;
+  readonly open: string;
+  readonly text: string;
+}): React.JSX.Element {
+  const [showing, setShowing] = useState(false);
+  return (
+    <View>
+      <DisclosureButton
+        expanded={showing}
+        label={showing ? open : closed}
+        onPress={() => {
+          setShowing((was) => !was);
+        }}
+      />
+      {showing ? <DisclosedRegion text={text} /> : null}
     </View>
   );
 }

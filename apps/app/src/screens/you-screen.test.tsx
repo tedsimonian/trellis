@@ -111,14 +111,16 @@ function unitsHandle(
  *
  * @param scheme - The palette to draw it in.
  * @param units - The two unit settings, or the metric defaults.
- * @param onOpenGarden - Where the row counting the spaces leads.
- * @param onOpenAccount - Where the account row leads.
+ * @param leads - Where each of the three rows that lead somewhere goes.
  */
 async function draw(
   scheme: ColorScheme,
   units: UnitPreferencesHandle = unitsHandle().handle,
-  onOpenGarden: () => void = () => undefined,
-  onOpenAccount: () => void = () => undefined,
+  leads: {
+    readonly place?: () => void;
+    readonly garden?: () => void;
+    readonly account?: () => void;
+  } = {},
 ): Promise<void> {
   palette.scheme = scheme;
   chosen.value = null;
@@ -126,8 +128,9 @@ async function draw(
     <ThemeProvider>
       <SeededSeasonProvider>
         <YouScreen
-          onOpenAccount={onOpenAccount}
-          onOpenGarden={onOpenGarden}
+          onOpenAccount={leads.account ?? (() => undefined)}
+          onOpenGarden={leads.garden ?? (() => undefined)}
+          onOpenPlace={leads.place ?? (() => undefined)}
           session={SESSION}
           units={units}
         />
@@ -178,7 +181,7 @@ describe.each(SCHEMES)('the shape of the screen, in %s', (scheme) => {
 describe('what leads somewhere, and what does not', () => {
   it('opens the Garden tab from the row that counts the spaces', async () => {
     const opened = vi.fn();
-    await draw('light', unitsHandle().handle, opened);
+    await draw('light', unitsHandle().handle, { garden: opened });
 
     await userEvent.press(screen.getByRole('button', { name: new RegExp(MANAGE_SPACES, 'u') }));
 
@@ -187,24 +190,33 @@ describe('what leads somewhere, and what does not', () => {
 
   it('opens the account from the row that names it', async () => {
     const opened = vi.fn();
-    await draw('light', unitsHandle().handle, () => undefined, opened);
+    await draw('light', unitsHandle().handle, { account: opened });
 
     await userEvent.press(screen.getByRole('button', { name: new RegExp(ADDRESS, 'u') }));
 
     expect(opened).toHaveBeenCalledTimes(1);
   });
 
-  it('leaves the zone and the digest as statements, not as buttons', async () => {
+  it('opens the place from the row that states the zone', async () => {
+    const opened = vi.fn();
+    await draw('light', unitsHandle().handle, { place: opened });
+
+    await userEvent.press(screen.getByRole('button', { name: /^Zone /u }));
+
+    expect(opened).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the digest as a statement, not as a button', async () => {
     await draw('light');
 
-    // Two rows, two destinations that are not built. The chevron follows the
-    // destination, so neither is a button and neither carries a mark promising
-    // one. They become buttons on the day their surfaces land.
+    // One row, one destination that is not built: switching the daily message
+    // off and moving its hour is the stored preference the digest slice owns.
+    // The chevron follows the destination, so the row is not a button and
+    // carries no mark promising one. It becomes one on the day that lands.
     const names = screen
       .getAllByRole('button')
       .map((control) => String(control.props['accessibilityLabel'] ?? ''));
 
-    expect(names.some((name) => name.startsWith('Zone '))).toBe(false);
     expect(names.some((name) => name.includes('message a day'))).toBe(false);
   });
 

@@ -223,6 +223,17 @@ export const CLIMATE_NORMAL_PERIOD_YEARS = 30;
  */
 export const SOIL_TEMPERATURE_DEPTH_CM = 6;
 
+/**
+ * The soil temperature a warm-soil crop waits for, in Celsius.
+ *
+ * Ten degrees at the reference depth above, which is the figure extension
+ * services publish germination guidance against and the gate
+ * `soil_temp_10c_day_of_year` on a climate cell is named after. It is here
+ * rather than beside the derivation because the phone states the same figure
+ * back to the gardener, and two copies of a threshold drift.
+ */
+export const SOIL_TEMPERATURE_GATE_C = 10;
+
 // ---------------------------------------------------------------------------
 // Hardening off
 // ---------------------------------------------------------------------------
