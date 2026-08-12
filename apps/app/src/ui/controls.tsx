@@ -141,8 +141,12 @@ function createStyles(scheme: ColorScheme) {
     // `scenario-four-questions.html` leaves step 3 on the control's own centred
     // base. So the screen says, and each one names the card it read.
     choiceLeading: {
-      alignSelf: 'stretch',
-      justifyContent: 'flex-start',
+      // `alignItems` and not `justifyContent`. A Pressable is a column, so its
+      // main axis is the vertical one and `justifyContent: 'flex-start'` moves
+      // the label up rather than left. It was written that way until 2026-08-12
+      // and every choice in the flow drew centred against a card that draws them
+      // all leading.
+      alignItems: 'flex-start',
     },
     choicePressed: {
       backgroundColor: color('bg.sunken', scheme),
