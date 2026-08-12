@@ -120,7 +120,17 @@ export default ({ projectRoot }: ConfigContext): ExpoConfig => {
     // light sensor instead. Asking for the permission to change a phone's
     // brightness, in order to never change it, is a permission prompt the
     // product would have to explain and could not justify.
-    plugins: ['expo-status-bar'],
+    //
+    // `expo-secure-store` is listed, and its one job here is Android. The
+    // plugin points the manifest's backup and data-extraction rules at the
+    // module's own XML, which keeps the keystore-backed entries out of Android
+    // Auto Backup and out of an ADB backup. That is the second half of what
+    // finding 17 of the 2026-08-10 audit named, the first half being that the
+    // session is encrypted at all; see `src/session/store.ts`. Face ID is
+    // refused rather than left at its default, because the app never passes
+    // `requireAuthentication` and an unused permission string still has to be
+    // explained to a store reviewer.
+    plugins: ['expo-status-bar', ['expo-secure-store', { faceIDPermission: false }]],
     // The React Compiler memoises the app for us, so the drawing layer holds no
     // hand-written `useMemo`, `useCallback` or `React.memo` at all.
     //
