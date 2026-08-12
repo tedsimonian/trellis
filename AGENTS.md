@@ -90,6 +90,8 @@ Other commands:
 | `pnpm gate`                             | The whole branch gate, in CI's own order. See "Gate policy".                                            |
 | `pnpm crops:validate`                   | Schema, bounds, citations and the cross-crop consistency linter.                                        |
 | `pnpm crops:publish`                    | Publishes the curated crop records into the development Supabase project. See "The database".           |
+| `pnpm models:pull`                      | Rewrites `data/models/catalogue.json` from the AI Gateway's own listing. Needs the gateway key.         |
+| `pnpm agent:probe`                      | Rewrites `data/models/conformance.json` from a live probe run. Needs the gateway key and costs money.   |
 | `pnpm curator`                          | The crop curation tool, on `http://127.0.0.1:4319`. Local only, no framework, writes the YAML in place. |
 | `pnpm climate:derive --lat .. --lon ..` | Derives a climate cell from the ERA5-Land archive into `data/climate`.                                  |
 | `pnpm weather:record --lat .. --lon ..` | Records a forecast, or replays observed weather, into `data/fixtures/weather`.                          |
@@ -116,6 +118,7 @@ Other commands:
 | `data/fixtures/weather/seasons/`    | Whole-season recordings, which are longer than any forecast. `--days` writes here. |
 | `data/fixtures/climate-validation/` | ERA5-Land recordings at seven NOAA station coordinates, for the frost check.       |
 | `data/fixtures/*.yaml`              | Example gardens, which is what `--space fixtures/...` resolves against.            |
+| `data/models/`                      | The model registry: curated entries, the pulled gateway catalogue, the probe run.  |
 
 ## Branches and environments
 
@@ -180,6 +183,53 @@ Deleting a token the platform has reported dead is the sending slice's job and t
 **`agent_runs` is append-only and it is the whole cost model.**
 One row per completed model call, written by the engine from the provider's own usage block, never amended.
 `0006_grants_and_rls.sql` granted nothing on five other tables either: `task_notifications`, `notification_sends`, `crop_corrections`, `planting_stage_events` and `enum_extensions` are still unwritable, and each needs a reader before its privilege model can be chosen.
+
+## The AI layer
+
+`packages/agent` is the whole of it, and it is the only place in this repository that names a model.
+`data/models` is the registry it reads.
+Read `packages/agent/README.md` for the model-per-job table and the evidence behind each choice.
+
+**One route. Every model reaches Trellis through the Vercel AI Gateway.**
+`AI_GATEWAY_API_KEY` is the single credential, there is no per-provider key and there is no direct-provider path.
+The captain settled that on 2026-08-13, superseding plan section 8.3: the gateway retries across providers itself, and the live routing metadata for a Claude call names three providers it can fall back to, so a provider outage is already covered a layer down.
+What stays concentrated is Vercel, and that was accepted.
+
+**A call site names a purpose and never a model.**
+There are two purposes, `review.task_batch` and `synthesis.weather_clause`, and the list is closed at two because the product calls a model in exactly two places.
+Which model serves a purpose is `data/models/purposes.yaml`, so retuning the choice never touches the job.
+
+**One ESLint rule and three tests hold the boundary up.**
+`no-restricted-imports` refuses every model SDK outside `packages/agent/src/adapters`, which is the one directory allowed to hold a transport, and `packages/agent/model-sdk-import.test.ts` lints probes through the real configuration to prove the ban bites.
+`packages/agent/src/provider-boundary.test.ts` is the half neither of those can reach, because a model name leaks as a string far more easily than as an import: it walks the whole repository for anything shaped like `provider/model` outside this package.
+`packages/agent/src/registry.test.ts` is the offline gate over the committed registry: it refuses a purpose routed to a model the probes never admitted, and it is what runs in CI, because both registry commands need the gateway credential and CI is deliberately a workflow that needs no secret.
+
+**A capability is measured, never declared.**
+The gateway's own catalogue tags exactly one of its 210 language models as supporting structured output, which is plainly not a description of the world, and nothing here reads that tag.
+`pnpm agent:probe` puts four adversarial probes and six judgement cases to every registered model and writes what it found; a model that fails a probe drops a tier automatically rather than being edited down by hand.
+Four findings from the run of 2026-08-13 are worth knowing before re-deriving them.
+`anthropic/claude-opus-5` refuses every structured-output request through this gateway with a 429 saying it has no access, while `claude-opus-4.8` and `claude-sonnet-5` serve the identical request from the same key, so it earns no tier and nothing routes to it.
+Every OpenAI model refuses `oneOf` outright, so a schema is built from `z.union` and never `z.discriminatedUnion`.
+`alibaba/qwen3.7-flash` requires the word "json" in the messages before it will honour a schema at all, which is the prompt hack the plan forbids, so it stays reduced.
+And the models the review pass can trust are not the expensive ones: on eighteen scored batches `google/gemini-2.5-flash-lite` at 0.10 per million was the only model that never vetoed a frost warning, and `claude-sonnet-5` at twenty times the price vetoed it twice.
+
+**Nothing in the layer throws for a model-side failure.**
+A provider outage, a capability shortfall and a schema violation are expected business outcomes here, and each arrives at the caller as a stated failure with an `agent_runs` row beside it.
+A degraded pass still writes a row, because "no conforming model for three passes running" is only a condition somebody can see if every one of those passes left something behind.
+
+**The reviewer is advisory and veto-only, and its absence is safe by construction.**
+It may reject a candidate the validator passed and it may never approve one the validator rejected, add one, or alter a field.
+So a missing review pass is identical to the model approving everything, and the only question left is whether a day of delay costs a plant: urgency 4 and above promotes on the validator's verdict alone and everything else waits.
+`DEGRADED_PROMOTION_URGENCY` is where that lives.
+
+**The one sentence a model may write is a template, not a finished sentence.**
+`connective_weather_clause` comes back with slot names in it, and `synthesise` fills them in the gardener's own units, so changing a unit setting re-renders the clause along with everything else on the card.
+Five checks stand between the model and the gardener, in `clauseRejection`: a slot the request did not offer, a digit typed instead of taken from a slot, a folk measure, a hardcoded unit, and the design system's own length cap measured against the filled sentence.
+The two vocabulary gates read the same files the crop records and the template catalogue are held to, so a model cannot say what a curator may not.
+
+**The diary is a prompt-injection surface and is fenced.**
+It is passed as delimited data, labelled as data in the instruction above it, placed last so nothing after it reads as a continuation, and it never goes in the system prompt.
+`prompt.test.ts` holds all four.
 
 ## The phone app
 

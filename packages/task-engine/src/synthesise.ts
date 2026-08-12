@@ -69,7 +69,7 @@ export function synthesise(
     throw new Error(`Template ${candidate.template_id} is not in the catalogue.`);
   }
   const written = writtenSlots(template, candidate.slot_values, units);
-  const clauses = fallbackClauses(template, written);
+  const clauses = clauseSlots(template, candidate.slot_values, written);
   const forFilling = { ...written, ...clauses };
   return {
     id: candidate.id,
@@ -135,30 +135,37 @@ function writeMeasurement(slot: MeasurementSlot, value: SlotValue, units: UnitPr
 }
 
 /**
- * The deterministic clause for every model-writable slot the template declares
- * that nothing has already filled.
+ * The clause for every model-writable slot the template declares.
  *
- * The clause is prose by nature and has no source-native form, so it is the one
- * slot value the task stores as written text. Everything else the task stores is
- * the candidate's own number, so changing a unit setting re-renders from the
- * figures rather than from a sentence.
+ * A clause is a line of the template catalogue written for one task rather than
+ * for every task, so it is a sentence with slots in it and not a finished
+ * sentence. That is what keeps amendment A6 true of it: the figures inside it
+ * are the candidate's own numbers, filled here in the gardener's units, so
+ * changing a unit setting re-renders the clause along with everything else. A
+ * clause stored as finished text would be the one sentence on the card that
+ * still read in millimetres after the gardener asked for inches.
  *
- * @throws {Error} When a model-writable slot has no fallback to fall back to.
+ * The candidate's own value wins where there is one, which is where a
+ * model-written clause arrives; the template's deterministic fallback is used
+ * otherwise, so a model failure produces flatter copy rather than no task.
+ *
+ * @throws {Error} When a model-writable slot has neither a supplied clause nor a fallback.
  */
-function fallbackClauses(
+function clauseSlots(
   template: TaskTemplate,
+  values: Readonly<Record<string, SlotValue>>,
   written: Readonly<Record<string, string>>,
 ): Record<string, string> {
   const clauses: Record<string, string> = {};
   for (const slot of template.model_writable_slots) {
-    if (slot in written) continue;
-    const clause = template.fallback_clauses[slot];
-    if (clause === undefined) {
+    const supplied = values[slot];
+    const source = typeof supplied === 'string' ? supplied : template.fallback_clauses[slot];
+    if (source === undefined) {
       throw new Error(
         `Template ${template.id} declares a model-writable slot "${slot}" with no fallback clause.`,
       );
     }
-    clauses[slot] = fill(clause, written);
+    clauses[slot] = fill(source, written);
   }
   return clauses;
 }

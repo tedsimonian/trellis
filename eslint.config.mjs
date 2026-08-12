@@ -32,6 +32,10 @@ import NO_HARDCODED_DESIGN_VALUES from './tools/design-sync/eslint-design-rules.
  * 5. `no-restricted-imports` inside the phone app refuses React Native's own
  *    `Pressable`, so every control is drawn by the one that carries the design
  *    system's focus ring. See NO_UNRINGED_PRESSABLE below.
+ * 6. `no-restricted-imports` refuses every model SDK outside the one adapter
+ *    directory in `packages/agent`, which is what makes "no provider is named
+ *    outside one package" a build failure rather than an intention. See
+ *    NO_PROVIDER_SDK below.
  */
 
 /**
@@ -244,6 +248,26 @@ const NO_UNRINGED_PRESSABLE = {
  */
 const APP_RUNTIME_FILES = ['apps/app/index.ts', 'apps/app/src/**/*.ts', 'apps/app/src/**/*.tsx'];
 
+/**
+ * The model SDKs, refused everywhere except the one directory that may hold one.
+ *
+ * Plan section 8.2: no model, provider or vendor SDK is named outside one
+ * package, and inside that package only `src/adapters` may import a transport.
+ * That boundary is the whole of what makes the layer model agnostic, and an
+ * intention nothing enforces is not a boundary. `packages/agent/src/adapters`
+ * is exempted below; every other file in the repository, including the rest of
+ * `packages/agent`, gets this.
+ *
+ * The pattern rather than a name list, because a provider package is added to
+ * the ecosystem every few weeks and a list would be out of date before it was
+ * reviewed. `ai` itself is named because it carries the gateway provider.
+ */
+const NO_PROVIDER_SDK = {
+  group: ['ai', '@ai-sdk/*', '@anthropic-ai/*', 'openai', '@google/*', 'cohere-ai', 'ollama'],
+  message:
+    'A model SDK may only be imported inside packages/agent/src/adapters. Everything above that boundary names a purpose and never a model or a transport: see plan section 8.2 and packages/agent/README.md.',
+};
+
 const NO_HARDCODED_UNITS = [
   {
     selector: `Literal[value=/${HARDCODED_UNIT_PATTERN}/]`,
@@ -291,6 +315,7 @@ export default tseslint.config(
         { allowNumber: true, allowBoolean: true },
       ],
       'no-restricted-syntax': ['error', ...NO_WALL_CLOCK],
+      'no-restricted-imports': ['error', { patterns: [NO_PROVIDER_SDK] }],
       eqeqeq: ['error', 'always'],
     },
   },
@@ -314,7 +339,10 @@ export default tseslint.config(
     files: APP_RUNTIME_FILES,
     languageOptions: { globals: REACT_NATIVE_GLOBALS },
     rules: {
-      'no-restricted-imports': ['error', { paths: [NO_UNRINGED_PRESSABLE] }],
+      'no-restricted-imports': [
+        'error',
+        { paths: [NO_UNRINGED_PRESSABLE], patterns: [NO_PROVIDER_SDK] },
+      ],
 
       // Back on, against typescript-eslint's blanket recommendation to leave it
       // off. That recommendation holds wherever TypeScript already reports an
@@ -336,7 +364,7 @@ export default tseslint.config(
       'no-restricted-syntax': ['error', ...NO_WALL_CLOCK, ...NO_HARDCODED_UNITS],
       'no-restricted-imports': [
         'error',
-        { paths: [NO_UNBUNDLABLE_CROP_SCHEMA], patterns: [NO_ENGINE_IO] },
+        { paths: [NO_UNBUNDLABLE_CROP_SCHEMA], patterns: [NO_ENGINE_IO, NO_PROVIDER_SDK] },
       ],
     },
   },
@@ -347,7 +375,7 @@ export default tseslint.config(
     // is for; none of it is bundled into anything.
     files: ['packages/task-engine/**/*.test.ts', 'packages/task-engine/**/*.test-helper.ts'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [NO_ENGINE_IO] }],
+      'no-restricted-imports': ['error', { patterns: [NO_ENGINE_IO, NO_PROVIDER_SDK] }],
     },
   },
   {
@@ -430,8 +458,20 @@ export default tseslint.config(
   {
     // The one file allowed to reach for React Native's own `Pressable`, because
     // it is the file that wraps it. See NO_UNRINGED_PRESSABLE above. Every other
-    // rule stays on; only the import ban is lifted, and only here.
+    // rule stays on; only that one import is allowed back, and only here, which
+    // is why the model SDK ban is restated rather than the whole rule switched
+    // off: `no-restricted-imports` replaces its options per file rather than
+    // merging them.
     files: ['apps/app/src/ui/pressable.tsx'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [NO_PROVIDER_SDK] }],
+    },
+  },
+  {
+    // The one directory in the repository that may hold a model transport,
+    // which is the whole of what makes the layer above it model agnostic. See
+    // NO_PROVIDER_SDK above.
+    files: ['packages/agent/src/adapters/**/*.ts'],
     rules: {
       'no-restricted-imports': 'off',
     },

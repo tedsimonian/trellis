@@ -1,0 +1,86 @@
+# Which model performs each job, and why that one.
+#
+# This is the only place in the repository where a job is bound to a model. A
+# call site names a purpose and nothing else, so retuning a choice is an edit to
+# this file and never to the job.
+#
+# Nothing here is chosen by reputation. `tier` is what the probe suite measured,
+# `min_judgement_score` is what the judgement cases measured, and every price
+# quoted below is from the catalogue pull recorded in `catalogue.json`. The
+# reasoning behind each ladder is `packages/agent/README.md`, in full.
+purposes:
+  - id: review.task_batch
+    tier: full
+    # The batch is capped at four candidates by `TASK_VOLUME_CAPS`, the system
+    # prompt and scaffolding are about 700 tokens, each candidate about 120, and
+    # the open-task headlines are capped at eight by the same table. The one
+    # unbounded part is the diary the caller passes, so this figure is the
+    # contract for it: about 30,000 tokens of diary, which is roughly a hundred
+    # entries of two hundred words.
+    max_prompt_tokens: 32000
+    # 17 of the 18 scored batches. It is set here rather than lower because the
+    # verdict this job can get wrong is a veto on frost protection, and on the
+    # run of 2026-08-13 this exact bar separated the models that never vetoed
+    # the frost case from the models that did. See the README: the aggregate is
+    # a proxy for that one case, and it is the proxy the schema can express.
+    min_judgement_score: 0.94
+    models:
+      - google/gemini-2.5-flash-lite
+      - openai/gpt-5-mini
+    reasoning: >-
+      Reads a gardener's own diary and decides whether a job the deterministic
+      validator already passed is still worth asking for. Wants comprehension
+      over short free text rather than reasoning depth; no tools, no vision, a
+      bounded prompt, and it runs in a scheduled pass where nobody is waiting.
+      Once per space per day. The wrong answer is not symmetric: a wrong
+      approval costs a gardener a job they did not need, because the validator
+      has already passed it, while a wrong veto on frost protection costs them
+      the plant. So this job earns the strictest bar in the layer, and the bar is
+      what "earns a strong model" means here rather than the price of the model.
+      The evidence says the two are not the same thing. On 18 scored batches,
+      google/gemini-2.5-flash-lite at 0.10 and 0.40 per million was the only
+      model to score 18 of 18, while anthropic/claude-sonnet-5 at 2.00 and 10.00
+      scored 16 and both of its misses were vetoes of the frost case. So the
+      cheapest model that clears the bar is also the best-scoring one, and it is
+      twenty times cheaper than the model reputation would have picked.
+      openai/gpt-5-mini at 0.25 and 2.00 is the second rung: 17 of 18, and its
+      one miss was a false veto on thinning rather than on frost.
+  - id: synthesis.weather_clause
+    tier: reduced
+    # A headline, at most a handful of slots and at most a handful of forecast
+    # facts, under a system prompt of about 230 tokens. Roughly ten times the
+    # widest request the template catalogue can produce.
+    max_prompt_tokens: 4000
+    # No bar. The judgement cases score review verdicts, and scoring a clause
+    # writer against them would be measuring a job it does not do. What stands
+    # in for it is `clauseRejection`, which is five deterministic checks on every
+    # sentence rather than a sample of eighteen.
+    min_judgement_score: null
+    models:
+      - amazon/nova-micro
+      - alibaba/qwen3.7-flash
+    reasoning: >-
+      Writes one connective sentence at the top of a job, as a template with slot
+      names in it rather than as finished prose. No reasoning depth, no tools, no
+      vision, a prompt under two thousand tokens, and a scheduled pass. More
+      frequent than the review, because it runs once per task that has a
+      model-writable slot rather than once per space. It reaches the model
+      through the text call and never asks for a schema, so it takes the reduced
+      tier: requiring the full tier would exclude cheaper models over a
+      capability this job does not use. The wrong answer is bounded by
+      construction. Five checks stand between the model and the gardener, and a
+      sentence that fails any of them falls back to the template's own curated
+      clause, which is the sentence that ships today, so the worst outcome is
+      flatter copy rather than a wrong one. That is why this job takes the
+      cheapest model that writes a usable sentence rather than the best one.
+      amazon/nova-micro at 0.035 and 0.14 per million is that model, and it was
+      chosen by running the shipped writer over three real requests against six
+      candidates on 2026-08-13. It used the slots it was given on all three and
+      claimed nothing the forecast had not said. openai/gpt-5-nano returned an
+      empty clause every time, because a reasoning model spends this output
+      budget before it writes anything, and openai/gpt-4.1-nano passed all five
+      checks while telling a gardener that mild temperatures made it a good time
+      to cover a plant against frost. alibaba/qwen3.7-flash at 0.03 and 0.13 is
+      the second rung and is fractionally cheaper still; it is second rather than
+      first because its three sentences read as translations rather than as this
+      product's voice, and the design system is the source of truth for that.

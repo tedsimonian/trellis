@@ -1,0 +1,5 @@
+id: openai/gpt-5-mini
+key_owner: platform
+min_cacheable_prefix_tokens: null
+note: >-
+  0.25 and 2.00 per million. The first rung where a model is expected to reason about a batch rather than classify one, and a fifth of the price of the cheapest Claude.

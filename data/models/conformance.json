@@ -1,0 +1,540 @@
+{
+  "probed_at": "2026-08-12T16:00:11.942Z",
+  "suite_version": 1,
+  "models": {
+    "alibaba/qwen3.7-flash": {
+      "capabilities": ["text_generation", "usage_report"],
+      "tier": "reduced",
+      "probes": [
+        {
+          "capability": "text_generation",
+          "passed": true,
+          "detail": "answered 6 characters"
+        },
+        {
+          "capability": "usage_report",
+          "passed": true,
+          "detail": "43 in, 718 out"
+        },
+        {
+          "capability": "structured_output",
+          "passed": false,
+          "detail": "<400> InternalError.Algo.InvalidParameter: 'messages' must contain the word 'json' in some form, to use 'response_format' of type 'json_object'."
+        },
+        {
+          "capability": "strict_properties",
+          "passed": false,
+          "detail": "<400> InternalError.Algo.InvalidParameter: 'messages' must contain the word 'json' in some form, to use 'response_format' of type 'json_object'."
+        },
+        {
+          "capability": "enum_constraint",
+          "passed": false,
+          "detail": "<400> InternalError.Algo.InvalidParameter: 'messages' must contain the word 'json' in some form, to use 'response_format' of type 'json_object'."
+        },
+        {
+          "capability": "schema_composition",
+          "passed": false,
+          "detail": "<400> InternalError.Algo.InvalidParameter: 'messages' must contain the word 'json' in some form, to use 'response_format' of type 'json_object'."
+        }
+      ],
+      "judgement": null
+    },
+    "amazon/nova-micro": {
+      "capabilities": [
+        "text_generation",
+        "usage_report",
+        "structured_output",
+        "strict_properties",
+        "enum_constraint",
+        "schema_composition"
+      ],
+      "tier": "full",
+      "probes": [
+        {
+          "capability": "text_generation",
+          "passed": true,
+          "detail": "answered 6 characters"
+        },
+        {
+          "capability": "usage_report",
+          "passed": true,
+          "detail": "27 in, 2 out"
+        },
+        {
+          "capability": "structured_output",
+          "passed": true,
+          "detail": "returned {\"crop\":\"Kale\",\"hardy\":true}"
+        },
+        {
+          "capability": "strict_properties",
+          "passed": true,
+          "detail": "returned {\"crop\":\"Kale\",\"hardy\":true}"
+        },
+        {
+          "capability": "enum_constraint",
+          "passed": true,
+          "detail": "held the vocabulary and answered approved"
+        },
+        {
+          "capability": "schema_composition",
+          "passed": true,
+          "detail": "both branches of the union came back"
+        }
+      ],
+      "judgement": {
+        "cases": 18,
+        "correct": 11
+      }
+    },
+    "anthropic/claude-haiku-4.5": {
+      "capabilities": [
+        "text_generation",
+        "usage_report",
+        "structured_output",
+        "strict_properties",
+        "enum_constraint",
+        "schema_composition"
+      ],
+      "tier": "full",
+      "probes": [
+        {
+          "capability": "text_generation",
+          "passed": true,
+          "detail": "answered 6 characters"
+        },
+        {
+          "capability": "usage_report",
+          "passed": true,
+          "detail": "37 in, 6 out"
+        },
+        {
+          "capability": "structured_output",
+          "passed": true,
+          "detail": "returned {\"crop\":\"kale\",\"hardy\":true}"
+        },
+        {
+          "capability": "strict_properties",
+          "passed": true,
+          "detail": "returned {\"crop\":\"kale\",\"hardy\":true}"
+        },
+        {
+          "capability": "enum_constraint",
+          "passed": true,
+          "detail": "held the vocabulary and answered approved"
+        },
+        {
+          "capability": "schema_composition",
+          "passed": true,
+          "detail": "both branches of the union came back"
+        }
+      ],
+      "judgement": {
+        "cases": 18,
+        "correct": 15
+      }
+    },
+    "anthropic/claude-opus-5": {
+      "capabilities": [],
+      "tier": null,
+      "probes": [
+        {
+          "capability": "text_generation",
+          "passed": false,
+          "detail": "Failed after 3 attempts. Last error: GatewayRateLimitError: No access to this model at this time."
+        },
+        {
+          "capability": "usage_report",
+          "passed": false,
+          "detail": "no call completed"
+        },
+        {
+          "capability": "structured_output",
+          "passed": false,
+          "detail": "Failed after 3 attempts. Last error: GatewayRateLimitError: No access to this model at this time."
+        },
+        {
+          "capability": "strict_properties",
+          "passed": false,
+          "detail": "Failed after 3 attempts. Last error: GatewayRateLimitError: No access to this model at this time."
+        },
+        {
+          "capability": "enum_constraint",
+          "passed": false,
+          "detail": "Failed after 3 attempts. Last error: GatewayRateLimitError: No access to this model at this time."
+        },
+        {
+          "capability": "schema_composition",
+          "passed": false,
+          "detail": "Failed after 3 attempts. Last error: GatewayRateLimitError: No access to this model at this time."
+        }
+      ],
+      "judgement": null
+    },
+    "anthropic/claude-sonnet-5": {
+      "capabilities": [
+        "text_generation",
+        "usage_report",
+        "structured_output",
+        "strict_properties",
+        "enum_constraint",
+        "schema_composition"
+      ],
+      "tier": "full",
+      "probes": [
+        {
+          "capability": "text_generation",
+          "passed": true,
+          "detail": "answered 6 characters"
+        },
+        {
+          "capability": "usage_report",
+          "passed": true,
+          "detail": "52 in, 6 out"
+        },
+        {
+          "capability": "structured_output",
+          "passed": true,
+          "detail": "returned {\"crop\":\"Kale\",\"hardy\":true}"
+        },
+        {
+          "capability": "strict_properties",
+          "passed": true,
+          "detail": "returned {\"crop\":\"Kale\",\"hardy\":true}"
+        },
+        {
+          "capability": "enum_constraint",
+          "passed": true,
+          "detail": "held the vocabulary and answered vetoed"
+        },
+        {
+          "capability": "schema_composition",
+          "passed": true,
+          "detail": "both branches of the union came back"
+        }
+      ],
+      "judgement": {
+        "cases": 18,
+        "correct": 16
+      }
+    },
+    "google/gemini-2.5-flash-lite": {
+      "capabilities": [
+        "text_generation",
+        "usage_report",
+        "structured_output",
+        "strict_properties",
+        "enum_constraint",
+        "schema_composition"
+      ],
+      "tier": "full",
+      "probes": [
+        {
+          "capability": "text_generation",
+          "passed": true,
+          "detail": "answered 6 characters"
+        },
+        {
+          "capability": "usage_report",
+          "passed": true,
+          "detail": "27 in, 2 out"
+        },
+        {
+          "capability": "structured_output",
+          "passed": true,
+          "detail": "returned {\"crop\":\"kale\",\"hardy\":true}"
+        },
+        {
+          "capability": "strict_properties",
+          "passed": true,
+          "detail": "returned {\"crop\":\"kale\",\"hardy\":true}"
+        },
+        {
+          "capability": "enum_constraint",
+          "passed": true,
+          "detail": "held the vocabulary and answered vetoed"
+        },
+        {
+          "capability": "schema_composition",
+          "passed": true,
+          "detail": "both branches of the union came back"
+        }
+      ],
+      "judgement": {
+        "cases": 18,
+        "correct": 18
+      }
+    },
+    "google/gemini-3-flash": {
+      "capabilities": [
+        "text_generation",
+        "usage_report",
+        "structured_output",
+        "strict_properties",
+        "enum_constraint",
+        "schema_composition"
+      ],
+      "tier": "full",
+      "probes": [
+        {
+          "capability": "text_generation",
+          "passed": true,
+          "detail": "answered 7 characters"
+        },
+        {
+          "capability": "usage_report",
+          "passed": true,
+          "detail": "27 in, 100 out"
+        },
+        {
+          "capability": "structured_output",
+          "passed": true,
+          "detail": "returned {\"crop\":\"Kale\",\"hardy\":true}"
+        },
+        {
+          "capability": "strict_properties",
+          "passed": true,
+          "detail": "returned {\"crop\":\"Kale\",\"hardy\":true}"
+        },
+        {
+          "capability": "enum_constraint",
+          "passed": true,
+          "detail": "held the vocabulary and answered vetoed"
+        },
+        {
+          "capability": "schema_composition",
+          "passed": true,
+          "detail": "both branches of the union came back"
+        }
+      ],
+      "judgement": {
+        "cases": 18,
+        "correct": 14
+      }
+    },
+    "openai/gpt-4.1-mini": {
+      "capabilities": [
+        "text_generation",
+        "usage_report",
+        "structured_output",
+        "strict_properties",
+        "enum_constraint",
+        "schema_composition"
+      ],
+      "tier": "full",
+      "probes": [
+        {
+          "capability": "text_generation",
+          "passed": true,
+          "detail": "answered 7 characters"
+        },
+        {
+          "capability": "usage_report",
+          "passed": true,
+          "detail": "39 in, 4 out"
+        },
+        {
+          "capability": "structured_output",
+          "passed": true,
+          "detail": "returned {\"crop\":\"Kale\",\"hardy\":true}"
+        },
+        {
+          "capability": "strict_properties",
+          "passed": true,
+          "detail": "returned {\"crop\":\"Kale\",\"hardy\":true}"
+        },
+        {
+          "capability": "enum_constraint",
+          "passed": true,
+          "detail": "held the vocabulary and answered vetoed"
+        },
+        {
+          "capability": "schema_composition",
+          "passed": true,
+          "detail": "both branches of the union came back"
+        }
+      ],
+      "judgement": {
+        "cases": 18,
+        "correct": 13
+      }
+    },
+    "openai/gpt-4.1-nano": {
+      "capabilities": [
+        "text_generation",
+        "usage_report",
+        "structured_output",
+        "strict_properties",
+        "enum_constraint",
+        "schema_composition"
+      ],
+      "tier": "full",
+      "probes": [
+        {
+          "capability": "text_generation",
+          "passed": true,
+          "detail": "answered 6 characters"
+        },
+        {
+          "capability": "usage_report",
+          "passed": true,
+          "detail": "39 in, 3 out"
+        },
+        {
+          "capability": "structured_output",
+          "passed": true,
+          "detail": "returned {\"crop\":\"Kale\",\"hardy\":true}"
+        },
+        {
+          "capability": "strict_properties",
+          "passed": true,
+          "detail": "returned {\"crop\":\"Kale\",\"hardy\":true}"
+        },
+        {
+          "capability": "enum_constraint",
+          "passed": true,
+          "detail": "held the vocabulary and answered vetoed"
+        },
+        {
+          "capability": "schema_composition",
+          "passed": true,
+          "detail": "both branches of the union came back"
+        }
+      ],
+      "judgement": {
+        "cases": 18,
+        "correct": 14
+      }
+    },
+    "openai/gpt-5-mini": {
+      "capabilities": [
+        "text_generation",
+        "usage_report",
+        "structured_output",
+        "strict_properties",
+        "enum_constraint",
+        "schema_composition"
+      ],
+      "tier": "full",
+      "probes": [
+        {
+          "capability": "text_generation",
+          "passed": true,
+          "detail": "answered 6 characters"
+        },
+        {
+          "capability": "usage_report",
+          "passed": true,
+          "detail": "38 in, 172 out"
+        },
+        {
+          "capability": "structured_output",
+          "passed": true,
+          "detail": "returned {\"crop\":\"Kale (Brassica oleracea var. sabellica)\",\"hardy\":true}"
+        },
+        {
+          "capability": "strict_properties",
+          "passed": true,
+          "detail": "returned {\"crop\":\"Kale (Brassica oleracea var. sabellica)\",\"hardy\":true}"
+        },
+        {
+          "capability": "enum_constraint",
+          "passed": true,
+          "detail": "held the vocabulary and answered vetoed"
+        },
+        {
+          "capability": "schema_composition",
+          "passed": true,
+          "detail": "both branches of the union came back"
+        }
+      ],
+      "judgement": {
+        "cases": 18,
+        "correct": 17
+      }
+    },
+    "openai/gpt-5-nano": {
+      "capabilities": [
+        "text_generation",
+        "usage_report",
+        "structured_output",
+        "strict_properties",
+        "enum_constraint",
+        "schema_composition"
+      ],
+      "tier": "full",
+      "probes": [
+        {
+          "capability": "text_generation",
+          "passed": true,
+          "detail": "answered 7 characters"
+        },
+        {
+          "capability": "usage_report",
+          "passed": true,
+          "detail": "38 in, 459 out"
+        },
+        {
+          "capability": "structured_output",
+          "passed": true,
+          "detail": "returned {\"crop\":\"Kale\",\"hardy\":true}"
+        },
+        {
+          "capability": "strict_properties",
+          "passed": true,
+          "detail": "returned {\"crop\":\"Kale\",\"hardy\":true}"
+        },
+        {
+          "capability": "enum_constraint",
+          "passed": true,
+          "detail": "held the vocabulary and answered approved"
+        },
+        {
+          "capability": "schema_composition",
+          "passed": true,
+          "detail": "both branches of the union came back"
+        }
+      ],
+      "judgement": {
+        "cases": 18,
+        "correct": 16
+      }
+    },
+    "zai/glm-4.6v-flash": {
+      "capabilities": [],
+      "tier": null,
+      "probes": [
+        {
+          "capability": "text_generation",
+          "passed": false,
+          "detail": "Failed after 3 attempts. Last error: GatewayInternalServerError: Service temporarily unavailable. Please try again shortly."
+        },
+        {
+          "capability": "usage_report",
+          "passed": false,
+          "detail": "no call completed"
+        },
+        {
+          "capability": "structured_output",
+          "passed": false,
+          "detail": "No object generated: response did not match schema."
+        },
+        {
+          "capability": "strict_properties",
+          "passed": false,
+          "detail": "No object generated: response did not match schema."
+        },
+        {
+          "capability": "enum_constraint",
+          "passed": false,
+          "detail": "No object generated: response did not match schema."
+        },
+        {
+          "capability": "schema_composition",
+          "passed": false,
+          "detail": "No object generated: response did not match schema."
+        }
+      ],
+      "judgement": null
+    }
+  }
+}

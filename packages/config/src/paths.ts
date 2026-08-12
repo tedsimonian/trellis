@@ -37,6 +37,12 @@ export const CLIMATE_VALIDATION_FIXTURE_DIR = path.join(
 /** Example gardens, which is what `--space fixtures/...` resolves against. */
 export const DATA_DIR = path.join(REPO_ROOT, 'data');
 
+/**
+ * The model registry: the curated entries, the pulled gateway catalogue and the
+ * conformance measurement the router admits a model on.
+ */
+export const MODEL_REGISTRY_DIR = path.join(REPO_ROOT, 'data/models');
+
 /** The Supabase migrations, in filename order. */
 export const MIGRATIONS_DIR = path.join(REPO_ROOT, 'supabase/migrations');
 

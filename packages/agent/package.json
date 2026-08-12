@@ -1,0 +1,24 @@
+{
+  "name": "@trellis/agent",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint src"
+  },
+  "dependencies": {
+    "@trellis/config": "workspace:*",
+    "@trellis/crop-schema": "workspace:*",
+    "@trellis/domain": "workspace:*",
+    "ai": "^7.0.62",
+    "yaml": "^2.8.1",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "eslint": "^9.39.1",
+    "typescript-eslint": "^8.46.2"
+  }
+}
