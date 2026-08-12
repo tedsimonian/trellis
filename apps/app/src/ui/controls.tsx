@@ -43,17 +43,6 @@ export interface ControlProps {
 const DISCLOSURE_RULE_GAP = 1;
 
 /**
- * The line weight the season screen draws a boundary at, in dp.
- *
- * `.btn-outline` and `.seasonlink u` in `screens-season-today.html` both draw
- * 1.5, which falls between the hairline at 1 and the meaningful rule at 2.
- * Neither of those two is what is wanted here: a hairline is a separator and the
- * meaningful weight is what the disclosure uses to say "explanation", so a
- * control's own boundary is drawn at the weight the card draws it at.
- */
-const SCREEN_BOUNDARY_WIDTH = 1.5;
-
-/**
  * How big a glyph standing inside the primary control is, in dp.
  *
  * The design system draws it at 22 wherever a primary carries one, which is the
@@ -170,10 +159,15 @@ function createStyles(scheme: ColorScheme) {
     },
     // The rule is under the linked words only, never under the arrow, which is
     // what keeps it reading as a link inside a sentence rather than as a box.
+    //
+    // At the meaningful weight, which is what `.seasonlink u` draws now. It was
+    // a 1.5dp constant while the card drew 1.5 and the scale had nothing there;
+    // version 3.0.0 moved the card onto 2, so the weight is on the scale and the
+    // constant that named the gap is gone.
     countedLinkLabel: {
       ...textStyle('counted'),
       borderBottomColor: color('border.strong', scheme),
-      borderBottomWidth: SCREEN_BOUNDARY_WIDTH,
+      borderBottomWidth: tokens.border.meaningful,
       color: color('action.quietLabel', scheme),
     },
     // Pressed, the words and the rule come up to the primary ink together. The
@@ -226,12 +220,16 @@ function createStyles(scheme: ColorScheme) {
     // The card draws it 52 high and the touch scale's control step is 56, so the
     // step wins. Its label is set at the step the scale names for control
     // labels, as every other control here is.
+    //
+    // The boundary is the meaningful weight, which is what `.btn-outline` draws
+    // now and the same weight the counted line's rule takes. It was a 1.5dp
+    // constant while the card drew 1.5; version 3.0.0 moved the card onto 2.
     outline: {
       alignItems: 'center',
       alignSelf: 'stretch',
       borderColor: color('action.outline', scheme),
       borderRadius: tokens.radius.md,
-      borderWidth: SCREEN_BOUNDARY_WIDTH,
+      borderWidth: tokens.border.meaningful,
       justifyContent: 'center',
       minHeight: tokens.touch.control,
       paddingHorizontal: tokens.space.md,
