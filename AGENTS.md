@@ -635,6 +635,13 @@ Android decides when the ring shows, which is the part with no React Native answ
 React Native 0.86 emits no focus event for a view on iOS at all, where Full Keyboard Access draws the system's own indicator instead.
 `apps/app/src/ui/pressable.test.tsx` proves when the ring shows and `apps/app/pressable-import.test.ts` proves the import ban bites.
 
+**A shape inside an SVG is the one control that ban cannot see, so never give one `onPress`.**
+The compass at onboarding step 4 did, and it carried no focus ring for it: the rule refuses React Native's `Pressable` by name, and an SVG `Circle` is not that import.
+`scenario-onboarding.html` had already written the answer, "one pressable per bearing", so the drawing takes no touch prop at all and three real controls sit over it, positioned as a share of the drawing.
+The same shape drew nothing whatsoever in the visual harness: `react-native-web` swaps the element it was asked for when a view carries `accessibilityRole`, so each bearing came out as an HTML `<button>` inside the `<svg>`.
+Measured 2026-08-12; the React Native tree had all three circles, so a phone drew them and only the picture was wrong.
+That is the shape of this class of defect, and the cure for both halves is the same one: a control is a control, and a drawing only draws.
+
 The rest of the system, meaning the cards, the components and the voice, is still in its own design workspace.
 Ask for a card rather than approximating what it says.
 
