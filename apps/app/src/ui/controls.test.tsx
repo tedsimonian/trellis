@@ -149,12 +149,13 @@ describe.each(SCHEMES)('the outline control, in %s', (scheme) => {
     });
   });
 
-  it('carries no fill, which is what tells it apart from the choice control', async () => {
+  it('carries no fill, which is half of what tells it apart from the choice control', async () => {
     // The boundary used to be the difference: the outline drew a 1.5dp line
     // where the choice drew 2. Version 3.0.0 of the design system put both on
-    // the meaningful weight, so the fill is the whole of it now. A choice sits
-    // on the raised surface and an outline sits on the canvas, which is what
-    // keeps the two from reading as the same offer.
+    // the meaningful weight, so the fill and the type step are the whole of it
+    // now. A choice sits on the raised surface and an outline sits on the
+    // canvas, which is what keeps the two from reading as the same offer. The
+    // type step is the other half, and the test below holds it.
     await draw(<OutlineButton label={ADD_A_NOTE} onPress={() => undefined} />, scheme);
 
     const control = styleOf(screen.getByRole('button', { name: ADD_A_NOTE }));
@@ -173,14 +174,25 @@ describe.each(SCHEMES)('the outline control, in %s', (scheme) => {
     expect(styleOf(control())['backgroundColor']).toBe(color('bg.sunken', scheme));
   });
 
-  it('sets its label at the step the scale names for control labels', async () => {
+  it('sets its label at the step the scale names for a secondary control label', async () => {
     await draw(<OutlineButton label={ADD_A_NOTE} onPress={() => undefined} />, scheme);
 
     expect(styleOf(screen.getByText(ADD_A_NOTE))).toMatchObject({
       color: color('action.secondaryLabel', scheme),
-      fontSize: tokens.type.scale.titleMedium.size,
-      fontWeight: tokens.type.scale.titleMedium.weight,
+      fontSize: tokens.type.scale.titleSmall.size,
+      fontWeight: tokens.type.scale.titleSmall.weight,
     });
+  });
+
+  it('is a step under the choice control, which is the other half of the difference', async () => {
+    // The controls card is explicit that dropping either the fill or the type
+    // step makes the two the same control, so the step is held here against the
+    // choice label's own rather than against a number.
+    await draw(<OutlineButton label={ADD_A_NOTE} onPress={() => undefined} />, scheme);
+
+    expect(styleOf(screen.getByText(ADD_A_NOTE))['fontSize']).toBeLessThan(
+      tokens.type.scale.titleMedium.size,
+    );
   });
 });
 

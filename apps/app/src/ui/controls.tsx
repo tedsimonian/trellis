@@ -189,10 +189,12 @@ function createStyles(scheme: ColorScheme) {
     // draws it in the label's own colour at the meaningful weight, and that
     // weight is what says the thing under it is an explanation and not an exit.
     //
-    // The card sets the label at 15/600 and the scale has no semibold step
-    // there. `bodyMedium` is 15/22, which is the sentence this footnotes, and
-    // that is the step it must not outgrow: the card is explicit that the
-    // disclosure never becomes a heading.
+    // The card sets the label at 15/600 and this draws `bodyMedium`, which is
+    // 15/400. `titleSmall` is 15/600, but the scale names that step for a
+    // secondary control standing alone as a screen-level offer, and this is a
+    // footnote on the sentence above it rather than one of those. `bodyMedium`
+    // is that sentence, and it is the step the disclosure must not outgrow: the
+    // card is explicit that the disclosure never becomes a heading.
     disclosureLabel: {
       ...textStyle('bodyMedium'),
       borderBottomColor: color('action.quietLabel', scheme),
@@ -218,8 +220,9 @@ function createStyles(scheme: ColorScheme) {
     // the one thing a gardener can do on a day that asks nothing of them.
     //
     // The card draws it 52 high and the touch scale's control step is 56, so the
-    // step wins. Its label is set at the step the scale names for control
-    // labels, as every other control here is.
+    // step wins. Its label is `titleSmall`, the step the scale names for a
+    // secondary control label, which is a step under the `titleMedium` the
+    // primary and choice labels take.
     //
     // The boundary is the meaningful weight, which is what `.btn-outline` draws
     // now and the same weight the counted line's rule takes. It was a 1.5dp
@@ -235,7 +238,7 @@ function createStyles(scheme: ColorScheme) {
       paddingHorizontal: tokens.space.md,
     },
     outlineLabel: {
-      ...textStyle('titleMedium'),
+      ...textStyle('titleSmall'),
       color: color('action.secondaryLabel', scheme),
     },
     outlinePressed: {
@@ -491,9 +494,11 @@ export function DisclosedRegion({ text }: { readonly text: string }): React.JSX.
  * season screen draws it on a day that asks nothing of the gardener, where there
  * is no primary for it to sit under and something is still worth doing.
  *
- * It is not the choice control: choice is 2dp and comes in a row of equals, and
- * this stands alone at a finer weight so the two are never read as the same
- * offer.
+ * It is not the choice control, and the line no longer tells them apart: both
+ * draw `border.meaningful` in `action.outline`. Two things do. Choice carries a
+ * `bg.raised` fill and this carries none, so a choice sits on a surface of its
+ * own and this sits on the canvas. A choice label is `titleMedium` at 17 and
+ * this one is `titleSmall` at 15, both at weight 600.
  *
  * @param props.label - A verb the gardener would say.
  * @param props.onPress - What pressing it does.
