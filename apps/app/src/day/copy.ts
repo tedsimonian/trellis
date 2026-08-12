@@ -585,9 +585,14 @@ export const READY_IN = 'Ready in';
  */
 export const ONCE_THE_TRUE_LEAVES_OPEN = 'once the first true leaves open';
 
-/** What the disclosure over the weather reasoning says closed, and what it says open. */
+/**
+ * What the disclosure over the weather reasoning says closed.
+ *
+ * What it says open is `HIDE_THE_REASON` in `garden/copy.ts`, which every
+ * disclosure holding a reason shares. Import it rather than writing the words
+ * again here.
+ */
 export const WHY_NOW = 'Why now?';
-export const HIDE_THE_REASON = 'Hide the reason';
 
 /**
  * The escape at the foot of the detail view.
