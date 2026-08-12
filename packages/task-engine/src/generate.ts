@@ -349,9 +349,16 @@ function pushSowDirect(builder: Builder, item: ResolvedPlanting, facts: SowDirec
     window_start: bounds.start,
     window_end: bounds.end,
     justification: {
+      // Both spacings, because a direct sowing rests on both and the task
+      // detail view states both: the gap between one seed and the next along
+      // the line, and the gap the seedlings are thinned to afterwards. The
+      // crop schema is explicit that they are different figures and that
+      // publishing the second at sowing time would have a gardener sow a
+      // radish row four times too thinly.
       crop_fields: [
         'sowing.sow_outdoor_weeks_relative_to_last_frost',
         'sowing.sow_depth_mm',
+        'sowing.sow_spacing_cm',
         'sowing.spacing_in_row_cm',
         'sowing.soil_temp_germination_min_c',
       ],

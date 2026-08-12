@@ -39,6 +39,26 @@ const SMALL_NUMBER_WORDS = [
   'nine',
 ] as const;
 
+/**
+ * The same numbers as the word that puts a thing in an order.
+ *
+ * One entry per number word above, because the count line names a position in
+ * the day and the day is capped at `renderRule.dayMaxCards`. Nothing past the
+ * cap can reach the fifth of these, and they are written out anyway so that
+ * raising the cap does not quietly fall through to the digits below.
+ */
+const SMALL_ORDINAL_WORDS = [
+  'first',
+  'second',
+  'third',
+  'fourth',
+  'fifth',
+  'sixth',
+  'seventh',
+  'eighth',
+  'ninth',
+] as const;
+
 /** Days in a week, for stating a long window as weeks rather than as a fortnight of days. */
 const DAYS_PER_WEEK = 7;
 
@@ -65,10 +85,50 @@ export function countWord(count: number): string {
  * @returns The sentence the window bar states under its track.
  */
 export function daysLeftSentence(days: number): string {
-  if (days <= 0) return 'Today is the last day';
-  if (days === 1) return 'Tomorrow is the last day';
+  if (days <= 0) return TODAY_IS_THE_LAST_DAY;
+  if (days === 1) return TOMORROW_IS_THE_LAST_DAY;
   if (days >= WEEKS_FROM_DAYS) return `${String(Math.floor(days / DAYS_PER_WEEK))} weeks`;
   return `${String(days)} days left`;
+}
+
+/**
+ * What the window bar states on the last day of a window, and on the day before
+ * it.
+ *
+ * Named rather than written inline because the status kicker above the card
+ * says the same two things: a deadline inside a day of now is not a weekday any
+ * more, so naming one there would have the kicker and the bar under it
+ * disagreeing about which day the gardener is looking at.
+ */
+const TODAY_IS_THE_LAST_DAY = 'Today is the last day';
+const TOMORROW_IS_THE_LAST_DAY = 'Tomorrow is the last day';
+
+/**
+ * The kicker over a card that is not late: when the job runs out.
+ *
+ * Three shapes, all of them the design system's own. Weather is stated as a day
+ * to be ahead of, because a frost or a heat run arrives on a day and nothing
+ * moves it. Everything else is stated as a span, because a routine job can be
+ * done on any day of it and saying otherwise would invent a deadline the
+ * gardener does not have. A window with a fortnight left names weeks for the
+ * same reason `daysLeftSentence` does: a weekday two weeks out is ambiguous.
+ *
+ * Inside a day of the deadline the weekday is dropped, because "before
+ * Wednesday" said on a Wednesday morning reads as already too late.
+ *
+ * @param days - Whole days from today to the last day the job can be done.
+ * @param day - That day's weekday, in words.
+ * @param weatherForced - True where weather is what closes the window.
+ * @returns The phrase the kicker carries, at the kicker step and in the status ink.
+ */
+export function deadlineKicker(days: number, day: string, weatherForced: boolean): string {
+  if (days <= 0) return TODAY_IS_THE_LAST_DAY;
+  if (days === 1) return TOMORROW_IS_THE_LAST_DAY;
+  if (weatherForced) return `Before ${day}`;
+  if (days >= WEEKS_FROM_DAYS) {
+    return `Any time in the next ${countWord(Math.floor(days / DAYS_PER_WEEK))} weeks`;
+  }
+  return `Any day up to ${day}`;
 }
 
 /**
@@ -196,21 +256,83 @@ export function countedLine(count: number, horizon: string): string | null {
 /**
  * What the finished state says once every job has been answered.
  *
- * @param done - How many were marked done.
+ * The tally is deliberately not in it. The count line above the stage carries
+ * that, and the design system draws the two together: "All three done" over the
+ * progress row, and this sentence on the stage under it. Saying the number
+ * twice in adjacent lines is the one thing having both would produce.
+ *
  * @param heldBack - How many the day kept back, which is the cap doing its work.
  * @returns The sentence, at the size the finished state draws it.
  */
-export function finishedSentence(done: number, heldBack: number): string {
-  const answered = `${countWord(done)} done`;
-  if (heldBack <= 0) return `${answered}, and nothing else needs you today.`;
-  return `${answered}, and I have kept ${countWord(heldBack)} more back for tomorrow.`;
+export function finishedSentence(heldBack: number): string {
+  if (heldBack <= 0) return EVERYTHING_FOR_TODAY;
+  return `${EVERYTHING_FOR_TODAY} I have kept ${countWord(heldBack)} more back for tomorrow.`;
 }
 
-/** The heading on a day with nothing to do. */
-export const REST_HEADING = 'Nothing today';
+/** What the finished day opens with, which is the design system's own heading for it. */
+const EVERYTHING_FOR_TODAY = 'That is everything for today.';
 
-/** The sentence under it, which states the position rather than apologising for it. */
+/**
+ * The count line on a day with nothing on it at all.
+ *
+ * It is the legend of the progress row rather than the heading of the stage,
+ * which is the design system's arrangement: the row says how much of the day is
+ * left and this names the amount, while the stage below states what that means
+ * for the gardener.
+ */
+const NOTHING_TODAY = 'Nothing today';
+
+/** The sentence on the stage of that day, which states the position rather than apologising. */
 export const REST_SENTENCE = 'Nothing needs you today.';
+
+/** The count line once a one-job day has been answered. */
+const NOTHING_LEFT_TODAY = 'Nothing left today';
+
+/** The count line on a day holding exactly one job that has not been answered. */
+const THE_ONLY_ONE_TODAY = 'The only one today';
+
+/**
+ * The line between the progress row and the card: where in the day this is.
+ *
+ * The number is the point, in the same way it is on the counted line under the
+ * footer. A gardener handed one job at a time has no other way to tell a day of
+ * one from a day of four, and a screen that will not say which is asking to be
+ * trusted about the pace without showing its working.
+ *
+ * Five sentences cover every day, and all five are the design system's own. The
+ * two singular ones are separate strings rather than the plural ones with a one
+ * in them, because "The first of one" and "All one done" are not English.
+ *
+ * @param answered - How many of the day's jobs have been answered.
+ * @param total - How many the day handed over.
+ * @returns The line, at the legend step above the stage.
+ */
+export function dayCountLine(answered: number, total: number): string {
+  if (total <= 0) return NOTHING_TODAY;
+  if (answered >= total) return total === 1 ? NOTHING_LEFT_TODAY : `All ${countWord(total)} done`;
+  if (total === 1) return THE_ONLY_ONE_TODAY;
+  const ordinal = SMALL_ORDINAL_WORDS[answered];
+  if (ordinal === undefined) return `${String(answered + 1)} of ${String(total)}`;
+  return `The ${ordinal} of ${countWord(total)}`;
+}
+
+/** What the after line says on the last job of a day. */
+const THE_LAST_ONE = 'The last one';
+
+/**
+ * The line under the card: how much of the day is behind it.
+ *
+ * Digits rather than a word, because it is the design system's own drawing and
+ * because the sentence is a count of things still coming rather than prose
+ * about them. It is the other half of the count line above the stage: that one
+ * says where this job is, and this one says what is left after it.
+ *
+ * @param after - How many jobs the day still holds behind the one on the stage.
+ * @returns The line, or the sentence that says there are none.
+ */
+export function afterLine(after: number): string {
+  return after <= 0 ? THE_LAST_ONE : `${String(after)} more after this`;
+}
 
 /** The kicker above the next dated thing, on the finished and the quiet day alike. */
 export const NEXT_LABEL = 'Next';
@@ -403,6 +525,100 @@ export function backstopSentence(dayPhrase: string, boundedByTask: boolean): str
  */
 export function filedOnLine(day: string): string {
   return `Filed on ${day}, which is the day you did it and not today.`;
+}
+
+/**
+ * Everything the task detail view says that no template owns.
+ *
+ * The screen that says exactly how to do the job on the card, which is where
+ * every figure the crop record holds is stated. The four questions below are
+ * the questions a gardener asks in the order they ask them, and they are the
+ * design system's own words for them rather than the schema's: the record calls
+ * the second of the two spacings `spacing_in_row_cm`, and nobody standing over
+ * a row of seedlings calls it that.
+ *
+ * The figures themselves are not here. They come out of the curated record
+ * through `formatMeasurement`, which is what puts them in the gardener's own
+ * units; `day/detail.ts` is what reads them.
+ */
+
+/** What a screen reader says in place of the back chevron. */
+export const BACK = 'Back';
+
+/** The heading over the table of figures. */
+export const THE_FIGURES = 'The figures';
+
+/** The heading over the one part of a job no other surface carries. */
+export const KNOW_IT_WORKED = 'You will know it worked when';
+
+/** How deep the seed goes. */
+export const HOW_DEEP = 'How deep';
+
+/** How far apart it goes in, and how far apart the plants stand when they are set out. */
+export const HOW_FAR_APART = 'How far apart';
+
+/** How far apart the seedlings are left once the weaker ones have been taken out. */
+export const THIN_TO = 'Thin to';
+
+/** How long the crop takes from this job to something worth picking. */
+export const READY_IN = 'Ready in';
+
+/**
+ * When the thinning happens, which is the one figure on this screen with a
+ * condition on it rather than a date.
+ *
+ * A thinning distance with no cue is a figure a beginner cannot act on: too
+ * early and the row is thinned to seedlings that were never going to make it,
+ * too late and the roots come up together. The first true leaves are the cue
+ * every consulted source gives, and it is a thing to look at rather than a day
+ * to count to.
+ */
+export const ONCE_THE_TRUE_LEAVES_OPEN = 'once the first true leaves open';
+
+/** What the disclosure over the weather reasoning says closed, and what it says open. */
+export const WHY_NOW = 'Why now?';
+export const HIDE_THE_REASON = 'Hide the reason';
+
+/**
+ * The escape at the foot of the detail view.
+ *
+ * The same answer the quiet control on the card gives, said as the gardener
+ * would say it. It is a disclosure rather than a second primary because the
+ * window bar is what absorbs a day missed, so nothing here is a failure state
+ * and nothing here apologises.
+ */
+export const COULD_NOT_DO_THIS_TODAY = 'I could not do this today';
+
+/**
+ * A curated range, as the detail view states it.
+ *
+ * Both ends, never a midpoint. Two sources that disagree produce a range and
+ * the honest form of it is to say so; a number nobody published is the one
+ * thing this product will not print. A range whose ends meet collapses to one
+ * figure, because "2 cm to 2 cm" is a range only in the data.
+ *
+ * @param low - The bottom of the published range, already written.
+ * @param high - The top of it, already written.
+ * @returns One figure, or both with the word between them.
+ */
+export function figureRange(low: string, high: string): string {
+  return low === high ? low : `${low} to ${high}`;
+}
+
+/**
+ * How long the crop takes, which is a count of days rather than a measurement.
+ *
+ * Days are the same word in both unit systems, so this is the one figure on the
+ * screen that does not go through the conversion layer. Digits, because a
+ * duration is a figure and the voice card spells figures in digits.
+ *
+ * @param low - The fewest days any consulted source published.
+ * @param high - The most.
+ * @returns The figure, with its unit.
+ */
+export function daysRange(low: number, high: number): string {
+  const days = low === high ? String(low) : `${String(low)} to ${String(high)}`;
+  return `${days} days`;
 }
 
 /**

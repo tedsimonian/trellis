@@ -3,9 +3,11 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { URGENCY_VALUES, type Urgency } from '@trellis/domain';
 import { describe, expect, it, vi } from 'vitest';
 
+import { statusKicker } from '../day/card';
 import { METRIC, taskOf } from '../day/season.test-helper';
+import { windowBar } from '../day/window';
 import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../theme';
-import { holdDown, styleOf } from './drawn.test-helper';
+import { drawn, holdDown, styleOf } from './drawn.test-helper';
 import { TaskCard, type TaskCardSurface } from './task-card';
 
 /**
@@ -177,5 +179,76 @@ describe('where the task card leads', () => {
     expect(styleOf(screen.getByRole('button'))['backgroundColor']).toBe(
       color('bg.sunken', 'light'),
     );
+  });
+});
+
+describe('the status kicker over the headline', () => {
+  it('says when the job runs out, above the headline, on the day', async () => {
+    await drawCard(<TaskCard at={AT} surface="day" task={A_JOB} units={METRIC} />);
+
+    expect(screen.getByText(statusKicker(A_JOB, AT).phrase)).toBeTruthy();
+  });
+
+  it('says nothing on a card in a list, which has the window bar and no room', async () => {
+    await drawCard(<TaskCard at={AT} surface="elsewhere" task={A_JOB} units={METRIC} />);
+
+    expect(screen.queryByText(statusKicker(A_JOB, AT).phrase)).toBeNull();
+  });
+
+  it('starts on the headline own left edge rather than indented from it', async () => {
+    // The captain's correction of 2026-08-11. The kicker sits in the card's one
+    // padded column with the headline, and neither it nor the line inside it
+    // adds a horizontal inset of its own, so the glyph's box and the first
+    // letter of the headline share an edge.
+    await drawCard(<TaskCard at={AT} surface="day" task={A_JOB} units={METRIC} />);
+
+    const kicker = drawn(screen.getByText(statusKicker(A_JOB, AT).phrase).parent, 'status line');
+    const wrapper = drawn(kicker.parent, 'kicker wrapper');
+
+    for (const style of [styleOf(kicker), styleOf(wrapper)]) {
+      expect(style['paddingLeft']).toBeUndefined();
+      expect(style['paddingHorizontal']).toBeUndefined();
+      expect(style['marginLeft']).toBeUndefined();
+    }
+  });
+
+  it('drops the overdue sentence the list card carries, because the kicker says it', async () => {
+    // One statement about how late a job is, not two. In a list the sentence
+    // stands where the window bar would be; on the day the kicker has already
+    // said it above the headline.
+    const late = taskOf({ id: 'job-late', from: '2026-08-01', to: '2026-08-08', urgency: 3 });
+
+    await drawCard(<TaskCard at={AT} surface="day" task={late} units={METRIC} />);
+    const onTheDay = screen.queryAllByText(statusKicker(late, AT).phrase);
+
+    expect(onTheDay).toHaveLength(1);
+  });
+});
+
+describe('one statement about how long is left', () => {
+  it('drops the bar legend where the kicker above it says the same sentence', async () => {
+    // The last day of a window, where both lines read "Today is the last day".
+    const closing = taskOf({ id: 'job-closing', from: '2026-08-09', to: '2026-08-11' });
+
+    await drawCard(<TaskCard at={AT} surface="day" task={closing} units={METRIC} />);
+
+    expect(screen.getAllByText(statusKicker(closing, AT).phrase)).toHaveLength(1);
+  });
+
+  it('keeps both where they say different things', async () => {
+    await drawCard(<TaskCard at={AT} surface="day" task={A_JOB} units={METRIC} />);
+
+    const bar = windowBar(A_JOB, AT);
+    expect(bar).not.toBeNull();
+    expect(screen.getByText(bar?.sentence ?? '')).toBeTruthy();
+    expect(statusKicker(A_JOB, AT).phrase).not.toBe(bar?.sentence);
+  });
+
+  it('keeps the bar legend in a list, which draws no kicker at all', async () => {
+    const closing = taskOf({ id: 'job-closing', from: '2026-08-09', to: '2026-08-11' });
+
+    await drawCard(<TaskCard at={AT} surface="elsewhere" task={closing} units={METRIC} />);
+
+    expect(screen.getByText(windowBar(closing, AT)?.sentence ?? '')).toBeTruthy();
   });
 });

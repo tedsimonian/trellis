@@ -348,6 +348,39 @@ export function FrostIcon({ size, color }: IconProps): React.JSX.Element {
 }
 
 /**
+ * A warning triangle, which is what a card carries when it is already late.
+ *
+ * The set names it `alert`, and it is the one glyph in this file that reports a
+ * state rather than naming a thing. Two paths at two weights, as the set draws
+ * it: the triangle at the standard stroke, and the bar and point inside it at
+ * the heavier one, because a thin vertical inside a filled-looking outline is
+ * the first thing glare takes out.
+ *
+ * It never stands alone. The kicker beside it says how many days past, because
+ * an icon may replace a word only for back, close and camera.
+ */
+export function AlertIcon({ size, color }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      <Path
+        d="M12 4.2l8.8 15.6H3.2z"
+        fill="none"
+        stroke={color}
+        strokeLinejoin="round"
+        strokeWidth={tokens.icon.stroke}
+      />
+      <Path
+        d="M12 9.8v4.4M12 17v.2"
+        fill="none"
+        stroke={color}
+        strokeLinecap="round"
+        strokeWidth={tokens.icon.strokeHeavy}
+      />
+    </Svg>
+  );
+}
+
+/**
  * A plus, which is what stands inside the card that adds a space.
  *
  * The heavier stroke, because it is drawn on a dashed box rather than beside a

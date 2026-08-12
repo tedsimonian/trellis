@@ -1,4 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
+import { useId } from 'react';
 import { StyleSheet, Text, View, type DimensionValue } from 'react-native';
 import Svg, { Defs, Pattern, Rect } from 'react-native-svg';
 
@@ -18,6 +19,20 @@ import { FrostTag } from './frost';
  * The two hatches are the one genuine awkwardness in React Native, which has no
  * repeating gradient. The design system's own answer is a `Pattern` in
  * `react-native-svg`, which is what these are.
+ *
+ * **Each bar's patterns carry its own identifier.** An SVG identifier is
+ * document wide, and `url(#name)` resolves to the first element in the document
+ * carrying it, so two bars drawn at once would have the second one pointing at
+ * the first one's pattern in a different SVG fragment and painting nothing at
+ * all. Two at once is the ordinary case now: the day stays mounted under the
+ * task detail view pushed over it, and a space in the Garden tab lists several
+ * cards.
+ *
+ * **One statement about how long is left.** The legend under the track says it,
+ * and on the day the status kicker over the headline says it too the moment the
+ * window is down to its last day or two. Where the two would be the same
+ * sentence the kicker keeps it, because it is the line the eye reaches first,
+ * and the bar draws its weather tag alone.
  */
 
 /** The pattern cell for the spent hatch, in the drawing's own coordinates. */
@@ -34,6 +49,15 @@ const CLOSING_STROKE = 4;
 
 /** The angle both hatches run at, which is the angle the design system draws them at. */
 const HATCH_ROTATION = 'rotate(135)';
+
+/**
+ * What React's own identifier carries that an SVG identifier may not.
+ *
+ * `useId` returns something like `:r3:`, and a colon inside `url(#...)` is not a
+ * reference a browser resolves. Taken out rather than replaced, because what the
+ * identifier is made of does not matter and being unique does.
+ */
+const NOT_IN_AN_SVG_ID = /:/gu;
 
 /** Turning a share of the track into the percentage React Native lays out with. */
 const AS_PERCENT = 100;
@@ -184,17 +208,23 @@ function TagView({ tag }: { readonly tag: WeatherTag | null }): React.JSX.Elemen
  *
  * @param props.bar - The bar, already worked out as fractions and a sentence.
  * @param props.tag - The weather that closes it, or null where none does.
+ * @param props.statedAbove - True where a line above this bar already says how
+ *        long is left, so the bar does not say it a second time.
  */
 export function WindowBar({
   bar,
   tag,
+  statedAbove = false,
 }: {
   readonly bar: WindowBarModel;
   readonly tag: WeatherTag | null;
+  readonly statedAbove?: boolean;
 }): React.JSX.Element {
   const scheme = useScheme();
   const styles = useThemed(THEMES);
+  const instance = useId().replace(NOT_IN_AN_SVG_ID, '');
   const spentWidth = percent(bar.spent);
+  const sentence = statedAbove ? null : bar.sentence;
 
   return (
     <View style={styles.wrapper}>
@@ -208,7 +238,7 @@ export function WindowBar({
           <Hatch
             cell={SPENT_CELL}
             groundColor={color('bg.sunken', scheme)}
-            id="window-spent"
+            id={`window-spent-${instance}`}
             stroke={SPENT_STROKE}
             strokeColor={color('border.strong', scheme)}
           />
@@ -218,7 +248,7 @@ export function WindowBar({
             <Hatch
               cell={CLOSING_CELL}
               groundColor={color('status.cold.line', scheme)}
-              id="window-closing"
+              id={`window-closing-${instance}`}
               stroke={CLOSING_STROKE}
               strokeColor={color('status.cold.base', scheme)}
             />
@@ -226,10 +256,12 @@ export function WindowBar({
         )}
         <View style={[styles.notch, { left: spentWidth }]} />
       </View>
-      <View style={styles.slack}>
-        <Text style={styles.sentence}>{bar.sentence}</Text>
-        <TagView tag={tag} />
-      </View>
+      {sentence === null && tag === null ? null : (
+        <View style={styles.slack}>
+          {sentence === null ? null : <Text style={styles.sentence}>{sentence}</Text>}
+          <TagView tag={tag} />
+        </View>
+      )}
     </View>
   );
 }

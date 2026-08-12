@@ -28,41 +28,65 @@ import { SeasonButton } from './icons';
  * scale now carries the sizes the cards draw, so the step and the card agree at
  * 22 and nothing here splits a difference.
  *
- * **The way to the whole season sits here**, because the design system's own app
- * bar puts it here: a ringed glyph rather than a word, so the row can hold a
- * date and still fit. The weather stays on a line of its own underneath, which
- * is where this app already had it; a frost is named in words before it states
- * a figure, and that sentence does not fit beside a date on a phone.
+ * **One row: the date, the weather and the way to the whole season.** That is
+ * `.day .bar` on every screen card the design system draws, and the prototype's
+ * own season screen with it: a 42dp row with the date at its left, the weather
+ * pushed to the right of it, and the ringed control at the end. The weather sat
+ * on a line of its own here until 2026-08-11, and it does not any more; the
+ * ring is a ring rather than a word for exactly this reason, which is that the
+ * row has to hold three things and still leave the date its size.
  *
  * **A day that goes below freezing is drawn as a frost rather than as a
  * figure.** The line names frost in words, takes the frost ink and carries the
  * frost glyph, because the number on its own cannot carry the warning: minus two
  * becomes 28 for a Fahrenheit reader and the alarm is gone with the minus sign.
+ * That sentence is the one weather line long enough to need two lines beside a
+ * long date, and it is allowed to take them: the row grows and the date keeps
+ * its step, because shrinking the header to fit a warning would be the warning
+ * costing the gardener the thing it interrupts.
  */
+
+/**
+ * The height the day's own bar holds, in dp.
+ *
+ * `.day .bar` is `min-height: 42px`, which is what stops the row moving between
+ * a day with a weather line and a day without one. It is not a touch step: the
+ * only target in the row is the ringed control, which carries its own floor.
+ */
+export const DAY_BAR_MIN_HEIGHT = 42;
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
+    // The date keeps its step and gives way to nothing, which is why it does not
+    // shrink. `.day .bar .d` is `white-space: nowrap` for the same reason.
     date: {
       ...textStyle('displayHeader'),
       color: color('text.primary', scheme),
-      flexGrow: 1,
-      flexShrink: 1,
+      flexShrink: 0,
     },
-    // The date and the way to the season share one line, which is what the ring
-    // is a ring for.
-    dateRow: {
+    // The whole header is the row. `.day .bar`: the three things on one line,
+    // the ring at the end of it, and the gap the card sets between them.
+    header: {
       alignItems: 'center',
       flexDirection: 'row',
       gap: tokens.space.sm,
-    },
-    header: {
-      gap: tokens.space['2xs'],
+      minHeight: DAY_BAR_MIN_HEIGHT,
       paddingHorizontal: tokens.layout.screenGutter,
       paddingVertical: tokens.space.sm,
     },
+    // The weather takes whatever the date leaves and sits against the ring,
+    // which is `margin-left: auto` on the card. It is the one thing in the row
+    // that gives way, so a long frost sentence wraps rather than pushing the
+    // control off the screen.
     weather: {
+      alignItems: 'flex-end',
+      flexGrow: 1,
+      flexShrink: 1,
+    },
+    weatherText: {
       ...textStyle('bodyMedium'),
       color: color('text.muted', scheme),
+      textAlign: 'right',
     },
   });
 }
@@ -70,12 +94,25 @@ function createStyles(scheme: ColorScheme) {
 /** Both palettes, built once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-/** The weather under the date, drawn as a frost when the day goes below freezing. */
-function WeatherView({ line }: { readonly line: WeatherLine | null }): React.JSX.Element | null {
+/**
+ * The weather beside the date, drawn as a frost when the day goes below freezing.
+ *
+ * The box is drawn whether or not there is a line in it, because it is what
+ * holds the ring against the right edge. `.day .bar` does the same with two
+ * rules, `margin-left:auto` on the weather and the same on the control for the
+ * day the recording says nothing about.
+ */
+function WeatherView({ line }: { readonly line: WeatherLine | null }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  if (line === null) return null;
-  if (line.frost) return <FrostSentence sentence={line.sentence} />;
-  return <Text style={styles.weather}>{line.sentence}</Text>;
+  return (
+    <View style={styles.weather}>
+      {line === null ? null : line.frost ? (
+        <FrostSentence sentence={line.sentence} />
+      ) : (
+        <Text style={styles.weatherText}>{line.sentence}</Text>
+      )}
+    </View>
+  );
 }
 
 /**
@@ -102,11 +139,9 @@ export function DateHeader({
 
   return (
     <View style={styles.header}>
-      <View style={styles.dateRow}>
-        <Text style={styles.date}>{longDate(date)}</Text>
-        <SeasonButton label={SEASON_CONTROL_LABEL} onPress={onOpenSeason} />
-      </View>
+      <Text style={styles.date}>{longDate(date)}</Text>
       <WeatherView line={line} />
+      <SeasonButton label={SEASON_CONTROL_LABEL} onPress={onOpenSeason} />
     </View>
   );
 }

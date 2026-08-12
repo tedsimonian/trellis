@@ -4,6 +4,10 @@ import {
   type BottomTabNavigationProp,
 } from '@react-navigation/bottom-tabs';
 import { NavigationContainer, useNavigation } from '@react-navigation/native';
+import {
+  createNativeStackNavigator,
+  type NativeStackScreenProps,
+} from '@react-navigation/native-stack';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,6 +16,7 @@ import { useAccount } from './account';
 import { TAB_LABELS } from './day/copy';
 import { DiaryScreen } from './screens/diary-screen';
 import { GardenScreen } from './screens/garden-screen';
+import { TaskDetailScreen } from './screens/task-detail-screen';
 import { TasksScreen } from './screens/tasks-screen';
 import { YouScreen } from './screens/you-screen';
 import { textStyle, useScheme, useThemed } from './theme';
@@ -32,6 +37,14 @@ import { Pressable } from './ui/pressable';
  * The current tab is drawn in ink rather than in colour: a short bar above the
  * icon, a full-contrast label, and nothing else. Chrome carries no hue in this
  * system, so the tab bar cannot be the one place it does.
+ *
+ * **The task detail view is a screen pushed over Tasks, not a fifth
+ * destination.** It is one job in full, reached by tapping the card that job is
+ * on, and it belongs to that tab in the way a page belongs to the chapter it is
+ * in. While it is up the tab bar is not drawn at all, which is what the design
+ * system's own prototype does: the screen is the whole of the phone for as long
+ * as the gardener is on it, and the way out of it is the back control in its
+ * own bar rather than a tab.
  */
 
 /** The glyph and the word each destination carries, in the order the bar draws them. */
@@ -52,6 +65,25 @@ const TABS = {
 type TabParamList = Record<keyof typeof TABS, undefined>;
 
 const Tab = createBottomTabNavigator<TabParamList>();
+
+/**
+ * What sits inside the Tasks tab: the day, and one job in full over it.
+ *
+ * The first screen carries the tab's own name, because the browser title on the
+ * web is the innermost focused route and a day that titled itself anything else
+ * would be a screen calling itself something the tab bar does not.
+ *
+ * The detail takes the job's identifier rather than the job. A navigation
+ * parameter has to survive being written down and read back, and a task carries
+ * two instants; the screen looks the job up in the day it belongs to, which is
+ * the same reading the card it was opened from came out of.
+ */
+interface TasksStackParamList extends Record<string, object | undefined> {
+  Tasks: undefined;
+  Task: { taskId: string };
+}
+
+const TasksStack = createNativeStackNavigator<TasksStackParamList>();
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -103,10 +135,12 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  * Android gesture navigation and three-button navigation give different insets
  * on the same device.
  */
-function TabBar({ state, navigation }: BottomTabBarProps): React.JSX.Element {
+function TabBar({ state, navigation }: BottomTabBarProps): React.JSX.Element | null {
   const scheme = useScheme();
   const styles = useThemed(THEMES);
   const insets = useSafeAreaInsets();
+
+  if (coveredByAScreen(state)) return null;
 
   return (
     <View style={[styles.bar, { paddingBottom: insets.bottom }]}>
@@ -139,17 +173,62 @@ function TabBar({ state, navigation }: BottomTabBarProps): React.JSX.Element {
   );
 }
 
-/** The Tasks tab, wired to the account and to the destination its quiet day offers. */
-function TasksTab(): React.JSX.Element {
+/**
+ * Whether the tab that is showing has a screen pushed over it.
+ *
+ * Read off the navigation state rather than tracked separately, so there is one
+ * answer to where the gardener is. A tab whose nested navigator has not drawn
+ * yet carries no state at all, which is the same answer as a stack sitting on
+ * its first screen: nothing is over the tab, so the bar is drawn.
+ */
+function coveredByAScreen(state: BottomTabBarProps['state']): boolean {
+  const nested = state.routes[state.index]?.state;
+  return nested !== undefined && (nested.index ?? 0) > 0;
+}
+
+/** The day itself, wired to the account and to the two places it leads. */
+function DayScreenRoute({
+  navigation,
+}: NativeStackScreenProps<TasksStackParamList, 'Tasks'>): React.JSX.Element {
   const { units } = useAccount();
-  const navigation = useNavigation<BottomTabNavigationProp<TabParamList>>();
+  const tabs = useNavigation<BottomTabNavigationProp<TabParamList>>();
   return (
     <TasksScreen
       onOpenDiary={() => {
-        navigation.navigate('Diary');
+        tabs.navigate('Diary');
+      }}
+      onOpenTask={(taskId) => {
+        navigation.navigate('Task', { taskId });
       }}
       units={units.preferences}
     />
+  );
+}
+
+/** One job in full, over the day it came off. */
+function TaskDetailRoute({
+  navigation,
+  route,
+}: NativeStackScreenProps<TasksStackParamList, 'Task'>): React.JSX.Element {
+  const { units } = useAccount();
+  return (
+    <TaskDetailScreen
+      onClose={() => {
+        navigation.popTo('Tasks');
+      }}
+      taskId={route.params.taskId}
+      units={units.preferences}
+    />
+  );
+}
+
+/** The Tasks tab: the day, with the detail view pushed over it. */
+function TasksTab(): React.JSX.Element {
+  return (
+    <TasksStack.Navigator screenOptions={{ headerShown: false }}>
+      <TasksStack.Screen component={DayScreenRoute} name="Tasks" />
+      <TasksStack.Screen component={TaskDetailRoute} name="Task" />
+    </TasksStack.Navigator>
   );
 }
 
@@ -181,7 +260,7 @@ function YouTab(): React.JSX.Element {
 }
 
 /** Drawn once rather than inline, so the navigator does not remount its bar each render. */
-function renderTabBar(props: BottomTabBarProps): React.JSX.Element {
+function renderTabBar(props: BottomTabBarProps): React.JSX.Element | null {
   return <TabBar {...props} />;
 }
 

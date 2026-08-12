@@ -6,7 +6,7 @@ import { useRecord } from '../record/provider';
 import { seasonSheet, type SeasonSheet } from '../season/sheet';
 import { useClock } from '../use-clock';
 import { deviceDateOf } from './calendar';
-import { loadSeason } from './season';
+import { loadSeason, type Season } from './season';
 import { dayScreen, type DayScreen } from './state';
 
 /**
@@ -45,6 +45,16 @@ export interface DayHandle {
   readonly sheet: SeasonSheet | null;
   /** Today, as the phone's own calendar states it. */
   readonly today: string;
+  /**
+   * The season everything above was derived from.
+   *
+   * Handed over rather than loaded again, because the task detail view reads
+   * the crop record and the justification behind the job on the stage and both
+   * of those live here. Two readings of one bundled module would be two objects
+   * that are equal and never identical, which is enough to make every derived
+   * value recompute on every render.
+   */
+  readonly season: Season;
   /** Answers the job on the stage and advances to the next one. */
   readonly answer: (draft: AnswerDraft) => void;
   /** Tries the last failed save again. The one action the failed state offers. */
@@ -88,5 +98,5 @@ export function useDay(units: UnitPreferences): DayHandle {
       ? null
       : seasonSheet({ season: SEASON, date: screen.date, at: screen.at, units, log });
 
-  return { screen, sheet, today, answer: record.append, retry: record.retry };
+  return { screen, sheet, today, season: SEASON, answer: record.append, retry: record.retry };
 }

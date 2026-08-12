@@ -266,7 +266,11 @@ describe('the design system copy-length caps', () => {
     });
   }
 
-  it('leaves no slot unfilled in any capped field', async () => {
+  it('leaves no slot unfilled in any field a gardener reads', async () => {
+    // Every written field, not only the capped four. The instructions and the
+    // success criterion are the two the task detail view draws, and a brace
+    // left showing on the one screen that explains a job would be the most
+    // visible failure of the lot.
     const curated = await curatedLongest();
     for (const template of TEMPLATES) {
       const task = synthesise(candidateFor(template, curated), parseIsoDate('2027-04-15'), {
@@ -277,6 +281,8 @@ describe('the design system copy-length caps', () => {
       expect(task.card_body).not.toMatch(/[{}]/);
       expect(task.diary_headline).not.toMatch(/[{}]/);
       expect(task.diary_note).not.toMatch(/[{}]/);
+      expect(task.instructions).not.toMatch(/[{}]/);
+      expect(task.success_criterion).not.toMatch(/[{}]/);
     }
   });
 

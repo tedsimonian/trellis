@@ -3,7 +3,7 @@ import type { ForecastDay, Task, UnitPreferences } from '@trellis/domain';
 import { noticeFor, type Notice, type Reachability } from '../notice';
 import type { Answers } from '../record/answers';
 import { dayBounds, instantWithinDay } from './calendar';
-import { THIS_MONTH } from './copy';
+import { THIS_MONTH, afterLine, dayCountLine } from './copy';
 import { buildDay, type DayStack, type NextThing } from './day';
 import { dayOf, lastDate, weatherOf, type Season } from './season';
 
@@ -50,6 +50,19 @@ export interface DayScreen {
   readonly weather: ForecastDay | null;
   readonly stage: Stage;
   readonly progress: readonly ProgressSegment[];
+  /**
+   * The legend under the progress row: where in the day the stage is.
+   *
+   * Derived here rather than in the screen because it is the same reading of
+   * the same stack the stage itself comes from. A screen that counted the row
+   * again could show a job and a position that disagreed about it.
+   */
+  readonly countLine: string;
+  /**
+   * The line under the card: how much of the day is behind it, or null in every
+   * state that has no card.
+   */
+  readonly afterLine: string | null;
   /** Everything the day is not showing, as a count of distinct jobs. */
   readonly heldBack: number;
   /** How far that count reaches, which the counted line states beside it. */
@@ -97,6 +110,18 @@ function currentTask(stack: DayStack, answers: Answers): Task | null {
   return stack.tasks.find((task) => answers[task.id] === undefined) ?? null;
 }
 
+/**
+ * How many of the day's jobs are behind the one on the stage.
+ *
+ * The stack hands one job over at a time, so this is both the position of the
+ * job on the stage and the count of the ones already answered. It is the whole
+ * length once every one of them has been answered, which is the finished state.
+ */
+function positionIn(stack: DayStack, answers: Answers): number {
+  const index = stack.tasks.findIndex((task) => answers[task.id] === undefined);
+  return index === -1 ? stack.tasks.length : index;
+}
+
 /** How many jobs were marked done rather than deferred. */
 function doneCount(stack: DayStack, answers: Answers): number {
   return stack.tasks.filter((task) => answers[task.id] === 'done').length;
@@ -129,12 +154,16 @@ export function dayScreen(input: DayInput): DayScreen {
   const shown = shownDate(input.season, input.today) ?? input.today;
   const at = instantWithinDay(shown, input.clock) ?? dayBounds(shown)?.from ?? input.clock;
   const stack = buildDay(input.season, shown, at, input.units) ?? emptyStack(shown);
+  const stage = stageOf(stack, input.answers);
+  const position = positionIn(stack, input.answers);
   return {
     date: shown,
     at,
     weather: weatherOf(input.season, shown),
-    stage: stageOf(stack, input.answers),
+    stage,
     progress: progressOf(stack, input.answers),
+    countLine: dayCountLine(position, stack.tasks.length),
+    afterLine: stage.kind === 'working' ? afterLine(stack.tasks.length - position - 1) : null,
     heldBack: stack.heldBack,
     heldBackHorizon: stack.heldBackHorizon,
     next: stack.next,

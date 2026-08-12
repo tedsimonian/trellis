@@ -123,3 +123,59 @@ describe('what the app says it could not check', () => {
     expect(screen.notice).toStrictEqual({ kind: 'failed' });
   });
 });
+
+describe('the day counting itself out loud', () => {
+  it('says where in the day the job on the stage is', () => {
+    const screen = dayScreen(inputOf());
+
+    expect(screen.countLine).toBe('The first of two');
+  });
+
+  it('moves on with the stack', () => {
+    const answers: Answers = { 'job-heat': 'done' };
+
+    const screen = dayScreen(inputOf({ answers }));
+
+    expect(screen.countLine).toBe('The second of two');
+  });
+
+  it('says how much is behind the card, under the card', () => {
+    expect(dayScreen(inputOf()).afterLine).toBe('1 more after this');
+  });
+
+  it('says the last one is the last one, rather than counting nothing', () => {
+    const answers: Answers = { 'job-heat': 'done' };
+
+    expect(dayScreen(inputOf({ answers })).afterLine).toBe('The last one');
+  });
+
+  it('draws no after line once the day is finished, because there is no card', () => {
+    const answers: Answers = { 'job-heat': 'done', 'job-stake': 'done' };
+
+    expect(dayScreen(inputOf({ answers })).afterLine).toBeNull();
+  });
+
+  it('counts a day of one job without asking a gardener to count to one', () => {
+    const oneJob: readonly CandidateSpec[] = [
+      { id: 'job-stake', from: '2026-08-09', to: '2026-08-16' },
+    ];
+
+    const screen = dayScreen(inputOf({ season: oneDay('2026-08-09', oneJob) }));
+
+    expect(screen.countLine).toBe('The only one today');
+    expect(screen.afterLine).toBe('The last one');
+  });
+
+  it('says the day is done once every job has an answer', () => {
+    const answers: Answers = { 'job-heat': 'done', 'job-stake': 'not-today' };
+
+    expect(dayScreen(inputOf({ answers })).countLine).toBe('All two done');
+  });
+
+  it('says there is nothing rather than counting to zero on a quiet day', () => {
+    const screen = dayScreen(inputOf({ season: oneDay('2026-08-09', []) }));
+
+    expect(screen.countLine).toBe('Nothing today');
+    expect(screen.afterLine).toBeNull();
+  });
+});

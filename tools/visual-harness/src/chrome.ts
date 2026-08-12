@@ -209,18 +209,32 @@ async function buttons(): Promise<readonly Control[]> {
 /**
  * The one button a step names, out of what a page is offering.
  *
- * A name matches exactly where a control carries only its own word, and by its
- * beginning otherwise: a row in this app is one control with several lines of
- * text on it, so its accessible name is the whole row read out, and a step names
- * the part a person would call it. Two matches are an error rather than a guess.
+ * Three readings, narrowest first. A name matches exactly where a control
+ * carries only its own word. It matches by its beginning where the control is a
+ * row: a row in this app is one control with several lines of text on it, so its
+ * accessible name is the whole row read out, and a step names the part a person
+ * would call it. And it matches anywhere in the name for the one control whose
+ * first line is not what a person calls it, which is the job card on the day:
+ * the status kicker is read out before the headline, so the job's own words are
+ * in the middle of the name rather than at the front of it.
+ *
+ * Two matches at any of the three are an error rather than a guess, and a
+ * narrower reading that found exactly one is taken before a wider one is tried,
+ * so a step that names a whole control keeps naming that control even when
+ * another one quotes it.
  *
  * @param offered - Every button on the page.
  * @param wanted - What was asked for, lower cased.
  * @returns The one match, or null where none or several match.
  */
 function pick(offered: readonly Control[], wanted: string): Control | null {
-  const exact = only(offered.filter((control) => control.name.toLowerCase() === wanted));
-  return exact ?? only(offered.filter((control) => control.name.toLowerCase().startsWith(wanted)));
+  const named = (test: (name: string) => boolean): Control | null =>
+    only(offered.filter((control) => test(control.name.toLowerCase())));
+  return (
+    named((name) => name === wanted) ??
+    named((name) => name.startsWith(wanted)) ??
+    named((name) => name.includes(wanted))
+  );
 }
 
 /**
