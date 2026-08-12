@@ -273,6 +273,7 @@ Google native sign-in cannot work in Expo Go, so a development build is required
 Install it once, then `pnpm app:start` and the phone attaches to this machine over the network.
 From then on JavaScript changes reload instantly; a change to the native inputs needs another build.
 A new native module is the obvious case, and React Native Skia arrives in build stretch 9b; a bundled font file is the quiet one, because it moves the fingerprint the same way.
+`expo-secure-store` landed as one of these, so the first phone build after it is a rebuild rather than an update, and a development client older than it cannot read a session at all.
 
 **Four build profiles, in `apps/app/eas.json`.**
 `development` is the one on the phone: a development client, internal distribution, an APK.
@@ -565,6 +566,13 @@ It is a release gate, not a preference.
 Plan section 11.4.
 Provider keys, the gateway key and the Supabase secret key belong to `apps/engine`, because anything that costs money is called from where the money is spent.
 `apps/app/src/env-contract.ts` is what enforces it.
+
+**The signed-in session lives in the phone's keystore, split across entries.**
+`apps/app/src/session/` is the whole of it: the chunking rule, the one-time move from the store the app used to use, and one wiring file that names a platform.
+A keychain entry holds about 2048 bytes and a session is bigger than that, so the value is spread across `<key>.0`, `<key>.1` and so on with a `<key>.manifest` beside them.
+The manifest is the commit record, which is why a half-written session reads as no session rather than as a broken one.
+The web has no keystore, so the same adapter runs over `localStorage` there and is not secure; that is the visual harness only, and `app.config.ts` says why the platform exists at all.
+The captain settled this on 2026-08-10, against finding 17 of the code practices audit.
 
 **`apps/app` is bundled by Metro, not resolved by Node.**
 It has its own `tsconfig.json` and is excluded from the root one, and its local imports carry no `.js` extension.
