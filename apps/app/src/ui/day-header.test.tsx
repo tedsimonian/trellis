@@ -47,6 +47,7 @@ const MILD: ForecastDay = {
   precipitation_mm: 0,
   precipitation_probability: 0.1,
   soil_temperature_c: null,
+  sunshine_fraction: null,
   frost_probability: 0,
   frost_band: 'none',
   frost_probability_resolution: 'multi_model',

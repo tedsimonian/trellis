@@ -2,14 +2,10 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import type { GeneratedArtefact } from '@trellis/artefacts';
-import { climateCellKey, guardFrostDates, loadClimateCells } from '@trellis/climate';
+import { climateCellKey } from '@trellis/climate';
 import { DATA_DIR } from '@trellis/config';
-import {
-  indexCropsBySlug,
-  lintCropSet,
-  loadCropRecords,
-  type CropRecord,
-} from '@trellis/crop-schema';
+import { indexCropsBySlug, type CropRecord } from '@trellis/crop-schema';
+import { loadGuardedCell, loadValidatedCrops } from '@trellis/garden-loader';
 import {
   gardenSpaceSchema,
   type ClimateCell,
@@ -129,37 +125,14 @@ export async function buildSeededSeason(): Promise<{
   readonly catalogue: readonly CropRecord[];
 }> {
   const space = await loadSeedSpace();
-
-  const { records, failures } = await loadCropRecords();
-  if (failures.length > 0) {
-    throw new Error(
-      `${String(failures.length)} crop records failed to load. Run pnpm crops:validate.`,
-    );
-  }
-  const lintIssues = lintCropSet(records);
-  if (lintIssues.length > 0) {
-    throw new Error(
-      `${String(lintIssues.length)} crop consistency issues. Run pnpm crops:validate.`,
-    );
-  }
-
-  const cellKey = climateCellKey(space.location.latitude, space.location.longitude);
-  const climate = (await loadClimateCells()).get(cellKey);
-  if (climate === undefined) {
-    throw new Error(
-      `No climate cell for ${cellKey}. Derive one with:\n` +
-        `  pnpm climate:derive --latitude ${String(space.location.latitude)} ` +
-        `--longitude ${String(space.location.longitude)} ` +
-        `--timezone ${space.location.timezone} --today ${SEED.firstDay}`,
-    );
-  }
+  const records = await loadValidatedCrops();
+  // The guard is a judgement about a place rather than a step of the pass, so
+  // it runs on the way in and the replay plans against whatever it hands back.
+  // See `replaySeason` in `@trellis/task-engine`.
+  const { cell: guarded, warning: climateWarning } = await loadGuardedCell(space, SEED.firstDay);
 
   const forecast = await loadSeedForecast(space);
   const bySlug = indexCropsBySlug(records);
-  // The guard is a judgement about a place rather than a step of the pass, so
-  // it runs here and the replay plans against whatever it hands back. See
-  // `replaySeason` in `@trellis/task-engine`.
-  const { cell: guarded, warning: climateWarning } = guardFrostDates(climate);
   const season = replaySeason({ space, crops: bySlug, climate: guarded, forecast });
   return {
     space,

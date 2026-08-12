@@ -112,6 +112,73 @@ export const FROST_BAND_LOOKAHEAD_DAYS: Readonly<Record<Exclude<FrostBand, 'none
 export const UNHEATED_GREENHOUSE_FROST_OFFSET_C = 0;
 
 // ---------------------------------------------------------------------------
+// Greenhouse
+// ---------------------------------------------------------------------------
+
+/*
+ * What the outdoor forecast is competent to say about a closed structure.
+ *
+ * The ventilation rule has to decide, from outside numbers alone, whether the
+ * inside is about to run past the band the crop record states. Nobody publishes
+ * how hot a closed hobby greenhouse gets, and plan section 6.4 is explicit that
+ * the product must never claim to know: it states the outdoor figure, states
+ * the crop's own threshold, and says a closed house "can get much hotter",
+ * which is a bound rather than a number.
+ *
+ * So the trigger is derived from the one published figure that bounds the
+ * problem from below. John Bartok, writing for the extension Farm Energy
+ * programme, gives the rise a greenhouse runs at *while it is being
+ * ventilated*: "During periods of extreme heat the temperature inside the
+ * greenhouse could exceed that outside by 10 to 20 degrees F. even with a
+ * well-designed fan ventilation system."
+ * https://farm-energy.extension.org/greenhouse-ventilation/
+ *
+ * A closed house is strictly hotter than a ventilated one under the same sun,
+ * so both ends of that band are lower bounds on the rise this rule is trying to
+ * get ahead of. Neither end is a claim about the interior; each is the smallest
+ * rise the product is willing to assume before it speaks.
+ */
+
+/**
+ * The rise assumed for a greenhouse whose thermometer can be read, in degrees
+ * Celsius.
+ *
+ * The bottom of the published band, 10 degrees Fahrenheit. Where the gardener
+ * has an instrument, the engine can be told what actually happened and correct
+ * itself, so it takes the cautious end and speaks later.
+ */
+export const VENTED_GREENHOUSE_MINIMUM_RISE_C = 5.6;
+
+/**
+ * The rise assumed for a greenhouse with no thermometer, in degrees Celsius.
+ *
+ * The top of the same band, 20 degrees Fahrenheit. Plan section 6.5: with no
+ * reading the engine "runs conservatively and says so", and ventilation advice
+ * "is issued earlier than it would be with a reading". This is that sentence as
+ * a number, and it is still read off the published band rather than chosen: the
+ * thermometer field decides which end of one citation applies, and nothing here
+ * invents a third figure.
+ */
+export const UNREAD_GREENHOUSE_MINIMUM_RISE_C = 11.1;
+
+/**
+ * The share of a day's daylight that must carry direct sun before the
+ * ventilation rule will speak, 0 to 1.
+ *
+ * Half. The published rise above is quoted for "bright, sunny days" and
+ * "periods of extreme heat", so the gate has to select days that are genuinely
+ * bright: a warm overcast day does not drive an excursion and a rule without
+ * this gate fires on every mild afternoon in June.
+ *
+ * No source states a fraction, so this is the plainest reading of "sunny" that
+ * a measurement can carry: the sun was out for more of the daylight than it was
+ * not. It is the one figure in the greenhouse rules that is a judgement rather
+ * than a citation, and it is the figure `pnpm simulate:season` exists to tune,
+ * because how often this fires across a spring is the only honest test of it.
+ */
+export const GREENHOUSE_SUNNY_DAY_FRACTION = 0.5;
+
+// ---------------------------------------------------------------------------
 // Heat
 // ---------------------------------------------------------------------------
 

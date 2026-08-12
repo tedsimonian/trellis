@@ -15,6 +15,7 @@ import {
   parseIsoDate,
   type ForecastDay,
   type FrostBand,
+  type GreenhouseProfile,
   type MeasurementUnit,
   type PinchStyle,
   type Planting,
@@ -55,6 +56,20 @@ import {
   type HardeningChain,
   type HardeningStep,
 } from './hardening.js';
+import {
+  assumedRiseC,
+  brightness,
+  conditionTemplateFor,
+  firstToSuffer,
+  greenhouseProfileOf,
+  hasReadableThermometer,
+  heaterCoversNight,
+  reachesCeiling,
+  readingAgeHours,
+  readingIsDue,
+  ventingIsManual,
+  type VentCeiling,
+} from './greenhouse.js';
 import { firstHeatRun, type HeatRun } from './heat-run.js';
 import {
   DEFAULT_HARVEST_TEMPLATE,
@@ -1428,13 +1443,14 @@ function rulePollinate(builder: Builder, item: ResolvedPlanting): void {
 /**
  * True when the outdoor forecast is the weather this planting is actually in.
  *
- * The gate both interrupt families open with, because both reason from the
- * outdoor daily series and neither may state a number the plant is not sitting
- * at. That rules out a greenhouse, whose interior the outdoor forecast says
- * nothing reliable about, and it rules out a tray still under cover, which
- * spends the frost and the heat run indoors. The nights a hardening tray does
- * spend outside are the last two days of its run, and that rule holds them
- * itself when frost is forecast.
+ * The heat rule's gate, and the watering rule's. It rules out a greenhouse,
+ * whose daytime interior the outdoor forecast says nothing reliable about, and
+ * it rules out a tray still under cover, which spends the heat run indoors and
+ * on which no rain lands.
+ *
+ * Frost asks a different question and has its own gate, `facesTheNight`. The
+ * two used to share this one, which meant a greenhouse got no frost warning at
+ * all and plan section 6.6 was not implemented.
  */
 function standsInTheForecast(context: GenerationContext, item: ResolvedPlanting): boolean {
   const { crop, planting } = item;
@@ -1445,19 +1461,92 @@ function standsInTheForecast(context: GenerationContext, item: ResolvedPlanting)
   );
 }
 
+/**
+ * True when the outdoor night minimum is the night this planting will actually
+ * spend.
+ *
+ * The frost rule's own gate, and it is deliberately wider than the heat rule's.
+ * The two families ask different questions of the same forecast and a structure
+ * answers them differently, which is the physics plan section 6.1 sets out. By
+ * day a closed house runs hotter than the air outside by an amount nothing here
+ * knows, so the outdoor maximum is not the number a plant under glass is sitting
+ * at and `heat.protect` must stay out. By dawn an unheated house has lost its
+ * heat to a clear sky and sits close to outside, so the outdoor minimum is very
+ * nearly the number that plant is sitting at, and section 6.6 states the
+ * conclusion outright: a greenhouse never suppresses a frost warning.
+ *
+ * A tray still under cover inside an *outdoor* space is a different thing again
+ * and stays excluded: the space is where it is going rather than where it is. A
+ * plant in a greenhouse space is already where it is.
+ */
+function facesTheNight(context: GenerationContext, item: ResolvedPlanting): boolean {
+  if (item.planting.status !== 'active') return false;
+  if (context.space.exposure === 'greenhouse') return true;
+  return context.space.exposure === 'outdoor' && !isUnderCover(item.crop, item.planting);
+}
+
 /** Frost protection, gated on the crop's tolerance at its current stage. */
 function ruleFrostProtect(builder: Builder, item: ResolvedPlanting): void {
   const { context } = builder;
   const { crop, planting } = item;
-  if (!standsInTheForecast(context, item)) return;
+  if (!facesTheNight(context, item)) return;
   if (toleratesFrostAtStage(crop, planting)) return;
+  coverFirstFrostyNight(builder, item);
+}
 
-  for (const day of context.forecast.days) {
+/**
+ * Whether the gardener's own heater covers this night, recorded as a hold.
+ *
+ * Plan section 6.6 in the one place it can change what a gardener is told. An
+ * unheated greenhouse never reaches this: it gets no offset at all, so the task
+ * fires exactly as it would outdoors. A heated one is trusted only while the
+ * outdoor minimum stays at or above the set point the gardener gave, which a
+ * night cold enough to reach a frost band essentially never does.
+ *
+ * It is recorded rather than returned quietly because nothing is dropped
+ * silently, and because this is the one decision in the product where a
+ * structure is allowed to argue with a frost warning. If it ever starts firing,
+ * somebody should be able to see that it did.
+ */
+function heldByHeater(builder: Builder, item: ResolvedPlanting, day: ForecastDay): boolean {
+  const profile = greenhouseProfileOf(builder.context.space);
+  if (profile === null) return false;
+  if (!heaterCoversNight(profile, day.temperature_min_c)) return false;
+  hold(
+    builder,
+    'frost.protect',
+    item,
+    `the greenhouse heater is set to hold ${stated(builder.context, profile.heater_set_point_c ?? 0, 'C')} and the outdoor low on ${day.date} stays at or above it`,
+  );
+  return true;
+}
+
+/**
+ * Walks the forecast for the first night this planting has to be covered.
+ *
+ * The first day close enough to act on ends the search. A second cover task for
+ * a frost further out says nothing the first one has not already said.
+ */
+function coverFirstFrostyNight(builder: Builder, item: ResolvedPlanting): void {
+  for (const day of builder.context.forecast.days) {
     if (!PROTECTIVE_FROST_BANDS.includes(day.frost_band)) continue;
-    // The first day close enough to act on ends the search. A second cover task
-    // for a frost further out says nothing the first one has not already said.
+    if (heldByHeater(builder, item, day)) return;
     if (pushFrostProtect(builder, item, day)) return;
   }
+}
+
+/**
+ * Which cover template a frost task takes, by where the plant is standing.
+ *
+ * A gardener inside a greenhouse gets different instructions from one in a bed,
+ * and one of those instructions is that the glass will not save the plants
+ * tonight. The trigger is identical either way, which is plan section 6.6's
+ * "a greenhouse never suppresses a frost warning".
+ */
+function frostTemplateFor(context: GenerationContext): string {
+  return context.space.exposure === 'greenhouse'
+    ? 'frost.protect.cover_greenhouse'
+    : 'frost.protect.cover';
 }
 
 /**
@@ -1499,7 +1588,7 @@ function pushFrostProtect(builder: Builder, item: ResolvedPlanting, day: Forecas
     planting_id: planting.id,
     family: 'frost.protect',
     rule_id: 'frost.protect.cover',
-    template_id: 'frost.protect.cover',
+    template_id: frostTemplateFor(context),
     slot_values: {
       plant_name: crop.common_name.toLowerCase(),
       container_label: containerLabel(context, planting.container_id),
@@ -1631,6 +1720,9 @@ function ruleGreenhouseCondition(builder: Builder, item: ResolvedPlanting): void
   if (planting.status !== 'active') return;
   if (context.space.exposure !== 'greenhouse') return;
 
+  const profile = greenhouseProfileOf(context.space);
+  if (profile === null) return;
+
   const target = greenhouseTargetFor(crop, planting.current_stage_key);
   if (target === undefined) {
     hold(
@@ -1650,7 +1742,7 @@ function ruleGreenhouseCondition(builder: Builder, item: ResolvedPlanting): void
     planting_id: planting.id,
     family: 'greenhouse.condition',
     rule_id: 'greenhouse.condition.hold_band',
-    template_id: 'greenhouse.condition.hold_band',
+    template_id: conditionTemplateFor(profile),
     slot_values: {
       plant_name: crop.common_name.toLowerCase(),
       day_temp_min: target.air_temp_day_c.min,
@@ -1890,6 +1982,258 @@ function ruleAcquire(builder: Builder, items: readonly ResolvedPlanting[]): void
   }
 }
 
+/**
+ * Watering under cover, which is its own family for two reasons.
+ *
+ * Rain never reaches these plants, so the whole shape of `water.outdoor`, where
+ * the forecast can satisfy the job instead of the gardener, does not apply: the
+ * only thing that waters a greenhouse is a person. And the interior is not a
+ * room, so the flat indoor cadence does not apply either. What is left is the
+ * crop record's own cadence and its own weekly need, with nothing in the
+ * forecast able to cancel it.
+ *
+ * Before this existed a greenhouse space produced no watering task of any kind,
+ * because `ruleWaterOutdoor` gates on an outdoor exposure and nothing else
+ * covered the case.
+ */
+function ruleWaterGreenhouse(builder: Builder, item: ResolvedPlanting): void {
+  const { context } = builder;
+  const { crop, planting } = item;
+  if (context.space.exposure !== 'greenhouse') return;
+  const stage = stageWanting(crop, planting, 'water');
+  if (stage === null) return;
+
+  const facts = waterFacts(context, crop, stage);
+  if (facts === null) return;
+
+  const since = daysSinceWatering(context, planting);
+  if (since !== null && since < facts.cadence) {
+    hold(
+      builder,
+      'water.greenhouse',
+      item,
+      `it was watered ${String(since)} days ago and this stage wants water every ${String(facts.cadence)} days`,
+    );
+    return;
+  }
+  pushWaterGreenhouse(builder, item, facts);
+}
+
+/** How long since this planting was last watered, or null when nobody has said. */
+function daysSinceWatering(context: GenerationContext, planting: Planting): number | null {
+  if (planting.last_watered_on === undefined) return null;
+  return differenceInDays(parseIsoDate(planting.last_watered_on), context.at);
+}
+
+/** Emits the under-glass watering task, which states no interior figure. */
+function pushWaterGreenhouse(builder: Builder, item: ResolvedPlanting, facts: WaterFacts): void {
+  const { context } = builder;
+  const { crop, planting } = item;
+  const bounds = windowFor('water.greenhouse', context.at, 1);
+  const depth = Number(facts.needOverCadence.toFixed(1));
+
+  push(builder, {
+    planting_id: planting.id,
+    family: 'water.greenhouse',
+    rule_id: 'water.greenhouse.under_cover',
+    template_id: 'water.greenhouse.under_cover',
+    slot_values: {
+      plant_name: crop.common_name.toLowerCase(),
+      container_label: containerLabel(context, planting.container_id),
+      water_depth: depth,
+      // The same figure again, which the template states as the volume it is.
+      water_per_area: depth,
+    },
+    weather_dependent: false,
+    window_start: bounds.start,
+    window_end: bounds.end,
+    justification: {
+      crop_fields: [
+        'water.water_mm_per_week',
+        `stages.${planting.current_stage_key}.water_mm_per_week`,
+      ],
+      crop_version: crop.version,
+      weather_rows: [],
+      observations: [],
+      precondition: `nothing outside reaches this planting, so the ${stated(context, facts.needOverCadence, 'mm')} it wants over ${String(facts.cadence)} days has to be given`,
+    },
+  });
+}
+
+/** Every crop in the house that states a ceiling at the stage it is standing at. */
+function ventCeilings(items: readonly ResolvedPlanting[]): VentCeiling[] {
+  const ceilings: VentCeiling[] = [];
+  for (const { crop, planting } of items) {
+    if (planting.status !== 'active') continue;
+    const target = greenhouseTargetFor(crop, planting.current_stage_key);
+    if (target !== undefined) ceilings.push({ crop, target });
+  }
+  return ceilings;
+}
+
+/**
+ * Why the house should not be opened today, or null when it should.
+ *
+ * Four answers and each is a different fact. Two of them are silences rather
+ * than holds and the caller treats them as such: nothing published about the
+ * sun is worth recording, and a dull day is simply not the event.
+ */
+function ventHold(
+  context: GenerationContext,
+  profile: GreenhouseProfile,
+  day: ForecastDay,
+  ceiling: number,
+): string | null {
+  const sun = brightness(day);
+  if (sun === 'unknown')
+    return `the forecast for ${day.date} does not say how much sun it will carry`;
+  if (sun === 'dull')
+    return `${day.date} is not forecast to carry enough sun to heat a closed house`;
+  if (!reachesCeiling(day.temperature_max_c, assumedRiseC(profile), ceiling)) {
+    // The rise itself is deliberately not stated. It is a difference between
+    // two temperatures rather than a temperature, and the conversion layer
+    // knows only how to write an absolute one: rendered through it, the 5.6 C
+    // this rule reasons with came out as 42 F, which is the same arithmetic
+    // that turns a three degree warming into a ninety degree afternoon. Both
+    // figures below are real readings, and the gain stays a bound in words,
+    // which is what plan section 6.5 asks for anyway.
+    return `the outdoor high on ${day.date} is ${stated(context, day.temperature_max_c, 'C')}, and even a closed house under full sun is not assumed to carry that up to the ${stated(context, ceiling, 'C')} this crop is held under`;
+  }
+  return null;
+}
+
+/**
+ * Opening the greenhouse, which is the one weather-driven greenhouse family.
+ *
+ * A space rule and not a planting rule, because there is one set of vents. It
+ * speaks for the crop that suffers first, since opening for that one opens for
+ * everything else in the house.
+ *
+ * Read what it can and cannot say. It states the outdoor maximum and the crop's
+ * own curated ceiling, both of which are known. It never states an interior
+ * number, because nobody has one: the trigger asks whether a published lower
+ * bound on the rise has already carried the outside past the crop's ceiling,
+ * which is a question about outdoor air and a curated field. Plan section 6.5.
+ */
+function ruleGreenhouseVent(builder: Builder, items: readonly ResolvedPlanting[]): void {
+  const { context } = builder;
+  const profile = greenhouseProfileOf(context.space);
+  if (profile === null || !ventingIsManual(profile)) return;
+  const today = context.forecast.days[0];
+  if (today === undefined) return;
+
+  const lowest = firstToSuffer(ventCeilings(items));
+  if (lowest === null) return;
+  pushOrHoldVent(builder, items, profile, { day: today, lowest });
+}
+
+/** What one ventilation decision is made against. */
+interface VentDecision {
+  readonly day: ForecastDay;
+  readonly lowest: VentCeiling;
+}
+
+/** Emits the ventilation task, or records why the house stays shut. */
+function pushOrHoldVent(
+  builder: Builder,
+  items: readonly ResolvedPlanting[],
+  profile: GreenhouseProfile,
+  decision: VentDecision,
+): void {
+  const { context } = builder;
+  const { day, lowest } = decision;
+  const ceiling = lowest.target.ventilation_trigger_temp_c;
+  const speaker = items.find((entry) => entry.crop.slug === lowest.crop.slug) ?? items[0];
+  if (speaker === undefined) return;
+
+  const reason = ventHold(context, profile, day, ceiling);
+  if (reason !== null) {
+    hold(builder, 'greenhouse.vent', speaker, reason);
+    return;
+  }
+
+  const bounds = windowFor('greenhouse.vent', context.at, 1);
+  push(builder, {
+    planting_id: speaker.planting.id,
+    family: 'greenhouse.vent',
+    rule_id: 'greenhouse.vent.excursion_likely',
+    template_id: 'greenhouse.vent.excursion_likely',
+    slot_values: {
+      plant_name: lowest.crop.common_name.toLowerCase(),
+      outdoor_max: day.temperature_max_c,
+      crop_ceiling: ceiling,
+    },
+    weather_dependent: true,
+    window_start: bounds.start,
+    window_end: bounds.end,
+    justification: {
+      crop_fields: [`greenhouse.targets.${lowest.target.stage_key}`],
+      crop_version: lowest.crop.version,
+      weather_rows: [weatherRowKey(context, day.date)],
+      observations: [],
+      precondition: `${day.date} stays bright and its outdoor high stays at or above ${stated(context, day.temperature_max_c, 'C')}`,
+    },
+  });
+}
+
+/**
+ * Asking for the one number the app cannot obtain any other way.
+ *
+ * A space rule, because a house has one thermometer however many plants stand
+ * under it. It is never raised where there is nothing to read: plan section 6.5
+ * is explicit that a recurring task about equipment the gardener has not bought
+ * is a nag, and the no-thermometer case is answered by running conservatively
+ * and saying so in the condition task instead.
+ *
+ * It is also never raised for an empty house, because the reason to ask is the
+ * plants and there is no honest way to say why otherwise.
+ */
+function ruleGreenhouseRead(builder: Builder, items: readonly ResolvedPlanting[]): void {
+  const { context } = builder;
+  const profile = greenhouseProfileOf(context.space);
+  if (profile === null || !hasReadableThermometer(profile)) return;
+
+  const speaker = items.find((entry) => entry.planting.status === 'active');
+  if (speaker === undefined) return;
+
+  const readings = context.space.greenhouse_readings;
+  if (!readingIsDue(readings, context.at)) {
+    const age = readingAgeHours(readings, context.at) ?? 0;
+    hold(
+      builder,
+      'greenhouse.read',
+      speaker,
+      `the greenhouse was read ${String(Math.round(age))} hours ago, which is recent enough to still be worth something`,
+    );
+    return;
+  }
+  pushGreenhouseRead(builder, speaker);
+}
+
+/** Emits the reading request, which asks for a number and never for a judgement. */
+function pushGreenhouseRead(builder: Builder, speaker: ResolvedPlanting): void {
+  const { context } = builder;
+  const bounds = windowFor('greenhouse.read', context.at, 1);
+  push(builder, {
+    planting_id: speaker.planting.id,
+    family: 'greenhouse.read',
+    rule_id: 'greenhouse.read.min_max',
+    template_id: 'greenhouse.read.min_max',
+    slot_values: { plant_name: speaker.crop.common_name.toLowerCase() },
+    weather_dependent: false,
+    window_start: bounds.start,
+    window_end: bounds.end,
+    justification: {
+      crop_fields: [],
+      crop_version: speaker.crop.version,
+      weather_rows: [],
+      observations: [],
+      precondition:
+        'the greenhouse still holds no reading fresher than the window one stays useful for',
+    },
+  });
+}
+
 /** Every rule, in the order they run. Order decides which candidate the cap drops last. */
 const RULES: readonly ((builder: Builder, item: ResolvedPlanting) => void)[] = [
   ruleFrostProtect,
@@ -1899,6 +2243,7 @@ const RULES: readonly ((builder: Builder, item: ResolvedPlanting) => void)[] = [
   ruleTransplant,
   ruleGreenhouseCondition,
   ruleWaterOutdoor,
+  ruleWaterGreenhouse,
   ruleThin,
   ruleSupport,
   rulePinch,
@@ -1926,7 +2271,13 @@ const RULES: readonly ((builder: Builder, item: ResolvedPlanting) => void)[] = [
  * having to know about the cap.
  */
 const SPACE_RULES: readonly ((builder: Builder, items: readonly ResolvedPlanting[]) => void)[] = [
+  // Ventilation first of the three, because it is the only one of them with a
+  // deadline: the house heats this morning whether or not anything else on the
+  // list gets done. The reading request runs last of all, at urgency 1, because
+  // it asks for information rather than for work.
+  ruleGreenhouseVent,
   ruleAcquire,
+  ruleGreenhouseRead,
 ];
 
 /**

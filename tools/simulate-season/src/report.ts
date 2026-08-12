@@ -1,0 +1,160 @@
+import type { TaskFamily } from '@trellis/domain';
+
+import { weekOf, type Resolution, type SeasonResult } from './simulate.js';
+
+/**
+ * What a season run says, in the shape plan section 12.4 draws it.
+ *
+ * Three of that section's blocks are not here and each one is named in the
+ * output rather than quietly dropped, because a report that prints a zero it
+ * cannot compute reads exactly like a report that measured one. Silent
+ * truncation is the failure this file is written against.
+ */
+
+/** How many rows of a ranked list are worth reading before the tail is noise. */
+const TOP_ROWS = 8;
+
+/** Percent, for stating a share the way a person reads one. */
+const PERCENT = 100;
+
+/** The width the leading label is padded to, so the figures line up. */
+const LABEL_WIDTH = 28;
+
+/** Counts values into a map, in one place so every tally below reads the same. */
+function tally<T>(items: readonly T[], key: (item: T) => string): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const item of items) counts.set(key(item), (counts.get(key(item)) ?? 0) + 1);
+  return counts;
+}
+
+/** The tallied entries, largest first, as `name n` pairs. */
+function ranked(counts: Map<string, number>, limit = TOP_ROWS): readonly string[] {
+  return [...counts.entries()]
+    .sort((left, right) => right[1] - left[1])
+    .slice(0, limit)
+    .map(([name, count]) => `${name} ${String(count)}`);
+}
+
+function row(label: string, figure: string, note = ''): string {
+  return `${label.padEnd(LABEL_WIDTH, ' ')}${figure}${note === '' ? '' : `   ${note}`}`;
+}
+
+/** A count and its share of a total, which is how every outcome row reads. */
+function withShare(count: number, total: number): string {
+  if (total === 0) return '0';
+  return `${String(count).padStart(4, ' ')}   (${String(Math.round((count / total) * PERCENT))}%)`;
+}
+
+/** Every resolution of one outcome. */
+function of(resolutions: readonly Resolution[], outcome: Resolution['outcome']): Resolution[] {
+  return resolutions.filter((entry) => entry.outcome === outcome);
+}
+
+/** The week that carried the most released tasks, and the one that carried the fewest. */
+function extremeWeeks(resolutions: readonly Resolution[]): readonly string[] {
+  const counts = tally(resolutions, (entry) => weekOf(entry.releasedOn));
+  const weeks = [...counts.entries()].sort((left, right) => right[1] - left[1]);
+  const busiest = weeks[0];
+  const quietest = weeks.at(-1);
+  if (busiest === undefined || quietest === undefined) return [];
+  return [
+    row('busiest week', `${busiest[0]}  ${String(busiest[1])} tasks`),
+    row('quietest week', `${quietest[0]}  ${String(quietest[1])} tasks`),
+  ];
+}
+
+/**
+ * The greenhouse families, broken out so two profiles can be set beside each other.
+ *
+ * The caveat is printed with the figures rather than left in this comment,
+ * because the obvious reading of the two profiles side by side is the wrong one.
+ * Answering a reading request does not put a reading in the space: an interior
+ * temperature is a measurement, the simulator has no source for one, and
+ * inventing it is the thing this product refuses to do. So what these two runs
+ * measure is the answer rate on the family, which is not the same as how much
+ * the feature degrades when the house goes unread.
+ */
+function greenhouseLines(resolutions: readonly Resolution[]): readonly string[] {
+  const greenhouse = resolutions.filter(
+    (entry) => entry.family.startsWith('greenhouse.') || entry.family === 'water.greenhouse',
+  );
+  if (greenhouse.length === 0) return [];
+  const answered = greenhouse.filter((entry) => entry.outcome === 'completed').length;
+  return [
+    '',
+    row('under glass', String(greenhouse.length)),
+    row('  answered', withShare(answered, greenhouse.length)),
+    ...ranked(tally(greenhouse, (entry) => `  ${entry.family}`)).map((line) => `  ${line}`),
+    '  answering a reading request does not store a reading here, because there is no honest',
+    '  source for an interior temperature. So reports_readings and never_reports differ in how',
+    '  often the request is answered, and not in what the engine then knew about the house.',
+  ];
+}
+
+/**
+ * The three blocks this slice cannot fill, named rather than printed as zeros.
+ *
+ * Each one is a real part of section 12.4's output and each is waiting on work
+ * that is not in this slice. Saying which is the difference between a report
+ * that is incomplete and a report that is wrong.
+ */
+function whatIsNotMeasuredYet(): readonly string[] {
+  return [
+    '',
+    'not measured by this run:',
+    '  notifications        the sweep, the budget and the digest are not built, so a count here would be invented.',
+    '  engine cancellations revalidation is what cancels a released task when the forecast turns, and it needs the scheduler.',
+    '  user-actor expiries  somebody answering "no, and I will not" is heard through observe.confirm, which has no rule yet.',
+    '                       so every expiry above is the engine assuming, and none of them is a gardener declining.',
+    '  the garden itself    every planting holds the stage and the status the fixture gave it, for the whole run.',
+    '                       completing a sowing task does not put a plant in the ground, and no plant ever grows up,',
+    '                       so any family that only speaks to a stage this garden never reaches cannot fire here.',
+    '                       That is the first thing to check about the silent list below.',
+  ];
+}
+
+/** The whole report, as lines. */
+export function reportLines(
+  result: SeasonResult,
+  meta: { readonly behaviour: string; readonly seed: string; readonly provenance: string },
+): readonly string[] {
+  const { resolutions } = result;
+  const total = resolutions.length;
+  const completed = of(resolutions, 'completed');
+  const expired = of(resolutions, 'expired');
+  const open = of(resolutions, null);
+
+  return [
+    `${String(result.days.length)} days simulated, behaviour ${meta.behaviour}, seed ${meta.seed}`,
+    '',
+    `weather: ${meta.provenance}`,
+    '',
+    row('tasks released', String(total)),
+    ...ranked(tally(resolutions, (entry) => entry.family)).map((line) => `  by family: ${line}`),
+    '',
+    row('completed', withShare(completed.length, total), 'actor=user'),
+    row('expired', withShare(expired.length, total), 'actor=engine, window elapsed with no answer'),
+    row('still open at the end', String(open.length)),
+    '',
+    row('candidates judged', String(result.candidates)),
+    row('refused by the validator', String(result.rejections.length)),
+    ...ranked(tally(result.rejections, (entry) => entry.family)).map(
+      (line) => `  by family: ${line}`,
+    ),
+    row('held by a rule', String(result.held.length)),
+    ...ranked(tally(result.held, (entry) => entry.family)).map((line) => `  by family: ${line}`),
+    '',
+    ...extremeWeeks(resolutions),
+    ...greenhouseLines(resolutions),
+    ...whatIsNotMeasuredYet(),
+  ];
+}
+
+/** The families a run never produced, which is often the more useful list. */
+export function silentFamilies(
+  result: SeasonResult,
+  every: readonly TaskFamily[],
+): readonly TaskFamily[] {
+  const spoken = new Set(result.resolutions.map((entry) => entry.family));
+  return every.filter((family) => !spoken.has(family));
+}

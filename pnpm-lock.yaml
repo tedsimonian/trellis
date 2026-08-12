@@ -373,6 +373,24 @@ importers:
         specifier: ^8.46.2
         version: 8.66.0(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@5.9.3)
 
+  tools/garden-loader:
+    dependencies:
+      '@trellis/climate':
+        specifier: workspace:*
+        version: link:../../packages/climate
+      '@trellis/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@trellis/crop-schema':
+        specifier: workspace:*
+        version: link:../../packages/crop-schema
+      '@trellis/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
+      yaml:
+        specifier: ^2.8.1
+        version: 2.9.0
+
   tools/season-seed:
     dependencies:
       '@trellis/artefacts':
@@ -390,6 +408,9 @@ importers:
       '@trellis/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@trellis/garden-loader':
+        specifier: workspace:*
+        version: link:../garden-loader
       '@trellis/task-engine':
         specifier: workspace:*
         version: link:../../packages/task-engine
@@ -414,15 +435,36 @@ importers:
       '@trellis/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@trellis/garden-loader':
+        specifier: workspace:*
+        version: link:../garden-loader
       '@trellis/task-engine':
         specifier: workspace:*
         version: link:../../packages/task-engine
       '@trellis/weather':
         specifier: workspace:*
         version: link:../../packages/weather
-      yaml:
-        specifier: ^2.8.1
-        version: 2.9.0
+
+  tools/simulate-season:
+    dependencies:
+      '@trellis/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@trellis/crop-schema':
+        specifier: workspace:*
+        version: link:../../packages/crop-schema
+      '@trellis/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
+      '@trellis/garden-loader':
+        specifier: workspace:*
+        version: link:../garden-loader
+      '@trellis/task-engine':
+        specifier: workspace:*
+        version: link:../../packages/task-engine
+      '@trellis/weather':
+        specifier: workspace:*
+        version: link:../../packages/weather
 
   tools/visual-harness:
     dependencies:

@@ -41,6 +41,7 @@ function forecastDay(
     precipitation_mm: precipitation,
     precipitation_probability: null,
     soil_temperature_c: null,
+    sunshine_fraction: null,
     frost_probability: 0,
     frost_band: 'none',
     frost_probability_resolution: 'ensemble',

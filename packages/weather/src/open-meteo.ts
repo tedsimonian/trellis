@@ -20,6 +20,14 @@ const SOIL_TEMPERATURE_VARIABLE = 'soil_temperature_0_to_7cm_mean';
 /** Probability of precipitation arrives as a percentage and the domain wants a fraction. */
 const PERCENT_TO_FRACTION = 100;
 
+/**
+ * The two daily variables the sunshine share is computed from.
+ *
+ * Open-Meteo publishes both as a duration in seconds on the forecast and the
+ * archive alike, so one derivation serves the live path and the replayed one.
+ */
+const SUNSHINE_VARIABLES = 'sunshine_duration,daylight_duration';
+
 /** What one forecast request needs to know. */
 export interface ForecastRequest {
   readonly host: string;
@@ -39,6 +47,8 @@ const dailySchema = z.object({
   temperature_2m_max: z.array(z.number().nullable()),
   precipitation_sum: z.array(z.number().nullable()),
   precipitation_probability_max: z.array(z.number().nullable()).optional(),
+  sunshine_duration: z.array(z.number().nullable()).optional(),
+  daylight_duration: z.array(z.number().nullable()).optional(),
   [SOIL_TEMPERATURE_VARIABLE]: z.array(z.number().nullable()).optional(),
 });
 
@@ -106,6 +116,27 @@ function completeReadingAt(
   return { minimum, maximum, precipitation };
 }
 
+/**
+ * The share of a day's daylight that carried direct sun, or null.
+ *
+ * Null rather than zero wherever the answer cannot be computed, because a day
+ * with no sunshine and a day the source said nothing about are different facts
+ * and the ventilation rule treats them differently: the first is a reason to
+ * stay quiet and the second is a reason to hold and say why.
+ *
+ * @param sunshineSeconds - Seconds of direct sun, or null.
+ * @param daylightSeconds - Seconds between sunrise and sunset, or null.
+ * @returns The share, clamped to 1 so a rounding artefact cannot leave the range.
+ */
+export function sunshineFraction(
+  sunshineSeconds: number | null,
+  daylightSeconds: number | null,
+): number | null {
+  if (sunshineSeconds === null || daylightSeconds === null) return null;
+  if (daylightSeconds <= 0) return null;
+  return Math.min(1, sunshineSeconds / daylightSeconds);
+}
+
 /** One day's minimum temperature from every model that reported one. */
 function memberMinimaAt(members: z.infer<typeof memberResponseSchema>, index: number): number[] {
   return MULTI_MODEL_MEMBERS.map((model) => {
@@ -135,6 +166,8 @@ export function toForecastDays(
 ): ForecastDay[] {
   const soil = aggregate.daily[SOIL_TEMPERATURE_VARIABLE] ?? [];
   const probabilityOfRain = aggregate.daily.precipitation_probability_max ?? [];
+  const sunshine = aggregate.daily.sunshine_duration ?? [];
+  const daylight = aggregate.daily.daylight_duration ?? [];
   const days: ForecastDay[] = [];
 
   aggregate.daily.time.forEach((date, index) => {
@@ -152,6 +185,7 @@ export function toForecastDays(
       precipitation_probability:
         rainProbability === null ? null : rainProbability / PERCENT_TO_FRACTION,
       soil_temperature_c: soil[index] ?? null,
+      sunshine_fraction: sunshineFraction(sunshine[index] ?? null, daylight[index] ?? null),
       frost_probability: frost.probability,
       frost_band: frost.band,
       frost_probability_resolution: frost.resolution,
@@ -178,7 +212,7 @@ export function toForecastDays(
  */
 export async function fetchForecast(request: ForecastRequest, issuedAt: Date): Promise<Forecast> {
   const aggregateUrl = buildUrl(request, '/v1/forecast', {
-    daily: `temperature_2m_min,temperature_2m_max,precipitation_sum,precipitation_probability_max,${SOIL_TEMPERATURE_VARIABLE}`,
+    daily: `temperature_2m_min,temperature_2m_max,precipitation_sum,precipitation_probability_max,${SUNSHINE_VARIABLES},${SOIL_TEMPERATURE_VARIABLE}`,
   });
   const memberUrl = buildUrl(request, '/v1/forecast', {
     daily: 'temperature_2m_min',
