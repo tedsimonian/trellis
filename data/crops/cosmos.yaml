@@ -1,0 +1,470 @@
+# Cosmos. A flowering annual, curated from tier 1 extension sources only.
+#
+# The record with no soil pH, and deliberately so. Utah State asks for a neutral
+# to slightly alkaline soil and publishes no number, and Clemson's figure for
+# annuals in general is acid of neutral, so the two point opposite ways. A band
+# that covered both would be a band nobody stated, and the field is optional, so
+# it is absent.
+#
+# It is also the crop in this set that wants less water rather than more. All
+# three sources say so and none of them says how much.
+
+slug: cosmos
+version: 1
+common_name: Cosmos
+scientific_name: Cosmos bipinnatus
+crop_family: asteraceae
+crop_category: flowering_annual
+lifecycle: annual
+# Utah State: cosmos "is simple and easy to grow from seed sown in the spring"
+# and "once established needs little water, no fertilizer and not much care".
+# Illinois adds the one way to get it wrong, which is feeding and watering it as
+# though it were a vegetable.
+difficulty: 1
+# A composite, like every asteraceae here. The disc florets at the centre carry
+# both halves, so every head sets its own seed.
+flower_sexes: [perfect]
+
+# Uncited: no extension source publishes what a plant looks like from above.
+appearance:
+  archetype: flower
+  # The lightest step. Cosmos foliage is thread-fine and bright, and it reads
+  # paler than anything else on this silhouette even at full size.
+  leaf: leaf1
+  # The species' own flower, which is white through pink to deep rose. The
+  # record draws the mid pink the seed strains are named for.
+  crop_part: '#E38BB1'
+
+suitability:
+  sun_requirement: full_sun
+  # Illinois asks for "at least six hours of direct sunlight" and Utah State for
+  # at least eight. The record states the six both support.
+  sun_hours_min: 6
+  # Utah State sows "once all danger of frost has passed". Nothing survives a
+  # frost.
+  frost_tolerance: tender
+  container_suitable: true
+  # NC State's minimum potting mix depth for shallow-rooted annual plants is 6
+  # to 8 inches and Clemson's annuals sheet spades a flower bed to 6 to 10
+  # inches. Six inches is 15.2 cm. See the conflict note: neither names a cosmos.
+  container_depth_min_cm: 15.2
+  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  indoor_viable: 'no'
+  daylength_sensitivity: day_neutral
+  # Illinois: "Support may be needed for taller cultivars or plant close so they
+  # support each other." That is a cultivar difference and an alternative in the
+  # same sentence, rather than a requirement of the species. See the conflict
+  # note.
+  support_required: none
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Cosmos in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/cosmos-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: How to grow, full sun and at least eight hours of light, and sowing after all danger of frost
+    - tier: 1
+      publisher: University of Illinois Extension
+      title: Cosmos
+      url: https://extension.illinois.edu/flowers/cosmos
+      read_on: 2026-08-12
+      curator: ted
+      locator: Full sun with soils that are well-drained and low fertility, and the support note
+    - tier: 1
+      publisher: University of Illinois Extension
+      title: 'Homegrown bouquets: three species for your garden'
+      url: https://extension.illinois.edu/blogs/good-growing/2024-03-08-homegrown-bouquets-three-species-your-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Cosmos, at least six hours of direct sunlight and soil at 65 F
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Selecting a container, the minimum potting mix depth for shallow-rooted annual plants
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Growing Annuals
+      url: https://hgic.clemson.edu/factsheet/growing-annuals/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soil preparation, and Planting
+  conflicts:
+    - field: support_required
+      resolution: unresolved
+      note: >-
+        Illinois is the only consulted source that raises support at all, and it
+        offers planting close together as an equal alternative to staking, for
+        taller cultivars only. Utah State grows cosmos to four to seven feet and
+        never mentions a stake. The record says none, because a support
+        requirement generates a task telling every gardener to buy a stake and
+        that would be wrong for most cultivars and for both of Illinois's own
+        options.
+    - field: container_depth_min_cm
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a container depth for cosmos by name. NC
+        State states a minimum potting mix depth of six to eight inches for
+        shallow-rooted annual plants and Clemson's annuals sheet prepares a
+        flower bed to six to ten inches, and the record takes the six both name.
+        It is a figure published for the class rather than for this species.
+
+medium:
+  media: [garden_soil, raised_bed_mix, soilless_potting_mix]
+  # No `ph`. See the conflict note and the header of this file.
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Cosmos in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/cosmos-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soil, a neutral to slightly alkaline pH and tolerance of a wide range of soil types
+    - tier: 1
+      publisher: University of Illinois Extension
+      title: Cosmos
+      url: https://extension.illinois.edu/flowers/cosmos
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soils that are well-drained and low fertility
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Growing Annuals
+      url: https://hgic.clemson.edu/factsheet/growing-annuals/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soil preparation, a pH of 6.0 to 6.5 is ideal for most annuals
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Potting mixes, substrates, or growing media, and why field soil does not go in a container
+  conflicts:
+    - field: ph
+      resolution: unresolved
+      note: >-
+        The field is absent. Utah State asks for a neutral to slightly alkaline
+        soil and states no number at all, and Clemson's annuals sheet calls 6.0
+        to 6.5 ideal for most annuals, which is the acid side of neutral. The
+        two point in opposite directions, and a range covering both would be a
+        band no source published. Illinois says only that the soil should be
+        well drained and low in fertility. So the record states no pH, which is
+        also a fair description of a plant every source calls tolerant of a wide
+        range of soils.
+
+sowing:
+  propagation_methods: [direct_sow, sow_indoor_transplant]
+  # One sowing a season. No consulted source publishes an interval, and all of
+  # them describe a plant that blooms from midsummer to frost off one sowing.
+  succession_habit: single_sowing
+  # Utah State: "Grow plants from seed sown directly into the soil once all
+  # danger of frost has passed." The soil temperature gate below is what
+  # actually protects it, and both Utah State and Illinois put that at 65 F.
+  sow_outdoor_weeks_relative_to_last_frost: { min: 0, max: 0 }
+  # Clemson's annuals sheet: "Most summer annuals can be seeded indoors 6 to 8
+  # weeks before the last frost." The plants go out at the frost date, so the
+  # two counts are the same. No cosmos-specific figure exists. See the conflict
+  # note.
+  sow_indoor_weeks_before_transplant: { min: 6, max: 8 }
+  transplant_weeks_relative_to_last_frost: { min: 0, max: 0 }
+  # Utah State: "Plant after soils are 65 F." Illinois says the same. 65 F is
+  # 18.3 C.
+  soil_temp_germination_min_c: 18.3
+  # Utah State: "Seeds germinate best at soil temperatures between 70-75 F."
+  # Iowa State's germination table gives 70 F for cosmos. 70 F is 21.1 C and
+  # 75 F is 23.9 C.
+  soil_temp_germination_optimal_c: { min: 21.1, max: 23.9 }
+  # Utah State says an eighth of an inch and Iowa State's table gives a quarter
+  # to a half. An eighth of an inch is 3.2 mm and a half is 12.7 mm.
+  sow_depth_mm: { min: 3.2, max: 12.7 }
+  # Utah State gives 7 to 14 days, Iowa State's table and Georgia both give 5 to
+  # 7. The range covers all three.
+  germination_days: { min: 5, max: 14 }
+  # NC State: start hardening off at least two weeks before planting out.
+  hardening_off_days: { min: 14, max: 14 }
+  # Days to the first bloom. Georgia: "Seeds germinate in five to seven days
+  # with blooms, bees and butterflies in eight to 10 weeks." Eight weeks is 56
+  # days and 10 weeks is 70.
+  days_to_maturity: { min: 56, max: 70 }
+  days_to_maturity_basis: sowing
+  # No sow_spacing_cm. Georgia is explicit that its figure is what the seedlings
+  # are thinned to. See the conflict note.
+  #
+  # What the plants stand at. Utah State gives 1 to 2 feet and Georgia 12 to 36
+  # inches depending on the variety. Twelve inches is 30.5 cm and 36 inches is
+  # 91.4 cm.
+  spacing_in_row_cm: { min: 30.5, max: 91.4 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Cosmos in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/cosmos-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: How to grow, the eighth of an inch depth, 7 to 14 days, 70 to 75 F and the 1 to 2 foot spacing
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Germination Requirements for Annuals and Vegetables
+      url: https://yardandgarden.extension.iastate.edu/how-to/germination-requirements-annuals-and-vegetables
+      read_on: 2026-08-12
+      curator: ted
+      locator: The table, cosmos row, 70 F and 5 to 7 days, covered seed at a quarter to a half inch
+    - tier: 1
+      publisher: University of Georgia Cooperative Extension
+      title: Old-fashioned cosmos are breathtaking along Georgia highways
+      url: https://fieldreport.caes.uga.edu/news/old-fashioned-cosmos-are-breathtaking-along-georgia-highways/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Seeds germinate in five to seven days with blooms in eight to 10 weeks, and the 12 to 36 inch spacing
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Growing Annuals
+      url: https://hgic.clemson.edu/factsheet/growing-annuals/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Planting, most summer annuals can be seeded indoors 6 to 8 weeks before the last frost
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 13: Propagation'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/13-propagation
+      read_on: 2026-08-12
+      curator: ted
+      locator: Hardening off
+  conflicts:
+    - field: sow_indoor_weeks_before_transplant
+      resolution: unresolved
+      note: >-
+        No consulted source publishes an indoor lead time for cosmos. Every one
+        of them says the crop does best sown straight into the ground, and
+        Illinois says outright that it is "very successful when directly sown
+        into the garden". The figure here is Clemson's for summer annuals in
+        general, which is why this group is medium rather than high, and it is
+        carried so that a gardener in a short season is offered the indoor route
+        at all rather than being offered nothing.
+    - field: sow_depth_mm
+      resolution: widened_range
+      note: >-
+        Utah State sows an eighth of an inch deep and Iowa State's table gives a
+        quarter to a half inch for every large-seeded annual on it. Both are
+        tier 1 and the range covers both. Iowa State also marks cosmos as
+        needing darkness to germinate, which is why neither source sows it on
+        the surface.
+    - field: sow_spacing_cm
+      resolution: unresolved
+      note: >-
+        The field is absent, because no consulted source publishes a distance
+        between cosmos seeds at sowing. Georgia's figure is explicitly what the
+        seedlings are thinned to or what transplants are set at, and Utah State
+        gives a plant spacing rather than a seed one.
+
+water:
+  # Utah State: cosmos "once established needs little water". Georgia: "Water
+  # sparingly but when you do, water deeply." Illinois: overwatering gives
+  # fewer flowers. Three sources, one answer.
+  water_need: low
+  # No consulted source publishes a rate for cosmos. This is Clemson's figure
+  # for annuals in general, and it is marked low because all three cosmos
+  # sources say this crop wants less than that. See the conflict note.
+  water_mm_per_week: { min: 25.4, max: 38.1 }
+  confidence: medium
+  field_confidence:
+    water_mm_per_week: low
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Cosmos in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/cosmos-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: How to grow, reduce water to one time per week watering deeply, and needs little water once established
+    - tier: 1
+      publisher: University of Georgia Cooperative Extension
+      title: Old-fashioned cosmos are breathtaking along Georgia highways
+      url: https://fieldreport.caes.uga.edu/news/old-fashioned-cosmos-are-breathtaking-along-georgia-highways/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Water sparingly but when you do, water deeply
+    - tier: 1
+      publisher: University of Illinois Extension
+      title: Cosmos
+      url: https://extension.illinois.edu/flowers/cosmos
+      read_on: 2026-08-12
+      curator: ted
+      locator: Overfertilization and overwatering can lead to plants that have fewer flowers
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Growing Annuals
+      url: https://hgic.clemson.edu/factsheet/growing-annuals/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Watering, one to one and a half inches per week from rain or irrigation
+  conflicts:
+    - field: water_mm_per_week
+      resolution: unresolved
+      note: >-
+        Not one cosmos source publishes a weekly depth, and all three of them
+        say this crop wants less water than an average annual rather than the
+        same. Utah State waters deeply once a week, Georgia waters sparingly and
+        Illinois warns that overwatering costs flowers. The only number
+        available is Clemson's for annuals in general, so the field carries it
+        and is marked low, and the watering task states the need without citing
+        a depth nobody published for this crop.
+
+harvest:
+  # Cutting blooms. Utah State: deadhead and "plants will be back in bloom in a
+  # month". Illinois: "Keep flowers deadheaded for continual bloom."
+  harvest_method: cut_and_come_again
+  harvest_window_days: { min: 60, max: 120 }
+  ripeness_cues:
+    - The head is fully open, its ring of petals flat and its yellow centre showing
+    - Cut a long stem rather than a short one. The plant branches from below the cut and sends up more
+  # Utah State ties the next flush to taking the old flowers off, and Illinois
+  # ties continual bloom to the same act.
+  overripe_cost: A head left to fade sets seed, and a plant filling seed heads stops sending up new flowers
+  confidence: medium
+  field_confidence:
+    harvest_window_days: low
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Cosmos in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/cosmos-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Maintenance, deadheading and plants back in bloom in a month
+    - tier: 1
+      publisher: University of Illinois Extension
+      title: Cosmos
+      url: https://extension.illinois.edu/flowers/cosmos
+      read_on: 2026-08-12
+      curator: ted
+      locator: Maintenance, keep flowers deadheaded for continual bloom, and the June to October bloom season
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Growing Annuals
+      url: https://hgic.clemson.edu/factsheet/growing-annuals/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Maintenance, removing faded flowers before seeds are formed
+    - tier: 1
+      publisher: University of Illinois Extension
+      title: 'Homegrown bouquets: three species for your garden'
+      url: https://extension.illinois.edu/blogs/good-growing/2024-03-08-homegrown-bouquets-three-species-your-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Cosmos as one of the three species grown for cutting
+  conflicts:
+    - field: harvest_window_days
+      resolution: unresolved
+      note: >-
+        No consulted tier 1 source publishes a picking period in days. Illinois
+        gives a bloom season of June to October, which is a calendar range for
+        Illinois rather than a length that transfers, and Utah State says only
+        that a deadheaded plant is back in bloom in a month. The number in this
+        field is the curator's reading and is marked low, so no deadline is ever
+        stated from it.
+
+# Never staked and never pinched on the strength of anything a consulted source
+# says. See the support note in the suitability group.
+training: null
+
+# No heat group. Utah State grows cosmos through a Utah summer and calls it well
+# suited to the climate, and no consulted source publishes a temperature above
+# which anything goes wrong. Silence is safe and a synthesised threshold is not.
+heat: null
+
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.direct }
+    typical_duration_days: { min: 5, max: 14 }
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Have the first two narrow seed leaves opened above the soil?
+    typical_duration_days: { min: 7, max: 14 }
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water, thin]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition:
+      kind: user_observation
+      prompt: Does the plant have several proper thread-fine leaves above the seed leaves?
+    typical_duration_days: { min: 14, max: 21 }
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 5
+    actions: [water, pot_on, harden_off]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition: { kind: elapsed_days, days: 14 }
+    typical_duration_days: { min: 21, max: 28 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 7
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: flowering
+    entry_condition:
+      kind: user_observation
+      prompt: Are there buds on the tips of the stems, showing colour between the green points?
+    typical_duration_days: { min: 5, max: 14 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 7
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition:
+      kind: user_observation
+      prompt: Is at least one head fully open, with its yellow centre showing?
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 7
+    actions: [water, harvest]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial: null
+
+problems:
+  - kind: disorder
+    name: All leaf and no flower
+    symptoms:
+      - The plant is tall, soft and green and has made almost no buds
+      - It leans or falls over after rain because the stems cannot hold themselves up
+    stages_affected: [vegetative, flowering]
+    conditions_that_favour_it: Rich ground, feeding, and watering it as often as the vegetables beside it
+    severity: moderate
+  - kind: pest
+    name: Aphid
+    symptoms:
+      - Clusters of small soft insects packed along the newest stems and under the buds
+      - A sticky shine on the leaves below them
+    stages_affected: [seedling, vegetative, flowering]
+    conditions_that_favour_it: Soft fast growth, which usually means too much feeding early on
+    severity: moderate
+
+regional_overrides: []
+last_reviewed: 2026-08-12

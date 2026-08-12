@@ -1,4 +1,10 @@
-import type { HeatRelief, HeatStressResponse, MeasurementUnit, TaskFamily } from '@trellis/domain';
+import type {
+  CropCategory,
+  HeatRelief,
+  HeatStressResponse,
+  MeasurementUnit,
+  TaskFamily,
+} from '@trellis/domain';
 
 /**
  * How a measurement slot is written out.
@@ -1015,6 +1021,39 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     safety_critical: false,
     fallback_clauses: {},
   },
+  {
+    id: 'harvest.cut',
+    family: 'harvest',
+    // The same rule as `harvest.pick`, in the words a flower needs. A bedding
+    // annual has no fruit and nothing to twist off a stem, and the act that
+    // matters is cutting a bloom before it fades, because a plant that is
+    // filling seed heads stops opening new flowers. Written as a second
+    // template rather than as a softer version of the first, because a
+    // sentence that covered both would tell a marigold grower nothing about
+    // when to cut and a tomato grower nothing about when to pick.
+    //
+    // It carries no technique. The design system names six actions that carry
+    // one and cutting a flower is not among them, so adding a seventh here
+    // would be extending the system from inside a crop record.
+    required_slots: ['plant_name', 'container_label', 'ripeness_detail'],
+    measurement_slots: {},
+    headline: 'Cut the {plant_name}',
+    card_body:
+      'The {plant_name} in the {container_label} is ready to cut. What the bloom looks like decides it, not the date.',
+    instructions: [
+      'Judge it by the bloom rather than by the calendar. On this crop that means:',
+      '{ripeness_detail}',
+      'Cut what is ready and leave anything still in bud.',
+    ].join('\n'),
+    diary_headline: 'Cut the {plant_name}',
+    diary_note:
+      'From the {container_label}, judged by the bloom rather than by the date on the packet.',
+    success_criterion:
+      'What you cut matches the cues above rather than a date on the packet, and anything still in bud is left standing.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
 ];
 
 /**
@@ -1075,6 +1114,23 @@ export const HEAT_TEMPLATE_BY_RESPONSE: Readonly<Record<HeatStressResponse, stri
   flower_drop: 'heat.protect.flower_drop',
   poor_fruit_set: 'heat.protect.poor_fruit_set',
 };
+
+/**
+ * The harvest template a crop's category earns, where the default does not fit.
+ *
+ * `harvest.pick` is written for something that ripens and is taken off the
+ * plant, which is every edible in the set. A flowering annual has no such
+ * thing: what the gardener takes is an open bloom, and taking it is what keeps
+ * the plant flowering rather than the end of anything. A category absent from
+ * this map keeps the default, so a category added to the enumeration falls back
+ * to the template the set has always used rather than to nothing.
+ */
+export const HARVEST_TEMPLATE_BY_CATEGORY: Partial<Readonly<Record<CropCategory, string>>> = {
+  flowering_annual: 'harvest.cut',
+};
+
+/** The harvest template for every category the map above does not name. */
+export const DEFAULT_HARVEST_TEMPLATE = 'harvest.pick';
 
 /** The catalogue as a lookup, which is how the validator and the writer reach it. */
 export const TEMPLATES_BY_ID: ReadonlyMap<string, TaskTemplate> = new Map(

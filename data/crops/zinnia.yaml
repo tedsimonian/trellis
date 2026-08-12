@@ -1,0 +1,458 @@
+# Zinnia. A flowering annual, curated from tier 1 extension sources only.
+#
+# The cut flower of the seven. A zinnia cut above a pair of leaves branches and
+# throws another stem, which is why the harvest group calls it cut and come
+# again rather than a single cut, and why leaving the heads on is what ends the
+# season early.
+
+slug: zinnia
+version: 1
+common_name: Zinnia
+scientific_name: Zinnia elegans
+crop_family: asteraceae
+crop_category: flowering_annual
+lifecycle: annual
+# Germinates in under a week, wants nothing but sun and warm ground, and is
+# forgiving of everything except wet foliage. The one thing to get right is air
+# around the leaves, which is the powdery mildew below.
+difficulty: 2
+# A composite, like every asteraceae in this set. The disc florets at the centre
+# of the head each carry both halves, so nothing on the plant is waiting on
+# anything else.
+flower_sexes: [perfect]
+
+# Uncited: no extension source publishes what a plant looks like from above.
+appearance:
+  archetype: flower
+  # A bright mid-green, which is the step the design system's own glyph sheet is
+  # drawn around. A zinnia leaf is broad, matt and lighter than a marigold's.
+  leaf: leaf2
+  # The species' own colour before the cultivars widened it. Zinnia elegans came
+  # out of Mexico lilac-magenta, and the garden strains that followed it run
+  # through every other colour, so the record draws the plant rather than a
+  # packet.
+  crop_part: '#C4487E'
+
+suitability:
+  sun_requirement: full_sun
+  # Clemson gives "at least 6 hours of full sun" and Minnesota says a zinnia
+  # must have full sun for eight or more hours a day. The record states the six
+  # both support rather than the eight only one of them does.
+  sun_hours_min: 6
+  # Clemson sows "when the chance of the last frost has passed in the spring"
+  # and Wisconsin says the same. Nothing survives a frost.
+  frost_tolerance: tender
+  container_suitable: true
+  # NC State's minimum potting mix depth for shallow-rooted annual plants is 6
+  # to 8 inches, and Clemson's annuals sheet spades a flower bed to 6 to 10
+  # inches. Six inches is 15.2 cm. See the conflict note: neither figure names a
+  # zinnia, and Minnesota would rather it were not in a container at all.
+  container_depth_min_cm: 15.2
+  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  indoor_viable: 'no'
+  daylength_sensitivity: day_neutral
+  support_required: none
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Zinnia
+      url: https://extension.umn.edu/flowers/zinnia
+      read_on: 2026-08-12
+      curator: ted
+      locator: Sun and soil, the eight or more hours, and the note on beds against containers
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'How to Grow Zinnias: The Best Varieties and Care Tips'
+      url: https://hgic.clemson.edu/factsheet/how-to-grow-zinnias-the-best-varieties-care-tips/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Growing conditions, at least six hours of full sun, and the height range
+    - tier: 1
+      publisher: University of Wisconsin-Madison Division of Extension
+      title: Zinnias
+      url: https://hort.extension.wisc.edu/articles/zinnias/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Sowing after the danger of frost has passed
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Selecting a container, the minimum potting mix depth for shallow-rooted annual plants
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Growing Annuals
+      url: https://hgic.clemson.edu/factsheet/growing-annuals/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soil preparation, and Planting
+  conflicts:
+    - field: container_suitable
+      resolution: unresolved
+      note: >-
+        Minnesota says outright that zinnias perform better in garden beds than
+        in containers. It does not say a container will not work, and neither
+        Clemson nor Wisconsin rules one out, so the record keeps the crop
+        container-suitable and this note carries the caveat. It is a preference
+        rather than a gate, which is why it does not become a false value in the
+        field.
+    - field: container_depth_min_cm
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a container depth for zinnia by name. NC
+        State states a minimum potting mix depth of six to eight inches for
+        shallow-rooted annual plants and Clemson's annuals sheet prepares a
+        flower bed to six to ten inches. The record takes the six both name,
+        which is a figure published for the class rather than for this species.
+
+medium:
+  media: [garden_soil, raised_bed_mix, soilless_potting_mix]
+  # Minnesota gives 5.5 to 7.5 and Clemson's annuals sheet calls 6.0 to 6.5
+  # ideal for most annuals. The range covers both.
+  ph: { min: 5.5, max: 7.5 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Zinnia
+      url: https://extension.umn.edu/flowers/zinnia
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soil, zinnias prefer soils with a pH of 5.5 to 7.5
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Growing Annuals
+      url: https://hgic.clemson.edu/factsheet/growing-annuals/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soil preparation, a pH of 6.0 to 6.5 is ideal for most annuals
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'How to Grow Zinnias: The Best Varieties and Care Tips'
+      url: https://hgic.clemson.edu/factsheet/how-to-grow-zinnias-the-best-varieties-care-tips/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soil, fertile, organically rich, well-drained soil
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Potting mixes, substrates, or growing media, and why field soil does not go in a container
+  conflicts:
+    - field: ph
+      resolution: widened_range
+      note: >-
+        Minnesota's band is wide and Clemson's is narrow and sits inside it, and
+        Clemson's figure is for annuals generally rather than for zinnia. The
+        range covers both rather than picking one, and no midpoint is stated
+        because no source states one.
+
+sowing:
+  propagation_methods: [direct_sow, sow_indoor_transplant]
+  # One sowing a season. No consulted source publishes an interval, and all
+  # three describe a plant that is cut from repeatedly rather than resown.
+  succession_habit: single_sowing
+  # Clemson sows "when the chance of the last frost has passed in the spring"
+  # and Wisconsin after the danger of frost has passed, so the offset is zero.
+  # The soil temperature gate below is what actually protects the sowing:
+  # Minnesota will not direct seed until the soil is at 70 F.
+  sow_outdoor_weeks_relative_to_last_frost: { min: 0, max: 0 }
+  # Minnesota gives about six weeks before planting out, Wisconsin six to eight
+  # weeks before the last frost, which is the same moment because the plants go
+  # out at the frost date. The range covers both.
+  sow_indoor_weeks_before_transplant: { min: 6, max: 8 }
+  transplant_weeks_relative_to_last_frost: { min: 0, max: 0 }
+  # Wisconsin: "Germinate at 65 to 70 F." 65 F is 18.3 C.
+  soil_temp_germination_min_c: 18.3
+  # Minnesota: "Seeds will germinate in 4 to 8 days at 70 to 75 degrees
+  # Fahrenheit." 70 F is 21.1 C and 75 F is 23.9 C.
+  soil_temp_germination_optimal_c: { min: 21.1, max: 23.9 }
+  # Minnesota and Clemson both say a quarter of an inch, which is 6.4 mm.
+  sow_depth_mm: { min: 6.4, max: 6.4 }
+  # Minnesota: 4 to 8 days.
+  germination_days: { min: 4, max: 8 }
+  # NC State: start hardening off at least two weeks before planting out.
+  hardening_off_days: { min: 14, max: 14 }
+  # Days to the first bloom, which is what maturity means on a crop grown for
+  # flowers. Clemson: "zinnias will mature and bloom 8 to 12 weeks after
+  # planting." Eight weeks is 56 days and 12 weeks is 84.
+  days_to_maturity: { min: 56, max: 84 }
+  days_to_maturity_basis: sowing
+  # No sow_spacing_cm. No consulted source publishes a distance between zinnia
+  # seeds, only what the plants stand at. See the conflict note.
+  #
+  # What the plants stand at. Clemson gives dwarf cultivars 8 to 9 inches and
+  # taller ones a foot, Minnesota gives 8 to 24 inches depending on habit, and
+  # Penn State's table gives Zinnia elegans 6 to 12 inches. Six inches is 15.2 cm
+  # and 24 inches is 61.0 cm.
+  spacing_in_row_cm: { min: 15.2, max: 61.0 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Zinnia
+      url: https://extension.umn.edu/flowers/zinnia
+      read_on: 2026-08-12
+      curator: ted
+      locator: Starting from seed, the quarter inch depth, the 4 to 8 days and the spacing
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'How to Grow Zinnias: The Best Varieties and Care Tips'
+      url: https://hgic.clemson.edu/factsheet/how-to-grow-zinnias-the-best-varieties-care-tips/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Planting, the quarter inch depth, the spacing and the 8 to 12 weeks to bloom
+    - tier: 1
+      publisher: University of Wisconsin-Madison Division of Extension
+      title: Zinnias
+      url: https://hort.extension.wisc.edu/articles/zinnias/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Germinate at 65 to 70 F, and sow indoors 6 to 8 weeks before the last expected spring frost
+    - tier: 1
+      publisher: Penn State Extension
+      title: Sowing Annual Seeds
+      url: https://extension.psu.edu/sowing-annual-seeds
+      read_on: 2026-08-12
+      curator: ted
+      locator: Table 1, Zinnia elegans row
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 13: Propagation'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/13-propagation
+      read_on: 2026-08-12
+      curator: ted
+      locator: Hardening off
+  conflicts:
+    - field: spacing_in_row_cm
+      resolution: widened_range
+      note: >-
+        The three published figures describe three different plants. Clemson
+        separates dwarf cultivars at 8 to 9 inches from taller ones at a foot,
+        Minnesota gives 8 to 24 inches and says outright that it depends on the
+        habit, and Penn State's table gives 6 to 12 inches for the species. The
+        range covers all of them, because the record is one species and the
+        cultivar is the gardener's choice rather than the curator's.
+    - field: days_to_maturity
+      resolution: unresolved
+      note: >-
+        Clemson is the only consulted source that publishes a figure, and it
+        says 8 to 12 weeks after planting without saying whether planting means
+        sowing the seed or setting out the transplant. The surrounding text is
+        about sowing seed a quarter of an inch deep, so the record reads it as
+        sowing. One source rather than three is part of why this group is medium.
+    - field: sow_spacing_cm
+      resolution: unresolved
+      note: >-
+        The field is absent, because no consulted source publishes a distance
+        between zinnia seeds at sowing. Clemson comes closest by spacing the
+        rows a foot apart, which is a distance between rows and not between
+        seeds along one.
+
+water:
+  water_need: moderate
+  # Clemson's zinnia sheet gives one inch of water per week and its annuals
+  # sheet one to one and a half inches for most annuals. One inch is 25.4 mm and
+  # an inch and a half is 38.1 mm.
+  water_mm_per_week: { min: 25.4, max: 38.1 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'How to Grow Zinnias: The Best Varieties and Care Tips'
+      url: https://hgic.clemson.edu/factsheet/how-to-grow-zinnias-the-best-varieties-care-tips/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Watering, apply 1 inch of water per week
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Growing Annuals
+      url: https://hgic.clemson.edu/factsheet/growing-annuals/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Watering, one to one and a half inches per week from rain or irrigation
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Zinnia
+      url: https://extension.umn.edu/flowers/zinnia
+      read_on: 2026-08-12
+      curator: ted
+      locator: Watering, water at the base of the plants and only when the top of the soil is dry
+  conflicts:
+    - field: water_mm_per_week
+      resolution: widened_range
+      note: >-
+        Clemson states a weekly depth and Minnesota states a condition rather
+        than a number, which is to water only when the top of the soil has
+        dried. The two do not disagree about the amount because only one of them
+        gives an amount, and the range covers both of Clemson's figures. Where
+        they do agree is that the water goes on the soil and not the leaves,
+        which is the powdery mildew below.
+
+harvest:
+  # Cutting blooms. Clemson: "Cutting above the leaf node will encourage new
+  # flower buds and leaves to form at the leaf node." That is the same mechanism
+  # as a cut-and-come-again leaf crop.
+  harvest_method: cut_and_come_again
+  harvest_window_days: { min: 60, max: 120 }
+  ripeness_cues:
+    - The head is fully open and firm, and the petals lie flat rather than still curling out
+    - Cut down to just above a pair of leaves, because that is where the next two stems come from
+  # Minnesota: "Removing old blooms from the plant will promote the production
+  # of new flowers." Clemson's annuals sheet takes faded flowers off before they
+  # seed.
+  overripe_cost: A head left to fade sets seed, and a plant filling seed heads stops sending up new stems
+  confidence: medium
+  field_confidence:
+    harvest_window_days: low
+  sources:
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'How to Grow Zinnias: The Best Varieties and Care Tips'
+      url: https://hgic.clemson.edu/factsheet/how-to-grow-zinnias-the-best-varieties-care-tips/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Maintenance, cutting above the leaf node to encourage new flower buds
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Zinnia
+      url: https://extension.umn.edu/flowers/zinnia
+      read_on: 2026-08-12
+      curator: ted
+      locator: Maintenance, removing old blooms promotes the production of new flowers
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Growing Annuals
+      url: https://hgic.clemson.edu/factsheet/growing-annuals/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Maintenance, removing faded flowers before seeds are formed
+    - tier: 1
+      publisher: University of Wisconsin-Madison Division of Extension
+      title: Zinnias
+      url: https://hort.extension.wisc.edu/articles/zinnias/
+      read_on: 2026-08-12
+      curator: ted
+      locator: The cultivar list, which names the excellent cut flower types
+  conflicts:
+    - field: harvest_window_days
+      resolution: unresolved
+      note: >-
+        No consulted tier 1 source publishes a picking period in days for a
+        zinnia. All of them describe a plant that keeps producing as long as it
+        is cut, and end the season at the first autumn frost rather than after a
+        number of days. The number in this field is the curator's reading and is
+        marked low, so no deadline is ever stated from it.
+
+# Never staked and never pinched on the strength of anything a consulted source
+# says about this crop. Clemson's annuals sheet does pinch buds off at planting
+# time, but that is an instruction for annuals generally rather than for zinnia,
+# and one general sentence is not the three references this group needs.
+training: null
+
+# No heat group. Zinnia is the crop in this set that is at its best in a heat
+# wave: Clemson grows it through a South Carolina summer and Minnesota will not
+# direct seed it until the soil reaches 70 F. Not one consulted source publishes
+# a temperature above which anything goes wrong, so the record says nothing.
+heat: null
+
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.direct }
+    typical_duration_days: { min: 4, max: 8 }
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 2
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Have the first two rounded seed leaves opened above the soil?
+    typical_duration_days: { min: 7, max: 14 }
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 2
+    actions: [water, thin]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition:
+      kind: user_observation
+      prompt: Does the plant have two or three pairs of proper leaves above the seed leaves?
+    typical_duration_days: { min: 14, max: 21 }
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water, pot_on, harden_off]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition: { kind: elapsed_days, days: 14 }
+    typical_duration_days: { min: 21, max: 30 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 4
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: flowering
+    entry_condition:
+      kind: user_observation
+      prompt: Is there a bud at the top of a stem showing colour between the green scales?
+    typical_duration_days: { min: 5, max: 14 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 4
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition:
+      kind: user_observation
+      prompt: Is at least one head fully open, with its petals lying flat?
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 4
+    actions: [water, harvest]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial: null
+
+problems:
+  - kind: disease
+    name: Powdery mildew
+    symptoms:
+      - A white dusty film across the upper side of the older leaves
+      - The leaves under it yellow and drop away, from the bottom of the plant upward
+    stages_affected: [vegetative, flowering, harvest]
+    conditions_that_favour_it: Humid weather, still air, and leaves that stay wet because the water went on from above
+    severity: moderate
+  - kind: disease
+    name: Alternaria leaf spot
+    symptoms:
+      - Round reddish brown spots on the leaves, each with a pale grey centre
+      - Spots on the petals, and stems that darken and die back above them
+    stages_affected: [vegetative, flowering, harvest]
+    conditions_that_favour_it: A warm wet spell, and plants standing close enough that the leaves stay damp
+    severity: moderate
+  - kind: disease
+    name: Bacterial leaf spot
+    symptoms:
+      - Angular brown spots on the leaves, often with a yellow edge around them
+      - The spots run together until whole leaves die back
+    stages_affected: [vegetative, flowering, harvest]
+    conditions_that_favour_it: Splashing water, which is what moves it from one leaf to the next
+    severity: moderate
+
+regional_overrides: []
+last_reviewed: 2026-08-12

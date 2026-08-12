@@ -1,0 +1,444 @@
+# Celosia, the crested cockscomb. Curated from tier 1 extension sources only.
+#
+# The sixth flower in the catalogue, and the one that answers a question the
+# other five could not: Mississippi State publishes a days-from-seed figure for
+# it, which is the field most bedding-flower guides leave out entirely.
+
+slug: celosia
+version: 1
+common_name: Celosia
+scientific_name: Celosia argentea var. cristata
+# Amaranthaceae, beside beetroot, chard and spinach. It is the first member of
+# that family in the set that is grown for a flower rather than a leaf or a root.
+crop_family: amaranthaceae
+crop_category: flowering_annual
+lifecycle: annual
+# Easy to grow on and slow to start. The seedlings damp off readily, which is
+# the one place a first year goes wrong, and everything after that is watering.
+difficulty: 2
+flower_sexes: [perfect]
+
+appearance:
+  archetype: flower
+  # The darkest foliage of the six flowers, and often flushed red itself.
+  leaf: leaf4
+  # The crested head, a deep velvet red.
+  crop_part: '#B32424'
+
+suitability:
+  sun_requirement: full_sun
+  # Minnesota: celosia needs "full sun for 8+ hours a day". A published hour
+  # count rather than the floor of the band, which is why it is eight and not six.
+  sun_hours_min: 8
+  # Mississippi State transplants into the field "as soon as the threat of frost
+  # has passed", and Minnesota plants out once soil temperatures are above 55 F.
+  # Neither claims the plant takes a frost.
+  frost_tolerance: tender
+  # Minnesota: "Celosia perform best in garden beds and will often be stunted if
+  # grown in containers." The one crop in the catalogue a source rules out of a
+  # pot outright, so the record says so rather than leaving the question open.
+  container_suitable: false
+  container_kinds: []
+  indoor_viable: 'no'
+  # Mississippi State: a day length of "14 hours or less" brings the crop into
+  # flower faster, and "12-13 hours" initiates blooms. That is a photoperiod
+  # response to shortening days, which is what this value means.
+  daylength_sensitivity: short_day
+  support_required: none
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Celosia
+      url: https://extension.umn.edu/flowers/celosia
+      read_on: 2026-08-12
+      curator: ted
+      locator: Growing celosia, sun, soil and the container caution
+    - tier: 1
+      publisher: Mississippi State University Extension Service
+      title: Celosia argentea var. plumosa for the Farmer Florist
+      url: https://extension.msstate.edu/publications/celosia-argentea-var-plumosa-for-the-farmer-florist
+      read_on: 2026-08-12
+      curator: ted
+      locator: Culture, day length for flowering, and transplanting after frost
+    - tier: 1
+      publisher: Mississippi State University Extension Service
+      title: Cockscomb (Celosia argentea var. cristata) for the Farmer Florist
+      url: https://extension.msstate.edu/publications/cockscomb-celosia-argentea-var-cristata-for-the-farmer-florist
+      read_on: 2026-08-12
+      curator: ted
+      locator: Production, spacing and pinching
+  conflicts:
+    - field: container_depth_min_cm
+      resolution: unresolved
+      note: >-
+        The field is absent because the crop is marked unsuitable for a
+        container, and a depth would describe a pot Minnesota says not to use.
+
+medium:
+  media: [garden_soil]
+  # Minnesota: "Celosia prefer soils with a pH of 6 to 6.5 with a high organic
+  # matter content."
+  ph: { min: 6.0, max: 6.5 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Celosia
+      url: https://extension.umn.edu/flowers/celosia
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soil, the pH band and the organic matter
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Growing Annuals
+      url: https://hgic.clemson.edu/factsheet/growing-annuals/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soil preparation for an annual bed
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-12
+      curator: ted
+      locator: Prepare soil
+  conflicts:
+    - field: media
+      resolution: unresolved
+      note: >-
+        Only garden soil, because the crop grows in the ground and nowhere else
+        on this record. A potting mix is on the list for every other crop here
+        because every other crop may go into a pot, and this one may not.
+
+sowing:
+  # Started under cover and set out. Neither Mississippi State nor Minnesota
+  # publishes a direct sowing, and the record does not claim a method it cannot
+  # schedule.
+  propagation_methods: [sow_indoor_transplant]
+  # See the conflict note. Mississippi State does publish a successive planting
+  # for this crop and the vocabulary cannot hold it.
+  succession_habit: single_sowing
+  # Mississippi State sows "6-8 weeks before the last frost date" and Minnesota
+  # starts seed "about 10 weeks prior to the anticipated outdoor planting date".
+  # The range covers both.
+  sow_indoor_weeks_before_transplant: { min: 6, max: 10 }
+  # Mississippi State transplants "as soon as the threat of frost has passed",
+  # which is the last frost date itself.
+  transplant_weeks_relative_to_last_frost: { min: 0, max: 0 }
+  # NC State: start hardening off at least two weeks before planting out. A
+  # floor rather than a range, stated twice. See the conflict note.
+  hardening_off_days: { min: 14, max: 14 }
+  # Mississippi State germinates at 72 to 80 F and Minnesota at 75 to 80 F.
+  # 72 F is 22.2 C and 80 F is 26.7 C.
+  soil_temp_germination_optimal_c: { min: 22.2, max: 26.7 }
+  # Minnesota: "Plant ¼ inches deep and cover with vermiculite." A quarter of an
+  # inch is 6.4 mm. Mississippi State asks for light on the seed, which the
+  # vermiculite is what allows.
+  sow_depth_mm: { min: 6.4, max: 6.4 }
+  # Mississippi State gives 8 to 14 days and Minnesota 7 to 10. The range covers
+  # both.
+  germination_days: { min: 7, max: 14 }
+  # Mississippi State: "Plants mature 90 to 120 days from seed." Days to the
+  # cuttable head rather than to a first pick, which is what maturity means on a
+  # crop grown for flowers.
+  days_to_maturity: { min: 90, max: 120 }
+  days_to_maturity_basis: sowing
+  # Mississippi State stands single-stem plants at a 6 by 6 inch spacing and
+  # pinched plants on 12 inch centres or as wide as 18 inches; Minnesota gives 8
+  # to 12 inches. Six inches is 15.2 cm and 18 inches is 45.7 cm.
+  spacing_in_row_cm: { min: 15.2, max: 45.7 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Mississippi State University Extension Service
+      title: Cockscomb (Celosia argentea var. cristata) for the Farmer Florist
+      url: https://extension.msstate.edu/publications/cockscomb-celosia-argentea-var-cristata-for-the-farmer-florist
+      read_on: 2026-08-12
+      curator: ted
+      locator: Propagation and production, germination, spacing and the 90 to 120 days from seed
+    - tier: 1
+      publisher: Mississippi State University Extension Service
+      title: Celosia argentea var. plumosa for the Farmer Florist
+      url: https://extension.msstate.edu/publications/celosia-argentea-var-plumosa-for-the-farmer-florist
+      read_on: 2026-08-12
+      curator: ted
+      locator: Propagation, the 6 to 8 weeks before last frost and the successive planting interval
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Celosia
+      url: https://extension.umn.edu/flowers/celosia
+      read_on: 2026-08-12
+      curator: ted
+      locator: Starting from seed, depth, germination and spacing
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 13: Propagation'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/13-propagation
+      read_on: 2026-08-12
+      curator: ted
+      locator: Hardening off
+  conflicts:
+    - field: succession_habit
+      resolution: unresolved
+      note: >-
+        Mississippi State plants celosia successively "every 3-4 weeks", which
+        is a real interval from a tier 1 source. The record still says
+        single_sowing, because succession in this schema is a chain of direct
+        sowings and celosia is only ever started under cover. Recording the
+        interval would declare a habit the scheduler has no task to act on. The
+        gap is in the vocabulary rather than in the data, and it is written up
+        with the record rather than forced into a field that does not fit.
+    - field: hardening_off_days
+      resolution: unresolved
+      note: >-
+        NC State says the process should start at least two weeks before
+        planting out, which is a floor and not a range. No consulted source
+        gives an upper bound for a celosia, so the record states the floor twice
+        rather than inventing a ceiling.
+    - field: sow_spacing_cm
+      resolution: unresolved
+      note: >-
+        The field is absent. The crop is never sown along a line in the ground,
+        so there is no gap between seeds for any task to state.
+
+water:
+  water_need: moderate
+  # See the conflict note. This is Clemson's figure for annuals generally and
+  # not a celosia figure, which is why it is marked low.
+  water_mm_per_week: { min: 25.4, max: 38.1 }
+  confidence: medium
+  field_confidence:
+    water_mm_per_week: low
+  sources:
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Growing Annuals
+      url: https://hgic.clemson.edu/factsheet/growing-annuals/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Watering, one to one and a half inches per week from rain or irrigation
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Celosia
+      url: https://extension.umn.edu/flowers/celosia
+      read_on: 2026-08-12
+      curator: ted
+      locator: Starting from seed, letting the media dry slightly between waterings
+    - tier: 1
+      publisher: Mississippi State University Extension Service
+      title: Celosia argentea var. plumosa for the Farmer Florist
+      url: https://extension.msstate.edu/publications/celosia-argentea-var-plumosa-for-the-farmer-florist
+      read_on: 2026-08-12
+      curator: ted
+      locator: Diseases, drip irrigation and air flow rather than overhead water
+  conflicts:
+    - field: water_mm_per_week
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a rate for celosia. Clemson's one to one
+        and a half inches is its figure for annuals as a group, so the record
+        carries it and marks it low rather than presenting a general band as a
+        celosia figure. Minnesota and Mississippi State both describe how to
+        water rather than how much.
+
+harvest:
+  # Pinched plants throw several stems and are cut over weeks, which is what the
+  # spacing and pinching sections describe.
+  harvest_method: cut_and_come_again
+  # See the conflict note. No consulted source publishes a window in days.
+  harvest_window_days: { min: 30, max: 90 }
+  # Mississippi State: "For fresh use, harvest stems when the flowers are fully
+  # developed", and drying is by hanging in a dark, well-ventilated place.
+  ripeness_cues:
+    - The crested head has filled out and firmed up, with the colour even all over it
+    - Cut it fully developed rather than while it is still opening, because a cut celosia does not open any further
+    - For drying, cut on a dry day and hang the stems upside down somewhere dark and airy
+  confidence: medium
+  field_confidence:
+    harvest_window_days: low
+  sources:
+    - tier: 1
+      publisher: Mississippi State University Extension Service
+      title: Cockscomb (Celosia argentea var. cristata) for the Farmer Florist
+      url: https://extension.msstate.edu/publications/cockscomb-celosia-argentea-var-cristata-for-the-farmer-florist
+      read_on: 2026-08-12
+      curator: ted
+      locator: Harvest and postharvest, when to cut and the vase life
+    - tier: 1
+      publisher: Mississippi State University Extension Service
+      title: Celosia argentea var. plumosa for the Farmer Florist
+      url: https://extension.msstate.edu/publications/celosia-argentea-var-plumosa-for-the-farmer-florist
+      read_on: 2026-08-12
+      curator: ted
+      locator: Postharvest, storage temperature, ethylene sensitivity and drying
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Celosia
+      url: https://extension.umn.edu/flowers/celosia
+      read_on: 2026-08-12
+      curator: ted
+      locator: Growing celosia, the bloom period through the season
+  conflicts:
+    - field: harvest_window_days
+      resolution: unresolved
+      note: >-
+        No consulted tier 1 source publishes a harvest window in days. Both
+        Mississippi State sheets describe a bloom period running from spring
+        until late summer, which is a span in the calendar rather than a length
+        the schema can hold. The number here is the curator's reading of that
+        span, so it is marked low and no harvest task will state it until a
+        source is found.
+    - field: overripe_cost
+      resolution: unresolved
+      note: >-
+        No consulted source states what a head left standing costs. Mississippi
+        State's only warning is that the stems are sensitive to ethylene after
+        cutting, which is a storage fault rather than a cost of waiting, so the
+        record states no cost rather than inventing one.
+
+training:
+  pinch_style: growing_tip
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: Mississippi State University Extension Service
+      title: Cockscomb (Celosia argentea var. cristata) for the Farmer Florist
+      url: https://extension.msstate.edu/publications/cockscomb-celosia-argentea-var-cristata-for-the-farmer-florist
+      read_on: 2026-08-12
+      curator: ted
+      locator: Production, "When the plant is 8-12 inches tall, pinch the stem"
+    - tier: 1
+      publisher: Mississippi State University Extension Service
+      title: Celosia argentea var. plumosa for the Farmer Florist
+      url: https://extension.msstate.edu/publications/celosia-argentea-var-plumosa-for-the-farmer-florist
+      read_on: 2026-08-12
+      curator: ted
+      locator: Production, pinching at 8 to 12 inches for branching
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Growing Annuals
+      url: https://hgic.clemson.edu/factsheet/growing-annuals/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Planting, pinching to promote better branching
+  conflicts: []
+
+# No heat group. Celosia is a warm-season annual and not one consulted source
+# publishes a temperature above which it bolts, drops flowers or sets poorly.
+# Mississippi State's only temperature figures are for germination and for cold
+# storage after cutting.
+heat: null
+
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.indoor }
+    typical_duration_days: { min: 7, max: 14 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 2
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Can you see the first seed leaves standing above the vermiculite?
+    typical_duration_days: { min: 14, max: 21 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water, pot_on]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition: { kind: elapsed_days, days: 14 }
+    typical_duration_days: { min: 21, max: 28 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 4
+    actions: [water, pot_on, harden_off]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition: { kind: task_completed, family: transplant }
+    typical_duration_days: { min: 28, max: 35 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 5
+    actions: [water, pinch]
+    recurring: false
+    year_index: 1
+  - stage_key: flowering
+    entry_condition:
+      kind: user_observation
+      prompt: Has the first crested head started to colour up at the top of a stem?
+    typical_duration_days: { min: 20, max: 25 }
+    water_mm_per_week: 38.1
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 5
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition:
+      kind: user_observation
+      prompt: Has a head filled out and firmed up, with the colour even all over it?
+    water_mm_per_week: 38.1
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 4
+    actions: [water, harvest]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial: null
+
+problems:
+  - kind: disease
+    name: Damping off
+    symptoms:
+      - Seedlings toppling over with a pinched, water-soaked patch at soil level
+      - Whole patches of a seed tray going down within a day or two of each other
+    stages_affected: [sown, germinated, seedling]
+    conditions_that_favour_it: Seed media kept wet without drying between waterings, and trays with no air moving over them
+    severity: high
+  - kind: pest
+    name: Aphid
+    symptoms:
+      - Small soft insects packed along the growing tips and under the young leaves
+      - Sticky shine on the leaves below them, sometimes with black mould growing on it
+    stages_affected: [vegetative, flowering, harvest]
+    conditions_that_favour_it: Soft growth after a heavy feed, and warm still weather
+    severity: moderate
+  - kind: pest
+    name: Thrips
+    symptoms:
+      - Silvery streaks and flecking on the petals and the young leaves
+      - Tiny dark specks of excrement in the folds of a flower head
+    stages_affected: [flowering, harvest]
+    conditions_that_favour_it: Hot dry spells, and flowers left standing after they have passed
+    severity: moderate
+  - kind: disease
+    name: Powdery mildew
+    symptoms:
+      - A white dusty film on the upper side of the leaves
+      - Leaves yellowing and dropping from the bottom of the plant upwards
+    stages_affected: [vegetative, flowering, harvest]
+    conditions_that_favour_it: Plants set too close together, still air, and overhead watering
+    severity: moderate
+  - kind: disease
+    name: Alternaria leaf blight
+    symptoms:
+      - Brown patches with concentric rings on the older leaves
+      - Patches running together until whole leaves die back
+    stages_affected: [vegetative, flowering, harvest]
+    conditions_that_favour_it: Leaves that stay wet, which is why the sheets ask for drip irrigation rather than a sprinkler
+    severity: moderate
+
+regional_overrides: []
+last_reviewed: 2026-08-12
