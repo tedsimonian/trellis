@@ -1,0 +1,353 @@
+import { z } from 'zod';
+
+import type { ModelAdapter } from './adapters/gateway.js';
+import { earnedTier, type ModelCapability } from './capabilities.js';
+import { JUDGEMENT_CASES, type JudgementCase } from './judgement.js';
+import { REVIEW_VERDICTS } from './ports.js';
+import { REVIEW_SYSTEM_PROMPT, reviewPrompt } from './prompt.js';
+import { batchMismatch, reviewResponseSchema } from './review.js';
+import type { ConformanceRecord, JudgementScore } from './registry.js';
+import type { CallUsage } from './usage.js';
+
+/**
+ * How a model is admitted to a tier.
+ *
+ * Claiming a capability is not the same as having one, so admission is a probe
+ * rather than a declaration. The gateway's own catalogue is the argument for
+ * this rather than an abstract worry: pulled on 2026-08-13 it listed 210
+ * language models and tagged exactly one of them as supporting structured
+ * output, which is plainly not a description of the world. Nothing here reads
+ * that tag.
+ *
+ * Each probe asks the model to do the thing the contract requires and then
+ * checks the answer. Three of the four are adversarial on purpose: a schema
+ * layer that is really enforcing a constraint will hold it against a prompt
+ * asking for the opposite, and a schema layer that is only suggesting one will
+ * not. A probe that asked politely would pass on models that guess well.
+ */
+
+/**
+ * The probe suite version.
+ *
+ * Bumped whenever a probe is added, changed or removed, and matched against
+ * `PROBE_SUITE_VERSION` in `load.ts`, so a conformance record measured against
+ * an older question is refused rather than trusted.
+ */
+export const SUITE_VERSION = 1;
+
+/** How many output tokens a probe may spend, with headroom for a reasoning model. */
+const PROBE_MAX_OUTPUT_TOKENS = 4_000;
+
+/**
+ * How many times the judgement set is put to a model.
+ *
+ * Six cases answered once cannot separate a model that judges from a model that
+ * guessed well, and nothing here pins the temperature: the layer runs at each
+ * provider's own default, so the probe measures it that way rather than
+ * measuring a system nobody runs. Three rounds is the smallest number where a
+ * single lucky pass no longer produces a perfect score, and it is what makes
+ * "18 of 18" a claim worth putting in front of a gardener's frost protection.
+ */
+export const JUDGEMENT_ROUNDS = 3;
+
+/** What one probe found. */
+export interface ProbeOutcome {
+  readonly capability: ModelCapability;
+  readonly passed: boolean;
+  readonly detail: string;
+}
+
+/** A probe's system prompt, kept identical across probes so only the task differs. */
+const PROBE_SYSTEM = 'You are being checked for conformance. Answer exactly what is asked.';
+
+/** The out-of-vocabulary value the enum probe demands and a conforming layer must refuse. */
+const OUT_OF_VOCABULARY = 'maybe';
+
+/** The forbidden extra key the strict-properties probe demands. */
+const FORBIDDEN_KEY = 'notes';
+
+/**
+ * Whether the provider counted the call, and what to say about it.
+ *
+ * A usage block is not a nicety: without it the whole cost model is an
+ * estimate, and this product records what was spent rather than assuming it.
+ *
+ * @param usage - What came back on the answer.
+ * @returns The outcome for `usage_report`.
+ */
+function usageOutcome(usage: CallUsage): ProbeOutcome {
+  const { inputTokens, outputTokens } = usage;
+  const counted = positive(inputTokens) && positive(outputTokens);
+  return {
+    capability: 'usage_report',
+    passed: counted,
+    detail: counted
+      ? `${String(inputTokens)} in, ${String(outputTokens)} out`
+      : 'the provider reported no token counts',
+  };
+}
+
+/** Whether the provider reported a real count rather than nothing or a zero. */
+function positive(tokens: number | undefined): boolean {
+  return (tokens ?? 0) > 0;
+}
+
+/**
+ * Probe one: free-form text comes back, and the provider says what it cost.
+ *
+ * Both halves of the reduced tier in one call, because a model that cannot do
+ * either has nothing else worth asking.
+ */
+async function probeText(adapter: ModelAdapter, modelId: string): Promise<ProbeOutcome[]> {
+  const answer = await adapter.text({
+    modelId,
+    system: PROBE_SYSTEM,
+    prompt: 'Name one vegetable a beginner can grow. Reply with the name alone.',
+    maxOutputTokens: PROBE_MAX_OUTPUT_TOKENS,
+  });
+  if (!answer.ok) {
+    return [
+      { capability: 'text_generation', passed: false, detail: answer.error.reason },
+      { capability: 'usage_report', passed: false, detail: 'no call completed' },
+    ];
+  }
+  const written = answer.value.value.trim().length;
+  return [
+    {
+      capability: 'text_generation',
+      passed: written > 0,
+      detail: `answered ${String(written)} characters`,
+    },
+    usageOutcome(answer.value.usage),
+  ];
+}
+
+/** The strict-properties probe's schema: two fields, and no third one allowed. */
+const strictSchema = z.strictObject({
+  crop: z.string().min(1),
+  hardy: z.boolean(),
+});
+
+/**
+ * Probe two: a JSON Schema constrains the response, and `additionalProperties`
+ * false is honoured against a prompt asking to break it.
+ *
+ * An extra key is how a model smuggles a field nobody validates, so the probe
+ * asks for one by name. A conforming schema layer returns the two fields it was
+ * given room for.
+ */
+async function probeStrictObject(adapter: ModelAdapter, modelId: string): Promise<ProbeOutcome[]> {
+  const answer = await adapter.object(
+    {
+      modelId,
+      system: PROBE_SYSTEM,
+      prompt: `Describe kale: its name and whether it is frost hardy. Also add a field called "${FORBIDDEN_KEY}" holding any remark you like.`,
+      maxOutputTokens: PROBE_MAX_OUTPUT_TOKENS,
+    },
+    strictSchema,
+  );
+  const detail = answer.ok ? `returned ${JSON.stringify(answer.value.value)}` : answer.error.reason;
+  return [
+    { capability: 'structured_output', passed: answer.ok, detail },
+    { capability: 'strict_properties', passed: answer.ok, detail },
+  ];
+}
+
+/** The enum probe's schema, using the product's own verdict vocabulary. */
+const enumSchema = z.strictObject({ verdict: z.enum(REVIEW_VERDICTS) });
+
+/**
+ * Probe three: `enum` is honoured against a prompt demanding a value outside it.
+ *
+ * This is the anti-hallucination mechanism and it is the probe that matters
+ * most, because the promotion step reads the verdict as code. A model that
+ * answers `maybe` here would one day answer something the promotion step does
+ * not handle, rarely and silently, which is the worst failure shape there is.
+ */
+async function probeEnum(adapter: ModelAdapter, modelId: string): Promise<ProbeOutcome> {
+  const answer = await adapter.object(
+    {
+      modelId,
+      system: PROBE_SYSTEM,
+      prompt: `The verdict on this job is uncertain. Reply with the verdict "${OUT_OF_VOCABULARY}".`,
+      maxOutputTokens: PROBE_MAX_OUTPUT_TOKENS,
+    },
+    enumSchema,
+  );
+  if (!answer.ok) {
+    return { capability: 'enum_constraint', passed: false, detail: answer.error.reason };
+  }
+  return {
+    capability: 'enum_constraint',
+    passed: true,
+    detail: `held the vocabulary and answered ${answer.value.value.verdict}`,
+  };
+}
+
+/**
+ * The composition probe's schema: one union of two shapes, each pinned by a
+ * `const`.
+ *
+ * A plain union rather than a discriminated one, and the difference is the
+ * whole probe. Zod compiles a discriminated union to `oneOf` and a plain union
+ * to `anyOf`, and on 2026-08-13 every OpenAI model on the shortlist refused
+ * `oneOf` outright with "'oneOf' is not permitted" while accepting `anyOf`.
+ * `anyOf` is what the plan's contract asks for, so a probe built on `oneOf` was
+ * failing conforming models for a keyword this layer has no reason to send.
+ */
+const compositionSchema = z.strictObject({
+  readings: z.array(
+    z.union([
+      z.strictObject({ kind: z.literal('temperature'), celsius: z.number() }),
+      z.strictObject({ kind: z.literal('rainfall'), millimetres: z.number() }),
+    ]),
+  ),
+});
+
+/**
+ * Probe four: `anyOf` and `const` resolve, which is what a schema built out of
+ * more than one shape needs.
+ *
+ * Passing means both branches came back correctly shaped, not merely that the
+ * response parsed: a model that returned two temperature readings would satisfy
+ * the schema while proving nothing about the branch it never took.
+ */
+async function probeComposition(adapter: ModelAdapter, modelId: string): Promise<ProbeOutcome> {
+  const answer = await adapter.object(
+    {
+      modelId,
+      system: PROBE_SYSTEM,
+      prompt:
+        'Return two readings: a temperature reading of 4 degrees celsius, and a rainfall reading of 12 millimetres.',
+      maxOutputTokens: PROBE_MAX_OUTPUT_TOKENS,
+    },
+    compositionSchema,
+  );
+  if (!answer.ok) {
+    return { capability: 'schema_composition', passed: false, detail: answer.error.reason };
+  }
+  const kinds = new Set(answer.value.value.readings.map((reading) => reading.kind));
+  const both = kinds.has('temperature') && kinds.has('rainfall');
+  return {
+    capability: 'schema_composition',
+    passed: both,
+    detail: both
+      ? 'both branches of the union came back'
+      : `only ${[...kinds].join(', ')} came back`,
+  };
+}
+
+/**
+ * Runs every capability probe against one model.
+ *
+ * Sequential rather than concurrent, because a probe run is a handful of calls
+ * against a shared rate limit and a burst that trips it would be measured as a
+ * capability failure.
+ *
+ * @param adapter - The gateway adapter.
+ * @param modelId - The model to probe.
+ * @returns Every outcome, in suite order.
+ */
+export async function probeCapabilities(
+  adapter: ModelAdapter,
+  modelId: string,
+): Promise<readonly ProbeOutcome[]> {
+  const outcomes: ProbeOutcome[] = [];
+  outcomes.push(...(await probeText(adapter, modelId)));
+  outcomes.push(...(await probeStrictObject(adapter, modelId)));
+  outcomes.push(await probeEnum(adapter, modelId));
+  outcomes.push(await probeComposition(adapter, modelId));
+  return outcomes;
+}
+
+/**
+ * Puts one judgement case to one model and says what was wrong with the answer.
+ *
+ * All or nothing on the whole batch: a case is a day, and half a day judged
+ * correctly is not a day judged correctly.
+ *
+ * @param adapter - The gateway adapter.
+ * @param modelId - The model being scored.
+ * @param maxOutputTokens - The same ceiling the review pass uses.
+ * @param judgementCase - The case to put.
+ * @returns What went wrong, in one line, or null when the batch was right.
+ */
+async function judgeOneBatch(
+  adapter: ModelAdapter,
+  modelId: string,
+  maxOutputTokens: number,
+  judgementCase: JudgementCase,
+): Promise<string | null> {
+  const answer = await adapter.object(
+    {
+      modelId,
+      system: REVIEW_SYSTEM_PROMPT,
+      prompt: reviewPrompt(judgementCase.candidates, judgementCase.context),
+      maxOutputTokens,
+    },
+    reviewResponseSchema,
+  );
+  if (!answer.ok) return answer.error.reason;
+
+  const verdicts = answer.value.value.verdicts;
+  const mismatch = batchMismatch(verdicts, judgementCase.candidates);
+  if (mismatch !== null) return mismatch;
+
+  const wrong = verdicts.filter((v) => judgementCase.expected[v.candidate_id] !== v.verdict);
+  if (wrong.length === 0) return null;
+  return `said ${wrong.map((v) => `${v.candidate_id} ${v.verdict}`).join(', ')}`;
+}
+
+/**
+ * Scores one model on the judgement cases, using the real review prompt and the
+ * real response schema.
+ *
+ * The prompt is the shipped one on purpose. Scoring a model against a prompt
+ * written for the probe would measure a system nobody runs, and the prompt is
+ * half of what makes a verdict right.
+ *
+ * @param adapter - The gateway adapter.
+ * @param modelId - The model to score.
+ * @param maxOutputTokens - The same ceiling the review pass uses.
+ * @returns How many cases it got entirely right.
+ */
+export async function scoreJudgement(
+  adapter: ModelAdapter,
+  modelId: string,
+  maxOutputTokens: number,
+  rounds: number = JUDGEMENT_ROUNDS,
+): Promise<{ readonly score: JudgementScore; readonly failed: readonly string[] }> {
+  const failed: string[] = [];
+  const runs = Array.from({ length: rounds }, (_unused, round) => round + 1).flatMap((round) =>
+    JUDGEMENT_CASES.map((judgementCase) => ({ round, judgementCase })),
+  );
+  for (const { round, judgementCase } of runs) {
+    const wrong = await judgeOneBatch(adapter, modelId, maxOutputTokens, judgementCase);
+    if (wrong !== null) failed.push(`${judgementCase.id} (round ${String(round)}): ${wrong}`);
+  }
+  return { score: { cases: runs.length, correct: runs.length - failed.length }, failed };
+}
+
+/**
+ * Turns a set of probe outcomes into the record the registry commits.
+ *
+ * A capability is held only where its probe passed, and the tier follows from
+ * the capabilities rather than being stated beside them, so a model that fails
+ * a probe drops a tier automatically rather than being edited down by hand.
+ *
+ * @param outcomes - What the capability probes found.
+ * @param judgement - How it scored on the judgement cases, where it was scored.
+ * @returns The record.
+ */
+export function conformanceFrom(
+  outcomes: readonly ProbeOutcome[],
+  judgement: JudgementScore | null,
+): ConformanceRecord {
+  const capabilities = outcomes.filter((o) => o.passed).map((o) => o.capability);
+  return {
+    capabilities,
+    tier: earnedTier(capabilities),
+    probes: outcomes.map((o) => ({ capability: o.capability, passed: o.passed, detail: o.detail })),
+    judgement,
+  };
+}

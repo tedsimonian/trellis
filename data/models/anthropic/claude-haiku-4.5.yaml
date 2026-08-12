@@ -1,0 +1,5 @@
+id: anthropic/claude-haiku-4.5
+key_owner: platform
+min_cacheable_prefix_tokens: null
+note: >-
+  1.00 and 5.00 per million. The cheapest Claude that is not three generations old, and the first shortlisted model priced like a model expected to be right.
