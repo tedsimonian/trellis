@@ -435,7 +435,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     summary: 'Onboarding, the route for a gardener who will not give their location.',
     signedIn: true,
     titledWhen: 'Trellis',
-    drawnWhen: 'A town or a postcode is close enough.',
+    drawnWhen: 'A town or a postcode is enough.',
     steps: [],
     onboardingAt: 'Town',
   },
