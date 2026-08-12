@@ -15,6 +15,7 @@ import {
 } from '../day/copy';
 import type { NextThing } from '../day/day';
 import type { Notice } from '../notice';
+import { planMovedLine } from '../onboarding/copy';
 import { textStyle, useScheme, useThemed } from '../theme';
 import { ChoiceButton } from './controls';
 import { RingedCheck } from './icons';
@@ -200,9 +201,9 @@ export function FailureCard({
 }
 
 /**
- * What the app says when it is showing something it could not check.
+ * The quiet strip at the top of the day, and the two cards that replace it.
  *
- * @param props.notice - Which of the three applies.
+ * @param props.notice - Which of the five applies.
  * @param props.onRetry - What the one action on the failed state does.
  */
 export function NoticeStrip({
@@ -229,14 +230,26 @@ export function NoticeStrip({
     );
   }
 
-  const line =
-    notice.kind === 'offline'
-      ? offlineLine(weekdayName(notice.lastKnown))
-      : staleWeatherLine(weekdayName(notice.lastKnown));
-
   return (
     <View style={styles.notice}>
-      <Text style={styles.noticeText}>{line}</Text>
+      <Text style={styles.noticeText}>{quietLine(notice)}</Text>
     </View>
   );
 }
+
+/**
+ * What the quiet strip says, for the three states that are a statement rather
+ * than a card.
+ *
+ * @param notice - Which one applies.
+ * @returns The line.
+ */
+function quietLine(notice: QuietNotice): string {
+  if (notice.kind === 'replanned') return planMovedLine(notice.movedJobs);
+  return notice.kind === 'offline'
+    ? offlineLine(weekdayName(notice.lastKnown))
+    : staleWeatherLine(weekdayName(notice.lastKnown));
+}
+
+/** The states drawn as a line on the strip rather than as a ruled card. */
+type QuietNotice = Exclude<Notice, { kind: 'refused' } | { kind: 'failed' }>;

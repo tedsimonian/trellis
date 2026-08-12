@@ -781,6 +781,24 @@ export const APP_SURFACES: readonly AppSurface[] = [
     steps: [],
     onboardingAt: 'Plants',
   },
+  {
+    name: 'add-space-grow',
+    summary: 'Adding a space, step one of six: the same question, one line shorter.',
+    signedIn: true,
+    titledWhen: 'Trellis',
+    drawnWhen: 'Where will you grow?',
+    steps: [],
+    onboardingAt: 'another-space/Grow',
+  },
+  {
+    name: 'add-space-name',
+    summary: 'Adding a space, step six of six: what the gardener calls it.',
+    signedIn: true,
+    titledWhen: 'Trellis',
+    drawnWhen: 'What do you call this space?',
+    steps: [],
+    onboardingAt: 'another-space/Name',
+  },
 ];
 
 /**

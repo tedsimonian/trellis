@@ -1,0 +1,172 @@
+import { WEEKLY_RELEASE_CAP_BY_TIME_BUDGET, type GardenSpace } from '@trellis/domain';
+import { describe, expect, it } from 'vitest';
+
+import { SEEDED_SPACE } from '../garden/garden.test-helper';
+import { SEEDED_SEASON, type WireSeededSeason } from '../generated/seeded-season';
+import { replannedSeason } from './replan';
+import { REPLAN_BUDGET, SECOND_BED, dayAt, secondBed, seededCrops } from './season.test-helper';
+
+/**
+ * Rebuilding a plan when a space is added, which is the captain's decision of
+ * 12 August 2026 expressed as a test.
+ *
+ * Three claims, and the notice on the Tasks screen rests on all three. Every day
+ * the gardener has already lived through survives untouched. The new space is
+ * planned against the same week as the old one rather than against a fresh one.
+ * And what that costs is counted, so the gardener is told rather than having
+ * their plan quietly rewritten.
+ *
+ * The fourth claim is the one that keeps the notice honest: a rebuild that
+ * changes nothing must report nothing moved. Without it the strip would appear
+ * every time anything touched the season.
+ */
+
+/** The first day of the season, which the baseline plan is built from. */
+const FIRST_DAY = dayAt(0);
+
+/** The day the second bed is added on, which is one day into the plan. */
+const ADDED_ON = dayAt(1);
+
+/**
+ * One rebuild, against the committed weather.
+ *
+ * @param wire - The plan as it stands.
+ * @param spaces - Every space the new plan covers.
+ * @param today - The day it is being rebuilt on.
+ * @returns The plan to store.
+ */
+function planned(
+  wire: WireSeededSeason,
+  spaces: readonly GardenSpace[],
+  today: string,
+): WireSeededSeason {
+  return {
+    ...replannedSeason({ wire, spaces, crops: seededCrops(), forecast: wire.forecast, today }),
+  };
+}
+
+/**
+ * The plan the gardener already had: one bed, built under the band from day one.
+ *
+ * Built rather than taken from the committed artefact, because that artefact was
+ * planned with nobody asked how long their week is. A plan that never met the
+ * cap has already overspent it, so every day after the seam would come back
+ * empty and a second bed would have nothing to displace.
+ *
+ * @returns The plan.
+ */
+function baseline(): WireSeededSeason {
+  return planned({ ...SEEDED_SEASON, timeBudget: REPLAN_BUDGET }, SEEDED_SEASON.spaces, FIRST_DAY);
+}
+
+/** What a rebuild says it moved, which every plan this module writes has. */
+function moved(season: WireSeededSeason): number {
+  const replan = season.replan;
+  if (replan === null) throw new Error('A rebuilt plan with no account of itself.');
+  return replan.movedJobs;
+}
+
+/** How many jobs a plan released into one space, over the whole season. */
+function releasedIn(season: WireSeededSeason, spaceId: string): number {
+  return season.days.reduce(
+    (total, day) =>
+      total + day.released.filter((candidate) => candidate.garden_space_id === spaceId).length,
+    0,
+  );
+}
+
+/** Every job a plan released from a day onward, keyed by the day it landed on. */
+function fromDay(season: WireSeededSeason, date: string): readonly number[] {
+  return season.days.filter((day) => day.date >= date).map((day) => day.released.length);
+}
+
+describe('adding a space to a plan already under way', () => {
+  it('keeps every day the gardener has already lived through exactly as it was', () => {
+    const before = baseline();
+    const after = planned(before, [...before.spaces, secondBed()], ADDED_ON);
+
+    // The same objects and not merely equal ones, which is the strongest way to
+    // say a past day was not rebuilt. The diary files against these days, so a
+    // rebuild that rewrote one would rewrite a record of what was done.
+    expect(after.days.filter((day) => day.date < ADDED_ON)).toStrictEqual(
+      before.days.filter((day) => day.date < ADDED_ON),
+    );
+    expect(after.days[0]).toBe(before.days[0]);
+  });
+
+  it('plans the new space rather than only recording it', () => {
+    const after = planned(baseline(), [...SEEDED_SEASON.spaces, secondBed()], ADDED_ON);
+
+    expect(after.spaces.map((space) => space.id)).toContain(SECOND_BED);
+    expect(releasedIn(after, SECOND_BED)).toBeGreaterThan(0);
+  });
+
+  it('spends the one week the gardener has, not one week per space', () => {
+    const before = baseline();
+    const after = planned(before, [...before.spaces, secondBed()], ADDED_ON);
+    const cap = WEEKLY_RELEASE_CAP_BY_TIME_BUDGET[REPLAN_BUDGET];
+
+    // The season is seven days, which is exactly the trailing window the budget
+    // is counted over, so the whole run is one week and the cap is its ceiling.
+    // Two beds under one cap release no more than one bed did.
+    expect(after.days.reduce((total, day) => total + day.released.length, 0)).toBe(cap);
+    expect(fromDay(after, ADDED_ON)).not.toStrictEqual(fromDay(before, ADDED_ON));
+  });
+
+  it('counts what the new space cost work already promised', () => {
+    const before = baseline();
+    const after = planned(before, [...before.spaces, secondBed()], ADDED_ON);
+
+    // The accepted cost, stated as a measurement. The exact figure follows the
+    // curated data, so the claim is that some already-promised work moved and
+    // that the plan says so on the day it happened.
+    expect(moved(after)).toBeGreaterThan(0);
+    expect(after.replan?.on).toBe(ADDED_ON);
+    expect(releasedIn(after, SEEDED_SPACE.id)).toBeLessThan(releasedIn(before, SEEDED_SPACE.id));
+  });
+
+  it('moves nothing when the garden did not change', () => {
+    const before = baseline();
+    const again = planned(before, before.spaces, ADDED_ON);
+
+    // The rebuild handed the same garden, the same weather and the same week it
+    // already spent. It has to land in the same place, or the notice would go up
+    // whenever anything at all touched the season. This is also the only way the
+    // trailing week is proved to have been handed over: a rebuild that forgot it
+    // would find the week empty and release more.
+    expect(moved(again)).toBe(0);
+    expect(fromDay(again, ADDED_ON)).toStrictEqual(fromDay(before, ADDED_ON));
+  });
+
+  it('moves nothing where nobody was asked how long their week is', () => {
+    const after = planned(SEEDED_SEASON, [...SEEDED_SEASON.spaces, secondBed()], ADDED_ON);
+
+    // The committed season carries no band, which is what "nobody asked" means.
+    // With no shared cap there is nothing for the new bed to take, so it is
+    // planned alongside the first rather than out of it, and the gardener is
+    // told nothing because nothing happened to them.
+    expect(releasedIn(after, SECOND_BED)).toBeGreaterThan(0);
+    expect(moved(after)).toBe(0);
+  });
+
+  it('keeps the weather behind today and plans against the fresh forecast ahead of it', () => {
+    const before = baseline();
+    const after = planned(before, [...before.spaces, secondBed()], ADDED_ON);
+
+    // Both halves, spliced at today. The day header and the diary read a weather
+    // row by date, so dropping the half behind today would blank the weather on
+    // every day already lived through.
+    expect(after.forecast.days.map((day) => day.date)).toStrictEqual(
+      before.forecast.days.map((day) => day.date),
+    );
+  });
+
+  it('carries the curated record for every crop either space plants', () => {
+    const after = planned(baseline(), [...SEEDED_SEASON.spaces, secondBed()], ADDED_ON);
+    const planted = new Set(
+      after.spaces.flatMap((space) => space.plantings.map((planting) => planting.crop_slug)),
+    );
+
+    for (const slug of planted) expect(Object.keys(after.crops)).toContain(slug);
+  });
+});

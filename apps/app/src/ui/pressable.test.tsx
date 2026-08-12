@@ -505,7 +505,7 @@ const CONTROLS: readonly ControlCase[] = [
   },
   {
     what: 'a space card in the carousel',
-    surface: <SpaceCarousel cards={CARDS} onOpen={() => undefined} />,
+    surface: <SpaceCarousel cards={CARDS} onAdd={() => undefined} onOpen={() => undefined} />,
     find: () => screen.getByRole('button', { name: new RegExp(SPACE_NAME, 'u') }),
   },
   {

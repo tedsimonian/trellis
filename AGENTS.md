@@ -4,6 +4,7 @@ A gardening assistant that tells one gardener what to do in their own garden thi
 
 At this point the repository holds slices 1 to 4 of the build plan: the monorepo and migrations, the enumeration catalogue and crop schema, climate and weather, and a command line season simulator.
 `apps/app` is pulled forward out of that order: it is the phone app shell, Google sign-in, onboarding, four tabs, a Tasks screen drawn on real engine output, and a Garden tab that draws the gardener's own spaces.
+A garden holds as many spaces as the gardener describes, and adding one re-plans the whole garden against the one week they said they have.
 There is no AI model and no job scheduler yet, so a gardener's first season is replayed on the device the moment they finish onboarding; see "Onboarding" and "The season the app opens on".
 
 ## Gate policy
@@ -53,6 +54,8 @@ pnpm simulate --space fixtures/minneapolis-raised-bed.yaml --date 2027-04-15
 
 That is the milestone for slices 1 to 4.
 `--space` resolves against `data/`, `--date` is the day being simulated, and `--now` overrides the wall clock for a reproducible run.
+**`--space` repeats**, on both simulators, because a gardener has one week and not one week per space: give it twice and the two beds share the one weekly cap.
+Over the whole 2027 season under `hour_plus`, the raised bed alone releases 347 jobs and the greenhouse alone 350, and the two together release 350 rather than 697.
 `data/fixtures/minneapolis-greenhouse.yaml` is the same garden's unheated greenhouse and exercises the greenhouse field group.
 `data/fixtures/flagstaff-raised-bed.yaml` is the mountain garden: run it on the same date to see the terrain guard warn the gardener and move the sowing windows.
 `data/fixtures/minneapolis-succession-bed.yaml` is a bed holding one radish sowing with nothing chosen to follow it, which is the garden succession sowing exists for.
@@ -358,7 +361,13 @@ A drawing that has become a shortlist of what is asking is the exception and sta
 `apps/app/src/garden/scale.ts` holds all four: 1 space has no switcher, 2 to 3 get the drawn carousel, 4 to 11 open on the garden index, and 12 upward would need search, which is undrawn.
 Containers run 1 to 6 at full size, 7 to 12 scaled, and 13 upward become a shortlist of what is asking, because that is where a plant glyph falls under the size its growth stages can be told apart at.
 The carousel's 73dp card and 57dp thumbnail are derived from the row width rather than fixed, so "exactly four cards fit the row" stays true on every phone instead of only on the one the system drew.
-**The seeded garden has one space, so the app itself only ever draws the bottom rung today.** Every rung above it is covered by `screen.test.ts` and `scale.test.ts` against hand-built gardens, and the first multi-space garden will arrive with onboarding.
+**The seeded garden has one space, so the app itself only ever draws the bottom rung today.** Every rung above it is covered by `screen.test.ts` and `scale.test.ts` against hand-built gardens.
+
+**Whether a garden of one space draws the row that adds a second is `apps/app/src/garden/add-entry.ts`, and it is the one open decision in this flow.**
+`garden-plot.html` puts the way in on the carousel and says the carousel is where the count is set; `garden-scale.html`'s ladder gives a garden of one space no switcher at all.
+Both are right about what they are about, and together they leave a gardener who has just finished setting up unable to reach the flow.
+The file states all four ways it can go and holds the switch, currently off, so wiring the captain's answer in is one constant rather than a rewrite.
+`garden/screen.ts` reads it and nothing else does: `carousel: null` means no row, and `carousel: []` means the add card alone.
 
 **A space's containers are named by their kind, and the category word is what a mixture is called.**
 `containersNamed` and `uniformContainerKind` in `packages/domain/src/garden.ts` are the whole rule, and the words come from the same enumeration `CONTAINER_KIND_NAMES` reads.
@@ -495,6 +504,12 @@ Only the crops the seeded space actually plants are written, keyed by slug and s
 **The artefact holds candidates, not tasks.**
 A candidate carries no language, so the app calls `synthesise(candidate, at, units)` on the device and a change to a unit setting re-renders every sentence from the source figures rather than from a stored one.
 
+**The wire carries the week the plan was built with and what the last rebuild moved.**
+`timeBudget` is on the season because rebuilding it has to spend the same week rather than a fresh one; `profiles.weekly_time_budget` is its real home and it lives here until the app writes that table at run time.
+`replan` is `{ on, movedJobs }` and is what the day reads to tell the gardener their plan changed.
+Null on the committed artefact: nobody was asked how long the seeded gardener's week is, and it has never been rebuilt.
+`SEASON_KEY` is `trellis.season.v2` for those two fields and for the list of spaces, and a version one season is not read at all rather than migrated, because the week cannot be recovered from a value written before the field existed.
+
 **`seasonFromWire()` in `apps/app/src/day/season.ts` is the seam.**
 It is the one place a wire shape becomes a domain shape, with both window dates as ISO strings, which is the shape a row from Supabase arrives in.
 `loadSeason()` is the same function over the committed artefact, and it now has two callers and no third: the visual harness's stand-ins and the tests.
@@ -510,12 +525,27 @@ The engine reads `forecast.days` as the days ahead of it, so a fixed recording f
 
 ## Onboarding
 
-Seven steps between signing in and having a garden, in `apps/app/src/onboarding/` and `apps/app/src/screens/onboarding/`.
+Two flows walk the same screens, in `apps/app/src/onboarding/` and `apps/app/src/screens/onboarding/`.
+Setting up is seven steps between signing in and having a garden.
+Adding a space is six, because where the gardener lives and how long their week is describe the gardener rather than a place and are already answered; `garden-plot.html` calls that "six asked, two carried over".
 The pure half decides and the screens draw, which is the same split every other surface keeps.
 
-**`flow.ts` is the only thing that knows the order.**
+**`steps.ts` is the only thing that knows how many steps there are, and `flow.ts` is the only thing that knows the order.**
+One `STEPS` table drives both flows, because the step number, the progress fraction and the way forward are three readings of one fact.
 The flow is a line with two branches on it, and both are read off the answers rather than off a stack of visited screens: whether the gardener typed a town, and whether they said greenhouse.
 That is what makes back land on the screen that asked the last question.
+Backing off the second flow's first screen is the way out of adding a space, which is `backFrom` answering null and the screen calling `onLeave`.
+
+**Adding a space re-plans from today across every space, under the one shared weekly budget.**
+The captain settled it on 12 August 2026, decision `add-space-replan`: a gardener has one hour a week, not one hour per space, so planning the new bed forward on its own would let two plans together exceed the promise the product printed.
+Work already promised can move, and the accepted cost comes with a condition: the gardener is told rather than having their plan quietly rewritten.
+`apps/app/src/season/replan.ts` is the rebuild and the count, `use-season.tsx` holds what it produced, and `notice.ts` turns `replan` into the strip the day draws, on the day it happened and only where something moved.
+Days before today are kept exactly as they were and handed back to the engine as what the garden is already carrying, so the shared week survives the seam.
+The cell is taken off the stored season rather than derived again, because `guardFrostDates` is not idempotent and would pull the planting window in twice.
+
+**Only the second flow asks for a name, and the field opens on the phrase the gardener already confirmed.**
+With one space a name is a label; with two it is how a gardener tells their spaces apart in the carousel and how a task says where to go.
+`spaceLabelFor` in `space.ts` writes that phrase and is also what a cleared field falls back to, so pressing on without typing gives exactly what was on the screen.
 
 **Step 3 is a table, not sixteen screens.**
 `questions.ts` says which screens step 3 has, given where the gardener will grow and what they will plant in.
@@ -964,6 +994,10 @@ That is how a screen is judged against the prototype without a phone in the room
 `platforms` in `app.config.ts` names `web`, and `react-dom` and `react-native-web` are devDependencies of the workspace root.
 Nothing is built or shipped for the web.
 Both changes move the EAS fingerprint, so the first merge after they landed builds an APK rather than publishing an update.
+
+**Adding a space is photographed by naming the flow in front of the screen.**
+`another-space/Grow` and `another-space/Name` are the two of its six screens with a picture: the one screen the two flows draw differently, and the one screen only this flow has.
+Only the Garden tab reaches that flow, and only from a garden a browser has never had.
 
 **Onboarding is photographed by naming the screen, not by walking to it.**
 Every screen after the first sits behind a device location fix and two network lookups that a browser does not have, so `apps/app/src/onboarding/use-onboarding.harness.ts` opens the real flow on a named screen with the seeded garden already answered.

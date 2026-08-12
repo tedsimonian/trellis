@@ -1,6 +1,7 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   gardenSpaceSchema,
+  type ContainerKind,
   type Exposure,
   type GardenSpace,
   type GreenhouseProfile,
@@ -210,15 +211,46 @@ function sizeOf(answers: CompletedAnswers, units: UnitPreferences): ContainerSiz
 }
 
 /**
- * What the space is called, which is the phrase the gardener just confirmed.
+ * What is in the space, in the words the gardener just confirmed.
+ *
+ * Three jobs, and they are the same phrase for a reason. It is the container's
+ * own label, because a container described as "two raised beds" is described by
+ * what it is. It is the name a first space takes, because with one space "a
+ * name is a label", which is `garden-plot.html`'s own reading of why the second
+ * space is asked for one and the first is not. And it is what the name field
+ * on the second flow's last step is pre-filled with, which is exactly what
+ * `component-inputs.html` draws: a field already holding "Back beds".
+ *
+ * @param kind - What the container is.
+ * @param count - How many of them.
+ * @returns The phrase, such as "Two raised beds".
+ */
+export function spaceLabelFor(kind: ContainerKind, count: number): string {
+  const noun = count === 1 ? CONTAINER_SINGULAR[kind] : CONTAINER_PLURAL[kind];
+  return containerPhrase(count, noun);
+}
+
+/**
+ * What the space is called.
+ *
+ * The gardener's own answer where they were asked for one, and the phrase they
+ * confirmed where nobody asked. Only the second flow asks: `garden-plot.html`
+ * makes the name "its own step this time, rather than folded into the
+ * confirmation", because "with one space a name is a label; with two it is how
+ * the gardener tells their spaces apart in the carousel and how tasks say where
+ * to go".
+ *
+ * A name of nothing but spaces is treated as no answer at all, so a gardener who
+ * clears the field and presses on gets the phrase back rather than a space with
+ * a blank name in the carousel.
  *
  * @param answers - The completed answers.
- * @returns The name, such as "Two raised beds".
+ * @param label - What is in the space, which is the fallback.
+ * @returns The name.
  */
-function spaceName(answers: CompletedAnswers): string {
-  const kind = answers.containerKind;
-  const noun = answers.count === 1 ? CONTAINER_SINGULAR[kind] : CONTAINER_PLURAL[kind];
-  return containerPhrase(answers.count, noun);
+function spaceName(answers: CompletedAnswers, label: string): string {
+  const given = answers.name?.trim() ?? '';
+  return given === '' ? label : given;
 }
 
 /**
@@ -258,7 +290,8 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
   const { id, answers, units, plannedOn, catalogue } = input;
   const { depthCm, lengthCm, widthCm } = sizeOf(answers, units);
   const containerId = `${id}-container`;
-  const name = spaceName(answers);
+  const label = spaceLabelFor(answers.containerKind, answers.count);
+  const name = spaceName(answers, label);
   return gardenSpaceSchema.parse({
     id,
     name,
@@ -281,11 +314,14 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
       {
         id: containerId,
         kind: answers.containerKind,
-        // The space's own name, lowered, because one container is the whole of
-        // this space and two names for one thing is how a garden stops being
-        // legible. A second container gets its own name when the Garden tab can
-        // add one.
-        label: name.toLowerCase(),
+        // What is in the space, lowered, and never the space's own name. A
+        // first space takes the same phrase for both, because one container is
+        // the whole of it; a gardener who called their second space "the sunny
+        // corner" has named a place rather than described a container, and a
+        // container labelled "the sunny corner" would be the app repeating a
+        // name back where a description belongs. A second container gets its own
+        // label when the Garden tab can add one.
+        label: label.toLowerCase(),
         depth_cm: depthCm,
         // Only a bed, and only because its volume is a box the product can
         // multiply out. See `bedVolumeLitres`.

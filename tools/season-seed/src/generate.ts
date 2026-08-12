@@ -42,7 +42,13 @@ const HEADER = `// GENERATED FILE. DO NOT EDIT.
 // file moving.
 
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { ClimateCell, Forecast, GardenSpace, TaskCandidate } from '@trellis/domain';
+import type {
+  ClimateCell,
+  Forecast,
+  GardenSpace,
+  TaskCandidate,
+  WeeklyTimeBudget,
+} from '@trellis/domain';
 
 /**
  * A candidate as it crosses a boundary that cannot carry a Date.
@@ -54,6 +60,23 @@ export type WireCandidate = Omit<TaskCandidate, 'window_start' | 'window_end'> &
   readonly window_start: string;
   readonly window_end: string;
 };
+
+/**
+ * What the last rebuild of a plan moved, which is the one thing a re-plan owes
+ * the gardener.
+ *
+ * Adding a space re-plans from today across every space under the one shared
+ * weekly budget, so work already promised in an existing space can move. The
+ * captain accepted that cost on 12 August 2026 on one condition: the gardener
+ * is told rather than having the plan quietly rewritten. This is what the day
+ * reads to tell them.
+ */
+export interface WireReplan {
+  /** The calendar date the plan was rebuilt, in the garden's own timezone. */
+  readonly on: string;
+  /** How many jobs already promised changed the day or the window they sat on. */
+  readonly movedJobs: number;
+}
 
 /** One day of the seeded season, and what the engine released into it. */
 export interface WireSeededDay {
@@ -85,6 +108,22 @@ export interface WireSeededSeason {
   /** What the terrain guard said about this place, or null where it said nothing. */
   readonly climateWarning: string | null;
   readonly forecast: Forecast;
+  /**
+   * The band the gardener said their week holds, or null where nobody asked.
+   *
+   * Recorded on the plan because it is what the plan was built with, and
+   * because rebuilding it has to spend the same week rather than a fresh one.
+   * \`profiles.weekly_time_budget\` is its real home; it lives here until the app
+   * writes that table at run time, in the same way the two unit settings live
+   * on the device.
+   *
+   * Null is not a band and does not stand in for one: it means nobody was
+   * asked, which leaves the per-day and per-space caps to do the work on their
+   * own. That is what the seeded season carries.
+   */
+  readonly timeBudget: WeeklyTimeBudget | null;
+  /** What the last rebuild moved, or null for a plan built once and left alone. */
+  readonly replan: WireReplan | null;
   readonly days: readonly WireSeededDay[];
 }
 `;
@@ -235,7 +274,18 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = ${JSON.strin
 export async function generateAll(): Promise<readonly GeneratedArtefact[]> {
   const { space, crops, forecast, climate, climateWarning, season, catalogue } =
     await buildSeededSeason();
-  const value = { spaces: [space], crops, climate, climateWarning, forecast, days: season.days };
+  const value = {
+    spaces: [space],
+    crops,
+    climate,
+    climateWarning,
+    forecast,
+    // Nobody was asked, because the seeded garden has no gardener behind it, and
+    // it has never been rebuilt because nothing has been added to it.
+    timeBudget: null,
+    replan: null,
+    days: season.days,
+  };
   const contents = `${HEADER}
 /** The season the app opens on. */
 export const SEEDED_SEASON: WireSeededSeason = ${JSON.stringify(value, null, JSON_INDENT)};

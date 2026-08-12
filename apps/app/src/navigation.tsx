@@ -16,9 +16,11 @@ import { useAccount } from './account';
 import { TAB_LABELS } from './day/copy';
 import { gardenOf } from './garden/garden';
 import { signOut } from './google-auth';
+import { carriedFrom } from './onboarding/carry-over';
 import { AccountScreen } from './screens/account-screen';
 import { DiaryScreen } from './screens/diary-screen';
 import { GardenScreen } from './screens/garden-screen';
+import { AddSpaceScreen } from './screens/onboarding-screen';
 import { PlaceScreen } from './screens/place-screen';
 import { SpacePurposeScreen } from './screens/space-purpose-screen';
 import { TaskDetailScreen } from './screens/task-detail-screen';
@@ -280,10 +282,17 @@ function TasksTab(): React.JSX.Element {
  * It takes the space's identifier and not the space, for the reason the task
  * detail route takes a task's: a navigation parameter has to survive being
  * written down and read back.
+ *
+ * **Adding a space is the third, and it takes no parameter at all.** Everything
+ * it inherits is read off the season it is being added to. It is a route rather
+ * than a state inside the tab for the same reason the purpose screen is: it is
+ * pushed over the tab, the tab bar goes off the screen while it is up, and
+ * Android's own back control leaves it.
  */
 interface GardenStackParamList extends Record<string, object | undefined> {
   Garden: undefined;
   Purpose: { spaceId: string };
+  AddSpace: undefined;
 }
 
 const GardenStack = createNativeStackNavigator<GardenStackParamList>();
@@ -295,11 +304,42 @@ function GardenScreenRoute({
   const { units } = useAccount();
   return (
     <GardenScreen
+      onAddSpace={() => {
+        navigation.navigate('AddSpace');
+      }}
       onOpenPurpose={(spaceId) => {
         navigation.navigate('Purpose', { spaceId });
       }}
       units={units.preferences}
     />
+  );
+}
+
+/**
+ * The six steps that describe one more space, over the garden it joins.
+ *
+ * Both ways out land on the same screen, and both are the gardener's own act:
+ * stepping back off the first question is leaving, and finishing is the space
+ * being added. What separates them is what the garden looks like afterwards,
+ * which is the whole of the visible consequence the design system asks for.
+ *
+ * A season that names no week draws nothing and is stepped out of. That is the
+ * seeded garden and only the seeded garden: it is a fixture with nobody behind
+ * it, so nobody was ever asked, and a shortlist sized from a band nobody gave
+ * would be the product guessing. See `carriedFrom`.
+ */
+function AddSpaceRoute({
+  navigation,
+}: NativeStackScreenProps<GardenStackParamList, 'AddSpace'>): React.JSX.Element | null {
+  const { units } = useAccount();
+  const carried = carriedFrom(useSeason());
+  const back = (): void => {
+    navigation.popTo('Garden');
+  };
+
+  if (carried === null) return null;
+  return (
+    <AddSpaceScreen carried={carried} onFinished={back} onLeave={back} units={units.preferences} />
   );
 }
 
@@ -348,6 +388,7 @@ function GardenTab(): React.JSX.Element {
     <GardenStack.Navigator screenOptions={{ headerShown: false }}>
       <GardenStack.Screen component={GardenScreenRoute} name="Garden" />
       <GardenStack.Screen component={SpacePurposeRoute} name="Purpose" />
+      <GardenStack.Screen component={AddSpaceRoute} name="AddSpace" />
     </GardenStack.Navigator>
   );
 }

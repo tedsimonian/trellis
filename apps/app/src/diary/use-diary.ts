@@ -65,6 +65,10 @@ export function useDiary(units: UnitPreferences): DiaryHandle {
     // rather than a place anything is answered, so a refusal drawn over it would
     // be the product explaining itself on the one surface that is not about it.
     refusedJob: null,
+    // Null here too, and for the same reason. A plan that moved is something
+    // the day says once, on the day it happened, beside the work it moved. The
+    // book is a record of what has already been done and nothing in it changed.
+    replan: null,
   });
 
   return { chrome, rows, notice, retry: record.retry };

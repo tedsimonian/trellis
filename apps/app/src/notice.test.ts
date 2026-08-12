@@ -9,7 +9,11 @@ const FRESH: NoticeInput = {
   reachability: 'reachable',
   saveFailed: false,
   refusedJob: null,
+  replan: null,
 };
+
+/** A plan rebuilt today, which moved two jobs the gardener had already seen. */
+const REPLANNED_TODAY = { on: FRESH.today, movedJobs: 2 };
 
 describe('what the app says when it could not check something', () => {
   it('says a refusal before anything else, because it is the only final one', () => {
@@ -52,5 +56,41 @@ describe('what the app says when it could not check something', () => {
 
   it('says nothing while the network has not answered yet', () => {
     expect(noticeFor({ ...FRESH, reachability: 'unknown' })).toBeNull();
+  });
+});
+
+describe('what the app says when a new space rebuilt the plan', () => {
+  it('says what moved, on the day it moved', () => {
+    expect(noticeFor({ ...FRESH, replan: REPLANNED_TODAY })).toEqual({
+      kind: 'replanned',
+      movedJobs: 2,
+    });
+  });
+
+  it('says nothing the next morning, because by then the plan is the plan', () => {
+    expect(noticeFor({ ...FRESH, replan: { on: '2026-08-11', movedJobs: 2 } })).toBeNull();
+  });
+
+  it('says nothing where a rebuild moved nothing', () => {
+    // A plan rebuilt into exactly the shape it already had gives the gardener
+    // nothing to be told, and saying so anyway would be the product narrating
+    // its own arithmetic.
+    expect(noticeFor({ ...FRESH, replan: { on: FRESH.today, movedJobs: 0 } })).toBeNull();
+  });
+
+  it('is outranked by an answer the record refused and by a failed save', () => {
+    expect(
+      noticeFor({ ...FRESH, replan: REPLANNED_TODAY, refusedJob: 'Water the tomato' }),
+    ).toEqual({ kind: 'refused', job: 'Water the tomato' });
+    expect(noticeFor({ ...FRESH, replan: REPLANNED_TODAY, saveFailed: true })).toEqual({
+      kind: 'failed',
+    });
+  });
+
+  it('outranks no signal, because a plan rebuilt today is as fresh as it gets', () => {
+    expect(noticeFor({ ...FRESH, replan: REPLANNED_TODAY, reachability: 'unreachable' })).toEqual({
+      kind: 'replanned',
+      movedJobs: 2,
+    });
   });
 });

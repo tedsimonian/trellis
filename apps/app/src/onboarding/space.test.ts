@@ -64,6 +64,26 @@ describe('what the gardener said, in the shape the schema holds', () => {
     expect(build({ ...OUTDOOR, count: 1 }).name).toBe('One raised bed');
   });
 
+  it('takes the name the gardener typed, where they were asked for one', () => {
+    // The second flow's own step. The first flow never asks, so its answers
+    // carry no name and the phrase stands.
+    expect(build({ ...OUTDOOR, name: 'The sunny corner' }).name).toBe('The sunny corner');
+  });
+
+  it('falls back to the phrase when the gardener clears the name field', () => {
+    // A field cleared and pressed past is no answer at all, not a blank name in
+    // the carousel.
+    expect(build({ ...OUTDOOR, name: '   ' }).name).toBe('Two raised beds');
+  });
+
+  it('labels the container by what is in it, never by the name of the space', () => {
+    // A gardener who called their space "the sunny corner" has named a place
+    // rather than described a container.
+    const space = build({ ...OUTDOOR, name: 'The sunny corner' });
+
+    expect(space.containers[0]?.label).toBe('two raised beds');
+  });
+
   it('counts the containers rather than making one of each', () => {
     const space = build(OUTDOOR);
     expect(space.containers).toHaveLength(1);

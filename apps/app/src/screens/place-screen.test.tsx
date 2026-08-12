@@ -76,6 +76,7 @@ async function draw(
           reading: false,
           plant: () => undefined,
           setPurpose: () => undefined,
+          addSpace: () => undefined,
           saveFailed: false,
         }}
       >

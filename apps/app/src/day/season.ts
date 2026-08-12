@@ -6,11 +6,13 @@ import type {
   GardenSpace,
   SpacePurpose,
   TaskCandidate,
+  WeeklyTimeBudget,
 } from '@trellis/domain';
 
 import {
   SEEDED_SEASON,
   type WireCandidate,
+  type WireReplan,
   type WireSeededDay,
   type WireSeededSeason,
 } from '../generated/seeded-season';
@@ -91,6 +93,26 @@ export interface Season {
   /** What the terrain guard said about this place, or null where it said nothing. */
   readonly climateWarning: string | null;
   readonly forecast: Forecast;
+  /**
+   * The band the gardener said their week holds, or null where nobody asked.
+   *
+   * Null for the seeded garden, which is a fixture with nobody behind it, and
+   * for nothing else: step 6 of setting up has no skip. It is read when a plan
+   * is rebuilt, because a rebuild has to spend the same week the first plan
+   * was built against rather than a fresh one.
+   */
+  readonly timeBudget: WeeklyTimeBudget | null;
+  /**
+   * What the last rebuild of this plan moved, or null where it never happened.
+   *
+   * Read by the day and by nothing else. Adding a space re-plans from today
+   * across every space under the one shared weekly budget, so work already
+   * promised can move, and the captain's decision of 12 August 2026 requires the
+   * gardener be told rather than have the plan quietly rewritten. See
+   * `season/replan.ts`, which is what writes it, and `notice.ts`, which decides
+   * when it still has anything to say.
+   */
+  readonly replan: WireReplan | null;
   readonly days: readonly SeededDay[];
 }
 
@@ -143,6 +165,8 @@ function reviveSeason(wire: WireSeededSeason): Season {
     climate: wire.climate,
     climateWarning: wire.climateWarning,
     forecast: wire.forecast,
+    timeBudget: wire.timeBudget,
+    replan: wire.replan,
     days: wire.days.map(reviveDay),
   };
 }
@@ -246,6 +270,41 @@ export function withSpacePurpose(
     ...wire,
     spaces: wire.spaces.map((space) => (space.id === spaceId ? { ...space, purpose } : space)),
   };
+}
+
+/**
+ * A season read off the device, lifted into the shape this version speaks.
+ *
+ * Storage is versioned by its key, so anything found under it was written by a
+ * build that spoke a shape close enough to lift. Two fields arrived with the
+ * garden growing past one bed, and neither can be recovered from a value
+ * written before it existed, so both take the value that claims nothing: the
+ * week nobody recorded is null, which is what the engine already calls "nobody
+ * was asked", and a plan that was never rebuilt has nothing to say about what
+ * moved.
+ *
+ * It ends on `seasonFromWire`, which is what proves the lifted value is
+ * readable rather than merely shaped like a season.
+ *
+ * @param raw - Whatever `JSON.parse` made of the stored string.
+ * @returns The season, in this version's shape.
+ * @throws {Error} When it is not a season this version can speak, which is what
+ *         sends the gardener back to onboarding rather than into a broken tab.
+ */
+export function storedSeasonFrom(raw: unknown): WireSeededSeason {
+  if (typeof raw !== 'object' || raw === null) throw new Error('A stored season is not an object.');
+  return liftedSeason(raw as Readonly<Record<string, unknown>>);
+}
+
+/** The stored fields, with the two that may be absent filled in. */
+function liftedSeason(stored: Readonly<Record<string, unknown>>): WireSeededSeason {
+  const wire = {
+    ...stored,
+    timeBudget: stored['timeBudget'] ?? null,
+    replan: stored['replan'] ?? null,
+  } as WireSeededSeason;
+  seasonFromWire(wire);
+  return wire;
 }
 
 /**

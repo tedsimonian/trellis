@@ -8,7 +8,7 @@ import {
 } from '@trellis/climate/pure';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { ClimateCell, Forecast, GardenSpace, WeeklyTimeBudget } from '@trellis/domain';
-import { replaySeason, type ReplayedSeason, type SeededDay } from '@trellis/task-engine';
+import { replaySeason, type ReplayedSeason } from '@trellis/task-engine';
 import { fetchForecast, multiModelProvider } from '@trellis/weather/pure';
 
 /**
@@ -120,16 +120,25 @@ export async function forecastFor(place: PlaceRequest, now: Date): Promise<Forec
   );
 }
 
-/** Everything the Tasks screen needs, for a garden that was just replanned. */
+/** Everything the Tasks screen needs, for a garden that was just planned. */
 export interface PlannedSeason {
   readonly climate: ClimateCell;
+  /** The band the plan was built against, carried through so the wire records it. */
+  readonly timeBudget: WeeklyTimeBudget;
   /** What the terrain guard said about this place, or null where it said nothing. */
   readonly climateWarning: string | null;
   readonly forecast: Forecast;
   readonly season: ReplayedSeason;
 }
 
-/** Everything a plan is built from, whether it is the first one or a later one. */
+/**
+ * Everything a first plan is built from.
+ *
+ * A later plan is not built here. Adding a space rebuilds from today against
+ * the cell the season already holds, which the terrain guard has had its say
+ * about, and guarding it twice would pull the planting window in twice. See
+ * `season/replan.ts`.
+ */
 export interface PlanRequest {
   /**
    * Every space the plan covers, in the order the gardener added them.
@@ -147,14 +156,6 @@ export interface PlanRequest {
   readonly climate: ClimateCell;
   /** What the gardener said their week holds. */
   readonly timeBudget: WeeklyTimeBudget;
-  /**
-   * The days the garden was already carrying, or nothing for a first season.
-   *
-   * A re-plan starts today, and the week before today is real: jobs went out
-   * into it and some of their windows are still open. Handing them over is what
-   * keeps the shared weekly budget a promise across the seam.
-   */
-  readonly carried?: readonly SeededDay[];
 }
 
 /**
@@ -176,9 +177,12 @@ export function plannedSeason(request: PlanRequest): PlannedSeason {
     climate: cell,
     forecast: request.forecast,
     timeBudget: request.timeBudget,
-    // Defaulted here rather than left absent, because the engine's own field is
-    // optional and `exactOptionalPropertyTypes` refuses an explicit undefined.
-    carried: request.carried ?? [],
   });
-  return { climate: cell, climateWarning: warning, forecast: request.forecast, season };
+  return {
+    climate: cell,
+    climateWarning: warning,
+    timeBudget: request.timeBudget,
+    forecast: request.forecast,
+    season,
+  };
 }

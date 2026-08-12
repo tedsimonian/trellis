@@ -1,14 +1,21 @@
-import { defaultUnitPreferences, type UnitPreferences } from '@trellis/domain';
+import { defaultUnitPreferences } from '@trellis/domain';
 
 import { loadSeason } from '../day/season';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { NO_ANSWERS, type OnboardingAnswers } from './answers';
 import { depthBands, lengthBands } from './bands';
 import { shortlistFrom } from './facts';
-import { ONBOARDING_ROUTES, type OnboardingRoute } from './steps';
 import {
-  START,
+  FLOW_KINDS,
+  ONBOARDING_ROUTES,
+  OVERLAY_ROUTE,
+  type FlowKind,
+  type OnboardingRoute,
+} from './steps';
+import {
+  startFor,
   useOnboarding as useRealOnboarding,
+  type FlowOptions,
   type OnboardingHandle,
   type OnboardingState,
 } from './use-onboarding.ts';
@@ -45,6 +52,19 @@ const FLAG_SEPARATOR = ':';
 
 /** How many parts a flag has when it names a question of step three. */
 const FLAG_PARTS_WITH_QUESTION = 2;
+
+/**
+ * What sits between the flow and the screen, where the flag names a flow.
+ *
+ * A second separator rather than a third part of the first, because the two say
+ * different kinds of thing: `another-space/Grow` is a screen of a named flow,
+ * and `Question:2` is a screen with an index into it. A flag that names no flow
+ * takes the one the screen asked for, which is setting up.
+ */
+const FLAG_FLOW_SEPARATOR = '/';
+
+/** How many parts a flag has when it names a flow as well as a screen. */
+const FLAG_PARTS_WITH_FLOW = 2;
 
 /**
  * The place the seeded season was derived for, which is a real derived cell.
@@ -139,6 +159,11 @@ function isRoute(name: string | undefined): name is OnboardingRoute {
   return name !== undefined && (ONBOARDING_ROUTES as readonly string[]).includes(name);
 }
 
+/** Whether this is one of the two flows, for the same reason. */
+function isFlowKind(name: string | undefined): name is FlowKind {
+  return name !== undefined && (FLOW_KINDS as readonly string[]).includes(name);
+}
+
 /**
  * What the harness wrote, or null where it wrote nothing.
  *
@@ -160,38 +185,97 @@ function questionIn(parts: readonly string[]): number {
   return Number.isNaN(asked) ? 0 : asked;
 }
 
+/** Which flow a flag names, and the rest of it. */
+interface FlaggedFlow {
+  readonly kind: FlowKind | null;
+  readonly screen: string;
+}
+
 /**
- * The screen the harness asked for, or null where it asked for none.
+ * The flow half of a flag and the screen half, split.
  *
- * @returns The state to open on, or null.
+ * @param flag - Whatever the harness wrote.
+ * @returns The flow it named, or null, and the screen part.
  */
-function askedFor(): OnboardingState | null {
-  const flag = flagRead();
-  if (flag === null) return null;
-  const parts = flag.split(FLAG_SEPARATOR);
-  const [name] = parts;
-  if (!isRoute(name)) return null;
-  // The plant list is drawn over the shortlist rather than being a screen of
-  // its own, which is what `onboarding-screen.tsx` reads `plantsOpen` for. So
-  // asking for it stands the flow on the shortlist with the list open, which is
-  // exactly where a gardener who pressed the escape route would be.
-  const open = name === 'Plants';
+function flowIn(flag: string): FlaggedFlow {
+  const parts = flag.split(FLAG_FLOW_SEPARATOR);
+  const [named, rest] = parts;
+  if (parts.length !== FLAG_PARTS_WITH_FLOW || !isFlowKind(named) || rest === undefined) {
+    return { kind: null, screen: flag };
+  }
+  return { kind: named, screen: rest };
+}
+
+/** Which flow and which screen the harness asked for. */
+interface Asked {
+  readonly kind: FlowKind;
+  readonly state: OnboardingState;
+}
+
+/**
+ * The flow, standing on one named screen with everything before it answered.
+ *
+ * The plant list is drawn over the shortlist rather than being a screen of its
+ * own, which is what `onboarding-screen.tsx` reads `plantsOpen` for. So asking
+ * for it stands the flow on the shortlist with the list open, which is exactly
+ * where a gardener who pressed the escape route would be.
+ *
+ * @param options - Whatever the screen asked the real hook for.
+ * @param kind - Which flow to walk.
+ * @param route - The screen to stand on.
+ * @param question - Which question of step three, where the screen is one.
+ * @returns The state.
+ */
+function standingOn(
+  options: FlowOptions,
+  kind: FlowKind,
+  route: OnboardingRoute,
+  question: number,
+): OnboardingState {
+  const open = route === OVERLAY_ROUTE;
   return {
-    ...START,
-    cursor: { route: open ? 'Shortlist' : name, question: questionIn(parts) },
+    ...startFor(kind, options.carried),
+    cursor: { route: open ? 'Shortlist' : route, question },
     answers: SEEDED_ANSWERS,
     plantsOpen: open,
   };
 }
 
 /**
+ * The screen the harness asked for, or null where it asked for none.
+ *
+ * @param options - Whatever the screen asked the real hook for.
+ * @returns The flow and the state to open it on, or null.
+ */
+function askedFor(options: FlowOptions): Asked | null {
+  const flag = flagRead();
+  if (flag === null) return null;
+  const { kind, screen } = flowIn(flag);
+  const parts = screen.split(FLAG_SEPARATOR);
+  const [name] = parts;
+  if (!isRoute(name)) return null;
+  const asked = kind ?? options.kind;
+  return { kind: asked, state: standingOn(options, asked, name, questionIn(parts)) };
+}
+
+/**
  * The flow, opened where the harness asked for.
  *
- * @param units - The gardener's own units.
+ * **The flag can name the flow as well as the screen**, because the same route
+ * drawn under setting up and under adding a space differs in its step count and
+ * in one line of prose, and both are surfaces a reviewer has to be able to see.
+ * Only the screen that pushes the second flow can reach it in the product, and
+ * that screen is behind a garden the browser has not got. A flag that names no
+ * flow takes whichever one the calling screen asked for.
+ *
+ * @param options - Whatever the screen asked the real hook for.
  * @returns The real handle.
  */
-export function useOnboarding(units: UnitPreferences): OnboardingHandle {
-  return useRealOnboarding(units, askedFor() ?? START);
+export function useOnboarding(options: FlowOptions): OnboardingHandle {
+  const asked = askedFor(options);
+  return useRealOnboarding(
+    asked === null ? options : { ...options, kind: asked.kind, start: asked.state },
+  );
 }
 
 export type { OnboardingHandle };

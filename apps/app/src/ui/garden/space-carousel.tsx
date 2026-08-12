@@ -150,20 +150,35 @@ function SpaceCardView({
 }
 
 /**
- * The last card in the row, which is drawn and does nothing yet.
+ * The last card in the row, which opens the six steps a new space is described by.
  *
- * Its destination is the four questions a new space is described by, and those
- * are not drawn. So it is a card and not a control: dashed rather than filled,
- * and not pressable, in the same way the counted line on the Tasks screen states
- * its number without leading anywhere. A control that answered nothing would be
- * worse than a card that states what will go here.
+ * A control now, and drawn the way the system draws it: the dashed box with the
+ * plus inside it and the words underneath, in the same place every other card
+ * puts its name. It became one the day the flow behind it existed;
+ * `garden-plot.html` had always said what it does, which is "the same flow
+ * onboarding runs, with everything that belongs to the account already
+ * answered".
+ *
+ * The mark follows the handler, which is the rule the You screen's rows are
+ * built on: a card that promises a destination is drawn as a control only where
+ * the destination exists.
  */
-function AddSpaceCard({ width }: { readonly width: number }): React.JSX.Element {
+function AddSpaceCard({
+  width,
+  onAdd,
+}: {
+  readonly width: number;
+  readonly onAdd: () => void;
+}): React.JSX.Element {
   const scheme = useScheme();
   const styles = useThemed(THEMES);
   const boxWidth = carouselThumbWidth(width);
   return (
-    <View style={[styles.card, { width }]}>
+    <Pressable
+      accessibilityRole="button"
+      onPress={onAdd}
+      style={({ pressed }) => [styles.card, { width }, pressed && styles.cardPressed]}
+    >
       <View
         style={[styles.add, { height: boxWidth / tokens.layout.drawnBoxAspect, width: boxWidth }]}
       >
@@ -172,22 +187,27 @@ function AddSpaceCard({ width }: { readonly width: number }): React.JSX.Element 
       <Text numberOfLines={NAME_LINES} style={styles.name}>
         {ADD_A_SPACE}
       </Text>
-    </View>
+    </Pressable>
   );
 }
 
 /**
  * The row of cards.
  *
- * @param props.cards - One per space, with the current one marked.
+ * @param props.cards - One per space, with the current one marked. Empty where
+ *        the garden holds one space and the row is the add card alone. See
+ *        `garden/add-entry.ts`.
  * @param props.onOpen - What tapping a card that is not the current one does.
+ * @param props.onAdd - What the last card does, which is open the six steps.
  */
 export function SpaceCarousel({
   cards,
   onOpen,
+  onAdd,
 }: {
   readonly cards: readonly SpaceCard[];
   readonly onOpen: (spaceId: string) => void;
+  readonly onAdd: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   // The row is the width of the phone, so the card width is worked out from the
@@ -206,7 +226,7 @@ export function SpaceCarousel({
       {cards.map((card) => (
         <SpaceCardView card={card} key={card.spaceId} onOpen={onOpen} width={cardWidth} />
       ))}
-      <AddSpaceCard width={cardWidth} />
+      <AddSpaceCard onAdd={onAdd} width={cardWidth} />
     </ScrollView>
   );
 }
