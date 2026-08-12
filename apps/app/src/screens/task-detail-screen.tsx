@@ -8,7 +8,6 @@ import { weatherTag } from '../day/card';
 import {
   BACK,
   COULD_NOT_DO_THIS_TODAY,
-  HIDE_THE_REASON,
   KNOW_IT_WORKED,
   THE_FIGURES,
   WHY_NOW,
@@ -19,6 +18,7 @@ import type { Season } from '../day/season';
 import type { DayScreen } from '../day/state';
 import { useAnswering, type Answering } from '../day/use-answering';
 import { useDay } from '../day/use-day';
+import { HIDE_THE_REASON } from '../garden/copy';
 import { textStyle, useScheme, useThemed } from '../theme';
 import { DisclosedRegion, DisclosureButton, PrimaryButton } from '../ui/controls';
 import { DayPickerSheet } from '../ui/day-picker';

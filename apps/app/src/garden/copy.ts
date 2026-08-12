@@ -211,7 +211,16 @@ export function showTheReasonLabel(containerName: string): string {
  */
 export const SHOW_THE_REASON = 'Why that size?';
 
-/** What it says open. The one word the system allows a disclosure instead of a question. */
+/**
+ * What it says open. The one word the system allows a disclosure instead of a
+ * question.
+ *
+ * The one sentence in this file the Garden tab does not own alone. The controls
+ * card pairs it with whatever question the surface asked, so the task detail's
+ * weather disclosure says it too, and a second copy of the words in
+ * `day/copy.ts` is how the two surfaces drift apart. A disclosure holding a
+ * method says its own sentence instead, from the task engine's templates.
+ */
 export const HIDE_THE_REASON = 'Hide the reason';
 
 /**
