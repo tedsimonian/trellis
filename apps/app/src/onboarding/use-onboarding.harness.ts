@@ -1,8 +1,10 @@
 import { defaultUnitPreferences, type UnitPreferences } from '@trellis/domain';
 
 import { loadSeason } from '../day/season';
+import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { NO_ANSWERS, type OnboardingAnswers } from './answers';
 import { depthBands, lengthBands } from './bands';
+import { shortlistFrom } from './facts';
 import { ONBOARDING_ROUTES, type OnboardingRoute } from './steps';
 import {
   START,
@@ -82,12 +84,12 @@ const SEEDED_UNITS = defaultUnitPreferences(SEEDED_PLACE.location.country);
 const SEEDED_BANDS = { length: 1, width: 0, depth: 2 } as const;
 
 /**
- * Everything a gardener would have said by the last screen.
+ * Everything a gardener would have said, up to the point of choosing crops.
  *
  * Two raised beds, open on one side and under open sky, facing south, for food,
  * with half an hour a week.
  */
-const SEEDED_ANSWERS: OnboardingAnswers = {
+const ANSWERED: OnboardingAnswers = {
   ...NO_ANSWERS,
   place: SEEDED_PLACE,
   exposure: 'outdoor',
@@ -102,6 +104,35 @@ const SEEDED_ANSWERS: OnboardingAnswers = {
   purpose: 'food',
   timeBudget: 'thirty_minutes',
 };
+
+/**
+ * How many of the shortlist are already ticked when the shutter opens.
+ *
+ * Three, because both cards draw the flow that way: `scenario-onboarding.html`
+ * shows step 7 with three of its four ticked and one not, and
+ * `scenario-plant-list.html` heads its first group "Already ticked &middot; 3".
+ * A picture with none ticked shows neither the chosen row nor that whole group,
+ * so two surfaces would be photographs of a state no card draws.
+ */
+const SEEDED_PICKS = 3;
+
+/**
+ * Which crops those are, read off the shortlist rather than written here.
+ *
+ * The list is derived from the curated catalogue, so naming slugs would go
+ * stale the moment a record lands that outranks one of them and the harness
+ * would tick crops that are not on the list.
+ *
+ * @param answers - Everything answered before the shortlist.
+ * @returns The slugs of the first few crops it offers.
+ */
+function pickedFrom(answers: OnboardingAnswers): readonly string[] {
+  const shortlist = shortlistFrom(answers, SEEDED_UNITS, Object.values(CROP_CATALOGUE));
+  return (shortlist?.offered ?? []).slice(0, SEEDED_PICKS).map((row) => row.crop.slug);
+}
+
+/** Everything a gardener would have said by the last screen. */
+const SEEDED_ANSWERS: OnboardingAnswers = { ...ANSWERED, picks: pickedFrom(ANSWERED) };
 
 /** Whether this is a route the flow has, so a mistyped flag draws nothing odd. */
 function isRoute(name: string | undefined): name is OnboardingRoute {
