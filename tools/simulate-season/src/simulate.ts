@@ -1,4 +1,6 @@
 import {
+  CONFIRMATION_GRACE_DAYS_BY_FAMILY,
+  CONFIRMATION_WINDOW_DAYS,
   FORECAST_HORIZON_DAYS,
   WEEKLY_RELEASE_WINDOW_DAYS,
   addDays,
@@ -14,7 +16,7 @@ import {
   type WeeklyTimeBudget,
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { runDay, type HeldCandidate } from '@trellis/task-engine';
+import { familyOf, runDay, type HeldCandidate } from '@trellis/task-engine';
 
 import { dayOffset, skipsForTheWeekend, willDo, type BehaviourName } from './behaviour.js';
 
@@ -45,12 +47,12 @@ export interface Resolution {
   /**
    * Who decided, in the vocabulary `task_status_events.actor` already uses.
    *
-   * A completion is always the gardener. An expiry is always the engine here,
-   * and that is a limitation of this slice rather than of the model: a
-   * user-actor expiry is somebody answering "no, and I will not", which the
-   * product can only hear through the `observe.confirm` family, and that family
-   * has no rule yet. The report says so rather than leaving the reader to
-   * assume the engine is guessing less often than it is.
+   * A completion is always the gardener. An expiry is either, and the difference
+   * is the whole point of counting it. An engine expiry is an assumption: the
+   * window closed, the confirmation went unanswered too, and the product is
+   * talking to itself. A user expiry is a fact the gardener stated, which is
+   * `user_declined` in `data/enums/status_reason.yaml` and the thing the
+   * `observe.confirm` family exists to hear.
    */
   readonly actor: 'user' | 'engine' | null;
   /** The day the outcome landed. */
@@ -146,27 +148,103 @@ function doesItToday(run: SeasonRun, entry: Resolution, at: Date): boolean {
   return !skipsForTheWeekend(run.behaviour, entry.task, at);
 }
 
-/** Marks every task the gardener did today, in place. */
+/**
+ * Marks every task the gardener did today, in place.
+ *
+ * Answering a confirmation is doing it, so the question resolves exactly like
+ * any other job. What it says about the job underneath is settled separately,
+ * because the two are different acts on different rows.
+ */
 function applyAnswers(run: SeasonRun, resolutions: Resolution[], at: Date, date: string): void {
   resolutions.forEach((entry, index) => {
     if (!stillOpen(entry, at)) return;
     if (!doesItToday(run, entry, at)) return;
     resolutions[index] = { ...entry, outcome: 'completed', actor: 'user', on: date };
+    settleSubject(resolutions, entry.task, date);
   });
 }
 
 /**
- * Expires every task whose window has closed with nothing said about it.
+ * Writes the gardener's answer onto the job the question was about.
+ *
+ * The scripted gardener answers truthfully, and what this simulator knows is
+ * that the job did not happen: nothing marked it done inside its window, which
+ * is the only reason there is a question at all. So the answer is "no, and I
+ * will not", which is `user_declined` and an expiry with `actor = 'user'`.
+ *
+ * The other answer, "I did it and never said so", is the case a confirmation
+ * rescues in a real garden, and this file has no honest source for how often it
+ * happens. That is the same refusal `behaviour.ts` already makes about a
+ * greenhouse interior temperature: a share invented here would be a measurement
+ * of nothing, and every count downstream would inherit it. The completion half
+ * of the loop is proved in `confirm.test.ts` and in the database probes instead.
+ *
+ * @param resolutions - The run's ledger, amended in place.
+ * @param confirmation - The question that was just answered.
+ * @param date - The day the answer landed.
+ */
+function settleSubject(resolutions: Resolution[], confirmation: Task, date: string): void {
+  const subject = confirmation.subject_task_id;
+  if (subject === null) return;
+  const index = resolutions.findIndex((entry) => entry.task.id === subject);
+  const entry = resolutions[index];
+  if (entry?.outcome !== null) return;
+  resolutions[index] = { ...entry, outcome: 'expired', actor: 'user', on: date };
+}
+
+/**
+ * Tasks whose window has closed with nothing said about them.
+ *
+ * The engine's input for the `observe.confirm` family, and the same set this
+ * file expires from once the question has been asked and missed. One definition
+ * of "nothing said" for both, because two would let the simulator ask about a
+ * job it had already given up on.
+ */
+function unanswered(resolutions: readonly Resolution[], at: Date): readonly Task[] {
+  return resolutions
+    .filter((entry) => entry.outcome === null && entry.task.window_end.getTime() < at.getTime())
+    .map((entry) => entry.task);
+}
+
+/**
+ * How long a job is left alone after its window closes before the engine gives
+ * up on it, in days.
+ *
+ * The confirmation's whole opportunity, derived from the two figures the rule
+ * itself uses rather than chosen: the family's grace period, plus the last day
+ * of the band the question may be raised in, plus the span it then stands for.
+ * The band's ceiling is exclusive, which is where the minus one comes from.
+ *
+ * Expiring any sooner would expire a job the gardener is still being asked
+ * about, which is the product answering its own question.
+ *
+ * @param task - The job whose window closed.
+ * @returns The number of days, or zero for the two families never asked about.
+ */
+export function confirmationOpportunityDays(task: Task): number {
+  const grace = CONFIRMATION_GRACE_DAYS_BY_FAMILY[familyOf(task.template_id)];
+  if (grace === null) return 0;
+  const lastDayItCanBeRaised = grace + CONFIRMATION_WINDOW_DAYS - 1;
+  return lastDayItCanBeRaised + CONFIRMATION_WINDOW_DAYS;
+}
+
+/**
+ * Expires every task whose window closed and whose question has run out too.
  *
  * Plan section 5.10 step 3: no answer inside the window is an assumption rather
  * than a fact, so it is written with `actor = 'engine'` and the reason
  * `window_elapsed_no_response`. Counting these is the metric section 5.10 asks
  * for, which is how often the product is talking to itself.
+ *
+ * The wait is what makes that count honest. Before the confirmation family
+ * existed every closed window became an engine expiry the same morning, so the
+ * metric measured the product's silence rather than the gardener's.
  */
 function expireClosed(resolutions: Resolution[], at: Date, date: string): void {
   resolutions.forEach((entry, index) => {
     if (entry.outcome !== null) return;
-    if (entry.task.window_end.getTime() >= at.getTime()) return;
+    const closed = differenceInDays(entry.task.window_end, at);
+    if (closed <= confirmationOpportunityDays(entry.task)) return;
     resolutions[index] = { ...entry, outcome: 'expired', actor: 'engine', on: date };
   });
 }
@@ -197,6 +275,7 @@ export function simulateSeason(run: SeasonRun): SeasonResult {
       forecast: forecastOn(run.recording, date),
       timeBudget: run.timeBudget,
       openTasks: resolutions.filter((entry) => stillOpen(entry, at)).map((entry) => entry.task),
+      unanswered: unanswered(resolutions, at),
       releasedThisWeek: releasedInTheWeekBefore(resolutions, at),
     });
 
@@ -223,8 +302,10 @@ export function simulateSeason(run: SeasonRun): SeasonResult {
     applyAnswers(run, resolutions, at, date);
   }
 
-  // One last sweep, so a task released on the final day with a window that has
-  // already closed is not reported as still open.
+  // One last sweep, so the ledger states an outcome for every job the season had
+  // finished with. A job whose confirmation was still live on the last day stays
+  // open, and that is the honest answer: the season ended mid-question, and
+  // calling it an engine expiry would count an assumption the engine never made.
   const lastDate = dates.at(-1);
   if (lastDate !== undefined)
     expireClosed(resolutions, addDays(parseIsoDate(lastDate), 1), lastDate);

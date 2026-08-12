@@ -97,14 +97,23 @@ export interface TaskTemplate {
   /** The whole instruction, uncapped, several lines long. */
   readonly instructions: string;
   /**
-   * The line the diary files when the gardener says this job was done.
+   * The line the diary files when the gardener says this job was done, or
+   * absent where the job files nothing.
    *
    * Past tense, because the diary is the one surface that reports rather than
    * asks, and it is capped at the same length as the headline: it is the same
    * kind of line, drawn at the same size band, one entry down the same lane. It
    * carries no `{container_label}` for the same reason the headline does not.
+   *
+   * **Absent on `observe.confirm` and nowhere else.** The diary is a record of
+   * what happened in the garden, and answering a question is not something that
+   * happened in the garden: it is how the record of something else gets settled.
+   * A confirmation that filed its own entry would put "checked the beetroot"
+   * beside "watered the beetroot" for one action, which is the log the design
+   * system's diary card says a diary must not become. The pair is absent
+   * together with `diary_note`, and `diaryPairOf` is what reads them.
    */
-  readonly diary_headline: string;
+  readonly diary_headline?: string;
   /**
    * The sentence under it, which is what makes the entry worth reading back.
    *
@@ -113,8 +122,11 @@ export interface TaskTemplate {
    * design system's ceiling for it is two lines rather than a character count,
    * and the system carries no token for that, so the gate holds it to the card
    * body's cap, which is the nearest length the system does state.
+   *
+   * Present exactly when `diary_headline` is, and `diaryPairOf` is what refuses
+   * a template carrying one without the other.
    */
-  readonly diary_note: string;
+  readonly diary_note?: string;
   /**
    * What the gardener will see if this went right, in their own bed.
    *
@@ -1214,6 +1226,58 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     safety_critical: false,
     fallback_clauses: {},
   },
+  {
+    id: 'observe.confirm.missed_job',
+    family: 'observe.confirm',
+    // The question the engine asks instead of assuming.
+    //
+    // Plan section 5.10: a window closes with nothing said, and the product has
+    // two choices. It can write down what it assumes, which turns a silence
+    // into a fact nobody stated, or it can ask. Asking is the whole reason this
+    // family exists, and `status_actor` is what makes the difference legible
+    // afterwards: an expiry the gardener caused is a fact and one the engine
+    // caused is an assumption.
+    //
+    // Four rules from `voice-confirmation.html` shape every line of it.
+    //
+    //   The question is answerable from memory in two seconds. "Did you water
+    //   it?" passes. Anything that needs the gardener to walk outside and look
+    //   is work, and work is a task with a window rather than a question.
+    //
+    //   It is framed as a gap in the record rather than as a reprimand. Three
+    //   days late is normal gardening. Nothing here counts the days, nothing
+    //   says overdue, and nothing forgives anything.
+    //
+    //   The consequence is stated, because "everything after it depends on the
+    //   answer" is the only reason anybody answers the second one.
+    //
+    //   It is handed over on the Tasks screen like any other job, "and it is
+    //   filed against the thing it asks about", which is why the card body
+    //   names the day the window closed rather than today.
+    //
+    // The `job` slot is the family's own completion verb, so the question uses
+    // the same words the rest of the product uses for that work.
+    required_slots: ['job', 'plant_name', 'container_label', 'closed_on'],
+    measurement_slots: {},
+    headline: 'Did you {job}?',
+    card_body:
+      'The {plant_name} in the {container_label}, by {closed_on}. I cannot write it down until you tell me.',
+    instructions: [
+      'The window for this one closed on {closed_on} and nothing was said either way, so the record has a gap in it.',
+      'Either answer settles it. If it was done, tell me which day and it goes in the diary on that day.',
+      'If it was not, say so and I will stop asking about it rather than guessing.',
+      'Everything after it depends on the answer: when the {plant_name} is next due, and what I write down about this week.',
+    ].join('\n'),
+    // No diary pair, and it is the only template in the catalogue without one.
+    // See `TaskTemplate.diary_headline`: answering a question is not something
+    // that happened in the garden. The entry this settles is the missed job's
+    // own, filed on the day the gardener names.
+    success_criterion:
+      'The job it asks about leaves your list either way, and the diary shows it on the day you said rather than on the day you answered.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
 ];
 
 /**
@@ -1339,4 +1403,31 @@ export function techniqueFor(templateId: string): TaskTechnique | null {
     throw new Error(`Template ${templateId} is not in the catalogue.`);
   }
   return template.technique ?? null;
+}
+
+/** A template's diary pair, or null where the job files no entry. */
+export interface DiaryPair {
+  readonly headline: string;
+  readonly note: string;
+}
+
+/**
+ * The two lines a template files into the diary, or null where it files none.
+ *
+ * One reader for both fields, so nothing downstream can consult one and forget
+ * the other. A template carrying exactly one of them is a template somebody was
+ * halfway through editing, and it stops the build here rather than producing an
+ * entry with no line at the top of it or no sentence under it.
+ *
+ * @param template - The template.
+ * @returns The pair, or null where the job files nothing.
+ * @throws {Error} When the template carries one line of the pair and not the other.
+ */
+export function diaryPairOf(template: TaskTemplate): DiaryPair | null {
+  const { diary_headline: headline, diary_note: note } = template;
+  if (headline === undefined && note === undefined) return null;
+  if (headline === undefined || note === undefined) {
+    throw new Error(`Template ${template.id} carries one diary line and not the other.`);
+  }
+  return { headline, note };
 }

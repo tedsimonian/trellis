@@ -2,6 +2,7 @@ import type { Task } from '@trellis/domain';
 import { useState } from 'react';
 
 import type { AnswerDraft, CompletionSource } from '../record/answers';
+import type { Confirmation, ConfirmationDegree } from './confirmation';
 import { useRecord } from '../record/provider';
 import {
   asksWhen,
@@ -25,6 +26,14 @@ import {
  * question has to be asked wherever the answer was given: a detail view that
  * filed a late completion on today without asking would be quietly wrong about
  * the one thing this product keeps a record of.
+ *
+ * **A question is answered about the job underneath it, and never about itself.**
+ * `observe.confirm` is a task in its own right, so answering it completes it, but
+ * the fact being recorded belongs to the job whose window closed with nothing
+ * said. So a degree files two answers: the question is done, and the job it asks
+ * about is either done or declined. The second is the one the diary reads and the
+ * one the outbox sends, and it is why a confirmation carries no diary lines of
+ * its own.
  *
  * Nothing here reads a clock. The instant and today's date come from the screen
  * above, which got them from the app's one clock.
@@ -60,6 +69,56 @@ export interface Answering {
   readonly answerWhen: (answer: CompletionDay) => void;
   readonly pickADay: () => void;
   readonly dismissPicker: () => void;
+  /**
+   * One of the two degrees of a confirmation.
+   *
+   * "I did" goes on to ask which day, because the job it asks about is by
+   * definition past its own window. "I did not" settles it there and then: there
+   * is no day to name, because nothing happened on any of them.
+   */
+  readonly answerDegree: (degree: ConfirmationDegree) => void;
+}
+
+/**
+ * What an answer is about.
+ *
+ * On ordinary work that is the job on the screen. On a question it is the job
+ * the question asks about, and the question itself is only ever marked answered.
+ * A question whose subject the season no longer holds is drawable and
+ * unanswerable, which is why this can be null while the task is not.
+ *
+ * @param task - The job on the surface, or null where it has none.
+ * @param confirmation - The question that job is, or null on ordinary work.
+ * @returns What an answer would be filed against.
+ */
+function subjectOf(task: Task | null, confirmation: Confirmation | null): Task | null {
+  return confirmation === null ? task : confirmation.subject;
+}
+
+/**
+ * The two things a surface can read off the job before anything is answered.
+ *
+ * Both are about the subject rather than about the question, which is why they
+ * are derived together: a question is by definition past the window of the job
+ * underneath it, and the picker it opens lists that job's days and not its own.
+ *
+ * @param subject - What an answer would be filed against, or null.
+ * @param at - The instant the surface is being drawn at.
+ * @param today - Today, as the phone's own calendar states it.
+ * @param picking - True while the bounded list of days is up.
+ * @returns The picker and whether the window has closed.
+ */
+function stateOf(
+  subject: Task | null,
+  at: Date,
+  today: string,
+  picking: boolean,
+): Pick<Answering, 'picker' | 'windowClosed'> {
+  if (subject === null) return { picker: null, windowClosed: false };
+  return {
+    picker: picking ? completionPicker(subject, today) : null,
+    windowClosed: asksWhen(subject, at),
+  };
 }
 
 /**
@@ -78,25 +137,52 @@ export function useAnswering(
   at: Date,
   today: string,
   onFiled?: () => void,
+  confirmation?: Confirmation | null,
 ): Answering {
   const record = useRecord();
   const [asking, setAsking] = useState(false);
   const [picking, setPicking] = useState(false);
   const [filed, setFiled] = useState<string | null>(null);
 
+  // Normalised once, because the parameter is optional and every reader below
+  // cares only whether there is a question at all.
+  const asked = confirmation ?? null;
+  const subject = subjectOf(task, asked);
+
+  /**
+   * Marks the question itself answered, where there is one, and closes it down.
+   *
+   * Filed on today and never on the day the work happened, because those are two
+   * different facts: the job happened when the gardener says it did, and the
+   * question was answered this morning. It files no diary entry, because the
+   * template carries no diary lines.
+   */
+  const settle = (): void => {
+    if (asked !== null) {
+      record.append({
+        answer: 'done',
+        taskId: asked.question.id,
+        effectiveOn: today,
+        answeredOn: today,
+        source: 'just-now',
+      });
+    }
+    setAsking(false);
+    setPicking(false);
+  };
+
   const file = (answer: CompletionDay): void => {
-    if (task === null) return;
+    if (subject === null) return;
     const effectiveOn = filedOn(answer, today);
     const draft: AnswerDraft = {
       answer: 'done',
-      taskId: task.id,
+      taskId: subject.id,
       effectiveOn,
       answeredOn: today,
       source: SOURCE_OF[answer.kind],
     };
     record.append(draft);
-    setAsking(false);
-    setPicking(false);
+    settle();
     // The consequence, made visible. It is stated only when the day it was filed
     // on is not today, because on today it would be saying nothing.
     setFiled(effectiveOn === today ? null : effectiveOn);
@@ -104,16 +190,15 @@ export function useAnswering(
   };
 
   return {
+    ...stateOf(subject, at, today, picking),
     asking,
-    picker: picking && task !== null ? completionPicker(task, today) : null,
     filed,
-    windowClosed: task !== null && asksWhen(task, at),
     done: () => {
-      if (task === null) return;
+      if (subject === null) return;
       // The question is only asked once the window has closed. A job finished
       // inside its window is filed on today and never asked, because asking
       // would make being on time cost more than being late.
-      if (asksWhen(task, at)) setAsking(true);
+      if (asksWhen(subject, at)) setAsking(true);
       else file({ kind: 'just-now' });
     },
     defer: () => {
@@ -129,6 +214,17 @@ export function useAnswering(
     },
     dismissPicker: () => {
       setPicking(false);
+    },
+    answerDegree: (degree) => {
+      if (subject === null) return;
+      if (degree.settles === 'done') {
+        setAsking(true);
+        return;
+      }
+      record.append({ answer: 'declined', taskId: subject.id, answeredOn: today });
+      settle();
+      setFiled(null);
+      onFiled?.();
     },
   };
 }

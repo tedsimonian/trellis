@@ -51,6 +51,14 @@ export interface TaskCandidate {
   readonly id: string;
   readonly garden_space_id: string;
   readonly planting_id: string | null;
+  /**
+   * The task this one asks about, or null where it asks about a plant.
+   *
+   * Non-null on `observe.confirm` and nowhere else. A confirmation exists
+   * because a job's window closed with nothing said, and answering it writes a
+   * status on that job, so it has to name it.
+   */
+  readonly subject_task_id: string | null;
   readonly family: TaskFamily;
   readonly rule_id: string;
   readonly template_id: string;
@@ -98,6 +106,8 @@ export interface Task {
   readonly id: string;
   readonly garden_space_id: string;
   readonly planting_id: string | null;
+  /** The task this one asks about, or null. See `TaskCandidate.subject_task_id`. */
+  readonly subject_task_id: string | null;
   readonly candidate_id: string;
   readonly template_id: string;
   readonly slot_values: Readonly<Record<string, SlotValue>>;
@@ -108,10 +118,18 @@ export interface Task {
   readonly card_body: string;
   /** The whole instruction, uncapped, for the surface that has room for it. */
   readonly instructions: string;
-  /** The diary's own line, in the past tense, under `renderRule.taskHeadlineMaxChars`. */
-  readonly diary_headline: string;
-  /** The sentence under it, carrying the figure the work was done to. */
-  readonly diary_note: string;
+  /**
+   * The diary's own line, in the past tense, under
+   * `renderRule.taskHeadlineMaxChars`, or null where the job files no entry.
+   *
+   * Null on `observe.confirm` and nowhere else. The diary records what happened
+   * in the garden, and answering a question is not something that happened in
+   * the garden: it is how the record of something else gets settled. The pair
+   * is null together, and the database says so with a check constraint.
+   */
+  readonly diary_headline: string | null;
+  /** The sentence under it, carrying the figure the work was done to. Null with the line above. */
+  readonly diary_note: string | null;
   /**
    * What the gardener will see if this went right, uncapped.
    *

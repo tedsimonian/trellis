@@ -8,7 +8,12 @@ import {
   type UnitPreferences,
 } from '@trellis/domain';
 
-import { TEMPLATES_BY_ID, type MeasurementSlot, type TaskTemplate } from './templates.js';
+import {
+  TEMPLATES_BY_ID,
+  diaryPairOf,
+  type MeasurementSlot,
+  type TaskTemplate,
+} from './templates.js';
 
 /** The pattern a template slot is written with. */
 const SLOT_PATTERN = /\{([a-z_]+)\}/g;
@@ -71,10 +76,12 @@ export function synthesise(
   const written = writtenSlots(template, candidate.slot_values, units);
   const clauses = clauseSlots(template, candidate.slot_values, written);
   const forFilling = { ...written, ...clauses };
+  const diary = diaryPairOf(template);
   return {
     id: candidate.id,
     garden_space_id: candidate.garden_space_id,
     planting_id: candidate.planting_id,
+    subject_task_id: candidate.subject_task_id,
     candidate_id: candidate.id,
     template_id: candidate.template_id,
     slot_values: { ...candidate.slot_values, ...clauses },
@@ -82,8 +89,8 @@ export function synthesise(
     headline: fill(template.headline, forFilling),
     card_body: fill(template.card_body, forFilling),
     instructions: fill(template.instructions, forFilling),
-    diary_headline: fill(template.diary_headline, forFilling),
-    diary_note: fill(template.diary_note, forFilling),
+    diary_headline: diary === null ? null : fill(diary.headline, forFilling),
+    diary_note: diary === null ? null : fill(diary.note, forFilling),
     success_criterion: fill(template.success_criterion, forFilling),
     urgency: candidate.urgency,
     weather_dependent: candidate.weather_dependent,

@@ -3,7 +3,8 @@ import { taskWindowState, type Task } from '@trellis/domain';
 import { familyOf } from '@trellis/task-engine';
 
 import { weekdayName } from './calendar';
-import { FROST_FAMILY, WEATHER_TAGS, deadlineKicker } from './copy';
+import { isConfirmation } from './confirmation';
+import { FROST_FAMILY, NOTHING_WRITTEN_DOWN, WEATHER_TAGS, deadlineKicker } from './copy';
 import { daysLeft, lastUsableDate, overdueSentence, spentShare } from './window';
 
 /**
@@ -66,6 +67,12 @@ const CLOSING_FROM_SPENT_SHARE = 0.75;
  * @returns The status role, which is a colour role prefix in the token set.
  */
 export function statusRole(task: Task, at: Date): StatusRole {
+  // A question is not work and carries no pressure, so it takes the quietest hue
+  // in the set rather than turning rust the moment its own window runs on.
+  // `voice-confirmation.html` draws it with no status class at all and a dashed
+  // rule in `border.strong`, which is the card saying the same thing: this is a
+  // gap in the record and not a job going wrong.
+  if (isConfirmation(task)) return 'rest';
   if (taskWindowState(task, at) === 'overdue') return 'late';
   if (task.weather_dependent) return 'cold';
   return spentShare(task, at) >= CLOSING_FROM_SPENT_SHARE ? 'due' : 'growth';
@@ -74,15 +81,16 @@ export function statusRole(task: Task, at: Date): StatusRole {
 /**
  * The glyph a status kicker carries, or none where the icon set draws none.
  *
- * Three of them, and every one is a pairing the design system already draws: an
+ * Four of them, and every one is a pairing the design system already draws: an
  * alert beside a job that is late, the flake beside a frost, a leaf beside work
- * that is simply growing. Heat is the fourth weather the engine generates and
- * the set names no glyph for it, so a heat kicker carries its words alone. That
- * is allowed and a fourth glyph is not: an icon may replace a word only for
- * back, close and camera, so a word without a glyph is a complete statement and
- * a glyph nobody drew is an invention.
+ * that is simply growing, and the question mark beside a gap in the record.
+ * Heat is the fourth weather the engine generates and the set names no glyph for
+ * it, so a heat kicker carries its words alone. That is allowed and a fifth
+ * glyph is not: an icon may replace a word only for back, close and camera, so a
+ * word without a glyph is a complete statement and a glyph nobody drew is an
+ * invention.
  */
-export type StatusMark = 'alert' | 'frost' | 'leaf' | null;
+export type StatusMark = 'alert' | 'frost' | 'leaf' | 'question' | null;
 
 /** The kicker over a card on the day: when the job runs out, and in which ink. */
 export interface StatusKicker {
@@ -112,6 +120,10 @@ export interface StatusKicker {
  */
 export function statusKicker(task: Task, at: Date): StatusKicker {
   const role = statusRole(task, at);
+  // The design system's own confirmation kicker states what the record holds and
+  // that nobody has confirmed it: "12 mm forecast, not confirmed". A missed job
+  // has no figure behind it at all, so what the record holds is nothing.
+  if (isConfirmation(task)) return { phrase: NOTHING_WRITTEN_DOWN, mark: 'question', role };
   if (role === 'late') {
     return { phrase: overdueSentence(task, at), mark: 'alert', role };
   }

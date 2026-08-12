@@ -554,6 +554,80 @@ export const TASK_VOLUME_CAPS = {
  */
 export const WEEKLY_RELEASE_WINDOW_DAYS = 7;
 
+// ---------------------------------------------------------------------------
+// The confirmation, which is what the engine does instead of assuming
+// ---------------------------------------------------------------------------
+
+/**
+ * How long after a window closes the product waits before asking whether the
+ * job was done, per family, or null where it never asks.
+ *
+ * Plan section 5.10 is the shape and gives both anchors: "after a grace period
+ * sized to the family (24 hours for watering, 3 days for a sowing window)". The
+ * grace exists because a window closing is not evidence of anything. Three days
+ * late is normal gardening, and a product that asked the moment a deadline
+ * passed would be a product that nags; one that never asked would be a product
+ * that quietly records an assumption as a fact, which is what the vision says
+ * must not happen.
+ *
+ * The two figures scale with how long the window itself was, which is why the
+ * shorter of them belongs to the families whose windows are measured in hours
+ * and the longer to the ones measured in weeks.
+ *
+ * Null means the family is never asked about, and there are exactly two.
+ * `observe.confirm` is a question, and a question about a question is a loop.
+ * `greenhouse.read` is also a question: its whole design is that an unanswered
+ * one degrades the feature honestly, so asking whether it was answered adds
+ * nothing that asking again would not.
+ */
+export const CONFIRMATION_GRACE_DAYS_BY_FAMILY: Readonly<Record<TaskFamily, number | null>> = {
+  // The plan's own 24 hours, for every family whose window is measured in hours
+  // and whose answer feeds an interval the engine has to keep counting.
+  'water.outdoor': 1,
+  'water.indoor': 1,
+  'water.greenhouse': 1,
+  'frost.protect': 1,
+  'heat.protect': 1,
+  'greenhouse.vent': 1,
+  // One day, and it is the family where the answer matters most: the hardening
+  // run counts from the days the gardener confirmed, so an unanswered day
+  // stalls the chain rather than costing a task.
+  harden_off: 1,
+  // The plan's own 3 days, for every family whose window is measured in weeks.
+  // A sowing window that closed three days ago is a genuine gap in the record;
+  // one that closed this morning is a gardener who has not got to it yet.
+  'sow.direct': 3,
+  'sow.indoor': 3,
+  'sow.succession': 3,
+  transplant: 3,
+  pot_on: 3,
+  thin: 3,
+  support: 3,
+  'prune.pinch': 3,
+  pollinate: 3,
+  'light.adjust': 3,
+  'greenhouse.condition': 3,
+  harvest: 3,
+  acquire: 3,
+  end_of_life: 3,
+  'observe.confirm': null,
+  'greenhouse.read': null,
+};
+
+/**
+ * How long the gardener has to answer a confirmation, in days.
+ *
+ * The plan's longer grace figure, because this window is the same kind of thing:
+ * how long to wait before concluding that silence is the answer. The design
+ * system's confirmation card states what missing it costs, which is nothing
+ * except that "the record stays open", so a window shorter than the gap between
+ * two visits to the garden would close on somebody who was simply not there.
+ *
+ * `WINDOW_BOUNDS_BY_FAMILY['observe.confirm']` clamps it, as it clamps every
+ * other family's request.
+ */
+export const CONFIRMATION_WINDOW_DAYS = 3;
+
 /**
  * How many tasks one gardener may be handed in a week, per band.
  *

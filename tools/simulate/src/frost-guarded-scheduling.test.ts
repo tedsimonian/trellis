@@ -68,6 +68,7 @@ function contextFor(climate: ClimateCell): GenerationContext {
     forecast: {} as unknown as Forecast,
     timeBudget: null,
     openTasks: [],
+    unanswered: [],
     releasedToday: 0,
     releasedThisWeek: 0,
   };

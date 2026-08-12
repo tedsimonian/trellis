@@ -187,6 +187,7 @@ export async function contextAt(
     // caps it always saw. A test about it states the band and the count.
     timeBudget: null,
     openTasks: [],
+    unanswered: [],
     releasedToday: 0,
     releasedThisWeek: 0,
     ...overrides,

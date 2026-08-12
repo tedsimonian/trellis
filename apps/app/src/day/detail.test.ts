@@ -60,6 +60,7 @@ function candidateOf(spec: DetailSpec): TaskCandidate {
     id: `candidate-${spec.templateId}`,
     garden_space_id: 'space-minneapolis',
     planting_id: spec.planting,
+    subject_task_id: null,
     family: spec.family,
     rule_id: spec.templateId,
     template_id: spec.templateId,

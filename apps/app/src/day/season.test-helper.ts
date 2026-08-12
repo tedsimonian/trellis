@@ -93,10 +93,31 @@ export interface CandidateSpec {
   readonly planting?: string;
   /** Which space it belongs to, for the cases that hold more than one. */
   readonly space?: string;
+  /**
+   * The job this one asks about, which makes it a question rather than work.
+   *
+   * Its presence is what picks the `observe.confirm` template, because the family
+   * and the reference are the same fact stated twice and a spec that could set
+   * one without the other would let a test build a task the engine never could.
+   */
+  readonly asksAbout?: string;
 }
+
+/** The question the engine asks about a job it heard nothing about. */
+const QUESTION_TEMPLATE = {
+  id: 'observe.confirm.missed_job',
+  family: 'observe.confirm',
+  slots: {
+    job: 'water it',
+    plant_name: 'tomato',
+    container_label: 'the two pots',
+    closed_on: '2026-08-08',
+  },
+} as const;
 
 /** Which template a spec asks for, and the slot values that go with it. */
 function templateOf(spec: CandidateSpec) {
+  if (spec.asksAbout !== undefined) return QUESTION_TEMPLATE;
   if (spec.frostLowC !== undefined) return frostTemplate(spec.frostLowC);
   return spec.weather === true ? WEATHER_TEMPLATE : ROUTINE_TEMPLATE;
 }
@@ -124,6 +145,7 @@ export function candidateOf(spec: CandidateSpec): TaskCandidate {
     id: spec.id,
     garden_space_id: spec.space ?? 'space-test',
     planting_id: spec.planting ?? `planting-${spec.id}`,
+    subject_task_id: spec.asksAbout ?? null,
     family: template.family,
     rule_id: 'rule.test',
     template_id: template.id,

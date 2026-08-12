@@ -70,7 +70,8 @@ describe('the figures marked inside a sentence', () => {
   it('marks the same reading in the diary note as on the card', () => {
     const task = frostTask(FREEZING_LOW_C, IMPERIAL);
     const figures = freezingFigures(task, IMPERIAL);
-    const runs = markFreezing(task.diary_note, figures);
+    // Every frost template carries a diary pair; only `observe.confirm` does not.
+    const runs = markFreezing(task.diary_note ?? '', figures);
 
     expect(runs.filter((run) => run.freezing).map((run) => run.text)).toEqual(['28°F']);
   });

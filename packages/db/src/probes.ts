@@ -76,6 +76,38 @@ const PUSH_TOKEN_TABLET = 'ExponentPushToken[probe-tablet]';
 const AGENT_RUN_A = 'dddddddd-dddd-dddd-dddd-dddddddddddd';
 const AGENT_RUN_C = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee';
 
+/**
+ * The candidates the promotion and lattice stages run on, one per task they
+ * need.
+ *
+ * Every task those stages touch is created by promoting one of these rather
+ * than by inserting a row, because after 0015 the engine holds no INSERT on
+ * `tasks` at all and a probe that reached around the rule it is testing would
+ * prove nothing. `CANDIDATE_REFUSED` is the one that never becomes a task: it
+ * sits at `rejected`, which is what promotion has to refuse.
+ */
+const CANDIDATE_PROMOTED = 'b0000000-0000-0000-0000-000000000001';
+const CANDIDATE_CANCELLED = 'b0000000-0000-0000-0000-000000000002';
+const CANDIDATE_DECLINED = 'b0000000-0000-0000-0000-000000000003';
+const CANDIDATE_REFUSED = 'b0000000-0000-0000-0000-000000000004';
+
+/**
+ * The confirmation, which is the one family that files no diary entry.
+ *
+ * It is promoted with no diary lines at all, which is what
+ * `observe.confirm.missed_job` in the template catalogue declares, and
+ * completing it has to leave the book untouched. It names `TASK_A` as the job
+ * it asks about, because a confirmation that could not name one would be a
+ * question whose answer had nowhere to go.
+ */
+const CANDIDATE_QUESTION = 'b0000000-0000-0000-0000-000000000005';
+
+/** The six copy fields promotion takes, as one SQL argument list. */
+const PROMOTION_COPY = `'Water the beetroot', 'About 1000 ml a pot.', 'Give each pot about 1000 ml at the base.', 'Watered the beetroot', 'About 1000 ml a pot.', 'The leaves lift again by evening.', 1`;
+
+/** The two lines the engine has to supply when it cancels something. */
+const CANCELLATION_COPY = `'Watering called off', '8 mm of rain fell overnight, so the bed was already wet.'`;
+
 /** How far back the completed task is backdated, in hours. Inside its own window and in the past. */
 const BACKDATE_HOURS = 20;
 
@@ -150,6 +182,16 @@ VALUES
 
 INSERT INTO task_status_events (task_id, to_status, actor, effective_at)
 VALUES ('${TASK_A}', 'released', 'engine', now() - interval '2 days');
+
+INSERT INTO task_candidates (id, garden_space_id, rule_id, template_id, slot_values, urgency, weather_dependent, window_start, window_end, justification, status)
+VALUES
+  ('${CANDIDATE_PROMOTED}', '${SPACE_A}', 'water.outdoor', 'water.outdoor.dry_spell', '{"volume_ml": 1000}', 2, true, now() - interval '1 day', now() + interval '1 day', '{}', 'approved'),
+  ('${CANDIDATE_CANCELLED}', '${SPACE_A}', 'water.outdoor', 'water.outdoor.dry_spell', '{"volume_ml": 1000}', 2, true, now() - interval '1 day', now() + interval '1 day', '{}', 'approved'),
+  ('${CANDIDATE_DECLINED}',  '${SPACE_A}', 'water.outdoor', 'water.outdoor.dry_spell', '{"volume_ml": 1000}', 2, true, now() - interval '1 day', now() + interval '1 day', '{}', 'approved'),
+  ('${CANDIDATE_REFUSED}',   '${SPACE_A}', 'water.outdoor', 'water.outdoor.dry_spell', '{"volume_ml": 1000}', 2, true, now() - interval '1 day', now() + interval '1 day', '{}', 'rejected'),
+  ('${CANDIDATE_QUESTION}',  '${SPACE_A}', 'observe.confirm', 'observe.confirm.missed_job', '{}', 2, false, now() - interval '1 day', now() + interval '1 day', '{}', 'approved');
+
+UPDATE task_candidates SET subject_task_id = '${TASK_A}' WHERE id = '${CANDIDATE_QUESTION}';
 `;
 
 /**
@@ -456,6 +498,338 @@ async function probeActorConstraints(db: PGlite): Promise<ProbeResult[]> {
       `INSERT INTO task_status_events (task_id, to_status, actor, effective_at)
          VALUES ('${TASK_A}', 'completed', 'agent', now());`,
     ),
+  ];
+}
+
+/** Signs the caller in as the engine, which is the role with no session behind it. */
+async function asEngine(db: PGlite): Promise<void> {
+  await db.exec(`RESET ROLE;`);
+  await db.exec(`SELECT set_config('request.jwt.claim.sub', '', false);`);
+  await db.exec(`SET ROLE trellis_app;`);
+}
+
+/**
+ * The task promotion produced from one candidate.
+ *
+ * Read back rather than captured from the function's return value, because
+ * every probe runs its statement through `exec` so that a refusal is the
+ * database refusing rather than the harness deciding.
+ *
+ * @param db - The probe database.
+ * @param candidate - The candidate the task should cite.
+ * @returns The task id, or the empty string where nothing was promoted.
+ */
+async function taskFor(db: PGlite, candidate: string): Promise<string> {
+  const rows = await db.query<{ id: string }>(
+    `SELECT id FROM tasks WHERE candidate_id = '${candidate}';`,
+  );
+  return rows.rows[0]?.id ?? '';
+}
+
+/**
+ * Promotion: the only door into `tasks`, and what it refuses to be told.
+ *
+ * The first probe is the one that makes the rest worth anything. Before 0015
+ * the engine held table-level INSERT and promotion was a convention; the engine
+ * inserting a task by hand now fails on privilege, so every task after this
+ * point in the suite exists because the function made it.
+ *
+ * The rest are the three claims the function makes. Only an approved candidate
+ * is promoted, because the review pass is veto-only and a vetoed or rejected
+ * candidate must have no path to a task at all. A candidate is promoted once,
+ * enforced by a unique constraint rather than by a read followed by a write, so
+ * two concurrent passes cannot both pass it. And the task's own facts come off
+ * the candidate rather than off the caller, so promotion cannot move work into
+ * another gardener's space or widen a window the validator sized.
+ */
+async function probePromotion(db: PGlite): Promise<ProbeResult[]> {
+  await asEngine(db);
+  const byHand = await probe(
+    db,
+    'tasks: the engine inserts a task directly',
+    'rejected',
+    `INSERT INTO tasks (garden_space_id, candidate_id, template_id, slot_values, headline, card_body, instructions, diary_headline, diary_note, success_criterion, urgency, weather_dependent, window_start, window_end)
+       VALUES ('${SPACE_A}', '${CANDIDATE_PROMOTED}', 'probe', '{}', 'h', 'c', 'i', 'dh', 'dn', 's', 2, false, now(), now() + interval '1 day');`,
+  );
+  const notApproved = await probe(
+    db,
+    'promote_candidate: a candidate the validator rejected',
+    'rejected',
+    `SELECT promote_candidate('${CANDIDATE_REFUSED}', ${PROMOTION_COPY});`,
+  );
+  const noHeadline = await probe(
+    db,
+    'promote_candidate: a task with a blank headline',
+    'rejected',
+    `SELECT promote_candidate('${CANDIDATE_PROMOTED}', '  ', 'c', 'i', 'dh', 'dn', 's', 1);`,
+  );
+  const promoted = await probe(
+    db,
+    'promote_candidate: the engine promotes an approved candidate',
+    'allowed',
+    `SELECT promote_candidate('${CANDIDATE_PROMOTED}', ${PROMOTION_COPY});`,
+  );
+  const twice = await probe(
+    db,
+    'promote_candidate: the same candidate a second time',
+    'rejected',
+    `SELECT promote_candidate('${CANDIDATE_PROMOTED}', ${PROMOTION_COPY});`,
+  );
+  // Every structural fact on the task, checked against the candidate it came
+  // from. A single count, because any one of them differing is the same defect:
+  // promotion decided something it was not allowed to decide.
+  const fromTheCandidate = await countRows(
+    db,
+    `SELECT count(*)::text AS count
+       FROM tasks t JOIN task_candidates c ON c.id = t.candidate_id
+      WHERE c.id = '${CANDIDATE_PROMOTED}'
+        AND t.garden_space_id = c.garden_space_id
+        AND t.template_id = c.template_id
+        AND t.slot_values = c.slot_values
+        AND t.urgency = c.urgency
+        AND t.weather_dependent = c.weather_dependent
+        AND t.window_start = c.window_start
+        AND t.window_end = c.window_end
+        AND t.status = 'released';`,
+  );
+  const released = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM task_status_events e
+       JOIN tasks t ON t.id = e.task_id
+      WHERE t.candidate_id = '${CANDIDATE_PROMOTED}'
+        AND e.from_status IS NULL AND e.to_status = 'released' AND e.actor = 'engine';`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const asTheGardener = await probe(
+    db,
+    'promote_candidate: the signed-in gardener promotes',
+    'rejected',
+    `SELECT promote_candidate('${CANDIDATE_CANCELLED}', ${PROMOTION_COPY});`,
+  );
+
+  await asOwner(db);
+  return [
+    byHand,
+    notApproved,
+    noHeadline,
+    promoted,
+    twice,
+    counted(
+      'promote_candidate: the task carries the candidate own facts',
+      'allowed',
+      fromTheCandidate,
+    ),
+    counted('promote_candidate: the log opens with a release event', 'allowed', released),
+    asTheGardener,
+  ];
+}
+
+/**
+ * The status lattice, and the one row of it that comes from the vision.
+ *
+ * A repeat is not a failure and is not an event: a phone that was out of signal
+ * retries what it could not send, and the retry of a completion that already
+ * landed must leave the log and the diary exactly as they were. A completion is
+ * final, because it is a fact the gardener reported and nothing the engine later
+ * concludes overrides it. And a gardener's completion beats the engine's
+ * cancellation, which is the whole of "the user's input is always the source of
+ * truth" written as one transition.
+ */
+async function probeStatusLattice(db: PGlite): Promise<ProbeResult[]> {
+  await asEngine(db);
+  await db.exec(`SELECT promote_candidate('${CANDIDATE_CANCELLED}', ${PROMOTION_COPY});`);
+  const cancelled = await taskFor(db, CANDIDATE_CANCELLED);
+  const promoted = await taskFor(db, CANDIDATE_PROMOTED);
+
+  const engineCancels = await probe(
+    db,
+    'set_task_status: the engine cancels, with its reason in words',
+    'allowed',
+    `SELECT set_task_status('${cancelled}', 'cancelled', 'engine', 'rain_satisfied', '8 mm overnight', now(), ${CANCELLATION_COPY});`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const completes = await probe(
+    db,
+    'set_task_status: the gardener completes a released task',
+    'allowed',
+    `SELECT set_task_status('${promoted}', 'completed', 'user', 'user_completed', NULL, now());`,
+  );
+  const again = await probe(
+    db,
+    'set_task_status: the same completion sent a second time',
+    'allowed',
+    `SELECT set_task_status('${promoted}', 'completed', 'user', 'user_completed', NULL, now());`,
+  );
+  const wroteOnce = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM task_status_events
+      WHERE task_id = '${promoted}' AND to_status = 'completed';`,
+  );
+  const beatsTheEngine = await probe(
+    db,
+    'set_task_status: the gardener completes what the engine cancelled',
+    'allowed',
+    `SELECT set_task_status('${cancelled}', 'completed', 'user', 'user_completed', NULL, now());`,
+  );
+  const bothKept = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM task_status_events
+      WHERE task_id = '${cancelled}' AND to_status IN ('cancelled', 'completed');`,
+  );
+  const backwards = await probe(
+    db,
+    'set_task_status: a released status, which only promotion writes',
+    'rejected',
+    `SELECT set_task_status('${promoted}', 'released', 'user', NULL, NULL, now());`,
+  );
+
+  await asEngine(db);
+  const engineOverrides = await probe(
+    db,
+    'set_task_status: the engine cancels what the gardener completed',
+    'rejected',
+    `SELECT set_task_status('${promoted}', 'cancelled', 'engine', 'precondition_false', NULL, now(), ${CANCELLATION_COPY});`,
+  );
+
+  await asOwner(db);
+  return [
+    engineCancels,
+    completes,
+    again,
+    counted('set_task_status: the repeat appended nothing', 'allowed', wroteOnce),
+    beatsTheEngine,
+    counted('set_task_status: the log keeps both the cancel and the answer', 'allowed', bothKept),
+    backwards,
+    engineOverrides,
+  ];
+}
+
+/**
+ * The diary, written in the same transaction and never by the caller.
+ *
+ * Where the words come from is the whole of this stage. A completion files the
+ * task's own two lines, written from the template it was written from, and a
+ * client that could supply its own would be able to write anything into the one
+ * record the product asks a gardener to trust. A cancellation is the agent
+ * explaining its own decision, no template covers it, and a nullable parameter
+ * is how "it always says why" becomes optional in practice, so it is refused
+ * without both lines. A gardener saying they did not do something files nothing:
+ * `diary_entry_kind.task_expired` scopes that entry to the engine, because an
+ * assumption is worth writing down and a fact the gardener just stated is not.
+ */
+async function probeDiaryWrite(db: PGlite): Promise<ProbeResult[]> {
+  await asEngine(db);
+  await db.exec(`SELECT promote_candidate('${CANDIDATE_DECLINED}', ${PROMOTION_COPY});`);
+  const declined = await taskFor(db, CANDIDATE_DECLINED);
+  const promoted = await taskFor(db, CANDIDATE_PROMOTED);
+  const cancelled = await taskFor(db, CANDIDATE_CANCELLED);
+
+  const halfAPair = await probe(
+    db,
+    'promote_candidate: a task with a diary headline and no note',
+    'rejected',
+    `SELECT promote_candidate('${CANDIDATE_QUESTION}', 'Did you water it?', 'c', 'i', 'Watered it', NULL, 's', NULL);`,
+  );
+  const question = await probe(
+    db,
+    'promote_candidate: a confirmation, which files no diary entry',
+    'allowed',
+    `SELECT promote_candidate('${CANDIDATE_QUESTION}', 'Did you water it?', 'c', 'i', NULL, NULL, 's', NULL);`,
+  );
+  const questionTask = await taskFor(db, CANDIDATE_QUESTION);
+  // Promotion copies the reference off the candidate like every other
+  // structural fact, so a confirmation reaches the phone able to say which job
+  // it is about.
+  const namesItsSubject = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM tasks WHERE id = '${questionTask}' AND subject_task_id = '${TASK_A}';`,
+  );
+  const itself = await probe(
+    db,
+    'tasks: a question that asks about itself',
+    'rejected',
+    `UPDATE tasks SET subject_task_id = id WHERE id = '${questionTask}';`,
+  );
+
+  const silentCancel = await probe(
+    db,
+    'set_task_status: a cancellation with no reason in words',
+    'rejected',
+    `SELECT set_task_status('${declined}', 'cancelled', 'engine', 'precondition_false', NULL, now());`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const ownWords = await probe(
+    db,
+    'set_task_status: the gardener supplies the diary lines',
+    'rejected',
+    `SELECT set_task_status('${declined}', 'completed', 'user', 'user_completed', NULL, now(), 'Mine', 'My own note.');`,
+  );
+  const declines = await probe(
+    db,
+    'set_task_status: the gardener says the job was not done',
+    'allowed',
+    `SELECT set_task_status('${declined}', 'expired', 'user', 'user_declined', NULL, now());`,
+  );
+  const nothingFiled = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM diary_entries WHERE task_id = '${declined}';`,
+  );
+  const fromTheTask = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM diary_entries d JOIN tasks t ON t.id = d.task_id
+      WHERE d.task_id = '${promoted}' AND d.kind = 'task_completed' AND d.actor = 'user'
+        AND d.headline = t.diary_headline AND d.body = t.diary_note;`,
+  );
+  const inTheEngineVoice = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM diary_entries
+      WHERE task_id = '${cancelled}' AND kind = 'task_cancelled' AND actor = 'engine'
+        AND headline = 'Watering called off';`,
+  );
+
+  const answered = await probe(
+    db,
+    'set_task_status: the gardener answers a confirmation',
+    'allowed',
+    `SELECT set_task_status('${questionTask}', 'completed', 'user', 'user_completed', NULL, now());`,
+  );
+  const questionFiled = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM diary_entries WHERE task_id = '${questionTask}';`,
+  );
+
+  await signIn(db, PROFILE_B);
+  const strangerSaw = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM diary_entries WHERE task_id = '${promoted}';`,
+  );
+
+  await asOwner(db);
+  return [
+    halfAPair,
+    question,
+    counted(
+      'promote_candidate: the question names the job it asks about',
+      'allowed',
+      namesItsSubject,
+    ),
+    itself,
+    silentCancel,
+    ownWords,
+    declines,
+    counted('diary_entries: a declined job writes nothing', 'rejected', nothingFiled),
+    answered,
+    counted('diary_entries: an answered question writes nothing', 'rejected', questionFiled),
+    counted('diary_entries: the completion carries the task own two lines', 'allowed', fromTheTask),
+    counted(
+      'diary_entries: the cancellation carries the engine own words',
+      'allowed',
+      inTheEngineVoice,
+    ),
+    counted('diary_entries: a stranger reads that entry', 'rejected', strangerSaw),
   ];
 }
 
@@ -889,6 +1263,9 @@ export async function runProbes(): Promise<ProbeReport> {
       ...(await probeStatusFunction(db)),
       ...(await probeRowLevelSecurity(db)),
       ...(await probeActorConstraints(db)),
+      ...(await probePromotion(db)),
+      ...(await probeStatusLattice(db)),
+      ...(await probeDiaryWrite(db)),
       ...(await probeProfileWritePaths(db)),
       ...(await probeProfileCreation(db)),
       ...(await probeOnboardingAnswers(db)),

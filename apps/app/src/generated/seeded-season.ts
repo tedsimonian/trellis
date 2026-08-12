@@ -2280,6 +2280,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
           id: 'space-minneapolis-app-seed:planting-radish-july:heat.protect:2026-08-09',
           garden_space_id: 'space-minneapolis-app-seed',
+          subject_task_id: null,
         },
         {
           planting_id: 'planting-cherry-tomato',
@@ -2315,6 +2316,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           id: 'space-minneapolis-app-seed:planting-cherry-tomato:water.outdoor:2026-08-09',
           garden_space_id: 'space-minneapolis-app-seed',
           urgency: 2,
+          subject_task_id: null,
         },
         {
           planting_id: 'planting-cherry-tomato',
@@ -2339,6 +2341,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           id: 'space-minneapolis-app-seed:planting-cherry-tomato:support:2026-08-09',
           garden_space_id: 'space-minneapolis-app-seed',
           urgency: 2,
+          subject_task_id: null,
         },
       ],
     },
@@ -2376,6 +2379,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
           id: 'space-minneapolis-app-seed:planting-radish-july:heat.protect:2026-08-10',
           garden_space_id: 'space-minneapolis-app-seed',
+          subject_task_id: null,
         },
         {
           planting_id: 'planting-cherry-tomato',
@@ -2411,6 +2415,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           id: 'space-minneapolis-app-seed:planting-cherry-tomato:water.outdoor:2026-08-10',
           garden_space_id: 'space-minneapolis-app-seed',
           urgency: 2,
+          subject_task_id: null,
         },
         {
           planting_id: 'planting-cherry-tomato',
@@ -2434,6 +2439,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           id: 'space-minneapolis-app-seed:planting-cherry-tomato:prune.pinch:2026-08-10',
           garden_space_id: 'space-minneapolis-app-seed',
           urgency: 2,
+          subject_task_id: null,
         },
       ],
     },
@@ -2467,6 +2473,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
           id: 'space-minneapolis-app-seed:planting-radish-july:heat.protect:2026-08-11',
           garden_space_id: 'space-minneapolis-app-seed',
+          subject_task_id: null,
         },
         {
           planting_id: 'planting-cherry-tomato',
@@ -2502,6 +2509,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           id: 'space-minneapolis-app-seed:planting-cherry-tomato:water.outdoor:2026-08-11',
           garden_space_id: 'space-minneapolis-app-seed',
           urgency: 2,
+          subject_task_id: null,
         },
         {
           planting_id: 'planting-basil',
@@ -2532,6 +2540,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           id: 'space-minneapolis-app-seed:planting-basil:water.outdoor:2026-08-11',
           garden_space_id: 'space-minneapolis-app-seed',
           urgency: 2,
+          subject_task_id: null,
         },
       ],
     },
@@ -2572,6 +2581,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           id: 'space-minneapolis-app-seed:planting-cherry-tomato:water.outdoor:2026-08-12',
           garden_space_id: 'space-minneapolis-app-seed',
           urgency: 2,
+          subject_task_id: null,
         },
         {
           planting_id: 'planting-basil',
@@ -2602,6 +2612,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           id: 'space-minneapolis-app-seed:planting-basil:water.outdoor:2026-08-12',
           garden_space_id: 'space-minneapolis-app-seed',
           urgency: 2,
+          subject_task_id: null,
         },
         {
           planting_id: 'planting-basil',
@@ -2625,6 +2636,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           id: 'space-minneapolis-app-seed:planting-basil:prune.pinch:2026-08-12',
           garden_space_id: 'space-minneapolis-app-seed',
           urgency: 2,
+          subject_task_id: null,
         },
       ],
     },
@@ -2665,6 +2677,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           id: 'space-minneapolis-app-seed:planting-cherry-tomato:water.outdoor:2026-08-13',
           garden_space_id: 'space-minneapolis-app-seed',
           urgency: 2,
+          subject_task_id: null,
         },
         {
           planting_id: 'planting-basil',
@@ -2695,6 +2708,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           id: 'space-minneapolis-app-seed:planting-basil:water.outdoor:2026-08-13',
           garden_space_id: 'space-minneapolis-app-seed',
           urgency: 2,
+          subject_task_id: null,
         },
         {
           planting_id: 'planting-radish-july',
@@ -2718,6 +2732,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           id: 'space-minneapolis-app-seed:planting-radish-july:thin:2026-08-13',
           garden_space_id: 'space-minneapolis-app-seed',
           urgency: 2,
+          subject_task_id: null,
         },
       ],
     },
@@ -2754,6 +2769,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           id: 'space-minneapolis-app-seed:planting-cherry-tomato:water.outdoor:2026-08-14',
           garden_space_id: 'space-minneapolis-app-seed',
           urgency: 2,
+          subject_task_id: null,
         },
         {
           planting_id: 'planting-basil',
@@ -2780,6 +2796,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           id: 'space-minneapolis-app-seed:planting-basil:water.outdoor:2026-08-14',
           garden_space_id: 'space-minneapolis-app-seed',
           urgency: 2,
+          subject_task_id: null,
         },
       ],
     },
@@ -2816,6 +2833,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           id: 'space-minneapolis-app-seed:planting-cherry-tomato:water.outdoor:2026-08-15',
           garden_space_id: 'space-minneapolis-app-seed',
           urgency: 2,
+          subject_task_id: null,
         },
         {
           planting_id: 'planting-basil',
@@ -2842,6 +2860,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           id: 'space-minneapolis-app-seed:planting-basil:water.outdoor:2026-08-15',
           garden_space_id: 'space-minneapolis-app-seed',
           urgency: 2,
+          subject_task_id: null,
         },
       ],
     },

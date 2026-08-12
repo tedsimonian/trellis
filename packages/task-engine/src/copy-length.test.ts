@@ -16,6 +16,7 @@ import { describe, expect, it } from 'vitest';
 import { namePhrase, ripenessDetail } from './crop-copy.js';
 import { synthesise } from './synthesise.js';
 import { heatReliefSteps, TEMPLATES, type TaskTemplate } from './templates.js';
+import { COMPLETION_VERB_BY_FAMILY } from './verbs.js';
 import { IMPERIAL_UNITS, METRIC_UNITS, realCrops } from './fixtures.test-helper.js';
 
 /**
@@ -125,7 +126,15 @@ const REPRESENTATIVE_FIGURES: Readonly<Record<string, SlotValue>> = {
   peak_temperature: 37.8,
   onset_temperature: 26.7,
   relief_steps: heatReliefSteps(HEAT_RELIEF_VALUES),
+  // The day the missed job's window closed, written the way the generator
+  // writes every other date slot, which is an ISO date.
+  closed_on: '2027-04-19',
 };
+
+/** The longest verb the confirmation family can put in its question. */
+function longestCompletionVerb(): string {
+  return longest(Object.values(COMPLETION_VERB_BY_FAMILY));
+}
 
 /** The longest of a set of curated strings, which is the one the caps have to hold. */
 function longest(values: readonly string[]): string {
@@ -205,6 +214,11 @@ function slotValuesFor(template: TaskTemplate, curated: CuratedLongest): Record<
     medium_name: longestGrowingMediumName(),
     fault_names: curated.faultPhrase,
     ripeness_detail: curated.ripenessDetail,
+    // The longest completion verb in the table, because that is what the
+    // confirmation's headline is built from and it is the only slot in it that
+    // varies. Read off the table rather than typed, so a longer verb added to a
+    // new family is measured the day it lands.
+    job: longestCompletionVerb(),
   };
   const values: Record<string, SlotValue> = {};
   for (const slot of template.required_slots) {
@@ -226,6 +240,7 @@ function candidateFor(template: TaskTemplate, curated: CuratedLongest): TaskCand
     id: `candidate-${template.id}`,
     garden_space_id: 'space-test',
     planting_id: 'planting-test',
+    subject_task_id: null,
     family: template.family,
     rule_id: `rule-${template.id}`,
     template_id: template.id,
@@ -265,8 +280,12 @@ describe('the design system copy-length caps', () => {
 
           expect(task.headline.length).toBeLessThanOrEqual(HEADLINE_MAX_CHARS);
           expect(task.card_body.length).toBeLessThanOrEqual(CARD_BODY_MAX_CHARS);
-          expect(task.diary_headline.length).toBeLessThanOrEqual(HEADLINE_MAX_CHARS);
-          expect(task.diary_note.length).toBeLessThanOrEqual(CARD_BODY_MAX_CHARS);
+          // The diary pair is absent on `observe.confirm` and present everywhere
+          // else, and `diaryPairOf` refuses a template carrying one of the two.
+          // So a null pair here is that one template rather than a gap.
+          expect(task.diary_headline === null).toBe(template.diary_headline === undefined);
+          expect(task.diary_headline?.length ?? 0).toBeLessThanOrEqual(HEADLINE_MAX_CHARS);
+          expect(task.diary_note?.length ?? 0).toBeLessThanOrEqual(CARD_BODY_MAX_CHARS);
         },
       );
     });
@@ -285,8 +304,8 @@ describe('the design system copy-length caps', () => {
       });
       expect(task.headline).not.toMatch(/[{}]/);
       expect(task.card_body).not.toMatch(/[{}]/);
-      expect(task.diary_headline).not.toMatch(/[{}]/);
-      expect(task.diary_note).not.toMatch(/[{}]/);
+      expect(task.diary_headline ?? '').not.toMatch(/[{}]/);
+      expect(task.diary_note ?? '').not.toMatch(/[{}]/);
       expect(task.instructions).not.toMatch(/[{}]/);
       expect(task.success_criterion).not.toMatch(/[{}]/);
     }
@@ -299,7 +318,7 @@ describe('the design system copy-length caps', () => {
     // headline is the same line one surface over and carries the same bound.
     for (const template of TEMPLATES) {
       expect(template.headline).not.toContain('{container_label}');
-      expect(template.diary_headline).not.toContain('{container_label}');
+      expect(template.diary_headline ?? '').not.toContain('{container_label}');
     }
   });
 
@@ -333,6 +352,9 @@ describe('the design system copy-length caps', () => {
       'Cut',
     ];
     for (const template of TEMPLATES) {
+      // The one template with no diary line writes no diary entry, so there is
+      // no tense for it to be in.
+      if (template.diary_headline === undefined) continue;
       const opener = template.diary_headline.split(' ')[0] ?? '';
       expect(PAST_TENSE_OPENERS).toContain(opener);
     }

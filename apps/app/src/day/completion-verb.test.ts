@@ -1,11 +1,11 @@
 import path from 'node:path';
 
 import { TASK_FAMILY_VALUES, type TaskFamily } from '@trellis/domain';
-import { TEMPLATES, familyOf } from '@trellis/task-engine';
+import { COMPLETION_VERB_BY_FAMILY, TEMPLATES, familyOf } from '@trellis/task-engine';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
-import { COMPLETION_VERB_BY_FAMILY, whichDayQuestion } from './copy';
+import { whichDayQuestion } from './copy';
 
 /**
  * The gate that makes a job type impossible to add without its own verb.
@@ -29,7 +29,7 @@ import { COMPLETION_VERB_BY_FAMILY, whichDayQuestion } from './copy';
 /** The app's own configuration, which is two levels above this file. */
 const APP_ROOT = path.join(import.meta.dirname, '..', '..');
 
-/** Where a probe pretends to sit, so its relative import of `./copy` resolves. */
+/** Where a probe pretends to sit, so it compiles under the app's own configuration. */
 const PROBE_FILE = path.join(import.meta.dirname, 'completion-verb-probe.ts');
 
 /** A job type that does not exist, which is what "a new one" means here. */
@@ -49,7 +49,7 @@ function probeSource(verb: string | null): string {
   const entry = verb === null ? '' : `, '${NEW_FAMILY}': '${verb}'`;
   return [
     "import type { TaskFamily } from '@trellis/domain';",
-    "import { COMPLETION_VERB_BY_FAMILY } from './copy';",
+    "import { COMPLETION_VERB_BY_FAMILY } from '@trellis/task-engine';",
     `type Widened = TaskFamily | '${NEW_FAMILY}';`,
     `export const verbs: Readonly<Record<Widened, string>> = { ...COMPLETION_VERB_BY_FAMILY${entry} };`,
     '',
@@ -73,8 +73,8 @@ function appCompilerOptions(): ts.CompilerOptions {
 /**
  * Type-checks one probe and reports what the compiler refused.
  *
- * The probe is served from memory at a path inside `src/day`, so `./copy` is the
- * real module rather than a stand-in for it.
+ * The probe is served from memory at a path inside `src/day`, so the workspace
+ * import resolves to the real module rather than to a stand-in for it.
  *
  * @param source - The probe's source.
  * @returns Every diagnostic the compiler raised in the probe, as flat messages.

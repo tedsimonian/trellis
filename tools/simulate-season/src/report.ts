@@ -92,7 +92,41 @@ function greenhouseLines(resolutions: readonly Resolution[]): readonly string[] 
 }
 
 /**
- * The three blocks this slice cannot fill, named rather than printed as zeros.
+ * How the season's expiries split between a fact and an assumption.
+ *
+ * The measure plan section 5.10 asks for, and the reason the `observe.confirm`
+ * family exists. An engine expiry is the product talking to itself: a window
+ * closed, the question about it went unanswered too, and nobody ever said what
+ * happened. A user expiry is the gardener stating that it did not happen, which
+ * `data/enums/status_reason.yaml` calls `user_declined` and calls a fact.
+ *
+ * The two must never be added together. A run whose engine share is climbing is
+ * a run where the cadence is wrong for this gardener; one whose user share is
+ * climbing is a gardener deciding against the work, and lowering the cadence for
+ * the second would be reading the wrong signal.
+ *
+ * @param expired - Every expired resolution in the run.
+ * @returns The two counted lines, indented under the total.
+ */
+function expiryLines(expired: readonly Resolution[]): readonly string[] {
+  const byEngine = expired.filter((entry) => entry.actor === 'engine');
+  const byUser = expired.filter((entry) => entry.actor === 'user');
+  return [
+    row(
+      '  the engine assumed',
+      withShare(byEngine.length, expired.length),
+      'nothing was ever said',
+    ),
+    row(
+      '  the gardener declined',
+      withShare(byUser.length, expired.length),
+      'answered through observe.confirm',
+    ),
+  ];
+}
+
+/**
+ * The blocks this slice cannot fill, named rather than printed as zeros.
  *
  * Each one is a real part of section 12.4's output and each is waiting on work
  * that is not in this slice. Saying which is the difference between a report
@@ -104,8 +138,6 @@ function whatIsNotMeasuredYet(): readonly string[] {
     'not measured by this run:',
     '  notifications        the sweep, the budget and the digest are not built, so a count here would be invented.',
     '  engine cancellations revalidation is what cancels a released task when the forecast turns, and it needs the scheduler.',
-    '  user-actor expiries  somebody answering "no, and I will not" is heard through observe.confirm, which has no rule yet.',
-    '                       so every expiry above is the engine assuming, and none of them is a gardener declining.',
     '  the garden itself    every planting holds the stage and the status the fixture gave it, for the whole run.',
     '                       completing a sowing task does not put a plant in the ground, and no plant ever grows up,',
     '                       so any family that only speaks to a stage this garden never reaches cannot fire here.',
@@ -133,8 +165,9 @@ export function reportLines(
     ...ranked(tally(resolutions, (entry) => entry.family)).map((line) => `  by family: ${line}`),
     '',
     row('completed', withShare(completed.length, total), 'actor=user'),
-    row('expired', withShare(expired.length, total), 'actor=engine, window elapsed with no answer'),
-    row('still open at the end', String(open.length)),
+    row('expired', withShare(expired.length, total)),
+    ...expiryLines(expired),
+    row('still open at the end', String(open.length), 'window open, or a question still standing'),
     '',
     row('candidates judged', String(result.candidates)),
     row('refused by the validator', String(result.rejections.length)),

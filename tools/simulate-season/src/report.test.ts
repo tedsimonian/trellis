@@ -13,12 +13,7 @@ import type { Resolution, SeasonResult } from './simulate.js';
  */
 
 /** The three blocks the current slice cannot fill, by the label the report prints. */
-const UNMEASURED_BLOCKS = [
-  'notifications',
-  'engine cancellations',
-  'user-actor expiries',
-  'the garden itself',
-] as const;
+const UNMEASURED_BLOCKS = ['notifications', 'engine cancellations', 'the garden itself'] as const;
 
 /** A task carrying only what the report reads off one. */
 function task(id: string, releasedOn: string): Task {
@@ -26,6 +21,7 @@ function task(id: string, releasedOn: string): Task {
     id,
     garden_space_id: 'space',
     planting_id: null,
+    subject_task_id: null,
     candidate_id: id,
     template_id: 'water.outdoor.dry_spell',
     slot_values: {},
@@ -50,13 +46,19 @@ function resolution(
   family: TaskFamily,
   releasedOn: string,
   outcome: Resolution['outcome'],
+  /**
+   * Who decided. An expiry is either, which is the one thing the report has to
+   * keep apart: the engine assuming and the gardener declining are different
+   * facts and adding them together would read the wrong signal.
+   */
+  actor: Resolution['actor'] = outcome === 'completed' ? 'user' : 'engine',
 ): Resolution {
   return {
     task: task(id, releasedOn),
     family,
     releasedOn,
     outcome,
-    actor: outcome === 'completed' ? 'user' : outcome === 'expired' ? 'engine' : null,
+    actor: outcome === null ? null : actor,
     on: outcome === null ? null : releasedOn,
   };
 }
@@ -98,6 +100,25 @@ describe('the report', () => {
     expect(text).toMatch(/completed\s+1\s+\(33%\)/);
     expect(text).toMatch(/expired\s+1\s+\(33%\)/);
     expect(text).toMatch(/still open at the end\s*1/);
+  });
+
+  it('keeps an assumption and a decline apart in the expiry count', () => {
+    // Plan section 5.10's own measure. An engine expiry is the product talking
+    // to itself; a user expiry is the gardener saying the job did not happen,
+    // which `observe.confirm` is what hears.
+    const text = reportLines(
+      {
+        ...result(),
+        resolutions: [
+          resolution('a', 'water.outdoor', '2027-05-03', 'expired', 'engine'),
+          resolution('b', 'water.outdoor', '2027-05-03', 'expired', 'user'),
+        ],
+      },
+      META,
+    ).join('\n');
+
+    expect(text).toMatch(/the engine assumed\s+1\s+\(50%\)/);
+    expect(text).toMatch(/the gardener declined\s+1\s+\(50%\)/);
   });
 
   it('says nothing about the greenhouse where the garden has none', () => {

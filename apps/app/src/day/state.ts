@@ -84,6 +84,8 @@ export interface DayInput {
   readonly reachability: Reachability;
   /** True when something the gardener asked for could not be saved. */
   readonly saveFailed: boolean;
+  /** The headline of a job whose answer the record refused, or null. */
+  readonly refusedJob: string | null;
 }
 
 /**
@@ -172,6 +174,7 @@ export function dayScreen(input: DayInput): DayScreen {
       lastKnown: shown,
       reachability: input.reachability,
       saveFailed: input.saveFailed,
+      refusedJob: input.refusedJob,
     }),
   };
 }

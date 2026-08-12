@@ -180,6 +180,27 @@ So it is a table keyed on the token rather than a column on `profiles`, it is wr
 `0012_purpose_time_budget_and_reach.sql` says why in full.
 Deleting a token the platform has reported dead is the sending slice's job and the only way a row ever leaves.
 
+**Promotion is the only way a row enters `tasks`, and `set_task_status` is the only way one moves.**
+`0015_promotion_and_the_written_diary.sql` made both of those rules rather than conventions.
+`promote_candidate` copies one validated candidate into `tasks` inside one transaction, and the engine role's table-level `INSERT` is revoked, so a task that no candidate stands behind cannot exist.
+`one_task_per_candidate` is what makes a re-run idempotent instead of doubling the day.
+
+**`set_task_status` holds the status lattice, and it answers a boolean rather than raising on a repeat.**
+`trellis_status_change(from, to)` is the lattice, over plain scalars so it can be read on its own: a change, a repeat, or a refusal.
+`true` means the status moved and `false` means it was already there and nothing was written, which is what makes a retry from a phone that was out of signal safe.
+A refusal raises, because the gardener's answer arrived after something else had already settled the job and saying so is the honest answer.
+The gardener's completion beats the engine's cancellation, and never the reverse.
+
+**The diary entry is written by the same statement that moves the status, and never by a second call.**
+`diary_entries` carries `headline` as well as `body` as of the same migration, because the design system's entry is two lines and a string split on the way out is a two-column table with the schema left out.
+The pair on `tasks` is nullable for the one family that files nothing: answering a question is not something that happened in the garden, it is how the record of something else gets settled.
+`diary_lines_together` keeps the two columns together, so a task cannot carry a headline with nothing under it.
+
+**A task may be about another task, and exactly one family is.**
+`subject_task_id` on `task_candidates` and on `tasks` is what an `observe.confirm` job asks about, null on everything else, and `promote_candidate` carries it across.
+There is no constraint tying it to the family, deliberately: `familyOf` is the one definition of what family a template belongs to, and a `LIKE` over a template id in SQL would be a second one to keep in step.
+An answer to a question is filed against the subject and never against the question, which is the whole reason the column exists.
+
 **`agent_runs` is append-only and it is the whole cost model.**
 One row per completed model call, written by the engine from the provider's own usage block, never amended.
 `0006_grants_and_rls.sql` granted nothing on five other tables either: `task_notifications`, `notification_sends`, `crop_corrections`, `planting_stage_events` and `enum_extensions` are still unwritable, and each needs a reader before its privilege model can be chosen.
@@ -289,6 +310,7 @@ By the time that note exists the account screen has been replaced, so `apps/app/
 **A failure the app has to say is `FailureCard` in `apps/app/src/ui/statements.tsx`**, which is `component-states.html`'s ruled late card: the agent's own heading, the reason under it, and at most one action.
 It goes above the control that failed, never under it, because that control is the retry the message offers and a reason printed after it is a reason read too late.
 No code reaches the surface, and `voice-rules.html` bans _error_, _invalid_ and _failed_ by name.
+`apps/app/src/notice.ts` ranks the four things it can say, and a refused answer is the one that carries no action at all: something else settled that job first, so there is nothing to try again and the card says what the record holds instead.
 
 **The task detail view is a screen pushed over the Tasks tab, never a fifth destination.**
 `apps/app/src/screens/task-detail-screen.tsx` is reached by tapping the card on the day and left by the back control in its own bar, and the tab bar is not drawn while it is up.
@@ -360,7 +382,7 @@ It is also why tapping a plant in the Garden tab opens nothing: a per-plant log 
 **A completed task is what fills it, and the words come from the template.**
 Every template in `packages/task-engine/src/templates.ts` carries `diary_headline` and `diary_note` beside the three fields the card and the detail view use, written in the past tense, and both are held to the design system's caps by `copy-length.test.ts`.
 Nothing is generated at completion time and the figures are rendered in the gardener's own units, so a change to a unit setting re-writes every entry from the source numbers.
-`tasks` carries the two columns as of `0011_task_diary_copy.sql`.
+`tasks` carries the two columns as of `0011_task_diary_copy.sql`, and they are nullable as of `0015`, for the one family that files nothing.
 
 **The design system's diary has six kinds of entry; four are drawn and two of those four are dormant.**
 The failure entry and the first-of-the-year badge are built in `diary/book.ts` and `ui/diary-entry.tsx`, and each one names the table it is waiting on: `diary_entries` for the second voice, `planting_stage_events` for the badge.
@@ -370,7 +392,21 @@ The weather line and the photo plate are not built at all, because there is no o
 **What the gardener answered lives above the tab bar, appended and never edited.**
 `apps/app/src/record/` is the log, in the shape `task_status_events` already has: the day the work happened, which the diary files against, and the instant we heard, which nothing shows.
 It is a provider rather than a hook because both tabs read it, and a second copy would let the Diary miss a job marked done on Tasks.
-`Done` is a fact and files an entry; `Not today` is a deferral scoped to the day it was given and files nothing.
+Three answers: `Done` is a fact and files an entry, `Not today` is a deferral scoped to the day it was given and files nothing, and `I did not` is the second degree of a question and reaches the database as `user_declined`, which the enumeration calls a fact rather than an assumption.
+
+**The device is where an answer is true, and the database is where it is sent afterwards.**
+A garden is a place with no signal in it, so `apps/app/src/record/outbox.ts` keeps what each answer still owes and `send.ts` drains it one at a time, stopping at the first send the network could not carry rather than spending a request per answer proving the same thing.
+A refusal is kept rather than retried for ever, because asking again gets the same answer.
+`post-status.ts` is the only call, and it tells a refusal from an outage by the Postgres error code and nothing else.
+**Nothing is sent while the season came from the device.**
+`Season.origin` says which, `use-outbox.ts` is the one reader of it, and it is `device` for every season the app can read today: a season the phone replayed for itself has no `tasks` row behind any of its jobs, so every send would be a request to be told the identifier means nothing.
+The scheduler slice is what flips it.
+
+**A question is a job on the day, and it is answered about the job underneath it.**
+`apps/app/src/day/confirmation.ts` decides it and `ui/task-card.tsx` draws it: two degrees rather than a boolean, inside the card, with the dashed boundary `voice-confirmation.html` states and no window bar, because its own window is not what it is about.
+Two rather than three because whether a job happened is a genuinely binary fact, which is the exception the card itself names; the unsure route is a photograph and is not built.
+Answering marks the question done and files the real answer against its subject, which is why a confirmation carries no diary lines of its own.
+Neither is reachable in the app today, because the seeded season is a replay with nobody in the garden and the engine raises a question only about a job somebody was actually offered.
 
 **A job answered after its window has closed is asked when it happened.**
 `apps/app/src/day/completion.ts` is that rule: one tap for the common case, three targets in all, and the picker is a bounded list rather than a calendar.
@@ -527,8 +563,9 @@ The terrain guard lives inside `loadGuardedCell` for that reason: it has to run 
 It reads files, so it is tool-side and reaches the loader half of `@trellis/crop-schema` rather than the `/pure` half the phone gets.
 
 **A new task family needs a completion verb, or the build stops.**
-`COMPLETION_VERB_BY_FAMILY` in `apps/app/src/day/copy.ts` is a `Record<TaskFamily, string>`, so adding a value to `data/enums/task_family.yaml` without a verb fails to typecheck.
-The verb is what heads the late-completion list of days, "Which day did you pot it on?", and there is deliberately no flat fallback sentence.
+`COMPLETION_VERB_BY_FAMILY` in `packages/task-engine/src/verbs.ts` is a `Record<TaskFamily, string>`, so adding a value to `data/enums/task_family.yaml` without a verb fails to typecheck.
+It is in the engine rather than in the app because two surfaces say it and they have to say it identically: the app asks "Which day did you pot it on?" when a job is filed late, and the engine asks "Did you pot it on?" when a window closed with nothing said at all.
+There is deliberately no flat fallback sentence.
 Take the words from the family's own templates in `packages/task-engine/src/templates.ts`, and write the verb bare, because "did you" already carries the tense.
 
 **A gardener's weekly time budget is the one input that changes how much work they get.**

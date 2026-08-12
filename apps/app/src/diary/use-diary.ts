@@ -60,6 +60,11 @@ export function useDiary(units: UnitPreferences): DiaryHandle {
     lastKnown: reach < today ? reach : today,
     reachability,
     saveFailed: record.saveFailed,
+    // Null here and read on the day, which is where every answer is given and
+    // where the job a refusal names is. The book is a record of what happened
+    // rather than a place anything is answered, so a refusal drawn over it would
+    // be the product explaining itself on the one surface that is not about it.
+    refusedJob: null,
   });
 
   return { chrome, rows, notice, retry: record.retry };
