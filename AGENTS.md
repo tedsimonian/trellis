@@ -797,6 +797,11 @@ Measured on 2026-08-12 against `$HOME`, the repository, a treehouse worktree and
 `screenshot` in `src/chrome.ts` captures into `os.tmpdir()` and copies the file out, so `--out` still takes any directory.
 Never point the browser straight at the destination.
 
+**The focus ring is in every picture reached by a press, and `blurTheLastPress` does not take it off.**
+Measured 2026-08-12 across four surfaces in both palettes, and a second call after the last step had settled changed nothing.
+The app draws its ring off React state cleared by `onBlur`, and React listens for `focusout` rather than `blur`, so dispatching that event is the next thing to try.
+It is a harness artefact and no picture is wrong about the app because of it, but it is a difference a reviewer will name.
+
 **Neither command belongs in CI.**
 They start servers and a browser, and the workflow below is deliberately one that needs no service and no credential.
 

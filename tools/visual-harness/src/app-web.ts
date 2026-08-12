@@ -686,6 +686,16 @@ function describeStillness(stillness: chrome.Stillness): string {
  * draws a focus ring. Leaving it on would put a ring in one picture and not in
  * the one it is compared against, which is a difference the harness caused
  * rather than one the app has.
+ *
+ * **This does not currently work, and the ring is in every picture reached by a
+ * press.** Measured 2026-08-12 across four surfaces in both palettes, and a
+ * second call after the last step had settled changed nothing, so it is not a
+ * race with the web's own asynchronous focus. The app draws its ring off React
+ * state set by `onFocus` and cleared by `onBlur`, and React listens for
+ * `focusout` rather than `blur`, so the next thing to try is dispatching that
+ * event rather than calling this method. Left in place because it is the right
+ * shape and costs nothing; the ring is a harness artefact and no picture is
+ * wrong about the app because of it.
  */
 async function blurTheLastPress(): Promise<void> {
   await chrome.evaluate(`() => {
@@ -731,14 +741,6 @@ async function capture(
     // transition does not.
     await chrome.wait(STEP_SETTLE_MS);
   }
-
-  // Once more, after the last step has settled. React Native for the web takes
-  // input focus asynchronously, so the blur inside the loop can run before the
-  // control it was meant for has it, and the ring is then still on the control
-  // when the shutter opens. That is a difference the harness caused rather than
-  // one the app has, and it was in every picture reached by a press until
-  // 2026-08-12.
-  if (surface.steps.length > 0) await blurTheLastPress();
 
   // The last two things before the shutter, because the picture is named after a
   // surface and the surface has to be the one on the screen.
