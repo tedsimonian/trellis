@@ -23,6 +23,7 @@ function candidate(slotValues: Record<string, string | number>): TaskCandidate {
     id: 'candidate-1',
     garden_space_id: 'space-1',
     planting_id: 'planting-1',
+    subject_task_id: null,
     family: 'water.outdoor',
     rule_id: 'rule.water',
     template_id: TEMPLATE_ID,
