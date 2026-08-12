@@ -55,11 +55,17 @@ import { useThemed } from '../theme';
  *
  * ## What the ring is
  *
- * The system draws it as `outline: 3px solid var(--focus-ring); outline-offset:
- * 2px; box-shadow: 0 0 0 2px var(--focus-halo)`. Read outward from the edge of
- * the control that is a 2dp halo, then a 3dp ink ring: the halo is what keeps
- * the ring visible against the ink-filled primary, and the ring is what keeps it
- * visible against the canvas and against a card.
+ * The system draws it as `outline: focus.ringWidth solid var(--focus-ring);
+ * outline-offset: focus.ringOffset; box-shadow: 0 0 0 focus.haloWidth
+ * var(--focus-halo)`. Read outward from the edge of the control that is the
+ * halo, then the ink ring: the halo is what keeps the ring visible against the
+ * ink-filled primary, and the ring is what keeps it visible against the canvas
+ * and against a card.
+ *
+ * All three widths are the design system's own, and none of them is on the
+ * border scale. The system states why: an outline is not a border, so the ring
+ * keeps a scale of its own and is never thinned to settle a question about
+ * borders. That is why this file reads `focus.*` rather than `border.*`.
  *
  * React Native 0.86 expresses both directly, so this is the declaration
  * translated rather than approximated: `outlineWidth`, `outlineOffset` and
@@ -69,25 +75,6 @@ import { useThemed } from '../theme';
  * Android 9 and above; below that the halo is dropped and the ring alone draws.
  */
 
-/**
- * How far the ring stands off the control it marks, in dp.
- *
- * `outline-offset: 2px` on the controls card. Two is not a step of the spacing
- * scale, whose smallest is 4, so it is taken as the card draws it rather than
- * rounded onto a step the system did not use.
- */
-export const FOCUS_RING_OFFSET = 2;
-
-/**
- * How wide the halo between the control and the ring is, in dp.
- *
- * `box-shadow: 0 0 0 2px var(--focus-halo)` on the same card: no offset and no
- * blur, so the spread alone fills the 2dp the offset opened up. It has no token
- * either, and it is the same figure as the offset because the halo's job is to
- * fill that gap exactly.
- */
-export const FOCUS_HALO_WIDTH = 2;
-
 /** The shadow this ring draws sits flat against the control, with no blur. */
 const HALO_FLAT = { blurRadius: 0, offsetX: 0, offsetY: 0 } as const;
 
@@ -95,14 +82,16 @@ function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     focused: {
       boxShadow: [
-        { ...HALO_FLAT, color: color('focus.halo', scheme), spreadDistance: FOCUS_HALO_WIDTH },
+        {
+          ...HALO_FLAT,
+          color: color('focus.halo', scheme),
+          spreadDistance: tokens.focus.haloWidth,
+        },
       ],
       outlineColor: color('focus.ring', scheme),
-      outlineOffset: FOCUS_RING_OFFSET,
+      outlineOffset: tokens.focus.ringOffset,
       outlineStyle: 'solid',
-      // Three dp, which is the one line weight in this system that is neither a
-      // hairline nor the meaningful 2dp rule, and the width the card draws.
-      outlineWidth: tokens.border.strong,
+      outlineWidth: tokens.focus.ringWidth,
     },
   });
 }

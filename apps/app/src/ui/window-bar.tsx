@@ -104,22 +104,24 @@ function createStyles(scheme: ColorScheme) {
       position: 'absolute',
       top: 0,
     },
-    // The notch is now. The strong line weight in the reading ink, so it stays
-    // visible over the fill on either side of it.
+    // The notch is now. The meaningful line weight in the reading ink, so it
+    // stays visible over the fill on either side of it. It marks where today
+    // falls in the window rather than reporting a status, which is the weight
+    // the system gives a line that carries meaning.
     //
     // Flush with the track, top and bottom. The card's own rule reads
-    // `top:-3px;bottom:-3px;border-radius:2px`, which looks like an overhang and
-    // is not one: `.now` is a child of `.track`, `.track` is `position:relative`
-    // and `overflow:hidden`, so the card clips its own overhang and the rounded
-    // corners with it. Measured in the browser on 2026-08-10: the notch's box is
-    // 18dp tall over a 14dp track and nothing above the track is painted or
-    // hit-testable. Do not add the overhang here without changing the card.
+    // `top:-4px;bottom:-4px;border-radius:var(--radius-pill)`, which looks like
+    // an overhang and is not one: `.now` is a child of `.track`, `.track` is
+    // `position:relative` and `overflow:hidden`, so the card clips its own
+    // overhang and the rounded corners with it. Measured in the browser on
+    // 2026-08-10: nothing above the track is painted or hit-testable. Do not add
+    // the overhang here without changing the card.
     notch: {
       backgroundColor: color('text.primary', scheme),
       bottom: 0,
       position: 'absolute',
       top: 0,
-      width: tokens.border.strong,
+      width: tokens.border.meaningful,
     },
     sentence: {
       ...textStyle('bodyMedium'),

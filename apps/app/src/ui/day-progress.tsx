@@ -22,12 +22,14 @@ import { textStyle, useScheme, useThemed } from '../theme';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
-    // A segment is the same weight as a status rule, which is the thinnest line
-    // in this system that carries state rather than decorating.
+    // A segment stands as tall as `layout.dayPipHeight`, which is the token the
+    // system names for exactly this pip. It borrowed the status rule's width
+    // before there was a name for it, and a pip on this row is not a rule down
+    // the side of a card.
     segment: {
       borderRadius: tokens.radius.pill,
       flexGrow: 1,
-      height: tokens.layout.statusRuleWidth,
+      height: tokens.layout.dayPipHeight,
     },
     row: {
       flexDirection: 'row',

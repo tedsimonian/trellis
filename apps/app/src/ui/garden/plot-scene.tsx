@@ -152,11 +152,17 @@ function Glazing({
           strokeWidth={tokens.border.meaningful}
         />
       ))}
+      {/*
+        The frame around the glass, at the same weight as the bars inside it.
+        The system's own glass drawing strokes the frame and the mullions at one
+        width, and this line depicts a thing rather than reporting a status, so
+        it takes the meaningful weight and not the heavy one.
+      */}
       <Rect
         fill="none"
         height={height}
         stroke={tokens.color.earth.glass}
-        strokeWidth={tokens.border.strong}
+        strokeWidth={tokens.border.meaningful}
         width={width}
       />
     </G>
@@ -224,7 +230,10 @@ function AskingRing({
       height={container.height + RING_INSET * 2}
       rx={tokens.radius.sm}
       stroke={color(RING_ROLE[need.role], scheme)}
-      strokeWidth={tokens.border.strong}
+      // The heavy weight, which is the one the system gives a line that carries
+      // state. Saying this container is asking, in the hue of what it is asking
+      // for, is the whole job of this ring.
+      strokeWidth={tokens.border.heavy}
       transform={`translate(${container.x - RING_INSET} ${container.y - RING_INSET})`}
       width={container.width + RING_INSET * 2}
     />

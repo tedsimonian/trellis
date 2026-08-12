@@ -94,11 +94,13 @@ function createStyles(scheme: ColorScheme) {
       flexDirection: 'row',
     },
     // The mark on the current destination: a short bar above the icon, at the
-    // one line weight in this system that carries state. It keeps its place on
-    // every tab so the row does not move as the current one changes.
+    // meaningful weight, which is what the tab bar draws it at. Which tab you
+    // are on is meaning and not state, so it is not the heavy weight the status
+    // rule takes. It keeps its place on every tab so the row does not move as
+    // the current one changes.
     mark: {
       borderRadius: tokens.radius.pill,
-      height: tokens.border.strong,
+      height: tokens.border.meaningful,
       width: tokens.icon.size.md,
     },
     markCurrent: {

@@ -22,7 +22,7 @@ import { SpaceCarousel } from './garden/space-carousel';
 import { SpaceIndex } from './garden/space-index';
 import { SpaceViewBody } from './garden/space-view';
 import { TaskCard } from './task-card';
-import { FOCUS_HALO_WIDTH, FOCUS_RING_OFFSET, Pressable } from './pressable';
+import { Pressable } from './pressable';
 
 /**
  * The focus ring, proved to appear when it should and to stay away when it
@@ -169,10 +169,11 @@ const NO_RING = {
 /**
  * The whole treatment, as the design system declares it.
  *
- * `outline: 3px solid var(--focus-ring); outline-offset: 2px; box-shadow: 0 0 0
- * 2px var(--focus-halo)`, translated. Built from the tokens here rather than
- * copied out of the component, so a value that stopped coming from the design
- * system fails this file.
+ * `outline: focus.ringWidth solid var(--focus-ring); outline-offset:
+ * focus.ringOffset; box-shadow: 0 0 0 focus.haloWidth var(--focus-halo)`,
+ * translated. Built from the tokens here rather than copied out of the
+ * component, so a value that stopped coming from the design system fails this
+ * file.
  *
  * @param scheme - The palette the control is drawn in.
  * @returns Every part of the ring, at the values the card draws.
@@ -185,13 +186,13 @@ function systemRing(scheme: ColorScheme): Record<string, unknown> {
         color: color('focus.halo', scheme),
         offsetX: 0,
         offsetY: 0,
-        spreadDistance: FOCUS_HALO_WIDTH,
+        spreadDistance: tokens.focus.haloWidth,
       },
     ],
     outlineColor: color('focus.ring', scheme),
-    outlineOffset: FOCUS_RING_OFFSET,
+    outlineOffset: tokens.focus.ringOffset,
     outlineStyle: 'solid',
-    outlineWidth: tokens.border.strong,
+    outlineWidth: tokens.focus.ringWidth,
   };
 }
 

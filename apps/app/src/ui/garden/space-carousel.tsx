@@ -36,16 +36,6 @@ import { SpaceThumbnail } from './space-thumbnail';
 const DESIGN_ROW_WIDTH = 348;
 
 /**
- * The shape of the box a thumbnail is drawn in.
- *
- * `garden-scale.html` draws `.spacecar button` 73 wide and `.spacecar .thumb`
- * 57 tall. The width here comes from the phone rather than from that number, so
- * the rule the rung rests on stays true on every screen, and the ratio is what
- * keeps the drawn box the shape the system drew it.
- */
-const THUMBNAIL_ASPECT = 73 / 57;
-
-/**
  * How many lines a card's name is allowed.
  *
  * Two, because the system's own row wraps every one of them: "Back beds",
@@ -138,8 +128,13 @@ function SpaceCardView({
       }}
       style={({ pressed }) => [styles.card, { width }, pressed && styles.cardPressed]}
     >
+      {/*
+        The width comes from the phone, so the rule the rung rests on stays true
+        on every screen, and the height follows it at the one shape the system
+        gives every box that holds a drawing. Neither is a declared number.
+      */}
       <SpaceThumbnail
-        height={thumbWidth / THUMBNAIL_ASPECT}
+        height={thumbWidth / tokens.layout.drawnBoxAspect}
         scene={card.scene}
         style={[styles.thumb, card.current && styles.thumbCurrent]}
         width={thumbWidth}
@@ -169,7 +164,9 @@ function AddSpaceCard({ width }: { readonly width: number }): React.JSX.Element 
   const boxWidth = carouselThumbWidth(width);
   return (
     <View style={[styles.card, { width }]}>
-      <View style={[styles.add, { height: boxWidth / THUMBNAIL_ASPECT, width: boxWidth }]}>
+      <View
+        style={[styles.add, { height: boxWidth / tokens.layout.drawnBoxAspect, width: boxWidth }]}
+      >
         <PlusIcon color={color('text.secondary', scheme)} size={tokens.icon.size.md} />
       </View>
       <Text numberOfLines={NAME_LINES} style={styles.name}>

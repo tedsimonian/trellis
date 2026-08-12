@@ -63,14 +63,17 @@ const SURFACE_ROLE: Readonly<Record<StatusRole, Parameters<typeof color>[0]>> = 
 /**
  * The box the drawing at the head of a row sits in.
  *
- * `garden-scale.html` draws `.index .sp .thumb` at 56 by 44 with an 8dp radius.
- * The size is the system's own and has no token, in the same way the window
- * bar's track height has none; the radius sits between the scale's xs and sm
- * steps, so it is stated here rather than rounded onto a step the system did not
- * draw.
+ * `garden-scale.html` draws `.index .sp .thumb` 56 wide with an 8dp radius. The
+ * width is the system's own and has no token, in the same way the window bar's
+ * track height has none; the radius sits between the scale's xs and sm steps, so
+ * it is stated here rather than rounded onto a step the system did not draw.
+ *
+ * The height is not stated at all. Every box that holds a drawing is one shape,
+ * `layout.drawnBoxAspect`, and the 44 the card drew was that shape guessed by
+ * eye. The width is the column this thumbnail sits in and the height follows it.
  */
 const THUMBNAIL_WIDTH = 56;
-const THUMBNAIL_HEIGHT = 44;
+const THUMBNAIL_HEIGHT = THUMBNAIL_WIDTH / tokens.layout.drawnBoxAspect;
 const THUMBNAIL_RADIUS = 8;
 
 /**
