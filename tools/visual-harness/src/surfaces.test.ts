@@ -22,11 +22,14 @@ import { APP_SURFACES } from './surfaces.js';
  * and it catches the whole failure, because a line the app really draws is in
  * one of these files by construction.
  *
- * Two of those files are not copy at all, and that is the point: a surface can
+ * Three of those files are not copy at all, and that is the point: a surface can
  * be recognised by what the garden is called rather than by anything the product
  * wrote. `garden` waits on the seeded space's own name and the fixture surfaces
  * wait on theirs, so a check that read only the copy modules would fail four
- * correct surfaces and teach the next person to delete it.
+ * correct surfaces and teach the next person to delete it. `sign-out.ts` is the
+ * third: the one sentence a half-finished sign-out leaves behind is written
+ * beside the rule that produces it rather than in a copy module, because nothing
+ * on any screen composes it.
  */
 
 /** Every file a line on a screen can come from: what the product says, and what the garden is called. */
@@ -37,6 +40,7 @@ const DRAWN_SOURCES = [
   'apps/app/src/garden/copy.ts',
   'apps/app/src/diary/copy.ts',
   'apps/app/src/you/copy.ts',
+  'apps/app/src/sign-out.ts',
   'apps/app/src/season/copy.ts',
   'apps/app/src/generated/seeded-season.ts',
   'apps/app/src/garden/harness-garden.ts',

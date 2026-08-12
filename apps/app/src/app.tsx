@@ -12,6 +12,7 @@ import { ReachabilityProvider } from './reachability';
 import { RecordProvider } from './record/provider';
 import { OnboardingScreen } from './screens/onboarding-screen';
 import { SignInScreen } from './screens/sign-in-screen';
+import { takeLandingNote } from './sign-in/landing-note';
 import { ThemeProvider, useScheme, useThemed } from './theme';
 import { useSeasonStore, SeasonProvider } from './use-season';
 import { useSession } from './use-session';
@@ -27,8 +28,8 @@ import { useAccount } from './account';
  *
  * The sign-in screen is drawn by the design system like every other surface in
  * this product. It was not, until 2026-08-11, and this comment said so; the
- * captain overruled that, `scenario-onboarding.html` states the screen in full,
- * and `screens/sign-in-screen.tsx` is that card.
+ * captain overruled that, and `screens-sign-in.html` now states the screen in
+ * full, which `screens/sign-in-screen.tsx` is.
  */
 
 function createStyles(scheme: ColorScheme) {
@@ -54,10 +55,17 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  * The provider question is asked once, at mount, rather than on every render.
  * It cannot change while the screen is up, and a variant that swapped under the
  * gardener's fingers would be worse than either variant.
+ *
+ * The landing note is taken the same way and for a harder reason: taking it is
+ * what clears it, so a second read would find nothing and the band would change
+ * under the gardener mid-screen.
  */
 function SignIn(): React.JSX.Element {
   const [returning] = useState(hasSignedInBefore);
-  return <SignInScreen onSignIn={signInWithGoogle} returning={returning} />;
+  const [landingNote] = useState(takeLandingNote);
+  return (
+    <SignInScreen landingNote={landingNote} onSignIn={signInWithGoogle} returning={returning} />
+  );
 }
 
 /**

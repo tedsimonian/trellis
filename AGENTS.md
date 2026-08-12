@@ -176,9 +176,30 @@ A table can be right while the component ignores it, though, which is what happe
 
 **The sign-in screen is drawn by the design system, like every other surface.**
 It was not until 2026-08-11, and `app.tsx` said so in a comment; the captain overruled that.
-`scenario-onboarding.html` states the screen in full and `apps/app/src/screens/sign-in-screen.tsx` is that card, in both of its variants: a first run, and somebody whose phone has signed in before, picked apart by `hasSignedInBefore` reading Play Services rather than by a guess.
+`screens-sign-in.html` states the screen in full and `apps/app/src/screens/sign-in-screen.tsx` is that card, in all four of its drawings: a first run and a returning phone, both at rest, then the same screen while the sign-in runs and when it did not happen.
+Which variant is drawn is `hasSignedInBefore` reading Play Services rather than a guess.
 One departure from the card is deliberate and written where it is made: the returning variant drops the card's line about how long the gardener has been away, because it is a claim about a garden and nothing signed out has read one.
 `apps/app/src/ui/logo-placeholder.tsx` is a **placeholder** mark and says so: the design system has no logo, the real icon and splash are their own queued work, and replacing it is one deletion.
+
+**A control that is mid-act draws its working state and is never greyed out.**
+`working` on `PrimaryButton` and `OutlineButton` in `apps/app/src/ui/controls.tsx`: the label becomes a verb the caller supplies, the surface steps one place along its own ramp, and three static pips stand after the label.
+An ink fill steps to `action.primaryFillPressed` and a boundary control steps to `bg.sunken`, which is `component-sign-out.html`'s own rule.
+The control never becomes a spinner, because the gardener has to still be able to read what they pressed, and it carries `busy` as well as `disabled` so the state is announced and not only drawn.
+Greying it out instead drew `action.primaryLabel` on `border.strong` until 2026-08-12, which measures 1.59:1.
+`disabled` still exists and now draws what the controls card draws, which is `bg.sunken` under `text.disabled`; it means the control is shut, which a control mid-act is not.
+
+**Signing out lives on the Account screen, one press behind the You tab's last row.**
+`apps/app/src/screens/account-screen.tsx`, pushed over You by the stack in `navigation.tsx`, per `component-sign-out.html`.
+It is the outlined control and not the quiet one: signing out is a way out of the product rather than a way out of a screen, and it must not wear the smallest control in the set.
+Nothing is confirmed, because the garden is not on the phone and the next sign-in brings it all back.
+
+**A sign-out is two acts, and only the first of them decides the outcome.**
+`performSignOut` in `apps/app/src/sign-out.ts` answers `failed` when the session refused, because the gardener is still signed in and the control is the retry; it answers `signed-out` with a `note` when the session went and the cached Google account stayed, because there is nothing left to press.
+By the time that note exists the account screen has been replaced, so `apps/app/src/sign-in/landing-note.ts` carries it across to the sign-in screen, which says it on the band in place of the provider line.
+
+**A failure the app has to say is `FailureCard` in `apps/app/src/ui/statements.tsx`**, which is `component-states.html`'s ruled late card: the agent's own heading, the reason under it, and at most one action.
+It goes above the control that failed, never under it, because that control is the retry the message offers and a reason printed after it is a reason read too late.
+No code reaches the surface, and `voice-rules.html` bans _error_, _invalid_ and _failed_ by name.
 
 **The task detail view is a screen pushed over the Tasks tab, never a fifth destination.**
 `apps/app/src/screens/task-detail-screen.tsx` is reached by tapping the card on the day and left by the back control in its own bar, and the tab bar is not drawn while it is up.
@@ -752,6 +773,16 @@ Both changes move the EAS fingerprint, so the first merge after they landed buil
 **Onboarding is photographed by naming the screen, not by walking to it.**
 Every screen after the first sits behind a device location fix and two network lookups that a browser does not have, so `apps/app/src/onboarding/use-onboarding.harness.ts` opens the real flow on a named screen with the seeded garden already answered.
 The reducer, the route table and every screen in the picture are the real ones.
+
+**Sign-in and sign-out are photographed by naming the state, not by signing in.**
+Both cards draw four states each and only one of the eight is reachable in a browser, because every other one is behind a real Play Services call.
+`apps/app/src/google-auth.harness.ts` answers whatever the surface's `authAt` names, and delegates to the real module off the flag.
+Both screens, both controls and every sentence in the picture are the real ones, and the two failure sentences are imported from the modules that produce them rather than retyped.
+
+**A surface with no steps waits on its own `drawnWhen`, not on a home sentence.**
+`readyTextFor` in `tools/visual-harness/src/app-web.ts`.
+The sign-in screen's returning variant draws Welcome back and none of the first run's prose, so a run that waited on the signed-out home sentence waited its whole ten minutes out on a screen that was already on the display, then reported a bundling failure.
+Measured 2026-08-12, and it is the same failure onboarding already had a special case for.
 
 **A stand-in names its own file, and it is the only import in the app that names one.**
 `metro.config.js` resolves `x.harness.ts` in place of `x.ts` under the harness flag, and the stand-in reaches the module it replaced by writing `./x.ts` rather than `./x`.

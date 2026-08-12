@@ -3,10 +3,24 @@
  *
  * Two answers, the same shape `SignInOutcome` has. There is no cancellation
  * here: nothing asks the gardener anything on the way out, so a sign-out either
- * finished or it did not.
+ * finished or it did not. The one that finished can still carry a note, because
+ * a sign-out is two acts and only the first of them decides the answer.
  */
 export type SignOutOutcome =
-  { readonly kind: 'signed-out' } | { readonly kind: 'failed'; readonly message: string };
+  | {
+      readonly kind: 'signed-out';
+      /**
+       * What is still not true, or null where everything worked.
+       *
+       * The gardener is signed out either way. This is the half that can fail on
+       * its own after the session has already gone, and it is a note rather than
+       * a failure for that reason. `component-sign-out.html` names the hole it
+       * leaves: by the time there is something to say, the screen that would say
+       * it has been replaced.
+       */
+      readonly note: string | null;
+    }
+  | { readonly kind: 'failed'; readonly message: string };
 
 /**
  * Ends the Supabase session.
@@ -29,23 +43,26 @@ export type EndSessionCall = () => PromiseLike<{
 export type ForgetAccountCall = () => PromiseLike<unknown>;
 
 /**
- * What is said when the session call threw something that is not an `Error`.
+ * What is said under the heading when the session call threw something that is
+ * not an `Error`, and what the card's own failed drawing says.
  *
- * First person, like every other sentence the app says about its own failures.
- * Reached only when something outside the client's contract is thrown, so it
- * names the act rather than guessing at a cause.
+ * The sentence `component-sign-out.html` draws, which is two facts and no code:
+ * what the agent could not do is the heading's job, and this says what is still
+ * true. Reached only when something outside the client's contract is thrown, so
+ * it names what is safe rather than guessing at a cause.
  */
-const SESSION_FAILED = 'I could not sign you out.';
+export const STILL_SIGNED_IN = 'You are still signed in and nothing has changed. Try again.';
 
 /**
- * What is said when clearing the Google account threw something that is not an
- * `Error`.
+ * What is said when clearing the Google account did not happen.
  *
- * Separate wording from `SESSION_FAILED`, because the two halves fail for
- * different reasons and the gardener's next move differs: the session is gone
- * either way, and it is the account that is still cached.
+ * Stated rather than taken from whatever was thrown, and that is the difference
+ * from the session half. The gardener is signed out, so there is nothing here to
+ * act on and a platform sentence would only be noise; the one thing worth saying
+ * is which account this phone still holds.
  */
-const ACCOUNT_FAILED = 'I signed you out, but Google still remembers this account on this phone.';
+export const ACCOUNT_STILL_CACHED =
+  'I signed you out, but Google still remembers this account on this phone.';
 
 /**
  * @param error - Whatever was thrown.
@@ -60,14 +77,14 @@ function messageOf(error: unknown, fallback: string): string {
  * Clears the cached Google account, reporting rather than propagating failure.
  *
  * @param forgetAccount - How to clear it.
- * @returns What went wrong, or null.
+ * @returns The note to carry forward, or null where it worked.
  */
 async function forgetAccountFailure(forgetAccount: ForgetAccountCall): Promise<string | null> {
   try {
     await forgetAccount();
     return null;
-  } catch (error: unknown) {
-    return messageOf(error, ACCOUNT_FAILED);
+  } catch {
+    return ACCOUNT_STILL_CACHED;
   }
 }
 
@@ -84,12 +101,19 @@ async function forgetAccountFailure(forgetAccount: ForgetAccountCall): Promise<s
  * resolves to `{ error }` when the server refuses, and throws when it cannot be
  * reached at all.
  *
- * When both halves fail the session's message is the one shown, because it is
- * the failure the gardener acts on first.
+ * **The two halves are two different answers, not one.** A session that refused
+ * is a failure: the gardener is still signed in and the control is the retry.
+ * An account that stayed cached is not: the gardener is signed out and there is
+ * nothing to press, so it comes back as a note on an outcome that succeeded.
+ * Reporting the second as a failure is what put "I signed you out, but..." over
+ * a control offering to sign them out again.
+ *
+ * When both halves fail only the session's message is carried, because the
+ * gardener is still signed in and what Google remembers is not yet the point.
  *
  * @param endSession - How to end the Supabase session.
  * @param forgetAccount - How to clear the cached Google account.
- * @returns Whether the gardener is signed out, and what to say if not.
+ * @returns Whether the gardener is signed out, and what is left to say.
  */
 export async function performSignOut(
   endSession: EndSessionCall,
@@ -102,11 +126,11 @@ export async function performSignOut(
     const { error } = await endSession();
     sessionFailure = error === null ? null : error.message;
   } catch (error: unknown) {
-    sessionFailure = messageOf(error, SESSION_FAILED);
+    sessionFailure = messageOf(error, STILL_SIGNED_IN);
   } finally {
     accountFailure = await forgetAccountFailure(forgetAccount);
   }
 
-  const failure = sessionFailure ?? accountFailure;
-  return failure === null ? { kind: 'signed-out' } : { kind: 'failed', message: failure };
+  if (sessionFailure !== null) return { kind: 'failed', message: sessionFailure };
+  return { kind: 'signed-out', note: accountFailure };
 }

@@ -14,6 +14,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAccount } from './account';
 import { TAB_LABELS } from './day/copy';
+import { signOut } from './google-auth';
+import { AccountScreen } from './screens/account-screen';
 import { DiaryScreen } from './screens/diary-screen';
 import { GardenScreen } from './screens/garden-screen';
 import { TaskDetailScreen } from './screens/task-detail-screen';
@@ -37,6 +39,11 @@ import { Pressable } from './ui/pressable';
  * The current tab is drawn in ink rather than in colour: a short bar above the
  * icon, a full-contrast label, and nothing else. Chrome carries no hue in this
  * system, so the tab bar cannot be the one place it does.
+ *
+ * **The Account screen is a screen pushed over You, for the same reason.** The
+ * You tab's last row names the account and carries a chevron, and a chevron row
+ * means the screen changes. `component-sign-out.html` puts the one control that
+ * ends the session on that screen rather than at the foot of the list.
  *
  * **The task detail view is a screen pushed over Tasks, not a fifth
  * destination.** It is one job in full, reached by tapping the card that job is
@@ -84,6 +91,19 @@ interface TasksStackParamList extends Record<string, object | undefined> {
 }
 
 const TasksStack = createNativeStackNavigator<TasksStackParamList>();
+
+/**
+ * What sits inside the You tab: the list, and the account over it.
+ *
+ * The first screen carries the tab's own name for the same reason the Tasks
+ * stack's does: the browser title on the web is the innermost focused route.
+ */
+interface YouStackParamList extends Record<string, object | undefined> {
+  You: undefined;
+  Account: undefined;
+}
+
+const YouStack = createNativeStackNavigator<YouStackParamList>();
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -246,18 +266,52 @@ function DiaryTab(): React.JSX.Element {
   return <DiaryScreen units={units.preferences} />;
 }
 
-/** The You tab, which holds the garden's own facts, the account and its settings. */
-function YouTab(): React.JSX.Element {
+/** The list itself, wired to the account and to the two places it leads. */
+function YouScreenRoute({
+  navigation,
+}: NativeStackScreenProps<YouStackParamList, 'You'>): React.JSX.Element {
   const { session, units } = useAccount();
-  const navigation = useNavigation<BottomTabNavigationProp<TabParamList>>();
+  const tabs = useNavigation<BottomTabNavigationProp<TabParamList>>();
   return (
     <YouScreen
+      onOpenAccount={() => {
+        navigation.navigate('Account');
+      }}
       onOpenGarden={() => {
-        navigation.navigate('Garden');
+        tabs.navigate('Garden');
       }}
       session={session}
       units={units}
     />
+  );
+}
+
+/** The account in full, over the list it was opened from. */
+function AccountRoute({
+  navigation,
+}: NativeStackScreenProps<YouStackParamList, 'Account'>): React.JSX.Element {
+  const { session } = useAccount();
+  return (
+    <AccountScreen
+      email={session.user.email ?? null}
+      onBack={() => {
+        navigation.popTo('You');
+      }}
+      // A sign-out that works ends the session, which takes this whole tree
+      // down and leaves the sign-in screen in its place. Nothing here has to
+      // navigate for that: `useSession` is what is watching.
+      onSignOut={signOut}
+    />
+  );
+}
+
+/** The You tab, which holds the garden's own facts, its settings and the account. */
+function YouTab(): React.JSX.Element {
+  return (
+    <YouStack.Navigator screenOptions={{ headerShown: false }}>
+      <YouStack.Screen component={YouScreenRoute} name="You" />
+      <YouStack.Screen component={AccountRoute} name="Account" />
+    </YouStack.Navigator>
   );
 }
 

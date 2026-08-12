@@ -120,8 +120,39 @@ export function digestCaption(reach: Reach): string {
   return `At ${hour}, and frost warnings whenever they come`;
 }
 
-/** The way out, which is the design system's quiet control. */
+/** The way out, which is the design system's outlined control. */
 export const SIGN_OUT = 'Sign out';
 
-/** The same control while it is running. */
-export const SIGNING_OUT = 'Signing out...';
+/**
+ * The same control while it is running.
+ *
+ * `component-sign-out.html` names both words: **Sign out**, and while it runs,
+ * **Signing you out**. Never *Log out*, which is a word about a system rather
+ * than about a person, and never *Confirm*. It was "Signing out..." until
+ * 2026-08-12, which is the system talking about itself.
+ */
+export const SIGNING_YOU_OUT = 'Signing you out';
+
+/**
+ * The heading over a sign-out that did not happen.
+ *
+ * The agent's own, in the same shape the sign-in screen's is.
+ */
+export const COULD_NOT_SIGN_YOU_OUT = 'I could not sign you out.';
+
+/** The title of the screen the account row opens. */
+export const ACCOUNT_TITLE = 'Account';
+
+/** The way back off it, for a screen reader. The glyph carries no word of its own. */
+export const BACK_TO_YOU = 'Back';
+
+/** The legend over the address, which says what the address is. */
+export const SIGNED_IN_AS = 'Signed in as';
+
+/**
+ * How the gardener got here, in the sentence the sign-in screen already uses.
+ *
+ * A sentence rather than the raw provider string. The screen said "via google"
+ * until 2026-08-12, which printed a machine's word for it.
+ */
+export const SIGNED_IN_WITH_GOOGLE = 'You signed in with Google.';

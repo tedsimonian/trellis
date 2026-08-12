@@ -4,17 +4,15 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { TemperatureUnit, UnitSystem } from '@trellis/domain';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { SignOutOutcome } from '../sign-out';
 import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../theme';
 import { SeededSeasonProvider } from '../use-season.test-helper';
-import { drawn, styleOf } from '../ui/drawn.test-helper';
+import { styleOf } from '../ui/drawn.test-helper';
 import type { UnitPreferencesHandle } from '../use-unit-preferences';
 import {
   ACCOUNT,
   HOW_I_REACH_YOU,
   MANAGE_SPACES,
   MEASUREMENTS,
-  SIGNING_OUT,
   SIGN_OUT,
   TEMPERATURE,
   THEME,
@@ -33,50 +31,18 @@ import { YouScreen } from './you-screen';
  *
  * The screen was a centred block of three rows and a button until this file
  * existed. What it is now is a scrolling list under an app bar, in the three
- * labelled groups the card draws, and the two things most easily lost in that
- * move are what this file watches: the three settings rows must still do exactly
- * what they did, and the way out must still be reachable and must not have
- * turned into another row on the way.
+ * labelled groups the card draws, and what this file watches is that the three
+ * settings rows still do exactly what they did.
+ *
+ * **The way out is not on this screen and this file proves that too.**
+ * `component-sign-out.html` moved it onto the Account screen the account row
+ * opens, so the last row of the third group is a way through rather than a
+ * statement, and there is no control at the foot of the list.
+ * `account-screen.test.tsx` is where the control itself is held to the card.
  */
 
 /** The palette the screen is drawn in, swapped per test. */
 const palette = vi.hoisted<{ scheme: ColorScheme }>(() => ({ scheme: 'light' }));
-
-/**
- * How the session ended, how many times it was asked to, and whether it is
- * allowed to finish.
- *
- * `hold` is what makes the mid-flight state observable at all. A sign-out that
- * resolves in the same tick as the press is over before anything can be read
- * off the screen, so the one case that matters here would pass whether the
- * control was shut or not.
- */
-const session = vi.hoisted<{
-  outcome: SignOutOutcome;
-  calls: number;
-  hold: boolean;
-  release: (() => void) | null;
-}>(() => ({ outcome: { kind: 'signed-out' }, calls: 0, hold: false, release: null }));
-
-/**
- * Ending the session, replaced.
- *
- * `google-auth` reaches the native Google module, which cannot even be imported
- * off a device. The behaviour behind it is proved in `sign-out.test.ts` against
- * the two calls it makes; what this file needs is only that the control reaches
- * it and says what it answered.
- */
-vi.mock('../google-auth', () => ({
-  signOut: (): Promise<SignOutOutcome> => {
-    session.calls += 1;
-    if (!session.hold) return Promise.resolve(session.outcome);
-    return new Promise<SignOutOutcome>((resolve) => {
-      session.release = () => {
-        resolve(session.outcome);
-      };
-    });
-  },
-}));
 
 /** What the theme row was told to become, so a press can be read back. */
 const chosen = vi.hoisted<{ value: string | null }>(() => ({ value: null }));
@@ -101,9 +67,6 @@ vi.mock('../use-theme', () => ({
 
 /** Both palettes, because a colour is the half of this the light theme cannot prove. */
 const SCHEMES: readonly ColorScheme[] = ['light', 'dark'];
-
-/** What a refused sign-out says, in the app's own first person. */
-const WENT_WRONG = 'I could not sign you out.';
 
 /** The address the account row states. */
 const ADDRESS = 'gardener@trellis.invalid';
@@ -149,22 +112,25 @@ function unitsHandle(
  * @param scheme - The palette to draw it in.
  * @param units - The two unit settings, or the metric defaults.
  * @param onOpenGarden - Where the row counting the spaces leads.
+ * @param onOpenAccount - Where the account row leads.
  */
 async function draw(
   scheme: ColorScheme,
   units: UnitPreferencesHandle = unitsHandle().handle,
   onOpenGarden: () => void = () => undefined,
+  onOpenAccount: () => void = () => undefined,
 ): Promise<void> {
   palette.scheme = scheme;
   chosen.value = null;
-  session.calls = 0;
-  session.outcome = { kind: 'signed-out' };
-  session.hold = false;
-  session.release = null;
   await render(
     <ThemeProvider>
       <SeededSeasonProvider>
-        <YouScreen onOpenGarden={onOpenGarden} session={SESSION} units={units} />
+        <YouScreen
+          onOpenAccount={onOpenAccount}
+          onOpenGarden={onOpenGarden}
+          session={SESSION}
+          units={units}
+        />
       </SeededSeasonProvider>
     </ThemeProvider>,
   );
@@ -219,19 +185,37 @@ describe('what leads somewhere, and what does not', () => {
     expect(opened).toHaveBeenCalledTimes(1);
   });
 
-  it('leaves the zone, the digest and the account as statements, not as buttons', async () => {
+  it('opens the account from the row that names it', async () => {
+    const opened = vi.fn();
+    await draw('light', unitsHandle().handle, () => undefined, opened);
+
+    await userEvent.press(screen.getByRole('button', { name: new RegExp(ADDRESS, 'u') }));
+
+    expect(opened).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the zone and the digest as statements, not as buttons', async () => {
     await draw('light');
 
-    // Three rows, three destinations that are not built. The chevron follows the
-    // destination, so none of the three is a button and none of them carries a
-    // mark promising one. They become buttons on the day their surfaces land.
+    // Two rows, two destinations that are not built. The chevron follows the
+    // destination, so neither is a button and neither carries a mark promising
+    // one. They become buttons on the day their surfaces land.
     const names = screen
       .getAllByRole('button')
       .map((control) => String(control.props['accessibilityLabel'] ?? ''));
 
     expect(names.some((name) => name.startsWith('Zone '))).toBe(false);
-    expect(names.some((name) => name.startsWith(ACCOUNT))).toBe(false);
     expect(names.some((name) => name.includes('message a day'))).toBe(false);
+  });
+
+  it('carries no way out of its own, because the account screen holds it', async () => {
+    await draw('light');
+
+    // The control stood at the foot of this list until 2026-08-12. It is one
+    // press away now, behind the row that names the account, and a session
+    // ending control in a list a gardener scrolls past on the way to the theme
+    // is exactly what the card moved it off.
+    expect(screen.queryByText(SIGN_OUT)).toBeNull();
   });
 });
 
@@ -281,71 +265,5 @@ describe('the three settings rows, which must do exactly what they did before', 
     expect(screen.queryByText(THE_APP)).toBeNull();
     expect(screen.getByText(YOUR_GARDEN)).toBeTruthy();
     expect(screen.getByText(HOW_I_REACH_YOU)).toBeTruthy();
-  });
-});
-
-describe.each(SCHEMES)('the way out, in %s', (scheme) => {
-  it('is the quiet control and not another row', async () => {
-    await draw(scheme);
-
-    // Full width, centred and underlined is what tells the way out apart from a
-    // row at a glance. A session-ending action behind the same shape a gardener
-    // has been tapping to change their units is a trap.
-    expect(styleOf(screen.getByText(SIGN_OUT))).toMatchObject({
-      color: color('action.quietLabel', scheme),
-      fontSize: tokens.type.scale.bodyLarge.size,
-      textDecorationLine: 'underline',
-    });
-    expect(styleOf(screen.getByRole('button', { name: SIGN_OUT }))).toMatchObject({
-      alignSelf: 'stretch',
-      minHeight: tokens.touch.min,
-    });
-  });
-
-  it('stands below the account it acts on, held off the list above it', async () => {
-    await draw(scheme);
-
-    expect(
-      styleOf(drawn(screen.getByRole('button', { name: SIGN_OUT }).parent, 'the way out')),
-    ).toMatchObject({ paddingTop: tokens.space.md });
-  });
-});
-
-describe('what the way out does', () => {
-  it('ends the session', async () => {
-    await draw('light');
-
-    await userEvent.press(screen.getByRole('button', { name: SIGN_OUT }));
-
-    expect(session.calls).toBe(1);
-  });
-
-  it('says what it is doing and shuts while it does it', async () => {
-    // Two presses would start a second sign-out behind the first. The design
-    // system draws no greyed state for a way out, so the label is the whole
-    // state and the control is simply shut for as long as it runs.
-    await draw('light');
-    session.hold = true;
-
-    await userEvent.press(screen.getByRole('button', { name: SIGN_OUT }));
-
-    const running = screen.getByRole('button', { name: SIGNING_OUT });
-    expect(running.props['accessibilityState']).toMatchObject({ disabled: true });
-
-    await userEvent.press(running);
-    expect(session.calls).toBe(1);
-
-    session.release?.();
-  });
-
-  it('says out loud what went wrong, rather than leaving the gardener signed in in silence', async () => {
-    await draw('light');
-    session.outcome = { kind: 'failed', message: WENT_WRONG };
-
-    await userEvent.press(screen.getByRole('button', { name: SIGN_OUT }));
-
-    expect(styleOf(screen.getByText(WENT_WRONG))).toMatchObject({
-      color: color('status.late.ink', 'light'),
-    });
   });
 });

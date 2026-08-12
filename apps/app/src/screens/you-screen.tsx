@@ -1,17 +1,14 @@
 import type { Session } from '@supabase/supabase-js';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { dateOfDayOfYear, dayAndMonth, deviceDateOf } from '../day/calendar';
 import type { Season } from '../day/season';
 import { gardenOf } from '../garden/garden';
-import { signOut } from '../google-auth';
 import { settingValueLabel } from '../settings';
 import { textStyle, useThemed, useThemeHandle } from '../theme';
 import { nextThemeChoice } from '../theme-choice';
 import type { ThemeHandle } from '../use-theme';
-import { QuietButton } from '../ui/controls';
 import { PickGroup, type PickRowProps } from '../ui/pick-row';
 import { useClock } from '../use-clock';
 import { useSeason } from '../use-season';
@@ -26,8 +23,6 @@ import {
   MANAGE_SPACES,
   MEASUREMENTS,
   NO_ADDRESS,
-  SIGNING_OUT,
-  SIGN_OUT,
   TEMPERATURE,
   THEME,
   THE_APP,
@@ -56,14 +51,20 @@ import { loadReach } from '../you/reach';
  * is the last row of the third rather than a group of its own, which is how both
  * the card and the prototype draw it.
  *
- * **Three rows carry no chevron, and their destinations are filed as their own
- * work.** The chevron says a row is a way through, and the surfaces the zone
- * row, the digest row and the account row would lead to are not built. A mark
- * promising a destination the app does not have is the failure the design
- * system's own rule for the counted line already names: a target that answers
- * nothing is worse than a line that simply states it. Each of the three carries
- * a comment saying so, and each gains its handler and its chevron with no other
- * change on the day its destination lands.
+ * **Two rows carry no chevron, and their destinations are filed as their own
+ * work.** The chevron says a row is a way through, and the surfaces the zone row
+ * and the digest row would lead to are not built. A mark promising a destination
+ * the app does not have is the failure the design system's own rule for the
+ * counted line already names: a target that answers nothing is worse than a line
+ * that simply states it. Each of the two carries a comment saying so, and each
+ * gains its handler and its chevron with no other change on the day its
+ * destination lands.
+ *
+ * **Signing out is not on this screen.** It was, under the list, until
+ * 2026-08-12. `component-sign-out.html` puts it on the Account screen the
+ * account row opens, and gives the reason: it is the only thing in the product
+ * that undoes everything at once, and a control with that reach does not belong
+ * in a list a gardener scrolls past on the way to the theme.
  */
 
 /** What the account says about reaching the gardener. */
@@ -93,20 +94,6 @@ function createStyles(scheme: ColorScheme) {
     page: {
       backgroundColor: color('bg.canvas', scheme),
       flex: 1,
-    },
-    // What went wrong on the way out, in the same shape the sign-in screen
-    // states its own failure in: the late ink, one step below the label, said
-    // under the control that failed rather than over the whole screen.
-    problem: {
-      ...textStyle('bodyMedium'),
-      color: color('status.late.ink', scheme),
-      paddingHorizontal: tokens.space.sm,
-      textAlign: 'center',
-    },
-    // The way out, held off the list above it so it never reads as another row.
-    signOut: {
-      gap: tokens.space['2xs'],
-      paddingTop: tokens.space.md,
     },
     // `displayMedium` is the step the token document states for a screen title
     // on a narrative surface, and the exact size `.appbar .title` is set at
@@ -209,12 +196,14 @@ const REACH_ROWS: readonly PickRowProps[] = [
  * @param units - The unit settings and their setters.
  * @param theme - The palette setting and its setter.
  * @param session - The live session, whose address the account row states.
+ * @param onOpenAccount - Where the account row leads.
  * @returns The four rows, in the order the design system draws them.
  */
 function appRows(
   units: UnitPreferencesHandle,
   theme: ThemeHandle,
   session: Session,
+  onOpenAccount: () => void,
 ): readonly PickRowProps[] {
   const { preferences } = units;
   return [
@@ -244,59 +233,14 @@ function appRows(
     },
     {
       label: ACCOUNT,
-      // No handler, and therefore no chevron: the surface that would show the
-      // account in full is not built yet. Signing out is below the list, which
-      // is where the design system puts a way out.
       caption: session.user.email ?? NO_ADDRESS,
+      // A chevron, because the surface it promises exists: the Account screen,
+      // which states the account in full and holds the one control that ends
+      // the session. `component-surfaces.html` drew this row with a chevron
+      // before that screen was built, and this is the row catching up.
+      onPress: onOpenAccount,
     },
   ];
-}
-
-/**
- * The way out, whether it is mid-flight, and whatever went wrong last time.
- *
- * The design system's quiet control, which it defines in one line as "the way
- * out: never the thing being asked for, and never hidden either". It is not a
- * row, and it must not be: a row is a way through, and a control that ends the
- * session behind the same shape a gardener has been tapping to change their
- * units is a trap. Full width, centred and underlined is what tells the two
- * apart at a glance, and it stands below the account it acts on.
- *
- * Its own component because the pending flag is nobody else's business. The
- * screen around it does not change while a sign-out runs, so holding the flag
- * here keeps that screen a layout rather than a state machine.
- *
- * A failure is said out loud rather than swallowed. Without it the control
- * greys, un-greys, and the gardener is still signed in with nothing said, which
- * is indistinguishable from a control that does nothing.
- */
-function SignOutControl(): React.JSX.Element {
-  const styles = useThemed(THEMES);
-  const [signingOut, setSigningOut] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-
-  const handleSignOut = async (): Promise<void> => {
-    setSigningOut(true);
-    try {
-      const outcome = await signOut();
-      setProblem(outcome.kind === 'failed' ? outcome.message : null);
-    } finally {
-      setSigningOut(false);
-    }
-  };
-
-  return (
-    <View style={styles.signOut}>
-      <QuietButton
-        disabled={signingOut}
-        label={signingOut ? SIGNING_OUT : SIGN_OUT}
-        onPress={() => {
-          void handleSignOut();
-        }}
-      />
-      {problem === null ? null : <Text style={styles.problem}>{problem}</Text>}
-    </View>
-  );
 }
 
 /**
@@ -305,15 +249,18 @@ function SignOutControl(): React.JSX.Element {
  * @param props.session - The live session.
  * @param props.units - The account's two unit settings, and their setters.
  * @param props.onOpenGarden - Where the row counting the spaces leads.
+ * @param props.onOpenAccount - Where the account row leads.
  */
 export function YouScreen({
   session,
   units,
   onOpenGarden,
+  onOpenAccount,
 }: {
   readonly session: Session;
   readonly units: UnitPreferencesHandle;
   readonly onOpenGarden: () => void;
+  readonly onOpenAccount: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const theme = useThemeHandle();
@@ -335,9 +282,8 @@ export function YouScreen({
         <PickGroup label={YOUR_GARDEN} rows={gardenRows(season, today, onOpenGarden)} />
         <PickGroup label={HOW_I_REACH_YOU} rows={REACH_ROWS} />
         {settingsAreKnown ? (
-          <PickGroup label={THE_APP} rows={appRows(units, theme, session)} />
+          <PickGroup label={THE_APP} rows={appRows(units, theme, session, onOpenAccount)} />
         ) : null}
-        <SignOutControl />
       </ScrollView>
     </View>
   );

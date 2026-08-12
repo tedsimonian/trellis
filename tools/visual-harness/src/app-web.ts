@@ -67,6 +67,15 @@ const HARNESS_SEASON_KEY = 'trellis.harness.season.v1';
 const HARNESS_ONBOARDING_KEY = 'trellis.harness.onboarding.v1';
 
 /**
+ * Where the app reads which state to drive sign-in or sign-out to.
+ *
+ * `google-auth.harness.ts` states the key and the names it takes. Without it the
+ * two cards' working, failed and returning drawings are all unreachable in a
+ * browser: every one of them is behind a real Play Services call.
+ */
+const HARNESS_AUTH_KEY = 'trellis.harness.auth.v1';
+
+/**
  * How long the Expo dev server is given to start listening, in milliseconds.
  *
  * Metro's cold start is the slow part, and on a first run it is also resolving
@@ -377,6 +386,7 @@ function marksFor(
     [HARNESS_GARDEN_KEY]: markWhen(surface.fixtureGarden === true, 'on'),
     [HARNESS_SEASON_KEY]: markWhen(surface.signedIn && onboardingAt === null, 'on'),
     [HARNESS_ONBOARDING_KEY]: onboardingAt,
+    [HARNESS_AUTH_KEY]: surface.authAt ?? null,
   };
 }
 
@@ -599,17 +609,23 @@ interface Reached {
 /**
  * What the app has to have drawn before a surface's steps are clicked.
  *
- * Two sentences for the two halves of the app, and the surface's own for
- * onboarding. Onboarding is signed in and has no tab bar, so neither of the two
- * is ever drawn on it, and it has no steps to click either: the screen the
- * harness asked for is already the one up, so the thing that proves the app
- * arrived is the same sentence the shutter checks for.
+ * A surface with steps is reached by pressing them, so what has to be up first
+ * is whichever half of the app those presses start from, and there is one
+ * sentence for each half.
+ *
+ * **A surface with no steps is already the one the harness asked for**, so the
+ * thing that proves the app arrived is the same sentence the shutter checks for.
+ * That is true of onboarding, which is signed in and has no tab bar so neither
+ * home sentence is ever drawn on it, and it is true of the sign-in screen's own
+ * variants: the returning one draws Welcome back and none of the first run's
+ * prose, so a run that waited on the home sentence waited its whole ten minutes
+ * out on a screen that was already on the display. Measured 2026-08-12.
  *
  * @param surface - The surface being reached.
  * @returns Text that is on it and not on what came before it.
  */
 function readyTextFor(surface: AppSurface): string {
-  if (surface.onboardingAt !== undefined) return surface.drawnWhen;
+  if (surface.steps.length === 0) return surface.drawnWhen;
   return surface.signedIn ? HOME_TEXT.signedIn : HOME_TEXT.signedOut;
 }
 
@@ -715,6 +731,14 @@ async function capture(
     // transition does not.
     await chrome.wait(STEP_SETTLE_MS);
   }
+
+  // Once more, after the last step has settled. React Native for the web takes
+  // input focus asynchronously, so the blur inside the loop can run before the
+  // control it was meant for has it, and the ring is then still on the control
+  // when the shutter opens. That is a difference the harness caused rather than
+  // one the app has, and it was in every picture reached by a press until
+  // 2026-08-12.
+  if (surface.steps.length > 0) await blurTheLastPress();
 
   // The last two things before the shutter, because the picture is named after a
   // surface and the surface has to be the one on the screen.
