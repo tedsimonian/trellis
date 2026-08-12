@@ -47,7 +47,7 @@ describe('the place a garden is in', () => {
   it('names the place off the space rather than off the climate cell', () => {
     const season = loadSeason();
 
-    expect(placeDetail(season, TODAY, METRIC).where).toBe(season.space.location.label);
+    expect(placeDetail(season, TODAY, METRIC).where).toBe(season.spaces[0].location.label);
   });
 
   it('states the zone in the words the You tab already states it in', () => {

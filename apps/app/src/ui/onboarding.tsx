@@ -850,29 +850,42 @@ export function CropPick({
 }
 
 /**
- * The one free-text field in the flow, which is the town somebody types.
+ * A free-text field, which the product has exactly two of.
  *
- * @param props.label - What it is asking for.
+ * `component-inputs.html` names both and draws them identically: "the name of a
+ * garden space, and the name of a city if location is entered by hand". A 56dp
+ * field with a 2dp outline, and no floating label, because a label that moves
+ * is unreadable in glare.
+ *
+ * @param props.label - What it is asking for, which is always its name for a
+ *        screen reader and is drawn above it unless the screen has already
+ *        asked the same question in its own heading.
+ * @param props.labelled - Whether to draw the label as well as announce it.
  * @param props.value - What has been typed.
  * @param props.onChange - What typing does.
  * @param props.onSubmit - What the keyboard's own go key does.
+ * @param props.returnKeyType - What that key says, which is the act it runs.
  */
-export function TownField({
+export function TextField({
   label,
+  labelled = true,
   value,
   onChange,
   onSubmit,
+  returnKeyType = 'search',
 }: {
   readonly label: string;
+  readonly labelled?: boolean;
   readonly value: string;
   readonly onChange: (next: string) => void;
   readonly onSubmit: () => void;
+  readonly returnKeyType?: 'search' | 'done';
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const scheme = useScheme();
   return (
     <View>
-      <Text style={styles.fieldLabel}>{label}</Text>
+      {labelled ? <Text style={styles.fieldLabel}>{label}</Text> : null}
       <TextInput
         accessibilityLabel={label}
         autoCapitalize="words"
@@ -880,7 +893,7 @@ export function TownField({
         onChangeText={onChange}
         onSubmitEditing={onSubmit}
         placeholderTextColor={color('text.muted', scheme)}
-        returnKeyType="search"
+        returnKeyType={returnKeyType}
         style={styles.field}
         value={value}
       />

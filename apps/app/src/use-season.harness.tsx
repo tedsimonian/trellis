@@ -62,6 +62,10 @@ const HARNESS_HANDLE: SeasonHandle = {
     // The screen behind the row is photographed on its own, so a run never has
     // to see the row change.
   },
+  addSpace: () => {
+    // The same again. Every screen of adding a space is photographed by naming
+    // it, so a run reaches all six without ever finishing the flow.
+  },
   saveFailed: false,
 };
 

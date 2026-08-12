@@ -175,6 +175,7 @@ export function dayScreen(input: DayInput): DayScreen {
       reachability: input.reachability,
       saveFailed: input.saveFailed,
       refusedJob: input.refusedJob,
+      replan: input.season.replan,
     }),
   };
 }

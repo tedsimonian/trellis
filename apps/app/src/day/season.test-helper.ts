@@ -103,6 +103,18 @@ export interface CandidateSpec {
   readonly asksAbout?: string;
 }
 
+/**
+ * The space a candidate belongs to unless a test says otherwise.
+ *
+ * The seeded season's own, because `seasonOf` below stands these candidates on
+ * that season and three surfaces now resolve a job's space by identifier: the
+ * detail view reads the crop record behind the planting, the diary says where
+ * the work happened, and the garden draws it. A candidate naming a space the
+ * season does not hold is a job in somebody else's garden, and each of the three
+ * correctly says nothing about it.
+ */
+const SEEDED_SPACE_ID = loadSeason().spaces[0].id;
+
 /** The question the engine asks about a job it heard nothing about. */
 const QUESTION_TEMPLATE = {
   id: 'observe.confirm.missed_job',
@@ -143,7 +155,7 @@ export function candidateOf(spec: CandidateSpec): TaskCandidate {
   const template = templateOf(spec);
   return {
     id: spec.id,
-    garden_space_id: spec.space ?? 'space-test',
+    garden_space_id: spec.space ?? SEEDED_SPACE_ID,
     planting_id: spec.planting ?? `planting-${spec.id}`,
     subject_task_id: spec.asksAbout ?? null,
     family: template.family,
@@ -178,8 +190,8 @@ export function taskOf(spec: CandidateSpec, units: UnitPreferences = METRIC): Ta
 /**
  * A season with the given days on it.
  *
- * The space, the climate and the forecast come from the seeded season, because
- * nothing under test reads them and building a whole garden would be noise.
+ * The spaces, the climate and the forecast come from the seeded season, and
+ * `SEEDED_SPACE_ID` above is what keeps a candidate inside one of them.
  *
  * @param days - The days, each with the candidates released into it.
  * @returns The season.

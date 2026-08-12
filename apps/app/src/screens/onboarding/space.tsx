@@ -107,7 +107,19 @@ export function GrowScreen({ flow }: { readonly flow: OnboardingHandle }): React
   const scheme = useScheme();
   return (
     <>
-      <Question body={START_WITH_ONE} title={WHERE_WILL_YOU_GROW} />
+      {/*
+        The line under the question is setting up's alone. "You can add more
+        later. Start with one." is a reassurance offered to somebody who has no
+        garden yet, and a gardener adding a second space is doing the later, so
+        it is dropped rather than reworded. That is the same omission, for the
+        same reason, that the returning sign-in variant makes with its second
+        line: a sentence that is not true on this surface is taken off rather
+        than replaced with one the design system has not written.
+      */}
+      <Question
+        body={flow.state.kind === 'first-garden' ? START_WITH_ONE : null}
+        title={WHERE_WILL_YOU_GROW}
+      />
       <View style={styles.answers}>
         {GROW_CHOICES.map(({ value, label, glyph: Glyph }) => (
           <ChoiceButton

@@ -1,9 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { SpacePurpose } from '@trellis/domain';
+import type { CropRecord } from '@trellis/crop-schema/pure';
+import type { Forecast, GardenSpace, SpacePurpose } from '@trellis/domain';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 
-import { seasonFromWire, withSpacePurpose, type Season } from './day/season';
+import { seasonFromWire, storedSeasonFrom, withSpacePurpose, type Season } from './day/season';
 import type { WireSeededSeason } from './generated/seeded-season';
+import { replannedSeason } from './season/replan';
 
 /**
  * The gardener's own season, read from the device once and held for the life of
@@ -26,8 +28,21 @@ import type { WireSeededSeason } from './generated/seeded-season';
  * `seasonFromWire` is the only place any of the three becomes a drawn season.
  */
 
-/** Where the gardener's season lives on the device. */
-export const SEASON_KEY = 'trellis.season.v1';
+/**
+ * Where the gardener's season lives on the device.
+ *
+ * The version moved to two when the garden grew past one bed. A season written
+ * by an earlier build names one `space` rather than a list of them, and records
+ * neither the week the gardener said they have nor anything about a rebuild.
+ * The list can be lifted; the week cannot, because the field did not exist when
+ * the value was written, and it is the one answer a rebuild has to spend rather
+ * than guess. So a version one season is not read at all and its gardener walks
+ * setting up once more, which is the only place that answer has ever come from.
+ *
+ * That costs a development garden and nothing else: nothing has shipped, so no
+ * gardener holds a version one season.
+ */
+export const SEASON_KEY = 'trellis.season.v2';
 
 /** What every screen behind the tab bar can read, and what onboarding writes. */
 export interface SeasonHandle {
@@ -51,8 +66,29 @@ export interface SeasonHandle {
    * for flowers keeps all three. See `withSpacePurpose`.
    */
   readonly setPurpose: (spaceId: string, purpose: SpacePurpose) => void;
+  /**
+   * Adds a space the gardener just described, and rebuilds the plan around it.
+   *
+   * The whole garden and not the new bed alone. A gardener has one hour a week
+   * rather than one hour per space, so the plan is rebuilt from today across
+   * every space under the one shared weekly budget, which the captain settled
+   * on 12 August 2026. Work already promised can move, and what moved is
+   * recorded on the season so the day can say so. See `season/replan.ts`.
+   */
+  readonly addSpace: (added: AddedSpace) => void;
   /** True when the last write could not be stored. */
   readonly saveFailed: boolean;
+}
+
+/** A space the gardener has just finished describing, and what it needs planning. */
+export interface AddedSpace {
+  readonly space: GardenSpace;
+  /** The curated record behind every crop it plants, keyed by slug. */
+  readonly crops: ReadonlyMap<string, CropRecord>;
+  /** A fresh forecast for the garden, reaching forward from today. */
+  readonly forecast: Forecast;
+  /** Today, as the phone's own calendar states it. */
+  readonly today: string;
 }
 
 const SeasonContext = createContext<SeasonHandle | null>(null);
@@ -84,9 +120,7 @@ async function readStored(): Promise<WireSeededSeason | null> {
   try {
     const raw = await AsyncStorage.getItem(SEASON_KEY);
     if (raw === null) return null;
-    const wire = JSON.parse(raw) as WireSeededSeason;
-    seasonFromWire(wire);
-    return wire;
+    return storedSeasonFrom(JSON.parse(raw));
   } catch {
     return null;
   }
@@ -161,13 +195,41 @@ export function SeasonProvider({
     );
   };
 
+  // Folded in the same way, and for a harder reason than the answer above: the
+  // rebuild is a function of the whole season, so building it from the season
+  // this render was drawn with would plan against a garden that had already
+  // moved on.
+  const addSpace = (added: AddedSpace): void => {
+    setWire((current) => (current === null ? current : withSpace(current, added)));
+  };
+
   const season = wire === null ? null : seasonFromWire(wire);
 
   return (
-    <SeasonContext.Provider value={{ season, reading, plant, setPurpose, saveFailed }}>
+    <SeasonContext.Provider value={{ season, reading, plant, setPurpose, addSpace, saveFailed }}>
       {children}
     </SeasonContext.Provider>
   );
+}
+
+/**
+ * The season with one more space in it, replanned from today.
+ *
+ * @param current - The season as it stands.
+ * @param added - The space, its crops, a fresh forecast and today.
+ * @returns The season to store.
+ */
+function withSpace(current: WireSeededSeason, added: AddedSpace): WireSeededSeason {
+  return replannedSeason({
+    wire: current,
+    spaces: [...current.spaces, added.space],
+    // The crops the garden already grows, and the ones the new bed brings. A
+    // slug both spaces plant resolves to one record either way, because the
+    // catalogue is keyed on the slug.
+    crops: new Map([...Object.entries(current.crops), ...added.crops]),
+    forecast: added.forecast,
+    today: added.today,
+  });
 }
 
 /**

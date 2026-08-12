@@ -60,6 +60,7 @@ function steppable(rung: SpaceRung): boolean {
  * @param props.units - The gardener's two unit settings, which every figure is written in.
  * @param props.garden - The three ways the gardener can change any of it.
  * @param props.onOpenPurpose - What the row at the foot of the space opens.
+ * @param props.onAddSpace - What the last card in the row opens.
  */
 function OpenSpace({
   screen,
@@ -67,12 +68,14 @@ function OpenSpace({
   units,
   garden,
   onOpenPurpose,
+  onAddSpace,
 }: {
   readonly screen: GardenScreenValue;
   readonly space: SpaceView;
   readonly units: UnitPreferences;
   readonly garden: GardenHandle;
   readonly onOpenPurpose: (spaceId: string) => void;
+  readonly onAddSpace: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
@@ -100,7 +103,7 @@ function OpenSpace({
       </ScrollView>
       {screen.carousel === null ? null : (
         <View style={styles.carousel}>
-          <SpaceCarousel cards={screen.carousel} onOpen={garden.open} />
+          <SpaceCarousel cards={screen.carousel} onAdd={onAddSpace} onOpen={garden.open} />
         </View>
       )}
     </View>
@@ -113,13 +116,17 @@ function OpenSpace({
  * @param props.units - The gardener's two unit settings, which every figure is written in.
  * @param props.onOpenPurpose - What the row at the foot of a space opens, which
  *        is a screen pushed over this tab rather than a fourth shape of it.
+ * @param props.onAddSpace - What the last card in the row under the plot opens,
+ *        which is a screen pushed over this tab for the same reason.
  */
 export function GardenScreen({
   units,
   onOpenPurpose,
+  onAddSpace,
 }: {
   readonly units: UnitPreferences;
   readonly onOpenPurpose: (spaceId: string) => void;
+  readonly onAddSpace: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const garden = useGarden(units);
@@ -136,6 +143,7 @@ export function GardenScreen({
   return (
     <OpenSpace
       garden={garden}
+      onAddSpace={onAddSpace}
       onOpenPurpose={onOpenPurpose}
       screen={screen}
       space={screen.space}

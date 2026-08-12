@@ -9,7 +9,13 @@
 // file moving.
 
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { ClimateCell, Forecast, GardenSpace, TaskCandidate } from '@trellis/domain';
+import type {
+  ClimateCell,
+  Forecast,
+  GardenSpace,
+  TaskCandidate,
+  WeeklyTimeBudget,
+} from '@trellis/domain';
 
 /**
  * A candidate as it crosses a boundary that cannot carry a Date.
@@ -22,6 +28,23 @@ export type WireCandidate = Omit<TaskCandidate, 'window_start' | 'window_end'> &
   readonly window_end: string;
 };
 
+/**
+ * What the last rebuild of a plan moved, which is the one thing a re-plan owes
+ * the gardener.
+ *
+ * Adding a space re-plans from today across every space under the one shared
+ * weekly budget, so work already promised in an existing space can move. The
+ * captain accepted that cost on 12 August 2026 on one condition: the gardener
+ * is told rather than having the plan quietly rewritten. This is what the day
+ * reads to tell them.
+ */
+export interface WireReplan {
+  /** The calendar date the plan was rebuilt, in the garden's own timezone. */
+  readonly on: string;
+  /** How many jobs already promised changed the day or the window they sat on. */
+  readonly movedJobs: number;
+}
+
 /** One day of the seeded season, and what the engine released into it. */
 export interface WireSeededDay {
   readonly date: string;
@@ -30,7 +53,14 @@ export interface WireSeededDay {
 
 /** The whole seeded season, as the generator wrote it down. */
 export interface WireSeededSeason {
-  readonly space: GardenSpace;
+  /**
+   * The gardener's spaces, in the order they were added.
+   *
+   * A list even where there is one, because a garden grows: adding a space
+   * re-plans every space under the one shared weekly budget, so nothing above
+   * this shape may assume a garden has exactly one bed in it.
+   */
+  readonly spaces: readonly GardenSpace[];
   /**
    * The curated record for every crop this garden has planted, keyed by slug.
    *
@@ -45,116 +75,134 @@ export interface WireSeededSeason {
   /** What the terrain guard said about this place, or null where it said nothing. */
   readonly climateWarning: string | null;
   readonly forecast: Forecast;
+  /**
+   * The band the gardener said their week holds, or null where nobody asked.
+   *
+   * Recorded on the plan because it is what the plan was built with, and
+   * because rebuilding it has to spend the same week rather than a fresh one.
+   * `profiles.weekly_time_budget` is its real home; it lives here until the app
+   * writes that table at run time, in the same way the two unit settings live
+   * on the device.
+   *
+   * Null is not a band and does not stand in for one: it means nobody was
+   * asked, which leaves the per-day and per-space caps to do the work on their
+   * own. That is what the seeded season carries.
+   */
+  readonly timeBudget: WeeklyTimeBudget | null;
+  /** What the last rebuild moved, or null for a plan built once and left alone. */
+  readonly replan: WireReplan | null;
   readonly days: readonly WireSeededDay[];
 }
 
 /** The season the app opens on. */
 export const SEEDED_SEASON: WireSeededSeason = {
-  space: {
-    id: 'space-minneapolis-app-seed',
-    name: 'Back yard raised bed',
-    exposure: 'outdoor',
-    placement: 'backyard',
-    purpose: 'food',
-    location: {
-      label: 'Minneapolis, MN',
-      latitude: 44.98,
-      longitude: -93.26,
-      timezone: 'America/Chicago',
-      country: 'US',
-      admin1: 'Minnesota',
-      source: 'manual',
+  spaces: [
+    {
+      id: 'space-minneapolis-app-seed',
+      name: 'Back yard raised bed',
+      exposure: 'outdoor',
+      placement: 'backyard',
+      purpose: 'food',
+      location: {
+        label: 'Minneapolis, MN',
+        latitude: 44.98,
+        longitude: -93.26,
+        timezone: 'America/Chicago',
+        country: 'US',
+        admin1: 'Minnesota',
+        source: 'manual',
+      },
+      aspect_degrees: 180,
+      sun_hours_estimate: 7,
+      shade_level: 'light',
+      grow_light: 'none',
+      greenhouse_readings: [],
+      containers: [
+        {
+          id: 'back-raised-bed',
+          kind: 'raised_bed',
+          label: 'back raised bed',
+          depth_cm: 30,
+          volume_l: 340,
+          growing_medium: 'raised_bed_mix',
+          quantity: 1,
+        },
+        {
+          id: 'grow-bags',
+          kind: 'grow_bag',
+          label: 'grow bags by the fence',
+          depth_cm: 35,
+          volume_l: 40,
+          growing_medium: 'soilless_potting_mix',
+          quantity: 3,
+        },
+      ],
+      plantings: [
+        {
+          id: 'planting-cherry-tomato',
+          container_id: 'grow-bags',
+          crop_slug: 'cherry-tomato',
+          cultivar: 'Sungold',
+          quantity: 3,
+          source: 'seed',
+          status: 'active',
+          current_stage_key: 'fruiting',
+          stage_entered_on: '2026-07-18',
+          started_on: '2026-03-24',
+          hardening_off_days_done: 0,
+          last_watered_on: '2026-08-06',
+          planting_year_index: 1,
+          supply_marks: [],
+        },
+        {
+          id: 'planting-basil',
+          container_id: 'back-raised-bed',
+          crop_slug: 'basil',
+          cultivar: 'Genovese',
+          quantity: 4,
+          source: 'seed',
+          status: 'active',
+          current_stage_key: 'vegetative',
+          stage_entered_on: '2026-07-05',
+          started_on: '2026-06-14',
+          hardening_off_days_done: 0,
+          last_watered_on: '2026-08-06',
+          planting_year_index: 1,
+          supply_marks: [],
+        },
+        {
+          id: 'planting-radish-july',
+          container_id: 'back-raised-bed',
+          crop_slug: 'radish',
+          cultivar: 'Cherry Belle',
+          quantity: 40,
+          source: 'seed',
+          status: 'active',
+          current_stage_key: 'seedling',
+          stage_entered_on: '2026-08-02',
+          started_on: '2026-07-26',
+          hardening_off_days_done: 0,
+          last_watered_on: '2026-08-07',
+          planting_year_index: 1,
+          supply_marks: [],
+        },
+        {
+          id: 'planting-radish-august',
+          container_id: 'back-raised-bed',
+          crop_slug: 'radish',
+          cultivar: 'French Breakfast',
+          quantity: 40,
+          source: 'seed',
+          status: 'planned',
+          current_stage_key: 'sown',
+          stage_entered_on: '2026-08-09',
+          hardening_off_days_done: 0,
+          planting_year_index: 1,
+          supply_marks: [],
+        },
+      ],
     },
-    aspect_degrees: 180,
-    sun_hours_estimate: 7,
-    shade_level: 'light',
-    grow_light: 'none',
-    greenhouse_readings: [],
-    containers: [
-      {
-        id: 'back-raised-bed',
-        kind: 'raised_bed',
-        label: 'back raised bed',
-        depth_cm: 30,
-        volume_l: 340,
-        growing_medium: 'raised_bed_mix',
-        quantity: 1,
-      },
-      {
-        id: 'grow-bags',
-        kind: 'grow_bag',
-        label: 'grow bags by the fence',
-        depth_cm: 35,
-        volume_l: 40,
-        growing_medium: 'soilless_potting_mix',
-        quantity: 3,
-      },
-    ],
-    plantings: [
-      {
-        id: 'planting-cherry-tomato',
-        container_id: 'grow-bags',
-        crop_slug: 'cherry-tomato',
-        cultivar: 'Sungold',
-        quantity: 3,
-        source: 'seed',
-        status: 'active',
-        current_stage_key: 'fruiting',
-        stage_entered_on: '2026-07-18',
-        started_on: '2026-03-24',
-        hardening_off_days_done: 0,
-        last_watered_on: '2026-08-06',
-        planting_year_index: 1,
-        supply_marks: [],
-      },
-      {
-        id: 'planting-basil',
-        container_id: 'back-raised-bed',
-        crop_slug: 'basil',
-        cultivar: 'Genovese',
-        quantity: 4,
-        source: 'seed',
-        status: 'active',
-        current_stage_key: 'vegetative',
-        stage_entered_on: '2026-07-05',
-        started_on: '2026-06-14',
-        hardening_off_days_done: 0,
-        last_watered_on: '2026-08-06',
-        planting_year_index: 1,
-        supply_marks: [],
-      },
-      {
-        id: 'planting-radish-july',
-        container_id: 'back-raised-bed',
-        crop_slug: 'radish',
-        cultivar: 'Cherry Belle',
-        quantity: 40,
-        source: 'seed',
-        status: 'active',
-        current_stage_key: 'seedling',
-        stage_entered_on: '2026-08-02',
-        started_on: '2026-07-26',
-        hardening_off_days_done: 0,
-        last_watered_on: '2026-08-07',
-        planting_year_index: 1,
-        supply_marks: [],
-      },
-      {
-        id: 'planting-radish-august',
-        container_id: 'back-raised-bed',
-        crop_slug: 'radish',
-        cultivar: 'French Breakfast',
-        quantity: 40,
-        source: 'seed',
-        status: 'planned',
-        current_stage_key: 'sown',
-        stage_entered_on: '2026-08-09',
-        hardening_off_days_done: 0,
-        planting_year_index: 1,
-        supply_marks: [],
-      },
-    ],
-  },
+  ],
   crops: {
     basil: {
       slug: 'basil',
@@ -2244,6 +2292,8 @@ export const SEEDED_SEASON: WireSeededSeason = {
       },
     ],
   },
+  timeBudget: null,
+  replan: null,
   days: [
     {
       date: '2026-08-09',

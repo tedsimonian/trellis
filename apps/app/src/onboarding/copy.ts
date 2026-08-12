@@ -924,3 +924,64 @@ export const GREENHOUSE_STRUCTURE_LABEL = {
 export const SHADED_FROM_OUTSIDE = 'Is anything shading it from outside?';
 export const SHADED_FROM_OUTSIDE_BODY =
   'A wall, a fence or a tree outside the glass takes hours off the day inside it.';
+
+/* ---------------------------------------------------------------------------
+ * The last step of adding a space: what to call it
+ * ------------------------------------------------------------------------ */
+
+/**
+ * The one question the second flow asks that the first does not.
+ *
+ * `component-inputs.html`'s own words, and it is one of the two free text
+ * fields in the whole product: "the name of a garden space, and the name of a
+ * city if location is entered by hand". `garden-plot.html` says why it is a
+ * step here and not there: "with one space a name is a label; with two it is
+ * how the gardener tells their spaces apart in the carousel and how tasks say
+ * where to go".
+ */
+export const WHAT_DO_YOU_CALL_THIS_SPACE = 'What do you call this space?';
+
+/**
+ * The control that ends the flow.
+ *
+ * **An extension to the design system, marked as one.** The carousel card that
+ * opens the flow is `Add a space`, and no card writes the control that closes
+ * it. The word is built from the system's own vocabulary rather than written
+ * fresh: `this` is the word `garden-plot.html` keeps on every surface that
+ * speaks about one particular space, which is why the purpose question is
+ * *What is this bed for?* and the row above it is *This space*.
+ */
+export const ADD_THIS_SPACE = 'Add this space';
+
+/**
+ * The same control while the space is being written and the plan rebuilt.
+ *
+ * The label is the state, which is the rule every other working control in this
+ * flow is built on: `FINDING_YOU` and `LOOKING` are the same shape, and the
+ * states card gives this product no spinner to reach for.
+ */
+export const ADDING_THIS_SPACE = 'Adding it...';
+
+/**
+ * What the day says on the morning a new space rebuilt the plan.
+ *
+ * **An extension to the design system, marked as one.** The captain settled on
+ * 12 August 2026 that adding a space re-plans from today across every space
+ * under the one shared weekly budget, and that the gardener has to be told
+ * their plan moved rather than have it quietly rewritten. No card writes that
+ * sentence, because no card had that decision in front of it.
+ *
+ * It is built to the rules that do exist. `voice-rules.html` gives the agent
+ * *I* for what it decided, puts the action first and the reason behind it, and
+ * requires a number rather than an adjective; `voice-confirmation.html` calls a
+ * visible consequence "the only reason anybody answers the second question".
+ * The second sentence is the reason, and it is the budget rule in the
+ * gardener's own terms rather than a restatement of the first.
+ *
+ * @param moved - How many jobs already promised changed day or window.
+ * @returns The line on the quiet strip.
+ */
+export function planMovedLine(moved: number): string {
+  const jobs = moved === 1 ? 'one job' : `${countWord(moved)} jobs`;
+  return `I have moved ${jobs} to fit your new space in. Your week is shared across the whole garden.`;
+}

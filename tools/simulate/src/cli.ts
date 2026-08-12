@@ -1,5 +1,5 @@
 import { climateCellKey } from '@trellis/climate';
-import { argument, loadEnv, required } from '@trellis/config';
+import { argument, argumentList, loadEnv, required } from '@trellis/config';
 import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   formatMeasurement,
@@ -14,15 +14,10 @@ import {
   type TaskCandidate,
   type UnitPreferences,
 } from '@trellis/domain';
-import {
-  generateCandidates,
-  synthesise,
-  validateCandidates,
-  type HeldCandidate,
-} from '@trellis/task-engine';
+import { runDay, type HeldCandidate } from '@trellis/task-engine';
 import {
   loadGuardedCell,
-  loadSpaceFile,
+  loadSpaceFiles,
   loadValidatedCrops,
   timeBudgetFrom,
   unitPreferencesFrom,
@@ -82,29 +77,45 @@ function windowLabel(task: Task): string {
   return `${format(task.window_start)} -> ${format(task.window_end)}`;
 }
 
+/** The garden's own place, which is an account fact and identical on every space. */
+function placeLabel(spaces: readonly GardenSpace[]): string {
+  return spaces[0]?.location.label ?? 'nowhere';
+}
+
+/** How many spaces this run covers, in the words a person would read. */
+function spaceCount(spaces: readonly GardenSpace[]): string {
+  return `${String(spaces.length)} ${spaces.length === 1 ? 'space' : 'spaces'}`;
+}
+
+/** The two weather figures the run's own day carries, where the forecast has it. */
+function weatherParts(forecast: Forecast, units: UnitPreferences): readonly string[] {
+  const today = forecast.days.find((day) => day.date === required('date'));
+  if (today === undefined) return [];
+  return [
+    `tmin ${formatMeasurement({ value: today.temperature_min_c, unit: 'C' }, units)}`,
+    `P(frost) ${String(Math.round(today.frost_probability * PERCENT))}%`,
+  ];
+}
+
 function printHeader(
-  space: GardenSpace,
+  spaces: readonly GardenSpace[],
   climate: ClimateCell,
   forecast: Forecast,
   at: Date,
   units: UnitPreferences,
   warning: string | null,
 ): void {
-  const today = forecast.days.find((day) => day.date === required('date'));
   const year = at.getUTCFullYear();
-  const parts = [
-    required('date'),
-    space.location.label,
-    `zone ${climate.hardiness_zone}`,
-    `last frost p50 ${shortDate(year, climate.last_spring_frost.p50_day_of_year)}`,
-  ];
-  if (today !== undefined) {
-    parts.push(
-      `tmin ${formatMeasurement({ value: today.temperature_min_c, unit: 'C' }, units)}`,
-      `P(frost) ${String(Math.round(today.frost_probability * PERCENT))}%`,
-    );
-  }
-  console.log(parts.join('  '));
+  console.log(
+    [
+      required('date'),
+      placeLabel(spaces),
+      spaceCount(spaces),
+      `zone ${climate.hardiness_zone}`,
+      `last frost p50 ${shortDate(year, climate.last_spring_frost.p50_day_of_year)}`,
+      ...weatherParts(forecast, units),
+    ].join('  '),
+  );
   console.log('');
   if (warning !== null) {
     console.log(warning);
@@ -153,19 +164,23 @@ const at = parseIsoDate(dateArgument);
 // season replayable and what an ESLint rule enforces.
 const now = argument('now') === undefined ? new Date() : parseIsoDate(required('now'));
 
-const space = await loadSpaceFile(required('space'));
+// `--space` once per space. A gardener has one hour a week and not one hour per
+// space, so a run that names two of them shows the shared weekly cap doing its
+// job: the second pass sees what the first one already released.
+const spaces = await loadSpaceFiles(argumentList('space'));
+const [account] = spaces;
 const crops = indexCropsBySlug(await loadValidatedCrops());
-const { cell: climate, warning: climateWarning } = await loadGuardedCell(space, dateArgument);
+const { cell: climate, warning: climateWarning } = await loadGuardedCell(account, dateArgument);
 // The recording cache is filed under the cell rather than under the garden, so
 // two gardens in one cell replay the same weather.
-const cellKey = climateCellKey(space.location.latitude, space.location.longitude);
+const cellKey = climateCellKey(account.location.latitude, account.location.longitude);
 
 const { forecast } = await resolveForecast(
   {
     host: env.TRELLIS_FORECAST_HOST,
-    latitude: space.location.latitude,
-    longitude: space.location.longitude,
-    timezone: space.location.timezone,
+    latitude: account.location.latitude,
+    longitude: account.location.longitude,
+    timezone: account.location.timezone,
     cellKey,
     timeoutMs: env.TRELLIS_REQUEST_TIMEOUT_MS,
     provider: frostProviderFor(env.TRELLIS_FROST_PROVIDER),
@@ -176,44 +191,95 @@ const { forecast } = await resolveForecast(
 
 requireForecastFor(forecast, dateArgument);
 
-const units = unitPreferencesFrom(space);
-// One pass on one day for one space, so nothing has been released before it:
-// both counts start at zero and the caps are measured from there.
-const context = {
-  at,
-  units,
-  space,
-  crops,
-  climate,
-  forecast,
-  timeBudget: timeBudgetFrom(),
-  openTasks: [],
-  // Nothing has been released before this pass, so nothing can have gone
-  // unanswered either. A confirmation needs a job whose window closed with
-  // nothing said, and a single day for a single space has no such history.
-  // `pnpm simulate:season` is the command that walks one.
-  unanswered: [],
-  releasedToday: 0,
-  releasedThisWeek: 0,
-};
-const { candidates, held } = generateCandidates(context);
-const { validated, judged } = validateCandidates(context, candidates);
+const units = unitPreferencesFrom(account);
+const timeBudget = timeBudgetFrom();
 
-printHeader(space, climate, forecast, at, units, climateWarning);
+printHeader(spaces, climate, forecast, at, units, climateWarning);
 
-const slugFor = (plantingId: string | null): string =>
-  space.plantings.find((planting) => planting.id === plantingId)?.crop_slug ?? 'unknown';
-
-for (const candidate of validated) {
-  printTask(synthesise(candidate, at, units), candidate, at, slugFor(candidate.planting_id));
-}
-for (const item of held) printHeld(item);
-for (const item of judged) {
-  if (item.status === 'rejected') printRejected(item);
+/** What one space's pass produced, kept so the run can total it at the end. */
+interface SpaceRun {
+  readonly space: GardenSpace;
+  readonly released: readonly TaskCandidate[];
+  readonly tasks: readonly Task[];
+  readonly held: readonly HeldCandidate[];
+  readonly judged: readonly JudgedCandidate[];
 }
 
-const rejected = judged.filter((item) => item.status === 'rejected').length;
+const runs: SpaceRun[] = [];
+// One shared week across every space, which is the whole reason the passes run
+// in a loop rather than side by side. It counts what has already been released
+// today, because on a single simulated day nothing was released before it.
+let releasedThisWeek = 0;
+
+for (const space of spaces) {
+  const outcome = runDay({
+    at,
+    units,
+    space,
+    crops,
+    climate,
+    forecast,
+    timeBudget,
+    openTasks: [],
+    // Nothing has been released before this pass, so nothing can have gone
+    // unanswered either. A confirmation needs a job whose window closed with
+    // nothing said, and a single day for a single garden has no such history.
+    // `pnpm simulate:season` is the command that walks one.
+    unanswered: [],
+    releasedThisWeek,
+  });
+  releasedThisWeek += outcome.released.length;
+  runs.push({ space, ...outcome });
+}
+
+/** The crop a job is about, read off the space the job belongs to. */
+function slugIn(space: GardenSpace, plantingId: string | null): string {
+  return space.plantings.find((planting) => planting.id === plantingId)?.crop_slug ?? 'unknown';
+}
+
+/** Every job one space released, each with the crop it is about. */
+function printReleases(run: SpaceRun): void {
+  for (const [index, candidate] of run.released.entries()) {
+    const task = run.tasks[index];
+    if (task !== undefined)
+      printTask(task, candidate, at, slugIn(run.space, candidate.planting_id));
+  }
+}
+
+/** Every candidate the validator refused, with the reason it gave. */
+function printRejections(run: SpaceRun): void {
+  for (const item of run.judged) {
+    if (item.status === 'rejected') printRejected(item);
+  }
+}
+
+/** One space's whole pass, under its own name where a garden holds more than one. */
+function printRun(run: SpaceRun, named: boolean): void {
+  if (named) {
+    console.log(`--- ${run.space.name} (${run.space.id})`);
+    console.log('');
+  }
+  printReleases(run);
+  for (const item of run.held) printHeld(item);
+  printRejections(run);
+}
+
+for (const run of runs) printRun(run, spaces.length > 1);
+
+const totals = runs.reduce(
+  (running, run) => ({
+    released: running.released + run.released.length,
+    held: running.held + run.held.length,
+    rejected: running.rejected + run.judged.filter((item) => item.status === 'rejected').length,
+    candidates: running.candidates + run.judged.length,
+    plantings: running.plantings + run.space.plantings.length,
+  }),
+  { released: 0, held: 0, rejected: 0, candidates: 0, plantings: 0 },
+);
+
 console.log(
-  `${String(validated.length)} released, ${String(held.length)} held, ${String(rejected)} rejected, ` +
-    `from ${String(candidates.length)} candidates over ${String(space.plantings.length)} plantings.`,
+  `${String(totals.released)} released, ${String(totals.held)} held, ` +
+    `${String(totals.rejected)} rejected, from ${String(totals.candidates)} candidates over ` +
+    `${String(totals.plantings)} plantings in ${String(spaces.length)} ` +
+    `${spaces.length === 1 ? 'space' : 'spaces'}.`,
 );

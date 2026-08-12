@@ -6,11 +6,13 @@ import type {
   GardenSpace,
   SpacePurpose,
   TaskCandidate,
+  WeeklyTimeBudget,
 } from '@trellis/domain';
 
 import {
   SEEDED_SEASON,
   type WireCandidate,
+  type WireReplan,
   type WireSeededDay,
   type WireSeededSeason,
 } from '../generated/seeded-season';
@@ -56,10 +58,29 @@ export interface SeededDay {
  */
 export type SeasonOrigin = 'device' | 'database';
 
-/** Everything the app was given about the seeded garden. */
+/**
+ * The gardener's spaces, which is always at least one.
+ *
+ * A tuple with a rest rather than a plain array, because the account facts every
+ * screen reads off a space are the same on all of them: where the garden is, its
+ * timezone and its country. A season with nothing in it is not a season, so the
+ * first space is a value here rather than something twelve readers each guard
+ * against.
+ */
+export type Spaces = readonly [GardenSpace, ...GardenSpace[]];
+
+/** Everything the app was given about the gardener's garden. */
 export interface Season {
   readonly origin: SeasonOrigin;
-  readonly space: GardenSpace;
+  /**
+   * The gardener's spaces, in the order they were added.
+   *
+   * A list even where there is one. Adding a space re-plans every space under
+   * the one shared weekly budget, so a season is a statement about a garden
+   * rather than about a bed, and `garden/garden.ts` is what turns it into the
+   * surface the Garden tab draws.
+   */
+  readonly spaces: Spaces;
   /**
    * The curated record behind every crop this garden has planted.
    *
@@ -72,6 +93,26 @@ export interface Season {
   /** What the terrain guard said about this place, or null where it said nothing. */
   readonly climateWarning: string | null;
   readonly forecast: Forecast;
+  /**
+   * The band the gardener said their week holds, or null where nobody asked.
+   *
+   * Null for the seeded garden, which is a fixture with nobody behind it, and
+   * for nothing else: step 6 of setting up has no skip. It is read when a plan
+   * is rebuilt, because a rebuild has to spend the same week the first plan
+   * was built against rather than a fresh one.
+   */
+  readonly timeBudget: WeeklyTimeBudget | null;
+  /**
+   * What the last rebuild of this plan moved, or null where it never happened.
+   *
+   * Read by the day and by nothing else. Adding a space re-plans from today
+   * across every space under the one shared weekly budget, so work already
+   * promised can move, and the captain's decision of 12 August 2026 requires the
+   * gardener be told rather than have the plan quietly rewritten. See
+   * `season/replan.ts`, which is what writes it, and `notice.ts`, which decides
+   * when it still has anything to say.
+   */
+  readonly replan: WireReplan | null;
   readonly days: readonly SeededDay[];
 }
 
@@ -89,10 +130,29 @@ function reviveDay(wire: WireSeededDay): SeededDay {
 }
 
 /**
+ * The spaces a wire season names, refusing one that names none.
+ *
+ * This is the check `use-season.ts` leans on. A stored value it cannot speak is
+ * discarded rather than repaired, and onboarding is always a safe place to land,
+ * so a season with an empty list of spaces has to fail here rather than reach a
+ * screen that would draw a garden with no garden in it.
+ *
+ * @param wire - The season as it was written down.
+ * @returns Its spaces, in order.
+ * @throws {Error} When it names no space at all.
+ */
+function spacesOf(wire: WireSeededSeason): Spaces {
+  const [first, ...rest] = wire.spaces;
+  if (first === undefined) throw new Error('A season names no garden space.');
+  return [first, ...rest];
+}
+
+/**
  * The wire season as domain types.
  *
  * @param wire - The season as it was written down.
  * @returns The same season, with every window as an instant.
+ * @throws {Error} When the wire names no garden space.
  */
 function reviveSeason(wire: WireSeededSeason): Season {
   return {
@@ -100,11 +160,13 @@ function reviveSeason(wire: WireSeededSeason): Season {
     // carries no origin of its own, because the shape is the same either way and
     // where it came from is a fact about the reader rather than about the rows.
     origin: 'device',
-    space: wire.space,
+    spaces: spacesOf(wire),
     crops: new Map(Object.entries(wire.crops)),
     climate: wire.climate,
     climateWarning: wire.climateWarning,
     forecast: wire.forecast,
+    timeBudget: wire.timeBudget,
+    replan: wire.replan,
     days: wire.days.map(reviveDay),
   };
 }
@@ -143,6 +205,27 @@ export function loadSeason(): Season {
 }
 
 /**
+ * The space a job belongs to, or null where the season no longer holds it.
+ *
+ * A job names its space by identifier, because that is what a `tasks` row
+ * carries and what the wire carries with it. Three surfaces resolve it: the
+ * detail view, which reads the crop record behind the planting; the diary, which
+ * says where the work happened; and the garden, which draws it.
+ *
+ * Null rather than the first space, because every reader here is naming one
+ * particular place and landing on a different one would be a sentence about the
+ * wrong bed. `garden/garden.ts` is the one reader that does fall back, and it
+ * says why.
+ *
+ * @param season - The season.
+ * @param spaceId - The `garden_space_id` the job carries.
+ * @returns The space, or null.
+ */
+export function spaceIn(season: Season, spaceId: string): GardenSpace | null {
+  return season.spaces.find((space) => space.id === spaceId) ?? null;
+}
+
+/**
  * A stored season as domain types.
  *
  * The seam the whole file exists for. Onboarding writes a season down in the
@@ -152,6 +235,7 @@ export function loadSeason(): Season {
  *
  * @param wire - The season as it was stored.
  * @returns The same season, with every window as an instant.
+ * @throws {Error} When the wire names no garden space.
  */
 export function seasonFromWire(wire: WireSeededSeason): Season {
   return reviveSeason(wire);
@@ -181,8 +265,46 @@ export function withSpacePurpose(
   spaceId: string,
   purpose: SpacePurpose,
 ): WireSeededSeason {
-  if (wire.space.id !== spaceId) return wire;
-  return { ...wire, space: { ...wire.space, purpose } };
+  if (!wire.spaces.some((space) => space.id === spaceId)) return wire;
+  return {
+    ...wire,
+    spaces: wire.spaces.map((space) => (space.id === spaceId ? { ...space, purpose } : space)),
+  };
+}
+
+/**
+ * A season read off the device, lifted into the shape this version speaks.
+ *
+ * Storage is versioned by its key, so anything found under it was written by a
+ * build that spoke a shape close enough to lift. Two fields arrived with the
+ * garden growing past one bed, and neither can be recovered from a value
+ * written before it existed, so both take the value that claims nothing: the
+ * week nobody recorded is null, which is what the engine already calls "nobody
+ * was asked", and a plan that was never rebuilt has nothing to say about what
+ * moved.
+ *
+ * It ends on `seasonFromWire`, which is what proves the lifted value is
+ * readable rather than merely shaped like a season.
+ *
+ * @param raw - Whatever `JSON.parse` made of the stored string.
+ * @returns The season, in this version's shape.
+ * @throws {Error} When it is not a season this version can speak, which is what
+ *         sends the gardener back to onboarding rather than into a broken tab.
+ */
+export function storedSeasonFrom(raw: unknown): WireSeededSeason {
+  if (typeof raw !== 'object' || raw === null) throw new Error('A stored season is not an object.');
+  return liftedSeason(raw as Readonly<Record<string, unknown>>);
+}
+
+/** The stored fields, with the two that may be absent filled in. */
+function liftedSeason(stored: Readonly<Record<string, unknown>>): WireSeededSeason {
+  const wire = {
+    ...stored,
+    timeBudget: stored['timeBudget'] ?? null,
+    replan: stored['replan'] ?? null,
+  } as WireSeededSeason;
+  seasonFromWire(wire);
+  return wire;
 }
 
 /**

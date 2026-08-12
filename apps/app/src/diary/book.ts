@@ -3,7 +3,7 @@ import { synthesise } from '@trellis/task-engine';
 
 import { daysBetween, monthKey, monthName } from '../day/calendar';
 import { freezingFigures } from '../day/frost';
-import { candidatesById, type Season } from '../day/season';
+import { candidatesById, spaceIn, type Season } from '../day/season';
 import { completions, type AnswerLog, type Completion } from '../record/answers';
 import { NOTHING_FILED, NOTHING_WRITTEN, chapterCount } from './copy';
 
@@ -182,7 +182,19 @@ export interface DiaryChrome {
  * the space instead, and a job whose planting has since gone says nothing rather
  * than guessing.
  */
-function placeOf(candidate: TaskCandidate, space: GardenSpace): string | null {
+function placeOf(candidate: TaskCandidate, season: Season): string | null {
+  const space = spaceIn(season, candidate.garden_space_id);
+  return space === null ? null : placeInSpace(candidate, space);
+}
+
+/**
+ * The same, once the space the job belongs to has been found.
+ *
+ * Split off so neither half carries five branches, which is where the
+ * complexity gate bites an unexported helper. See the gate policy in
+ * `CLAUDE.md`.
+ */
+function placeInSpace(candidate: TaskCandidate, space: GardenSpace): string | null {
   if (candidate.planting_id === null) return space.name;
   const planting = space.plantings.find((each) => each.id === candidate.planting_id);
   if (planting === undefined) return null;
@@ -208,7 +220,7 @@ function placeOf(candidate: TaskCandidate, space: GardenSpace): string | null {
 function entryFor(
   completion: Completion,
   candidates: ReadonlyMap<string, TaskCandidate>,
-  space: GardenSpace,
+  season: Season,
   units: UnitPreferences,
 ): DiaryEntry | null {
   const candidate = candidates.get(completion.taskId);
@@ -224,7 +236,7 @@ function entryFor(
     headline: task.diary_headline,
     note: task.diary_note,
     freezing: freezingFigures(task, units),
-    place: placeOf(candidate, space),
+    place: placeOf(candidate, season),
     firstOfYear: FIRSTS_OF_THE_YEAR.has(completion.taskId),
   };
 }
@@ -249,7 +261,7 @@ function rowFor(entry: DiaryEntry): DiaryRow {
 function entriesOf(season: Season, log: AnswerLog, units: UnitPreferences): readonly DiaryEntry[] {
   const candidates = candidatesById(season);
   return completions(log)
-    .map((completion) => entryFor(completion, candidates, season.space, units))
+    .map((completion) => entryFor(completion, candidates, season, units))
     .filter((entry): entry is DiaryEntry => entry !== null)
     .sort((left, right) => left.date.localeCompare(right.date));
 }

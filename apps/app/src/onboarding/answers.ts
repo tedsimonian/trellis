@@ -65,6 +65,17 @@ export interface OnboardingAnswers {
   readonly above: AboveAnswer | null;
   readonly aspect: AspectAnswer | null;
   readonly purpose: SpacePurpose | null;
+  /**
+   * What the gardener calls this space, or null where nobody asked.
+   *
+   * The last of the six questions a second space is asked, and one of the two
+   * free text fields in the whole product. Null through the first flow, which
+   * never asks: `garden-plot.html` says the name is "its own step this time,
+   * rather than folded into the confirmation", so setting up a first garden
+   * takes the phrase the gardener already confirmed and adding a second space
+   * asks. `space.ts` is where the two meet.
+   */
+  readonly name: string | null;
   readonly timeBudget: WeeklyTimeBudget | null;
   /** The slugs the gardener ticked on the shortlist. Nothing is pre-ticked. */
   readonly picks: readonly string[];
@@ -84,6 +95,7 @@ export const NO_ANSWERS: OnboardingAnswers = {
   above: null,
   aspect: null,
   purpose: null,
+  name: null,
   timeBudget: null,
   picks: [],
 };

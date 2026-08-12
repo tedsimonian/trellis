@@ -21,6 +21,15 @@ import { IMPERIAL, METRIC, seasonOf } from './season.test-helper';
 /** The day the seeded season is written around, which every window here sits inside. */
 const AT = new Date('2026-08-12T09:30:00.000Z');
 
+/**
+ * The space every job here belongs to, which is the seeded garden's own.
+ *
+ * The screen resolves a job's crop record through the space the job names, so a
+ * candidate stood on the seeded season has to name that season's space. A
+ * candidate in somebody else's garden correctly draws no figures at all.
+ */
+const SEEDED_SPACE_ID = loadSeason().spaces[0].id;
+
 /** The planting of the crop this garden direct sows. */
 const RADISH_PLANTING = 'planting-radish-july';
 
@@ -58,7 +67,7 @@ interface DetailSpec {
 function candidateOf(spec: DetailSpec): TaskCandidate {
   return {
     id: `candidate-${spec.templateId}`,
-    garden_space_id: 'space-minneapolis',
+    garden_space_id: SEEDED_SPACE_ID,
     planting_id: spec.planting,
     subject_task_id: null,
     family: spec.family,

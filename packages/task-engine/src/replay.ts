@@ -21,7 +21,7 @@ import { validateCandidates } from './validate.js';
 
 /**
  * The scheduler, in the only form it exists in today: one generation pass per
- * day of a forecast, carrying what it released into the next day.
+ * space per day of a forecast, carrying what it released into the next day.
  *
  * There are two callers and they are the reason this sits in the engine rather
  * than beside either of them. `tools/season-seed` replays a committed recording
@@ -29,6 +29,13 @@ import { validateCandidates } from './validate.js';
  * function over a live forecast the moment onboarding has a space to run it for.
  * Two copies of a scheduler would be two answers to what a gardener is asked to
  * do, so there is one.
+ *
+ * **A gardener has one week, not one week per space.** So the pass walks days on
+ * the outside and spaces on the inside, and the count the weekly time budget is
+ * measured against is one ledger across every space. A space's own state stays
+ * its own: which jobs are still open, and therefore which candidate is a
+ * duplicate, is read per space out of that same ledger. Splitting the two is the
+ * whole of what makes several spaces share one promise.
  *
  * Nothing here reads a clock. The day being generated for comes from the
  * forecast, which is the same rule the generator itself is built on and the
@@ -44,13 +51,28 @@ import { validateCandidates } from './validate.js';
 export interface SeededDay {
   /** The calendar date, in the garden's own timezone. */
   readonly date: string;
-  /** Candidates the validator let through on this day, in generation order. */
+  /**
+   * Candidates the validator let through on this day, in generation order.
+   *
+   * Across every space, in the order the spaces are given, and each one carries
+   * its own `garden_space_id`. A day is a day in the whole garden rather than in
+   * one bed, which is what the Tasks screen has always drawn.
+   */
   readonly released: readonly TaskCandidate[];
 }
 
 /** Everything the replay needs, assembled by the caller that did the reading. */
 export interface SeasonInput {
-  readonly space: GardenSpace;
+  /**
+   * The gardener's spaces, in the order they were added.
+   *
+   * Order is load bearing where the shared weekly cap binds: the pass runs them
+   * in this order on each day, so a cap that runs out part way through a day
+   * runs out on the later spaces. The order a gardener added their spaces in is
+   * the only order the product has ever known about, and it is the one the
+   * carousel already draws them in.
+   */
+  readonly spaces: readonly GardenSpace[];
   readonly crops: ReadonlyMap<string, CropRecord>;
   /** The cell the season is planned against, after the terrain guard has run. */
   readonly climate: ClimateCell;
@@ -64,6 +86,19 @@ export interface SeasonInput {
    * has no skip.
    */
   readonly timeBudget?: WeeklyTimeBudget | null;
+  /**
+   * What the garden was already carrying when this replay starts, or nothing.
+   *
+   * Adding a space re-plans from today across every space, and today is rarely
+   * the first day of the season. The week before it is real: jobs were released
+   * into it, and some of their windows are still open. Handed those days, the
+   * replay starts with the weekly count and the open set the garden actually
+   * has, so the shared budget stays a promise across the seam and a job already
+   * open is not offered a second time.
+   *
+   * Empty for a first season, which by definition has nothing behind it.
+   */
+  readonly carried?: readonly SeededDay[];
 }
 
 /** A replayed season, and the units every figure in it was written in. */
@@ -73,23 +108,33 @@ export interface ReplayedSeason {
 }
 
 /**
- * Tasks still worth suppressing a duplicate against, at a given instant.
+ * Tasks in one space still worth suppressing a duplicate against, at an instant.
  *
  * A task whose window has closed is no longer open, so a candidate that would
  * repeat it is a new job rather than a duplicate. Keeping closed tasks in the
  * list would stall the season on day two.
+ *
+ * Filtered by space because that is the scope the check has: `openTasks` is what
+ * one space is already carrying, and a watering job open in the greenhouse says
+ * nothing about the same job in the back bed.
+ *
+ * @param tasks - Every task the replay has released so far.
+ * @param spaceId - The space being generated for.
+ * @param at - The instant the pass is running at.
+ * @returns The tasks in that space whose windows are still open.
  */
-function stillOpen(tasks: readonly Task[], at: Date): readonly Task[] {
-  return tasks.filter((task) => task.window_end.getTime() >= at.getTime());
+function openIn(tasks: readonly Task[], spaceId: string, at: Date): readonly Task[] {
+  return tasks.filter(
+    (task) => task.garden_space_id === spaceId && task.window_end.getTime() >= at.getTime(),
+  );
 }
 
 /**
  * How many tasks were released in the week ending at a given instant.
  *
  * The count the weekly time budget is measured against, over the trailing
- * window `WEEKLY_RELEASE_WINDOW_DAYS` names. Every task in the list belongs to
- * the one gardener this replay is for, which is the scope the budget has: it is
- * their time, and a bed does not have any.
+ * window `WEEKLY_RELEASE_WINDOW_DAYS` names. Counted across every space, because
+ * the budget is the gardener's time and a bed does not have any.
  *
  * @param tasks - Every task released so far, whether or not its window is open.
  * @param at - The instant the pass is running at.
@@ -129,42 +174,89 @@ function forecastFrom(forecast: Forecast, date: string): Forecast {
 }
 
 /**
- * Runs the engine forward over every day the forecast covers.
+ * The days behind this replay, as the tasks they released.
  *
- * @param input - The space, the crops, the guarded cell, the forecast and the band.
+ * The wire a season is stored in holds candidates rather than tasks, because a
+ * candidate carries no language and the phone writes the language in the
+ * gardener's own units. The two things a replay needs from its own past are the
+ * window and the day the job was released on, and both survive that: the window
+ * is the candidate's and the release day is the day it sits in.
+ *
+ * @param days - The days already released, oldest first.
+ * @param units - The units this replay is writing in.
+ * @returns Every task those days released, in order.
+ */
+function carriedTasks(days: readonly SeededDay[], units: UnitPreferences): readonly Task[] {
+  const tasks: Task[] = [];
+  for (const day of days) {
+    const at = parseIsoDate(day.date);
+    for (const candidate of day.released) tasks.push(synthesise(candidate, at, units));
+  }
+  return tasks;
+}
+
+/**
+ * The units a season is written in, which are the account's and not a space's.
+ *
+ * A gardener has one place, so every space carries the same country and the
+ * first one answers for all of them. `garden-plot.html` states that as the
+ * data model rule the second space rests on: where you live is account level
+ * and is never asked twice.
+ *
+ * @param spaces - The gardener's spaces.
+ * @returns The two settings.
+ * @throws {Error} When there are no spaces, which is not a season.
+ */
+function unitsFor(spaces: readonly GardenSpace[]): UnitPreferences {
+  const first = spaces[0];
+  if (first === undefined) throw new Error('A season needs at least one garden space.');
+  return defaultUnitPreferences(first.location.country);
+}
+
+/**
+ * Runs the engine forward over every day the forecast covers, in every space.
+ *
+ * @param input - The spaces, the crops, the guarded cell, the forecast, the band
+ *        and whatever the garden was already carrying.
  * @returns The season and the units it was written in.
+ * @throws {Error} When the input names no spaces.
  */
 export function replaySeason(input: SeasonInput): ReplayedSeason {
-  const units = defaultUnitPreferences(input.space.location.country);
+  const units = unitsFor(input.spaces);
+  const ledger: Task[] = [...carriedTasks(input.carried ?? [], units)];
   const days: SeededDay[] = [];
-  let open: readonly Task[] = [];
-  let releasedSoFar: readonly Task[] = [];
 
   for (const day of input.forecast.days) {
     const at = parseIsoDate(day.date);
-    const carried = stillOpen(open, at);
-    const outcome = runDay({
-      at,
-      units,
-      space: input.space,
-      crops: input.crops,
-      climate: input.climate,
-      forecast: forecastFrom(input.forecast, day.date),
-      timeBudget: input.timeBudget ?? null,
-      openTasks: carried,
-      // Empty, and it is a statement rather than a stub. This replay has nobody
-      // in the garden: it walks a forecast forward to show what a season looks
-      // like, and it is what a gardener's first season is built from the moment
-      // they finish onboarding. A confirmation asks somebody what they did about
-      // a job, so raising one here would be asking about a job that was never
-      // offered to anybody, on a day before the garden existed. The season
-      // simulator is the caller with a gardener in it, and it fills this.
-      unanswered: [],
-      releasedThisWeek: releasedInTheWeekBefore(releasedSoFar, at),
-    });
-    open = [...carried, ...outcome.tasks];
-    releasedSoFar = [...releasedSoFar, ...outcome.tasks];
-    days.push({ date: day.date, released: outcome.released });
+    const released: TaskCandidate[] = [];
+    for (const space of input.spaces) {
+      const outcome = runDay({
+        at,
+        units,
+        space,
+        crops: input.crops,
+        climate: input.climate,
+        forecast: forecastFrom(input.forecast, day.date),
+        timeBudget: input.timeBudget ?? null,
+        openTasks: openIn(ledger, space.id, at),
+        // Empty, and it is a statement rather than a stub. This replay has nobody
+        // in the garden: it walks a forecast forward to show what a season looks
+        // like, and it is what a gardener's first season is built from the moment
+        // they finish onboarding. A confirmation asks somebody what they did about
+        // a job, so raising one here would be asking about a job that was never
+        // offered to anybody, on a day before the garden existed. The season
+        // simulator is the caller with a gardener in it, and it fills this.
+        unanswered: [],
+        // Read again for every space, because a space earlier in the day has
+        // already spent part of the same week's budget. This is the one line
+        // that makes several spaces share one promise rather than each getting
+        // their own.
+        releasedThisWeek: releasedInTheWeekBefore(ledger, at),
+      });
+      ledger.push(...outcome.tasks);
+      released.push(...outcome.released);
+    }
+    days.push({ date: day.date, released });
   }
 
   return { days, units };
@@ -203,14 +295,15 @@ export interface DayOutcome {
 }
 
 /**
- * One day of the pass: generate, validate, write the language.
+ * One day of the pass for one space: generate, validate, write the language.
  *
- * Exported because two callers now need the day rather than the season.
- * `replaySeason` above walks a forecast with nobody in the garden, and
+ * Exported because three callers now need the day rather than the season.
+ * `replaySeason` above walks a forecast with nobody in the garden,
  * `pnpm simulate:season` walks a whole recorded year with a scripted gardener
- * answering and ignoring what comes out. Both have to be the same three steps
- * in the same order against the same context, or the season the simulator
- * measures is not the season the product would have produced.
+ * answering and ignoring what comes out, and `pnpm simulate` runs a single day.
+ * All three have to be the same three steps in the same order against the same
+ * context, or the season the simulator measures is not the season the product
+ * would have produced.
  *
  * It holds no state at all. Which tasks are still open, how many were released
  * this week and what the gardener did about any of them are the caller's, which

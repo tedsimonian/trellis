@@ -26,7 +26,7 @@ import { useClock } from '../../use-clock';
 import { zoneLine } from '../../you/copy';
 import { ChoiceButton, PrimaryButton, QuietButton } from '../../ui/controls';
 import { SunIcon } from '../../ui/icons';
-import { Card, Question, TownField } from '../../ui/onboarding';
+import { Card, Question, TextField } from '../../ui/onboarding';
 
 /**
  * Step one, in its three states: the ask, the town, and what came back.
@@ -157,7 +157,7 @@ export function TownScreen({ flow }: { readonly flow: OnboardingHandle }): React
     <>
       <Question body={WHICH_TOWN_BODY} title={WHICH_TOWN} />
       <View style={styles.controls}>
-        <TownField
+        <TextField
           label={TOWN_FIELD_LABEL}
           onChange={flow.setTown}
           onSubmit={flow.findTown}

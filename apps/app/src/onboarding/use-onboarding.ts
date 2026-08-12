@@ -10,14 +10,17 @@ import { useReducer } from 'react';
 
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import type { WireSeededSeason } from '../generated/seeded-season';
+import { deviceDateOf } from '../day/calendar';
 import { useClock } from '../use-clock';
 import { useSeasonStore } from '../use-season';
 import { NO_ANSWERS, answersAfter, type OnboardingAnswers } from './answers';
 import { COULD_NOT_LOOK, LOCATION_FAILED, LOCATION_REFUSED, NO_SUCH_PLACE } from './copy';
-import { FIRST, backFrom, nextAfter, type Cursor } from './flow';
+import type { CarriedAnswers } from './carry-over';
+import { backFrom, firstCursor, nextAfter, type Cursor } from './flow';
 import { placeFromDevice, searchPlaces, type DeviceFix } from './geocode';
-import { climateFor, firstSeason, forecastFor, type FirstSeason } from './season-for';
-import { isComplete, spaceFrom } from './space';
+import { climateFor, forecastFor, plannedSeason, type PlannedSeason } from './season-for';
+import { isComplete, spaceFrom, type CompletedAnswers } from './space';
+import type { FlowKind } from './steps';
 
 /**
  * The whole flow's state, and the four things that talk to the outside world.
@@ -47,6 +50,14 @@ export type Phase =
 
 /** Everything a screen of this flow is drawn from. */
 export interface OnboardingState {
+  /**
+   * Which flow this is.
+   *
+   * On the state rather than closed over, because the reducer is what steps the
+   * cursor and the two flows step differently. A pure function of the state is
+   * what keeps `flow.test.ts` able to walk either one without a component.
+   */
+  readonly kind: FlowKind;
   readonly cursor: Cursor;
   readonly answers: OnboardingAnswers;
   readonly phase: Phase;
@@ -58,15 +69,29 @@ export interface OnboardingState {
   readonly plantsOpen: boolean;
 }
 
-/** The one place a screen is on when the flow begins. */
-export const START: OnboardingState = {
-  cursor: FIRST,
-  answers: NO_ANSWERS,
-  phase: { kind: 'asking' },
-  matches: [],
-  town: '',
-  plantsOpen: false,
-};
+/**
+ * Where a flow opens.
+ *
+ * The second flow opens holding two answers rather than none, which is the
+ * whole of what makes it six steps: `garden-plot.html` is explicit that "a
+ * gardener who has used this product for a season should never be asked their
+ * own postcode again".
+ *
+ * @param kind - Which flow.
+ * @param carried - What the account already answers, or null for a first garden.
+ * @returns The state its first screen is drawn from.
+ */
+export function startFor(kind: FlowKind, carried: CarriedAnswers | null): OnboardingState {
+  return {
+    kind,
+    cursor: firstCursor(kind),
+    answers: carried === null ? NO_ANSWERS : { ...NO_ANSWERS, ...carried },
+    phase: { kind: 'asking' },
+    matches: [],
+    town: '',
+    plantsOpen: false,
+  };
+}
 
 type Action =
   | { readonly type: 'back' }
@@ -152,9 +177,9 @@ function moved(state: OnboardingState, to: Cursor | null): OnboardingState {
 function reduceMoving(state: OnboardingState, action: Exclude<Action, Answering>): OnboardingState {
   switch (action.type) {
     case 'back':
-      return moved(state, backFrom(state.cursor, state.answers));
+      return moved(state, backFrom(state.cursor, state.answers, state.kind));
     case 'next':
-      return moved(state, nextAfter(state.cursor, state.answers));
+      return moved(state, nextAfter(state.cursor, state.answers, state.kind));
     case 'plants':
       return { ...state, plantsOpen: action.open };
     default:
@@ -267,15 +292,18 @@ export interface OnboardingHandle {
 function wireOf(
   space: GardenSpace,
   crops: ReadonlyMap<string, CropRecord>,
-  season: FirstSeason,
+  season: PlannedSeason,
   forecast: Forecast,
 ): WireSeededSeason {
   return {
-    space,
+    spaces: [space],
     crops: Object.fromEntries(crops),
     climate: season.climate,
     climateWarning: season.climateWarning,
     forecast,
+    timeBudget: season.timeBudget,
+    // Built once and never rebuilt, so there is nothing to say about what moved.
+    replan: null,
     days: season.season.days.map((day) => ({
       date: day.date,
       released: day.released.map((candidate) => ({
@@ -297,19 +325,45 @@ function plantedCrops(space: GardenSpace): ReadonlyMap<string, CropRecord> {
   return grown;
 }
 
+/** What a flow is opened with. */
+export interface FlowOptions {
+  /**
+   * The gardener's own units, which decide which band table an answer indexes
+   * and therefore what figure it means.
+   */
+  readonly units: UnitPreferences;
+  /** Which flow: a first garden, or one more space in a garden that exists. */
+  readonly kind: FlowKind;
+  /** What the account already answers, or null for a first garden. */
+  readonly carried: CarriedAnswers | null;
+  /**
+   * Where the flow opens, for the visual harness alone.
+   *
+   * It needs to photograph a screen without walking a device fix and two
+   * network lookups to reach it. See `use-onboarding.harness.ts`.
+   */
+  readonly start?: OnboardingState;
+  /**
+   * What stepping back off the first screen does.
+   *
+   * The second flow is a screen pushed over the Garden tab, so the way back off
+   * its first question is the way out of adding a space at all. The first flow
+   * has nowhere to go and passes nothing.
+   */
+  readonly onLeave?: () => void;
+  /** What finishing does, once the garden has been written. */
+  readonly onFinished?: () => void;
+}
+
 /**
  * The flow.
  *
- * @param units - The gardener's own units, which decide which band table an
- *        answer indexes and therefore what figure it means.
- * @param start - Where the flow opens. The first screen with nothing answered,
- *        except under the visual harness, which needs to photograph a screen
- *        without walking a device fix and two network lookups to reach it. See
- *        `use-onboarding.harness.ts`.
+ * @param options - Which flow, the units, what is carried over and the two ways out.
  * @returns Everything the screens read and every handler they call.
  */
-export function useOnboarding(units: UnitPreferences, start = START): OnboardingHandle {
-  const [state, dispatch] = useReducer(reduce, start);
+export function useOnboarding(options: FlowOptions): OnboardingHandle {
+  const { units, kind, carried, start, onLeave, onFinished } = options;
+  const [state, dispatch] = useReducer(reduce, start ?? startFor(kind, carried));
   const clock = useClock();
   const store = useSeasonStore();
 
@@ -382,23 +436,54 @@ export function useOnboarding(units: UnitPreferences, start = START): Onboarding
     }
   };
 
+  /** The garden the answers describe, which both flows build the same way. */
+  const builtSpace = (answers: CompletedAnswers, at: Date): GardenSpace =>
+    spaceFrom({
+      id: `space-${String(at.getTime())}`,
+      answers,
+      units,
+      plannedOn: at.toISOString().slice(0, ISO_DATE_LENGTH),
+      catalogue: CROP_CATALOGUE,
+    });
+
+  /** The first garden, planned from scratch and written down. */
+  const plantFirstGarden = async (answers: CompletedAnswers, at: Date): Promise<void> => {
+    const space = builtSpace(answers, at);
+    const forecast = await forecastFor(answers.place.location, at);
+    const grown = plantedCrops(space);
+    const season = plannedSeason({
+      spaces: [space],
+      crops: grown,
+      forecast,
+      climate: answers.place.climate,
+      timeBudget: answers.timeBudget,
+    });
+    store.plant(wireOf(space, grown, season, forecast));
+  };
+
+  /**
+   * One more space, with the whole plan rebuilt around it.
+   *
+   * A fresh forecast rather than the one the season already holds, because a
+   * plan rebuilt from today has to be rebuilt against the weather from today.
+   * The store is what rebuilds, so the rebuild reads whatever season React is
+   * actually holding rather than the one this render was drawn with.
+   */
+  const addAnotherSpace = async (answers: CompletedAnswers, at: Date): Promise<void> => {
+    const space = builtSpace(answers, at);
+    const forecast = await forecastFor(answers.place.location, at);
+    store.addSpace({ space, crops: plantedCrops(space), forecast, today: deviceDateOf(at) });
+    onFinished?.();
+  };
+
   const finish = async (): Promise<void> => {
     const { answers } = state;
     if (!isComplete(answers)) return;
     dispatch({ type: 'working' });
     try {
-      const at = clock;
-      const space = spaceFrom({
-        id: `space-${String(at.getTime())}`,
-        answers,
-        units,
-        plannedOn: at.toISOString().slice(0, ISO_DATE_LENGTH),
-        catalogue: CROP_CATALOGUE,
-      });
-      const forecast = await forecastFor(answers.place.location, at);
-      const grown = plantedCrops(space);
-      const season = firstSeason(space, grown, forecast, answers.place.climate, answers.timeBudget);
-      store.plant(wireOf(space, grown, season, forecast));
+      await (state.kind === 'another-space'
+        ? addAnotherSpace(answers, clock)
+        : plantFirstGarden(answers, clock));
     } catch {
       dispatch({ type: 'failed', message: COULD_NOT_LOOK });
     }
@@ -408,6 +493,10 @@ export function useOnboarding(units: UnitPreferences, start = START): Onboarding
     state,
     catalogue: CATALOGUE,
     back: () => {
+      // The way out of the second flow is the way back off its first question,
+      // which `flow.ts` answers null for. The reducer holds still on a null, so
+      // asking it here is what tells the two apart.
+      if (backFrom(state.cursor, state.answers, state.kind) === null) onLeave?.();
       dispatch({ type: 'back' });
     },
     answer: (patch) => {

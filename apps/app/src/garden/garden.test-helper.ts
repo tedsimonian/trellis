@@ -29,7 +29,7 @@ import { loadSeason } from '../day/season';
 export const SEEDED_CROPS = loadSeason().crops;
 
 /** The seeded season's one space, which is the garden the app opens on. */
-export const SEEDED_SPACE = loadSeason().space;
+export const SEEDED_SPACE = loadSeason().spaces[0];
 
 /**
  * The record every hand-built crop below is a copy of.

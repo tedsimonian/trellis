@@ -9,6 +9,7 @@ import {
 import { dayAndMonth, dayBounds, instantWithinDay } from '../day/calendar';
 import { jobsOn } from '../day/day';
 import { dayOf, lastDate, type Season } from '../day/season';
+import { drawsSpaceCards, drawsSpaceRow } from './add-entry';
 import { needsByContainer, quietContainers, type Need, type QuietContainer } from './attention';
 import {
   NOTHING_TO_DO_IN_ANY,
@@ -118,7 +119,13 @@ export interface GardenScreen {
   readonly index: GardenIndex | null;
   /** The space being looked at, or null while the index is open. */
   readonly space: SpaceView | null;
-  /** The carousel under the plot, or null where the ladder has no carousel. */
+  /**
+   * The row of cards under the plot, or null where the ladder draws no row.
+   *
+   * An empty list is not the same as null: it is the row with nothing on it but
+   * the card that adds a space, which is what a garden of one space would draw.
+   * See `add-entry.ts`.
+   */
   readonly carousel: readonly SpaceCard[] | null;
 }
 
@@ -303,6 +310,13 @@ export function gardenScreen(input: GardenInput): GardenScreen {
       marks: input.marks,
       nextByPlanting: nextDayByPlanting(input.season, shown),
     }),
-    carousel: rung === 'carousel' ? carouselOf(input.garden, open.id) : null,
+    // Null means no row at all, and an empty list means the row with the add
+    // card alone on it. `add-entry.ts` is the one place that is decided, and it
+    // is where the open question about a garden of one space is written down.
+    carousel: drawsSpaceRow(rung)
+      ? drawsSpaceCards(rung)
+        ? carouselOf(input.garden, open.id)
+        : []
+      : null,
   };
 }

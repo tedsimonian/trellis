@@ -113,9 +113,16 @@ The task detail view is pushed over the Tasks tab rather than being a fifth dest
 | `onboarding-time`         | Onboarding opened on `Time`.                                                               | `onboarding-6`.                                                                                                        |
 | `onboarding-shortlist`    | Onboarding opened on `Shortlist`.                                                          | `onboarding-7`. The app narrows the curated catalogue rather than the prototype's forty.                               |
 | `onboarding-plants`       | Onboarding opened on `Plants`.                                                             | `plants`.                                                                                                              |
+| `add-space-grow`          | Adding a space, opened on `another-space/Grow`.                                            | None drawn. `garden-plot.html` states the six steps in a table rather than drawing them.                               |
+| `add-space-name`          | Adding a space, opened on `another-space/Name`.                                            | None drawn. `component-inputs.html` draws the field it holds, pre-filled with a name.                                  |
 
 The card on the stage is named by the words in the middle of it.
 A card is one control with the kicker, the headline, the card body and the whole window bar read out as its accessible name, so the job's own words are neither the name nor the start of it, and the step names them where they are.
+
+Adding a space is photographed by naming the flow as well as the screen, which is the same reason onboarding is photographed by naming the screen.
+Only the Garden tab reaches the second flow, and only from a garden the browser has never had, so the flag carries `another-space/` in front of the route.
+Two of its six screens have a picture: the first, which is the one screen the two flows draw differently, and the last, which is the one screen only this flow has.
+The other four are the first flow's own screens with a different number under them.
 
 Nothing here is missing because it was hard.
 `lock` and the camera route are surfaces the app does not have.

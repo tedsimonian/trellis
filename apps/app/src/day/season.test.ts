@@ -18,23 +18,31 @@ import { withSpacePurpose } from './season';
  */
 
 /** The seeded garden's own space, which the artefact says is for food. */
-const SEEDED_SPACE_ID = SEEDED_SEASON.space.id;
+const SEEDED_SPACE = SEEDED_SEASON.spaces[0];
+const SEEDED_SPACE_ID = SEEDED_SPACE?.id ?? '';
+
+/** The one space of the season a call left behind, for a test that reads it back. */
+function spaceAfter(wire: typeof SEEDED_SEASON): (typeof SEEDED_SEASON)['spaces'][number] {
+  const [space] = wire.spaces;
+  if (space === undefined) throw new Error('The seeded season names no space.');
+  return space;
+}
 
 describe('changing what a space is for', () => {
   it('records the new answer on the space', () => {
-    expect(withSpacePurpose(SEEDED_SEASON, SEEDED_SPACE_ID, 'flowers').space.purpose).toBe(
+    expect(spaceAfter(withSpacePurpose(SEEDED_SEASON, SEEDED_SPACE_ID, 'flowers')).purpose).toBe(
       'flowers',
     );
   });
 
   it('keeps every planting the bed already has', () => {
     const after = withSpacePurpose(SEEDED_SEASON, SEEDED_SPACE_ID, 'flowers');
-    expect(after.space.plantings).toEqual(SEEDED_SEASON.space.plantings);
+    expect(spaceAfter(after).plantings).toEqual(SEEDED_SPACE?.plantings);
   });
 
   it('keeps the containers, the place and everything else about the space', () => {
     const after = withSpacePurpose(SEEDED_SEASON, SEEDED_SPACE_ID, 'both');
-    expect({ ...after.space, purpose: SEEDED_SEASON.space.purpose }).toEqual(SEEDED_SEASON.space);
+    expect({ ...spaceAfter(after), purpose: SEEDED_SPACE?.purpose }).toEqual(SEEDED_SPACE);
   });
 
   it('rewrites no day of the season and no figure it was planned against', () => {
@@ -46,9 +54,9 @@ describe('changing what a space is for', () => {
   });
 
   it('leaves the season it was given untouched', () => {
-    const before = SEEDED_SEASON.space.purpose;
+    const before = SEEDED_SPACE?.purpose;
     withSpacePurpose(SEEDED_SEASON, SEEDED_SPACE_ID, 'flowers');
-    expect(SEEDED_SEASON.space.purpose).toBe(before);
+    expect(SEEDED_SPACE?.purpose).toBe(before);
   });
 
   it('hands back the very same season for a space it does not hold', () => {

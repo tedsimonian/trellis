@@ -1,0 +1,218 @@
+import type { CropRecord } from '@trellis/crop-schema/pure';
+import type { Forecast, ForecastDay, GardenSpace, TaskCandidate } from '@trellis/domain';
+import { replaySeason } from '@trellis/task-engine';
+
+import { jobKey } from '../day/day';
+import { seasonFromWire } from '../day/season';
+import type { WireCandidate, WireSeededDay, WireSeededSeason } from '../generated/seeded-season';
+
+/**
+ * Rebuilding a plan when the garden changes shape.
+ *
+ * The captain settled the rule on 12 August 2026: adding a space re-plans from
+ * today across every space under the one shared weekly budget. A gardener has
+ * one hour a week and not one hour per space, so planning the new bed forward
+ * on its own would let two plans together exceed the promise the product
+ * printed. The rejected alternative was leaving the first space untouched, and
+ * it was rejected for exactly that reason.
+ *
+ * The accepted cost is that work already promised can move. That is why this
+ * module counts what moved as well as producing the new plan: the same decision
+ * requires the gardener be told rather than have their plan quietly rewritten.
+ *
+ * Everything here is pure. `use-season.tsx` holds the result and
+ * `onboarding/use-onboarding.ts` fetches the forecast this plans against.
+ */
+
+/** What the plan is being rebuilt from, and what it is being rebuilt for. */
+export interface ReplanInput {
+  /** The season as it is stored, which is what the device holds and what is written back. */
+  readonly wire: WireSeededSeason;
+  /**
+   * Every space the new plan covers, in the order the gardener added them.
+   *
+   * All of them, always, including the ones that are not changing. That is the
+   * whole of the captain's decision expressed as an argument.
+   */
+  readonly spaces: readonly GardenSpace[];
+  /** The curated record behind every crop any of those spaces plants, keyed by slug. */
+  readonly crops: ReadonlyMap<string, CropRecord>;
+  /** A fresh forecast for the garden, reaching forward from today. */
+  readonly forecast: Forecast;
+  /** Today, in the garden's own timezone, as `YYYY-MM-DD`. */
+  readonly today: string;
+}
+
+/**
+ * Where one piece of work sat in a plan.
+ *
+ * The day it was released on and the window it carried. All three move
+ * together in practice, and all three are compared, because a job handed over
+ * on the same morning with a window that closes two days earlier has moved as
+ * surely as one handed over on a different day.
+ */
+interface Placement {
+  readonly date: string;
+  readonly windowStart: string;
+  readonly windowEnd: string;
+}
+
+/**
+ * Where each piece of work first sits from today onward, keyed by the job.
+ *
+ * The earliest occurrence and not every one of them, because a watering job
+ * re-issued every morning is one job rather than seven. That is the same fold
+ * the season sheet makes, on the same `jobKey`, so the two counts cannot
+ * disagree about what a job is.
+ *
+ * @param days - A plan's days, in date order.
+ * @param today - The first day that still counts, as `YYYY-MM-DD`.
+ * @returns One placement per job.
+ */
+function placementsFrom(
+  days: readonly WireSeededDay[],
+  today: string,
+): ReadonlyMap<string, Placement> {
+  const found = new Map<string, Placement>();
+  for (const day of days) {
+    if (day.date < today) continue;
+    for (const candidate of day.released) {
+      const key = jobKey(candidate);
+      if (found.has(key)) continue;
+      found.set(key, {
+        date: day.date,
+        windowStart: candidate.window_start,
+        windowEnd: candidate.window_end,
+      });
+    }
+  }
+  return found;
+}
+
+/**
+ * How many jobs the gardener had already been promised are somewhere else now.
+ *
+ * Counted over the old plan rather than the new one, because a job the new
+ * space brought with it has not moved: it did not exist. A job the rebuild
+ * dropped altogether counts, because from the gardener's side a job that is no
+ * longer there has moved as far as a job can.
+ *
+ * @param before - The plan as it stood.
+ * @param after - The plan as it stands now.
+ * @param today - The first day that still counts.
+ * @returns The count.
+ */
+function movedJobsBetween(
+  before: readonly WireSeededDay[],
+  after: readonly WireSeededDay[],
+  today: string,
+): number {
+  const now = placementsFrom(after, today);
+  let moved = 0;
+  for (const [key, was] of placementsFrom(before, today)) {
+    const is = now.get(key);
+    if (is === undefined || !samePlacement(was, is)) moved += 1;
+  }
+  return moved;
+}
+
+/** Whether a job sits exactly where it sat. */
+function samePlacement(was: Placement, is: Placement): boolean {
+  return (
+    was.date === is.date && was.windowStart === is.windowStart && was.windowEnd === is.windowEnd
+  );
+}
+
+/**
+ * The fresh forecast from today onward, which is what a rebuild plans against.
+ *
+ * A forecast reaching back behind today would have the engine plan days the
+ * gardener has already lived through, and those days are kept rather than
+ * rebuilt. So the slice is made here rather than being asked of the caller: a
+ * few extra rows on the front of a recording is an easy thing to hand over by
+ * accident and a hard thing to see afterwards.
+ *
+ * @param forecast - Whatever the caller fetched.
+ * @param today - The first day being planned, as `YYYY-MM-DD`.
+ * @returns The same forecast, from today.
+ */
+function fromToday(forecast: Forecast, today: string): Forecast {
+  return { ...forecast, days: forecast.days.filter((day) => day.date >= today) };
+}
+
+/**
+ * The forecast the rebuilt season carries, which is both halves spliced at today.
+ *
+ * The fresh one reaches forward and the stored one holds the days behind it, and
+ * a row that has already been drawn is a record of what the weather was. The
+ * diary and the day's own header read a row by date, so dropping the past half
+ * would blank the weather on every day already lived through. Everything else
+ * about the forecast, including where it came from and when it was issued, is
+ * the fresh one's, because that is the issue this plan was built on.
+ *
+ * @param stored - The forecast the season already carried.
+ * @param ahead - The fresh forecast, already sliced to today onward.
+ * @param today - Today, as `YYYY-MM-DD`.
+ * @returns The forecast to store.
+ */
+function splicedForecast(stored: Forecast, ahead: Forecast, today: string): Forecast {
+  const behind: readonly ForecastDay[] = stored.days.filter((day) => day.date < today);
+  return { ...ahead, days: [...behind, ...ahead.days] };
+}
+
+/** A candidate on its way back to the shape the device stores. */
+function toWire(candidate: TaskCandidate): WireCandidate {
+  return {
+    ...candidate,
+    window_start: candidate.window_start.toISOString(),
+    window_end: candidate.window_end.toISOString(),
+  };
+}
+
+/**
+ * The plan rebuilt from today, and what it moved.
+ *
+ * Everything before today is kept exactly as it was. A day that has already
+ * happened is a day the gardener lived through, and the diary files against it,
+ * so a rebuild that rewrote last week would rewrite a record of what was done.
+ * Those same days are handed to the engine as what the garden is already
+ * carrying, which is what keeps the shared weekly budget a promise across the
+ * seam: jobs released in the week behind today have already been spent.
+ *
+ * @param input - The stored season, every space, the crops, the weather and today.
+ * @returns The season to store, with its own account of what changed.
+ */
+export function replannedSeason(input: ReplanInput): WireSeededSeason {
+  const { wire, today } = input;
+  const ahead = fromToday(input.forecast, today);
+  const before = wire.days.filter((day) => day.date < today);
+  const carried = seasonFromWire(wire).days.filter((day) => day.date < today);
+
+  const replayed = replaySeason({
+    spaces: input.spaces,
+    crops: input.crops,
+    // The cell the season already holds, which the terrain guard has had its say
+    // about. Guarding it again would pull the planting window in a second time.
+    climate: wire.climate,
+    forecast: ahead,
+    timeBudget: wire.timeBudget,
+    carried,
+  });
+
+  const days: readonly WireSeededDay[] = [
+    ...before,
+    ...replayed.days.map((day) => ({
+      date: day.date,
+      released: day.released.map(toWire),
+    })),
+  ];
+
+  return {
+    ...wire,
+    spaces: input.spaces,
+    crops: Object.fromEntries(input.crops),
+    forecast: splicedForecast(wire.forecast, ahead, today),
+    days,
+    replan: { on: today, movedJobs: movedJobsBetween(wire.days, days, today) },
+  };
+}

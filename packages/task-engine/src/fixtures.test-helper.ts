@@ -110,6 +110,21 @@ export function planting(
   };
 }
 
+/**
+ * An outdoor space in Minneapolis, under a name of its own.
+ *
+ * Exported because a garden of two spaces needs two of them and they have to
+ * differ by identifier: every check the engine makes about which space a job
+ * belongs to is made on that field.
+ *
+ * @param id - The space's identity.
+ * @param plantings - What is growing in it.
+ * @returns The space.
+ */
+export function outdoorSpaceNamed(id: string, plantings: readonly Planting[]): GardenSpace {
+  return { ...outdoorSpace(plantings), id };
+}
+
 /** An outdoor space in Minneapolis holding whatever plantings a test supplies. */
 function outdoorSpace(plantings: readonly Planting[]): GardenSpace {
   return {

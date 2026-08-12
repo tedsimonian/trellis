@@ -1,7 +1,7 @@
 /**
- * What the app says when it is showing something it could not check.
+ * The quiet strip at the top of the day, and everything it can say.
  *
- * Three states, and none of them is an error. Each one states what is true, says
+ * Five states, and none of them is an error. Each one states what is true, says
  * when it was true, and gets out of the way. The word error never appears and
  * neither does a code: the agent is the one that knows what it is doing, so a
  * failure is its problem to report and to fix.
@@ -12,7 +12,7 @@
  * this rule would eventually disagree about which.
  */
 
-/** Which of the four applies. */
+/** Which of the five applies. */
 export type Notice =
   | { readonly kind: 'offline'; readonly lastKnown: string }
   | { readonly kind: 'stale'; readonly lastKnown: string }
@@ -25,7 +25,20 @@ export type Notice =
    * so the gardener knows which answer did not stand rather than being told that
    * something somewhere did not.
    */
-  | { readonly kind: 'refused'; readonly job: string };
+  | { readonly kind: 'refused'; readonly job: string }
+  /**
+   * The plan was rebuilt under the gardener, and work already promised moved.
+   *
+   * The one state that is a consequence rather than a condition. Adding a space
+   * re-plans from today across every space under the one shared weekly budget,
+   * which the captain settled on 12 August 2026, and the same decision requires
+   * the gardener be told rather than have their plan quietly rewritten.
+   *
+   * It carries the count because `voice-rules.html` asks for a number rather
+   * than an adjective, and it is stated on the day the rebuild happened and not
+   * after: by the next morning the plan is simply the plan.
+   */
+  | { readonly kind: 'replanned'; readonly movedJobs: number };
 
 /** Whether the app could reach anything the last time it tried. */
 export type Reachability = 'reachable' | 'unreachable' | 'unknown';
@@ -46,6 +59,15 @@ export interface NoticeInput {
    * screen full of the product explaining itself.
    */
   readonly refusedJob: string | null;
+  /**
+   * What the last rebuild of the plan moved, or null where it never happened.
+   *
+   * The date as well as the count, because the sentence is only true on the day
+   * it is about. Comparing it against today here rather than clearing a stored
+   * flag is what keeps this module pure and what makes the notice go away on
+   * its own.
+   */
+  readonly replan: { readonly on: string; readonly movedJobs: number } | null;
 }
 
 /**
@@ -54,17 +76,40 @@ export interface NoticeInput {
  * A refusal first, because it is the only one that is already final: the answer
  * the gardener gave is not the answer the record holds, and no amount of waiting
  * or retrying changes that. Then a failed save, which is the only one they can
- * act on. Then no signal, because it explains the staleness underneath it.
- * Staleness last, and it is said out loud rather than left to be inferred: a
- * frost warning silently resting on an old forecast is the worst failure in the
- * product.
+ * act on. Then a rebuilt plan, because it is the only one the gardener has never
+ * been told and the only one that is gone by tomorrow, and because a plan
+ * rebuilt today is as fresh as the two below it could ask for. Then no signal,
+ * because it explains the staleness underneath it. Staleness last, and it is
+ * said out loud rather than left to be inferred: a frost warning silently
+ * resting on an old forecast is the worst failure in the product.
  *
- * @param input - The day, the season's reach, the network, the save and the record.
+ * @param input - The day, the season's reach, the network, the save, the record
+ *        and the last rebuild.
  * @returns The notice, or null when there is nothing to say.
  */
 export function noticeFor(input: NoticeInput): Notice | null {
   if (input.refusedJob !== null) return { kind: 'refused', job: input.refusedJob };
   if (input.saveFailed) return { kind: 'failed' };
+  return replanNotice(input) ?? freshnessNotice(input);
+}
+
+/**
+ * What a rebuild of the plan has to say, on the day it happened.
+ *
+ * Nothing where nothing moved: a plan rebuilt into exactly the shape it already
+ * had gives the gardener nothing to be told, and saying so anyway would be the
+ * product narrating its own arithmetic.
+ */
+function replanNotice(input: NoticeInput): Notice | null {
+  const replan = input.replan;
+  // The day it happened and nothing moved are the same answer: say nothing. A
+  // plan with no rebuild behind it reads as neither, which is the null case.
+  if (replan?.on !== input.today || replan.movedJobs === 0) return null;
+  return { kind: 'replanned', movedJobs: replan.movedJobs };
+}
+
+/** What the app has to say about how fresh what it is drawing is. */
+function freshnessNotice(input: NoticeInput): Notice | null {
   if (input.reachability === 'unreachable') {
     return { kind: 'offline', lastKnown: input.lastKnown };
   }
