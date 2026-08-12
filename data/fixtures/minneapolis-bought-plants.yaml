@@ -1,0 +1,106 @@
+# The gardener who started at a garden centre rather than at a seed packet.
+#
+# A large share of beginners begin here: a tray of plants somebody else raised,
+# bought in April, with no seed packet anywhere in the story. The product has to
+# start part way along the same path rather than treat it as a different crop,
+# which is why the beginning is a property of the planting and not of the record.
+#
+# The file is a snapshot of one morning, and there is a committed recording for it:
+#
+#   pnpm simulate --space fixtures/minneapolis-bought-plants.yaml --date 2027-04-27
+#
+# Cherry tomato goes out two weeks after the average last frost, which in this
+# cell is 5 May, and its record states fourteen days of hardening off, so the run
+# opens on 21 April. Both tomato trays were bought on 20 April. One has been put
+# outside every day since; the other lost a long weekend.
+#
+# The run speaks for the crop as one group, and it speaks with the tray that has
+# had the least of it, because the two go into the ground together and a bed is
+# only as hardened as its softest plant. So the card reads day four rather than
+# day seven, and the planting-out date it states has slipped from 5 May to 8 May:
+# exactly the three days that were lost, and no more.
+#
+# Nothing is skipped over, which is the whole point. A run counted forward from
+# the day it opened would have said day seven, and three days of conditioning
+# these plants never got would have been quietly assumed.
+#
+# The courgette is the third case and the other end of the same idea. It was
+# chosen and never collected, and its own run opened on 19 April, so the day it
+# had to be in the garden went past three weeks ago and the product says so
+# rather than pretending the season is still there.
+
+id: space-minneapolis-bought-plants
+name: Back yard, bought in
+exposure: outdoor
+placement: backyard
+location:
+  label: Minneapolis, MN
+  latitude: 44.98
+  longitude: -93.26
+  timezone: America/Chicago
+  country: US
+  admin1: Minnesota
+  source: manual
+aspect_degrees: 180
+sun_hours_estimate: 7
+shade_level: light
+grow_light: none
+
+containers:
+  - id: bought-raised-bed
+    kind: raised_bed
+    label: back raised bed
+    depth_cm: 30
+    volume_l: 340
+    growing_medium: raised_bed_mix
+    quantity: 1
+  - id: bought-grow-bags
+    kind: grow_bag
+    label: grow bags by the fence
+    depth_cm: 35
+    volume_l: 40
+    growing_medium: soilless_potting_mix
+    quantity: 3
+
+plantings:
+  # Bought on 20 April and hardened off every day since.
+  - id: planting-tomato-on-the-sill
+    container_id: bought-grow-bags
+    crop_slug: cherry-tomato
+    cultivar: Sungold
+    quantity: 3
+    source: seedling
+    status: active
+    current_stage_key: seedling
+    stage_entered_on: '2027-04-20'
+    started_on: '2027-04-20'
+    hardening_off_days_done: 6
+    last_hardened_off_on: '2027-04-26'
+    planting_year_index: 1
+
+  # Bought the same day, and then a long weekend happened.
+  - id: planting-tomato-by-the-door
+    container_id: bought-grow-bags
+    crop_slug: cherry-tomato
+    cultivar: Black Cherry
+    quantity: 2
+    source: seedling
+    status: active
+    current_stage_key: seedling
+    stage_entered_on: '2027-04-20'
+    started_on: '2027-04-20'
+    hardening_off_days_done: 3
+    last_hardened_off_on: '2027-04-23'
+    planting_year_index: 1
+
+  # Chosen and not yet collected, so the product's job is to say by when.
+  - id: planting-courgette-bought
+    container_id: bought-raised-bed
+    crop_slug: courgette
+    cultivar: Black Beauty
+    quantity: 2
+    source: seedling
+    status: planned
+    current_stage_key: seedling
+    stage_entered_on: '2027-04-15'
+    planting_year_index: 1

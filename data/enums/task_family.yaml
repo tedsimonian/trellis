@@ -13,6 +13,12 @@ values:
     rationale: Start seed under cover ahead of the last frost. Weather-independent.
   - value: sow.direct
     rationale: Sow into the final position outdoors. The window comes from climatology and the forecast only revalidates it.
+  - value: sow.succession
+    rationale: >-
+      Sow the next batch of a crop already growing, so the harvest arrives a few
+      at a time. Apart from `sow.direct` because it is anchored on the day the
+      gardener last sowed rather than on the season, and because it sits a rung
+      lower on the urgency ladder.
   - value: pot_on
     rationale: Move a seedling into a larger container while still under cover.
   - value: harden_off
@@ -29,13 +35,28 @@ values:
       lands on the plants and from `water.indoor` because interior temperature
       still drives demand.
   - value: frost.protect
-    rationale: Cover, move or otherwise protect against a forecast frost. The one family that can reach urgency 5.
+    rationale: Cover, move or otherwise protect against a forecast frost. One of the two families that can reach urgency 5.
+  - value: heat.protect
+    rationale: >-
+      Shade, water or harvest ahead of a forecast run of hot days. The other end
+      of the same temperature range as `frost.protect`, and the other family
+      that can reach urgency 5. Kept apart from it because the trigger is a run
+      of days rather than one night, and because the crop record answers a
+      different question for each: what frost does to this plant, and what heat
+      does to it.
   - value: thin
     rationale: Remove surplus seedlings. A beginner will not know to do this and the crop fails quietly without it.
   - value: support
     rationale: Stake, cane or tie in.
   - value: prune.pinch
     rationale: Remove side shoots or a growing tip.
+  - value: pollinate
+    rationale: >-
+      Say what has to reach the flowers before any fruit forms, on the crops
+      that carry their two sexes in separate flowers. It is a family of its own
+      rather than a line in the harvest family because it fires at flowering,
+      weeks before there is anything to pick, and because it must never fire on
+      a crop whose flowers are perfect.
   - value: light.adjust
     rationale: Move a plant or change a grow light, driven by daylength arithmetic rather than by a timer.
   - value: greenhouse.condition
@@ -53,6 +74,12 @@ values:
     reserved: Declared for slice 6b. The generator does not emit it yet.
   - value: harvest
     rationale: Pick or lift the crop. Repeats where the harvest method is a repeating one.
+  - value: acquire
+    rationale: >-
+      Get hold of what a coming job needs, before it is needed. The one family
+      dated backwards from another job rather than forwards from a stage, and
+      the only one that names an item and a quantity rather than an action.
+      Never a price, a shop or a link, per design system amendment A10.
   - value: observe.confirm
     rationale: Ask a question whose answer the engine cannot obtain any other way. Germination, rainfall, whether a task was done.
   - value: end_of_life

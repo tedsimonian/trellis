@@ -11,12 +11,20 @@ import {
   greenhouseThermometerSchema,
   greenhouseVentilationSchema,
   growLightSchema,
+  growingMediumSchema,
   locationSourceSchema,
   plantingSourceSchema,
   plantingStatusSchema,
+  readinessMarkSchema,
   shadeLevelSchema,
   spacePlacementSchema,
+  spacePurposeSchema,
   stageKeySchema,
+  supplyKindSchema,
+  type ContainerKind,
+  type GrowingMedium,
+  type ReadinessMark,
+  type SupplyKind,
 } from './generated/enums.js';
 
 /** Degrees in a full turn, used to bound a compass aspect. */
@@ -45,7 +53,95 @@ export const locationSchema = z.strictObject({
 });
 export type Location = z.infer<typeof locationSchema>;
 
-/** What the plants are growing in, and how deep it is. */
+/**
+ * Which fills each kind of container may hold.
+ *
+ * The container is one question and what goes in it is another, and the second
+ * one kills plants: a gardener who fills a pot with garden soil loses the crop
+ * to compaction. That failure is why this table exists rather than the card
+ * listing every medium a crop tolerates and leaving the reader to pick.
+ *
+ * Every row is read from a source rather than chosen. NC State Extension
+ * Gardener Handbook chapter 16 says never to use soil from the yard in a
+ * container, and chapter 18 says field soils hold too much water and leave too
+ * little pore space for oxygen; Clemson HGIC 1251 says the same and gives the
+ * mix. Clemson HGIC 1257 prepares a raised bed by working the existing soil and
+ * blending organic matter into it, which is why a bed takes both the native
+ * soil and a blend and a pot takes neither.
+ *
+ * It sits beside the container rather than on the crop record because it is a
+ * property of the container, identical for every crop. Putting it on the crop
+ * would have made forty records restate one fact about pots.
+ */
+export const MEDIA_BY_CONTAINER_KIND: Readonly<Record<ContainerKind, readonly GrowingMedium[]>> = {
+  ground: ['garden_soil'],
+  raised_bed: ['garden_soil', 'raised_bed_mix'],
+  pot: ['soilless_potting_mix'],
+  plastic_container: ['soilless_potting_mix'],
+  grow_bag: ['soilless_potting_mix'],
+  windowsill_tray: ['soilless_potting_mix'],
+};
+
+/**
+ * What each fill is called in a sentence a gardener reads.
+ *
+ * The enumeration's values are identifiers, and two of the three do not read as
+ * English: a task that said `soilless_potting_mix` would be the product reading
+ * its own schema out loud. Nothing here is invented. Each name is the phrase
+ * that value's own rationale in `data/enums/growing_medium.yaml` uses for it,
+ * so the catalogue stays the source of the word as well as of the value.
+ *
+ * `soilless_potting_mix` reads "potting mix" on purpose. The distinction the
+ * enumeration draws is against field soil, and "potting mix, not soil" is how
+ * both the container spec card and the establishment walk state it.
+ */
+export const GROWING_MEDIUM_NAMES: Readonly<Record<GrowingMedium, string>> = {
+  garden_soil: 'garden soil',
+  raised_bed_mix: 'raised bed mix',
+  soilless_potting_mix: 'potting mix',
+};
+
+/**
+ * What each kind of container is called in a sentence a gardener reads.
+ *
+ * The same job `GROWING_MEDIUM_NAMES` does, for the same reason: the
+ * enumeration's values are identifiers, and a card that said
+ * `windowsill_tray` would be the product reading its own schema out loud.
+ *
+ * Each name is the phrase that value's own rationale in
+ * `data/enums/container_kind.yaml` uses for it, so the catalogue stays the
+ * source of the word as well as of the value. The article is part of the name
+ * because open ground does not take one and every other kind does, and a
+ * sentence that joined them would have to know that anyway.
+ */
+export const CONTAINER_KIND_NAMES: Readonly<Record<ContainerKind, string>> = {
+  ground: 'open ground',
+  raised_bed: 'a raised bed',
+  pot: 'a pot',
+  plastic_container: 'a plastic container',
+  grow_bag: 'a grow bag',
+  windowsill_tray: 'a windowsill tray',
+};
+
+/**
+ * What this crop may be grown in, in this kind of container.
+ *
+ * The intersection of what the container can hold and what the crop's curated
+ * `medium.media` allow-list names. Empty means the pairing has no fill at all,
+ * which the crop linter refuses to let a record ship.
+ *
+ * @param kind - The kind of container the planting sits in.
+ * @param allowed - The crop's curated allow-list.
+ * @returns The media that suit both, in the table's order.
+ */
+export function mediaForContainer(
+  kind: ContainerKind,
+  allowed: readonly GrowingMedium[],
+): readonly GrowingMedium[] {
+  return MEDIA_BY_CONTAINER_KIND[kind].filter((medium) => allowed.includes(medium));
+}
+
+/** The thing the plants are in: what it is, how deep it is, and what fills it. */
 export const containerSchema = z.strictObject({
   id: z.string().min(1),
   kind: containerKindSchema,
@@ -57,6 +153,15 @@ export const containerSchema = z.strictObject({
    */
   depth_cm: z.number().positive(),
   volume_l: z.number().positive().optional(),
+  /**
+   * What the container is actually filled with.
+   *
+   * Optional, and absent means the gardener has not said rather than meaning
+   * anything about the fill. Defaulting it would be the product inventing user
+   * context, which the vision forbids outright, and the fill is the one field
+   * on the container where a wrong assumption costs the crop.
+   */
+  growing_medium: growingMediumSchema.optional(),
   quantity: z.number().int().positive(),
 });
 export type Container = z.infer<typeof containerSchema>;
@@ -100,6 +205,25 @@ export const greenhouseReadingSchema = z.strictObject({
 });
 export type GreenhouseReading = z.infer<typeof greenhouseReadingSchema>;
 
+/**
+ * What the gardener has said about owning one kind of supply for one planting.
+ *
+ * The have-or-need mark from the design system's container spec card, in the
+ * shape the engine reads. A specification nobody has confirmed is a document;
+ * the mark is what turns it into a job, which is why the acquisition rule
+ * consults it before it raises anything.
+ *
+ * A row per supply kind rather than a map, because that is the row a table will
+ * hold when a planting is first written at run time, and because a mark carries
+ * its own state rather than being present or absent: `not_said` is a genuine
+ * third answer and collapsing it into a missing key would lose it.
+ */
+export const supplyMarkSchema = z.strictObject({
+  supply: supplyKindSchema,
+  mark: readinessMarkSchema,
+});
+export type SupplyMark = z.infer<typeof supplyMarkSchema>;
+
 /** One plant or group of plants of a single crop, in one container. */
 export const plantingSchema = z.strictObject({
   id: z.string().min(1),
@@ -113,7 +237,48 @@ export const plantingSchema = z.strictObject({
   current_stage_key: stageKeySchema,
   /** When it entered that stage, as a calendar date. */
   stage_entered_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  /**
+   * The day the gardener started this planting, as a calendar date.
+   *
+   * The day it was sown where the planting begins at a seed, and the day the
+   * bought plant arrived in the garden where it begins at a plant. Both are the
+   * same fact: the first day this planting existed as something the gardener
+   * was looking after. Absent means it has not started, which is what `planned`
+   * says in the other direction.
+   */
   started_on: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+  /**
+   * How many days of the hardening-off run the gardener has confirmed.
+   *
+   * A count of days done and not a date the plan expects, because those two
+   * diverge the first time somebody is away for a weekend. The schedule is a
+   * graduated fortnight and every day of it earns the plant a little more
+   * conditioning; a day nobody did earns it none. So the next day offered is
+   * always the one after the last one confirmed, and a missed day moves the end
+   * of the run and the planting-out date with it rather than being skipped over.
+   * Michigan State Extension states the same rule for the gardener: "If you miss
+   * a day, continue when you can."
+   *
+   * Zero is the normal state and means the run has not begun.
+   *
+   * Its database column arrives with the slice that first writes a planting at
+   * run time, which is where `last_watered_on` and `supply_marks` are waiting
+   * too. Nothing writes this table yet, so a column now would be a column with
+   * no writer.
+   */
+  hardening_off_days_done: z.number().int().nonnegative().default(0),
+  /**
+   * The day the most recent hardening-off day was confirmed.
+   *
+   * Paired with the count above, and it answers a different question: the count
+   * says how far along the plant is, this says whether today's session has
+   * already happened. Without it the same day could be confirmed twice and the
+   * plant would be credited with conditioning it never got.
+   */
+  last_hardened_off_on: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional(),
@@ -128,8 +293,71 @@ export const plantingSchema = z.strictObject({
     .optional(),
   /** Which year of a perennial's life this is. Always 1 for an annual. */
   planting_year_index: z.number().int().positive().default(1),
+  /**
+   * What the gardener has said about owning what this planting needs.
+   *
+   * Empty is the normal state and means nothing has been said about anything,
+   * which counts as outstanding rather than as fine.
+   */
+  supply_marks: z.array(supplyMarkSchema).default([]),
 });
 export type Planting = z.infer<typeof plantingSchema>;
+
+/**
+ * What the gardener has said about one supply for one planting.
+ *
+ * The single reader of `supply_marks`, so nothing else has to know that an
+ * absent row and `not_said` are the same answer.
+ *
+ * @param planting - The planting the mark would sit on.
+ * @param supply - The kind of supply being asked about.
+ * @returns The mark, or `not_said` when the product has not been told.
+ */
+export function readinessMarkFor(planting: Planting, supply: SupplyKind): ReadinessMark {
+  return planting.supply_marks.find((row) => row.supply === supply)?.mark ?? 'not_said';
+}
+
+/**
+ * The fields of a garden space, before the cross-field checks below run.
+ *
+ * Named apart from `gardenSpaceSchema` only so those checks have a type to
+ * state. Nothing outside this file should read it.
+ */
+const spaceShapeSchema = z.strictObject({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  exposure: exposureSchema,
+  placement: spacePlacementSchema,
+  /**
+   * What the gardener says the space is for.
+   *
+   * Optional, and absent means they have not said. Onboarding step 5 gives the
+   * question no default and no skip, so a space that came through that flow
+   * always carries one; a fixture written before the question existed does not,
+   * and inventing an answer for it would be the product guessing at the one
+   * thing the flow calls "the one thing I cannot work out from anywhere else".
+   *
+   * Nothing in the task engine reads it, deliberately. The design system puts
+   * purpose on the onboarding shortlist, the crops offered at step 7, alongside
+   * `crop_category`: "Purpose changes what, time changes how many". Every
+   * generator rule is gated on a crop record's own curated fields and on this
+   * space's physical facts, none of which a stated purpose can honestly change.
+   */
+  purpose: spacePurposeSchema.optional(),
+  location: locationSchema,
+  /** Compass bearing the space faces, in degrees clockwise from north. */
+  aspect_degrees: z.number().min(0).max(DEGREES_IN_A_TURN).optional(),
+  sun_hours_estimate: z.number().min(0).max(MAX_PLAUSIBLE_SUN_HOURS),
+  shade_level: shadeLevelSchema,
+  grow_light: growLightSchema,
+  greenhouse: greenhouseProfileSchema.optional(),
+  greenhouse_readings: z.array(greenhouseReadingSchema).default([]),
+  containers: z.array(containerSchema).min(1),
+  plantings: z.array(plantingSchema).default([]),
+});
+
+/** A parsed space as the cross-field checks below see it. */
+type RefinedSpace = z.infer<typeof spaceShapeSchema>;
 
 /**
  * A garden space: the unit tasks belong to and the unit the user manages.
@@ -137,60 +365,58 @@ export type Planting = z.infer<typeof plantingSchema>;
  * `exposure` is the field that gates which rules fire at all, so the three
  * exposures share one pipeline rather than forking it.
  */
-export const gardenSpaceSchema = z
-  .strictObject({
-    id: z.string().min(1),
-    name: z.string().min(1),
-    exposure: exposureSchema,
-    placement: spacePlacementSchema,
-    location: locationSchema,
-    /** Compass bearing the space faces, in degrees clockwise from north. */
-    aspect_degrees: z.number().min(0).max(DEGREES_IN_A_TURN).optional(),
-    sun_hours_estimate: z.number().min(0).max(MAX_PLAUSIBLE_SUN_HOURS),
-    shade_level: shadeLevelSchema,
-    grow_light: growLightSchema,
-    greenhouse: greenhouseProfileSchema.optional(),
-    greenhouse_readings: z.array(greenhouseReadingSchema).default([]),
-    containers: z.array(containerSchema).min(1),
-    plantings: z.array(plantingSchema).default([]),
-  })
-  .superRefine((space, ctx) => {
-    if (space.exposure === 'greenhouse' && space.greenhouse === undefined) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['greenhouse'],
-        message:
-          'A greenhouse space must carry a greenhouse profile. Without one the engine cannot tell whether a frost offset applies, and guessing is the failure that kills plants.',
-      });
-    }
-    if (space.exposure !== 'greenhouse' && space.greenhouse !== undefined) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['greenhouse'],
-        message: 'Only a greenhouse space may carry a greenhouse profile.',
-      });
-    }
-    if (
-      space.greenhouse !== undefined &&
-      space.greenhouse.heating !== 'none' &&
-      space.greenhouse.heater_set_point_c === undefined
-    ) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['greenhouse', 'heater_set_point_c'],
-        message:
-          'A heated greenhouse must state the set point the user gave. The frost rule reasons over that number and has nothing else to reason over.',
-      });
-    }
-    const containerIds = new Set(space.containers.map((container) => container.id));
-    for (const [index, planting] of space.plantings.entries()) {
-      if (!containerIds.has(planting.container_id)) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['plantings', index, 'container_id'],
-          message: `No container "${planting.container_id}" in this space.`,
-        });
-      }
-    }
-  });
+export const gardenSpaceSchema = spaceShapeSchema.superRefine((space, ctx) => {
+  checkGreenhouseProfilePresence(space, ctx);
+  checkHeaterSetPoint(space, ctx);
+  checkPlantingContainers(space, ctx);
+});
 export type GardenSpace = z.infer<typeof gardenSpaceSchema>;
+
+/** A greenhouse space carries a profile, and only a greenhouse space may. */
+function checkGreenhouseProfilePresence(space: RefinedSpace, ctx: z.RefinementCtx): void {
+  if (space.exposure === 'greenhouse' && space.greenhouse === undefined) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['greenhouse'],
+      message:
+        'A greenhouse space must carry a greenhouse profile. Without one the engine cannot tell whether a frost offset applies, and guessing is the failure that kills plants.',
+    });
+  }
+  if (space.exposure !== 'greenhouse' && space.greenhouse !== undefined) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['greenhouse'],
+      message: 'Only a greenhouse space may carry a greenhouse profile.',
+    });
+  }
+}
+
+/** A heated greenhouse states the set point the frost rule reasons over. */
+function checkHeaterSetPoint(space: RefinedSpace, ctx: z.RefinementCtx): void {
+  if (
+    space.greenhouse !== undefined &&
+    space.greenhouse.heating !== 'none' &&
+    space.greenhouse.heater_set_point_c === undefined
+  ) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['greenhouse', 'heater_set_point_c'],
+      message:
+        'A heated greenhouse must state the set point the user gave. The frost rule reasons over that number and has nothing else to reason over.',
+    });
+  }
+}
+
+/** Every planting sits in a container this space actually has. */
+function checkPlantingContainers(space: RefinedSpace, ctx: z.RefinementCtx): void {
+  const containerIds = new Set(space.containers.map((container) => container.id));
+  for (const [index, planting] of space.plantings.entries()) {
+    if (!containerIds.has(planting.container_id)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['plantings', index, 'container_id'],
+        message: `No container "${planting.container_id}" in this space.`,
+      });
+    }
+  }
+}

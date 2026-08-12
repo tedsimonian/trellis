@@ -1,12 +1,14 @@
 import {
   ENUM_DEFINITIONS,
   TASK_VOLUME_CAPS,
+  WEEKLY_RELEASE_CAP_BY_TIME_BUDGET,
+  WEEKLY_RELEASE_WINDOW_DAYS,
   WINDOW_BOUNDS_BY_FAMILY,
   type JudgedCandidate,
   type SlotValue,
   type TaskCandidate,
 } from '@trellis/domain';
-import { fieldConfidence, type CropRecord } from '@trellis/crop-schema';
+import { fieldConfidence, type CropRecord } from '@trellis/crop-schema/pure';
 
 import type { GenerationContext } from './context.js';
 import { TEMPLATES_BY_ID, type TaskTemplate } from './templates.js';
@@ -30,13 +32,16 @@ const ENUM_TYPED_SLOTS: Readonly<Record<string, string>> = {
  * Numeric slots that must sit inside a range the crop record itself states.
  *
  * The check reads the record rather than a table here, so a corrected record
- * immediately tightens the check. Plan section 5.3, unit and range.
+ * immediately tightens the check. Plan section 5.3, unit and range. The slot name
+ * carries no unit, because the template it belongs to declares which unit its
+ * source used; the range is read from the record in that same unit, so the two
+ * are comparable numbers and neither is converted here.
  */
 const RANGE_CHECKED_SLOTS: Readonly<
   Record<string, (crop: CropRecord) => { min: number; max: number } | undefined>
 > = {
-  sow_depth_mm: (crop) => crop.sowing.sow_depth_mm,
-  spacing_cm: (crop) => crop.sowing.spacing_in_row_cm,
+  sow_depth: (crop) => crop.sowing.sow_depth_mm,
+  spacing: (crop) => crop.sowing.spacing_in_row_cm,
 };
 
 /** Why a candidate was refused, in the words the simulator and the diary print. */
@@ -56,6 +61,36 @@ function numericSlot(slots: Readonly<Record<string, SlotValue>>, name: string): 
   return typeof value === 'number' ? value : undefined;
 }
 
+/** A field group as this check reads it, which is its confidence and its overrides. */
+type CitedGroup = Parameters<typeof fieldConfidence>[0];
+
+/**
+ * The field groups a justification may cite directly, by the name it cites them
+ * under.
+ *
+ * A table rather than a switch, because every entry does the same thing with a
+ * different group and a case ladder grew a branch per field group until the
+ * complexity gate caught it. `greenhouse` and `stages` stay out of it: neither
+ * carries its own provenance, so each needs its own resolution below.
+ *
+ * A lookup returning null is a group the record does not carry, which is `heat`
+ * and `training`. That is a different answer from a name the table has never
+ * heard of, and the two must not collapse: the first means the candidate cited
+ * a group that is not there and `rejectForHeatProvenance` refuses it, and the
+ * second means the path is not a field group at all. A pinch task cannot reach
+ * that state, because the generator gates on the group and `training-path` in
+ * the crop linter refuses a record that pinches without one.
+ */
+const CITED_GROUPS: Readonly<Record<string, (crop: CropRecord) => CitedGroup | null>> = {
+  suitability: (crop) => crop.suitability,
+  sowing: (crop) => crop.sowing,
+  medium: (crop) => crop.medium,
+  water: (crop) => crop.water,
+  harvest: (crop) => crop.harvest,
+  training: (crop) => crop.training,
+  heat: (crop) => crop.heat,
+};
+
 /**
  * Resolves the field group a dotted justification path points at.
  *
@@ -63,35 +98,38 @@ function numericSlot(slots: Readonly<Record<string, SlotValue>>, name: string): 
  *          path names something the record does not have.
  */
 function confidenceOfField(crop: CropRecord, path: string): 'high' | 'medium' | 'low' | null {
-  const [group, ...rest] = path.split('.');
+  const [group = '', ...rest] = path.split('.');
   const field = rest.join('.');
-  switch (group) {
-    case 'suitability':
-      return fieldConfidence(crop.suitability, field);
-    case 'sowing':
-      return fieldConfidence(crop.sowing, field);
-    case 'water':
-      return fieldConfidence(crop.water, field);
-    case 'harvest':
-      return fieldConfidence(crop.harvest, field);
-    case 'greenhouse': {
-      const stageKey = rest[rest.length - 1];
-      const target = crop.greenhouse.targets.find((row) => row.stage_key === stageKey);
-      return target?.confidence ?? null;
-    }
-    case 'stages': {
-      // A stage field inherits the confidence of the group that governs it.
-      // `water_mm_per_week` on a stage is a water figure and is gated by the
-      // water group, and a stage frost tolerance is gated by suitability.
-      if (field.endsWith('water_mm_per_week'))
-        return fieldConfidence(crop.water, 'water_mm_per_week');
-      if (field.endsWith('frost_tolerance_at_stage'))
-        return fieldConfidence(crop.suitability, 'frost_tolerance');
-      return crop.suitability.confidence;
-    }
-    default:
-      return null;
-  }
+
+  const cited = CITED_GROUPS[group]?.(crop);
+  if (cited !== undefined) return cited === null ? null : fieldConfidence(cited, field);
+  if (group === 'greenhouse') return greenhouseTargetConfidence(crop, rest);
+  if (group === 'stages') return stageFieldConfidence(crop, field);
+  return null;
+}
+
+/** The confidence of the greenhouse target row a dotted path's last segment names. */
+function greenhouseTargetConfidence(
+  crop: CropRecord,
+  rest: readonly string[],
+): 'high' | 'medium' | 'low' | null {
+  const stageKey = rest[rest.length - 1];
+  const target = crop.greenhouse.targets.find((row) => row.stage_key === stageKey);
+  return target?.confidence ?? null;
+}
+
+/**
+ * The confidence governing one stage field.
+ *
+ * A stage field inherits the confidence of the group that governs it.
+ * `water_mm_per_week` on a stage is a water figure and is gated by the water
+ * group, and a stage frost tolerance is gated by suitability.
+ */
+function stageFieldConfidence(crop: CropRecord, field: string): 'high' | 'medium' | 'low' | null {
+  if (field.endsWith('water_mm_per_week')) return fieldConfidence(crop.water, 'water_mm_per_week');
+  if (field.endsWith('frost_tolerance_at_stage'))
+    return fieldConfidence(crop.suitability, 'frost_tolerance');
+  return crop.suitability.confidence;
 }
 
 /** Every check, in the order they run. The first failure is the reason reported. */
@@ -111,25 +149,31 @@ function reject(
   const crop = cropFor(context, candidate);
   if (crop === null) return 'the planting points at a crop record that is not loaded';
 
-  const slots = rejectForSlots(candidate, template, crop);
-  if (slots !== null) return slots;
+  return firstReason([
+    () => rejectForSlots(candidate, template, crop),
+    () => rejectForWindow(candidate),
+    () => rejectForConfidence(candidate, crop),
+    () => rejectForSafety(candidate, template),
+    () => rejectForGreenhouseProvenance(candidate, crop),
+    () => rejectForHeatProvenance(candidate, crop),
+    () => rejectForDuplicate(context, candidate, accepted),
+    () => rejectForVolume(context, accepted),
+  ]);
+}
 
-  const window = rejectForWindow(candidate);
-  if (window !== null) return window;
-
-  const confidence = rejectForConfidence(candidate, crop);
-  if (confidence !== null) return confidence;
-
-  const safety = rejectForSafety(candidate, template);
-  if (safety !== null) return safety;
-
-  const provenance = rejectForGreenhouseProvenance(candidate, crop);
-  if (provenance !== null) return provenance;
-
-  const duplicate = rejectForDuplicate(context, candidate, accepted);
-  if (duplicate !== null) return duplicate;
-
-  return rejectForVolume(context, accepted);
+/**
+ * Runs checks in order and stops at the first one that gives a reason.
+ *
+ * Each check is a thunk rather than a value so that a later check never runs
+ * once an earlier one has already decided, which is what the chain of early
+ * returns this replaces did.
+ */
+function firstReason(checks: readonly (() => string | null)[]): string | null {
+  for (const check of checks) {
+    const reason = check();
+    if (reason !== null) return reason;
+  }
+  return null;
 }
 
 function cropFor(context: GenerationContext, candidate: TaskCandidate): CropRecord | null {
@@ -254,15 +298,47 @@ function rejectForGreenhouseProvenance(candidate: TaskCandidate, crop: CropRecor
   const stageKey = cited.slice('greenhouse.targets.'.length);
   const target = crop.greenhouse.targets.find((row) => row.stage_key === stageKey);
   if (target === undefined) return `the cited greenhouse target ${cited} is not in the crop record`;
-  const day = numericSlot(candidate.slot_values, 'day_temp_max_c');
-  const night = numericSlot(candidate.slot_values, 'night_temp_min_c');
+  const day = numericSlot(candidate.slot_values, 'day_temp_max');
+  const night = numericSlot(candidate.slot_values, 'night_temp_min');
   if (day !== target.air_temp_day_c.max || night !== target.air_temp_night_c.min) {
     return 'the greenhouse temperatures in the task do not match the curated target row';
   }
   return null;
 }
 
-/** Duplicate suppression: one open task of a family per planting per overlapping window. */
+/**
+ * Heat provenance: the task's two temperatures come from the record and agree.
+ *
+ * The same job the greenhouse check does, for the same reason. The onset has to
+ * be the record's own curated figure rather than a rounded or converted one,
+ * and the peak has to sit at or above it, because a task that said "days
+ * reaching 25 degrees, which is above the 30 this crop stands" is a sentence
+ * that fired on arithmetic nobody would trust again.
+ */
+function rejectForHeatProvenance(candidate: TaskCandidate, crop: CropRecord): string | null {
+  if (candidate.family !== 'heat.protect') return null;
+  if (crop.heat === null)
+    return 'a heat task was built for a crop whose record carries no heat group';
+
+  const onset = numericSlot(candidate.slot_values, 'onset_temperature');
+  const peak = numericSlot(candidate.slot_values, 'peak_temperature');
+  if (onset !== crop.heat.day_max_temp_c.min) {
+    return 'the onset temperature in the task is not the one the crop record states';
+  }
+  if (peak === undefined || peak < onset) {
+    return 'the task states a peak below the onset it fired on';
+  }
+  return null;
+}
+
+/**
+ * Duplicate suppression: one open task per template per planting per overlapping window.
+ *
+ * The template and not the family, on both halves of the check. For every
+ * family with one template the two are the same test, and for `acquire` they
+ * are not: seed and fill are two different jobs about the same planting on the
+ * same day, and keying on the family would silently drop the second one.
+ */
 function rejectForDuplicate(
   context: GenerationContext,
   candidate: TaskCandidate,
@@ -284,7 +360,7 @@ function rejectForDuplicate(
   const acceptedMatch = accepted.find(
     (other) =>
       other.planting_id === candidate.planting_id &&
-      other.family === candidate.family &&
+      other.template_id === candidate.template_id &&
       overlaps(other.window_start, other.window_end),
   );
   return acceptedMatch === undefined
@@ -292,11 +368,34 @@ function rejectForDuplicate(
     : `this pass already produced a ${candidate.family} task for this planting`;
 }
 
+/**
+ * The gardener's own answer to "how much time do you have", as a number of
+ * tasks, or null where nobody has been asked.
+ *
+ * The one gate here that is a person's stated choice rather than a designed
+ * ceiling. Onboarding step 6 promises exactly this: "This sets how many jobs I
+ * hand you in a week."
+ */
+function weeklyBudgetReason(
+  context: GenerationContext,
+  accepted: readonly TaskCandidate[],
+): string | null {
+  if (context.timeBudget === null) return null;
+  const cap = WEEKLY_RELEASE_CAP_BY_TIME_BUDGET[context.timeBudget];
+  if (context.releasedThisWeek + accepted.length < cap) return null;
+  return (
+    `this gardener asked for ${String(cap)} jobs a week and has already had ` +
+    `${String(context.releasedThisWeek)} in the last ${String(WEEKLY_RELEASE_WINDOW_DAYS)} days`
+  );
+}
+
 /** The volume cap, which makes reasonable task volume a guarantee rather than a judgement. */
 function rejectForVolume(
   context: GenerationContext,
   accepted: readonly TaskCandidate[],
 ): string | null {
+  const weekly = weeklyBudgetReason(context, accepted);
+  if (weekly !== null) return weekly;
   if (accepted.length >= TASK_VOLUME_CAPS.maxCandidatesPerPass) {
     return `the pass cap of ${String(TASK_VOLUME_CAPS.maxCandidatesPerPass)} candidates is already met`;
   }

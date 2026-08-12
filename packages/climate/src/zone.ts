@@ -50,3 +50,30 @@ export function deriveHardinessZone(meanAnnualExtremeMinC: number): string {
   const half = index % 2 === 0 ? 'a' : 'b';
   return `${String(zone)}${half}`;
 }
+
+/**
+ * A zone label such as `5a`, as written by `deriveHardinessZone` and by the
+ * USDA map. The group names are used rather than positions so the parse below
+ * reads the same way the label does.
+ */
+const ZONE_LABEL = /^(?<number>\d{1,2})(?<half>[ab])$/u;
+
+/**
+ * The half-zone a label names, counting from zone 1a at zero.
+ *
+ * The exact inverse of `deriveHardinessZone`, and the reason it exists: two
+ * zone labels cannot be subtracted as strings, and turning both into an index
+ * is the only way to say how far apart they are. A label the map does not
+ * define parses to null rather than to a number, because a wrong index would
+ * make two zones look close together instead of failing.
+ *
+ * @param label - A zone label such as `5a`.
+ * @returns The half-zone index, or null when the label is not one the map uses.
+ */
+export function halfZoneIndex(label: string): number | null {
+  const groups = ZONE_LABEL.exec(label)?.groups;
+  if (groups === undefined) return null;
+  const number = Number(groups['number']);
+  if (number < MIN_ZONE || number > MAX_ZONE) return null;
+  return (number - MIN_ZONE) * 2 + (groups['half'] === 'b' ? 1 : 0);
+}

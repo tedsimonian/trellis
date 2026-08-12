@@ -18,16 +18,45 @@ function mutate(record: CropRecord, change: (draft: CropRecord) => void): CropRe
   return draft;
 }
 
+/**
+ * The six records the catalogue started from.
+ *
+ * The set is a floor rather than the whole list, because the catalogue grows and
+ * a test that named every slug would have to be edited by every crop that lands.
+ * What is worth holding is that none of the six ever quietly disappears and that
+ * the whole set, however wide it gets, still passes every rule.
+ */
+const FOUNDING_SLUGS = [
+  'basil',
+  'cherry-tomato',
+  'courgette',
+  'cucumber',
+  'radish',
+  'squash',
+] as const;
+
 describe('the curated set', () => {
   it('loads every record and passes every rule', async () => {
     const all = await records();
-    expect(all.map((record) => record.slug).sort()).toEqual(['basil', 'cherry-tomato', 'radish']);
+    const slugs = all.map((record) => record.slug).sort();
+
+    expect(new Set(slugs).size).toBe(slugs.length);
+    expect(slugs).toEqual(expect.arrayContaining([...FOUNDING_SLUGS]));
     expect(lintCropSet(all)).toEqual([]);
   });
 
   it('cites three independent references with at least one tier 1 on every group', async () => {
     for (const record of await records()) {
-      for (const group of [record.suitability, record.sowing, record.water, record.harvest]) {
+      const groups = [
+        record.suitability,
+        record.medium,
+        record.sowing,
+        record.water,
+        record.harvest,
+        ...(record.training === null ? [] : [record.training]),
+        ...(record.heat === null ? [] : [record.heat]),
+      ];
+      for (const group of groups) {
         expect(group.sources.length).toBeGreaterThanOrEqual(3);
         expect(group.sources.some((source) => source.tier === 1)).toBe(true);
       }
@@ -44,6 +73,376 @@ describe('the curated set', () => {
         ),
       ).toBe(true);
     }
+  });
+});
+
+describe('the flower sex field', () => {
+  it('is answered by every record, because it is a fact about every plant', async () => {
+    for (const record of await records()) {
+      expect(record.flower_sexes.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('says perfect for the crops whose every flower can set fruit on its own', async () => {
+    // A flower is either self-contained or it is not. Nothing carries a third
+    // arrangement, and the perfect ones never list a single sex beside it.
+    for (const record of await records()) {
+      expect([['perfect'], ['male', 'female']]).toContainEqual(record.flower_sexes);
+    }
+    expect(
+      (await records()).filter((record) => record.flower_sexes.includes('perfect')).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('says male then female for every cucurbit, in the order they open', async () => {
+    const cucurbits = (await records()).filter((record) => record.crop_family === 'cucurbit');
+
+    expect(cucurbits.length).toBeGreaterThan(0);
+    for (const record of cucurbits) {
+      expect(record.flower_sexes).toStrictEqual(['male', 'female']);
+    }
+  });
+
+  it('tells the gardener the first flowers falling is normal, on every crop that carries both', async () => {
+    for (const record of await records()) {
+      if (!record.flower_sexes.includes('male')) continue;
+      const answer = record.problems.find(
+        (problem) => problem.conditions_that_favour_it?.includes('nothing is wrong') === true,
+      );
+
+      expect(answer).toBeDefined();
+      expect(answer?.stages_affected).toContain('flowering');
+      expect(answer?.severity).toBe('low');
+    }
+  });
+
+  it('refuses a perfect flower listed beside a single-sexed one', async () => {
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const broken = mutate(radish!, (draft) => {
+      (draft as { flower_sexes: string[] }).flower_sexes = ['perfect', 'male'];
+    });
+
+    expect(lintCropSet([broken]).some((issue) => issue.rule === 'flower-sexes')).toBe(true);
+  });
+
+  it('refuses the same sex listed twice', async () => {
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const broken = mutate(radish!, (draft) => {
+      (draft as { flower_sexes: string[] }).flower_sexes = ['perfect', 'perfect'];
+    });
+
+    expect(lintCropSet([broken]).some((issue) => issue.rule === 'flower-sexes')).toBe(true);
+  });
+
+  it('refuses a crop carrying both sexes whose record answers nothing at flowering', async () => {
+    const cucumber = (await records()).find((row) => row.slug === 'cucumber');
+    const broken = mutate(cucumber!, (draft) => {
+      (draft as { problems: unknown[] }).problems = draft.problems.filter(
+        (problem) => !problem.stages_affected.includes('flowering'),
+      );
+    });
+
+    expect(lintCropSet([broken]).some((issue) => issue.rule === 'flower-sex-path')).toBe(true);
+  });
+
+  it('leaves a perfect-flowered crop free of that requirement', async () => {
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const broken = mutate(radish!, (draft) => {
+      (draft as { problems: unknown[] }).problems = [];
+    });
+
+    expect(lintCropSet([broken]).some((issue) => issue.rule === 'flower-sex-path')).toBe(false);
+  });
+
+  it('refuses a record that does not answer the field at all', async () => {
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const broken = mutate(radish!, (draft) => {
+      (draft as { flower_sexes?: unknown }).flower_sexes = undefined;
+    });
+
+    expect(parseCropRecord('radish.yaml', JSON.stringify(broken)).ok).toBe(false);
+  });
+});
+
+describe('the pollination path', () => {
+  it('carries a pollinate action on every crop whose sexes sit in separate flowers', async () => {
+    const separate = (await records()).filter((record) => record.flower_sexes.includes('female'));
+
+    expect(separate.length).toBeGreaterThan(0);
+    for (const record of separate) {
+      const flowering = record.stages.find((stage) => stage.stage_key === 'flowering');
+      expect(flowering?.actions).toContain('pollinate');
+    }
+  });
+
+  it('carries none on a crop whose every flower can set fruit on its own', async () => {
+    for (const record of await records()) {
+      if (!record.flower_sexes.includes('perfect')) continue;
+      for (const stage of record.stages) expect(stage.actions).not.toContain('pollinate');
+    }
+  });
+
+  it('refuses a crop carrying both sexes with no pollinate action anywhere', async () => {
+    const squash = (await records()).find((row) => row.slug === 'squash');
+    const broken = mutate(squash!, (draft) => {
+      for (const stage of draft.stages) {
+        (stage as { actions: string[] }).actions = stage.actions.filter(
+          (action) => action !== 'pollinate',
+        );
+      }
+    });
+
+    expect(lintCropSet([broken]).some((issue) => issue.rule === 'pollination-path')).toBe(true);
+  });
+
+  it('refuses a perfect-flowered crop that claims one, because that invents a worry', async () => {
+    const tomato = (await records()).find((row) => row.slug === 'cherry-tomato');
+    const broken = mutate(tomato!, (draft) => {
+      const flowering = draft.stages.find((stage) => stage.stage_key === 'flowering');
+      (flowering as { actions: string[] }).actions = [...(flowering?.actions ?? []), 'pollinate'];
+    });
+
+    expect(lintCropSet([broken]).some((issue) => issue.rule === 'pollination-path')).toBe(true);
+  });
+});
+
+describe('the training group', () => {
+  it('is present on exactly the crops some stage pinches', async () => {
+    const trained = (await records())
+      .filter((record) => record.training !== null)
+      .map((record) => record.slug)
+      .sort();
+
+    expect(trained).toEqual(['basil', 'celosia', 'cherry-tomato', 'marigold']);
+  });
+
+  it('states the opposite pinch on the two crops that are pinched', async () => {
+    const all = await records();
+    const tomato = all.find((row) => row.slug === 'cherry-tomato');
+    const basil = all.find((row) => row.slug === 'basil');
+
+    expect(tomato?.training?.pinch_style).toBe('side_shoot');
+    expect(tomato?.training?.growth_habit).toBe('indeterminate');
+    // A herb is neither determinate nor indeterminate, so the field is absent
+    // rather than filled with the nearest value.
+    expect(basil?.training?.pinch_style).toBe('growing_tip');
+    expect(basil?.training?.growth_habit).toBeUndefined();
+  });
+
+  it('refuses a pinch action with no training group behind it', async () => {
+    const tomato = (await records()).find((row) => row.slug === 'cherry-tomato');
+    const broken = mutate(tomato!, (draft) => {
+      (draft as { training: unknown }).training = null;
+    });
+
+    expect(lintCropSet([broken]).some((issue) => issue.rule === 'training-path')).toBe(true);
+  });
+
+  it('refuses a training group no stage ever reaches', async () => {
+    const tomato = (await records()).find((row) => row.slug === 'cherry-tomato');
+    const broken = mutate(tomato!, (draft) => {
+      for (const stage of draft.stages) {
+        (stage as { actions: string[] }).actions = stage.actions.filter(
+          (action) => action !== 'pinch',
+        );
+      }
+    });
+
+    expect(lintCropSet([broken]).some((issue) => issue.rule === 'training-path')).toBe(true);
+  });
+});
+
+describe('the watering faults', () => {
+  it('names the two that look like diseases on the crop that gets them', async () => {
+    const all = await records();
+    const tomato = all.find((row) => row.slug === 'cherry-tomato');
+
+    expect(tomato?.water.consistency_faults).toStrictEqual(['Blossom end rot', 'Fruit splitting']);
+    // Both are fruiting-stage faults, which is what makes the watering task say
+    // so at the moment the gardener can still act on it.
+    for (const name of tomato?.water.consistency_faults ?? []) {
+      const problem = tomato?.problems.find((row) => row.name === name);
+      expect(problem?.kind).toBe('disorder');
+      expect(problem?.stages_affected).toContain('fruiting');
+    }
+  });
+
+  it('leaves a crop whose sources state no such fault naming none', async () => {
+    const radish = (await records()).find((row) => row.slug === 'radish');
+
+    expect(radish?.water.consistency_faults).toStrictEqual([]);
+  });
+
+  it('refuses a fault the record carries no problem for', async () => {
+    const tomato = (await records()).find((row) => row.slug === 'cherry-tomato');
+    const broken = mutate(tomato!, (draft) => {
+      (draft.water as { consistency_faults: string[] }).consistency_faults = ['Sun scald'];
+    });
+
+    expect(lintCropSet([broken]).some((issue) => issue.rule === 'water-consistency-faults')).toBe(
+      true,
+    );
+  });
+
+  it('refuses a pest named as something uneven watering causes', async () => {
+    const tomato = (await records()).find((row) => row.slug === 'cherry-tomato');
+    const broken = mutate(tomato!, (draft) => {
+      (draft.water as { consistency_faults: string[] }).consistency_faults = ['Tomato hornworm'];
+    });
+
+    expect(lintCropSet([broken]).some((issue) => issue.rule === 'water-consistency-faults')).toBe(
+      true,
+    );
+  });
+});
+
+describe('the ripeness cues', () => {
+  it('are curated on every crop, because a date is not a ripeness cue', async () => {
+    for (const record of await records()) {
+      expect(record.harvest.ripeness_cues.length).toBeGreaterThan(0);
+      for (const cue of record.harvest.ripeness_cues) expect(cue.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('say what going past them costs on the crops whose sources state a cost', async () => {
+    const withoutCost = (await records())
+      .filter((record) => record.harvest.overripe_cost === undefined)
+      .map((record) => record.slug)
+      .sort();
+
+    // The exceptions are the stable half of this claim. Every record in this
+    // list carries a conflict note saying why its sources state no cost:
+    // nothing published says what a tomato left on the vine loses, what a
+    // carrot, a parsnip, a turnip or a kohlrabi left in the ground loses, what
+    // a cantaloupe left after it slips loses, what a kale or a mustard leaf
+    // left on the plant loses, what a dull aubergine costs, or what a celosia
+    // head left standing costs. Every other crop says what waiting costs.
+    expect(withoutCost).toEqual([
+      'aubergine',
+      'cantaloupe',
+      'carrot',
+      'celosia',
+      'cherry-tomato',
+      'kale',
+      'kohlrabi',
+      'mustard',
+      'parsnip',
+      'turnip',
+    ]);
+  });
+
+  it('refuses a cue written as a body-part comparison', async () => {
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const broken = mutate(radish!, (draft) => {
+      (draft.harvest as { ripeness_cues: string[] }).ripeness_cues = [
+        'The root is about the size of your thumb',
+      ];
+    });
+
+    expect(parseCropRecord('radish.yaml', JSON.stringify(broken)).ok).toBe(false);
+  });
+});
+
+describe('the succession habit', () => {
+  it('is answered by every record, because a gap is not the same claim as a no', async () => {
+    for (const record of await records()) {
+      expect(['interval', 'single_sowing']).toContain(record.sowing.succession_habit);
+    }
+  });
+
+  it('carries an interval only on the crop whose sources publish one', async () => {
+    const repeated = (await records()).filter(
+      (record) => record.sowing.succession_habit === 'interval',
+    );
+
+    expect(repeated.map((record) => record.slug)).toContain('radish');
+    for (const record of repeated) {
+      expect(record.sowing.succession_interval_days).toBeDefined();
+    }
+    // Utah State says 10 day intervals, Clemson seven to 10, Maryland every
+    // five. The range covers all three and averages none of them.
+    const radish = (await records()).find((record) => record.slug === 'radish');
+    expect(radish?.sowing.succession_interval_days).toStrictEqual({ min: 5, max: 10 });
+  });
+
+  it('leaves no interval on a crop sown once a season', async () => {
+    for (const record of await records()) {
+      if (record.sowing.succession_habit === 'interval') continue;
+      expect(record.sowing.succession_interval_days).toBeUndefined();
+    }
+  });
+
+  it('refuses a crop that repeats and states no interval', async () => {
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const broken = mutate(radish!, (draft) => {
+      delete (draft.sowing as { succession_interval_days?: unknown }).succession_interval_days;
+    });
+
+    expect(parseCropRecord('radish.yaml', JSON.stringify(broken)).ok).toBe(false);
+  });
+
+  it('refuses a crop sown once a season that states one anyway', async () => {
+    const basil = (await records()).find((row) => row.slug === 'basil');
+    const broken = mutate(basil!, (draft) => {
+      (draft.sowing as { succession_interval_days?: unknown }).succession_interval_days = {
+        min: 7,
+        max: 7,
+      };
+    });
+
+    expect(parseCropRecord('basil.yaml', JSON.stringify(broken)).ok).toBe(false);
+  });
+
+  it('refuses a succession crop the scheduler could never sow', async () => {
+    // Cherry tomato is never direct sown, and a succession sowing is a direct
+    // sowing, so declaring the habit on it would be declaring a habit nothing
+    // acts on.
+    const tomato = (await records()).find((row) => row.slug === 'cherry-tomato');
+    const broken = mutate(tomato!, (draft) => {
+      (draft.sowing as { succession_habit: string }).succession_habit = 'interval';
+      (draft.sowing as { succession_interval_days?: unknown }).succession_interval_days = {
+        min: 14,
+        max: 14,
+      };
+    });
+
+    const issues = lintCropSet([broken]).filter((issue) => issue.rule === 'succession-path');
+    expect(issues.map((issue) => issue.path)).toContain('sowing.propagation_methods');
+    expect(issues.map((issue) => issue.path)).toContain(
+      'sowing.sow_outdoor_weeks_relative_to_last_frost',
+    );
+  });
+
+  it('refuses an interval too long to fit twice inside the sowing window', async () => {
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const broken = mutate(radish!, (draft) => {
+      // The window is 10 weeks wide, so 90 days never fits a second sowing in.
+      (draft.sowing as { succession_interval_days?: unknown }).succession_interval_days = {
+        min: 90,
+        max: 90,
+      };
+    });
+
+    expect(
+      lintCropSet([broken]).some(
+        (issue) =>
+          issue.rule === 'succession-path' && issue.path === 'sowing.succession_interval_days',
+      ),
+    ).toBe(true);
+  });
+
+  it('refuses a basis that gives no span from sowing to harvest', async () => {
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const broken = mutate(radish!, (draft) => {
+      (draft.sowing as { days_to_maturity_basis: string }).days_to_maturity_basis = 'last_frost';
+    });
+
+    expect(
+      lintCropSet([broken]).some(
+        (issue) =>
+          issue.rule === 'succession-path' && issue.path === 'sowing.days_to_maturity_basis',
+      ),
+    ).toBe(true);
   });
 });
 
@@ -78,9 +477,121 @@ describe('bounds checking', () => {
       issues.some((issue) => issue.rule === 'bounds' && issue.path.includes('sow_depth_mm')),
     ).toBe(true);
   });
+
+  it('catches a sowing gap recorded in inches rather than centimetres', async () => {
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const broken = mutate(radish!, (draft) => {
+      // 400 is past the ceiling on a row spacing however the figure was meant.
+      (draft.sowing as { sow_spacing_cm?: { min: number; max: number } }).sow_spacing_cm = {
+        min: 400,
+        max: 400,
+      };
+    });
+    const issues = lintCropSet([broken]);
+    expect(
+      issues.some((issue) => issue.rule === 'bounds' && issue.path.includes('sow_spacing_cm')),
+    ).toBe(true);
+  });
+
+  it('catches a percentage typed into the pH field', async () => {
+    const basil = (await records()).find((row) => row.slug === 'basil');
+    const broken = mutate(basil!, (draft) => {
+      (draft.medium as { ph?: { min: number; max: number } }).ph = { min: 65, max: 65 };
+    });
+    const issues = lintCropSet([broken]);
+    expect(
+      issues.some((issue) => issue.rule === 'bounds' && issue.path.includes('medium.ph')),
+    ).toBe(true);
+  });
+});
+
+describe('the drawn shape against the crop category', () => {
+  it('lets a crop harvested below ground be a root or a tuber, because the category cannot tell', async () => {
+    const radish = (await records()).find((row) => row.slug === 'radish');
+
+    for (const archetype of ['root', 'tuber'] as const) {
+      const drawn = mutate(radish!, (draft) => {
+        (draft.appearance as { archetype: string }).archetype = archetype;
+      });
+      expect(lintCropSet([drawn]).some((issue) => issue.rule === 'appearance-category')).toBe(
+        false,
+      );
+    }
+  });
+
+  it('still refuses a root crop drawn as something that grows above ground', async () => {
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const broken = mutate(radish!, (draft) => {
+      (draft.appearance as { archetype: string }).archetype = 'tree';
+    });
+
+    expect(lintCropSet([broken]).some((issue) => issue.rule === 'appearance-category')).toBe(true);
+  });
+
+  it('refuses tree fruit drawn as anything but a tree, which is the one shape it can be', async () => {
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const broken = mutate(radish!, (draft) => {
+      (draft as { crop_category: string }).crop_category = 'tree_fruit';
+    });
+
+    expect(lintCropSet([broken]).some((issue) => issue.rule === 'appearance-category')).toBe(true);
+  });
 });
 
 describe('the consistency linter', () => {
+  it('catches a container-suitable crop whose fill would leave a pot empty', async () => {
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const broken = mutate(radish!, (draft) => {
+      (draft.medium as { media: string[] }).media = ['garden_soil'];
+    });
+    const issues = lintCropSet([broken]);
+    expect(issues.some((issue) => issue.rule === 'medium-coherence')).toBe(true);
+    expect(issues.some((issue) => issue.message.includes('allows a pot'))).toBe(true);
+  });
+
+  it('catches a fill no place the crop grows could hold', async () => {
+    const basil = (await records()).find((row) => row.slug === 'basil');
+    const broken = mutate(basil!, (draft) => {
+      (draft.suitability as { container_kinds: string[] }).container_kinds = ['pot'];
+    });
+    const issues = lintCropSet([broken]);
+    expect(issues.some((issue) => issue.message.includes('garden_soil, and no place'))).toBe(true);
+  });
+
+  it('catches the two spacings entered the wrong way round', async () => {
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const broken = mutate(radish!, (draft) => {
+      // The record's own two figures, swapped. Both are plausible spacings on
+      // their own, so nothing but this rule would notice.
+      const sown = draft.sowing.sow_spacing_cm;
+      const standing = draft.sowing.spacing_in_row_cm;
+      (draft.sowing as { sow_spacing_cm?: typeof standing }).sow_spacing_cm = standing;
+      (draft.sowing as { spacing_in_row_cm?: typeof sown }).spacing_in_row_cm = sown;
+    });
+    const issues = lintCropSet([broken]);
+    expect(issues.some((issue) => issue.rule === 'spacing-path')).toBe(true);
+    expect(issues.some((issue) => issue.message.includes('wrong way round'))).toBe(true);
+  });
+
+  it('catches a sowing gap on a crop that is only ever started under cover', async () => {
+    const tomato = (await records()).find((row) => row.slug === 'cherry-tomato');
+    const broken = mutate(tomato!, (draft) => {
+      (draft.sowing as { sow_spacing_cm?: { min: number; max: number } }).sow_spacing_cm = {
+        min: 45.7,
+        max: 45.7,
+      };
+    });
+    const issues = lintCropSet([broken]);
+    expect(issues.some((issue) => issue.rule === 'spacing-path')).toBe(true);
+    expect(issues.some((issue) => issue.message.includes('cannot be direct sown'))).toBe(true);
+  });
+
+  it('leaves the record alone where the sowing gap is honestly absent', async () => {
+    const basil = (await records()).find((row) => row.slug === 'basil');
+    expect(basil?.sowing.sow_spacing_cm).toBeUndefined();
+    expect(lintCropSet([basil!]).some((issue) => issue.rule === 'spacing-path')).toBe(false);
+  });
+
   it('catches a sun band that disagrees with the hours beside it', async () => {
     const radish = (await records()).find((row) => row.slug === 'radish');
     const broken = mutate(radish!, (draft) => {
@@ -97,6 +608,47 @@ describe('the consistency linter', () => {
       ).sow_outdoor_weeks_relative_to_last_frost = { min: -3, max: 0 };
     });
     expect(lintCropSet([broken]).some((issue) => issue.rule === 'frost-safety')).toBe(true);
+  });
+
+  it('catches a heat group pointing at a stage the record does not have', async () => {
+    // A stage key off the spine would silence the interrupt everywhere without
+    // saying so, which is the failure mode worth a rule.
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const broken = mutate(radish!, (draft) => {
+      draft.heat?.stages_at_risk.push('fruiting');
+    });
+    expect(lintCropSet([broken]).some((issue) => issue.rule === 'heat-stages')).toBe(true);
+  });
+
+  it('catches a heat group whose two temperature bands are the wrong way round', async () => {
+    const tomato = (await records()).find((row) => row.slug === 'cherry-tomato');
+    const broken = mutate(tomato!, (draft) => {
+      if (draft.heat?.night_min_temp_c === undefined) return;
+      draft.heat.night_min_temp_c = { min: 40, max: 40 };
+    });
+    expect(lintCropSet([broken]).some((issue) => issue.rule === 'heat-night-band')).toBe(true);
+  });
+
+  it('catches a heat onset the crop would already be over on the day it is sown', async () => {
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const broken = mutate(radish!, (draft) => {
+      if (draft.heat === null) return;
+      draft.heat.day_max_temp_c = { min: 3, max: 3 };
+    });
+    const issues = lintCropSet([broken]);
+    expect(issues.some((issue) => issue.rule === 'heat-above-germination')).toBe(true);
+    // And the bounds table catches it too, because a heat onset that low is a
+    // germination figure in the wrong field.
+    expect(issues.some((issue) => issue.rule === 'bounds' && issue.path.includes('heat'))).toBe(
+      true,
+    );
+  });
+
+  it('leaves a crop with no curated heat group alone', async () => {
+    const basil = (await records()).find((row) => row.slug === 'basil');
+
+    expect(basil?.heat).toBeNull();
+    expect(lintCropSet([basil!]).some((issue) => issue.rule.startsWith('heat-'))).toBe(false);
   });
 
   it('catches stage durations that cannot produce the stated days to maturity', async () => {
@@ -173,6 +725,35 @@ describe('the consistency linter', () => {
     expect(lintCropSet([...all, broken]).some((issue) => issue.rule === 'source-identity')).toBe(
       true,
     );
+  });
+
+  it('catches two crops on one silhouette that would be the same drawing', async () => {
+    const all = await records();
+    const courgette = all.find((row) => row.slug === 'courgette');
+    const twin = mutate(
+      all.find((row) => row.slug === 'cucumber')!,
+      (draft) => {
+        (draft.appearance as { leaf: string }).leaf = courgette!.appearance.leaf;
+        (draft.appearance as { crop_part: string }).crop_part = courgette!.appearance.crop_part;
+      },
+    );
+    expect(
+      lintCropSet([courgette!, twin]).some((issue) => issue.rule === 'shared-silhouette'),
+    ).toBe(true);
+  });
+
+  it('lets two crops share a silhouette once either colour differs', async () => {
+    const all = await records();
+    const courgette = all.find((row) => row.slug === 'courgette');
+    const twin = mutate(
+      all.find((row) => row.slug === 'cucumber')!,
+      (draft) => {
+        (draft.appearance as { crop_part: string }).crop_part = courgette!.appearance.crop_part;
+      },
+    );
+    expect(
+      lintCropSet([courgette!, twin]).some((issue) => issue.rule === 'shared-silhouette'),
+    ).toBe(false);
   });
 
   it('catches a value used in a record that the enumeration marks reserved', async () => {

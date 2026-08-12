@@ -1,0 +1,158 @@
+import { countWordCapitalised } from '../day/copy';
+import type { Reach } from './reach';
+
+/**
+ * Every sentence the You screen writes, in one file.
+ *
+ * The same arrangement `day/copy.ts` and `garden/copy.ts` are in, and for the
+ * same reason: `eslint.config.mjs` names each of them in the folk-measure and
+ * hardcoded-unit gates, so a dimension written here has to be a number and a
+ * unit and the unit has to come from the gardener's own setting.
+ *
+ * The register is the design system's rule for the whole surface, in three
+ * words: values, not switches. Every line here states a current answer rather
+ * than naming a control, which is what lets the screen be read and understood
+ * without opening anything. Nothing here asks for anything, and nothing here is
+ * a number the product chose: the zone and the frost date come off the climate
+ * cell, the count of spaces off the garden, and the delivery hour off the
+ * account.
+ */
+
+/** The title in the app bar. */
+export const YOU_TITLE = 'You';
+
+/** The three groups the screen sorts its rows into, in the order it draws them. */
+export const YOUR_GARDEN = 'Your garden';
+export const HOW_I_REACH_YOU = 'How I reach you';
+export const THE_APP = 'The app';
+
+/** The three rows under the last of those, in the order the design system draws them. */
+export const THEME = 'Theme';
+export const MEASUREMENTS = 'Measurements';
+export const TEMPERATURE = 'Temperature';
+
+/** The last row of that group, whose sentence is the address signed in with. */
+export const ACCOUNT = 'Account';
+
+/**
+ * What the account row says where the session names no address of its own.
+ *
+ * Unreachable through Google sign-in, which always returns one, and the same
+ * wording the screen already used before it had rows. It is stated rather than
+ * left blank for the reason `profile.ts` names its own two fallbacks: a row that
+ * simply goes empty reads as a screen that failed to load.
+ */
+export const NO_ADDRESS = 'no email on this account';
+
+/**
+ * Which hardiness zone the garden is in.
+ *
+ * The zone and nothing else, because the zone is a name rather than a
+ * measurement: `5a` is the same string to every gardener whichever units they
+ * read, which is why this line is not built through the conversion layer.
+ *
+ * @param zone - The hardiness zone the climate cell states.
+ * @returns The row's own heading.
+ */
+export function zoneLine(zone: string): string {
+  return `Zone ${zone}`;
+}
+
+/**
+ * When the last frost of spring falls.
+ *
+ * "Around", because the figure behind it is the median of thirty years and not a
+ * date anybody can promise. That word is the one hedge the voice rules allow
+ * here: rule zero forbids hedging a window or a frost the engine has already
+ * decided, and this is neither. It is a fact about a normal year.
+ *
+ * @param day - The day and month the median frost falls on, already in words.
+ * @returns The sentence under the zone.
+ */
+export function lastFrostLine(day: string): string {
+  return `Last frost around ${day}`;
+}
+
+/**
+ * How many spaces the garden has.
+ *
+ * Digits rather than a word, which is the same reading `gardenMeta` takes of the
+ * same count: this is a label on a row and not a count inside a sentence, so the
+ * prose rule that spells one to nine does not reach it.
+ *
+ * @param count - How many spaces the gardener has.
+ * @returns The row's own heading.
+ */
+export function spacesLine(count: number): string {
+  return `${String(count)} ${count === 1 ? 'space' : 'spaces'}`;
+}
+
+/** What that row leads to, which is the Garden tab. */
+export const MANAGE_SPACES = 'Add, rename or archive a space';
+
+/**
+ * How often the product speaks, in words.
+ *
+ * @param reach - What the account says about reaching the gardener.
+ * @returns The row's own heading.
+ */
+export function digestLine(reach: Reach): string {
+  const messages = reach.messagesPerDay === 1 ? 'message' : 'messages';
+  return `${countWordCapitalised(reach.messagesPerDay)} ${messages} a day`;
+}
+
+/** The minutes of an hour that is on the hour, which every delivery hour is. */
+const ON_THE_HOUR = '00';
+
+/**
+ * When it speaks, and what it will still interrupt for.
+ *
+ * The second half is the promise the first half would otherwise break. One
+ * message a day is a cap, and a frost that arrives at four in the afternoon is
+ * the one thing the cap must not hold back, so the row says both in one
+ * sentence rather than leaving a gardener to find out.
+ *
+ * @param reach - What the account says about reaching the gardener.
+ * @returns The sentence under the heading.
+ */
+export function digestCaption(reach: Reach): string {
+  const hour = `${String(reach.digestHourLocal)}:${ON_THE_HOUR}`;
+  return `At ${hour}, and frost warnings whenever they come`;
+}
+
+/** The way out, which is the design system's outlined control. */
+export const SIGN_OUT = 'Sign out';
+
+/**
+ * The same control while it is running.
+ *
+ * `component-sign-out.html` names both words: **Sign out**, and while it runs,
+ * **Signing you out**. Never *Log out*, which is a word about a system rather
+ * than about a person, and never *Confirm*. It was "Signing out..." until
+ * 2026-08-12, which is the system talking about itself.
+ */
+export const SIGNING_YOU_OUT = 'Signing you out';
+
+/**
+ * The heading over a sign-out that did not happen.
+ *
+ * The agent's own, in the same shape the sign-in screen's is.
+ */
+export const COULD_NOT_SIGN_YOU_OUT = 'I could not sign you out.';
+
+/** The title of the screen the account row opens. */
+export const ACCOUNT_TITLE = 'Account';
+
+/** The way back off it, for a screen reader. The glyph carries no word of its own. */
+export const BACK_TO_YOU = 'Back';
+
+/** The legend over the address, which says what the address is. */
+export const SIGNED_IN_AS = 'Signed in as';
+
+/**
+ * How the gardener got here, in the sentence the sign-in screen already uses.
+ *
+ * A sentence rather than the raw provider string. The screen said "via google"
+ * until 2026-08-12, which printed a machine's word for it.
+ */
+export const SIGNED_IN_WITH_GOOGLE = 'You signed in with Google.';

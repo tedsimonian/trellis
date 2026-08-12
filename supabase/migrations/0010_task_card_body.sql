@@ -1,0 +1,25 @@
+-- The short line the task card draws, which until now had nowhere to live.
+--
+-- The design system caps two pieces of task copy, `renderRule.cardBodyMaxChars`
+-- for the card's body line and `renderRule.taskHeadlineMaxChars` for its
+-- headline, and `tasks` carried a field for only one of them. The instructions
+-- are the full set, several lines long, which the system puts behind a
+-- disclosure or in the task detail view. A card given only those two columns had
+-- to truncate an instruction at an arbitrary point or overflow, and truncating
+-- is throwing away the detail the product exists to state.
+--
+-- So the short line is written rather than cut. `packages/task-engine` writes it
+-- from the same template as the other two, and a test there fails when either
+-- capped field goes over the length the design tokens declare.
+--
+-- NOT NULL with no default, deliberately. Every task is synthesised from a
+-- template, every template declares all three fields, and nothing has ever
+-- written this table at run time, so there is no back-fill to write and no row
+-- that could be missing one. A default would let a writer that forgot the column
+-- ship a card with an empty line on it.
+ALTER TABLE tasks ADD COLUMN card_body text NOT NULL;
+
+-- Nothing else changes. `task_view` is `SELECT t.*`, so it carries the new
+-- column already, and the immutability trigger in 0005 compares the whole row as
+-- jsonb minus the two mutable keys, so the column is immutable from the moment
+-- it exists with nothing to remember here.

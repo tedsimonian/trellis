@@ -1,0 +1,277 @@
+import { render, screen, userEvent } from '@testing-library/react-native';
+import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
+import type { EdgeInsets } from 'react-native-safe-area-context';
+import { describe, expect, it, vi } from 'vitest';
+
+import { STILL_SIGNED_IN, type SignOutOutcome } from '../sign-out';
+import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../theme';
+import { drawn, styleOf, type Drawn } from '../ui/drawn.test-helper';
+import {
+  ACCOUNT_TITLE,
+  BACK_TO_YOU,
+  COULD_NOT_SIGN_YOU_OUT,
+  NO_ADDRESS,
+  SIGNED_IN_AS,
+  SIGNED_IN_WITH_GOOGLE,
+  SIGNING_YOU_OUT,
+  SIGN_OUT,
+} from '../you/copy';
+import { AccountScreen } from './account-screen';
+
+/**
+ * The Account screen, held to `component-sign-out.html`.
+ *
+ * That card is the whole of this screen: who is signed in, how, and the one
+ * control that ends it. Three things about it are easy to lose and each of them
+ * is a difference a reviewer holding the card would name, so each has a test:
+ * the control is the outlined one and not the quiet one, the working state is
+ * drawn rather than a grey, and the failure is a ruled card above the control
+ * rather than a line under it.
+ *
+ * Both palettes, because the outline, the label and the late rule all swap ends
+ * between them.
+ */
+
+/** The palette the screen is drawn in, swapped per test. */
+const palette = vi.hoisted<{ scheme: ColorScheme }>(() => ({ scheme: 'light' }));
+
+/** What the phone reserves for its own navigation. */
+const NO_INSETS: EdgeInsets = { top: 0, left: 0, right: 0, bottom: 0 };
+
+/**
+ * The phone's own insets, stated rather than measured, for the reason the
+ * sign-in screen's own file gives: `vitest-native` replaces this module wholesale
+ * and its hook answers from fixed state rather than from a provider.
+ */
+vi.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: (): EdgeInsets => NO_INSETS,
+}));
+
+/**
+ * The theme, fixed rather than resolved.
+ *
+ * `use-theme` is device storage and the light sensor, and both are proved
+ * elsewhere. Replacing it is what lets this file draw the screen in a palette it
+ * names.
+ */
+vi.mock('../use-theme', () => ({
+  useTheme: () => ({
+    choice: 'system',
+    scheme: palette.scheme,
+    ready: true,
+    setChoice: () => undefined,
+  }),
+}));
+
+/** Both palettes, because every colour on this screen swaps ends between them. */
+const SCHEMES: readonly ColorScheme[] = ['light', 'dark'];
+
+/** The address the screen states. */
+const ADDRESS = 'gardener@trellis.invalid';
+
+/** A sign-out that never answers, for the tests that read the working drawing. */
+function neverAnswers(): Promise<SignOutOutcome> {
+  return new Promise<SignOutOutcome>(() => undefined);
+}
+
+/**
+ * Draws the screen.
+ *
+ * @param scheme - The palette to draw it in.
+ * @param onSignOut - What the control does.
+ * @param email - The address signed in with, or null.
+ * @param onBack - The way back to the You tab.
+ */
+async function draw(
+  scheme: ColorScheme,
+  onSignOut: () => Promise<SignOutOutcome> = neverAnswers,
+  email: string | null = ADDRESS,
+  onBack: () => void = () => undefined,
+): Promise<void> {
+  palette.scheme = scheme;
+  await render(
+    <ThemeProvider>
+      <AccountScreen email={email} onBack={onBack} onSignOut={onSignOut} />
+    </ThemeProvider>,
+  );
+}
+
+/** The one control on the screen at rest. */
+function control(): Drawn {
+  return screen.getByRole('button', { name: SIGN_OUT });
+}
+
+describe.each(SCHEMES)('what the screen states, in %s', (scheme) => {
+  it('titles itself Account, in the serif the bar is set in', async () => {
+    await draw(scheme);
+
+    expect(styleOf(screen.getByText(ACCOUNT_TITLE))).toMatchObject({
+      color: color('text.primary', scheme),
+      fontFamily: DISPLAY_FONT_FAMILY,
+      fontSize: tokens.type.scale.displayMedium.size,
+      lineHeight: tokens.type.scale.displayMedium.lineHeight,
+    });
+  });
+
+  it('names the address under a legend, at the steps the card sets them', async () => {
+    await draw(scheme);
+
+    expect(styleOf(screen.getByText(SIGNED_IN_AS))).toMatchObject({
+      color: color('text.muted', scheme),
+      fontSize: tokens.type.scale.label.size,
+    });
+    expect(styleOf(screen.getByText(ADDRESS))).toMatchObject({
+      color: color('text.primary', scheme),
+      fontSize: tokens.type.scale.titleMedium.size,
+    });
+  });
+
+  it('says how the gardener got here in a sentence, not in the provider’s own word', async () => {
+    await draw(scheme);
+
+    // The screen printed "via google" until 2026-08-12, which is a machine's
+    // word for it. This is the sentence the sign-in screen already uses.
+    expect(styleOf(screen.getByText(SIGNED_IN_WITH_GOOGLE))).toMatchObject({
+      color: color('text.secondary', scheme),
+      fontSize: tokens.type.scale.bodyMedium.size,
+    });
+    expect(screen.queryByText(/via/u)).toBeNull();
+  });
+
+  it('states the fallback where the session names no address', async () => {
+    await draw(scheme, neverAnswers, null);
+
+    expect(screen.getByText(NO_ADDRESS)).toBeTruthy();
+  });
+
+  it('carries one way back, at the target floor', async () => {
+    const back = vi.fn();
+    await draw(scheme, neverAnswers, ADDRESS, back);
+
+    const control_ = screen.getByRole('button', { name: BACK_TO_YOU });
+    expect(styleOf(control_)).toMatchObject({
+      height: tokens.touch.min,
+      width: tokens.touch.min,
+    });
+
+    await userEvent.press(control_);
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe.each(SCHEMES)('the control, in %s', (scheme) => {
+  it('is the outlined control and not the quiet one', async () => {
+    await draw(scheme);
+
+    // A boundary rather than a fill, full width, at the touch scale's control
+    // step. It was the quiet control until 2026-08-12: text on the canvas,
+    // underlined, at the smallest height in the set, for the one act in the
+    // product that undoes everything at once.
+    expect(styleOf(control())).toMatchObject({
+      alignSelf: 'stretch',
+      borderColor: color('action.outline', scheme),
+      borderRadius: tokens.radius.md,
+      borderWidth: tokens.border.meaningful,
+      minHeight: tokens.touch.control,
+    });
+    expect(styleOf(control())).not.toHaveProperty('backgroundColor');
+  });
+
+  it('takes the type step the card gives a secondary label, one under the choice', async () => {
+    await draw(scheme);
+
+    expect(styleOf(screen.getByText(SIGN_OUT))).toMatchObject({
+      color: color('action.secondaryLabel', scheme),
+      fontSize: tokens.type.scale.titleSmall.size,
+    });
+  });
+});
+
+describe.each(SCHEMES)('the screen while the sign-out runs, in %s', (scheme) => {
+  it('steps the surface along the paper ramp and turns the label into a verb', async () => {
+    await draw(scheme);
+
+    await userEvent.press(control());
+
+    // A boundary control has no fill to step, so the same rule reads on the
+    // paper ramp: the surface goes from the canvas to `bg.sunken`, one step,
+    // and the outline and the label do not move.
+    const running = screen.getByRole('button', { name: new RegExp(SIGNING_YOU_OUT, 'u') });
+    expect(styleOf(running)).toMatchObject({ backgroundColor: color('bg.sunken', scheme) });
+    expect(screen.queryByText(SIGN_OUT)).toBeNull();
+  });
+
+  it('says it is busy, and answers no second press', async () => {
+    const ending = vi.fn(neverAnswers);
+    await draw(scheme, ending);
+
+    await userEvent.press(control());
+    const running = screen.getByRole('button', { name: new RegExp(SIGNING_YOU_OUT, 'u') });
+    expect(running.props['accessibilityState']).toMatchObject({ busy: true, disabled: true });
+
+    // Pressing twice would start a second sign-out against a session the first
+    // one is already ending.
+    await userEvent.press(running);
+    expect(ending).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the rows above it alone, because they are all still true', async () => {
+    await draw(scheme);
+
+    await userEvent.press(control());
+
+    expect(screen.getByText(ADDRESS)).toBeTruthy();
+    expect(screen.getByText(SIGNED_IN_WITH_GOOGLE)).toBeTruthy();
+  });
+});
+
+describe.each(SCHEMES)('the screen when the sign-out will not happen, in %s', (scheme) => {
+  /** A sign-out the session half refused. */
+  const refuses = (): Promise<SignOutOutcome> =>
+    Promise.resolve<SignOutOutcome>({ kind: 'failed', message: STILL_SIGNED_IN });
+
+  it('says it as a ruled late card with the agent’s own heading', async () => {
+    await draw(scheme, refuses);
+
+    await userEvent.press(control());
+
+    expect(screen.getByText(COULD_NOT_SIGN_YOU_OUT)).toBeTruthy();
+    expect(screen.getByText(STILL_SIGNED_IN)).toBeTruthy();
+    expect(
+      styleOf(drawn(screen.getByText(COULD_NOT_SIGN_YOU_OUT).parent, 'failure')),
+    ).toMatchObject({
+      backgroundColor: color('bg.raised', scheme),
+      borderLeftColor: color('status.late.base', scheme),
+      borderLeftWidth: tokens.border.heavy,
+    });
+  });
+
+  it('says it above the control, because the control is the action it offers', async () => {
+    await draw(scheme, refuses);
+
+    await userEvent.press(control());
+
+    const card = drawn(screen.getByText(COULD_NOT_SIGN_YOU_OUT).parent, 'failure');
+    const foot = drawn(card.parent, 'foot');
+    expect(foot.children).toHaveLength(2);
+    expect(foot.children[0]).toBe(card);
+    expect(foot.children[1]).toBe(control());
+  });
+
+  it('clears it when a later attempt gets further', async () => {
+    let refused = true;
+    await draw(scheme, () => {
+      const outcome: SignOutOutcome = refused
+        ? { kind: 'failed', message: STILL_SIGNED_IN }
+        : { kind: 'signed-out', note: null };
+      refused = false;
+      return Promise.resolve(outcome);
+    });
+
+    await userEvent.press(control());
+    expect(screen.getByText(COULD_NOT_SIGN_YOU_OUT)).toBeTruthy();
+
+    await userEvent.press(control());
+    expect(screen.queryByText(COULD_NOT_SIGN_YOU_OUT)).toBeNull();
+  });
+});

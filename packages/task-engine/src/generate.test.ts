@@ -1,10 +1,20 @@
-import { WINDOW_BOUNDS_BY_FAMILY, formatIsoDate, parseIsoDate } from '@trellis/domain';
+import {
+  WINDOW_BOUNDS_BY_FAMILY,
+  formatIsoDate,
+  parseIsoDate,
+  type StageKey,
+  type TaskFamily,
+} from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
+import type { GenerationContext } from './context.js';
 import { dateFromLastFrost } from './frost-anchor.js';
 import { generateCandidates } from './generate.js';
+import { synthesise } from './synthesise.js';
 import {
   APRIL_DATES,
+  IMPERIAL_UNITS,
+  METRIC_UNITS,
   MINNEAPOLIS,
   contextAt,
   day,
@@ -52,8 +62,11 @@ describe('sow.direct', () => {
     expect(sow?.template_id).toBe('sow.direct.open_window');
     // Straight from the crop record: Utah State's half inch, and the widened
     // thinning distance.
-    expect(sow?.slot_values['sow_depth_mm']).toBe(12.7);
-    expect(sow?.slot_values['spacing_cm']).toBe(10.2);
+    // Source native, and stored source native: the slot carries the record's own
+    // metric figure whatever the gardener has chosen to read, so a change of
+    // setting re-renders the sentence rather than losing the number.
+    expect(sow?.slot_values['sow_depth']).toBe(12.7);
+    expect(sow?.slot_values['spacing']).toBe(10.2);
     expect(sow?.justification.crop_fields).toContain(
       'sowing.sow_outdoor_weeks_relative_to_last_frost',
     );
@@ -66,8 +79,10 @@ describe('sow.direct', () => {
     const { candidates, held } = generateCandidates(context);
 
     expect(candidates.some((candidate) => candidate.family === 'sow.direct')).toBe(false);
+    // Written in the units the account reads, which for this context is metric.
+    // 4.4C is Utah State's 40F, and a whole degree is all the sentence needs.
     expect(held.find((item) => item.family === 'sow.direct')?.reason).toContain(
-      'below the 4.4C minimum',
+      'below the 4°C minimum',
     );
   });
 
@@ -152,7 +167,7 @@ describe('watering', () => {
 
     expect(candidates.some((candidate) => candidate.family === 'water.outdoor')).toBe(false);
     expect(held.find((item) => item.family === 'water.outdoor')?.reason).toContain(
-      'mm of rain is forecast',
+      '20 mm of rain is forecast',
     );
   });
 
@@ -172,6 +187,128 @@ describe('watering', () => {
     expect(water).toBeDefined();
     expect(water?.weather_dependent).toBe(true);
     expect(water?.justification.weather_rows).toHaveLength(3);
+  });
+});
+
+/** One active planting of a crop at a stage, on a dry day in Minneapolis. */
+async function activeAt(slug: string, stageKey: StageKey) {
+  return contextAt('2027-04-15', [
+    planting({ id: 'p1', crop_slug: slug, status: 'active', current_stage_key: stageKey }),
+  ]);
+}
+
+/** The one candidate of a family a pass produced, or undefined when it produced none. */
+function candidateOfFamily(context: GenerationContext, family: TaskFamily) {
+  return generateCandidates(context).candidates.find((candidate) => candidate.family === family);
+}
+
+describe('pinching', () => {
+  it('takes out the side shoots on a crop whose record says side shoot', async () => {
+    const context = await activeAt('cherry-tomato', 'vegetative');
+    const pinch = candidateOfFamily(context, 'prune.pinch');
+    const task = synthesise(pinch!, context.at, METRIC_UNITS);
+
+    expect(pinch?.template_id).toBe('prune.pinch.side_shoots');
+    expect(pinch?.justification.crop_fields).toContain('training.pinch_style');
+    expect(task.headline).toBe('Pinch out the cherry tomato side shoots');
+    expect(task.instructions).toContain('V where each leaf meets the main stem');
+  });
+
+  it('takes out the growing tip on a crop whose record says growing tip', async () => {
+    const context = await activeAt('basil', 'vegetative');
+    const pinch = candidateOfFamily(context, 'prune.pinch');
+    const task = synthesise(pinch!, context.at, METRIC_UNITS);
+
+    // The opposite instruction, from the same family and the same stage action.
+    expect(pinch?.template_id).toBe('prune.pinch.growing_tip');
+    expect(task.instructions).toContain('Cut the top off each stem');
+    expect(task.instructions).not.toContain('side shoot');
+  });
+
+  it('says nothing at all on a crop that is never pinched', async () => {
+    const context = await activeAt('radish', 'vegetative');
+
+    expect(candidateOfFamily(context, 'prune.pinch')).toBeUndefined();
+  });
+});
+
+describe('pollination', () => {
+  it('speaks at flowering on a crop whose sexes sit in separate flowers', async () => {
+    const context = await activeAt('courgette', 'flowering');
+    const pollinate = candidateOfFamily(context, 'pollinate');
+    const task = synthesise(pollinate!, context.at, METRIC_UNITS);
+
+    expect(pollinate?.template_id).toBe('pollinate.by_insects');
+    expect(pollinate?.justification.crop_fields).toContain('flower_sexes');
+    expect(task.card_body).toContain('The first flowers are male and drop');
+    expect(task.instructions).toContain('shrivels was never pollinated');
+  });
+
+  it('says nothing on a tomato, whose every flower can set fruit on its own', async () => {
+    const context = await activeAt('cherry-tomato', 'flowering');
+
+    expect(candidateOfFamily(context, 'pollinate')).toBeUndefined();
+  });
+});
+
+describe('watering a crop that splits when the water is uneven', () => {
+  it('names the two faults and their true cause once the fruit is on', async () => {
+    const context = await activeAt('cherry-tomato', 'fruiting');
+    const water = candidateOfFamily(context, 'water.outdoor');
+    const task = synthesise(water!, context.at, METRIC_UNITS);
+
+    expect(water?.template_id).toBe('water.outdoor.keep_it_even');
+    expect(water?.justification.crop_fields).toContain('water.consistency_faults');
+    expect(task.card_body).toContain('blossom end rot and fruit splitting');
+    expect(task.instructions).toContain('looks like a disease when it is not one');
+  });
+
+  it('holds its tongue while the plant is still growing leaf', async () => {
+    // Both faults are curated against the fruiting and harvest stages. Saying
+    // it at vegetative would spend the one chance the product has to be
+    // believed about it.
+    const context = await activeAt('cherry-tomato', 'vegetative');
+    const water = candidateOfFamily(context, 'water.outdoor');
+
+    expect(water?.template_id).toBe('water.outdoor.dry_spell');
+  });
+
+  it('leaves the plain watering task alone on a crop that names no such fault', async () => {
+    const context = await activeAt('radish', 'vegetative');
+    const water = candidateOfFamily(context, 'water.outdoor');
+
+    expect(water?.template_id).toBe('water.outdoor.dry_spell');
+  });
+});
+
+describe('harvesting', () => {
+  it('states what a ripe one looks like, from the record and not from a rule', async () => {
+    const context = await activeAt('cherry-tomato', 'harvest');
+    const harvest = candidateOfFamily(context, 'harvest');
+    const task = synthesise(harvest!, context.at, METRIC_UNITS);
+
+    expect(harvest?.justification.crop_fields).toContain('harvest.ripeness_cues');
+    expect(task.instructions).toContain('coloured all over');
+    expect(task.instructions).toContain('come off on its own');
+  });
+
+  it('states a size cue in the gardener s own units, because colour is not the cue here', async () => {
+    const context = await activeAt('radish', 'harvest');
+    const harvest = candidateOfFamily(context, 'harvest');
+
+    // The curated cue carries `{{2.5 cm}}`, and a YAML field cannot carry a
+    // template slot, so the same conversion layer renders it by the other door.
+    expect(synthesise(harvest!, context.at, METRIC_UNITS).instructions).toContain('2.5 cm');
+    expect(synthesise(harvest!, context.at, IMPERIAL_UNITS).instructions).toContain('1 in');
+  });
+
+  it('says what leaving it costs on a crop whose sources state a cost', async () => {
+    const context = await activeAt('courgette', 'harvest');
+    const harvest = candidateOfFamily(context, 'harvest');
+    const task = synthesise(harvest!, context.at, METRIC_UNITS);
+
+    // The single fact most likely to end a beginner's courgette harvest.
+    expect(task.instructions).toContain('stops the plant setting any more');
   });
 });
 
@@ -252,6 +389,215 @@ describe('frost protection', () => {
     expect(held.find((item) => item.family === 'frost.protect')?.reason).toContain(
       'beyond the 2 day lookahead',
     );
+  });
+});
+
+describe('heat.protect', () => {
+  /** A week whose first days are hot, which is the shape every case below varies. */
+  const hotWeek = (maxima: readonly number[], minima: readonly number[] = []) =>
+    forecastFrom(
+      APRIL_DATES,
+      APRIL_DATES.map((_date, index) => ({
+        temperature_max_c: maxima[index] ?? 15,
+        temperature_min_c: minima[index] ?? 10,
+      })),
+    );
+
+  it('warns a bolting crop, at the interrupt level, with the record’s own onset', async () => {
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'radish',
+          status: 'active',
+          current_stage_key: 'vegetative',
+        }),
+      ],
+      { forecast: hotWeek([28, 30]) },
+    );
+    const { candidates } = generateCandidates(context);
+    const heat = candidates.find((candidate) => candidate.family === 'heat.protect');
+
+    expect(heat?.template_id).toBe('heat.protect.bolt');
+    // Utah State's 80 F, as the record states it and not as anything rounded.
+    expect(heat?.slot_values['onset_temperature']).toBe(26.7);
+    expect(heat?.slot_values['peak_temperature']).toBe(30);
+    expect(heat?.slot_values['run_days']).toBe(2);
+    // The run starts today, so it is a loss inside 24 hours and it earns the
+    // one channel that breaks through.
+    expect(heat?.urgency).toBe(5);
+    expect(heat?.justification.crop_fields).toContain('heat.day_max_temp_c');
+  });
+
+  it('tells the gardener what to do about it, from the crop record', async () => {
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'radish',
+          status: 'active',
+          current_stage_key: 'vegetative',
+        }),
+      ],
+      { forecast: hotWeek([28, 30]) },
+    );
+    const { candidates } = generateCandidates(context);
+    const heat = candidates.find((candidate) => candidate.family === 'heat.protect');
+    const task = synthesise(heat!, parseIsoDate('2027-04-15'), METRIC_UNITS);
+
+    // Radish names all three reliefs, and every one of them has to reach the
+    // person. An interrupt with no action is bad news and nothing else.
+    expect(task.instructions).toContain('Put shade over the bed');
+    expect(task.instructions).toContain('Water early in the morning');
+    expect(task.instructions).toContain('Take what is ready now');
+  });
+
+  it('never warns a crop whose record carries no heat group', async () => {
+    // Basil flowers in heat and no consulted source publishes a temperature, so
+    // the record states none and the product says nothing rather than
+    // inventing one. Silence, not a held reason: there is nothing to explain.
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'basil',
+          status: 'active',
+          current_stage_key: 'vegetative',
+        }),
+      ],
+      { forecast: hotWeek([38, 39, 40, 41, 42]) },
+    );
+    const { candidates, held } = generateCandidates(context);
+
+    expect(candidates.some((candidate) => candidate.family === 'heat.protect')).toBe(false);
+    expect(held.some((item) => item.family === 'heat.protect')).toBe(false);
+  });
+
+  it('never tells a crop that cannot bolt that it is about to bolt', async () => {
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'cherry-tomato',
+          status: 'active',
+          current_stage_key: 'flowering',
+        }),
+      ],
+      { forecast: hotWeek([32, 33], [22, 22]) },
+    );
+    const { candidates } = generateCandidates(context);
+    const heat = candidates.find((candidate) => candidate.family === 'heat.protect');
+
+    expect(heat?.template_id).toBe('heat.protect.flower_drop');
+    expect(heat?.template_id).not.toBe('heat.protect.bolt');
+    // Minnesota's 85 F, which is the bottom of the band the three sources span.
+    expect(heat?.slot_values['onset_temperature']).toBe(29.4);
+  });
+
+  it('says nothing at a stage the record does not put at risk', async () => {
+    // A tomato seedling has no flowers to drop. Warning it would be the noise
+    // that gets an interrupt channel muted.
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'cherry-tomato',
+          status: 'active',
+          current_stage_key: 'seedling',
+        }),
+      ],
+      { forecast: hotWeek([36, 37], [24, 24]) },
+    );
+    const { candidates, held } = generateCandidates(context);
+
+    expect(candidates.some((candidate) => candidate.family === 'heat.protect')).toBe(false);
+    expect(held.some((item) => item.family === 'heat.protect')).toBe(false);
+  });
+
+  it('says nothing when the days are hot and the nights let the plant recover', async () => {
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'cherry-tomato',
+          status: 'active',
+          current_stage_key: 'flowering',
+        }),
+      ],
+      { forecast: hotWeek([32, 33], [12, 12]) },
+    );
+    const { candidates } = generateCandidates(context);
+
+    expect(candidates.some((candidate) => candidate.family === 'heat.protect')).toBe(false);
+  });
+
+  it('drops to the digest for a run that is still days away', async () => {
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'radish',
+          status: 'active',
+          current_stage_key: 'vegetative',
+        }),
+      ],
+      { forecast: hotWeek([15, 15, 28, 30]) },
+    );
+    const { candidates } = generateCandidates(context);
+    const heat = candidates.find((candidate) => candidate.family === 'heat.protect');
+
+    expect(heat?.urgency).toBe(4);
+  });
+
+  it('holds a run beyond the lookahead rather than acting on it early', async () => {
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'radish',
+          status: 'active',
+          current_stage_key: 'vegetative',
+        }),
+      ],
+      { forecast: hotWeek([15, 15, 15, 15, 28, 30]) },
+    );
+    const { candidates, held } = generateCandidates(context);
+
+    expect(candidates.some((candidate) => candidate.family === 'heat.protect')).toBe(false);
+    expect(held.find((item) => item.family === 'heat.protect')?.reason).toContain(
+      'beyond the 3 day lookahead',
+    );
+  });
+
+  it('says nothing under cover, because the outdoor maximum is not the interior one', async () => {
+    const outdoor = await contextAt('2027-04-15', []);
+    const greenhouseSpace = {
+      ...outdoor.space,
+      exposure: 'greenhouse' as const,
+      plantings: [
+        planting({
+          id: 'p1',
+          crop_slug: 'radish',
+          status: 'active',
+          current_stage_key: 'vegetative',
+        }),
+      ],
+    };
+    const context = await contextAt('2027-04-15', [], {
+      space: greenhouseSpace,
+      forecast: hotWeek([32, 33]),
+    });
+    const { candidates } = generateCandidates(context);
+
+    expect(candidates.some((candidate) => candidate.family === 'heat.protect')).toBe(false);
   });
 });
 

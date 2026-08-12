@@ -53,6 +53,39 @@ export function dateFromLastFrost(
   return offset.getTime() >= late.getTime() ? offset : late;
 }
 
+/**
+ * The date the first autumn frost is planned against.
+ *
+ * The mirror of `dateFromLastFrost`, and it inherits the same asymmetry for the
+ * same reason. A crop a frost kills is planned against the tenth percentile,
+ * meaning the date one autumn in ten has already frosted by, because the cost of
+ * being wrong at this end is the whole crop rather than a week of season. A
+ * hardy crop is planned against the average, because a hardy crop standing in a
+ * light frost is not a loss.
+ *
+ * The cell passed in is whatever the caller planned against, which for every
+ * caller in the product is the cell the terrain guard returned. Where the guard
+ * fired, this band has already been pulled 34 days earlier, so a mountain garden
+ * stops sowing that much sooner without this function knowing anything about
+ * terrain. Passing the raw cell from `data/climate` here would undo the guard.
+ *
+ * @param climate - The cell being planned against, guard already applied.
+ * @param year - The season being planned.
+ * @param tolerance - The crop's frost tolerance, which selects the percentile.
+ * @returns The calendar date, at UTC midnight.
+ */
+export function dateOfFirstAutumnFrost(
+  climate: ClimateCell,
+  year: number,
+  tolerance: FrostTolerance,
+): Date {
+  const band = climate.first_autumn_frost;
+  const dayOfYear = TOLERANCES_NEEDING_SAFETY_MARGIN.includes(tolerance)
+    ? band.p10_day_of_year
+    : band.p50_day_of_year;
+  return fromDayOfYear(year, dayOfYear);
+}
+
 /** Whether the safety margin applied, so the justification can say so honestly. */
 export function usedLateFrostAnchor(
   climate: ClimateCell,

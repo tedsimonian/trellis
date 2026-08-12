@@ -52,6 +52,7 @@ containers:
     label: pots on the bench
     depth_cm: 32
     volume_l: 20
+    growing_medium: soilless_potting_mix
     quantity: 3
 
 plantings:

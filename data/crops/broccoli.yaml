@@ -1,0 +1,492 @@
+# Broccoli. Curated from tier 1 extension sources only.
+#
+# The date-shaped fields are offsets from the local last spring frost, never a
+# calendar month. Broccoli is `hardy`, so the generator anchors them on the
+# average (p50) last frost date.
+#
+# It is the one crop in this pass whose heat failure the schema cannot name. See
+# the comment above `heat` at the bottom of this file.
+
+slug: broccoli
+version: 1
+common_name: Broccoli
+scientific_name: Brassica oleracea var. italica
+crop_family: brassica
+crop_category: vegetable_leaf
+# Annual rather than biennial, unlike the cabbage and the kale beside it. A
+# cabbage is lifted in its first year and would only flower in its second; the
+# head of a broccoli is the flower, opened in the first year, which is the whole
+# reason the crop is cut before the buds break.
+lifecycle: annual
+# Harder than the cabbage. Nothing about growing it is difficult and the timing
+# is: the head has to form before summer, and a spring sowing that runs late
+# gives a plant with no crown on it.
+difficulty: 3
+# Every flower a broccoli opens carries both halves, which is why the harvest
+# instruction says to cut before any of them open rather than to wait for fruit.
+flower_sexes: [perfect]
+
+appearance:
+  # Broad leaves on a thick stem with a head forming at the centre. That is the
+  # brassica silhouette exactly, and it is the crop the enumeration declared the
+  # shape for.
+  archetype: brassica
+  # A mid green, darker than the radish tops and lighter than the blue-grey of
+  # the kale on the next row.
+  leaf: leaf3
+  # The head, which is a dense grey-green rather than the leaf green around it.
+  crop_part: '#3D6B45'
+
+suitability:
+  sun_requirement: full_sun
+  # Utah State says "prefers sunny locations" and publishes no figure in hours,
+  # so this is the floor of the full sun band rather than a number for broccoli.
+  sun_hours_min: 6
+  # Colorado State puts broccoli in its Hardy list, which grows down to 40 F and
+  # may survive a frosty nip, and Minnesota says it "will continue to grow after
+  # the first light frosts".
+  frost_tolerance: hardy
+  container_suitable: true
+  # No consulted source publishes a container depth for broccoli. See the
+  # conflict note below: this is NC State's general figure for a vegetable
+  # garden, not a broccoli figure, so the field is marked low.
+  container_depth_min_cm: 15.2
+  # Texas A&M E-545, Table 1: "Broccoli (2 gallons, 1 plant)". Two US gallons is
+  # 7.6 L.
+  container_volume_min_l: 7.6
+  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  indoor_viable: 'no'
+  daylength_sensitivity: day_neutral
+  support_required: none
+  confidence: medium
+  field_confidence:
+    container_depth_min_cm: low
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Broccoli in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/broccoli-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soils, and Planting and spacing
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-08-12
+      curator: ted
+      locator: Cool Season Vegetables, Hardy Vegetables, which lists broccoli
+    - tier: 1
+      publisher: Texas A&M AgriLife Extension
+      title: 'E-545: Vegetable Gardening in Containers'
+      url: https://aggie-horticulture.tamu.edu/wp-content/uploads/sites/12/2011/03/E-545_vegetable_gardening_containers.pdf
+      read_on: 2026-08-12
+      curator: ted
+      locator: Table 1, Varieties for Container Grown Vegetables, broccoli row
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-12
+      curator: ted
+      locator: Watering, on wetting the soil to a depth of six inches
+  conflicts:
+    - field: container_depth_min_cm
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a container depth for broccoli. NC State's
+        Table 18-1 does not list the crop, and the two sources that do publish a
+        container figure publish a volume: Texas A&M gives two gallons and the
+        Maryland container guide gives none for broccoli at all. A volume is not
+        a depth and turning one into the other needs a shape nobody stated. The
+        figure here is NC State chapter 16's general instruction to wet a
+        vegetable garden's soil to a depth of six inches, which is the shallowest
+        root zone that source treats as the whole of a vegetable's, and it is
+        marked low because it is a figure for vegetables and not for broccoli.
+
+medium:
+  # The fill, not the container. Which of the three a given planting gets is
+  # decided by the container it sits in rather than by the crop: see
+  # MEDIA_BY_CONTAINER_KIND in packages/domain/src/garden.ts.
+  media: [garden_soil, raised_bed_mix, soilless_potting_mix]
+  # Minnesota gives a pH of 6 to 7 and Clemson gives 5.8 to 6.5. Both are tier 1
+  # and the range covers both. See the conflict note.
+  ph: { min: 5.8, max: 7.0 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Potting mixes, substrates, or growing media
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-12
+      curator: ted
+      locator: Prepare soil, and container gardening
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1251: Container Vegetable Gardening'
+      url: https://hgic.clemson.edu/factsheet/container-vegetable-gardening/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Media
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1257: Raised Beds'
+      url: https://hgic.clemson.edu/factsheet/raised-beds/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Preparation of beds with sides
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Growing broccoli in home gardens
+      url: https://extension.umn.edu/vegetables/growing-broccoli
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soil, "pH of 6 to 7"
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Broccoli
+      url: https://hgic.clemson.edu/factsheet/broccoli/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soil, "should be between 5.8 and 6.5 for the best growth"
+  conflicts:
+    - field: ph
+      resolution: widened_range
+      note: >-
+        Minnesota publishes a pH of 6 to 7 and Clemson 5.8 to 6.5. Both are tier
+        1, so the range covers both rather than picking one, and no midpoint is
+        stated because no source states one.
+    - field: media
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a list of media for broccoli, so the
+        allow-list is a reading of what the container sources say about
+        vegetables generally: the three container and raised bed sources agree
+        that field soil must not go into a container, and Clemson's broccoli
+        factsheet describes a garden bed. The reading is why the group is medium
+        rather than high.
+
+sowing:
+  propagation_methods: [direct_sow, sow_indoor_transplant]
+  # No consulted source publishes an interval for broccoli. Utah State and
+  # Clemson both describe one spring crop and one autumn crop rather than a
+  # chain, so the record says single sowing rather than leaving the field out.
+  succession_habit: single_sowing
+  # Utah State: "Transplants may be planted 2-3 weeks before the last frost free
+  # date" and "Seeded broccoli may be planted at the same time." The seeded
+  # window is therefore the transplant window, which is what both fields say.
+  sow_outdoor_weeks_relative_to_last_frost: { min: -3, max: -2 }
+  # Utah State says 6-7 weeks before the planting date and NC State Table 16-3
+  # says 5-7. The range covers both.
+  sow_indoor_weeks_before_transplant: { min: 5, max: 7 }
+  transplant_weeks_relative_to_last_frost: { min: -3, max: -2 }
+  # UC: minimum 40 F for broccoli seed. 40 F is 4.4 C.
+  soil_temp_germination_min_c: 4.4
+  # UC: optimum 60 to 85 F. A band, and never collapsed to a midpoint.
+  soil_temp_germination_optimal_c: { min: 15.6, max: 29.4 }
+  # Utah State and Minnesota both give a quarter to a half inch. A quarter inch
+  # is 6.4 mm and a half inch is 12.7 mm.
+  sow_depth_mm: { min: 6.4, max: 12.7 }
+  # Minnesota: "Seeds should germinate in about two weeks." The only figure any
+  # consulted source publishes, so the field is a point rather than a range.
+  germination_days: { min: 14, max: 14 }
+  # Minnesota: once the transplants have four to five true leaves, "gradually
+  # expose them to more sunlight and wind over the next week".
+  hardening_off_days: { min: 7, max: 7 }
+  # Clemson: "ready to harvest 50 to 90 days after transplanting". Minnesota's
+  # 50 to 60 days for a spring crop and Clemson's own 60 to 70 day chart figure
+  # both sit inside that.
+  days_to_maturity: { min: 50, max: 90 }
+  days_to_maturity_basis: transplant
+  # What the row is thinned to, or what transplants are set at. Minnesota gives
+  # eight to 10 inches, Utah State 12 to 18 and Clemson 18 to 24. See the
+  # conflict note.
+  spacing_in_row_cm: { min: 20.3, max: 45.7 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Broccoli in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/broccoli-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Planting and spacing, and Plants
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Growing broccoli in home gardens
+      url: https://extension.umn.edu/vegetables/growing-broccoli
+      read_on: 2026-08-12
+      curator: ted
+      locator: Planting, seed depth, spacing, germination and hardening off
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Broccoli
+      url: https://hgic.clemson.edu/factsheet/broccoli/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Planting, and Harvest & Storage, "50 to 90 days after transplanting"
+    - tier: 1
+      publisher: University of California Agriculture and Natural Resources
+      title: Seed Germination Temperature and Timing
+      url: https://ucanr.edu/program/uc-master-gardener-program/seed-germination-temperature-and-timing
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soil temperature conditions for vegetable seed germination, broccoli row
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-12
+      curator: ted
+      locator: Table 16-3, Temperatures and time required to grow plants for transplanting, broccoli row
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1256: Planning a Garden'
+      url: https://hgic.clemson.edu/factsheet/planning-a-garden/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Vegetables Planting Chart, broccoli row
+  conflicts:
+    - field: spacing_in_row_cm
+      resolution: widened_range
+      note: >-
+        Three tier 1 sources publish three different standing spacings.
+        Minnesota gives eight to 10 inches, Utah State 12 to 18 inches, and
+        Clemson's chart 18 inches with the factsheet saying one and a half to two
+        feet. The range covers the narrowest and the widest of them and no
+        midpoint is stated. Utah State says outright that a closer spacing
+        reduces head size, which is the trade the range holds rather than hides.
+    - field: sow_spacing_cm
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a distance between broccoli seeds at
+        sowing. Minnesota's eight to 10 inches is what the row is thinned to and
+        Clemson publishes a seed quantity per hundred feet of row rather than a
+        distance. Turning a quantity into a distance is arithmetic no source
+        published, so the field is absent.
+    - field: days_to_maturity
+      resolution: higher_tier_won
+      note: >-
+        The three figures are Clemson's 50 to 90 days after transplanting,
+        Minnesota's 50 to 60 for a spring crop and Clemson's own chart at 60 to
+        70. All three are tier 1 and the widest of them contains the other two,
+        so the record states the widest rather than a fourth number.
+
+water:
+  water_need: moderate
+  # Utah State's water table gives broccoli half an inch to an inch and a half a
+  # week, and its own broccoli page gives one to two inches. Half an inch is
+  # 12.7 mm and two inches is 50.8 mm. See the conflict note.
+  water_mm_per_week: { min: 12.7, max: 50.8 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Water Recommendations for Vegetables
+      url: https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables
+      read_on: 2026-08-12
+      curator: ted
+      locator: Table 3, Minimum and maximum recommended weekly irrigation, broccoli row
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Broccoli in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/broccoli-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Water
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Growing broccoli in home gardens
+      url: https://extension.umn.edu/vegetables/growing-broccoli
+      read_on: 2026-08-12
+      curator: ted
+      locator: How to keep your broccoli plants healthy, "one inch of rain each week"
+  conflicts:
+    - field: water_mm_per_week
+      resolution: widened_range
+      note: >-
+        Two Utah State documents disagree with each other. The water table gives
+        half an inch to an inch and a half a week and the broccoli page gives one
+        to two inches. Minnesota's one inch of rain a week sits inside both. The
+        range covers the lowest and the highest figure published rather than
+        preferring one Utah State document over the other, and the group is
+        medium because of the spread.
+
+harvest:
+  # The main head is cut once, and the plant then makes side shoots for several
+  # more cuts, which is exactly what this value means.
+  harvest_method: cut_and_come_again
+  # See the conflict note. No consulted source publishes a window in days.
+  harvest_window_days: { min: 7, max: 21 }
+  # Utah State: harvest "when the heads are compact but before the flower buds
+  # open", with mature heads "6-12 inches in diameter". Six inches is 15.2 cm,
+  # written as a placeholder so a gardener reading imperial gets the six inches
+  # Utah State published back.
+  ripeness_cues:
+    - The buds packed over the head are still shut tight, with no yellow showing between them
+    - The head has firmed up and is about {{15.2 cm}} across
+    - Cut the whole head off with a slant on the stem, and leave the plant standing for its side shoots
+  # Utah State: heads left too long "open up and flower". Minnesota says to cut
+  # immediately once flowers begin to open.
+  overripe_cost: Left past that the buds break into small yellow flowers, and the head goes loose and bitter
+  confidence: medium
+  field_confidence:
+    harvest_window_days: low
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Broccoli in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/broccoli-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Harvest and storage
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Growing broccoli in home gardens
+      url: https://extension.umn.edu/vegetables/growing-broccoli
+      read_on: 2026-08-12
+      curator: ted
+      locator: Harvesting broccoli
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Broccoli
+      url: https://hgic.clemson.edu/factsheet/broccoli/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Harvest & Storage, on head diameter, closed buds and secondary florets
+  conflicts:
+    - field: harvest_window_days
+      resolution: unresolved
+      note: >-
+        No consulted tier 1 source publishes a harvest window in days for
+        broccoli. All three describe the same two events instead: the head is
+        cut when the buds are still shut, and side shoots follow for some weeks
+        after. The number in this field is the curator's reading of that and not
+        a published figure, so it is marked low and no harvest task will state it
+        until a source is found.
+
+# Never staked and never pinched. Cutting the main head is a harvest rather than
+# a pinch, and the side shoots that follow are the crop rather than regrowth to
+# be managed.
+training: null
+
+# No heat group, and the gap is deliberate.
+#
+# Broccoli does fail in heat and two sources say what the failure looks like:
+# Minnesota puts it at 86 F by day with nights over 77 F and says the plant then
+# grows no crown at all, and Utah State says high summer temperatures give loose
+# heads. Neither failure is any of the three responses `heat_stress_response`
+# declares. It is not `bolt`, because Clemson ties broccoli bolting to a run of
+# cold rather than heat; it is not `flower_drop` and it is not
+# `poor_fruit_set`, because a broccoli that never crowns had no flowers and no
+# fruit to lose.
+#
+# Labelling it with the nearest of the three would put a sentence in front of a
+# gardener that describes a different failure from the one happening in their
+# bed, so the record stays silent and the temperature stays here in a comment
+# until the vocabulary can name it.
+heat: null
+
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.indoor }
+    typical_duration_days: { min: 10, max: 18 }
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 2
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Have the first two rounded seed leaves opened above the compost?
+    typical_duration_days: { min: 10, max: 21 }
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 2
+    actions: [water, thin]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition:
+      kind: user_observation
+      prompt: Does the plant have four or five proper leaves above the seed leaves?
+    typical_duration_days: { min: 14, max: 21 }
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 2
+    actions: [water, pot_on, harden_off]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition: { kind: task_completed, family: transplant }
+    typical_duration_days: { min: 50, max: 90 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 4
+    actions: [water, protect]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition:
+      kind: user_observation
+      # Utah State, Harvest and storage: mature heads are six to 12 inches in
+      # diameter and are cut before the buds open. Six inches is 15.2 cm, stated
+      # as a placeholder per design system amendment A6.
+      prompt: Is there a firm green head at the centre of the plant, about {{15.2 cm}} across, with every bud still shut?
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 4
+    actions: [water, harvest]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial: null
+
+problems:
+  - kind: pest
+    name: Imported cabbageworm
+    symptoms:
+      - Ragged holes chewed out of the middle of the leaves
+      - A velvety green caterpillar lying along a leaf vein, the same colour as the leaf
+      - Small dark green pellets of frass caught in the head
+    stages_affected: [seedling, vegetative, harvest]
+    conditions_that_favour_it: White butterflies flying over the bed from late spring onwards
+    severity: moderate
+  - kind: pest
+    name: Cabbage aphid
+    symptoms:
+      - Dense grey-green clusters packed into the growing point and under the leaves
+      - Leaves that curl and crinkle around the cluster
+    stages_affected: [seedling, vegetative, harvest]
+    conditions_that_favour_it: Warm dry spells, and plants pushed hard with nitrogen
+    severity: moderate
+  - kind: disease
+    name: Black rot
+    symptoms:
+      - Yellow patches shaped like a V at the edge of a leaf, with the point of the V aimed inwards at a vein
+      - Veins inside the patch turning black
+    stages_affected: [vegetative, harvest]
+    conditions_that_favour_it: Warm humid weather, and water splashing between plants
+    severity: high
+  - kind: disease
+    name: Alternaria leaf spot
+    symptoms:
+      - Brown circular spots on the leaves
+      - Rings inside each spot, so it reads as a target
+    stages_affected: [vegetative, harvest]
+    conditions_that_favour_it: Bright weather with frequent dew or showers, and warm days
+    severity: moderate
+
+regional_overrides: []
+last_reviewed: 2026-08-12

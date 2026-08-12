@@ -1,0 +1,483 @@
+/**
+ * Calendar dates, as the gardener's own day rather than as an instant.
+ *
+ * Two clocks meet here and the meeting has to be deliberate. The engine places
+ * every window on a UTC day boundary, because that is what makes a season
+ * replayable, and `data/fixtures/weather` keys its rows on the garden's own
+ * calendar dates. The phone, meanwhile, knows what day it is where it is
+ * standing. So the app reads the device's calendar date to decide which day of
+ * the season to show, and does every comparison after that against the season's
+ * own UTC day boundaries.
+ *
+ * The device's timezone stands in for the garden's, because the gardener is
+ * standing in the garden holding the phone. The account will carry a timezone of
+ * its own once there is a row to keep it in, and this is the one place that has
+ * to change when it does.
+ */
+
+/**
+ * The three-letter weekday names, in the order `Date.getUTCDay` returns them.
+ *
+ * Written out rather than read from `Intl`, which Hermes does not ship on every
+ * platform and which would make the header untestable off a device. The product
+ * is English-only until it says otherwise, and the day it is not, this is the
+ * one list that moves.
+ */
+const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+
+/** The same days spelled out, which is how a sentence names one. */
+const WEEKDAY_LONG = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+] as const;
+
+/**
+ * The same months in their three-letter form, which is how a part of a month is
+ * named.
+ *
+ * `Early Jun`, `Late Sep`. The season sheet says a month this way once a job is
+ * far enough out that naming a week would be a false precision.
+ */
+const MONTH_SHORT = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+] as const;
+
+/** The month names, in the order `Date.getUTCMonth` returns them. */
+const MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+] as const;
+
+/** How many digits a month or a day takes in an ISO calendar date. */
+const ISO_FIELD_WIDTH = 2;
+
+/** Milliseconds in one day, for counting whole days between two calendar dates. */
+const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
+
+/** Days in one week, for naming the Monday a week is called after. */
+const DAYS_PER_WEEK = 7;
+
+/** Milliseconds in one hour, for reading a wall clock's time of day. */
+const MILLISECONDS_PER_HOUR = 60 * 60 * 1000;
+
+/** Milliseconds in one minute. */
+const MILLISECONDS_PER_MINUTE = 60 * 1000;
+
+/** Milliseconds in one second. */
+const MILLISECONDS_PER_SECOND = 1000;
+
+/** A calendar date, as the three numbers a person reads off it. */
+interface CalendarDate {
+  readonly year: number;
+  readonly month: number;
+  readonly day: number;
+}
+
+/** Splits a `YYYY-MM-DD` string, which is the form every seeded day is keyed on. */
+function partsOf(date: string): CalendarDate | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/u.exec(date);
+  if (match === null) return null;
+  const [, year = '', month = '', day = ''] = match;
+  return { year: Number(year), month: Number(month), day: Number(day) };
+}
+
+/** The instant a `YYYY-MM-DD` string names, on the UTC boundary the engine uses. */
+function utcMidnight(date: string): Date | null {
+  const parts = partsOf(date);
+  return parts === null ? null : new Date(Date.UTC(parts.year, parts.month - 1, parts.day));
+}
+
+/**
+ * The calendar date the phone thinks it is, from an instant it read off its own
+ * clock.
+ *
+ * @param instant - The instant, read once at the edge of the app.
+ * @returns The local date in `YYYY-MM-DD` form.
+ */
+export function deviceDateOf(instant: Date): string {
+  const month = String(instant.getMonth() + 1).padStart(ISO_FIELD_WIDTH, '0');
+  const day = String(instant.getDate()).padStart(ISO_FIELD_WIDTH, '0');
+  return `${String(instant.getFullYear())}-${month}-${day}`;
+}
+
+/**
+ * How long until the phone's own calendar turns over to the next day.
+ *
+ * Local rather than UTC, because the day the gardener is working through is the
+ * day where they are standing, which is the day `deviceDateOf` states. The date
+ * constructor is what carries a daylight-saving shift: asking for the start of
+ * tomorrow in local terms gives the instant that day actually begins, whether
+ * that is 23, 24 or 25 hours away.
+ *
+ * @param instant - The instant to count from, read at the edge of the app.
+ * @returns Milliseconds from that instant to the next local midnight.
+ */
+export function millisecondsUntilNextDeviceDay(instant: Date): number {
+  const nextDay = new Date(instant.getFullYear(), instant.getMonth(), instant.getDate() + 1);
+  return nextDay.getTime() - instant.getTime();
+}
+
+/**
+ * The calendar date an engine-produced instant sits on.
+ *
+ * Every window the engine writes is placed on a UTC day boundary, so a window's
+ * own date is its UTC date and never the device's.
+ *
+ * @param instant - A window start or end.
+ * @returns The date in `YYYY-MM-DD` form.
+ */
+export function windowDateOf(instant: Date): string {
+  return instant.toISOString().slice(0, 'YYYY-MM-DD'.length);
+}
+
+/**
+ * The instant to evaluate a day at: the day being shown, at the time of day it
+ * is now.
+ *
+ * The season's days are UTC-bounded and the gardener's clock is not, so one of
+ * the two has to be translated. Translating the clock is the right way round: a
+ * window state is about how much of the day has gone, and that is what the phone
+ * knows. It also means the notch on a window bar advances through the morning
+ * rather than jumping at a boundary in another hemisphere.
+ *
+ * @param date - The day being shown, in `YYYY-MM-DD` form.
+ * @param clock - The instant the phone read off its own clock.
+ * @returns The instant inside that day, or null when the date is not a date.
+ */
+export function instantWithinDay(date: string, clock: Date): Date | null {
+  const start = utcMidnight(date);
+  if (start === null) return null;
+  const timeOfDay =
+    clock.getHours() * MILLISECONDS_PER_HOUR +
+    clock.getMinutes() * MILLISECONDS_PER_MINUTE +
+    clock.getSeconds() * MILLISECONDS_PER_SECOND;
+  return new Date(start.getTime() + timeOfDay);
+}
+
+/**
+ * The span one day of the season covers, on the boundaries the engine uses.
+ *
+ * @param date - A date in `YYYY-MM-DD` form.
+ * @returns The first instant of that day and the first instant of the next, or null.
+ */
+export function dayBounds(date: string): { readonly from: Date; readonly to: Date } | null {
+  const start = utcMidnight(date);
+  return start === null
+    ? null
+    : { from: start, to: new Date(start.getTime() + MILLISECONDS_PER_DAY) };
+}
+
+/**
+ * Whole days from one calendar date to another.
+ *
+ * @param from - The earlier date, in `YYYY-MM-DD` form.
+ * @param to - The later date, in the same form.
+ * @returns The signed count of days, or null when either string is not a date.
+ */
+export function daysBetween(from: string, to: string): number | null {
+  const start = utcMidnight(from);
+  const end = utcMidnight(to);
+  if (start === null || end === null) return null;
+  return Math.round((end.getTime() - start.getTime()) / MILLISECONDS_PER_DAY);
+}
+
+/**
+ * The day of the month, as a number a threshold can be compared against.
+ *
+ * The season sheet halves a month at a day, so it needs the numeral rather than
+ * the string the diary sets in its margin.
+ *
+ * @param date - A date in `YYYY-MM-DD` form.
+ * @returns The day, or null when the string is not a date.
+ */
+export function dayOfMonthNumber(date: string): number | null {
+  return partsOf(date)?.day ?? null;
+}
+
+/**
+ * The day of the month, which is the numeral the diary sets in its margin.
+ *
+ * @param date - A date in `YYYY-MM-DD` form.
+ * @returns The day as a number, or the string unchanged when it is not a date.
+ */
+export function dayOfMonth(date: string): string {
+  const day = dayOfMonthNumber(date);
+  return day === null ? date : String(day);
+}
+
+/**
+ * The three-letter weekday, which sits under the numeral in the diary's margin.
+ *
+ * @param date - A date in `YYYY-MM-DD` form.
+ * @returns The short weekday, or the string unchanged when it is not a date.
+ */
+export function shortWeekdayName(date: string): string {
+  const instant = utcMidnight(date);
+  return instant === null ? date : (WEEKDAY_SHORT[instant.getUTCDay()] ?? date);
+}
+
+/**
+ * The month a date falls in, spelled out. The diary's chapter heading.
+ *
+ * @param date - A date in `YYYY-MM-DD` form.
+ * @returns The month name, or the string unchanged when it is not a date.
+ */
+export function monthName(date: string): string {
+  const parts = partsOf(date);
+  return parts === null ? date : (MONTH_NAMES[parts.month - 1] ?? date);
+}
+
+/** Months in a year, for stepping off the end of one into the next. */
+const MONTHS_PER_YEAR = 12;
+
+/**
+ * The month that follows the one a date falls in, spelled out.
+ *
+ * The counted line names a horizon rather than a date: everything it counts
+ * falls before this month starts. December steps into January, which is right
+ * for a season that crosses a new year and wrong for nothing.
+ *
+ * @param date - A date in `YYYY-MM-DD` form.
+ * @returns The next month's name, or the string unchanged when it is not a date.
+ */
+export function monthAfter(date: string): string {
+  const parts = partsOf(date);
+  if (parts === null) return date;
+  return MONTH_NAMES[parts.month % MONTHS_PER_YEAR] ?? date;
+}
+
+/**
+ * The month a date belongs to, as a sortable key.
+ *
+ * The diary groups by this rather than by the month name, because a season that
+ * crosses a new year holds two Januarys and they are not the same chapter.
+ *
+ * @param date - A date in `YYYY-MM-DD` form.
+ * @returns The month in `YYYY-MM` form, or the string unchanged when it is not a date.
+ */
+export function monthKey(date: string): string {
+  const parts = partsOf(date);
+  if (parts === null) return date;
+  return `${String(parts.year)}-${String(parts.month).padStart(ISO_FIELD_WIDTH, '0')}`;
+}
+
+/**
+ * A date without its weekday: the day and the month.
+ *
+ * `10 April`, which is how a row of the completion picker names a day whose
+ * weekday is already the row's own label.
+ *
+ * @param date - A date in `YYYY-MM-DD` form.
+ * @returns The day and month, or the string unchanged when it is not a date.
+ */
+export function dayAndMonth(date: string): string {
+  const parts = partsOf(date);
+  if (parts === null) return date;
+  return `${String(parts.day)} ${MONTH_NAMES[parts.month - 1] ?? ''}`;
+}
+
+/** The suffixes an English ordinal takes, indexed by the last digit. */
+const ORDINAL_SUFFIXES = ['th', 'st', 'nd', 'rd', 'th', 'th', 'th', 'th', 'th', 'th'] as const;
+
+/** The teens, which all take `th` however their last digit reads. */
+const TEENS_FROM = 11;
+const TEENS_TO = 13;
+
+/**
+ * The day of the month as a sentence names one.
+ *
+ * `the 6th`, which is how the completion picker states the day it cannot go
+ * earlier than. A numeral alone reads as a count in the middle of a sentence.
+ *
+ * @param date - A date in `YYYY-MM-DD` form.
+ * @returns The ordinal, or the string unchanged when it is not a date.
+ */
+export function ordinalDay(date: string): string {
+  const parts = partsOf(date);
+  if (parts === null) return date;
+  const day = parts.day;
+  const teen = day % 100 >= TEENS_FROM && day % 100 <= TEENS_TO;
+  const suffix = teen ? 'th' : (ORDINAL_SUFFIXES[day % 10] ?? 'th');
+  return `${String(day)}${suffix}`;
+}
+
+/**
+ * The calendar date a whole number of days from another one.
+ *
+ * @param date - A date in `YYYY-MM-DD` form.
+ * @param days - How many days to move, which may be negative.
+ * @returns The date moved, or null when the string is not a date.
+ */
+export function addDays(date: string, days: number): string | null {
+  const start = utcMidnight(date);
+  if (start === null) return null;
+  return windowDateOf(new Date(start.getTime() + days * MILLISECONDS_PER_DAY));
+}
+
+/**
+ * A date as a window bar's ends state it: the weekday and the day.
+ *
+ * `Mon 13`, which is the form the window bar draws at each end of its track.
+ *
+ * @param date - A date in `YYYY-MM-DD` form.
+ * @returns The weekday and day, or the string unchanged when it is not a date.
+ */
+export function shortDate(date: string): string {
+  const parts = partsOf(date);
+  const instant = utcMidnight(date);
+  if (parts === null || instant === null) return date;
+  return `${WEEKDAY_SHORT[instant.getUTCDay()] ?? ''} ${String(parts.day)}`;
+}
+
+/**
+ * A date as the header states it: the weekday, the day and the month.
+ *
+ * `Mon 13 April`, which is what the design system's date header draws. No year,
+ * because the header is about where you are in a season rather than about which
+ * season it is.
+ *
+ * @param date - A date in `YYYY-MM-DD` form.
+ * @returns The date in words, or the string unchanged when it is not a date.
+ */
+export function longDate(date: string): string {
+  const parts = partsOf(date);
+  if (parts === null) return date;
+  return `${shortDate(date)} ${MONTH_NAMES[parts.month - 1] ?? ''}`;
+}
+
+/**
+ * A date as a sentence names it: the weekday alone.
+ *
+ * `Thursday`, which is how the next dated thing is named on the quiet day and on
+ * the finished state, because both are inside the same week.
+ *
+ * @param date - A date in `YYYY-MM-DD` form.
+ * @returns The weekday, or the string unchanged when it is not a date.
+ */
+export function weekdayName(date: string): string {
+  const instant = utcMidnight(date);
+  return instant === null ? date : (WEEKDAY_LONG[instant.getUTCDay()] ?? date);
+}
+
+/**
+ * The month a date falls in, in its three-letter form.
+ *
+ * @param date - A date in `YYYY-MM-DD` form.
+ * @returns The short month, or the string unchanged when it is not a date.
+ */
+export function shortMonthName(date: string): string {
+  const parts = partsOf(date);
+  return parts === null ? date : (MONTH_SHORT[parts.month - 1] ?? date);
+}
+
+/**
+ * Whole months from one calendar date to another, ignoring the day.
+ *
+ * A season crossing a new year is counted right, because the year is part of
+ * the arithmetic rather than being dropped the way a bare month number would
+ * drop it.
+ *
+ * @param from - The earlier date, in `YYYY-MM-DD` form.
+ * @param to - The later date, in the same form.
+ * @returns The signed count of months, or null when either string is not a date.
+ */
+export function monthsApart(from: string, to: string): number | null {
+  const start = partsOf(from);
+  const end = partsOf(to);
+  if (start === null || end === null) return null;
+  return (end.year - start.year) * MONTHS_PER_YEAR + (end.month - start.month);
+}
+
+/**
+ * The Monday of the week a date falls in.
+ *
+ * The season sheet names a week by that Monday's day of the month, `Wk of 20`,
+ * so a week has to have one day that stands for it. Monday is that day because
+ * the design system's own examples are all Mondays: `Wk of 20` and `Wk of 27`
+ * against a Monday 13 April, and `Wk of 4`, `Wk of 11`, `Wk of 18` and `Wk of
+ * 25` in the May that follows it.
+ *
+ * @param date - A date in `YYYY-MM-DD` form.
+ * @returns That Monday, in `YYYY-MM-DD` form, or the string unchanged when it is
+ *   not a date.
+ */
+export function mondayOfWeek(date: string): string {
+  const instant = utcMidnight(date);
+  if (instant === null) return date;
+  // `getUTCDay` counts from Sunday, and a week here starts on Monday, so the
+  // Sunday at the end of a week is six days past its Monday rather than one
+  // day before it.
+  const sinceMonday = (instant.getUTCDay() + DAYS_PER_WEEK - 1) % DAYS_PER_WEEK;
+  return addDays(date, -sinceMonday) ?? date;
+}
+
+/**
+ * The date a day of the year falls on, in the same year as another date.
+ *
+ * The inverse of `dayOfYear`, and the reason the You screen can name a frost
+ * date at all: the climate cell states its frost bands as days of the year,
+ * because a percentile taken over thirty years belongs to no single one of them,
+ * and a gardener reads a day and a month.
+ *
+ * Which year it is placed in is not a detail. A leap year puts an extra day in
+ * front of every day after February, so the hundred and eleventh day of 2028 is
+ * the day before the hundred and eleventh of 2026. The year is taken from a date
+ * the caller already has rather than from the clock, for the reason every other
+ * function in this module takes one: nothing here reads the time.
+ *
+ * @param reference - A date in `YYYY-MM-DD` form, whose year is used.
+ * @param day - The day of the year, counting the first of January as one.
+ * @returns The date in `YYYY-MM-DD` form, or null when the reference is not a date.
+ */
+export function dateOfDayOfYear(reference: string, day: number): string | null {
+  const parts = partsOf(reference);
+  if (parts === null) return null;
+  // The day number is handed to `Date.UTC` as a day of January and normalised
+  // from there, which is what carries February's own length without this
+  // function holding a month table of its own.
+  return windowDateOf(new Date(Date.UTC(parts.year, 0, day)));
+}
+
+/**
+ * Which day of the year a date is, counting the first of January as one.
+ *
+ * The climate cell states its frost bands as days of the year rather than as
+ * dates, because a percentile taken over thirty years belongs to no single one
+ * of them. Reading a date the same way is what lets the two be compared.
+ *
+ * @param date - A date in `YYYY-MM-DD` form.
+ * @returns The day of the year, or null when the string is not a date.
+ */
+export function dayOfYear(date: string): number | null {
+  const parts = partsOf(date);
+  const instant = utcMidnight(date);
+  if (parts === null || instant === null) return null;
+  const yearStart = Date.UTC(parts.year, 0, 1);
+  return Math.round((instant.getTime() - yearStart) / MILLISECONDS_PER_DAY) + 1;
+}

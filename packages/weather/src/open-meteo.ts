@@ -77,6 +77,44 @@ async function getJson(url: URL, timeoutMs: number): Promise<unknown> {
   return response.json();
 }
 
+/** The three readings a day row cannot be built without. */
+interface CompleteReading {
+  readonly minimum: number;
+  readonly maximum: number;
+  readonly precipitation: number;
+}
+
+/**
+ * Reads one day's three required temperatures and rainfall.
+ *
+ * A day the API could not give a complete reading for is dropped, never
+ * completed from a neighbouring day. A guessed number reads exactly like a
+ * measured one once it is in a task.
+ *
+ * @returns The three readings, or null when any one of them is missing.
+ */
+function completeReadingAt(
+  aggregate: z.infer<typeof forecastResponseSchema>,
+  index: number,
+): CompleteReading | null {
+  // Coalesced to null so a missing index and a null reading are one case,
+  // which keeps the guard below a strict equality check.
+  const minimum = aggregate.daily.temperature_2m_min[index] ?? null;
+  const maximum = aggregate.daily.temperature_2m_max[index] ?? null;
+  const precipitation = aggregate.daily.precipitation_sum[index] ?? null;
+  if (minimum === null || maximum === null || precipitation === null) return null;
+  return { minimum, maximum, precipitation };
+}
+
+/** One day's minimum temperature from every model that reported one. */
+function memberMinimaAt(members: z.infer<typeof memberResponseSchema>, index: number): number[] {
+  return MULTI_MODEL_MEMBERS.map((model) => {
+    const series = members.daily[`temperature_2m_min_${model}`];
+    const value = Array.isArray(series) ? series[index] : undefined;
+    return typeof value === 'number' ? value : null;
+  }).filter((value): value is number => value !== null);
+}
+
 /**
  * Turns two Open-Meteo responses into the day rows the engine reads.
  *
@@ -100,23 +138,11 @@ export function toForecastDays(
   const days: ForecastDay[] = [];
 
   aggregate.daily.time.forEach((date, index) => {
-    // Coalesced to null so a missing index and a null reading are one case,
-    // which keeps the guard below a strict equality check.
-    const minimum = aggregate.daily.temperature_2m_min[index] ?? null;
-    const maximum = aggregate.daily.temperature_2m_max[index] ?? null;
-    const precipitation = aggregate.daily.precipitation_sum[index] ?? null;
-    // A day the API could not give a complete reading for is dropped, never
-    // completed from a neighbouring day. A guessed number reads exactly like a
-    // measured one once it is in a task.
-    if (minimum === null || maximum === null || precipitation === null) return;
+    const reading = completeReadingAt(aggregate, index);
+    if (reading === null) return;
+    const { minimum, maximum, precipitation } = reading;
 
-    const memberMinima = MULTI_MODEL_MEMBERS.map((model) => {
-      const series = members.daily[`temperature_2m_min_${model}`];
-      const value = Array.isArray(series) ? series[index] : undefined;
-      return typeof value === 'number' ? value : null;
-    }).filter((value): value is number => value !== null);
-
-    const frost = provider.compute(memberMinima);
+    const frost = provider.compute(memberMinimaAt(members, index));
     const rainProbability = probabilityOfRain[index] ?? null;
     days.push({
       date,

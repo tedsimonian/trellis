@@ -75,8 +75,18 @@ export default ({ projectRoot }: ConfigContext): ExpoConfig => {
     scheme: SCHEME,
     orientation: 'portrait',
     userInterfaceStyle: 'automatic',
-    // No web target: the app has no react-dom and the product is a phone app.
-    platforms: ['android', 'ios'],
+    // Android and iOS are the product. Web is the visual harness and nothing
+    // else: `tools/visual-harness` bundles this app with react-native-web so a
+    // screen can be photographed and laid beside the prototype without a phone
+    // in the room. Nothing is ever built or shipped for it, and the two
+    // packages that make it possible, react-dom and react-native-web, are
+    // devDependencies of the workspace root rather than of this app.
+    //
+    // Declaring it here is what makes `expo start --web` serve a page instead
+    // of the manifest. It also moves this app's EAS fingerprint, so the first
+    // merge after this lands builds a new APK rather than publishing an update
+    // to the old one. See tools/visual-harness/README.md.
+    platforms: ['android', 'ios', 'web'],
     updates: {
       url: EAS_UPDATE_URL,
     },
@@ -103,7 +113,30 @@ export default ({ projectRoot }: ConfigContext): ExpoConfig => {
     // exists, and Android needs nothing from the plugin: the native module
     // autolinks, and Google Play Services resolves its OAuth client from the
     // package name and signing certificate. Add the plugin with the iOS client.
+    //
+    // `expo-brightness` is deliberately not listed either. Its config plugin
+    // does one thing, add the Android `WRITE_SETTINGS` permission, and this app
+    // only ever reads a brightness and only on iOS: Android answers with a real
+    // light sensor instead. Asking for the permission to change a phone's
+    // brightness, in order to never change it, is a permission prompt the
+    // product would have to explain and could not justify.
     plugins: ['expo-status-bar'],
+    // The React Compiler memoises the app for us, so the drawing layer holds no
+    // hand-written `useMemo`, `useCallback` or `React.memo` at all.
+    //
+    // This one flag is the whole switch on SDK 57. Expo passes it to Metro as a
+    // transform option, `@expo/metro-config` turns it into the
+    // `supportsReactCompiler` Babel caller flag, and `babel-preset-expo` then
+    // adds `babel-plugin-react-compiler`, which it already depends on. So there
+    // is no `babel.config.js` here and no dependency to add: writing either by
+    // hand would be a second place for this to be wrong.
+    //
+    // The compiler skips `node_modules`, so this covers this app's source and
+    // nothing else. It also honours the `use no memo` directive on a function
+    // that must not be touched; nothing needs one today.
+    experiments: {
+      reactCompiler: true,
+    },
     extra: {
       eas: { projectId: EAS_PROJECT_ID },
       [PUBLIC_ENV_EXTRA_KEY]: publicEnv,

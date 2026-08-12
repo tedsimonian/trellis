@@ -1,156 +1,168 @@
-import { GoogleSigninButton } from '@react-native-google-signin/google-signin';
-import type { Session } from '@supabase/supabase-js';
+import { color, type ColorScheme } from '@trellis/design-tokens';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
-import { signInWithGoogle, signOut } from './google-auth';
+import { AccountProvider } from './account';
+import { DisplayFontGate } from './display-font';
+import { hasSignedInBefore, signInWithGoogle } from './google-auth';
+import { TabShell } from './navigation';
+import { ReachabilityProvider } from './reachability';
+import { RecordProvider } from './record/provider';
+import { OnboardingScreen } from './screens/onboarding-screen';
+import { SignInScreen } from './screens/sign-in-screen';
+import { takeLandingNote } from './sign-in/landing-note';
+import { ThemeProvider, useScheme, useThemed } from './theme';
+import { useSeasonStore, SeasonProvider } from './use-season';
 import { useSession } from './use-session';
+import { useAccount } from './account';
 
 /**
- * The one spacing step this screen uses, in density-independent pixels.
+ * The whole app: a session, or the screen that starts one.
  *
- * A single value rather than a scale, because this screen exists to prove the
- * sign-in path and the design system is slice 9b's work, not this file's.
+ * Everything past the session is the four-tab shell, and every screen inside it
+ * reads the account from one place. This file holds nothing else: it decides
+ * which of the three session states is on the screen and draws none of them
+ * itself.
+ *
+ * The sign-in screen is drawn by the design system like every other surface in
+ * this product. It was not, until 2026-08-11, and this comment said so; the
+ * captain overruled that, and `screens-sign-in.html` now states the screen in
+ * full, which `screens/sign-in-screen.tsx` is.
  */
-const SPACING = 16;
 
-/** Page margin, one and a half steps, so the content is not flush to the edge. */
-const PAGE_PADDING = SPACING * 1.5;
+function createStyles(scheme: ColorScheme) {
+  return StyleSheet.create({
+    page: {
+      backgroundColor: color('bg.canvas', scheme),
+      flex: 1,
+    },
+    shell: {
+      backgroundColor: color('bg.canvas', scheme),
+      flex: 1,
+    },
+  });
+}
+
+/** Both palettes, drawn once at module load. */
+const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
 /**
- * Proof that a sign-in happened, and nothing else.
+ * The sign-in screen, wired to the two things only this app can answer: whether
+ * the phone has signed in before, and what pressing the button does.
  *
- * Deliberately not a product screen. It shows which account holds the session,
- * so the account can be checked against Supabase, and it lets that session be
- * ended so the next sign-in starts clean.
+ * The provider question is asked once, at mount, rather than on every render.
+ * It cannot change while the screen is up, and a variant that swapped under the
+ * gardener's fingers would be worse than either variant.
  *
- * @param props.session - The live session.
+ * The landing note is taken the same way and for a harder reason: taking it is
+ * what clears it, so a second read would find nothing and the band would change
+ * under the gardener mid-screen.
  */
-function AccountView({ session }: { readonly session: Session }): React.JSX.Element {
-  const [signingOut, setSigningOut] = useState(false);
-
-  const handleSignOut = async (): Promise<void> => {
-    setSigningOut(true);
-    try {
-      await signOut();
-    } finally {
-      setSigningOut(false);
-    }
-  };
-
+function SignIn(): React.JSX.Element {
+  const [returning] = useState(hasSignedInBefore);
+  const [landingNote] = useState(takeLandingNote);
   return (
-    <View style={styles.page}>
-      <Text style={styles.heading}>Signed in</Text>
-      <Text style={styles.value}>{session.user.email ?? 'no email on this account'}</Text>
-      <Text style={styles.caption}>via {session.user.app_metadata.provider ?? 'unknown'}</Text>
-      <Text style={styles.caption}>{session.user.id}</Text>
-      <Pressable
-        accessibilityRole="button"
-        disabled={signingOut}
-        onPress={() => {
-          void handleSignOut();
-        }}
-        style={styles.button}
-      >
-        <Text style={styles.buttonLabel}>{signingOut ? 'Signing out...' : 'Sign out'}</Text>
-      </Pressable>
-    </View>
+    <SignInScreen landingNote={landingNote} onSignIn={signInWithGoogle} returning={returning} />
   );
 }
 
 /**
- * One button, and whatever went wrong last time.
+ * The garden, or the seven steps that make one.
  *
- * A cancelled sign-in clears the message rather than setting one, because
- * closing the account chooser is not an error.
+ * The gate is whether the device holds a season. A gardener who has not been
+ * through onboarding has told the product nothing, and every screen behind the
+ * tab bar would have nothing true to draw: the seeded Minneapolis garden is a
+ * fixture for the harness and a developer, and putting it in front of somebody
+ * in Seville would be the product inventing a garden.
+ *
+ * The blank canvas while the device is read is the same one `Root` draws for
+ * the same reason. See the note there.
  */
-function SignInView(): React.JSX.Element {
-  const [signingIn, setSigningIn] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-
-  const handleSignIn = async (): Promise<void> => {
-    setSigningIn(true);
-    try {
-      const outcome = await signInWithGoogle();
-      setProblem(outcome.kind === 'failed' ? outcome.message : null);
-    } finally {
-      setSigningIn(false);
-    }
-  };
-
-  return (
-    <View style={styles.page}>
-      <Text style={styles.heading}>Trellis</Text>
-      <GoogleSigninButton
-        color={GoogleSigninButton.Color.Dark}
-        disabled={signingIn}
-        onPress={() => {
-          void handleSignIn();
-        }}
-        size={GoogleSigninButton.Size.Wide}
-      />
-      {problem === null ? null : <Text style={styles.problem}>{problem}</Text>}
-    </View>
-  );
+function Garden(): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const store = useSeasonStore();
+  const { units } = useAccount();
+  if (store.reading || !units.ready) return <View style={styles.page} />;
+  if (store.season === null) return <OnboardingScreen units={units.preferences} />;
+  return <TabShell />;
 }
 
-/**
- * The whole app: a session, or the button that starts one.
- */
-export default function App(): React.JSX.Element {
+/** Whichever of the three the session is in. */
+function Root(): React.JSX.Element {
+  const styles = useThemed(THEMES);
   const state = useSession();
 
+  // No spinner, and nothing in its place. The states card devotes a section to
+  // why: the loading vocabulary in this system is a skeleton or nothing, and a
+  // skeleton is the season sheet's alone because the sheet's own chrome is known
+  // before its rows are. Nothing here is known yet, and reading a stored session
+  // takes a frame, so a spinner would be an animation the gardener never sees
+  // finish. The canvas is drawn so the first paint is already the right colour.
+  if (state.status === 'loading') return <View style={styles.page} />;
+  if (state.status === 'signed-in') {
+    return (
+      <AccountProvider session={state.session}>
+        <ReachabilityProvider>
+          <RecordProvider>
+            <SeasonProvider>
+              <Garden />
+            </SeasonProvider>
+          </RecordProvider>
+        </ReachabilityProvider>
+      </AccountProvider>
+    );
+  }
+  return <SignIn />;
+}
+
+/**
+ * Everything that has to be inside the theme, which is everything drawn.
+ *
+ * The status bar is here rather than at the root because its icons are drawn
+ * against the app's own canvas: `light` means light content, which is what a
+ * dark canvas needs. Asking it to follow the phone instead would leave it
+ * unreadable in the one case this whole slice exists for, which is the app
+ * being light while the phone is dark because the gardener is standing in
+ * the sun.
+ *
+ * The font gate is inside the palette rather than around it, because the frame it
+ * holds is drawn in the app's own canvas colour. It is above the session because
+ * the serif is the same file whether anybody has signed in or not.
+ */
+function Shell(): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const scheme = useScheme();
   return (
     <>
-      <StatusBar style="auto" />
-      {state.status === 'loading' ? (
-        <View style={styles.page}>
-          <ActivityIndicator />
-        </View>
-      ) : state.status === 'signed-in' ? (
-        <AccountView session={state.session} />
-      ) : (
-        <SignInView />
-      )}
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      <SafeAreaView edges={['top']} style={styles.shell}>
+        <DisplayFontGate>
+          <Root />
+        </DisplayFontGate>
+      </SafeAreaView>
     </>
   );
 }
 
-const styles = StyleSheet.create({
-  button: {
-    borderColor: '#2f6f3e',
-    borderRadius: SPACING / 2,
-    borderWidth: 1,
-    marginTop: SPACING,
-    paddingHorizontal: SPACING,
-    paddingVertical: SPACING / 2,
-  },
-  buttonLabel: {
-    color: '#2f6f3e',
-    fontSize: 16,
-  },
-  caption: {
-    color: '#6b6b6b',
-    fontSize: 13,
-  },
-  heading: {
-    fontSize: 24,
-    fontWeight: '600',
-  },
-  page: {
-    alignItems: 'center',
-    flex: 1,
-    gap: SPACING / 2,
-    justifyContent: 'center',
-    padding: PAGE_PADDING,
-  },
-  problem: {
-    color: '#a3352b',
-    marginTop: SPACING,
-    textAlign: 'center',
-  },
-  value: {
-    fontSize: 18,
-  },
-});
+/**
+ * The app, inside the providers everything below it needs.
+ *
+ * The safe-area provider is here rather than around the tab bar alone, because
+ * the sign-in screen sits under the same notch. The theme provider is outside
+ * both, because a palette is settled before there is a session to draw in it.
+ *
+ * The other three are inside the session instead, in `Root`: an account, the
+ * answers the gardener has given, and whether the phone can reach anything.
+ * None of the three means anything before somebody has signed in.
+ */
+export default function App(): React.JSX.Element {
+  return (
+    <ThemeProvider>
+      <SafeAreaProvider>
+        <Shell />
+      </SafeAreaProvider>
+    </ThemeProvider>
+  );
+}

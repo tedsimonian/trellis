@@ -11,18 +11,41 @@
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-google-signin/google-signin": "^16.1.4",
+    "@react-navigation/bottom-tabs": "^7.18.16",
+    "@react-navigation/native": "^7.3.16",
+    "@react-navigation/native-stack": "^7.18.8",
     "@supabase/supabase-js": "^2.112.2",
+    "@trellis/climate": "workspace:*",
+    "@trellis/crop-schema": "workspace:*",
+    "@trellis/design-tokens": "workspace:*",
+    "@trellis/domain": "workspace:*",
+    "@trellis/task-engine": "workspace:*",
+    "@trellis/weather": "workspace:*",
     "expo": "~57.0.11",
+    "expo-brightness": "~57.0.1",
     "expo-constants": "~57.0.9",
     "expo-dev-client": "~57.0.10",
+    "expo-font": "~57.0.1",
+    "expo-location": "~57.0.9",
+    "expo-sensors": "~57.0.2",
     "expo-status-bar": "~57.0.1",
     "expo-updates": "~57.0.12",
     "react": "19.2.3",
     "react-native": "0.86.2",
+    "react-native-safe-area-context": "~5.7.0",
+    "react-native-screens": "~4.26.2",
+    "react-native-svg": "15.15.4",
     "react-native-url-polyfill": "^4.0.0",
     "zod": "^4.4.3"
   },
   "devDependencies": {
-    "@types/react": "~19.2.18"
+    "@babel/core": "^7.29.7",
+    "@testing-library/react-native": "^14.0.1",
+    "@types/babel__core": "^7.20.5",
+    "@types/react": "~19.2.18",
+    "eslint": "^9.39.1",
+    "test-renderer": "^1.2.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.46.2"
   }
 }

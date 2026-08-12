@@ -1,0 +1,435 @@
+# Sweet pepper. Curated from tier 1 extension sources only.
+#
+# Every date-shaped field is an offset from the local last spring frost. The
+# pepper is `very_tender`, so the generator anchors those offsets on the late
+# (p90) frost date.
+
+slug: sweet-pepper
+version: 1
+common_name: Sweet pepper
+scientific_name: Capsicum annuum
+crop_family: solanaceae
+crop_category: vegetable_fruit
+lifecycle: annual
+# Slow from seed and unforgiving of a cold night, but once it is in warm ground
+# it asks for very little.
+difficulty: 2
+flower_sexes: [perfect]
+
+appearance:
+  archetype: fruiting
+  leaf: leaf4
+  # The ripe fruit, a deep red rather than the tomato's brighter one.
+  crop_part: '#C4341F'
+
+suitability:
+  # Utah State: "Peppers prefer a sunny location".
+  sun_requirement: full_sun
+  # Maryland asks for "6 to 8 hours of direct sun for warm-season crops" and
+  # names pepper among them. Six hours is the bottom of that published band.
+  sun_hours_min: 6
+  # Colorado State lists pepper among its Very Tender vegetables, which are
+  # "intolerant of frost and of cool spring winds" and want days of 70 to 95 F.
+  frost_tolerance: very_tender
+  container_suitable: true
+  # NC State Table 18-1: minimum container depth 12 to 16 inches for peppers.
+  # Twelve inches is 30.5 cm.
+  container_depth_min_cm: 30.5
+  # NC State Table 18-1, 2 gallon, which is 7.6 L. See the conflict note for
+  # Maryland's larger figure.
+  container_volume_min_l: 7.6
+  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  indoor_viable: 'no'
+  daylength_sensitivity: day_neutral
+  support_required: none
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Peppers in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/peppers-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Site selection
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-08-12
+      curator: ted
+      locator: Warm Season Vegetables, Very Tender Vegetables, which lists pepper
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Table 18-1, Minimum container size needed for vegetables, peppers row
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Vegetables in Containers and Salad Tables
+      url: https://extension.umd.edu/resource/growing-vegetables-containers-and-salad-tables
+      read_on: 2026-08-12
+      curator: ted
+      locator: Sun, warm-season crops, and minimum container size, peppers row
+  conflicts:
+    - field: container_volume_min_l
+      resolution: unresolved
+      note: >-
+        NC State's table gives two gallons and Maryland's container guide gives
+        five. The record takes NC State's figure because the depth beside it comes
+        from the same row of the same table, and a depth and a volume read from
+        two documents would describe no container either of them meant.
+
+medium:
+  media: [garden_soil, raised_bed_mix, soilless_potting_mix]
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Potting mixes, substrates, or growing media
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-12
+      curator: ted
+      locator: Prepare soil, and container gardening
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1251: Container Vegetable Gardening'
+      url: https://hgic.clemson.edu/factsheet/container-vegetable-gardening/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Media
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1257: Raised Beds'
+      url: https://hgic.clemson.edu/factsheet/raised-beds/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Preparation of beds with sides
+  conflicts:
+    - field: ph
+      resolution: unresolved
+      note: >-
+        Utah State publishes no pH band for peppers, and NC State's 6.0 to 6.5 is
+        a figure for most vegetables. The field is absent rather than carrying a
+        general band dressed up as a pepper figure.
+    - field: media
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a list of media for peppers, so the
+        allow-list is a reading of the container and raised bed sources, which
+        agree that field soil must not go into a container.
+
+sowing:
+  # Raised indoors and planted out. Utah State does mention sowing straight into
+  # the garden two weeks before the last frost, but that is Utah's own timing for
+  # a crop Colorado State classes as intolerant of frost, so the record does not
+  # carry it as a method.
+  propagation_methods: [sow_indoor_transplant]
+  succession_habit: single_sowing
+  # Utah State: "Allow 8-10 weeks to grow transplants."
+  sow_indoor_weeks_before_transplant: { min: 8, max: 10 }
+  # Utah State plants out "when soils are 60ºF or after all frost danger has
+  # passed", and Colorado State puts its Very Tender vegetables in "typically 2+
+  # weeks after the average last spring frost date".
+  transplant_weeks_relative_to_last_frost: { min: 0, max: 2 }
+  # UC: minimum 60 F for pepper seed. 60 F is 15.6 C.
+  soil_temp_germination_min_c: 15.6
+  # Utah State germinates the seed at 80 F and UC gives an optimum of 65 to 75 F.
+  # The range covers both: 65 F is 18.3 C and 80 F is 26.7 C.
+  soil_temp_germination_optimal_c: { min: 18.3, max: 26.7 }
+  # Utah State: "Plant 4-6 pepper seeds ½ inch deep". A half inch is 12.7 mm.
+  sow_depth_mm: { min: 12.7, max: 12.7 }
+  # UC's emergence table, read at the two ends of the pepper's own optimum band:
+  # 7.6 days at 86 F and 12.5 days at 68 F. Both figures are cells in the table.
+  germination_days: { min: 7.6, max: 12.5 }
+  # NC State: start hardening off at least two weeks before planting out. It is
+  # a general instruction for transplants rather than a pepper figure, which is
+  # what the conflict note says.
+  hardening_off_days: { min: 14, max: 14 }
+  # Clemson: 60 to 70 days, from a transplant.
+  days_to_maturity: { min: 60, max: 70 }
+  days_to_maturity_basis: transplant
+  # Utah State: transplants go "18 inches apart in row". Eighteen inches is
+  # 45.7 cm.
+  spacing_in_row_cm: { min: 45.7, max: 45.7 }
+  confidence: high
+  field_confidence:
+    hardening_off_days: low
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Peppers in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/peppers-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Planting and spacing, seed depth, germination temperature and transplant age
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1256: Planning a Garden'
+      url: https://hgic.clemson.edu/factsheet/planning-a-garden/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Vegetable planting chart, Pepper row
+    - tier: 1
+      publisher: University of California Agriculture and Natural Resources
+      title: Seed Germination Temperature and Timing
+      url: https://ucanr.edu/program/uc-master-gardener-program/seed-germination-temperature-and-timing
+      read_on: 2026-08-12
+      curator: ted
+      locator: Days to emergence at different soil temperatures, peppers row
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-12
+      curator: ted
+      locator: Transplants, hardening off
+  conflicts:
+    - field: hardening_off_days
+      resolution: unresolved
+      note: >-
+        Utah State publishes no hardening-off period for peppers. NC State's two
+        weeks is a general instruction for transplants rather than a figure for
+        this crop, and it is the same figure the cherry tomato beside it carries.
+    - field: propagation_methods
+      resolution: unresolved
+      note: >-
+        Utah State allows a garden sowing two weeks before the last frost.
+        Colorado State classes the pepper as intolerant of frost and of cool
+        spring winds, and says a week of days below 55 F can stunt the crop. The
+        record keeps the transplant path only, because a sowing date that only
+        works in Utah is a sowing date that fails everywhere else.
+
+water:
+  water_need: moderate
+  # Utah State's water table gives sweet pepper one to two inches a week and
+  # marks the crop sensitive to irregular watering. Its own pepper page says the
+  # same. One inch is 25.4 mm and two inches is 50.8 mm.
+  water_mm_per_week: { min: 25.4, max: 50.8 }
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Water Recommendations for Vegetables
+      url: https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables
+      read_on: 2026-08-12
+      curator: ted
+      locator: Table 3, Minimum and maximum recommended weekly irrigation, sweet pepper row
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Peppers in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/peppers-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Water, "applying 1-2 inches per week"
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-12
+      curator: ted
+      locator: Watering
+  conflicts: []
+
+harvest:
+  harvest_method: successive_pick
+  # See the conflict note. No consulted source publishes a window in days.
+  harvest_window_days: { min: 30, max: 60 }
+  ripeness_cues:
+    - The fruit is full size, firm and plump, with smooth shiny skin
+    - A green pepper is ready as soon as it is full size, and the same fruit left on turns red and sweeter
+    - Cut the stem rather than pulling, because the branches snap easily
+  overripe_cost: A fruit left to colour up holds the plant back, so the ones behind it come slower
+  confidence: medium
+  field_confidence:
+    harvest_window_days: low
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Peppers in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/peppers-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Harvest and storage
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1256: Planning a Garden'
+      url: https://hgic.clemson.edu/factsheet/planning-a-garden/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Vegetable planting chart, Pepper row
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-12
+      curator: ted
+      locator: Harvesting
+  conflicts:
+    - field: harvest_window_days
+      resolution: unresolved
+      note: >-
+        No consulted tier 1 source publishes a harvest window in days for sweet
+        pepper. The number here is the curator's reading of a plant that carries
+        fruit from midsummer until the first frost kills it, so it is marked low
+        and no harvest task will state it until a source is found.
+
+training: null
+
+heat:
+  # Utah State: "During unfavorable weather ... or days above 90ºF, Pepper fruits
+  # do not set and flowers abort." 90 F is 32.2 C.
+  response: flower_drop
+  day_max_temp_c: { min: 32.2, max: 32.2 }
+  relief: [shade, water_timing]
+  stages_at_risk: [flowering, fruiting]
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Peppers in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/peppers-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Problems, days above 90 F and flower abortion
+    - tier: 1
+      publisher: Penn State Extension
+      title: Heat Proofing Your Vegetable Garden
+      url: https://extension.psu.edu/heat-proofing-your-vegetable-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Shade and watering before the heat arrives
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-08-12
+      curator: ted
+      locator: Warm Season Vegetables, Very Tender Vegetables
+  conflicts: []
+
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.indoor }
+    typical_duration_days: { min: 8, max: 13 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: very_tender
+    task_cadence_days: 2
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Have the first two narrow seed leaves opened above the compost?
+    typical_duration_days: { min: 21, max: 28 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: very_tender
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition:
+      kind: user_observation
+      prompt: Does the plant have four or five proper leaves and a stem that stands on its own?
+    typical_duration_days: { min: 21, max: 31 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: very_tender
+    task_cadence_days: 3
+    actions: [water, harden_off]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition: { kind: task_completed, family: transplant }
+    typical_duration_days: { min: 21, max: 26 }
+    water_mm_per_week: 38.1
+    frost_tolerance_at_stage: very_tender
+    task_cadence_days: 4
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: flowering
+    entry_condition:
+      kind: user_observation
+      prompt: Are there small white flowers open where the branches fork?
+    typical_duration_days: { min: 10, max: 12 }
+    water_mm_per_week: 38.1
+    frost_tolerance_at_stage: very_tender
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: fruiting
+    entry_condition:
+      kind: user_observation
+      prompt: Are there small green fruits set where the flowers were?
+    typical_duration_days: { min: 29, max: 32 }
+    water_mm_per_week: 50.8
+    frost_tolerance_at_stage: very_tender
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition:
+      kind: user_observation
+      prompt: Is the fruit full size, firm and shiny?
+    water_mm_per_week: 50.8
+    frost_tolerance_at_stage: very_tender
+    task_cadence_days: 3
+    actions: [water, harvest]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial: null
+
+problems:
+  - kind: pest
+    name: Aphid
+    symptoms:
+      - Green or black soft-bodied insects packed on the underside of the leaves
+      - Leaves crinkling and curling in on themselves
+    stages_affected: [seedling, vegetative, flowering, fruiting, harvest]
+    conditions_that_favour_it: Warm still weather and soft sappy growth after a heavy feed
+    severity: moderate
+  - kind: pest
+    name: Flea beetle
+    symptoms:
+      - Tiny black beetles that jump when the leaf is touched
+      - Small round holes shot through the seed leaves, thick enough to kill a seedling
+    stages_affected: [germinated, seedling, vegetative]
+    conditions_that_favour_it: Warm dry spells while the plants are still small
+    severity: moderate
+  - kind: disorder
+    name: Blossom end rot
+    symptoms:
+      - A flat sunken brown patch on the bottom of the fruit, opposite the stem
+      - The patch appearing while the fruit is still growing rather than after it ripens
+    stages_affected: [fruiting, harvest]
+    conditions_that_favour_it: Watering that swings between dry and soaked, which stops the plant moving calcium into the fruit
+    severity: moderate
+  - kind: disorder
+    name: Sunscald
+    symptoms:
+      - A pale papery patch on the side of the fruit that faces the sun
+      - The patch showing up on plants that have lost leaves to something else
+    stages_affected: [fruiting, harvest]
+    conditions_that_favour_it: Hot dry weather on fruit left uncovered by leaves
+    severity: low
+
+regional_overrides: []
+last_reviewed: 2026-08-12

@@ -133,6 +133,12 @@ export const ENUM_JSON_SCHEMA_DEFS = {
     type: 'string',
     enum: ['outdoor', 'greenhouse', 'indoor'],
   },
+  flower_sex: {
+    description:
+      "What a single flower carries. The crop record lists every kind of flower the plant opens, in the order a gardener first sees them, which is why the vocabulary describes one flower rather than the whole plant. A crop that opens one kind lists one value and a crop that opens both lists both. The failure it exists to prevent is a beginner watching a cucurbit's opening flush of male flowers drop and concluding the plant has failed, when nothing is wrong and the female flowers have simply not opened yet.",
+    type: 'string',
+    enum: ['perfect', 'male', 'female'],
+  },
   frost_band: {
     description:
       'How likely frost is, as a band rather than a raw probability. Both frost providers produce a probability and this band is derived from it in exactly one place, so switching from the multi-model fallback to the 50-member ensemble changes a threshold table and nothing else.',
@@ -206,11 +212,35 @@ export const ENUM_JSON_SCHEMA_DEFS = {
     type: 'string',
     enum: ['none', 'supplemental', 'primary'],
   },
+  growing_medium: {
+    description:
+      "What a container is filled with, which is a different question from what the container is. Shared between the crop record's `medium.media` allow-list and the `containers.growing_medium` column, so a crop cannot declare suitability for a fill a gardener cannot record. The container spec card reads it for the Fill row, and the failure it exists to prevent is a gardener filling a pot with garden soil and losing the crop to compaction.",
+    type: 'string',
+    enum: ['garden_soil', 'raised_bed_mix', 'soilless_potting_mix'],
+  },
+  growth_habit: {
+    description:
+      'Whether a fruiting crop keeps extending from its growing tip or stops at a set size. It is the fact that decides whether side shoots are pinched and how much support the plant needs, and it is the reason pinching cannot be a rule about tomatoes in general. Absent on every crop the distinction does not describe, which is every crop that is not trained.',
+    type: 'string',
+    enum: ['indeterminate', 'determinate'],
+  },
   harvest_method: {
     description:
       'How the crop is taken, which decides whether `harvest` is one task or a repeating one and therefore how the task volume for the crop behaves.',
     type: 'string',
     enum: ['single_cut', 'cut_and_come_again', 'successive_pick', 'lift_whole', 'dig'],
+  },
+  heat_relief: {
+    description:
+      'What the gardener can actually do about a run of hot days, per crop. An interrupt with no action is bad news and nothing else, so a curated heat response has to name at least one of these. A closed vocabulary because each value is one written instruction in the task, and an action nothing publishes for this crop must not be offered for it.',
+    type: 'string',
+    enum: ['shade', 'water_timing', 'harvest_early'],
+  },
+  heat_stress_response: {
+    description:
+      'What a run of hot days does to a crop. A closed vocabulary because each value is a different sentence the product says and a different thing the gardener does about it, so a crop that fails a fourth way needs a fourth template rather than the nearest existing one. A crop with no curated heat response carries no `heat` group at all, which is why there is no `none` value here.',
+    type: 'string',
+    enum: ['bolt', 'flower_drop', 'poor_fruit_set'],
   },
   humidity_band: {
     description:
@@ -223,6 +253,12 @@ export const ENUM_JSON_SCHEMA_DEFS = {
       'Whether the crop can be grown indoors, and on what terms. This enumeration also closes a real YAML footgun: unquoted `no` parses as boolean false, and a downstream truth test then reads it correctly by accident. Typed as a closed string vocabulary, the parse fails loudly instead.',
     type: 'string',
     enum: ['no', 'yes', 'yes_with_grow_light'],
+  },
+  leaf_tone: {
+    description:
+      "Which step of the design system's four-step leaf ramp a crop's foliage sits on. The garden draws nine silhouettes rather than one drawing per crop, so colour is the only thing that tells two crops on the same silhouette apart, and this is the half of it that answers for the leaves. The values are the earth palette's own leaf tokens and nothing else: a crop chooses a step of a ramp the design system already publishes, and never a colour of its own. The order is declared, from the lightest tone to the darkest, and the drawing reads it as an order rather than as a set of names. Like `plant_archetype` it is uncited, because no extension source publishes how green a plant is.",
+    type: 'string',
+    enum: ['leaf1', 'leaf2', 'leaf3', 'leaf4'],
   },
   lifecycle: {
     description:
@@ -242,6 +278,30 @@ export const ENUM_JSON_SCHEMA_DEFS = {
       'Where the coordinates came from. Recorded because location must be a first-class editable field rather than implicitly the device, which is both a documented category-wide complaint and the thing that makes testing a North American garden from another continent work.',
     type: 'string',
     enum: ['gps', 'manual'],
+  },
+  pinch_style: {
+    description:
+      'What is taken off when a crop is pinched. The `pinch` stage action says the job happens and this says which job it is, because the two kinds are opposite instructions: one removes a shoot the gardener must learn to recognise and leaves the tip alone, and the other removes the tip itself. A record carrying neither is a crop that is never pinched, which is most of them.',
+    type: 'string',
+    enum: ['side_shoot', 'growing_tip'],
+  },
+  plant_archetype: {
+    description:
+      'Which drawn silhouette stands for this crop in the garden plot. The design system draws eleven shapes at four growth stages rather than one drawing per crop, so a crop names the shape it is drawn as and the fortieth crop costs no drawing at all. It is a fact about how the plant looks from above, which is why it sits beside `crop_family` on the record rather than inside a cited field group: no extension source publishes a silhouette.',
+    type: 'string',
+    enum: [
+      'rosette',
+      'root',
+      'tuber',
+      'fruiting',
+      'vine',
+      'herb',
+      'allium',
+      'brassica',
+      'flower',
+      'tree',
+      'micro',
+    ],
   },
   planting_source: {
     description:
@@ -285,6 +345,12 @@ export const ENUM_JSON_SCHEMA_DEFS = {
       'grafted',
     ],
   },
+  readiness_mark: {
+    description:
+      'What the gardener has said about already owning one kind of supply. The have-or-need mark the design system puts on the container spec card, in the vocabulary the engine reads: a specification nobody has confirmed is a document, and the mark is what turns it into a job. Three states, because unknown is not the same as fine. Its database column arrives with the slice that first writes a planting at run time.',
+    type: 'string',
+    enum: ['have_it', 'need_it', 'not_said'],
+  },
   region_scope: {
     description:
       'What a regional override is keyed on. Every override list is empty at launch and the shape exists so adding one later touches no record.',
@@ -318,6 +384,12 @@ export const ENUM_JSON_SCHEMA_DEFS = {
       'greenhouse_interior',
     ],
   },
+  space_purpose: {
+    description:
+      'What the gardener says this space is for. Onboarding step 5 asks it and nothing else in the product can derive it: a south-facing bed suits food and flowers equally well, and the place says nothing about which one this person wants. It is the axis the crop shortlist balances, alongside `crop_category`.',
+    type: 'string',
+    enum: ['food', 'flowers', 'both', 'trying_it'],
+  },
   stage_action: {
     description:
       'What the gardener does during a stage. An array field. This is the vocabulary the generator maps onto task families, so a value with no family is a crop that carries an instruction nothing will ever say.',
@@ -332,6 +404,7 @@ export const ENUM_JSON_SCHEMA_DEFS = {
       'support',
       'prune',
       'pinch',
+      'pollinate',
       'harvest',
       'protect',
       'vent',
@@ -397,11 +470,23 @@ export const ENUM_JSON_SCHEMA_DEFS = {
       'account_purged',
     ],
   },
+  succession_habit: {
+    description:
+      'Whether a crop is sown once a season or sown again and again through its own window. Every record answers it, because "this crop is not sown in succession" is a fact about the plant and not a field somebody forgot to fill in. The failure it exists to prevent is a first season that ends in week six: a gardener sows radish once, lifts it once, and the product has nothing left to say until autumn.',
+    type: 'string',
+    enum: ['interval', 'single_sowing'],
+  },
   sun_requirement: {
     description:
       'How much direct sun the crop needs, as the standard horticultural band. Shared with `greenhouse.targets[].light_requirement` so a crop cannot want one thing outdoors and a different thing under glass.',
     type: 'string',
     enum: ['full_sun', 'partial_sun', 'partial_shade', 'full_shade'],
+  },
+  supply_kind: {
+    description:
+      'The kinds of thing a gardener has to get hold of before a coming job can happen. Closed because the acquisition rule switches exhaustively on it: a value with no rule and no template would be a need the product knows about and never states. It is deliberately about supplies and never about where they come from, per design system amendment A10.',
+    type: 'string',
+    enum: ['seed', 'plant', 'growing_medium', 'support', 'container'],
   },
   support_required: {
     description:
@@ -422,6 +507,7 @@ export const ENUM_JSON_SCHEMA_DEFS = {
     enum: [
       'sow.indoor',
       'sow.direct',
+      'sow.succession',
       'pot_on',
       'harden_off',
       'transplant',
@@ -429,14 +515,17 @@ export const ENUM_JSON_SCHEMA_DEFS = {
       'water.indoor',
       'water.greenhouse',
       'frost.protect',
+      'heat.protect',
       'thin',
       'support',
       'prune.pinch',
+      'pollinate',
       'light.adjust',
       'greenhouse.condition',
       'greenhouse.vent',
       'greenhouse.read',
       'harvest',
+      'acquire',
       'observe.confirm',
       'end_of_life',
     ],
@@ -452,9 +541,15 @@ export const ENUM_JSON_SCHEMA_DEFS = {
     type: 'string',
     enum: ['scheduled', 'open', 'approaching', 'overdue', 'inactive'],
   },
+  temperature_unit: {
+    description:
+      'Which scale a temperature is shown in. Storage is always Celsius; this decides presentation only. Held apart from unit_system, which governs length, area and volume, because design system amendment A6 makes the two independent account settings: mixing feet with Celsius is the normal Canadian reading and one combined setting cannot express it.',
+    type: 'string',
+    enum: ['celsius', 'fahrenheit'],
+  },
   unit_system: {
     description:
-      'How quantities are shown to the user. Storage is always metric; this decides presentation only, which is why no curated record ever carries an imperial number.',
+      'Which system a length, an area or a volume is shown in. Storage is always metric; this decides presentation only, which is why no curated record ever carries an imperial number. Temperature is a separate setting, temperature_unit, because the two are chosen independently: a Canadian gardener routinely reads feet and Celsius together.',
     type: 'string',
     enum: ['metric', 'imperial'],
   },
@@ -475,6 +570,12 @@ export const ENUM_JSON_SCHEMA_DEFS = {
       "Where an observation came from. The user's answer overrides the grid for their own space, which is how the product closes the micro-climate gap without turning the user into a data-entry clerk.",
     type: 'string',
     enum: ['grid', 'user_confirmed'],
+  },
+  weekly_time_budget: {
+    description:
+      'How much time the gardener has in a week, as the three bands onboarding step 6 offers. It is the only input that governs how many jobs the generator may hand one person in a week, and it never decides what they can grow. Ordered, low to high, because an unanswered question falls to the lowest band.',
+    type: 'string',
+    enum: ['ten_minutes', 'thirty_minutes', 'hour_plus'],
   },
   zone_source: {
     description:

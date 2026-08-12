@@ -150,6 +150,18 @@ CREATE TYPE exposure AS ENUM (
   'indoor'
 );
 
+-- What a single flower carries. The crop record lists every kind of flower the plant opens, in the
+-- order a gardener first sees them, which is why the vocabulary describes one flower rather than
+-- the whole plant. A crop that opens one kind lists one value and a crop that opens both lists
+-- both. The failure it exists to prevent is a beginner watching a cucurbit's opening flush of male
+-- flowers drop and concluding the plant has failed, when nothing is wrong and the female flowers
+-- have simply not opened yet.
+CREATE TYPE flower_sex AS ENUM (
+  'perfect',
+  'male',
+  'female'
+);
+
 -- How a frost probability was computed, which is what selects the band threshold table. Recorded on
 -- every forecast day so the engine can never compare a quantised share against a threshold meant
 -- for a continuous one.
@@ -240,6 +252,26 @@ CREATE TYPE grow_light AS ENUM (
   'primary'
 );
 
+-- What a container is filled with, which is a different question from what the container is. Shared
+-- between the crop record's `medium.media` allow-list and the `containers.growing_medium` column,
+-- so a crop cannot declare suitability for a fill a gardener cannot record. The container spec card
+-- reads it for the Fill row, and the failure it exists to prevent is a gardener filling a pot with
+-- garden soil and losing the crop to compaction.
+CREATE TYPE growing_medium AS ENUM (
+  'garden_soil',
+  'raised_bed_mix',
+  'soilless_potting_mix'
+);
+
+-- Whether a fruiting crop keeps extending from its growing tip or stops at a set size. It is the
+-- fact that decides whether side shoots are pinched and how much support the plant needs, and it is
+-- the reason pinching cannot be a rule about tomatoes in general. Absent on every crop the
+-- distinction does not describe, which is every crop that is not trained.
+CREATE TYPE growth_habit AS ENUM (
+  'indeterminate',
+  'determinate'
+);
+
 -- How the crop is taken, which decides whether `harvest` is one task or a repeating one and
 -- therefore how the task volume for the crop behaves.
 CREATE TYPE harvest_method AS ENUM (
@@ -248,6 +280,26 @@ CREATE TYPE harvest_method AS ENUM (
   'successive_pick',
   'lift_whole',
   'dig'
+);
+
+-- What the gardener can actually do about a run of hot days, per crop. An interrupt with no action
+-- is bad news and nothing else, so a curated heat response has to name at least one of these. A
+-- closed vocabulary because each value is one written instruction in the task, and an action
+-- nothing publishes for this crop must not be offered for it.
+CREATE TYPE heat_relief AS ENUM (
+  'shade',
+  'water_timing',
+  'harvest_early'
+);
+
+-- What a run of hot days does to a crop. A closed vocabulary because each value is a different
+-- sentence the product says and a different thing the gardener does about it, so a crop that fails
+-- a fourth way needs a fourth template rather than the nearest existing one. A crop with no curated
+-- heat response carries no `heat` group at all, which is why there is no `none` value here.
+CREATE TYPE heat_stress_response AS ENUM (
+  'bolt',
+  'flower_drop',
+  'poor_fruit_set'
 );
 
 -- The relative-humidity band a crop wants under cover, as a band rather than a percentage. Plan
@@ -269,6 +321,21 @@ CREATE TYPE indoor_viable AS ENUM (
   'yes_with_grow_light'
 );
 
+-- Which step of the design system's four-step leaf ramp a crop's foliage sits on. The garden draws
+-- nine silhouettes rather than one drawing per crop, so colour is the only thing that tells two
+-- crops on the same silhouette apart, and this is the half of it that answers for the leaves. The
+-- values are the earth palette's own leaf tokens and nothing else: a crop chooses a step of a ramp
+-- the design system already publishes, and never a colour of its own. The order is declared, from
+-- the lightest tone to the darkest, and the drawing reads it as an order rather than as a set of
+-- names. Like `plant_archetype` it is uncited, because no extension source publishes how green a
+-- plant is.
+CREATE TYPE leaf_tone AS ENUM (
+  'leaf1',
+  'leaf2',
+  'leaf3',
+  'leaf4'
+);
+
 -- How long the plant lives and therefore what shape its calendar has. This is the field that
 -- decides whether a record needs the `perennial` group.
 CREATE TYPE lifecycle AS ENUM (
@@ -286,6 +353,34 @@ CREATE TYPE lifecycle AS ENUM (
 CREATE TYPE location_source AS ENUM (
   'gps',
   'manual'
+);
+
+-- What is taken off when a crop is pinched. The `pinch` stage action says the job happens and this
+-- says which job it is, because the two kinds are opposite instructions: one removes a shoot the
+-- gardener must learn to recognise and leaves the tip alone, and the other removes the tip itself.
+-- A record carrying neither is a crop that is never pinched, which is most of them.
+CREATE TYPE pinch_style AS ENUM (
+  'side_shoot',
+  'growing_tip'
+);
+
+-- Which drawn silhouette stands for this crop in the garden plot. The design system draws eleven
+-- shapes at four growth stages rather than one drawing per crop, so a crop names the shape it is
+-- drawn as and the fortieth crop costs no drawing at all. It is a fact about how the plant looks
+-- from above, which is why it sits beside `crop_family` on the record rather than inside a cited
+-- field group: no extension source publishes a silhouette.
+CREATE TYPE plant_archetype AS ENUM (
+  'rosette',
+  'root',
+  'tuber',
+  'fruiting',
+  'vine',
+  'herb',
+  'allium',
+  'brassica',
+  'flower',
+  'tree',
+  'micro'
 );
 
 -- Whether the user started from seed or bought a plant, which decides where on the stage spine the
@@ -370,6 +465,17 @@ CREATE TYPE space_placement AS ENUM (
   'greenhouse_interior'
 );
 
+-- What the gardener says this space is for. Onboarding step 5 asks it and nothing else in the
+-- product can derive it: a south-facing bed suits food and flowers equally well, and the place says
+-- nothing about which one this person wants. It is the axis the crop shortlist balances, alongside
+-- `crop_category`.
+CREATE TYPE space_purpose AS ENUM (
+  'food',
+  'flowers',
+  'both',
+  'trying_it'
+);
+
 -- What the gardener does during a stage. An array field. This is the vocabulary the generator maps
 -- onto task families, so a value with no family is a crop that carries an instruction nothing will
 -- ever say.
@@ -383,6 +489,7 @@ CREATE TYPE stage_action AS ENUM (
   'support',
   'prune',
   'pinch',
+  'pollinate',
   'harvest',
   'protect',
   'vent',
@@ -448,6 +555,16 @@ CREATE TYPE status_reason AS ENUM (
   'account_purged'
 );
 
+-- Whether a crop is sown once a season or sown again and again through its own window. Every record
+-- answers it, because "this crop is not sown in succession" is a fact about the plant and not a
+-- field somebody forgot to fill in. The failure it exists to prevent is a first season that ends in
+-- week six: a gardener sows radish once, lifts it once, and the product has nothing left to say
+-- until autumn.
+CREATE TYPE succession_habit AS ENUM (
+  'interval',
+  'single_sowing'
+);
+
 -- How much direct sun the crop needs, as the standard horticultural band. Shared with
 -- `greenhouse.targets[].light_requirement` so a crop cannot want one thing outdoors and a different
 -- thing under glass.
@@ -489,8 +606,19 @@ CREATE TYPE task_status AS ENUM (
   'expired'
 );
 
--- How quantities are shown to the user. Storage is always metric; this decides presentation only,
--- which is why no curated record ever carries an imperial number.
+-- Which scale a temperature is shown in. Storage is always Celsius; this decides presentation only.
+-- Held apart from unit_system, which governs length, area and volume, because design system
+-- amendment A6 makes the two independent account settings: mixing feet with Celsius is the normal
+-- Canadian reading and one combined setting cannot express it.
+CREATE TYPE temperature_unit AS ENUM (
+  'celsius',
+  'fahrenheit'
+);
+
+-- Which system a length, an area or a volume is shown in. Storage is always metric; this decides
+-- presentation only, which is why no curated record ever carries an imperial number. Temperature is
+-- a separate setting, temperature_unit, because the two are chosen independently: a Canadian
+-- gardener routinely reads feet and Celsius together.
 CREATE TYPE unit_system AS ENUM (
   'metric',
   'imperial'
@@ -510,6 +638,16 @@ CREATE TYPE water_need AS ENUM (
 CREATE TYPE weather_observation_source AS ENUM (
   'grid',
   'user_confirmed'
+);
+
+-- How much time the gardener has in a week, as the three bands onboarding step 6 offers. It is the
+-- only input that governs how many jobs the generator may hand one person in a week, and it never
+-- decides what they can grow. Ordered, low to high, because an unanswered question falls to the
+-- lowest band.
+CREATE TYPE weekly_time_budget AS ENUM (
+  'ten_minutes',
+  'thirty_minutes',
+  'hour_plus'
 );
 
 -- Where a hardiness zone came from. Ordered by authority. An official map beats a derived value

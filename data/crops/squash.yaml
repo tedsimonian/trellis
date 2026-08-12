@@ -1,0 +1,694 @@
+# Winter squash. Curated from tier 1 extension sources only.
+#
+# The winter types, which are grown on to a hard skin and stored, as against the
+# courgette record beside it. One species is one record, and the summer types are
+# Cucurbita pepo, so a second Cucurbita pepo record would be the same plant split
+# in two. This record is Cucurbita maxima, the kabocha and hubbard kinds.
+#
+# Almost every consulted source publishes for "winter squash" as a group, which
+# spans Cucurbita maxima, moschata and pepo. That is recorded as a conflict on
+# the sowing group rather than left implicit, because it is the widest assumption
+# in the file.
+#
+# Winter squash is `tender`. Colorado State calls it very tender, and this
+# repository reserves `very_tender` for tissue damage well above freezing, which
+# is basil rather than a cucurbit. See the suitability conflict note, which is
+# the same reading the cherry tomato record makes.
+#
+# `flower_sexes` is `[male, female]`. Minnesota and Iowa State both state that
+# the first flowers on the vine are male, and those flowers drop. The
+# `First flowers falling` problem at the bottom of this file is what says so to
+# the gardener, and the consistency linter refuses a record that carries both
+# sexes and answers nothing at the flowering stage.
+
+slug: squash
+version: 1
+common_name: Winter squash
+scientific_name: Cucurbita maxima
+gbif_usage_key: 2874515
+crop_family: cucurbit
+crop_category: vegetable_fruit
+lifecycle: annual
+# Clemson ranks winter squash intermediate on its own four-point scale, and ranks
+# a carving pumpkin difficult. On this five-point scale it is a 2 for the reason
+# the scale states: it germinates readily and needs one thing got right, which is
+# starting early enough that the fruit ripens before the first autumn frost.
+difficulty: 2
+# The opening flush is male and drops. See the record header and the
+# `First flowers falling` problem below.
+flower_sexes: [male, female]
+
+# How it is drawn in the garden plot. Nine silhouettes carry every crop, so
+# this names the shape rather than adding a drawing, and the two colours are
+# what tell this crop apart from the next one on the same shape. Three records
+# in this set are drawn as a vine, so these two fields are the whole of what
+# separates a squash from a courgette and a cucumber on screen.
+# Uncited: no extension source publishes what a plant looks like from above.
+appearance:
+  # The widest sprawl in the set. Drawn as one crown and a spread of large
+  # leaves, like the other two cucurbits.
+  archetype: vine
+  # The heaviest, deepest green foliage of the three cucurbits, on much the
+  # largest leaves.
+  leaf: leaf4
+  # This record is Cucurbita maxima, the kabocha and hubbard kinds, grown on to a
+  # hard skin and stored. The deep orange is what a gardener carries in off the
+  # vine at the end of the season. The design system draws no fruit on the vine
+  # glyph yet, so nothing renders this today.
+  crop_part: '#C4651F'
+
+suitability:
+  sun_requirement: full_sun
+  # Maryland: "at least 6 hours/day; prefers 8 - 10 hours/day". The record takes
+  # the floor the source calls a requirement, which is also the floor of the
+  # full_sun band.
+  sun_hours_min: 6
+  frost_tolerance: tender
+  container_suitable: true
+  # NC State Table 18-1, squash winter: minimum container depth 12 to 24 inches.
+  # The bottom of the published minimum range, which is what every other record
+  # takes. 12 inches is 30.5 cm.
+  container_depth_min_cm: 30.5
+  # NC State Table 18-1, squash winter: 2 gallon, one plant per container. Two
+  # US
+  # gallons is 7.6 L.
+  container_volume_min_l: 7.6
+  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  indoor_viable: 'no'
+  daylength_sensitivity: day_neutral
+  support_required: none
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Winter Squash in a Home Garden
+      url: https://extension.umd.edu/resource/growing-winter-squash-home-garden
+      read_on: 2026-08-09
+      curator: ted
+      locator: Planting winter squash facts, sunlight and spacing
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Pumpkins & Winter Squash
+      url: https://hgic.clemson.edu/factsheet/pumpkins-winter-squash/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Planting, bush and vining spacing
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-09
+      curator: ted
+      locator: Table 18-1, Minimum container size needed for vegetables, squash winter row
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-08-09
+      curator: ted
+      locator: Warm Season Vegetables, Very Tender Vegetables
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Vegetable and Herb Crops Ranked by Difficulty for Home Gardeners
+      url: https://hgic.clemson.edu/factsheet/vegetable-and-herb-crops-ranked-by-difficulty-for-home-gardeners/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Intermediate crops, winter squash
+  conflicts:
+    - field: frost_tolerance
+      resolution: higher_tier_won
+      note: >-
+        Colorado State classes winter squash "very tender" on its own scale,
+        which is a growth scale defined by needing daytime temperatures above 60
+        F and by intolerance of cool spring winds. Trellis reserves `very_tender`
+        for tissue damage well above freezing, which is basil rather than a
+        cucurbit. The two sources agree on every fact and differ only in the word,
+        so the record uses the Trellis scale and the caution Colorado State is
+        describing is carried by the planting date instead, which is the two weeks
+        after the last frost the sowing group states.
+
+medium:
+  # The fill, not the container. Which of the three a given planting gets is
+  # decided by the container it sits in rather than by the crop: see
+  # MEDIA_BY_CONTAINER_KIND in packages/domain/src/garden.ts.
+  media: [garden_soil, raised_bed_mix, soilless_potting_mix]
+  # Minnesota gives 6.0 to 6.5 for vine crops and Clemson gives 6.2 to 6.5.
+  ph: { min: 6.0, max: 6.5 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-09
+      curator: ted
+      locator: Potting mixes, substrates, or growing media
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-09
+      curator: ted
+      locator: Prepare soil, and container gardening
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1251: Container Vegetable Gardening'
+      url: https://hgic.clemson.edu/factsheet/container-vegetable-gardening/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Media
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1257: Raised Beds'
+      url: https://hgic.clemson.edu/factsheet/raised-beds/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Preparation of beds with sides
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Pumpkins & Winter Squash
+      url: https://hgic.clemson.edu/factsheet/pumpkins-winter-squash/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Soil pH
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Growing pumpkins and winter squash in home gardens
+      url: https://extension.umn.edu/vegetables/pumpkins-and-winter-squash
+      read_on: 2026-08-09
+      curator: ted
+      locator: Preparing for planting, soil pH
+  conflicts:
+    - field: ph
+      resolution: widened_range
+      note: >-
+        Minnesota gives 6.0 to 6.5 for vine crops generally and Clemson gives 6.2
+        to 6.5 for pumpkins and winter squash. The band covers both rather than
+        picking one.
+    - field: media
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a list of media for winter squash, so the
+        allow-list is a reading of two things that are published. Minnesota and
+        Clemson both call for a well-drained soil worked with rotted manure or
+        compost in the ground, and the three container sources agree that field
+        soil must not go into a container at all. The reading is why the group is
+        medium rather than high.
+
+sowing:
+  propagation_methods: [direct_sow, sow_indoor_transplant]
+  # One sowing a season. Winter squash takes 60 to 120 days to mature and is cut
+  # once, at the end, so a second sowing has nowhere in the season to go. No
+  # consulted source publishes an interval for one.
+  succession_habit: single_sowing
+  # Colorado State classes winter squash a very tender vegetable and plants it
+  # "typically 2+ weeks after the average last spring frost date". No consulted
+  # source says when the window closes. See the conflict note below.
+  sow_outdoor_weeks_relative_to_last_frost: { min: 2, max: 4 }
+  # Iowa State starts seed 3 to 4 weeks before planting out, Maryland 3 weeks,
+  # Minnesota about 4 weeks from seeding to transplanting, and Colorado State
+  # caps a vine crop transplant at 2 to 3 weeks from seeding.
+  sow_indoor_weeks_before_transplant: { min: 2, max: 4 }
+  # Colorado State: typically 2 or more weeks after the average last spring
+  # frost, which is the same anchor the cherry tomato record uses. The generator
+  # additionally holds a tender crop to the late frost percentile.
+  transplant_weeks_relative_to_last_frost: { min: 2, max: 2 }
+  # Clemson: soil temperature above 60 F at a depth of 4 inches. The lowest
+  # sowing temperature any consulted source publishes. 60 F is 15.6 C.
+  soil_temp_germination_min_c: 15.6
+  # University of Georgia: minimum 68 F, optimum 70 to 80 F.
+  soil_temp_germination_optimal_c: { min: 21.1, max: 26.7 }
+  # Minnesota gives three quarters of an inch, Clemson and Iowa State give about
+  # one inch. Three quarters of an inch is 19.1 mm and one inch is 25.4 mm.
+  sow_depth_mm: { min: 19.1, max: 25.4 }
+  # See the conflict note below. No source publishes a period for winter squash.
+  germination_days: { min: 5, max: 10 }
+  # NC State chapter 13: start hardening off at least two weeks before planting
+  # out.
+  hardening_off_days: { min: 14, max: 14 }
+  # Maryland gives 60 to 100 days and University of Georgia gives 80 to 120 days
+  # to mature.
+  days_to_maturity: { min: 60, max: 120 }
+  days_to_maturity_basis: sowing
+  # Minnesota sows the seed 24 to 36 inches apart and Maryland every 3 to 4
+  # feet. 24 inches is 61 cm and 4 feet is 121.9 cm. Winter squash is sown at
+  # about the spacing it stands at rather than sown thickly and thinned back to
+  # it, which is why this band sits inside the one below rather than well under
+  # it. See the conflict note below.
+  sow_spacing_cm: { min: 61.0, max: 121.9 }
+  # What the plants stand at. Clemson gives 2 to 3 feet for a bush type and 3 to
+  # 5 feet for a large-vined one, Minnesota gives 24 to 36 inches, and Maryland
+  # gives 3 to 4 feet. 2 feet is 61 cm and 5 feet is 152.4 cm.
+  spacing_in_row_cm: { min: 61.0, max: 152.4 }
+  confidence: medium
+  field_confidence:
+    germination_days: low
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: How to Grow Summer and Winter Squash in Your Garden
+      url: https://extension.usu.edu/yardandgarden/research/summer-and-winter-squash-in-the-garden
+      read_on: 2026-08-09
+      curator: ted
+      locator: How to grow squash, soil preparation, plants, and planting and spacing
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Pumpkins & Winter Squash
+      url: https://hgic.clemson.edu/factsheet/pumpkins-winter-squash/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Planting, soil temperature, seed depth and spacing
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Growing pumpkins and winter squash in home gardens
+      url: https://extension.umn.edu/vegetables/pumpkins-and-winter-squash
+      read_on: 2026-08-11
+      curator: ted
+      locator: >-
+        Planting, direct seeding, soil temperature, the seed depth and the 24 to
+        36 inches between seeds, spacing, and indoor sowing
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Winter Squash in a Home Garden
+      url: https://extension.umd.edu/resource/growing-winter-squash-home-garden
+      read_on: 2026-08-11
+      curator: ted
+      locator: >-
+        Planting winter squash facts, the 3 to 4 feet between seeds, days to
+        maturity, spacing and transplants
+    - tier: 1
+      publisher: University of Georgia Extension
+      title: 'Commercial Squash Production, Circular 527'
+      url: https://fieldreport.caes.uga.edu/publications/C527/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Planting, germination temperature, seeding depth and days to maturity
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Growing Squash in Iowa
+      url: https://yardandgarden.extension.iastate.edu/how-to/growing-squash-iowa
+      read_on: 2026-08-09
+      curator: ted
+      locator: Planting, seed depth, indoor sowing and winter squash spacing
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 13: Propagation'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/13-propagation
+      read_on: 2026-08-09
+      curator: ted
+      locator: Hardening off
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-08-09
+      curator: ted
+      locator: Warm Season Vegetables, Very Tender Vegetables, and note 3 on transplanting vine crops
+  conflicts:
+    - field: days_to_maturity
+      resolution: widened_range
+      note: >-
+        Maryland gives 60 to 100 days and University of Georgia gives 80 to 120
+        days to mature. Both count from sowing and the range covers both. It is a
+        wide range because winter squash is a group of species and the sources
+        publish for the group. In a short season the field to read is the top of
+        this range against the first autumn frost, not the bottom.
+    - field: days_to_maturity
+      resolution: unresolved
+      note: >-
+        Every consulted source publishes for winter squash as a group, which spans
+        Cucurbita maxima, moschata and pepo, while this record names Cucurbita
+        maxima so that it does not collide with the courgette record's Cucurbita
+        pepo. The figures therefore describe a slightly wider group than the
+        record's species. That is the widest assumption in this file and it is
+        recorded rather than hidden. Splitting the group into a record per species
+        needs sources that publish per species, and none of the consulted ones do.
+    - field: sow_outdoor_weeks_relative_to_last_frost
+      resolution: unresolved
+      note: >-
+        The opening is Colorado State's figure, which plants a very tender
+        vegetable typically two or more weeks after the average last spring frost.
+        No consulted source states the closing as an offset from a frost date.
+        Iowa State gives 10 June as the last winter squash sowing for central Iowa,
+        which is a calendar date for one region rather than a frost offset. The
+        closing is the curator's bound, kept tight because this crop needs 60 to
+        120 days and a late sowing simply does not ripen. That half of the field is
+        unsupported by a number, which is why this group is medium rather than high.
+    - field: sow_indoor_weeks_before_transplant
+      resolution: widened_range
+      note: >-
+        Iowa State gives 3 to 4 weeks, Minnesota about 4 weeks from seeding to
+        transplanting, Maryland 3 weeks, and Colorado State's note 3 caps a vine
+        crop transplant at 2 to 3 weeks from seeding because the root is intolerant
+        of disturbance. The range covers all four. NC State Table 16-3 carries a
+        summer squash row and no winter squash row, so it is not cited here.
+    - field: soil_temp_germination_min_c
+      resolution: unresolved
+      note: >-
+        The four sources give four sowing temperatures: Clemson above 60 F,
+        Minnesota 65 F, University of Georgia a 68 F minimum, and Utah State 65 F.
+        The record takes the lowest, as the radish and cherry tomato records do,
+        because this field is a gate rather than a target and the optimum band
+        beside it is what the task quotes as the temperature to aim for.
+    - field: sow_depth_mm
+      resolution: widened_range
+      note: >-
+        Minnesota gives three quarters of an inch, and Clemson and Iowa State
+        give about an inch. The range covers all three, and no midpoint is stated
+        because no source states one.
+    - field: sow_depth_mm
+      resolution: unresolved
+      note: >-
+        Two figures are excluded and the exclusion is recorded rather than hidden.
+        Utah State gives 1 to 2 inches for squash sown in mounds and University of
+        Georgia gives 1.5 to 2 inches for a vining type. Both upper ends sit
+        outside the plausibility bound this repository enforces for a fruiting
+        vegetable seed, which is 30 mm, and that bound is calibrated on the
+        tomato-sized seed rather than on a cucurbit one. Widening the bound for the
+        whole category to admit two figures is the wrong fix, so the record carries
+        what three sources publish and this note names the other two. Maryland
+        states the depth as four times the thickness of the seed, which is a rule
+        rather than a number and is not a figure this field can carry.
+    - field: germination_days
+      resolution: unresolved
+      note: >-
+        No consulted tier 1 source publishes a germination period in days for
+        winter squash. West Virginia says a squash seed sprouts in about a week
+        and does so on a summer squash page, so it is not cited here as a winter
+        squash figure. The range is the curator's estimate, so the field alone is
+        marked low. Everything else in this group is supported by two or more
+        sources.
+    - field: sow_spacing_cm
+      resolution: widened_range
+      note: >-
+        Minnesota plants the seed 24 to 36 inches apart and Maryland every 3 to 4
+        feet. Both are tier 1 and the range covers both. Maryland puts 2 to 3
+        seeds at each of its stations and thins to the strongest, so its figure is
+        how far apart the stations go rather than how far apart two neighbouring
+        seeds go; the record takes the source at its word, which is that seeds are
+        planted every 3 to 4 feet, and names the nuance here.
+    - field: sow_spacing_cm
+      resolution: unresolved
+      note: >-
+        Clemson, Iowa State, Utah State and West Virginia all sow winter squash in
+        hills or mounds of two to six seeds, which states how far apart the hills
+        go and not how far apart the seeds inside one go, so none of them is a
+        figure this field can carry. What every source agrees on is the thing the
+        two spacings on this record show: winter squash is sown at about the
+        spacing it grows at, and the seedlings are reduced to one rather than
+        spread out. It is the opposite of the radish record, where the sowing gap
+        is a quarter of the standing gap.
+    - field: spacing_in_row_cm
+      resolution: widened_range
+      note: >-
+        Clemson gives 2 to 3 feet within the row for a bush type and 3 to 5 feet
+        for a large-vined one, Minnesota gives 24 to 36 inches, and Maryland gives
+        3 to 4 feet. The range covers every figure. It is wide because a bush
+        winter squash and a large-vined one are two different plants and the
+        sources say so.
+
+water:
+  water_need: high
+  # Utah State gives 1 to 2 inches a week, Minnesota at least an inch, NC State
+  # an inch. One inch is 25.4 mm.
+  water_mm_per_week: { min: 25.4, max: 50.8 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: How to Grow Summer and Winter Squash in Your Garden
+      url: https://extension.usu.edu/yardandgarden/research/summer-and-winter-squash-in-the-garden
+      read_on: 2026-08-09
+      curator: ted
+      locator: How to grow squash, irrigation
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Growing pumpkins and winter squash in home gardens
+      url: https://extension.umn.edu/vegetables/pumpkins-and-winter-squash
+      read_on: 2026-08-09
+      curator: ted
+      locator: How to keep your plants healthy, watering
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-09
+      curator: ted
+      locator: Watering
+  conflicts:
+    - field: water_mm_per_week
+      resolution: widened_range
+      note: >-
+        Utah State gives 1 to 2 inches a week for squash, Minnesota gives at
+        least an inch, and NC State gives an inch for vegetable gardens generally.
+        The range covers all three.
+
+harvest:
+  harvest_method: successive_pick
+  harvest_window_days: { min: 14, max: 30 }
+  # A rind that resists a fingernail, which is the one cue all four sources
+  # give and the one that colour cannot stand in for. Iowa State: "Mature winter
+  # squash have very hard skins that can't be punctured with the thumbnail."
+  # Minnesota, Maryland and Iowa State all cut the fruit with a piece of stem
+  # left attached so it stores. Iowa State gives 1 inch, which is 2.5 cm.
+  ripeness_cues:
+    - The skin has gone hard enough that a fingernail will not dent it
+    - Cut the fruit off rather than pulling it, leaving about {{2.5 cm}} of stem attached
+  # Minnesota: "Pick winter squash and pumpkins before a hard freeze."
+  overripe_cost: Everything still on the vine has to come in before a hard freeze, ripe or not
+  confidence: medium
+  field_confidence:
+    harvest_window_days: low
+  sources:
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Growing pumpkins and winter squash in home gardens
+      url: https://extension.umn.edu/vegetables/pumpkins-and-winter-squash
+      read_on: 2026-08-09
+      curator: ted
+      locator: Harvest and storage, cutting the stem and curing
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Pumpkins & Winter Squash
+      url: https://hgic.clemson.edu/factsheet/pumpkins-winter-squash/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Harvest and curing
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Winter Squash in a Home Garden
+      url: https://extension.umd.edu/resource/growing-winter-squash-home-garden
+      read_on: 2026-08-09
+      curator: ted
+      locator: Harvesting winter squash, timing and stem length
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Growing Squash in Iowa
+      url: https://yardandgarden.extension.iastate.edu/how-to/growing-squash-iowa
+      read_on: 2026-08-09
+      curator: ted
+      locator: Harvesting and storing, winter squash
+  conflicts:
+    - field: harvest_window_days
+      resolution: unresolved
+      note: >-
+        No consulted tier 1 source publishes a picking period in days. All four
+        put the end of it at a hard freeze rather than at a number of days, and
+        Minnesota and Maryland both describe cutting the fruit in September or
+        October before heavy frosts arrive. The number here is the curator's
+        estimate, so the field is marked low and generates no task. The stem
+        length Minnesota, Maryland and Iowa State all insist on, which is a piece
+        left attached so the fruit stores, is what the harvest observation prompt
+        states instead.
+    - field: harvest_method
+      resolution: unresolved
+      note: >-
+        `successive_pick` is the closest of the five methods and it is not exact.
+        Every source cuts each fruit as its own skin hardens, which is a
+        successive pick, but the whole crop then comes off before a hard freeze
+        rather than over the weeks a courgette does. No existing method describes
+        a crop that ripens over weeks and ends on a date, and the record uses the
+        nearest one rather than proposing a sixth for a distinction nothing acts
+        on yet.
+
+# Never staked and never pinched, so there is nothing to train.
+training: null
+heat:
+  # Winter squash carries its two kinds of flower separately, and heat pushes
+  # the plant towards the male ones. A vine covered in flowers with nothing
+  # swelling behind them is this, and it passes when the weather cools.
+  #
+  # Not `flower_drop`: nothing drops. The plant keeps opening flowers and the
+  # gardener keeps counting them, which is the part that reads as success right
+  # up until the season is over.
+  response: poor_fruit_set
+  # Minnesota and Illinois state the same pair independently: over 90 F by day
+  # and 70 F at night pushes a cucurbit towards male flowers. 90 F is 32.2 C and
+  # 70 F is 21.1 C. Two tier 1 sources agreeing to the degree is why this band
+  # is a point and why the group is high rather than medium.
+  day_max_temp_c: { min: 32.2, max: 32.2 }
+  night_min_temp_c: { min: 21.1, max: 21.1 }
+  # Only once there are flowers to shift the balance of. A vine still running
+  # leaf has nothing at stake yet.
+  stages_at_risk: [flowering, fruiting]
+  # Illinois names the shade cloth as the thing that prevents these symptoms.
+  # Nothing worth picking is on the plant yet, so harvesting early is not one of
+  # this crop's answers.
+  relief: [shade, water_timing]
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: How excessive heat affects the vegetable garden
+      url: https://extension.umn.edu/planting-and-growing-guides/how-excessive-heat-affects-vegetable-garden
+      read_on: 2026-08-09
+      curator: ted
+      locator: Vine crops, on the male to female flower ratio over 90 F by day and 70 F at night
+    - tier: 1
+      publisher: University of Illinois Extension
+      title: Extreme temperatures impact vegetable gardens
+      url: https://extension.illinois.edu/blogs/over-garden-fence/2025-07-25-extreme-temperatures-impact-vegetable-gardens
+      read_on: 2026-08-09
+      curator: ted
+      locator: Female flowers on vining cucurbits, and the shade cloth paragraph
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Poor Blossom and Fruit Set of Vegetables
+      url: https://extension.umd.edu/resource/poor-blossom-and-fruit-set-vegetables
+      read_on: 2026-08-09
+      curator: ted
+      locator: Squash and cucumber, on male flowering encouraged by high temperatures
+  conflicts: []
+
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.direct }
+    typical_duration_days: { min: 5, max: 10 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 2
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Have the first two rounded seed leaves opened above the soil?
+    typical_duration_days: { min: 7, max: 14 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water, thin]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition:
+      kind: user_observation
+      # Minnesota transplants at two to three true leaves.
+      prompt: Does the plant have two or three proper rough leaves above the seed leaves?
+    typical_duration_days: { min: 14, max: 21 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water, thin, harden_off]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition:
+      kind: user_observation
+      prompt: Has the plant sent out long trailing stems running away from the crown?
+    typical_duration_days: { min: 21, max: 35 }
+    water_mm_per_week: 38.1
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 4
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: flowering
+    entry_condition:
+      kind: user_observation
+      prompt: Are there large orange or yellow flowers open along the stems?
+    typical_duration_days: { min: 10, max: 14 }
+    water_mm_per_week: 50.8
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 4
+    # The male flush opens here and drops, and this is the stage the record has
+    # to answer for it. See the `First flowers falling` problem below.
+    actions: [water, pollinate]
+    recurring: false
+    year_index: 1
+  - stage_key: fruiting
+    entry_condition:
+      kind: user_observation
+      # This is the female flower, and it is the answer to the worry the
+      # `First flowers falling` problem below describes. Minnesota: the female
+      # flowers have a swelling at the base that forms the fruit.
+      prompt: Is there a small squash already formed behind one of the flowers?
+    # Utah State: winter squash takes 45 to 55 days to mature from flowering.
+    typical_duration_days: { min: 45, max: 55 }
+    water_mm_per_week: 50.8
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 4
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition:
+      kind: user_observation
+      # Minnesota, Clemson and Iowa State all judge ripeness by a rind that has
+      # hardened, and all three cut the fruit with a piece of stem left on so it
+      # stores. Iowa State: leave a 1-inch stem, which is 2.5 cm. Stated as a
+      # placeholder rather than as text, per design system amendment A6.
+      prompt: Has the skin gone hard enough that a fingernail does not dent it, and can you cut the fruit off leaving about {{2.5 cm}} of stem on it?
+    water_mm_per_week: 50.8
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 4
+    actions: [water, harvest]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial: null
+
+problems:
+  # This record states no period for the male flush. Minnesota and Iowa State
+  # both
+  # say the first flowers are male and that the female ones open later, and
+  # neither puts a number on it, so neither does this. The courgette record
+  # carries the one to two weeks Maryland publishes for a summer type.
+  - kind: disorder
+    name: First flowers falling
+    symptoms:
+      - Flowers open, last a day and drop off, leaving nothing behind them
+      - No small fruit behind any flower that has opened so far
+    stages_affected: [flowering]
+    conditions_that_favour_it: >-
+      The start of flowering on every squash plant, and nothing is wrong. The
+      first flowers are male: they carry the pollen and never set fruit, so they
+      open and fall. The female flowers open later and each one has a small squash
+      already formed behind the petals. Watch for that, and leave those flowers to
+      the bees.
+    severity: low
+  - kind: pest
+    name: Squash vine borer
+    symptoms:
+      - A whole plant wilts in a day or two while the soil is still wet
+      - Sawdust-like crumbs around a split low down on the main stalk
+    stages_affected: [vegetative, flowering, fruiting, harvest]
+    conditions_that_favour_it: Midsummer, and plants left unchecked at the base for a week or more
+    severity: high
+  - kind: disease
+    name: Powdery mildew
+    symptoms:
+      - A white dusty coating on the upper side of the older leaves
+      - Leaves yellow and dry out from the centre of the plant outwards
+    stages_affected: [vegetative, flowering, fruiting, harvest]
+    conditions_that_favour_it: Warm days, cool nights and crowded plants that dry slowly
+    severity: moderate
+
+regional_overrides: []
+last_reviewed: 2026-08-09

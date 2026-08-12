@@ -1,0 +1,349 @@
+import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
+import type { ContainerKind } from '@trellis/domain';
+import { StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
+
+import type { Need } from '../../garden/attention';
+import {
+  SCENE_GUTTER,
+  type GroundLayer,
+  type PlacedContainer,
+  type PlotScene,
+} from '../../garden/plot';
+import type { StatusRole } from '../../day/card';
+import { textStyle, useScheme, useThemed } from '../../theme';
+import { PlantGlyph } from './plant-glyph';
+
+/**
+ * The garden plot, drawn.
+ *
+ * Three primitives and nothing else: a ground layer that says where this place
+ * is, container shapes that are the gardener's own beds and pots, and plant
+ * glyphs standing in them. `garden/plot.ts` worked out every number below, so
+ * this file holds no rule of its own; it decides only which token each shape is
+ * filled with.
+ *
+ * There is no text inside the drawing. A word here would be drawn at the scene's
+ * own scale rather than at a step of the type scale, so it could not honour the
+ * outdoor floor of 15 and would not grow when the phone's text size did.
+ * Anything the picture cannot carry is stated underneath it, in real type.
+ *
+ * There is no pan and no zoom. A garden is not a map to be navigated, and a
+ * gesture that moves the picture is a gesture that can lose it. The frame does
+ * not grow either: a July scene is drawn in the same box as an April one and the
+ * plants get smaller inside it.
+ */
+
+/** How much of the sky band the sun's disc takes up. */
+const SUN_RADIUS_SHARE = 0.3;
+
+/** How far outside a container's own edge its ring is drawn. */
+const RING_INSET = 3;
+
+/** How many mullions divide a greenhouse's glazing. */
+const GLAZING_BARS = 3;
+
+/** The colour role each status hue draws its ring in. */
+const RING_ROLE: Readonly<Record<StatusRole, Parameters<typeof color>[0]>> = {
+  late: 'status.late.base',
+  cold: 'status.cold.base',
+  due: 'status.due.base',
+  growth: 'status.growth.base',
+  rest: 'status.rest.base',
+};
+
+/**
+ * What each kind of container is made of.
+ *
+ * Open ground is the exception and is deliberately the same colour as the soil
+ * inside it, because open ground has no edge: what the drawing shows there is a
+ * worked patch inside drier ground, not a thing with a rim.
+ */
+const MATERIAL_BY_KIND: Readonly<Record<ContainerKind, string>> = {
+  ground: tokens.color.earth.soilDry,
+  raised_bed: tokens.color.earth.timber,
+  grow_bag: tokens.color.neutral['ink-300'],
+  windowsill_tray: tokens.color.earth.stone,
+  pot: tokens.color.earth.terracotta,
+  plastic_container: tokens.color.neutral['ink-300'],
+};
+
+/** What the plants stand in, which is the same wherever they are standing. */
+const SOIL = tokens.color.earth.soilWet;
+
+/** The ground a scene's containers sit on, and what the sky over them looks like. */
+function GroundView({
+  layer,
+  width,
+  height,
+}: {
+  readonly layer: GroundLayer;
+  readonly width: number;
+  readonly height: number;
+}): React.JSX.Element {
+  if (layer.kind === 'indoor') {
+    return (
+      <G>
+        <Rect fill={tokens.color.earth.wall} height={layer.windowHeight} width={width} />
+        <Rect
+          fill={tokens.color.earth.glass}
+          height={layer.windowHeight - SCENE_GUTTER * 2}
+          stroke={tokens.color.neutral['paper-300']}
+          strokeWidth={tokens.border.meaningful}
+          transform={`translate(${SCENE_GUTTER} ${SCENE_GUTTER})`}
+          width={width - SCENE_GUTTER * 2}
+        />
+        <Rect
+          fill={tokens.color.neutral['paper-200']}
+          height={height - layer.windowHeight}
+          transform={`translate(0 ${layer.windowHeight})`}
+          width={width}
+        />
+      </G>
+    );
+  }
+
+  const sky = layer.glazed ? tokens.color.earth.glass : tokens.color.earth.sky;
+  return (
+    <G>
+      <Rect fill={sky} height={layer.skyHeight} width={width} />
+      <Circle
+        cx={width * layer.sunShare}
+        cy={layer.skyHeight / 2}
+        fill={tokens.color.neutral['paper-50']}
+        r={layer.skyHeight * SUN_RADIUS_SHARE}
+      />
+      <Rect
+        fill={tokens.color.neutral['paper-200']}
+        height={height - layer.skyHeight}
+        transform={`translate(0 ${layer.skyHeight})`}
+        width={width}
+      />
+      {layer.glazed ? <Glazing height={height} width={width} /> : null}
+    </G>
+  );
+}
+
+/**
+ * The frame over a greenhouse, and never a drop of rain under it.
+ *
+ * A greenhouse is the outdoor sky with glass over it: the same sun, the same
+ * season, and no weather at all. Drawing rain inside one would claim the model
+ * knows something about the air in there that it does not.
+ */
+function Glazing({
+  width,
+  height,
+}: {
+  readonly width: number;
+  readonly height: number;
+}): React.JSX.Element {
+  const bars = Array.from(
+    { length: GLAZING_BARS },
+    (_unused, index) => (width * (index + 1)) / (GLAZING_BARS + 1),
+  );
+  return (
+    <G>
+      {bars.map((x) => (
+        <Path
+          d={`M${x} 0V${height}`}
+          key={x}
+          stroke={tokens.color.earth.glass}
+          strokeWidth={tokens.border.meaningful}
+        />
+      ))}
+      {/*
+        The frame around the glass, at the same weight as the bars inside it.
+        The system's own glass drawing strokes the frame and the mullions at one
+        width, and this line depicts a thing rather than reporting a status, so
+        it takes the meaningful weight and not the heavy one.
+      */}
+      <Rect
+        fill="none"
+        height={height}
+        stroke={tokens.color.earth.glass}
+        strokeWidth={tokens.border.meaningful}
+        width={width}
+      />
+    </G>
+  );
+}
+
+/**
+ * The thing itself: a bed seen from above, or a pot seen from the side.
+ *
+ * A pot gets a rim strip across its top, which is the line its plants stand on
+ * and the only part of a pot that shows what is in it. A bed does not, because a
+ * bed is looked down into and its soil is the whole of it.
+ */
+function ContainerShape({ container }: { readonly container: PlacedContainer }): React.JSX.Element {
+  const pot = container.form === 'pot';
+  return (
+    <G>
+      <Rect
+        fill={MATERIAL_BY_KIND[container.kind]}
+        height={pot ? container.height - RING_INSET : container.height}
+        rx={tokens.radius.xs}
+        transform={`translate(${container.x} ${pot ? container.y + RING_INSET : container.y})`}
+        width={container.width}
+      />
+      {pot ? (
+        <Rect
+          fill={tokens.color.earth.soilRim}
+          height={container.soilHeight * 2}
+          rx={tokens.radius.xs}
+          transform={`translate(${container.x} ${container.y})`}
+          width={container.width}
+        />
+      ) : null}
+      <Rect
+        fill={SOIL}
+        height={container.soilHeight}
+        transform={`translate(${container.soil.x} ${container.soil.y})`}
+        width={container.soilWidth}
+      />
+    </G>
+  );
+}
+
+/**
+ * The one ring a container gets when it has something to say.
+ *
+ * A ring and never a badge, and one hue rather than a count: kind and urgency
+ * are the same axis in this system, so the colour already says which kind of
+ * pressure the work is under. What the work actually is sits in the cards below
+ * the picture, where it can be read.
+ */
+function AskingRing({
+  container,
+  need,
+  scheme,
+}: {
+  readonly container: PlacedContainer;
+  readonly need: Need | undefined;
+  readonly scheme: ColorScheme;
+}): React.JSX.Element | null {
+  if (need === undefined) return null;
+  return (
+    <Rect
+      fill="none"
+      height={container.height + RING_INSET * 2}
+      rx={tokens.radius.sm}
+      stroke={color(RING_ROLE[need.role], scheme)}
+      // The heavy weight, which is the one the system gives a line that carries
+      // state. Saying this container is asking, in the hue of what it is asking
+      // for, is the whole job of this ring.
+      strokeWidth={tokens.border.heavy}
+      transform={`translate(${container.x - RING_INSET} ${container.y - RING_INSET})`}
+      width={container.width + RING_INSET * 2}
+    />
+  );
+}
+
+/** One container, its soil, and everything standing in it. */
+function ContainerView({
+  container,
+  need,
+  scheme,
+}: {
+  readonly container: PlacedContainer;
+  readonly need: Need | undefined;
+  readonly scheme: ColorScheme;
+}): React.JSX.Element {
+  return (
+    <G>
+      <ContainerShape container={container} />
+      {container.glyphs.map((glyph) => (
+        <PlantGlyph
+          archetype={glyph.plant.archetype}
+          cropPart={glyph.plant.cropPart}
+          key={glyph.key}
+          leaf={glyph.plant.leaf}
+          size={glyph.size}
+          stage={glyph.plant.stage}
+          x={glyph.x}
+          y={glyph.y}
+        />
+      ))}
+      <AskingRing container={container} need={need} scheme={scheme} />
+    </G>
+  );
+}
+
+function createStyles(scheme: ColorScheme) {
+  return StyleSheet.create({
+    caption: {
+      ...textStyle('bodyMedium'),
+      color: color('text.muted', scheme),
+    },
+    captions: {
+      gap: tokens.space['2xs'],
+      paddingTop: tokens.space.xs,
+    },
+    frame: {
+      alignSelf: 'stretch',
+    },
+  });
+}
+
+/** Both palettes, built once at module load. */
+const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+
+/**
+ * Draws a whole scene, and states underneath it whatever it could not carry.
+ *
+ * @param props.scene - The geometry, already worked out.
+ * @param props.needs - What each container is asking for, which is what a ring means.
+ * @param props.label - One sentence naming the place, for a gardener who cannot see it.
+ */
+export function PlotSceneView({
+  scene,
+  needs,
+  label,
+}: {
+  readonly scene: PlotScene;
+  readonly needs: ReadonlyMap<string, Need>;
+  readonly label: string;
+}): React.JSX.Element {
+  const scheme = useScheme();
+  const styles = useThemed(THEMES);
+  const captions = scene.containers.filter((container) => container.tally !== null);
+
+  return (
+    <View style={styles.frame}>
+      <View
+        accessibilityLabel={label}
+        accessibilityRole="image"
+        style={{ aspectRatio: scene.width / scene.height }}
+      >
+        <Svg
+          height="100%"
+          opacity={tokens.theme.sceneOpacity[scheme]}
+          viewBox={`0 0 ${scene.width} ${scene.height}`}
+          width="100%"
+        >
+          <GroundView height={scene.height} layer={scene.ground} width={scene.width} />
+          {scene.containers.map((container) => (
+            <ContainerView
+              container={container}
+              key={container.key}
+              need={needs.get(container.containerId)}
+              scheme={scheme}
+            />
+          ))}
+        </Svg>
+      </View>
+      {captions.length === 0 ? null : (
+        <View style={styles.captions}>
+          {captions.map((container) => (
+            <Text key={container.key} style={styles.caption}>
+              {container.label === null
+                ? container.tally
+                : `${container.label} · ${String(container.tally)}`}
+            </Text>
+          ))}
+        </View>
+      )}
+    </View>
+  );
+}

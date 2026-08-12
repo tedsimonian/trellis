@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { PUBLIC_ENV_EXTRA_KEY, PUBLIC_ENV_KEYS, readPublicEnv } from './env-contract';
+import {
+  PRODUCTION_ENV_KEYS,
+  PUBLIC_ENV_EXTRA_KEY,
+  PUBLIC_ENV_KEYS,
+  readPartialPublicEnv,
+  readPublicEnv,
+} from './env-contract';
 
 /**
  * A plausible environment. Shaped like the real one, with values that are not.
@@ -59,6 +65,36 @@ describe('readPublicEnv', () => {
   });
 });
 
+describe('readPartialPublicEnv', () => {
+  it('accepts a production half that is only started', () => {
+    const started = { EXPO_PUBLIC_SUPABASE_URL: 'https://example-production.supabase.co' };
+
+    expect(readPartialPublicEnv(started, 'a test')).toStrictEqual(started);
+  });
+
+  it('accepts nothing at all, because a production project starts empty', () => {
+    expect(readPartialPublicEnv({}, 'a test')).toStrictEqual({});
+  });
+
+  it('applies the same field rules as the strict reader', () => {
+    expect(() =>
+      readPartialPublicEnv(
+        { EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_secret_notarealkey' },
+        'a test',
+      ),
+    ).toThrow(/EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY/);
+  });
+
+  it('still strips everything it does not declare', () => {
+    expect(
+      readPartialPublicEnv(
+        { ...VALID_ENV, SUPABASE_SECRET_KEY: 'sb_secret_notarealkey' },
+        'a test',
+      ),
+    ).toStrictEqual(VALID_ENV);
+  });
+});
+
 describe('the shared constants', () => {
   it('lists every declared variable, so the sync to EAS cannot fall behind', () => {
     expect(PUBLIC_ENV_KEYS).toStrictEqual([
@@ -67,6 +103,21 @@ describe('the shared constants', () => {
       'EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID',
       'EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID',
     ]);
+  });
+
+  it('gives every declared variable a distinct production name', () => {
+    expect(PRODUCTION_ENV_KEYS).toStrictEqual({
+      EXPO_PUBLIC_SUPABASE_URL: 'PROD_SUPABASE_URL',
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'PROD_SUPABASE_PUBLISHABLE_KEY',
+      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: 'PROD_GOOGLE_WEB_CLIENT_ID',
+      EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID: 'PROD_GOOGLE_ANDROID_CLIENT_ID',
+    });
+  });
+
+  it('never names a production value the same as a development one', () => {
+    for (const key of PUBLIC_ENV_KEYS) {
+      expect(PRODUCTION_ENV_KEYS[key]).not.toBe(key);
+    }
   });
 
   it('names the manifest key both halves agree on', () => {

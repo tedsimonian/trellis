@@ -52,6 +52,29 @@ const PROFILE_A = '11111111-1111-1111-1111-111111111111';
 const PROFILE_B = '22222222-2222-2222-2222-222222222222';
 const TASK_A = '33333333-3333-3333-3333-333333333333';
 const TASK_B = '44444444-4444-4444-4444-444444444444';
+const SPACE_A = '77777777-7777-7777-7777-777777777777';
+
+/**
+ * A third auth user, deliberately absent from the seed.
+ *
+ * The profile probes are the one stage that starts with no row, because what
+ * they test is the moment a row first appears. It is also the profile the purge
+ * probe deletes, so nothing the earlier stages built goes with it.
+ */
+const PROFILE_C = 'cccccccc-cccc-cccc-cccc-cccccccccccc';
+
+/**
+ * Two push tokens for one gardener, which is the case a column could not hold.
+ *
+ * The shape is Expo's rather than a bare string, so the probes read as the
+ * thing they are about. Neither is a real token.
+ */
+const PUSH_TOKEN_PHONE = 'ExponentPushToken[probe-phone]';
+const PUSH_TOKEN_TABLET = 'ExponentPushToken[probe-tablet]';
+
+/** Two recorded model calls: one belonging to the seeded gardener, one to the new one. */
+const AGENT_RUN_A = 'dddddddd-dddd-dddd-dddd-dddddddddddd';
+const AGENT_RUN_C = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee';
 
 /** How far back the completed task is backdated, in hours. Inside its own window and in the past. */
 const BACKDATE_HOURS = 20;
@@ -106,21 +129,23 @@ VALUES
 
 INSERT INTO garden_spaces (id, profile_id, name, exposure, placement, location_id, sun_hours_estimate, shade_level)
 VALUES
-  ('77777777-7777-7777-7777-777777777777', '${PROFILE_A}', 'A bed', 'outdoor', 'backyard', '55555555-5555-5555-5555-555555555555', 6, 'none'),
+  ('${SPACE_A}', '${PROFILE_A}', 'A bed', 'outdoor', 'backyard', '55555555-5555-5555-5555-555555555555', 6, 'none'),
   ('88888888-8888-8888-8888-888888888888', '${PROFILE_B}', 'B bed', 'outdoor', 'backyard', '66666666-6666-6666-6666-666666666666', 6, 'none');
 
 INSERT INTO task_candidates (id, garden_space_id, rule_id, template_id, slot_values, urgency, weather_dependent, window_start, window_end, justification, status)
 VALUES
-  ('99999999-9999-9999-9999-999999999999', '77777777-7777-7777-7777-777777777777', 'probe', 'probe', '{}', 2, false, now() - interval '2 days', now() + interval '5 days', '{}', 'approved'),
+  ('99999999-9999-9999-9999-999999999999', '${SPACE_A}', 'probe', 'probe', '{}', 2, false, now() - interval '2 days', now() + interval '5 days', '{}', 'approved'),
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '88888888-8888-8888-8888-888888888888', 'probe', 'probe', '{}', 2, false, now() - interval '2 days', now() + interval '5 days', '{}', 'approved');
 
-INSERT INTO tasks (id, garden_space_id, candidate_id, template_id, slot_values, headline, instructions, urgency, weather_dependent, window_start, window_end, created_at)
+INSERT INTO tasks (id, garden_space_id, candidate_id, template_id, slot_values, headline, card_body, instructions, diary_headline, diary_note, success_criterion, urgency, weather_dependent, window_start, window_end, created_at)
 VALUES
-  ('${TASK_A}', '77777777-7777-7777-7777-777777777777', '99999999-9999-9999-9999-999999999999', 'probe',
-   '{"volume_ml": 1000}', 'Water the radish', 'Give each pot about 1000 ml.', 2, false,
+  ('${TASK_A}', '${SPACE_A}', '99999999-9999-9999-9999-999999999999', 'probe',
+   '{"volume_ml": 1000}', 'Water the radish', 'About 1000 ml a pot.', 'Give each pot about 1000 ml.',
+   'Watered the radish', 'About 1000 ml a pot.', 'The leaves lift again by evening.', 2, false,
    now() - interval '2 days', now() + interval '5 days', now() - interval '2 days'),
   ('${TASK_B}', '88888888-8888-8888-8888-888888888888', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'probe',
-   '{"volume_ml": 1000}', 'Water the radish', 'Give each pot about 1000 ml.', 2, false,
+   '{"volume_ml": 1000}', 'Water the radish', 'About 1000 ml a pot.', 'Give each pot about 1000 ml.',
+   'Watered the radish', 'About 1000 ml a pot.', 'The leaves lift again by evening.', 2, false,
    now() - interval '2 days', now() + interval '5 days', now() - interval '2 days');
 
 INSERT INTO task_status_events (task_id, to_status, actor, effective_at)
@@ -186,10 +211,58 @@ async function probe(
   }
 }
 
+/**
+ * Records a probe whose answer had to be counted rather than attempted.
+ *
+ * Row level security fails by returning nothing rather than by erroring, so a
+ * hidden row and an empty table look identical to `probe`. The count travels as
+ * the message whether the probe passed or failed, because the count is the
+ * evidence and "0 rows" says more than "FAIL".
+ *
+ * @param name - What the probe is called in the report.
+ * @param expected - What the design says should happen.
+ * @param rows - How many rows the caller could actually see.
+ * @returns The probe result.
+ */
+function counted(name: string, expected: ProbeExpectation, rows: number): ProbeResult {
+  const actual: ProbeExpectation = rows > 0 ? 'allowed' : 'rejected';
+  return {
+    name,
+    expected,
+    actual,
+    message: `visible rows: ${String(rows)}`,
+    passed: actual === expected,
+  };
+}
+
+/**
+ * Runs a `count(*)` query and returns the number.
+ *
+ * @param db - The probe database.
+ * @param sql - A query whose first column is the count.
+ * @returns The count.
+ */
+async function countRows(db: PGlite, sql: string): Promise<number> {
+  const rows = await db.query<{ count: string }>(sql);
+  return Number(rows.rows[0]?.count ?? '0');
+}
+
 /** Signs a caller in as the given profile, in the role a mobile client connects as. */
 async function signIn(db: PGlite, profileId: string): Promise<void> {
   await db.exec(`RESET ROLE;`);
   await db.exec(`SELECT set_config('request.jwt.claim.sub', '${profileId}', false);`);
+  await db.exec(`SET ROLE authenticated;`);
+}
+
+/**
+ * The signed-in role with no session behind it.
+ *
+ * Not the same as `asOwner`: this is the anonymous caller a request with no
+ * valid token arrives as, which is who `ensure_profile` has to refuse.
+ */
+async function signedOut(db: PGlite): Promise<void> {
+  await db.exec(`RESET ROLE;`);
+  await db.exec(`SELECT set_config('request.jwt.claim.sub', '', false);`);
   await db.exec(`SET ROLE authenticated;`);
 }
 
@@ -286,9 +359,9 @@ async function probeAppendOnlyLog(db: PGlite): Promise<ProbeResult[]> {
  */
 async function probeStatusFunction(db: PGlite): Promise<ProbeResult[]> {
   await db.exec(`
-      INSERT INTO tasks (id, garden_space_id, candidate_id, template_id, slot_values, headline, instructions, urgency, weather_dependent, window_start, window_end, created_at)
+      INSERT INTO tasks (id, garden_space_id, candidate_id, template_id, slot_values, headline, card_body, instructions, diary_headline, diary_note, success_criterion, urgency, weather_dependent, window_start, window_end, created_at)
       VALUES ('${TASK_B}', '88888888-8888-8888-8888-888888888888', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'probe',
-              '{}', 'B task', 'B instructions', 2, false,
+              '{}', 'B task', 'B card body', 'B instructions', 'B diary headline', 'B diary note', 'B success criterion', 2, false,
               now() - interval '2 days', now() + interval '5 days', now() - interval '2 days');
     `);
 
@@ -351,32 +424,17 @@ async function probeStatusFunction(db: PGlite): Promise<ProbeResult[]> {
  * that silently hides a row looks exactly like a query that found none.
  */
 async function probeRowLevelSecurity(db: PGlite): Promise<ProbeResult[]> {
-  const countVisible = async (profileId: string): Promise<boolean> => {
+  const visibleTo = async (profileId: string): Promise<number> => {
     await signIn(db, profileId);
-    const rows = await db.query<{ count: string }>(
-      `SELECT count(*)::text AS count FROM tasks WHERE id = '${TASK_A}';`,
-    );
-    return (rows.rows[0]?.count ?? '0') !== '0';
+    return countRows(db, `SELECT count(*)::text AS count FROM tasks WHERE id = '${TASK_A}';`);
   };
 
-  const strangerSaw = await countVisible(PROFILE_B);
-  const ownerSaw = await countVisible(PROFILE_A);
+  const strangerSaw = await visibleTo(PROFILE_B);
+  const ownerSaw = await visibleTo(PROFILE_A);
 
   return [
-    {
-      name: 'RLS: profile B reads profile A task',
-      expected: 'rejected',
-      actual: strangerSaw ? 'allowed' : 'rejected',
-      message: strangerSaw ? null : 'RLS returned 0 rows to profile B',
-      passed: !strangerSaw,
-    },
-    {
-      name: 'RLS: profile A reads its own task',
-      expected: 'allowed',
-      actual: ownerSaw ? 'allowed' : 'rejected',
-      message: ownerSaw ? null : 'RLS returned 0 rows to the owner',
-      passed: ownerSaw,
-    },
+    counted('RLS: profile B reads profile A task', 'rejected', strangerSaw),
+    counted('RLS: profile A reads its own task', 'allowed', ownerSaw),
   ];
 }
 
@@ -399,6 +457,359 @@ async function probeActorConstraints(db: PGlite): Promise<ProbeResult[]> {
          VALUES ('${TASK_A}', 'completed', 'agent', now());`,
     ),
   ];
+}
+
+/**
+ * The two ways a profile row can go wrong before `ensure_profile` is reached.
+ *
+ * The first is the trap the schema used to carry: `profiles.id` defaulted to a
+ * fresh uuid while every policy compares it against `auth.uid()`, so a row
+ * inserted without an explicit id was accepted and then invisible to its own
+ * owner. The second is the standing rule that the signed-in role writes nothing
+ * directly, anywhere.
+ */
+async function probeProfileWritePaths(db: PGlite): Promise<ProbeResult[]> {
+  await asOwner(db);
+  const asDatabaseOwner = [
+    await probe(
+      db,
+      'profiles: a row with no id, which the dropped default invented',
+      'rejected',
+      `INSERT INTO profiles (auth_user_id, timezone, first_auth_provider)
+         VALUES ('${PROFILE_C}', 'America/Chicago', 'google');`,
+    ),
+    await probe(
+      db,
+      'profiles: a row whose id is not its auth user (the trap)',
+      'rejected',
+      `INSERT INTO profiles (id, auth_user_id, timezone, first_auth_provider)
+         VALUES (gen_random_uuid(), '${PROFILE_C}', 'America/Chicago', 'google');`,
+    ),
+  ];
+
+  await signIn(db, PROFILE_C);
+  const asClient = await probe(
+    db,
+    'profiles: the signed-in role inserts its own row directly',
+    'rejected',
+    `INSERT INTO profiles (id, auth_user_id, timezone, first_auth_provider)
+       VALUES ('${PROFILE_C}', '${PROFILE_C}', 'America/Chicago', 'google');`,
+  );
+
+  await signedOut(db);
+  const anonymous = await probe(
+    db,
+    'ensure_profile: a caller with no session',
+    'rejected',
+    `SELECT ensure_profile('America/Chicago', 'en-US', 'google');`,
+  );
+
+  return [...asDatabaseOwner, asClient, anonymous];
+}
+
+/**
+ * Signing in, and then signing in again.
+ *
+ * Three claims, in the order the product makes them: a first sign-in leaves
+ * exactly one row, that row is keyed so its owner can actually see it, and a
+ * second sign-in changes nothing at all. The second call passes a different
+ * time zone on purpose, because "ensure" has to mean left alone rather than
+ * written again.
+ */
+async function probeProfileCreation(db: PGlite): Promise<ProbeResult[]> {
+  await signIn(db, PROFILE_C);
+  const first = await probe(
+    db,
+    'ensure_profile: first sign-in',
+    'allowed',
+    `SELECT ensure_profile('America/Chicago', 'en-US', 'google');`,
+  );
+  const visibleToItsOwner = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM profiles WHERE id = '${PROFILE_C}';`,
+  );
+
+  const second = await probe(
+    db,
+    'ensure_profile: signing in again',
+    'allowed',
+    `SELECT ensure_profile('Europe/Berlin', 'de-DE', 'google');`,
+  );
+
+  await asOwner(db);
+  const rowsForTheAuthUser = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM profiles WHERE auth_user_id = '${PROFILE_C}';`,
+  );
+  const unchanged = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM profiles
+       WHERE id = '${PROFILE_C}' AND timezone = 'America/Chicago' AND locale = 'en-US';`,
+  );
+
+  return [
+    first,
+    counted(
+      'ensure_profile: the new row is visible to its own owner',
+      'allowed',
+      visibleToItsOwner,
+    ),
+    second,
+    counted(
+      'ensure_profile: still exactly one row for the auth user',
+      'allowed',
+      rowsForTheAuthUser,
+    ),
+    counted('ensure_profile: the second sign-in rewrote nothing', 'allowed', unchanged),
+  ];
+}
+
+/**
+ * The five answers onboarding and the You screen collect, read back by the
+ * gardener who gave them.
+ *
+ * A column nobody can read is a silent failure, so this is the check that the
+ * table-level GRANT SELECT in 0006 really does cover a column added later and
+ * that the read policies scope the new ones exactly as they scope the rest of
+ * the row. The delivery hour is bounded here too, because it is the only one of
+ * the five whose vocabulary is a range rather than a Postgres type.
+ */
+async function probeOnboardingAnswers(db: PGlite): Promise<ProbeResult[]> {
+  await asOwner(db);
+  await db.exec(`UPDATE garden_spaces SET purpose = 'food' WHERE id = '${SPACE_A}';`);
+
+  const hourOutOfRange = await probe(
+    db,
+    'profiles: a delivery hour of 24',
+    'rejected',
+    `UPDATE profiles SET digest_hour_local = 24 WHERE id = '${PROFILE_A}';`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const ownSettings = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM profiles
+       WHERE id = '${PROFILE_A}'
+         AND weekly_time_budget = 'ten_minutes'
+         AND daily_digest_enabled
+         AND digest_hour_local = 7;`,
+  );
+  const ownPurpose = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM garden_spaces WHERE id = '${SPACE_A}' AND purpose = 'food';`,
+  );
+
+  await signIn(db, PROFILE_B);
+  const strangerPurpose = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM garden_spaces WHERE id = '${SPACE_A}' AND purpose = 'food';`,
+  );
+
+  await asOwner(db);
+  return [
+    hourOutOfRange,
+    counted(
+      'profiles: the gardener reads their own budget, digest and hour',
+      'allowed',
+      ownSettings,
+    ),
+    counted('garden_spaces: the gardener reads what their own bed is for', 'allowed', ownPurpose),
+    counted('garden_spaces: a stranger reads what that bed is for', 'rejected', strangerPurpose),
+  ];
+}
+
+/**
+ * The way the product reaches a phone, and the three things about a token that
+ * decided the shape.
+ *
+ * That it belongs to an installation rather than to a person, so one gardener
+ * registers two and keeps both. That it rotates, and moves with a handset, so
+ * the newest claim on one wins in a single statement rather than leaving two
+ * rows disagreeing about who a phone belongs to. And that it is a credential,
+ * so the signed-in role can write one through the function and can neither
+ * insert one directly nor read the table back.
+ */
+async function probePushDevices(db: PGlite): Promise<ProbeResult[]> {
+  await signedOut(db);
+  const anonymous = await probe(
+    db,
+    'register_push_device: a caller with no session',
+    'rejected',
+    `SELECT register_push_device('${PUSH_TOKEN_PHONE}');`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const registered = await probe(
+    db,
+    'register_push_device: the gardener registers their phone',
+    'allowed',
+    `SELECT register_push_device('${PUSH_TOKEN_PHONE}');`,
+  );
+  const secondDevice = await probe(
+    db,
+    'register_push_device: the same gardener registers a tablet too',
+    'allowed',
+    `SELECT register_push_device('${PUSH_TOKEN_TABLET}');`,
+  );
+  const empty = await probe(
+    db,
+    'register_push_device: an empty token',
+    'rejected',
+    `SELECT register_push_device('   ');`,
+  );
+  const direct = await probe(
+    db,
+    'push_devices: the signed-in role inserts a token directly',
+    'rejected',
+    `INSERT INTO push_devices (token, profile_id)
+       VALUES ('${PUSH_TOKEN_PHONE}', '${PROFILE_A}');`,
+  );
+  const readBack = await probe(
+    db,
+    'push_devices: the signed-in role reads the table back',
+    'rejected',
+    `SELECT count(*) FROM push_devices;`,
+  );
+
+  // The handset changes hands. One statement has to start reaching its new
+  // owner and stop reaching the old one, which is what the token being the
+  // primary key buys.
+  await signIn(db, PROFILE_B);
+  await db.exec(`SELECT register_push_device('${PUSH_TOKEN_PHONE}');`);
+
+  await db.exec('RESET ROLE;');
+  await db.exec('SET ROLE trellis_app;');
+  const engineSawBoth = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM push_devices WHERE profile_id = '${PROFILE_A}';`,
+  );
+  const engineSawTheMove = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM push_devices
+       WHERE token = '${PUSH_TOKEN_PHONE}' AND profile_id = '${PROFILE_B}';`,
+  );
+
+  await asOwner(db);
+  return [
+    anonymous,
+    registered,
+    secondDevice,
+    empty,
+    direct,
+    readBack,
+    counted(
+      'push_devices: the gardener the phone left keeps their tablet',
+      'allowed',
+      engineSawBoth,
+    ),
+    counted('push_devices: the phone now reaches its new owner', 'allowed', engineSawTheMove),
+  ];
+}
+
+/**
+ * The metering table: the engine writes it, the gardener reads their own rows
+ * and nothing else, and nobody amends it.
+ *
+ * Every model call the product ever makes is recorded here, so a row a client
+ * could edit is a cost record that means nothing. The privileges are the ones
+ * the neighbouring tables already use.
+ */
+async function probeAgentRuns(db: PGlite): Promise<ProbeResult[]> {
+  await asOwner(db);
+  await db.exec('SET ROLE trellis_app;');
+  const engineWrote = await probe(
+    db,
+    'agent_runs: the engine records a model call',
+    'allowed',
+    `INSERT INTO agent_runs (
+         id, profile_id, garden_space_id, purpose, provider_id, model_id,
+         capability_tier, input_tokens, cache_read_tokens, output_tokens,
+         cost_usd, price_snapshot, started_at, finished_at
+       ) VALUES (
+         '${AGENT_RUN_A}', '${PROFILE_A}', '${SPACE_A}', 'review.task_batch', 'probe', 'probe-model',
+         'full', 1200, 0, 300,
+         0.004500, '{"input_per_mtok": 3}', now() - interval '5 seconds', now()
+       );`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const asTheGardener = [
+    await probe(
+      db,
+      'agent_runs: the gardener records a model call',
+      'rejected',
+      `INSERT INTO agent_runs (profile_id, purpose) VALUES ('${PROFILE_A}', 'diagnosis.photo');`,
+    ),
+    await probe(
+      db,
+      'agent_runs: the gardener rewrites the cost of their own run',
+      'rejected',
+      `UPDATE agent_runs SET cost_usd = 0 WHERE id = '${AGENT_RUN_A}';`,
+    ),
+    await probe(
+      db,
+      'agent_runs: the gardener deletes their own run',
+      'rejected',
+      `DELETE FROM agent_runs WHERE id = '${AGENT_RUN_A}';`,
+    ),
+  ];
+
+  const ownerSaw = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM agent_runs WHERE id = '${AGENT_RUN_A}';`,
+  );
+  await signIn(db, PROFILE_B);
+  const strangerSaw = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM agent_runs WHERE id = '${AGENT_RUN_A}';`,
+  );
+
+  await asOwner(db);
+  const amended = await probe(
+    db,
+    'agent_runs: the owning role amends a run (append-only)',
+    'rejected',
+    `UPDATE agent_runs SET cost_usd = 0 WHERE id = '${AGENT_RUN_A}';`,
+  );
+
+  return [
+    engineWrote,
+    ...asTheGardener,
+    counted('agent_runs: the gardener reads their own run', 'allowed', ownerSaw),
+    counted('agent_runs: a stranger reads that run', 'rejected', strangerSaw),
+    amended,
+  ];
+}
+
+/**
+ * Account deletion, against the append-only trigger this file just added.
+ *
+ * `agent_runs.profile_id` is ON DELETE SET NULL, which is an UPDATE, so purging
+ * an account is the one routine that has to pass through the new trigger. It
+ * does, because `purge_profile` turns `trellis.allow_purge` on inside its own
+ * transaction. The run itself survives with no owner, which is what a cost
+ * record is supposed to do: the account goes, the money spent still happened.
+ */
+async function probePurgeWithAgentRuns(db: PGlite): Promise<ProbeResult[]> {
+  await asOwner(db);
+  await db.exec(
+    `INSERT INTO agent_runs (id, profile_id, purpose, started_at)
+       VALUES ('${AGENT_RUN_C}', '${PROFILE_C}', 'synthesis.weather_clause', now());`,
+  );
+
+  const purged = await probe(
+    db,
+    'purge_profile: an account that has recorded model calls',
+    'allowed',
+    `SELECT purge_profile('${PROFILE_C}');`,
+  );
+  const orphaned = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM agent_runs
+       WHERE id = '${AGENT_RUN_C}' AND profile_id IS NULL;`,
+  );
+
+  return [purged, counted('purge_profile: the run survives with no owner', 'allowed', orphaned)];
 }
 
 /** The clock-parameterised window state function, read at four supplied times. */
@@ -455,12 +866,14 @@ async function readStatusEvents(db: PGlite): Promise<ProbeReport['statusEvents']
  * Runs the whole probe suite.
  *
  * The suite is the sixteen probes the schema design was originally verified
- * with, plus the three the typed actor added. Each one names a guarantee the
- * product states, and each one fails loudly if the migrations stop providing it.
+ * with, the three the typed actor added, and the ones that came with profile
+ * creation and the metering table. Each one names a guarantee the product
+ * states, and each one fails loudly if the migrations stop providing it.
  *
  * The stages run in order and are not independent: each leaves the database in
  * the state the next one expects, which is why they are composed here rather
- * than gathered with `Promise.all`.
+ * than gathered with `Promise.all`. The purge stage is last for that reason: it
+ * deletes the account the two stages before it created.
  *
  * @returns Every probe result plus the two derived tables the report prints.
  */
@@ -476,6 +889,12 @@ export async function runProbes(): Promise<ProbeReport> {
       ...(await probeStatusFunction(db)),
       ...(await probeRowLevelSecurity(db)),
       ...(await probeActorConstraints(db)),
+      ...(await probeProfileWritePaths(db)),
+      ...(await probeProfileCreation(db)),
+      ...(await probeOnboardingAnswers(db)),
+      ...(await probePushDevices(db)),
+      ...(await probeAgentRuns(db)),
+      ...(await probePurgeWithAgentRuns(db)),
     ];
 
     return {

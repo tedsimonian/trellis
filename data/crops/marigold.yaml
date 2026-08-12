@@ -1,0 +1,582 @@
+# French marigold. The first flower in this catalogue.
+#
+# Curated the same way as every vegetable beside it: tier 1 extension sources
+# only, three references behind every field group, and no figure that no source
+# published. The sources are different ones, because the services that publish
+# sowing depths for a cabbage publish them for a bedding annual on their flower
+# pages rather than in the vegetable planting chart, and that is where these
+# came from.
+#
+# One thing genuinely does not transfer. A marigold has no harvest in the sense
+# a radish does, and "ready in" means the first bloom rather than the first
+# pick. The record answers it as cutting: the harvest group describes a bloom
+# ready to cut, and the task engine's `harvest.cut` template is what says so to
+# the gardener rather than the `harvest.pick` template written for fruit.
+
+slug: marigold
+version: 1
+common_name: French marigold
+scientific_name: Tagetes patula
+crop_family: asteraceae
+crop_category: flowering_annual
+lifecycle: annual
+# Iowa State: "Most marigolds prefer full sun with well-drained to dry soils.
+# Once established, they are drought tolerant." A plant that germinates in under
+# a week, wants nothing but sun and forgives a dry spell is the same difficulty
+# as the radish.
+difficulty: 1
+# A composite. What the gardener calls one marigold flower is a head of many
+# small ones, and the disc florets at its centre each carry both halves, which
+# is what sets the seed a faded head fills with. So every flower on the plant is
+# the same kind and none of them is waiting on another, which is the question
+# this field exists to answer.
+flower_sexes: [perfect]
+
+# How it is drawn in the garden plot. Uncited: no extension source publishes
+# what a plant looks like from above.
+appearance:
+  # The first record to use the flower silhouette, which the design system drew
+  # for exactly this crop: a slim stem with small leaves and an open bloom at
+  # the top.
+  archetype: flower
+  # Marigold foliage is deep, finely divided and darker than a lettuce beside
+  # it, which is the step the ramp calls a deeper mid-green.
+  leaf: leaf3
+  # The earth palette's own bloom tone. The design system took it from a
+  # marigold in the first place, so this is that drawing's colour rather than a
+  # second orange chosen here.
+  crop_part: '#D9963A'
+
+suitability:
+  sun_requirement: full_sun
+  # Clemson: "Full sun (6 or more hours daily)". Wisconsin gives 6 to 8 hours
+  # and Minnesota says full sun all day. The record takes the floor all three
+  # agree on.
+  sun_hours_min: 6
+  # The enumeration's own example of `tender`. Minnesota plants transplants out
+  # "when the danger of frost is gone", Penn State plants African marigolds
+  # "immediately in the spring after the danger of frost has passed", and
+  # Clemson's annuals sheet says to wait for tender annuals until the danger of
+  # frost has passed.
+  frost_tolerance: tender
+  container_suitable: true
+  # NC State: "Shallow-rooted annual plants and vegetables-such as lettuce,
+  # radishes, and scallions-need a minimum potting mix depth of 6 inches to 8
+  # inches." Clemson's annuals sheet spades a flower bed "to a depth of 6 to 10
+  # inches". Both name six inches as the floor, and 6 inches is 15.2 cm. See the
+  # conflict note: neither figure names a marigold.
+  container_depth_min_cm: 15.2
+  # No consulted source publishes a minimum container volume for a bedding
+  # annual, so the field is absent rather than converted out of a diameter.
+  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  indoor_viable: 'no'
+  daylength_sensitivity: day_neutral
+  support_required: none
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Marigolds
+      url: https://extension.umn.edu/flowers/marigolds
+      read_on: 2026-08-12
+      curator: ted
+      locator: Sun, soil and the planting-out note
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: How to Grow and Care for Marigolds in South Carolina
+      url: https://hgic.clemson.edu/factsheet/how-to-grow-and-care-for-marigolds-in-south-carolina/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Full sun (6 or more hours daily), and Height
+    - tier: 1
+      publisher: University of Wisconsin-Madison Division of Extension
+      title: Marigolds
+      url: https://hort.extension.wisc.edu/articles/marigolds/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Full sun (6 to 8 hours of direct sun), and the planting section
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Selecting a container, the minimum potting mix depth for shallow-rooted annual plants
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Growing Annuals
+      url: https://hgic.clemson.edu/factsheet/growing-annuals/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soil preparation, and Planting
+  conflicts:
+    - field: container_depth_min_cm
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a container depth for marigold by name.
+        NC State states a minimum potting mix depth of six to eight inches for
+        shallow-rooted annual plants, naming lettuce, radish and scallion as its
+        examples, and Clemson's annuals sheet prepares a flower bed to a depth of
+        six to ten inches. The record takes the six inches both of them name,
+        which is a figure published for the class rather than for this species,
+        and that reading is why the group is medium rather than high.
+    - field: sun_hours_min
+      resolution: widened_range
+      note: >-
+        Minnesota says marigolds need full sun all day and publishes no figure,
+        Clemson gives six or more hours and Wisconsin gives six to eight. The
+        record states the six all three support rather than the eight only one
+        of them implies.
+
+medium:
+  # The fill, not the container. Which of the three a given planting gets is
+  # decided by the container it sits in rather than by the crop: see
+  # MEDIA_BY_CONTAINER_KIND in packages/domain/src/garden.ts.
+  media: [garden_soil, raised_bed_mix, soilless_potting_mix]
+  # Minnesota gives 6 to 7 and Wisconsin the same, Clemson's marigold sheet
+  # gives 5.5 to 7.0 and its annuals sheet calls 6.0 to 6.5 ideal for most
+  # annuals. The range covers all four rather than picking one.
+  ph: { min: 5.5, max: 7.0 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Marigolds
+      url: https://extension.umn.edu/flowers/marigolds
+      read_on: 2026-08-12
+      curator: ted
+      locator: The ideal soil pH for marigolds
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: How to Grow and Care for Marigolds in South Carolina
+      url: https://hgic.clemson.edu/factsheet/how-to-grow-and-care-for-marigolds-in-south-carolina/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soil, and the bronze speckling below pH 5.5
+    - tier: 1
+      publisher: University of Wisconsin-Madison Division of Extension
+      title: Marigolds
+      url: https://hort.extension.wisc.edu/articles/marigolds/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Well-drained, pH 6-7
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Growing Annuals
+      url: https://hgic.clemson.edu/factsheet/growing-annuals/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soil preparation, a pH of 6.0 to 6.5 is ideal for most annuals
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Potting mixes, substrates, or growing media, and why field soil does not go in a container
+  conflicts:
+    - field: ph
+      resolution: widened_range
+      note: >-
+        Four tier 1 figures and no two of them the same band. Clemson's marigold
+        sheet is the widest at 5.5 to 7.0 and is also the only one that says what
+        goes wrong outside it, which is bronze speckling on the leaves below 5.5.
+        The record covers all four rather than picking one, and no midpoint is
+        stated because no source states one.
+
+sowing:
+  propagation_methods: [direct_sow, sow_indoor_transplant]
+  # One sowing a season. Penn State says French marigolds can be planted
+  # "anytime from spring through midsummer", which is a long window rather than
+  # a chain, and no consulted source publishes an interval between sowings.
+  succession_habit: single_sowing
+  # Clemson's annuals sheet: "Wait to plant tender annuals until the danger of
+  # frost has passed." Minnesota says the same for transplants. Both describe
+  # the last frost date itself, so the offset from it is zero. What actually
+  # protects an outdoor sowing is the soil temperature gate below, which
+  # Minnesota and Wisconsin both put at 65 F.
+  sow_outdoor_weeks_relative_to_last_frost: { min: 0, max: 0 }
+  # Clemson gives four to six weeks before the desired planting time and eight
+  # weeks for African cultivars, Wisconsin gives about eight, and Minnesota
+  # gives about ten. The range covers all three.
+  sow_indoor_weeks_before_transplant: { min: 4, max: 10 }
+  transplant_weeks_relative_to_last_frost: { min: 0, max: 0 }
+  # Minnesota and Wisconsin both direct seed once soil temperatures reach 65 F.
+  # 65 F is 18.3 C.
+  soil_temp_germination_min_c: 18.3
+  # Minnesota: "Seeds will germinate in 5 to 8 days at 70 to 75 degrees
+  # Fahrenheit." Clemson starts seed indoors at the same 70 to 75 F. 70 F is
+  # 21.1 C and 75 F is 23.9 C.
+  soil_temp_germination_optimal_c: { min: 21.1, max: 23.9 }
+  # Minnesota, Clemson and Penn State all say a quarter of an inch, which is
+  # 6.4 mm. The one figure in this record every source agrees on.
+  sow_depth_mm: { min: 6.4, max: 6.4 }
+  # Minnesota gives 5 to 8 days and Clemson 5 to 7. The range covers both.
+  germination_days: { min: 5, max: 8 }
+  # NC State: start hardening off at least two weeks before planting out. A
+  # floor rather than a range, stated twice. See the conflict note.
+  hardening_off_days: { min: 14, max: 14 }
+  # Days to the first bloom rather than to a first pick, which is what maturity
+  # means on a crop grown for flowers. Penn State's seed sheet: "Some plants,
+  # such as dwarf marigolds, develop flowers in 5 weeks." Its marigold article:
+  # marigolds "typically begin to flower in two months". Five weeks is 35 days
+  # and two months is 60. See the conflict note.
+  days_to_maturity: { min: 35, max: 60 }
+  days_to_maturity_basis: sowing
+  # No sow_spacing_cm. Not one consulted source publishes a distance between
+  # marigold seeds, only the distance the plants end at. See the conflict note.
+  #
+  # What the plants stand at. Clemson gives French marigolds 8 to 10 inches,
+  # Penn State's table gives Tagetes patula 6 to 8 inches and its marigold
+  # article gives French and signet types 8 to 10. Six inches is 15.2 cm and
+  # 10 inches is 25.4 cm.
+  spacing_in_row_cm: { min: 15.2, max: 25.4 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Marigolds
+      url: https://extension.umn.edu/flowers/marigolds
+      read_on: 2026-08-12
+      curator: ted
+      locator: Starting from seed, the quarter inch depth, the 5 to 8 days and the 65 F soil temperature
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: How to Grow and Care for Marigolds in South Carolina
+      url: https://hgic.clemson.edu/factsheet/how-to-grow-and-care-for-marigolds-in-south-carolina/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Propagation, the quarter inch depth, 5 to 7 days, and French Marigold Spacing
+    - tier: 1
+      publisher: Penn State Extension
+      title: 'Marigolds: From Folklore to the Home Garden'
+      url: https://extension.psu.edu/marigolds-from-folklore-to-the-home-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Planting, the quarter inch depth, the 8 to 10 inch spacing and the two months to flower
+    - tier: 1
+      publisher: Penn State Extension
+      title: Sowing Annual Seeds
+      url: https://extension.psu.edu/sowing-annual-seeds
+      read_on: 2026-08-12
+      curator: ted
+      locator: Table 1, Tagetes patula row, and the five weeks to flower for dwarf marigolds
+    - tier: 1
+      publisher: University of Wisconsin-Madison Division of Extension
+      title: Marigolds
+      url: https://hort.extension.wisc.edu/articles/marigolds/
+      read_on: 2026-08-12
+      curator: ted
+      locator: The eight weeks indoors and the 65 F soil temperature for direct seeding
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 13: Propagation'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/13-propagation
+      read_on: 2026-08-12
+      curator: ted
+      locator: Hardening off
+  conflicts:
+    - field: days_to_maturity
+      resolution: widened_range
+      note: >-
+        Penn State publishes both ends and neither of its two articles states
+        the other's figure. The seed sheet says dwarf marigolds develop flowers
+        in five weeks, which is the fastest figure any consulted source gives,
+        and the marigold article says marigolds typically begin to flower in two
+        months. The range covers both, and no midpoint is stated because no
+        source states one. Both are counted from sowing, which is what the
+        seed-starting context of each makes explicit, so the basis is sowing
+        rather than transplant.
+    - field: sow_indoor_weeks_before_transplant
+      resolution: widened_range
+      note: >-
+        Three tier 1 sources and three different figures. Clemson gives four to
+        six weeks, or eight for the African cultivars, Wisconsin gives about
+        eight and Minnesota gives about ten. The range covers all of them rather
+        than picking one, and the spread is part of why this group is medium.
+    - field: sow_spacing_cm
+      resolution: unresolved
+      note: >-
+        The field is absent, because no consulted source publishes a distance
+        between marigold seeds at sowing. Every figure any of them gives is what
+        the plants stand at afterwards. Penn State's table is explicitly a table
+        of spacings for the plants rather than for the seed, and the record does
+        not turn one into the other.
+    - field: hardening_off_days
+      resolution: unresolved
+      note: >-
+        NC State says the process should start at least two weeks before
+        planting out, which is a floor and not a range. No consulted source gives
+        an upper bound for a marigold, so the record states the floor twice
+        rather than inventing a ceiling.
+
+water:
+  # Wisconsin: "Moderate; ensure even moisture in soil but avoid waterlogging."
+  water_need: moderate
+  # Clemson's marigold sheet gives about one inch of water per week and its
+  # annuals sheet gives one to one and a half inches for most annuals. One inch
+  # is 25.4 mm and an inch and a half is 38.1 mm.
+  water_mm_per_week: { min: 25.4, max: 38.1 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: How to Grow and Care for Marigolds in South Carolina
+      url: https://hgic.clemson.edu/factsheet/how-to-grow-and-care-for-marigolds-in-south-carolina/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Watering, about one inch of water per week
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Growing Annuals
+      url: https://hgic.clemson.edu/factsheet/growing-annuals/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Watering, one to one and a half inches per week from rain or irrigation
+    - tier: 1
+      publisher: University of Wisconsin-Madison Division of Extension
+      title: Marigolds
+      url: https://hort.extension.wisc.edu/articles/marigolds/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Water, moderate and even moisture without waterlogging
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Growing Marigolds in the Home Garden
+      url: https://yardandgarden.extension.iastate.edu/how-to/growing-marigolds-home-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Care, drought tolerance once established, and root rots in moist soils
+  conflicts:
+    - field: water_mm_per_week
+      resolution: widened_range
+      note: >-
+        Clemson states one inch a week for marigold and one to one and a half
+        inches for annuals generally, so the range covers both. Iowa State pulls
+        the other way, calling marigolds drought tolerant once established and
+        naming root rots in moist soils as a marigold problem, and Wisconsin
+        warns against waterlogging. Neither publishes a rate, so neither moves
+        the number, but both are why this group is medium and why the record
+        carries a root rot problem.
+
+harvest:
+  # Cutting blooms, not lifting a plant. A marigold cut above a pair of leaves
+  # branches and flowers again, which is the same mechanism as a cut-and-come
+  # -again leaf crop and is what this value means.
+  harvest_method: cut_and_come_again
+  harvest_window_days: { min: 60, max: 120 }
+  # What a bloom ready to cut looks like. Penn State: French marigolds "generally
+  # bloom from spring until frost", and Clemson and Wisconsin both tie the next
+  # flush of flowers to taking the old blooms off before they seed.
+  ripeness_cues:
+    - The head is fully open and its colour is even, with no brown creeping into the outer petals
+    - There are unopened buds behind it on the same plant, so cutting this one costs nothing
+  # Clemson's annuals sheet: "As flowers fade, remove them before seeds are
+  # formed." Wisconsin: deadhead old blooms "to encourage new blooms and reduce
+  # disease prevalence."
+  overripe_cost: A faded head left on the plant sets seed, and a plant putting its strength into seed opens fewer new flowers
+  confidence: medium
+  field_confidence:
+    harvest_window_days: low
+  sources:
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Growing Annuals
+      url: https://hgic.clemson.edu/factsheet/growing-annuals/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Maintenance, removing faded flowers before seeds are formed
+    - tier: 1
+      publisher: University of Wisconsin-Madison Division of Extension
+      title: Marigolds
+      url: https://hort.extension.wisc.edu/articles/marigolds/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Maintenance, deadheading to encourage new blooms
+    - tier: 1
+      publisher: Penn State Extension
+      title: 'Marigolds: From Folklore to the Home Garden'
+      url: https://extension.psu.edu/marigolds-from-folklore-to-the-home-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: French marigolds bloom from spring until frost
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Growing Marigolds in the Home Garden
+      url: https://yardandgarden.extension.iastate.edu/how-to/growing-marigolds-home-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Maintenance, African marigolds benefit from deadheading and French marigolds rebloom without it
+  conflicts:
+    - field: harvest_window_days
+      resolution: unresolved
+      note: >-
+        No consulted tier 1 source publishes a picking period in days for a
+        marigold, and none of them could: all three that say anything end the
+        season at the first autumn frost rather than after a number of days.
+        Penn State says French marigolds bloom from spring until frost and that
+        their season is longer than an African marigold's. The number in this
+        field is the curator's reading of that sentence and is marked low, so no
+        deadline is ever stated from it, exactly as the radish record does with
+        the same field.
+    - field: harvest_method
+      resolution: unresolved
+      note: >-
+        The sources disagree about whether a French marigold has to be cut at
+        all. Iowa State says French marigolds do not require deadheading to
+        rebloom while African marigolds benefit from it, Clemson says marigolds
+        do not require deadheading but can greatly benefit from it, and Wisconsin
+        and Clemson's annuals sheet both say to take the old blooms off. All four
+        describe the same act and disagree only on how necessary it is, so the
+        record states the act and the harvest task says what a bloom ready to cut
+        looks like rather than treating a missed cut as a loss.
+
+# Wisconsin: "Pinch the tips off of the plant to encourage a bushier growth
+# habit." That is the growing tip rather than a side shoot, which is the basil
+# job and not the tomato one.
+training:
+  pinch_style: growing_tip
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: University of Wisconsin-Madison Division of Extension
+      title: Marigolds
+      url: https://hort.extension.wisc.edu/articles/marigolds/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Maintenance, pinch the tips off to encourage a bushier growth habit
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Growing Annuals
+      url: https://hgic.clemson.edu/factsheet/growing-annuals/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Planting, pinch off any buds and flowers when planting to promote better branching
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: How to Grow and Care for Marigolds in South Carolina
+      url: https://hgic.clemson.edu/factsheet/how-to-grow-and-care-for-marigolds-in-south-carolina/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Maintenance, deadheading and keeping the plant tidy
+  conflicts: []
+
+# No heat group. Marigold is a warm-season annual and not one consulted source
+# publishes a temperature above which anything goes wrong with it: Iowa State
+# calls it drought tolerant once established, Penn State and Clemson both put it
+# in full sun through the summer, and the only heat-linked fault any of them
+# names is spider mites in hot dry weather, which is a pest and is carried below
+# as one. Silence is safe and a synthesised threshold is not.
+heat: null
+
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.direct }
+    typical_duration_days: { min: 5, max: 8 }
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 2
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Have the first two narrow seed leaves opened above the soil?
+    typical_duration_days: { min: 7, max: 14 }
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 2
+    actions: [water, thin]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition:
+      kind: user_observation
+      prompt: Does the plant have several proper feathery leaves above the seed leaves?
+    typical_duration_days: { min: 10, max: 16 }
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water, pot_on, harden_off]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition: { kind: elapsed_days, days: 10 }
+    typical_duration_days: { min: 10, max: 18 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 4
+    actions: [water, pinch]
+    recurring: false
+    year_index: 1
+  - stage_key: flowering
+    entry_condition:
+      kind: user_observation
+      prompt: Are there tight buds showing colour at the tips of the stems?
+    typical_duration_days: { min: 3, max: 10 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 4
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition:
+      kind: user_observation
+      prompt: Is at least one head fully open, with more buds behind it?
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 4
+    actions: [water, harvest]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial: null
+
+problems:
+  - kind: pest
+    name: Spider mite
+    symptoms:
+      - Pale stippling across the upper side of the leaves, as though the colour has been sucked out
+      - Fine webbing between the leaves and the stem
+    stages_affected: [vegetative, flowering, harvest]
+    conditions_that_favour_it: A hot dry spell, especially on a plant under a wall or a fence where the air does not move
+    severity: moderate
+  - kind: pest
+    name: Aphid
+    symptoms:
+      - Clusters of small soft insects packed along the newest stems and under the buds
+      - A sticky shine on the leaves below them
+    stages_affected: [seedling, vegetative, flowering]
+    conditions_that_favour_it: Soft fast growth, which usually means too much feeding early on
+    severity: moderate
+  - kind: pest
+    name: Japanese beetle
+    symptoms:
+      - Metallic green and copper beetles sitting openly on the flowers
+      - Petals chewed away from the outside in, leaving the centre of the head bare
+    stages_affected: [flowering, harvest]
+    conditions_that_favour_it: Midsummer, and a lawn nearby that the grubs came out of
+    severity: moderate
+  - kind: disease
+    name: Root rot
+    symptoms:
+      - The plant wilts in the middle of the day even though the soil is wet
+      - The stem is soft and brown where it meets the soil
+    stages_affected: [seedling, vegetative, flowering]
+    conditions_that_favour_it: Ground that stays wet, and a container without a drainage hole
+    severity: moderate
+  - kind: disease
+    name: Aster yellows
+    symptoms:
+      - Flowers come out deformed, often green where they should be coloured
+      - The plant is stunted and its new growth is yellow and spindly
+    stages_affected: [flowering, harvest]
+    conditions_that_favour_it: A season with leafhoppers about, which is what carries it from plant to plant
+    severity: high
+
+regional_overrides: []
+last_reviewed: 2026-08-12

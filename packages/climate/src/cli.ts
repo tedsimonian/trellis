@@ -2,6 +2,7 @@ import { argument, loadEnv, required } from '@trellis/config';
 
 import { archiveSourceNote, climateNormalWindow, fetchArchive } from './archive.js';
 import { deriveClimateCell } from './derive.js';
+import { frostDatesAreUntrustworthy } from './frost-confidence.js';
 import { writeClimateCell } from './store.js';
 
 /**
@@ -61,4 +62,14 @@ console.log(
   `last spring frost p10/p50/p90 = ${String(cell.last_spring_frost.p10_day_of_year)}/` +
     `${String(cell.last_spring_frost.p50_day_of_year)}/${String(cell.last_spring_frost.p90_day_of_year)}`,
 );
+// The file records the measurement either way. This line says whether the
+// product will plan against it as it stands, which is the thing an operator
+// deriving a mountain coordinate needs to know at the moment they derive it.
+if (frostDatesAreUntrustworthy(cell)) {
+  console.log(
+    'The derived and official hardiness figures disagree by more than a half-zone, so the ' +
+      'terrain guard will pull the planting window in at both ends and warn the gardener. ' +
+      'See docs/climate-validation.md.',
+  );
+}
 console.log(`wrote ${written}`);

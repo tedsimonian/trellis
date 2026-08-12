@@ -7,11 +7,19 @@ import {
   daylengthSensitivitySchema,
   daysToMaturityBasisSchema,
   difficultySchema,
+  flowerSexSchema,
   frostToleranceSchema,
+  growingMediumSchema,
+  growthHabitSchema,
   harvestMethodSchema,
+  heatReliefSchema,
+  heatStressResponseSchema,
   humidityBandSchema,
   indoorViableSchema,
+  leafToneSchema,
   lifecycleSchema,
+  pinchStyleSchema,
+  plantArchetypeSchema,
   problemKindSchema,
   problemSeveritySchema,
   propagationMethodSchema,
@@ -19,16 +27,51 @@ import {
   sourceTierSchema,
   stageActionSchema,
   stageKeySchema,
+  successionHabitSchema,
   sunRequirementSchema,
   supportRequiredSchema,
   taskFamilySchema,
   waterNeedSchema,
   type Confidence,
+  type SuccessionHabit,
 } from '@trellis/domain';
 import { z } from 'zod';
 
+import { findFolkMeasure, folkMeasureMessage } from './folk-measures.js';
+import { findHardcodedUnit, hardcodedUnitMessage } from './unit-tokens.js';
+
 /** The tier a field group must reach at least once. See the citation gate below. */
 const TIER_1 = 1;
+
+/**
+ * A curated string the gardener reads, rather than one a curator or the engine
+ * reads.
+ *
+ * Two amendments apply to every one of them. A5: no folk measures, and every
+ * dimension stated as a number with a unit. A6: that unit is never hardcoded,
+ * because the gardener chooses whether they read millimetres or inches, so a
+ * measurement is written `{{12.7 mm}}` and the conversion layer states it. The
+ * gates live here because this prose is in YAML, which ESLint never reads. Their
+ * siblings are the `no-restricted-syntax` rules over the task-engine template
+ * catalogue and the phone app, and each pair reads the same vocabulary file, so
+ * neither can drift.
+ *
+ * Anything a curator reads, such as a conflict note or a source locator, is
+ * deliberately not gated: it explains the record rather than instructing a
+ * gardener, and it has to be able to say what a source got wrong in the units
+ * that source used.
+ */
+function gardenerProse() {
+  return z
+    .string()
+    .min(1)
+    .superRefine((text, ctx) => {
+      const folk = findFolkMeasure(text);
+      if (folk !== null) ctx.addIssue({ code: 'custom', message: folkMeasureMessage(folk) });
+      const unit = findHardcodedUnit(text);
+      if (unit !== null) ctx.addIssue({ code: 'custom', message: hardcodedUnitMessage(unit) });
+    });
+}
 
 /** How many independent references every field group needs. */
 export const REQUIRED_SOURCES_PER_FIELD_GROUP = 3;
@@ -178,6 +221,57 @@ export function fieldConfidence(
   return group.field_confidence[field] ?? group.confidence;
 }
 
+/**
+ * A colour written the way the design system writes one: six upper-case digits.
+ *
+ * The design system publishes every colour as a plain hex string, because a
+ * `StyleSheet` and a `react-native-svg` fill both take one and React Native
+ * supports neither `color-mix` nor `oklch`. Three digits and a lower-case form
+ * are refused rather than normalised, so two records cannot state the same
+ * colour in two spellings.
+ */
+const HEX_COLOUR = /^#[0-9A-F]{6}$/;
+
+/**
+ * How the crop is drawn in the garden plot: one shape and two colours.
+ *
+ * Uncited on purpose, and it sits beside `flower_sexes` for the same reason: no
+ * extension source publishes what a plant looks like from above, so a citation
+ * here would be a reference to a document that does not say this. It is still a
+ * fact about the species rather than a preference, which is what keeps it on the
+ * record instead of in a table inside the app.
+ *
+ * Eleven silhouettes carry every crop, so two crops of the same archetype are the
+ * same drawing and colour is the only thing left to tell them apart. That is the
+ * design system's own mitigation for reusing a shape, and it needs both fields:
+ * a beetroot and a radish are one silhouette in two colours, and without these
+ * they are one silhouette in one colour. Captain's decision, 2026-08-10.
+ *
+ * The two fields answer different questions and are therefore shaped
+ * differently. `leaf` is a step of a ramp the design system already publishes,
+ * so it is a closed vocabulary and a crop may not invent a green. `crop_part` is
+ * the colour of the thing a gardener lifts, picks or cuts, which no palette of
+ * seventeen tones can carry for forty crops, so it is a hex on the record. That
+ * is the shape the density card specifies, and it is not a licence to write a
+ * hex anywhere else.
+ */
+export const appearanceSchema = z.strictObject({
+  /** Which of the eleven drawn silhouettes stands for this crop. */
+  archetype: plantArchetypeSchema,
+  /** Which step of the earth palette's leaf ramp this crop's foliage sits on. */
+  leaf: leafToneSchema,
+  /**
+   * The colour of the part that is harvested, as a real one on a real plant.
+   *
+   * Taken from the plant and never from the plate: a beetroot's root is deep
+   * magenta because that is what comes out of the ground. Where the design
+   * system already draws this crop, it is that drawing's own colour, because the
+   * earth palette's fruit and root tones were taken from a tomato and a radish
+   * in the first place.
+   */
+  crop_part: z.string().regex(HEX_COLOUR, 'a colour is six upper-case hex digits, such as #8E3B6B'),
+});
+
 /** What the plant needs from a space, which drives recommendation and the difficulty warning. */
 export const suitabilitySchema = withProvenance({
   sun_requirement: sunRequirementSchema,
@@ -199,6 +293,37 @@ export const suitabilitySchema = withProvenance({
 });
 
 /**
+ * What the crop is grown in, which is the fill and not the container.
+ *
+ * A separate group from `suitability` because it answers a different question
+ * and carries its own three references: `suitability` says how big a container
+ * has to be and this says what goes in it. The two were conflated once already,
+ * when "fill" on the container spec card was read as the container's volume,
+ * and the captain settled on 2026-08-09 that fill means the growing medium.
+ *
+ * The need this serves is rated crop-dies-if-unmet. A container gardener who
+ * fills a pot with garden soil loses the crop to compaction, and until this
+ * group existed nothing in the product could say so.
+ *
+ * Feeding and composting are deliberately absent. What a gardener adds to the
+ * medium through the season is a schedule rather than a fact about the crop, so
+ * it is scoped before it is built rather than folded in here.
+ */
+export const mediumSchema = withProvenance({
+  /**
+   * The media this crop grows in. An allow-list, exactly like
+   * `container_kinds`: a medium the crop does not name is never offered, and
+   * why it is excluded is the enumeration's own rationale.
+   */
+  media: z.array(growingMediumSchema).min(1),
+  /**
+   * The pH band the sources publish for this crop. Absent where none does,
+   * because a pH nobody stated would be the clearest possible invented figure.
+   */
+  ph: rangeSchema.optional(),
+});
+
+/**
  * How the crop is started and how long it takes.
  *
  * Every date-shaped field is an offset from a local frost date or a soil
@@ -209,6 +334,32 @@ export const suitabilitySchema = withProvenance({
  */
 export const sowingSchema = withProvenance({
   propagation_methods: z.array(propagationMethodSchema).min(1),
+  /**
+   * Whether this crop is sown once a season or sown again through its window.
+   *
+   * Required, and answered on every record. A crop that is not sown in
+   * succession says so with `single_sowing` rather than by leaving a field out,
+   * because the two are different claims: one is a fact about the plant that a
+   * curator checked, and the other is a gap nobody has looked at yet. The engine
+   * has to tell them apart, and a missing value cannot.
+   *
+   * It lives in this group rather than in one of its own because it answers the
+   * question this group already answers, which is how the crop is started. The
+   * scheduler reads it beside `sow_outdoor_weeks_relative_to_last_frost` and
+   * `days_to_maturity`, both of which are here, and a source that publishes the
+   * interval is a source about sowing.
+   */
+  succession_habit: successionHabitSchema,
+  /**
+   * The gap between one sowing and the next, in days.
+   *
+   * Present only where `succession_habit` is `interval`, and absent otherwise,
+   * which the check below enforces. Curated per crop and never derived: it is
+   * not days to maturity divided by anything, because what decides it is how
+   * long the crop stays good in the ground rather than how long it takes to get
+   * there. A range, because sources disagree and widening is honest.
+   */
+  succession_interval_days: rangeSchema.optional(),
   /** Negative is before the last spring frost. Absent where the crop is never direct sown. */
   sow_outdoor_weeks_relative_to_last_frost: rangeSchema.optional(),
   /**
@@ -233,8 +384,85 @@ export const sowingSchema = withProvenance({
   hardening_off_days: rangeSchema.optional(),
   days_to_maturity: rangeSchema,
   days_to_maturity_basis: daysToMaturityBasisSchema,
+  /**
+   * How far apart the seed goes at sowing time, in centimetres.
+   *
+   * The task detail card asks for two spacings and calls them "How far apart"
+   * and "Thin to". This is the first of the two: the gap between one seed and
+   * the next along the line, before anything has come up. It is not the gap the
+   * plants end at, and for a crop that is thinned the two are far apart. A
+   * gardener sowing radish drops a seed every 2.5 cm and thins to as much as
+   * 10 cm later, so publishing the thinning figure at sowing time would have
+   * them sow four times too thinly and lose most of the row.
+   *
+   * Optional, because a source that states only one spacing has not stated
+   * this one. Several extension services publish a seeding rate instead, such
+   * as four to five seeds per foot or eight to 10 seeds per inch, and a rate is
+   * not a distance: turning one into the other is arithmetic no source
+   * published, which is exactly what `rangeSchema` exists to refuse. Where no
+   * consulted source states a distance the field is absent and the record's
+   * `conflicts` block says which sources were read and what they gave instead.
+   *
+   * It only means anything where `propagation_methods` includes `direct_sow`,
+   * which the consistency linter enforces, because a crop that is only ever
+   * started under cover is never sown along a line in the ground.
+   */
+  sow_spacing_cm: rangeSchema.optional(),
+  /**
+   * How far apart the plants stand once they are established, in centimetres.
+   *
+   * The second of the task detail card's two spacings, which it labels "Thin
+   * to", and the figure the container spec card draws as "Spacing ... between
+   * plants". The name stays `spacing_in_row_cm` because the design system's own
+   * container spec card names this field in code, and because the figure is
+   * reached two ways: by thinning for a crop that is direct sown, and by how
+   * far apart the plants are set for one that is transplanted. Cherry tomato is
+   * the second case and carries no thinning at all.
+   *
+   * Never below `sow_spacing_cm`, which the consistency linter enforces:
+   * thinning only ever takes plants out of a row, so the gap can widen and
+   * never narrow.
+   */
   spacing_in_row_cm: rangeSchema.optional(),
+}).superRefine((sowing, ctx) => {
+  checkSuccessionShape(sowing, ctx);
 });
+
+/**
+ * The two succession fields have to say the same thing.
+ *
+ * An `interval` crop with no interval would leave the scheduler with a habit it
+ * cannot act on, and a `single_sowing` crop carrying one would leave two fields
+ * disagreeing about whether the crop is sown again, with nothing to say which
+ * of them the engine should believe. Both are shape errors rather than
+ * plausibility errors, so they are rejected here rather than reported by the
+ * consistency linter.
+ */
+function checkSuccessionShape(
+  sowing: {
+    succession_habit: SuccessionHabit;
+    succession_interval_days?: CuratedRange | undefined;
+  },
+  ctx: z.RefinementCtx,
+): void {
+  const stated = sowing.succession_interval_days !== undefined;
+  if (sowing.succession_habit === 'interval' && !stated) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['succession_interval_days'],
+      message:
+        'A crop sown in succession must state the gap between sowings. Without it the scheduler knows the crop repeats and has no date to repeat on.',
+    });
+  }
+  if (sowing.succession_habit === 'single_sowing' && stated) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['succession_interval_days'],
+      message:
+        'A crop sown once a season must not state a succession interval. Set succession_habit to interval, or take the interval out.',
+    });
+  }
+}
 
 /**
  * Water, in a unit comparable to forecast precipitation.
@@ -246,11 +474,132 @@ export const waterSchema = withProvenance({
   water_need: waterNeedSchema,
   water_mm_per_week: rangeSchema,
   water_l_per_plant_per_watering: z.number().positive().optional(),
+  /**
+   * What uneven watering does to this crop, named as the faults it produces.
+   *
+   * The two faults that cost a beginner a tomato, blossom end rot and split
+   * fruit, are watering faults that look like diseases, and a gardener who
+   * reads them as diseases goes looking for something to spray. Nothing in the
+   * record could say so until this field existed: the problems list describes
+   * what the damage looks like after it has happened, and this is what lets the
+   * watering task state the cause while the water is still going on.
+   *
+   * Each entry names a problem on this same record, which the consistency
+   * linter enforces, so the field cannot drift into a second description of a
+   * fault the record already carries. Empty is the ordinary case and means the
+   * sources consulted state no such fault for this crop.
+   */
+  consistency_faults: z.array(z.string().min(1)).default([]),
 });
 
 export const harvestSchema = withProvenance({
   harvest_method: harvestMethodSchema,
   harvest_window_days: rangeSchema,
+  /**
+   * What a ready one looks like, in the order a gardener checks them.
+   *
+   * Required, because a product that says when to expect fruit and never what
+   * ripe looks like has told the gardener the easy half. Colour alone is wrong
+   * for several of these crops: a courgette is picked at a length, a winter
+   * squash at a rind that resists a fingernail, a radish at a diameter. The
+   * cues are curated per crop for that reason and there is no general rule to
+   * fall back on.
+   *
+   * They are written for the fuller instruction rather than for a task card.
+   * The card states that the crop is ready and the cues state how to judge each
+   * fruit, which is more than a card can hold and exactly what the detail view
+   * is for.
+   */
+  ripeness_cues: z.array(gardenerProse()).min(1),
+  /**
+   * What leaving it past that costs, where a source states a cost.
+   *
+   * Absent where none does. On a crop picked once it is usually quality; on a
+   * summer squash it is the rest of the crop, because a fruit left to grow
+   * large stops the plant setting any more. That is the single fact most likely
+   * to end a beginner's courgette harvest, and it belongs beside the cue that
+   * says when to pick rather than in a problem the gardener reads afterwards.
+   */
+  overripe_cost: gardenerProse().optional(),
+});
+
+/**
+ * How the plant is held up and cut back, on the crops that are trained at all.
+ *
+ * Null on every crop that is not, which is most of them. It is a group of its
+ * own rather than two more fields on `suitability` because it answers a
+ * different question with different references: `suitability` says what the
+ * plant needs from a space, and this says what the gardener does to the plant
+ * once it is in one.
+ *
+ * The need it serves is the one a beginner has never heard of. A shoot forms in
+ * the V where each leaf meets the main stem of a cordon tomato, and nothing in
+ * the product could name it until this group existed. It is a crop-record fact
+ * and not a rule about tomatoes, because the same common name covers a plant
+ * that is pinched and a plant that must not be.
+ */
+export const trainingSchema = withProvenance({
+  /**
+   * Whether the plant keeps extending or stops at a size. Absent on a crop the
+   * distinction does not describe, such as a herb.
+   */
+  growth_habit: growthHabitSchema.optional(),
+  pinch_style: pinchStyleSchema,
+});
+
+/**
+ * What a run of hot days does to this crop, and what the gardener does about it.
+ *
+ * The mirror of `suitability.frost_tolerance` at the other end of the range,
+ * and the group that closes the gap the 2026-08-09 captain decision named.
+ * Frost kills a plant and the gardener can see why. Heat does something worse:
+ * a bolted crop is still standing, still green and completely inedible, and a
+ * beginner has no idea what happened or that anything could have been done.
+ *
+ * Three fields carry the whole rule.
+ *
+ * `response` decides which sentence the product says, because the failures are
+ * genuinely different and flattening them would produce copy that is wrong for
+ * most of the set. A radish runs to seed, a tomato drops the flowers it has
+ * open, and a cucurbit opens flowers that were never going to fruit.
+ *
+ * The two temperature bands are ranges rather than points for the reason
+ * `rangeSchema` gives: the consulted sources put the onset in different places
+ * and no record may state a midpoint nobody published. The engine reads the
+ * bottom of the band, which is the same safety asymmetry the frost anchor
+ * applies, because the cost of warning early is a shade cloth and the cost of
+ * warning late is the crop.
+ *
+ * `stages_at_risk` is what stops the product warning about something that
+ * cannot happen. A tomato at the seedling stage has no flowers to drop, and
+ * telling it that it will lose them is the kind of noise that gets an interrupt
+ * channel muted.
+ *
+ * The group is absent, rather than carrying a `none` response, for a crop whose
+ * sources publish no threshold. Silence is safe and a synthesised temperature
+ * is not, which is the same rule the greenhouse targets follow.
+ */
+export const heatSchema = withProvenance({
+  response: heatStressResponseSchema,
+  /**
+   * The daily maximum air temperature at or above which the response begins.
+   *
+   * A band because the sources disagree, and read at its bottom by the engine.
+   */
+  day_max_temp_c: rangeSchema,
+  /**
+   * The overnight minimum that must be reached as well, where the sources make
+   * the response depend on the night too.
+   *
+   * Absent where they do not. A tomato drops its flowers because the night
+   * never let it recover, and a cool night after a hot day is a different event
+   * from two hot nights in a row.
+   */
+  night_min_temp_c: rangeSchema.optional(),
+  /** The stages during which the response can actually happen. */
+  stages_at_risk: z.array(stageKeySchema).min(1),
+  /** What this crop's sources say to do about it. Never empty. */
+  relief: z.array(heatReliefSchema).min(1),
 });
 
 /** What causes a planting to move into a stage. */
@@ -258,8 +607,15 @@ export const stageEntryConditionSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('task_completed'), family: taskFamilySchema }),
   z.strictObject({
     kind: z.literal('user_observation'),
-    /** Written for someone who has never gardened, because it is what they answer. */
-    prompt: z.string().min(1),
+    /**
+     * Written for someone who has never gardened, because it is what they answer.
+     *
+     * This is gardener-facing prose, so design system amendment A5 applies to
+     * it: no folk measures, and every dimension it states is a number with a
+     * unit. The gate is here rather than in ESLint because the prose lives in
+     * YAML, which ESLint never reads.
+     */
+    prompt: gardenerProse(),
   }),
   z.strictObject({ kind: z.literal('elapsed_days'), days: z.number().positive() }),
   z.strictObject({
@@ -363,9 +719,9 @@ export const problemSchema = z.strictObject({
   name: z.string().min(1),
   eppo_code: z.string().min(1).optional(),
   /** Plain language, because this is what a first-time gardener matches against. */
-  symptoms: z.array(z.string().min(1)).min(1),
+  symptoms: z.array(gardenerProse()).min(1),
   stages_affected: z.array(stageKeySchema).default([]),
-  conditions_that_favour_it: z.string().min(1).optional(),
+  conditions_that_favour_it: gardenerProse().optional(),
   response_template_id: z.string().min(1).optional(),
   severity: problemSeveritySchema,
 });
@@ -390,10 +746,49 @@ export const cropRecordSchema = z.strictObject({
   crop_category: cropCategorySchema,
   lifecycle: lifecycleSchema,
   difficulty: difficultySchema,
+  /**
+   * Every kind of flower this crop opens, in the order a gardener first sees them.
+   *
+   * A botanical fact about the plant, so it sits beside `crop_family` and
+   * `lifecycle` rather than inside a cited field group: it is what the species
+   * is, not a figure a source measured, and the three ungated fields above it
+   * are the same kind of fact.
+   *
+   * One value is the ordinary case. `[perfect]` says every flower carries both
+   * halves, which is a tomato, a radish and a basil, and it means every flower
+   * the gardener sees can become fruit. Two values say the plant carries the
+   * sexes in separate flowers, and the order is the order they open: a cucurbit
+   * is `[male, female]` because its opening flush is male and drops.
+   *
+   * That second case is the reason the field exists. A beginner watching the
+   * first flowers fall reads it as failure, and until this field existed nothing
+   * in the record could say otherwise. The linter makes the field do work rather
+   * than sit there: a crop that carries both sexes must also carry a curated
+   * problem covering the flowering stage, so the reassurance cannot be forgotten.
+   *
+   * A crop whose sexes sit on separate plants, which is a dioecious crop such as
+   * asparagus, is deliberately not expressible yet. Nothing in the set is one,
+   * and the field it would need is a second field about how the sexes are spread
+   * across plants rather than another value here. It is added when the first such
+   * crop is curated, with sources, rather than guessed at now.
+   */
+  flower_sexes: z.array(flowerSexSchema).min(1),
+  appearance: appearanceSchema,
   suitability: suitabilitySchema,
+  medium: mediumSchema,
   sowing: sowingSchema,
   water: waterSchema,
   harvest: harvestSchema,
+  /** Null on every crop that is never staked or pinched, which is most of them. */
+  training: trainingSchema.nullable().default(null),
+  /**
+   * Null where no consulted source publishes a temperature for this crop.
+   *
+   * The same shape as `perennial`: an explicit null is a statement rather than
+   * an omission, and it is what makes the heat interrupt silent for a crop
+   * nobody has curated a threshold for yet.
+   */
+  heat: heatSchema.nullable().default(null),
   stages: z.array(stageSchema).min(1),
   greenhouse: greenhouseSchema.default({ targets: [], sources: [], conflicts: [] }),
   perennial: perennialSchema.nullable().default(null),
@@ -404,6 +799,9 @@ export const cropRecordSchema = z.strictObject({
 });
 
 export type CropRecord = z.infer<typeof cropRecordSchema>;
+export type CropAppearance = z.infer<typeof appearanceSchema>;
 export type CropStage = z.infer<typeof stageSchema>;
+export type CropTraining = z.infer<typeof trainingSchema>;
+export type CropHeat = z.infer<typeof heatSchema>;
 export type GreenhouseTarget = z.infer<typeof greenhouseTargetSchema>;
 export type CropProblem = z.infer<typeof problemSchema>;

@@ -6,7 +6,14 @@ import { generateCandidates } from './generate.js';
 import { synthesise } from './synthesise.js';
 import { TEMPLATES } from './templates.js';
 import { validateCandidates } from './validate.js';
-import { APRIL_DATES, contextAt, forecastFrom, planting } from './fixtures.test-helper.js';
+import {
+  APRIL_DATES,
+  IMPERIAL_UNITS,
+  METRIC_UNITS,
+  contextAt,
+  forecastFrom,
+  planting,
+} from './fixtures.test-helper.js';
 
 /** Milliseconds in one hour. */
 const MILLISECONDS_PER_HOUR = 60 * 60 * 1000;
@@ -20,6 +27,72 @@ async function firstSowCandidate(): Promise<{
   const candidate = candidates.find((row) => row.family === 'sow.direct');
   if (candidate === undefined)
     throw new Error('The generator produced no sowing candidate to validate.');
+  return { context, candidate };
+}
+
+/**
+ * A greenhouse holding one cherry tomato at the seedling stage.
+ *
+ * The greenhouse profile is the same in every test that needs one, so it is here
+ * rather than three times over.
+ */
+async function greenhouseContext(): Promise<GenerationContext> {
+  const space = {
+    ...(await contextAt('2027-04-15', [])).space,
+    exposure: 'greenhouse' as const,
+    greenhouse: {
+      structure: 'freestanding_polycarbonate' as const,
+      heating: 'none' as const,
+      heater_set_point_c: undefined,
+      ventilation: 'manual_vents_only' as const,
+      shading: 'none' as const,
+      thermometer: 'min_max_thermometer' as const,
+      glazing_layers: 1,
+      floor_area_m2: 6,
+    },
+    plantings: [
+      planting({
+        id: 'p1',
+        crop_slug: 'cherry-tomato',
+        status: 'active',
+        current_stage_key: 'seedling',
+      }),
+    ],
+  };
+  return contextAt('2027-04-15', [], { space });
+}
+
+/** The greenhouse condition candidate that context produces. */
+async function greenhouseConditionCandidate(): Promise<{
+  context: GenerationContext;
+  candidate: TaskCandidate;
+}> {
+  const context = await greenhouseContext();
+  const candidate = generateCandidates(context).candidates.find(
+    (row) => row.family === 'greenhouse.condition',
+  );
+  if (candidate === undefined) throw new Error('The generator produced no greenhouse candidate.');
+  return { context, candidate };
+}
+
+/** A watering candidate, for a radish seedling in a dry spell. */
+async function wateringCandidate(): Promise<{
+  context: GenerationContext;
+  candidate: TaskCandidate;
+}> {
+  const context = await contextAt('2027-04-15', [
+    planting({
+      id: 'p1',
+      crop_slug: 'radish',
+      status: 'active',
+      current_stage_key: 'seedling',
+      last_watered_on: '2027-04-11',
+    }),
+  ]);
+  const candidate = generateCandidates(context).candidates.find(
+    (row) => row.family === 'water.outdoor',
+  );
+  if (candidate === undefined) throw new Error('The generator produced no watering candidate.');
   return { context, candidate };
 }
 
@@ -56,7 +129,7 @@ describe('the validator', () => {
     const { context, candidate } = await firstSowCandidate();
     const reason = reasonFor(context, {
       ...candidate,
-      slot_values: { ...candidate.slot_values, sow_depth_mm: 40 },
+      slot_values: { ...candidate.slot_values, sow_depth: 40 },
     });
 
     expect(reason).toContain('outside the 6.4 to 12.7 the crop record states');
@@ -65,10 +138,10 @@ describe('the validator', () => {
   it('rejects a missing slot rather than filling it with nothing', async () => {
     const { context, candidate } = await firstSowCandidate();
     const slots = { ...candidate.slot_values };
-    delete slots['spacing_cm'];
+    delete slots['spacing'];
     const reason = reasonFor(context, { ...candidate, slot_values: slots });
 
-    expect(reason).toContain('needs a spacing_cm slot');
+    expect(reason).toContain('needs a spacing slot');
   });
 
   it('rejects an enumerated slot value that is not in the catalogue', async () => {
@@ -104,80 +177,56 @@ describe('the validator', () => {
     ]);
     const { candidates } = generateCandidates(context);
     const harvest = candidates.find((row) => row.family === 'harvest');
-
     expect(harvest).toBeDefined();
-    expect(reasonFor(context, harvest!)).toBe(
+
+    // The generator does not cite `harvest_window_days`, because every record in
+    // the set marks it low. This adds the citation back to prove the gate is
+    // still the thing that would stop it.
+    const cited: TaskCandidate = {
+      ...harvest!,
+      justification: {
+        ...harvest!.justification,
+        crop_fields: [...harvest!.justification.crop_fields, 'harvest.harvest_window_days'],
+      },
+    };
+    expect(reasonFor(context, cited)).toBe(
       'crop field radish.harvest.harvest_window_days is marked low confidence, so no task may be built from it',
     );
   });
 
-  it('rejects a greenhouse task whose numbers do not match the curated target row', async () => {
-    const space = {
-      ...(await contextAt('2027-04-15', [])).space,
-      exposure: 'greenhouse' as const,
-      greenhouse: {
-        structure: 'freestanding_polycarbonate' as const,
-        heating: 'none' as const,
-        heater_set_point_c: undefined,
-        ventilation: 'manual_vents_only' as const,
-        shading: 'none' as const,
-        thermometer: 'min_max_thermometer' as const,
-        glazing_layers: 1,
-        floor_area_m2: 6,
-      },
-      plantings: [
-        planting({
-          id: 'p1',
-          crop_slug: 'cherry-tomato',
-          status: 'active',
-          current_stage_key: 'seedling',
-        }),
-      ],
-    };
-    const context = await contextAt('2027-04-15', [], { space });
+  it('still offers the harvest task, rather than losing it to a window nobody published', async () => {
+    // The regression this replaces. Every record in the set marks
+    // `harvest_window_days` low, because no consulted source publishes a
+    // picking period in days, so citing it rejected the harvest task on every
+    // crop and the product told nobody to pick anything.
+    const context = await contextAt('2027-04-15', [
+      planting({ id: 'p1', crop_slug: 'radish', status: 'active', current_stage_key: 'harvest' }),
+    ]);
     const { candidates } = generateCandidates(context);
-    const condition = candidates.find((row) => row.family === 'greenhouse.condition');
+    const harvest = candidates.find((row) => row.family === 'harvest');
 
-    expect(condition).toBeDefined();
-    expect(validateCandidates(context, [condition!]).validated).toHaveLength(1);
+    expect(harvest).toBeDefined();
+    expect(harvest?.justification.crop_fields).not.toContain('harvest.harvest_window_days');
+    expect(reasonFor(context, harvest!)).toBe('');
+  });
+
+  it('rejects a greenhouse task whose numbers do not match the curated target row', async () => {
+    const { context, candidate } = await greenhouseConditionCandidate();
+
+    expect(validateCandidates(context, [candidate]).validated).toHaveLength(1);
 
     const tampered: TaskCandidate = {
-      ...condition!,
-      slot_values: { ...condition!.slot_values, day_temp_max_c: 35 },
+      ...candidate,
+      slot_values: { ...candidate.slot_values, day_temp_max: 35 },
     };
     expect(reasonFor(context, tampered)).toContain('do not match the curated target row');
   });
 
   it('rejects a greenhouse task that cites no curated target at all', async () => {
-    const space = {
-      ...(await contextAt('2027-04-15', [])).space,
-      exposure: 'greenhouse' as const,
-      greenhouse: {
-        structure: 'freestanding_polycarbonate' as const,
-        heating: 'none' as const,
-        heater_set_point_c: undefined,
-        ventilation: 'manual_vents_only' as const,
-        shading: 'none' as const,
-        thermometer: 'min_max_thermometer' as const,
-        glazing_layers: 1,
-        floor_area_m2: 6,
-      },
-      plantings: [
-        planting({
-          id: 'p1',
-          crop_slug: 'cherry-tomato',
-          status: 'active',
-          current_stage_key: 'seedling',
-        }),
-      ],
-    };
-    const context = await contextAt('2027-04-15', [], { space });
-    const condition = generateCandidates(context).candidates.find(
-      (row) => row.family === 'greenhouse.condition',
-    );
+    const { context, candidate } = await greenhouseConditionCandidate();
     const stripped: TaskCandidate = {
-      ...condition!,
-      justification: { ...condition!.justification, crop_fields: [] },
+      ...candidate,
+      justification: { ...candidate.justification, crop_fields: [] },
     };
 
     expect(reasonFor(context, stripped)).toContain('must cite the curated target row');
@@ -186,7 +235,7 @@ describe('the validator', () => {
   it('suppresses a duplicate of a task already open in an overlapping window', async () => {
     const { context, candidate } = await firstSowCandidate();
     const open: Task = {
-      ...synthesise(candidate, context.at),
+      ...synthesise(candidate, context.at, METRIC_UNITS),
       id: 'already-open',
     };
     const withOpen: GenerationContext = { ...context, openTasks: [open] };
@@ -266,11 +315,68 @@ describe('the validator', () => {
   });
 });
 
+describe('heat provenance', () => {
+  /** A radish in a heat run, which is the candidate every case below tampers with. */
+  async function heatCandidate(): Promise<{
+    context: GenerationContext;
+    candidate: TaskCandidate;
+  }> {
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'radish',
+          status: 'active',
+          current_stage_key: 'vegetative',
+        }),
+      ],
+      {
+        forecast: forecastFrom(
+          APRIL_DATES,
+          APRIL_DATES.map(() => ({ temperature_max_c: 30 })),
+        ),
+      },
+    );
+    const { candidates } = generateCandidates(context);
+    const candidate = candidates.find((row) => row.family === 'heat.protect');
+    if (candidate === undefined) throw new Error('The generator produced no heat candidate.');
+    return { context, candidate };
+  }
+
+  it('accepts the candidate the generator built from the record', async () => {
+    const { context, candidate } = await heatCandidate();
+
+    expect(reasonFor(context, candidate)).toBe('');
+  });
+
+  it('refuses an onset the crop record does not state', async () => {
+    const { context, candidate } = await heatCandidate();
+    const tampered: TaskCandidate = {
+      ...candidate,
+      slot_values: { ...candidate.slot_values, onset_temperature: 24 },
+    };
+
+    expect(reasonFor(context, tampered)).toContain('not the one the crop record states');
+  });
+
+  it('refuses a peak below the onset it says it fired on', async () => {
+    const { context, candidate } = await heatCandidate();
+    const tampered: TaskCandidate = {
+      ...candidate,
+      slot_values: { ...candidate.slot_values, peak_temperature: 20 },
+    };
+
+    expect(reasonFor(context, tampered)).toContain('peak below the onset');
+  });
+});
+
 describe('the safety carve-out', () => {
   it('gives every safety-critical template zero model-writable slots', () => {
     for (const template of TEMPLATES.filter((row) => row.safety_critical)) {
       expect(template.model_writable_slots).toHaveLength(0);
-      expect(template.body).not.toContain('{connective_weather_clause}');
+      expect(template.card_body).not.toContain('{connective_weather_clause}');
+      expect(template.instructions).not.toContain('{connective_weather_clause}');
     }
   });
 
@@ -321,17 +427,23 @@ describe('the safety carve-out', () => {
 describe('synthesis', () => {
   it('fills every slot from validated values and leaves no placeholder behind', async () => {
     const { context, candidate } = await firstSowCandidate();
-    const task = synthesise(candidate, context.at);
+    const task = synthesise(candidate, context.at, METRIC_UNITS);
 
-    expect(task.headline).toBe('Sow radish in the test bed');
+    expect(task.headline).toBe('Sow radish outdoors');
+    // The container the headline no longer names, because a headline may not
+    // carry text the gardener typed. See copy-length.test.ts.
+    expect(task.card_body).toContain('in the test bed');
+    expect(task.card_body).not.toContain('{');
     expect(task.instructions).not.toContain('{');
-    expect(task.instructions).toContain('12.7 mm deep');
+    // The record says 12.7 mm, which is Utah State's half inch written to a
+    // tenth of a millimetre nobody measured. The sentence states 13 mm.
+    expect(task.instructions).toContain('13 mm deep');
     expect(task.status).toBe('released');
   });
 
   it('uses the deterministic fallback clause, because no model runs in this slice', async () => {
     const { context, candidate } = await firstSowCandidate();
-    const task = synthesise(candidate, context.at);
+    const task = synthesise(candidate, context.at, METRIC_UNITS);
 
     expect(task.instructions).toContain('The ground is warm enough now');
   });
@@ -341,8 +453,64 @@ describe('synthesis', () => {
     const slots = { ...candidate.slot_values };
     delete slots['plant_name'];
 
-    expect(() => synthesise({ ...candidate, slot_values: slots }, context.at)).toThrow(
-      'has no value',
-    );
+    expect(() =>
+      synthesise({ ...candidate, slot_values: slots }, context.at, METRIC_UNITS),
+    ).toThrow('has no value');
+  });
+
+  it('writes the same task in the units the account reads', async () => {
+    const { context, candidate } = await firstSowCandidate();
+    const metric = synthesise(candidate, context.at, METRIC_UNITS);
+    const imperial = synthesise(candidate, context.at, IMPERIAL_UNITS);
+
+    // One template, one set of figures, two readings. Utah State published the
+    // half inch and the four inches that the record holds as 12.7 mm and 10.2 cm.
+    expect(metric.instructions).toContain('13 mm deep');
+    expect(metric.instructions).toContain('10 cm apart');
+    expect(imperial.instructions).toContain('1/2 in deep');
+    expect(imperial.instructions).toContain('4 in apart');
+  });
+
+  it('keeps the source-native figures on the task, so a changed setting re-renders', async () => {
+    const { context, candidate } = await firstSowCandidate();
+    const imperial = synthesise(candidate, context.at, IMPERIAL_UNITS);
+
+    // The task stores the record's own metric figure rather than the inches it
+    // was written in, which is what lets the same stored candidate be written
+    // again the day the gardener changes the setting.
+    expect(imperial.slot_values['sow_depth']).toBe(12.7);
+    expect(imperial.instructions).toContain('1/2 in deep');
+    expect(synthesise(candidate, context.at, METRIC_UNITS).instructions).toContain('13 mm deep');
+  });
+
+  it('states a temperature in the scale the account reads, independently of length', async () => {
+    const { context, candidate } = await greenhouseConditionCandidate();
+    const celsius = synthesise(candidate, context.at, METRIC_UNITS);
+    const fahrenheit = synthesise(candidate, context.at, IMPERIAL_UNITS);
+    const mixed = synthesise(candidate, context.at, {
+      length: 'imperial',
+      temperature: 'celsius',
+    });
+
+    // The curated seedling band is 18.3 to 23.9 C, which is NC State Table 16-3's
+    // 65 to 75 F. Reading it back in Fahrenheit lands on the published figures.
+    expect(celsius.instructions).toContain('18°C to 24°C by day');
+    expect(fahrenheit.instructions).toContain('65°F to 75°F by day');
+    // Length imperial, temperature Celsius: the two settings do not touch.
+    expect(mixed.instructions).toContain('18°C to 24°C by day');
+  });
+
+  it('states the water volume as the same figure as the depth, in either system', async () => {
+    const { context, candidate } = await wateringCandidate();
+    const metric = synthesise(candidate, context.at, METRIC_UNITS);
+    const imperial = synthesise(candidate, context.at, IMPERIAL_UNITS);
+
+    // A depth of water over an area is a volume exactly, so the two sentences
+    // state one figure twice and never two figures. The volume is derived from
+    // the rounded depth, which is what stops them disagreeing.
+    expect(metric.instructions).toContain('11 mm of water');
+    expect(metric.instructions).toContain('11 litres for every square metre of bed');
+    expect(imperial.instructions).toContain('1/2 in of water');
+    expect(imperial.instructions).toContain('2.8 gallons for every square yard of bed');
   });
 });

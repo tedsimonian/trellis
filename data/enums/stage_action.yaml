@@ -32,6 +32,12 @@ values:
       Remove a growing tip or side shoot with finger and thumb. Kept separate
       from `prune` because on a tomato it is a weekly job on soft growth and
       `prune` reads as something requiring tools and nerve.
+  - value: pollinate
+    rationale: >-
+      Say what has to reach the flowers for fruit to form. Only ever carried by
+      a crop whose record lists male and female flowers, because on a crop with
+      perfect flowers there is nothing to say and saying it anyway would invent
+      a worry.
   - value: harvest
     rationale: Pick or lift the crop, whether once or repeatedly.
   - value: protect

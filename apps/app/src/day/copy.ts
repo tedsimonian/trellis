@@ -1,0 +1,702 @@
+import {
+  formatMeasurement,
+  isFreezing,
+  type ForecastDay,
+  type TaskFamily,
+  type UnitPreferences,
+} from '@trellis/domain';
+
+/**
+ * Every sentence this slice writes for a gardener, in one file.
+ *
+ * The engine writes the task copy from its own catalogue; these are the strings
+ * around it, which no template owns: the window bar's slack, the counted line,
+ * the quiet day, and what the app says when it cannot check the weather.
+ *
+ * They are together for the same reason `packages/task-engine/src/templates.ts`
+ * is one file. `eslint.config.mjs` names both in the folk-measure and
+ * hardcoded-unit gates, so a dimension written here has to be a number and a
+ * unit and the unit has to come from the gardener's own setting. Add a file to
+ * that list the moment the product speaks from a new one.
+ *
+ * Two rules from the voice card decide how a number is written. A duration or a
+ * measurement is digits, because it is a figure: "3 days left". A count of
+ * things inside a sentence is a word up to nine and digits from ten, because it
+ * is prose: "four done", "20 more things".
+ */
+
+/** Numbers one to nine, as prose spells them. Ten and above are digits. */
+const SMALL_NUMBER_WORDS = [
+  'nothing',
+  'one',
+  'two',
+  'three',
+  'four',
+  'five',
+  'six',
+  'seven',
+  'eight',
+  'nine',
+] as const;
+
+/**
+ * The same numbers as the word that puts a thing in an order.
+ *
+ * One entry per number word above, because the count line names a position in
+ * the day and the day is capped at `renderRule.dayMaxCards`. Nothing past the
+ * cap can reach the fifth of these, and they are written out anyway so that
+ * raising the cap does not quietly fall through to the digits below.
+ */
+const SMALL_ORDINAL_WORDS = [
+  'first',
+  'second',
+  'third',
+  'fourth',
+  'fifth',
+  'sixth',
+  'seventh',
+  'eighth',
+  'ninth',
+] as const;
+
+/** Days in a week, for stating a long window as weeks rather than as a fortnight of days. */
+const DAYS_PER_WEEK = 7;
+
+/** The shortest window that reads better as weeks than as a count of days. */
+const WEEKS_FROM_DAYS = 14;
+
+/** Rain worth naming in the header, in millimetres. Below it the day reads as dry. */
+const RAIN_WORTH_NAMING_MM = 0.2;
+
+/**
+ * A count as a sentence spells it.
+ *
+ * @param count - How many things.
+ * @returns The word for one to nine, and the digits from ten.
+ */
+export function countWord(count: number): string {
+  return SMALL_NUMBER_WORDS[count] ?? String(count);
+}
+
+/**
+ * How much slack a window has left, in words.
+ *
+ * @param days - Whole days from today to the day the window closes.
+ * @returns The sentence the window bar states under its track.
+ */
+export function daysLeftSentence(days: number): string {
+  if (days <= 0) return TODAY_IS_THE_LAST_DAY;
+  if (days === 1) return TOMORROW_IS_THE_LAST_DAY;
+  if (days >= WEEKS_FROM_DAYS) return `${String(Math.floor(days / DAYS_PER_WEEK))} weeks`;
+  return `${String(days)} days left`;
+}
+
+/**
+ * What the window bar states on the last day of a window, and on the day before
+ * it.
+ *
+ * Named rather than written inline because the status kicker above the card
+ * says the same two things: a deadline inside a day of now is not a weekday any
+ * more, so naming one there would have the kicker and the bar under it
+ * disagreeing about which day the gardener is looking at.
+ */
+const TODAY_IS_THE_LAST_DAY = 'Today is the last day';
+const TOMORROW_IS_THE_LAST_DAY = 'Tomorrow is the last day';
+
+/**
+ * The kicker over a card that is not late: when the job runs out.
+ *
+ * Three shapes, all of them the design system's own. Weather is stated as a day
+ * to be ahead of, because a frost or a heat run arrives on a day and nothing
+ * moves it. Everything else is stated as a span, because a routine job can be
+ * done on any day of it and saying otherwise would invent a deadline the
+ * gardener does not have. A window with a fortnight left names weeks for the
+ * same reason `daysLeftSentence` does: a weekday two weeks out is ambiguous.
+ *
+ * Inside a day of the deadline the weekday is dropped, because "before
+ * Wednesday" said on a Wednesday morning reads as already too late.
+ *
+ * **Longer than `renderRule.kickerMaxChars`, on the weeks form only.** The
+ * design system states 28 characters for a kicker. Every shape here is inside
+ * it except "Any time in the next {n} weeks", which measures 29 to 32 and is
+ * the only family that does. It is left as it is rather than reworded, because
+ * the system's own drawn specimen is that same 30-character sentence
+ * (`scenario-onboarding.html`), so the two halves of the system disagree and
+ * the wording is not this file's to settle. Nothing in the app measures a
+ * kicker against that token today; see the note on `copy-length.test.ts` in the
+ * task engine for the only copy-length gate that exists.
+ *
+ * @param days - Whole days from today to the last day the job can be done.
+ * @param day - That day's weekday, in words.
+ * @param weatherForced - True where weather is what closes the window.
+ * @returns The phrase the kicker carries, at the kicker step and in the status ink.
+ */
+export function deadlineKicker(days: number, day: string, weatherForced: boolean): string {
+  if (days <= 0) return TODAY_IS_THE_LAST_DAY;
+  if (days === 1) return TOMORROW_IS_THE_LAST_DAY;
+  if (weatherForced) return `Before ${day}`;
+  if (days >= WEEKS_FROM_DAYS) {
+    return `Any time in the next ${countWord(Math.floor(days / DAYS_PER_WEEK))} weeks`;
+  }
+  return `Any day up to ${day}`;
+}
+
+/**
+ * What an overdue card says where its bar would have been.
+ *
+ * @param days - Whole days since the window closed.
+ * @returns The sentence, which states that the job is still open.
+ */
+export function daysPastSentence(days: number): string {
+  return days <= 1 ? 'Still open, 1 day past' : `Still open, ${String(days)} days past`;
+}
+
+/**
+ * How the weather line opens on a day that goes below freezing.
+ *
+ * The word comes first and the figure follows it, which is the shape the design
+ * system's own frost sentence takes: "Frost is forecast for Thursday night, at
+ * minus 2°C". A line that led with the figure would be carrying the warning in
+ * the number, and the number changes: minus 2 becomes 28 for a Fahrenheit
+ * reader, and 28 carries no alarm at all.
+ *
+ * "A low around" is the frost task's own phrase for the same figure, so the
+ * header and the card say one thing one way.
+ */
+const FROST_OPENING = 'Frost, a low around';
+
+/** The day's weather, as the header states it. */
+export interface WeatherLine {
+  /** The sentence, which names frost in words before it states any figure. */
+  readonly sentence: string;
+  /**
+   * True when the day goes below freezing, which is what marks the line in the
+   * frost colour and puts the frost glyph in front of it.
+   */
+  readonly frost: boolean;
+}
+
+/**
+ * The line under the day's date: the temperature, and rain when there is any.
+ *
+ * The recording is daily, so the figure is the day's high on an ordinary day.
+ * On a freezing one it is the day's low instead, because the low is the figure
+ * the warning is about and stating the high beside the word frost would be
+ * answering a question nobody asked.
+ *
+ * The freezing test is made against the stored Celsius value the recording
+ * carries, never against the string this function returns, so the same night is
+ * named a frost whichever scale the gardener reads. It is the reading's own
+ * temperature rather than the forecast's frost band, because the band is a
+ * probability across ensemble members and belongs to the task the engine
+ * generates; this line states what the day itself does.
+ *
+ * Every figure goes through the conversion layer like every other measurement in
+ * the product, which is why this function needs the gardener's settings.
+ *
+ * @param day - The forecast row for the day being shown.
+ * @param units - The gardener's two unit settings.
+ * @returns The weather in a few words, and whether it is a frost.
+ */
+export function weatherLine(day: ForecastDay, units: UnitPreferences): WeatherLine {
+  const frost = isFreezing({ value: day.temperature_min_c, unit: 'C' });
+  const reading = frost ? day.temperature_min_c : day.temperature_max_c;
+  const figure = formatMeasurement({ value: reading, unit: 'C' }, units);
+  const named = frost ? `${FROST_OPENING} ${figure}` : figure;
+  return {
+    sentence: day.precipitation_mm >= RAIN_WORTH_NAMING_MM ? `${named}, rain` : named,
+    frost,
+  };
+}
+
+/**
+ * The same count, as the first word of a sentence spells it.
+ *
+ * The counted line opens on the number, so the number is capitalised there. The
+ * finished sentence carries the same word mid-clause and leaves it lowercase,
+ * which is how the design system draws both.
+ *
+ * @param count - How many things.
+ * @returns The word or the digits, with a capital first letter.
+ */
+export function countWordCapitalised(count: number): string {
+  const word = countWord(count);
+  return word.charAt(0).toUpperCase() + word.slice(1);
+}
+
+/**
+ * The horizon a counted line names when everything it counted falls inside the
+ * month being looked at.
+ */
+export const THIS_MONTH = 'this month';
+
+/**
+ * The horizon it names when the count runs past the end of that month.
+ *
+ * @param month - The month the counted work all falls before.
+ * @returns The phrase the line ends on.
+ */
+export function beforeMonth(month: string): string {
+  return `before ${month}`;
+}
+
+/**
+ * The counted line, which says exactly how much is being held back.
+ *
+ * A number is the honest form of that sentence. "More" on its own is a tease,
+ * and a hidden overview is a lie the screen would be telling all season.
+ *
+ * The horizon is half of that honesty and the number is the other half. The
+ * count is taken over everything the season still holds, so the sentence has to
+ * reach as far as the count does: the design system draws it both ways, "Two
+ * more things this month" and "20 more things before September", and a line
+ * naming a nearer horizon than the count covers is the lie this line exists to
+ * prevent.
+ *
+ * @param count - Everything the day is not showing, over the whole horizon.
+ * @param horizon - How far the count reaches, as the two phrases above state it.
+ * @returns The line, or null when there is genuinely nothing behind it.
+ */
+export function countedLine(count: number, horizon: string): string | null {
+  if (count <= 0) return null;
+  const things = count === 1 ? 'more thing' : 'more things';
+  return `${countWordCapitalised(count)} ${things} ${horizon}`;
+}
+
+/**
+ * What the finished state says once every job has been answered.
+ *
+ * The tally is deliberately not in it. The count line above the stage carries
+ * that, and the design system draws the two together: "All three done" over the
+ * progress row, and this sentence on the stage under it. Saying the number
+ * twice in adjacent lines is the one thing having both would produce.
+ *
+ * @param heldBack - How many the day kept back, which is the cap doing its work.
+ * @returns The sentence, at the size the finished state draws it.
+ */
+export function finishedSentence(heldBack: number): string {
+  if (heldBack <= 0) return EVERYTHING_FOR_TODAY;
+  return `${EVERYTHING_FOR_TODAY} I have kept ${countWord(heldBack)} more back for tomorrow.`;
+}
+
+/** What the finished day opens with, which is the design system's own heading for it. */
+const EVERYTHING_FOR_TODAY = 'That is everything for today.';
+
+/**
+ * The count line on a day with nothing on it at all.
+ *
+ * It is the legend of the progress row rather than the heading of the stage,
+ * which is the design system's arrangement: the row says how much of the day is
+ * left and this names the amount, while the stage below states what that means
+ * for the gardener.
+ */
+const NOTHING_TODAY = 'Nothing today';
+
+/** The sentence on the stage of that day, which states the position rather than apologising. */
+export const REST_SENTENCE = 'Nothing needs you today.';
+
+/** The count line once a one-job day has been answered. */
+const NOTHING_LEFT_TODAY = 'Nothing left today';
+
+/** The count line on a day holding exactly one job that has not been answered. */
+const THE_ONLY_ONE_TODAY = 'The only one today';
+
+/**
+ * The line between the progress row and the card: where in the day this is.
+ *
+ * The number is the point, in the same way it is on the counted line under the
+ * footer. A gardener handed one job at a time has no other way to tell a day of
+ * one from a day of four, and a screen that will not say which is asking to be
+ * trusted about the pace without showing its working.
+ *
+ * Five sentences cover every day, and all five are the design system's own. The
+ * two singular ones are separate strings rather than the plural ones with a one
+ * in them, because "The first of one" and "All one done" are not English.
+ *
+ * @param answered - How many of the day's jobs have been answered.
+ * @param total - How many the day handed over.
+ * @returns The line, at the legend step above the stage.
+ */
+export function dayCountLine(answered: number, total: number): string {
+  if (total <= 0) return NOTHING_TODAY;
+  if (answered >= total) return total === 1 ? NOTHING_LEFT_TODAY : `All ${countWord(total)} done`;
+  if (total === 1) return THE_ONLY_ONE_TODAY;
+  const ordinal = SMALL_ORDINAL_WORDS[answered];
+  if (ordinal === undefined) return `${String(answered + 1)} of ${String(total)}`;
+  return `The ${ordinal} of ${countWord(total)}`;
+}
+
+/** What the after line says on the last job of a day. */
+const THE_LAST_ONE = 'The last one';
+
+/**
+ * The line under the card: how much of the day is behind it.
+ *
+ * Digits rather than a word, because it is the design system's own drawing and
+ * because the sentence is a count of things still coming rather than prose
+ * about them. It is the other half of the count line above the stage: that one
+ * says where this job is, and this one says what is left after it.
+ *
+ * @param after - How many jobs the day still holds behind the one on the stage.
+ * @returns The line, or the sentence that says there are none.
+ */
+export function afterLine(after: number): string {
+  return after <= 0 ? THE_LAST_ONE : `${String(after)} more after this`;
+}
+
+/** The kicker above the next dated thing, on the finished and the quiet day alike. */
+export const NEXT_LABEL = 'Next';
+
+/**
+ * The next dated thing, which both the finished and the quiet day end on.
+ *
+ * @param day - The day it falls on, in words.
+ * @param headline - The job's own headline, which the engine wrote.
+ * @returns One line naming the day and the job.
+ */
+export function nextThingLine(day: string, headline: string): string {
+  return `${day} - ${headline}`;
+}
+
+/** What the quiet day offers instead of work. An invitation, at the weight of one. */
+export const ADD_A_NOTE = 'Add a note about the garden';
+
+/** The primary action on a card inside its window. A verb the gardener would say. */
+const DONE = 'Done';
+
+/**
+ * The same action on a card whose window has closed.
+ *
+ * The late-completion card draws it as "Mark done", because the tap no longer
+ * says the work happened now: it opens the question of which day it happened on.
+ * The label states that before it is pressed rather than after.
+ */
+const MARK_DONE = 'Mark done';
+
+/**
+ * Which of the two the primary carries.
+ *
+ * @param windowClosed - True once the job is past its own window.
+ * @returns The label the primary draws.
+ */
+export function donePrimaryLabel(windowClosed: boolean): string {
+  return windowClosed ? MARK_DONE : DONE;
+}
+
+/** The quiet action beside it. Deferral is the pressure valve, so it is always there. */
+export const NOT_TODAY = 'Not today';
+
+/** What the failed state offers. One action, and it is the one that helps. */
+export const TRY_AGAIN = 'Try again';
+
+/**
+ * The question a late completion asks, and its three answers.
+ *
+ * The design system's confirmation rule is degrees rather than a boolean, no
+ * more of them than `renderRule.confirmationMaxDegrees` allows, in the order of
+ * the thing being measured. Here the thing being measured is how long ago, so
+ * the order runs from the most recent answer to the one that needs a list.
+ * Nothing here implies the gardener failed: the question is about the record,
+ * never about them.
+ *
+ * These are the words. `COMPLETION_DEGREES` in `./completion` is the list the
+ * footer draws, and it is what that ceiling is asserted against.
+ */
+export const WHEN_DID_YOU_DO_IT = 'When did you do it?';
+
+/** The first degree, and the primary. One tap covers the common case. */
+export const JUST_NOW = 'Just now';
+
+/** The second degree, and by a long way the second most common answer. */
+export const YESTERDAY = 'Yesterday';
+
+/** The third, which opens the list rather than answering by itself. */
+export const PICK_A_DAY = 'Pick a day';
+
+/**
+ * The verb each kind of job is finished with, as the question of when says it.
+ *
+ * The design system names the work rather than the tap: "Which day did you pot
+ * it on?", not "Which day did you do it?". A gardener answering three days late
+ * is looking at a list of days and nothing else, so the sentence above it is the
+ * only thing left saying which job is being filed.
+ *
+ * **The record is exhaustive over `TaskFamily`, and that is the whole mechanism.**
+ * A family added to `data/enums/task_family.yaml` with no verb here fails to
+ * compile, which is what the captain settled on 2026-08-10: a new kind of job
+ * cannot ship without its own verb. There is deliberately no fallback sentence,
+ * because a fallback is how the flat wording would come back months later with
+ * nothing failing. `copy.test.ts` proves both halves.
+ *
+ * **The verb is written bare, not inflected.** "Did you" already carries the
+ * past tense, so the phrase after it is "pot it on" rather than "potted it on".
+ * The past-tense form of the same action is the diary's job and the task
+ * catalogue already writes it, one `diary_headline` per template.
+ *
+ * Every phrase below is taken from the family's own templates in
+ * `packages/task-engine/src/templates.ts` where it has any, and from the
+ * family's rationale in `data/enums/task_family.yaml` where it has none yet.
+ * Nothing here is a new register: the words are the ones the catalogue already
+ * puts on the card and in the diary.
+ */
+export const COMPLETION_VERB_BY_FAMILY: Readonly<Record<TaskFamily, string>> = {
+  // "Sow {plant_name} indoors" / "outdoors", and the next batch of a crop
+  // already growing. One verb covers all three, because the list of days is
+  // already about one job and the sowing is what the gardener remembers.
+  'sow.indoor': 'sow it',
+  'sow.direct': 'sow it',
+  'sow.succession': 'sow it',
+  // The design system's own words, in `scenario-late-completion.html`.
+  pot_on: 'pot it on',
+  harden_off: 'harden it off',
+  // "Plant out the {plant_name}". The gardener's word for it, not the schema's.
+  transplant: 'plant it out',
+  'water.outdoor': 'water it',
+  'water.indoor': 'water it',
+  'water.greenhouse': 'water it',
+  // "Cover the {plant_name} tonight". The family also covers moving a plant, and
+  // the card that was drawn is what says which; this names the common one.
+  'frost.protect': 'cover it',
+  // "Protect the {plant_name} from the heat", which is the template's own verb.
+  'heat.protect': 'protect it from the heat',
+  // "Thin the {plant_name} seedlings". Plural, because seedlings are.
+  thin: 'thin them',
+  // "Put a {support_kind} in for the {plant_name}". The kind is a slot the
+  // question has no room for, so it says the support.
+  support: 'put the support in',
+  // "Pinch out the side shoots" and "the tips". Both plural.
+  'prune.pinch': 'pinch them out',
+  // "Watch for the female {plant_name} flowers". The job is the watching.
+  pollinate: 'watch for the flowers',
+  // Moving a plant or changing a grow light. The light is what changed either
+  // way, which is the one thing both actions have in common.
+  'light.adjust': 'adjust the light',
+  // "Hold the greenhouse for the {plant_name}", which is the template's verb.
+  'greenhouse.condition': 'hold the greenhouse',
+  // Opening or closing it. One word covers both directions, and it is the
+  // family's own.
+  'greenhouse.vent': 'vent the greenhouse',
+  // The one number the app cannot derive, which a thermometer carries.
+  'greenhouse.read': 'read the thermometer',
+  // "Harvest the {plant_name}" on the card, "Picked the {plant_name}" in the
+  // diary. The diary's word, because this sentence is about what happened.
+  harvest: 'pick it',
+  // "Got the {plant_name} seed in". Never a shop and never a price, per design
+  // system amendment A10, so the verb stops at having it.
+  acquire: 'get it in',
+  // A question the engine cannot answer any other way. What the gardener did
+  // was look.
+  'observe.confirm': 'check it',
+  // "The planting is finished. Clear it and record the outcome."
+  end_of_life: 'clear it',
+};
+
+/**
+ * The heading on the list of days, written from the job's own verb.
+ *
+ * @param family - The kind of job being filed.
+ * @returns The question, naming the work rather than the tap.
+ */
+export function whichDayQuestion(family: TaskFamily): string {
+  return `Which day did you ${COMPLETION_VERB_BY_FAMILY[family]}?`;
+}
+
+/** What the row for the day the window closed says about itself. */
+export const WINDOW_CLOSED = ' - the day the window closed';
+
+/** What the earliest row says when the task's own start is what stops the list. */
+export const GAVE_YOU_THIS = ' - the day I gave you this';
+
+/**
+ * What the list says about where it stops.
+ *
+ * Stated rather than hidden. A list that silently refuses a day teaches the
+ * gardener that the record is not theirs to correct, and the reason it stops is
+ * a fact about the task rather than a limit imposed on them.
+ *
+ * @param dayPhrase - The earliest day offered, as a sentence names it.
+ * @param boundedByTask - True when the task's own start is what stops the list.
+ * @returns The sentence under the heading.
+ */
+export function backstopSentence(dayPhrase: string, boundedByTask: boolean): string {
+  const stem = `Anything back to ${dayPhrase}`;
+  return boundedByTask ? `${stem}, when I gave you the task.` : `${stem}.`;
+}
+
+/**
+ * What the app says once a late completion has been filed.
+ *
+ * The response to a late completion is a fact about the record, and the system
+ * showing its working is the strongest possible reason to tell it the truth next
+ * time. Never a word of forgiveness, because nothing needed forgiving.
+ *
+ * @param day - The day it was filed on, in words.
+ * @returns The line under the finished state.
+ */
+export function filedOnLine(day: string): string {
+  return `Filed on ${day}, which is the day you did it and not today.`;
+}
+
+/**
+ * Everything the task detail view says that no template owns.
+ *
+ * The screen that says exactly how to do the job on the card, which is where
+ * every figure the crop record holds is stated. The four questions below are
+ * the questions a gardener asks in the order they ask them, and they are the
+ * design system's own words for them rather than the schema's: the record calls
+ * the second of the two spacings `spacing_in_row_cm`, and nobody standing over
+ * a row of seedlings calls it that.
+ *
+ * The figures themselves are not here. They come out of the curated record
+ * through `formatMeasurement`, which is what puts them in the gardener's own
+ * units; `day/detail.ts` is what reads them.
+ */
+
+/** What a screen reader says in place of the back chevron. */
+export const BACK = 'Back';
+
+/** The heading over the table of figures. */
+export const THE_FIGURES = 'The figures';
+
+/** The heading over the one part of a job no other surface carries. */
+export const KNOW_IT_WORKED = 'You will know it worked when';
+
+/** How deep the seed goes. */
+export const HOW_DEEP = 'How deep';
+
+/** How far apart it goes in, and how far apart the plants stand when they are set out. */
+export const HOW_FAR_APART = 'How far apart';
+
+/** How far apart the seedlings are left once the weaker ones have been taken out. */
+export const THIN_TO = 'Thin to';
+
+/** How long the crop takes from this job to something worth picking. */
+export const READY_IN = 'Ready in';
+
+/**
+ * When the thinning happens, which is the one figure on this screen with a
+ * condition on it rather than a date.
+ *
+ * A thinning distance with no cue is a figure a beginner cannot act on: too
+ * early and the row is thinned to seedlings that were never going to make it,
+ * too late and the roots come up together. The first true leaves are the cue
+ * every consulted source gives, and it is a thing to look at rather than a day
+ * to count to.
+ */
+export const ONCE_THE_TRUE_LEAVES_OPEN = 'once the first true leaves open';
+
+/**
+ * What the disclosure over the weather reasoning says closed.
+ *
+ * What it says open is `HIDE_THE_REASON` in `garden/copy.ts`, which every
+ * disclosure holding a reason shares. Import it rather than writing the words
+ * again here.
+ */
+export const WHY_NOW = 'Why now?';
+
+/**
+ * The escape at the foot of the detail view.
+ *
+ * The same answer the quiet control on the card gives, said as the gardener
+ * would say it. It is a disclosure rather than a second primary because the
+ * window bar is what absorbs a day missed, so nothing here is a failure state
+ * and nothing here apologises.
+ */
+export const COULD_NOT_DO_THIS_TODAY = 'I could not do this today';
+
+/**
+ * A curated range, as the detail view states it.
+ *
+ * Both ends, never a midpoint. Two sources that disagree produce a range and
+ * the honest form of it is to say so; a number nobody published is the one
+ * thing this product will not print. A range whose ends meet collapses to one
+ * figure, because "2 cm to 2 cm" is a range only in the data.
+ *
+ * @param low - The bottom of the published range, already written.
+ * @param high - The top of it, already written.
+ * @returns One figure, or both with the word between them.
+ */
+export function figureRange(low: string, high: string): string {
+  return low === high ? low : `${low} to ${high}`;
+}
+
+/**
+ * How long the crop takes, which is a count of days rather than a measurement.
+ *
+ * Days are the same word in both unit systems, so this is the one figure on the
+ * screen that does not go through the conversion layer. Digits, because a
+ * duration is a figure and the voice card spells figures in digits.
+ *
+ * @param low - The fewest days any consulted source published.
+ * @param high - The most.
+ * @returns The figure, with its unit.
+ */
+export function daysRange(low: number, high: number): string {
+  const days = low === high ? String(low) : `${String(low)} to ${String(high)}`;
+  return `${days} days`;
+}
+
+/**
+ * The task family the icon set names a glyph for.
+ *
+ * Frost is the one weather the design system draws, and the one the app has to
+ * name in words wherever it states a figure below freezing. Typed against
+ * `TaskFamily` for the reason `COMPLETION_VERB_BY_FAMILY` is: a family renamed
+ * in `data/enums/task_family.yaml` has to fail to compile here rather than
+ * quietly stop matching.
+ */
+export const FROST_FAMILY: TaskFamily = 'frost.protect';
+
+/** The word that names frost, wherever the product marks a figure as one. */
+export const FROST_WORD = 'Frost';
+
+/**
+ * The word that names the weather closing a window.
+ *
+ * The icon set says an icon may replace a word only for back, close and camera,
+ * so weather always carries its word. There is one word per weather family and
+ * the family is what the engine already decided.
+ *
+ * Partial over `TaskFamily`, deliberately, and the one record in this file that
+ * is: most families are not weather at all, so an exhaustive one would need a
+ * word for potting on. The keys are still checked against the union, which is
+ * what stops a renamed family leaving a tag that matches nothing.
+ */
+export const WEATHER_TAGS: Readonly<Partial<Record<TaskFamily, string>>> = {
+  [FROST_FAMILY]: FROST_WORD,
+  'heat.protect': 'Heat',
+};
+
+/**
+ * What the app says when it is showing weather it could not check.
+ *
+ * Not an error and never the word. It states what is true, timestamps it, and
+ * gets out of the way. A frost warning resting silently on a stale forecast is
+ * the worst failure in the product, so the staleness is said out loud.
+ *
+ * @param day - The day the weather was last known good for, in words.
+ * @returns The sentence.
+ */
+export function staleWeatherLine(day: string): string {
+  return `I have not been able to check your weather since ${day}. This is what I knew then.`;
+}
+
+/** What the app says when it has no signal at all. */
+export function offlineLine(day: string): string {
+  return `No signal here. This is what I knew on ${day}.`;
+}
+
+/** The heading on the one state where something genuinely went wrong. */
+export const FAILED_HEADING = 'I could not save that';
+
+/** What it says under the heading: what happened, and what is safe. */
+export const FAILED_SENTENCE =
+  'Your answer is still here and I will try again. Nothing has been lost.';
+
+/** The four destinations, in the order the tab bar draws them. */
+export const TAB_LABELS = {
+  tasks: 'Tasks',
+  garden: 'Garden',
+  diary: 'Diary',
+  you: 'You',
+} as const;

@@ -1,0 +1,75 @@
+name: plant_archetype
+scope: crop
+value_type: string
+postgres_type: plant_archetype
+ordered: false
+summary: >-
+  Which drawn silhouette stands for this crop in the garden plot. The design
+  system draws eleven shapes at four growth stages rather than one drawing per
+  crop, so a crop names the shape it is drawn as and the fortieth crop costs no
+  drawing at all. It is a fact about how the plant looks from above, which is why
+  it sits beside `crop_family` on the record rather than inside a cited field
+  group: no extension source publishes a silhouette.
+values:
+  - value: rosette
+    rationale: >-
+      A low whorl of leaves opening from a central point, widening as it grows.
+      Lettuce, spinach, chard, rocket.
+  - value: root
+    rationale: >-
+      A tuft of top growth over a swollen root, and the root is drawn once it is
+      the part worth lifting. Radish, carrot, beetroot, turnip.
+  - value: tuber
+    rationale: >-
+      A low haulm sitting close over a cluster of swellings strung on a stolon,
+      so the drawing counts them rather than showing one. Potato, sweet potato,
+      Jerusalem artichoke.
+    considered_instead: root
+    why_not: >-
+      The root silhouette is one swelling on a taproot, which is a radish
+      exactly, and one potato plant lifts a handful. A cluster drawn as a single
+      root would state the wrong quantity at the moment the gardener is deciding
+      whether it is worth lifting.
+    reserved: Declared with the silhouette. Nothing in this set is a tuber, and the first one is a potato.
+  - value: fruiting
+    rationale: >-
+      A single upright stem carrying leaves in tiers and fruit hanging off it.
+      Tomato, pepper, aubergine.
+  - value: vine
+    rationale: >-
+      A sprawling runner with large leaves spreading away from one crown, which
+      is why it is drawn wider than its container. Bean, cucumber, courgette,
+      watermelon.
+  - value: herb
+    rationale: >-
+      A short bushy plant of paired leaves on branching stems, picked
+      continuously rather than lifted. Basil, mint, coriander, parsley.
+  - value: allium
+    rationale: >-
+      Upright strap leaves rising from a bulb at ground level. Spring onion,
+      chive, garlic.
+  - value: brassica
+    rationale: >-
+      Broad leaves on a thick stem with a head forming at the centre once it
+      matures. Kale, broccoli, cabbage.
+  - value: flower
+    rationale: >-
+      A slim stem with small leaves and an open bloom at the top, which is the
+      part the gardener is growing it for. Marigold, nasturtium, calendula.
+  - value: tree
+    rationale: >-
+      A bare woody trunk under a canopy that holds the crop clear of the ground,
+      drawn the same whether the crop is a fruit or a nut. Apple, plum, cherry,
+      walnut, hazel.
+    considered_instead: fruiting
+    why_not: >-
+      The fruiting stem carries leaves the whole way to the ground and finishes
+      in one season, and a tree is bare below its canopy and lives for decades.
+      In a box this size the difference cannot be told by height, so it is told
+      by the clear trunk the stem does not have.
+    reserved: Declared with the silhouette. Nothing in this set is a tree, and the first one is an apple.
+  - value: micro
+    rationale: >-
+      Many seedlings sown shoulder to shoulder and cut as one, so the drawing is
+      a stand rather than a plant. Microgreens, cress, salad mix.
+    reserved: Declared for the microgreen pass, which is the only crop kind a windowsill tray suits.

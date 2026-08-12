@@ -1,0 +1,27 @@
+name: heat_relief
+scope: crop
+value_type: string
+postgres_type: heat_relief
+ordered: false
+summary: >-
+  What the gardener can actually do about a run of hot days, per crop. An
+  interrupt with no action is bad news and nothing else, so a curated heat
+  response has to name at least one of these. A closed vocabulary because each
+  value is one written instruction in the task, and an action nothing publishes
+  for this crop must not be offered for it.
+values:
+  - value: shade
+    rationale: >-
+      Put shade over the planting through the hottest part of the day. The one
+      action that changes the temperature the plant actually sits at, and the
+      only one that helps a crop already carrying open flowers.
+  - value: water_timing
+    rationale: >-
+      Water before the heat arrives rather than during it. Wet ground stays
+      cooler than dry ground, and heat stress and water stress are reported
+      together by every consulted source, so the two are one action.
+  - value: harvest_early
+    rationale: >-
+      Take the crop now rather than leaving it out through the run. Only offered
+      where there is something already worth eating, which is why it is a
+      separate value and not folded into `shade`.

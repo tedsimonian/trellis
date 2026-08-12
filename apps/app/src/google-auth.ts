@@ -5,7 +5,12 @@ import {
   statusCodes,
 } from '@react-native-google-signin/google-signin';
 
+import type { Session } from '@supabase/supabase-js';
+
 import { env } from './env';
+import { ensureProfile } from './profile';
+import { recordLandingNote } from './sign-in/landing-note';
+import { performSignOut, type SignOutOutcome } from './sign-out';
 import { supabase } from './supabase';
 
 /**
@@ -34,6 +39,34 @@ export function configureGoogleSignIn(): void {
 }
 
 /**
+ * Whether this phone has signed in with Google before.
+ *
+ * Play Services holds the answer and this reads it; nothing here remembers or
+ * infers it. That is what lets the sign-in screen state the provider the
+ * gardener used last time rather than guess at it, which the voice card would
+ * make an invented fact.
+ *
+ * Synchronous, and safe from the first frame: `configureGoogleSignIn` runs once
+ * in `index.ts` before the root component is registered.
+ *
+ * @returns True where an account has signed in on this phone and not been
+ *          cleared since.
+ */
+export function hasSignedInBefore(): boolean {
+  return GoogleSignin.hasPreviousSignIn();
+}
+
+/**
+ * What is said when the phone's Play Services is too old to sign in.
+ *
+ * Exported because it is the reason `screens-sign-in.html` draws its own failed
+ * state with, and the visual harness drives that state so the picture it takes
+ * says the same words the app really says rather than a retyped copy of them.
+ */
+export const PLAY_SERVICES_OUT_OF_DATE =
+  'This phone needs an up-to-date Google Play Services to sign in.';
+
+/**
  * The native failures worth rewording, keyed by the code the module reports.
  *
  * Only these two. Every other code is shown as itself, because inventing
@@ -42,16 +75,26 @@ export function configureGoogleSignIn(): void {
  */
 const MESSAGE_BY_NATIVE_CODE: Readonly<Record<string, string>> = {
   [statusCodes.IN_PROGRESS]: 'A sign-in is already in progress.',
-  [statusCodes.PLAY_SERVICES_NOT_AVAILABLE]:
-    'This phone needs an up-to-date Google Play Services to sign in.',
+  [statusCodes.PLAY_SERVICES_NOT_AVAILABLE]: PLAY_SERVICES_OUT_OF_DATE,
 };
+
+/**
+ * What is said under the heading when Google reported nothing readable.
+ *
+ * `voice-rules.html` bans *error*, *invalid* and *failed* by name, and this line
+ * said "Sign-in failed." until 2026-08-12. What replaces it is not a friendlier
+ * guess at the cause: `screens-sign-in.html` is explicit that a made-up reason
+ * hides the one detail that would identify the failure, so this says only the
+ * true thing, which is that there is no reason to pass on.
+ */
+const NO_REASON_GIVEN = 'Google did not say why. Try again.';
 
 /**
  * @param error - Whatever was thrown.
  * @returns Its message, or a stand-in when it was not an error.
  */
 function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : 'Sign-in failed.';
+  return error instanceof Error ? error.message : NO_REASON_GIVEN;
 }
 
 /**
@@ -67,10 +110,41 @@ function describeFailure(error: unknown): SignInOutcome {
   if (error.code === statusCodes.SIGN_IN_CANCELLED) {
     return { kind: 'cancelled' };
   }
+  // A code the product does not recognise is shown as the platform reported it,
+  // which is `screens-sign-in.html`'s own rule: where the reason is not one the
+  // product knows, the platform's own sentence is shown rather than a friendly
+  // invention. The code goes with it because it is the one detail that would
+  // identify the failure, and the sentence alone often does not.
   return {
     kind: 'failed',
-    message: MESSAGE_BY_NATIVE_CODE[error.code] ?? `Google sign-in failed (${error.code}).`,
+    message: MESSAGE_BY_NATIVE_CODE[error.code] ?? `${messageOf(error)} (${error.code})`,
   };
+}
+
+/**
+ * Gives the new session a profile row, and refuses the sign-in when it cannot.
+ *
+ * Supabase creates an auth user and stops there. Everything the product owns
+ * keys on `profiles.id`, so an auth user with no profile is an account that
+ * opens onto nothing, and every screen after this one would have to carry a
+ * case for it. Making "signed in" mean "has a profile" is what stops that
+ * spreading.
+ *
+ * The Supabase session alone is ended on failure, and not the cached Google
+ * account. Pressing the button again should retry the same account rather than
+ * reopening the chooser, because the account was never the problem.
+ *
+ * @param session - The session Supabase just returned.
+ * @returns The outcome to show.
+ */
+async function claimProfile(session: Session): Promise<SignInOutcome> {
+  const outcome = await ensureProfile((args) => supabase.rpc('ensure_profile', args), session);
+  if (outcome.kind === 'ready') {
+    return { kind: 'signed-in' };
+  }
+
+  await supabase.auth.signOut();
+  return { kind: 'failed', message: outcome.message };
 }
 
 /**
@@ -81,8 +155,18 @@ function describeFailure(error: unknown): SignInOutcome {
  * @returns The outcome to show.
  */
 async function exchangeIdToken(idToken: string): Promise<SignInOutcome> {
-  const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token: idToken });
-  return error ? { kind: 'failed', message: error.message } : { kind: 'signed-in' };
+  const { data, error } = await supabase.auth.signInWithIdToken({
+    provider: 'google',
+    token: idToken,
+  });
+
+  // Narrowing on the error is what makes `data.session` a session rather than a
+  // nullable one: the response is a union, not a pair of independent fields.
+  if (error) {
+    return { kind: 'failed', message: error.message };
+  }
+
+  return await claimProfile(data.session);
 }
 
 /**
@@ -129,11 +213,20 @@ export async function signInWithGoogle(): Promise<SignInOutcome> {
 /**
  * Ends the Supabase session and clears the cached Google account.
  *
- * Both halves, in that order. Clearing only the Supabase session leaves the
- * next sign-in silently reusing the same Google account, which makes signing
- * in as somebody else look broken.
+ * The rule and its two failure paths live in `sign-out.ts`, which knows nothing
+ * about Supabase or Play Services. This is the wiring: the two calls the rule
+ * needs, and where the note goes.
+ *
+ * The note is left here rather than handed to the caller, because the caller is
+ * the screen that is about to be replaced. See `sign-in/landing-note.ts`.
+ *
+ * @returns Whether the gardener is signed out, and what to say if not.
  */
-export async function signOut(): Promise<void> {
-  await supabase.auth.signOut();
-  await GoogleSignin.signOut();
+export async function signOut(): Promise<SignOutOutcome> {
+  const outcome = await performSignOut(
+    () => supabase.auth.signOut(),
+    () => GoogleSignin.signOut(),
+  );
+  if (outcome.kind === 'signed-out') recordLandingNote(outcome.note);
+  return outcome;
 }

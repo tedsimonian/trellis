@@ -1,30 +1,44 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 
-import { resolveBuildEnv } from '../build-env';
-import { PUBLIC_ENV_KEYS } from '../src/env-contract';
+import { resolveBuildEnv, resolveProductionEnv } from '../build-env';
+import { PRODUCTION_ENV_KEYS, PUBLIC_ENV_KEYS } from '../src/env-contract';
+import type { PartialPublicEnv, PublicEnv } from '../src/env-contract';
 
 /**
- * The EAS environments the build profiles read, per eas.json.
+ * The EAS environments that take the development values.
  *
- * All three take the same values, because all three are the same app talking to
- * the same Supabase project: nothing here distinguishes a preview build from a
- * production one. They are separate environments so that a value which does
- * differ later, such as a staging Supabase project, has somewhere to differ.
+ * Both are the development pipeline, so both hold the same thing. `development`
+ * is what the development client on the phone reads, and `preview` is what a
+ * push to `develop` builds and updates. They are separate environments so that
+ * a value which does differ later has somewhere to differ.
  *
  * A build fails outright when its environment is empty, because `app.config.ts`
  * validates the environment before it returns a config. So an environment that
  * is never used still has to be filled.
  */
-const EAS_ENVIRONMENTS = ['development', 'preview', 'production'] as const;
+const DEVELOPMENT_EAS_ENVIRONMENTS = ['development', 'preview'] as const;
 
 /**
- * How EAS should treat these values.
+ * The one EAS environment that takes the production values.
  *
- * `plaintext`, deliberately. Every one of them ships inside the APK, so marking
- * them secret would hide them from the person maintaining the project without
- * hiding them from anybody holding the app. The values that are genuinely
- * secret are not in this list at all.
+ * What a push to `main` builds and updates, against the production Supabase
+ * project. Nothing from the development half reaches it: its values come from
+ * the `PROD_` names and from nowhere else.
+ */
+const PRODUCTION_EAS_ENVIRONMENT = 'production';
+
+/**
+ * How EAS should treat these values, in every environment, production included.
+ *
+ * `plaintext`, deliberately. Every one of them ships inside the installed app,
+ * so marking them `secret` would hide them from the person maintaining the
+ * project without hiding them from anybody holding the app. It would also stop
+ * EAS printing them back, which is how a wrong value gets spotted. Do not
+ * "fix" this to `secret` or `sensitive`. The values that are genuinely secret
+ * are not in this list at all: `src/env-contract.ts` is the allow list, and it
+ * declares only the Supabase address, its publishable key and the Google client
+ * identifiers.
  */
 const EAS_VISIBILITY = 'plaintext';
 
@@ -67,6 +81,36 @@ function setVariable(appDir: string, environment: string, name: string, value: s
 }
 
 /**
+ * Fills one EAS environment, skipping anything that has not been recorded yet.
+ *
+ * A value the contract marks optional and the file does not carry is skipped
+ * rather than failing the run, and is picked up on the next run once it exists.
+ * `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID` is the one in that position for
+ * development, and the production half is filled in over several sittings.
+ *
+ * @param appDir - The `apps/app` directory.
+ * @param environment - The EAS environment to write into.
+ * @param values - The validated values for that environment.
+ * @param sourceKeyFor - Names the `.env` key a value comes from, so a skip
+ *   message names the line the reader has to go and add.
+ */
+function fillEnvironment(
+  appDir: string,
+  environment: string,
+  values: PartialPublicEnv,
+  sourceKeyFor: (key: keyof PublicEnv) => string,
+): void {
+  for (const key of PUBLIC_ENV_KEYS) {
+    const value = values[key];
+    if (value === undefined) {
+      console.log(`skipped ${environment}: ${sourceKeyFor(key)} is not set yet`);
+      continue;
+    }
+    setVariable(appDir, environment, key, value);
+  }
+}
+
+/**
  * Copies the public half of the repository's `.env` up to EAS, into every
  * environment a build profile can name.
  *
@@ -75,9 +119,12 @@ function setVariable(appDir: string, environment: string, name: string, value: s
  * what `src/env-contract.ts` declares: the schema strips everything else, so a
  * secret sitting in the same file cannot travel with them.
  *
- * A value the contract marks optional and the file does not carry is skipped
- * rather than failing the run, and is picked up on the next run once it exists.
- * `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID` is the one in that position today.
+ * One `.env` describes both environments. The unprefixed names are development
+ * and fill `development` and `preview`; the `PROD_` names are production and
+ * fill `production` alone. A production value that is missing is skipped, never
+ * filled in from its development counterpart, because that would point a
+ * production build at the development database and nothing downstream would
+ * say so.
  *
  * Run it after any change to those values. `eas env:set` is create-or-update,
  * so running it twice is harmless.
@@ -87,18 +134,26 @@ function main(): void {
   // not matter whether the script was started from the repository root or from
   // `apps/app`.
   const appDir = path.resolve(__dirname, APP_DIR_FROM_SCRIPT);
-  const publicEnv = resolveBuildEnv(appDir, 'the repository .env');
 
-  for (const key of PUBLIC_ENV_KEYS) {
-    const value = publicEnv[key];
-    if (value === undefined) {
-      console.log(`skipped ${key}, which is not set yet`);
-      continue;
-    }
-    for (const environment of EAS_ENVIRONMENTS) {
-      setVariable(appDir, environment, key, value);
-    }
+  const developmentEnv = resolveBuildEnv(appDir, 'the repository .env');
+  for (const environment of DEVELOPMENT_EAS_ENVIRONMENTS) {
+    fillEnvironment(appDir, environment, developmentEnv, (key) => key);
   }
+
+  // Second, so a production half that is not ready yet cannot stop the
+  // development half being pushed.
+  // The failure message names the contract key, because that is what the schema
+  // sees. The origin says how to get back to the line in the file.
+  const productionEnv = resolveProductionEnv(
+    appDir,
+    'the repository .env, where EXPO_PUBLIC_X below is the PROD_X line',
+  );
+  fillEnvironment(
+    appDir,
+    PRODUCTION_EAS_ENVIRONMENT,
+    productionEnv,
+    (key) => PRODUCTION_ENV_KEYS[key],
+  );
 }
 
 main();

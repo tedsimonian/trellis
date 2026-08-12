@@ -1,0 +1,81 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { REPO_ROOT } from '@trellis/config';
+import { describe, expect, it } from 'vitest';
+
+import { APP_SURFACES } from './surfaces.js';
+
+/**
+ * The text a surface is recognised by has to be text the app actually draws.
+ *
+ * `drawnWhen` is hand-copied out of the app's copy modules, and a copy that
+ * drifts costs a whole run: the harness waits its ten minutes out on a screen
+ * that is already on the display and then reports a bundling failure. That
+ * happened on 2026-08-12 to `onboarding-town`, whose line had been shortened
+ * to "A town or a postcode is close enough." while the app says "A town or a
+ * postcode is enough." Twenty-five minutes of capture to learn one string was
+ * stale.
+ *
+ * So the check is a string search rather than a renderer, over every file the
+ * words on a screen can come from. That is cheap enough to sit in the pure suite
+ * and it catches the whole failure, because a line the app really draws is in
+ * one of these files by construction.
+ *
+ * Three of those files are not copy at all, and that is the point: a surface can
+ * be recognised by what the garden is called rather than by anything the product
+ * wrote. `garden` waits on the seeded space's own name and the fixture surfaces
+ * wait on theirs, so a check that read only the copy modules would fail four
+ * correct surfaces and teach the next person to delete it. `sign-out.ts` is the
+ * third: the one sentence a half-finished sign-out leaves behind is written
+ * beside the rule that produces it rather than in a copy module, because nothing
+ * on any screen composes it.
+ */
+
+/** Every file a line on a screen can come from: what the product says, and what the garden is called. */
+const DRAWN_SOURCES = [
+  'apps/app/src/onboarding/copy.ts',
+  'apps/app/src/sign-in/copy.ts',
+  'apps/app/src/day/copy.ts',
+  'apps/app/src/garden/copy.ts',
+  'apps/app/src/diary/copy.ts',
+  'apps/app/src/you/copy.ts',
+  'apps/app/src/sign-out.ts',
+  'apps/app/src/season/copy.ts',
+  'apps/app/src/generated/seeded-season.ts',
+  'apps/app/src/garden/harness-garden.ts',
+];
+
+/** Every one of them, read once and joined, which is what a line is looked for in. */
+const ALL_DRAWN = DRAWN_SOURCES.map((path) => readFileSync(join(REPO_ROOT, path), 'utf8')).join(
+  '\n',
+);
+
+/**
+ * The surfaces whose line the product composes at run time, which no file holds.
+ *
+ * One, and it is named rather than detected: the allotment's quiet panel is
+ * headed with a count, and `countWord` hands back a numeral above nine, so the
+ * heading reads "11 containers are fine" and the file it comes from holds the
+ * template. A search cannot see that, and guessing from whether a line carries a
+ * digit would exempt any line that ever mentions a number.
+ *
+ * Adding to this set is how the check gets quietly disabled, so add to it only
+ * for a line the product really assembles, and say which words it assembles.
+ */
+const COMPOSED_AT_RUN_TIME = new Set(['garden-allotment']);
+
+describe('APP_SURFACES', () => {
+  it.each(
+    APP_SURFACES.filter((surface) => !COMPOSED_AT_RUN_TIME.has(surface.name)).map(
+      (surface) => [surface.name, surface.drawnWhen] as const,
+    ),
+  )('%s is recognised by a line the app really draws', (_name, drawnWhen) => {
+    expect(ALL_DRAWN).toContain(drawnWhen);
+  });
+
+  it('exempts nothing that is not a surface', () => {
+    const names = new Set(APP_SURFACES.map((surface) => surface.name));
+    for (const exempt of COMPOSED_AT_RUN_TIME) expect(names).toContain(exempt);
+  });
+});

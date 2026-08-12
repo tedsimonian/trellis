@@ -1,0 +1,135 @@
+import type { CropRecord } from '@trellis/crop-schema/pure';
+import { defaultUnitPreferences, type GardenSpace } from '@trellis/domain';
+import { describe, expect, it } from 'vitest';
+
+import { loadSeason } from '../day/season';
+import type { Garden } from './garden';
+import { SEEDED_CROPS, SEEDED_SPACE, cropOf, cropsOf, gardenSpaceOf } from './garden.test-helper';
+import type { SupplyMarks } from './marks';
+import { gardenScreen, type GardenInput } from './screen';
+
+/**
+ * The whole tab, as a value.
+ *
+ * The ladder is the behaviour worth testing here, and none of it is drawn: which
+ * shape the tab takes is a count, and a count is what a rendering test proves
+ * worst and a value test proves exactly.
+ */
+
+const SEASON = loadSeason();
+
+/** A day the seeded season can actually speak about. */
+const TODAY = SEASON.days[0]?.date ?? '2027-04-15';
+
+/** The instant every assertion below is made at. */
+const CLOCK = new Date(`${TODAY}T09:00:00.000Z`);
+
+const METRIC = defaultUnitPreferences('DE');
+
+const CROPS = cropsOf([cropOf('radish', 'Radish', 'root')]);
+
+const NOTHING_SAID: SupplyMarks = {};
+
+/** A space with one bed and one thing growing in it. */
+function planted(id: string): GardenSpace {
+  return gardenSpaceOf({
+    id,
+    name: id,
+    containers: [{ id: `${id}-bed` }],
+    plantings: [{ id: `${id}-planting`, container: `${id}-bed`, crop: 'radish', quantity: 4 }],
+  });
+}
+
+/** The screen, for a given garden and whatever the gardener has open. */
+function screenOf(
+  spaces: readonly GardenSpace[],
+  crops: ReadonlyMap<string, CropRecord>,
+  open: Partial<Pick<GardenInput, 'openSpaceId' | 'atIndex'>> = {},
+) {
+  const garden: Garden = { spaces, crops };
+  return gardenScreen({
+    garden,
+    season: SEASON,
+    today: TODAY,
+    clock: CLOCK,
+    units: METRIC,
+    openSpaceId: open.openSpaceId ?? null,
+    atIndex: open.atIndex ?? false,
+    marks: NOTHING_SAID,
+  });
+}
+
+describe('gardenScreen', () => {
+  it('gives one space no switcher at all, because the space is the garden', () => {
+    const screen = screenOf([planted('one')], CROPS);
+    expect(screen.rung).toBe('single');
+    expect(screen.carousel).toBeNull();
+    expect(screen.index).toBeNull();
+    expect(screen.space?.name).toBe('one');
+  });
+
+  it('puts two or three spaces in a carousel under the plot', () => {
+    const screen = screenOf([planted('one'), planted('two'), planted('three')], CROPS);
+    expect(screen.rung).toBe('carousel');
+    expect(screen.carousel).toHaveLength(3);
+    expect(screen.carousel?.map((card) => card.current)).toStrictEqual([true, false, false]);
+  });
+
+  it('draws no plants on a carousel card, because a thumbnail cannot carry a stage', () => {
+    const screen = screenOf([planted('one'), planted('two')], CROPS);
+    const glyphs = screen.carousel?.flatMap((card) =>
+      card.scene.containers.flatMap((container) => container.glyphs),
+    );
+    expect(glyphs).toStrictEqual([]);
+  });
+
+  it('opens on the index from four spaces, where the carousel row would scroll', () => {
+    const spaces = ['a', 'b', 'c', 'd'].map(planted);
+    const screen = screenOf(spaces, CROPS);
+    expect(screen.rung).toBe('index');
+    expect(screen.space).toBeNull();
+    expect(screen.index?.quiet).toHaveLength(4);
+  });
+
+  it('opens one space from the index, and steps back up to it again', () => {
+    const spaces = ['a', 'b', 'c', 'd'].map(planted);
+    const opened = screenOf(spaces, CROPS, { openSpaceId: 'c' });
+    expect(opened.space?.name).toBe('c');
+    expect(opened.carousel).toBeNull();
+
+    const back = screenOf(spaces, CROPS, { openSpaceId: 'c', atIndex: true });
+    expect(back.space).toBeNull();
+    expect(back.index).not.toBeNull();
+  });
+
+  it('says a space with nothing in it is empty, and states no summary for it', () => {
+    const bare = gardenSpaceOf({ id: 'bare', containers: [{ id: 'bed' }] });
+    const screen = screenOf([bare], CROPS);
+    expect(screen.space?.empty).toBe(true);
+    expect(screen.space?.summary).toBeNull();
+  });
+
+  it('lists only the jobs open in the space being looked at', () => {
+    const screen = screenOf([SEEDED_SPACE, planted('other')], SEEDED_CROPS);
+    const opened = screenOf([SEEDED_SPACE, planted('other')], SEEDED_CROPS, {
+      openSpaceId: 'other',
+    });
+    for (const task of screen.space?.tasks ?? []) {
+      expect(task.garden_space_id).toBe(SEEDED_SPACE.id);
+    }
+    expect(opened.space?.tasks).toStrictEqual([]);
+  });
+
+  it('reads a spec card per planting off the curated records', () => {
+    const screen = screenOf([SEEDED_SPACE], SEEDED_CROPS);
+    expect(screen.space?.specs).toHaveLength(SEEDED_SPACE.plantings.length);
+    // Nothing has been said about owning any of it, and unknown is not fine.
+    expect(screen.space?.outstanding).toBe(SEEDED_SPACE.plantings.length);
+  });
+
+  it('says nothing about a shortlist while the drawing is showing everything', () => {
+    const screen = screenOf([SEEDED_SPACE], SEEDED_CROPS);
+    expect(screen.space?.shortlist).toBeNull();
+    expect(screen.space?.quiet).toStrictEqual([]);
+  });
+});

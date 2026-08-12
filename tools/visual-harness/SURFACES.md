@@ -1,0 +1,125 @@
+# The surfaces
+
+Every name `pnpm shots` accepts, and the exact state behind it.
+
+The prototype's state machine is at lines 677 to 831 of `Trellis App.dc.html`, in the `<script type="text/x-dc">` block.
+Its initial state is the row every patch below is applied on top of:
+
+```
+flow: 'app', tab: 'tasks', job: 0, sheet: false, detail: false,
+thin: false, why: false, garden: 'index', quiets: false,
+step: 0, picks: [true, true, true, false], plants: false, theme: 'light'
+```
+
+`theme` is set separately, by `setTheme`, because it also writes `data-theme` onto the document.
+`picks` is left alone, so the onboarding shortlist is captured with the three the prototype starts with ticked.
+
+`tools/visual-harness/src/surfaces.ts` is the machine-readable version of this table, and it is the one that is true if the two ever disagree.
+
+## The prototype side
+
+Twenty-seven names, covering the eleven surfaces the state machine's own notes name plus every state within them that a control can reach.
+Each row says which of the eleven it belongs to and which design card the prototype lifted it from, both read from the `NOTES` block at lines 703 to 717.
+
+| Name                      | Prototype state                                    | Surface, and the card it came from                                                          |
+| ------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `repo`                    | `flow: 'repo'`                                     | 1. Sign-in as the repository drew it when the prototype was made. No card.                  |
+| `tasks`                   | `job: 0`                                           | 2. Tasks, the season screen. `screens-season-today.html`.                                   |
+| `tasks-second`            | `job: 1`                                           | 2. The same screen on the second job.                                                       |
+| `tasks-third`             | `job: 2`                                           | 2. The same screen on the third and last job.                                               |
+| `tasks-done`              | `job: 3`                                           | 2. The day finished, with the next thing named.                                             |
+| `season-sheet`            | `sheet: true`                                      | 3. The whole season, in the sheet over the screen. `screens-season-today.html`.             |
+| `task-detail`             | `detail: true`                                     | 4. One task in full, both disclosures closed. `timeline-task-detail.html`.                  |
+| `task-detail-expanded`    | `detail: true, thin: true, why: true`              | 4. The same task with "How do I thin?" and "Why now?" both open. `component-controls.html`. |
+| `garden-index`            | `tab: 'garden', garden: 'index'`                   | 5. Garden, the index: seven spaces sorted by what needs you. `garden-scale.html`.           |
+| `garden-space`            | `tab: 'garden', garden: 'space'`                   | 6. Garden, one space drawn: ground, containers, plant glyphs. `garden-plot.html`.           |
+| `garden-allotment`        | `tab: 'garden', garden: 'allotment'`               | 7. Garden, fourteen containers, quiets folded away. `garden-scale.html`.                    |
+| `garden-allotment-quiets` | `tab: 'garden', garden: 'allotment', quiets: true` | 7. The same space with the eleven quiet containers disclosed.                               |
+| `diary`                   | `tab: 'diary'`                                     | 8. Diary, one book for the whole garden, filed by date. `timeline-diary-entry.html`.        |
+| `you`                     | `tab: 'you'`                                       | 9. You, stated as values rather than switches. `component-surfaces.html`.                   |
+| `onboarding-0`            | `flow: 'onboarding', step: 0`                      | 10. Onboarding, first run. `scenario-onboarding.html`.                                      |
+| `onboarding-1`            | `flow: 'onboarding', step: 1`                      | 10. Step one.                                                                               |
+| `onboarding-1-ask`        | `flow: 'onboarding', step: 1.5`                    | 10. The app asking before the operating system does. `obAsk`.                               |
+| `onboarding-1-allow`      | `flow: 'onboarding', step: 1.8`                    | 10. The operating system's own permission sheet. `obAllow`.                                 |
+| `onboarding-2`            | `flow: 'onboarding', step: 2`                      | 10. Step two.                                                                               |
+| `onboarding-3`            | `flow: 'onboarding', step: 3`                      | 10. Step three.                                                                             |
+| `onboarding-3-photo`      | `flow: 'onboarding', step: 3.5`                    | 10. The photo step. `obPhoto`.                                                              |
+| `onboarding-4`            | `flow: 'onboarding', step: 4`                      | 10. Step four.                                                                              |
+| `onboarding-5`            | `flow: 'onboarding', step: 5`                      | 10. Step five, what the bed is for.                                                         |
+| `onboarding-6`            | `flow: 'onboarding', step: 6`                      | 10. Step six.                                                                               |
+| `onboarding-7`            | `flow: 'onboarding', step: 7`                      | 10. Step seven, the last before anything is written.                                        |
+| `plants`                  | `flow: 'onboarding', plants: true`                 | 11. Everything else that grows here, behind the shortlist. `scenario-plant-list.html`.      |
+| `lock`                    | `flow: 'lock'`                                     | The lock screen: one digest a day and one frost interrupt. `scenario-notifications.html`.   |
+
+The three fractional steps are named after the state machine's own transitions rather than after their numbers, because a file called `onboarding-1.5.light.proto.png` reads as though the extension were `5.light.proto.png`.
+
+## The app side
+
+Thirty-four names.
+Three of the prototype's onboarding states still have no counterpart, and each is missing for a stated reason rather than by omission.
+`onboarding-1-allow` is the operating system's own permission sheet, which the app raises and does not draw, so there is nothing of the app's in that picture.
+`onboarding-3` and `onboarding-3-photo` are the camera route, which is not built: the app has no way to read a photograph, and the three facts that screen states back could only be invented.
+The lock screen is a later slice.
+The gap is what the instrument is for.
+
+An onboarding surface is reached by naming the screen rather than by walking to it.
+Every screen after the first sits behind a device location fix and two network lookups, and a browser has neither, so `use-onboarding.harness.ts` opens the real flow on the named screen with the seeded Minneapolis garden already answered.
+The reducer, the route table and every screen in the picture are the real ones.
+A season on the device is what tells the app onboarding is done, so an onboarding surface is deliberately seeded without one.
+
+Every row also names the page title it sits under and one sentence only it draws, and both are checked in the moment before the shutter.
+The tab bar draws `TASKS` on every signed-in screen and the Garden screen embeds the day's own card, so a run that watched for either photographed whichever screen happened to be up and filed it under the name it meant to capture.
+The task detail view is pushed over the Tasks tab rather than being a fifth destination, so the title under it is `Task` and the title under the day it came off is `Tasks`.
+
+| Name                      | How it is reached                                                                          | Its prototype counterpart                                                                                              |
+| ------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `signin`                  | No session seeded.                                                                         | `repo`, and only loosely: `repo` is what the repository drew when the prototype was made, and the app has moved since. |
+| `signin-returning`        | No session, and the auth stand-in says this phone has signed in before.                    | No prototype counterpart. `screens-sign-in.html` draws it.                                                             |
+| `signin-working`          | The same, then the control called Continue with Google, with a sign-in that never answers. | No prototype counterpart. `screens-sign-in.html` draws it.                                                             |
+| `signin-failed`           | The same, with a sign-in that refuses.                                                     | No prototype counterpart. `screens-sign-in.html` draws it.                                                             |
+| `signin-landed`           | No session, and a half-finished sign-out's note waiting.                                   | No prototype counterpart, and no card either: `component-sign-out.html` names the hole and cannot place it itself.     |
+| `tasks`                   | Stub session, no further steps. Tasks is home.                                             | `tasks`, though the app is on the real date and the prototype is on 13 April.                                          |
+| `season-sheet`            | Stub session, then the ringed control called The whole season.                             | `season-sheet`. The app's season is the seeded one, so it holds fewer jobs than the prototype's picture.               |
+| `task-detail`             | Stub session, then the card on the stage.                                                  | `task-detail`. The seeded day opens on a watering job, so the app's picture has no figures table and no technique.     |
+| `task-detail-expanded`    | The same, then the control called Why now?                                                 | `task-detail-expanded`, with one disclosure open rather than two, for the same reason.                                 |
+| `garden`                  | Stub session, then the Garden tab.                                                         | Whichever of `garden-index`, `garden-space` and `garden-allotment` the seeded garden's scale puts it on.               |
+| `garden-index`            | The fixture garden, then the Garden tab.                                                   | `garden-index`.                                                                                                        |
+| `garden-space`            | The fixture garden, then Garden and the Back beds row.                                     | `garden-space`.                                                                                                        |
+| `garden-allotment`        | The fixture garden, then Garden and the Allotment row.                                     | `garden-allotment`.                                                                                                    |
+| `garden-allotment-quiets` | The same, then the panel of folded containers.                                             | `garden-allotment-quiets`.                                                                                             |
+| `diary`                   | Stub session, then the Diary tab.                                                          | `diary`.                                                                                                               |
+| `account`                 | Stub session, the You tab, then the row that names the account.                            | No prototype counterpart. `component-sign-out.html` draws it.                                                          |
+| `account-working`         | The same, then the control called Sign out, with a sign-out that never answers.            | No prototype counterpart. `component-sign-out.html` draws it.                                                          |
+| `account-failed`          | The same, with a sign-out that refuses.                                                    | No prototype counterpart. `component-sign-out.html` draws it.                                                          |
+| `you`                     | Stub session, then the You tab.                                                            | `you`.                                                                                                                 |
+| `onboarding-live`         | Onboarding opened on `Live`.                                                               | `onboarding-1`.                                                                                                        |
+| `onboarding-town`         | Onboarding opened on `Town`.                                                               | None. The prototype's postcode route has no state of its own.                                                          |
+| `onboarding-found`        | Onboarding opened on `Found`.                                                              | The prototype's step 1c, which its state machine folds into `onboarding-1`.                                            |
+| `onboarding-grow`         | Onboarding opened on `Grow`.                                                               | `onboarding-2`.                                                                                                        |
+| `onboarding-greenhouse`   | Onboarding opened on `Greenhouse`.                                                         | None. Only a greenhouse is asked it, and the prototype never chooses one.                                              |
+| `onboarding-question-1`   | Onboarding opened on `Question:0`.                                                         | None drawn. `scenario-four-questions.html` states all four.                                                            |
+| `onboarding-question-2`   | Onboarding opened on `Question:2`.                                                         | None drawn. The prototype takes the photo route through step three.                                                    |
+| `onboarding-question-3`   | Onboarding opened on `Question:5`.                                                         | None drawn.                                                                                                            |
+| `onboarding-question-4`   | Onboarding opened on `Question:6`.                                                         | None drawn.                                                                                                            |
+| `onboarding-read-back`    | Onboarding opened on `ReadBack`.                                                           | `onboarding-3-photo`, loosely: the same figures, reached by asking rather than by looking.                             |
+| `onboarding-facing`       | Onboarding opened on `Facing`.                                                             | `onboarding-4`.                                                                                                        |
+| `onboarding-purpose`      | Onboarding opened on `Purpose`.                                                            | `onboarding-5`.                                                                                                        |
+| `onboarding-time`         | Onboarding opened on `Time`.                                                               | `onboarding-6`.                                                                                                        |
+| `onboarding-shortlist`    | Onboarding opened on `Shortlist`.                                                          | `onboarding-7`. The app narrows the curated catalogue rather than the prototype's forty.                               |
+| `onboarding-plants`       | Onboarding opened on `Plants`.                                                             | `plants`.                                                                                                              |
+
+The card on the stage is named by the words in the middle of it.
+A card is one control with the kicker, the headline, the card body and the whole window bar read out as its accessible name, so the job's own words are neither the name nor the start of it, and the step names them where they are.
+
+Nothing here is missing because it was hard.
+`lock` and the camera route are surfaces the app does not have.
+When one of them lands, it gets a row in `APP_SURFACES` naming the controls that reach it, and its counterpart is already here waiting.
+
+A step that opens an animated surface is waited out rather than raced: `STEP_SETTLE_MS` in `src/app-web.ts` is the longest motion the design system states plus a margin, so a picture is never taken part way through one.
+
+## Adding a surface
+
+Add it to `PROTOTYPE_SURFACES` or `APP_SURFACES` in `src/surfaces.ts`, then add its row above.
+A prototype surface needs the state patch that reaches it.
+An app surface needs whether it is behind the session, and the accessible names of the controls pressed after load, in order.
+An onboarding surface needs `onboardingAt` instead: the route's own name, and a question index after a colon for step three.

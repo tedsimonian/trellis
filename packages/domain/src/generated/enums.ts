@@ -231,6 +231,20 @@ export type Exposure = (typeof EXPOSURE_VALUES)[number];
 export const exposureSchema = z.enum(EXPOSURE_VALUES);
 
 /**
+ * What a single flower carries. The crop record lists every kind of flower the plant opens, in the
+ * order a gardener first sees them, which is why the vocabulary describes one flower rather than
+ * the whole plant. A crop that opens one kind lists one value and a crop that opens both lists
+ * both. The failure it exists to prevent is a beginner watching a cucurbit's opening flush of male
+ * flowers drop and concluding the plant has failed, when nothing is wrong and the female flowers
+ * have simply not opened yet.
+ */
+export const FLOWER_SEX_VALUES = ['perfect', 'male', 'female'] as const;
+
+export type FlowerSex = (typeof FLOWER_SEX_VALUES)[number];
+
+export const flowerSexSchema = z.enum(FLOWER_SEX_VALUES);
+
+/**
  * How likely frost is, as a band rather than a raw probability. Both frost providers produce a
  * probability and this band is derived from it in exactly one place, so switching from the
  * multi-model fallback to the 50-member ensemble changes a threshold table and nothing else.
@@ -381,6 +395,35 @@ export type GrowLight = (typeof GROW_LIGHT_VALUES)[number];
 export const growLightSchema = z.enum(GROW_LIGHT_VALUES);
 
 /**
+ * What a container is filled with, which is a different question from what the container is. Shared
+ * between the crop record's `medium.media` allow-list and the `containers.growing_medium` column,
+ * so a crop cannot declare suitability for a fill a gardener cannot record. The container spec card
+ * reads it for the Fill row, and the failure it exists to prevent is a gardener filling a pot with
+ * garden soil and losing the crop to compaction.
+ */
+export const GROWING_MEDIUM_VALUES = [
+  'garden_soil',
+  'raised_bed_mix',
+  'soilless_potting_mix',
+] as const;
+
+export type GrowingMedium = (typeof GROWING_MEDIUM_VALUES)[number];
+
+export const growingMediumSchema = z.enum(GROWING_MEDIUM_VALUES);
+
+/**
+ * Whether a fruiting crop keeps extending from its growing tip or stops at a set size. It is the
+ * fact that decides whether side shoots are pinched and how much support the plant needs, and it is
+ * the reason pinching cannot be a rule about tomatoes in general. Absent on every crop the
+ * distinction does not describe, which is every crop that is not trained.
+ */
+export const GROWTH_HABIT_VALUES = ['indeterminate', 'determinate'] as const;
+
+export type GrowthHabit = (typeof GROWTH_HABIT_VALUES)[number];
+
+export const growthHabitSchema = z.enum(GROWTH_HABIT_VALUES);
+
+/**
  * How the crop is taken, which decides whether `harvest` is one task or a repeating one and
  * therefore how the task volume for the crop behaves.
  */
@@ -395,6 +438,30 @@ export const HARVEST_METHOD_VALUES = [
 export type HarvestMethod = (typeof HARVEST_METHOD_VALUES)[number];
 
 export const harvestMethodSchema = z.enum(HARVEST_METHOD_VALUES);
+
+/**
+ * What the gardener can actually do about a run of hot days, per crop. An interrupt with no action
+ * is bad news and nothing else, so a curated heat response has to name at least one of these. A
+ * closed vocabulary because each value is one written instruction in the task, and an action
+ * nothing publishes for this crop must not be offered for it.
+ */
+export const HEAT_RELIEF_VALUES = ['shade', 'water_timing', 'harvest_early'] as const;
+
+export type HeatRelief = (typeof HEAT_RELIEF_VALUES)[number];
+
+export const heatReliefSchema = z.enum(HEAT_RELIEF_VALUES);
+
+/**
+ * What a run of hot days does to a crop. A closed vocabulary because each value is a different
+ * sentence the product says and a different thing the gardener does about it, so a crop that fails
+ * a fourth way needs a fourth template rather than the nearest existing one. A crop with no curated
+ * heat response carries no `heat` group at all, which is why there is no `none` value here.
+ */
+export const HEAT_STRESS_RESPONSE_VALUES = ['bolt', 'flower_drop', 'poor_fruit_set'] as const;
+
+export type HeatStressResponse = (typeof HEAT_STRESS_RESPONSE_VALUES)[number];
+
+export const heatStressResponseSchema = z.enum(HEAT_STRESS_RESPONSE_VALUES);
 
 /**
  * The relative-humidity band a crop wants under cover, as a band rather than a percentage. Plan
@@ -417,6 +484,22 @@ export const INDOOR_VIABLE_VALUES = ['no', 'yes', 'yes_with_grow_light'] as cons
 export type IndoorViable = (typeof INDOOR_VIABLE_VALUES)[number];
 
 export const indoorViableSchema = z.enum(INDOOR_VIABLE_VALUES);
+
+/**
+ * Which step of the design system's four-step leaf ramp a crop's foliage sits on. The garden draws
+ * nine silhouettes rather than one drawing per crop, so colour is the only thing that tells two
+ * crops on the same silhouette apart, and this is the half of it that answers for the leaves. The
+ * values are the earth palette's own leaf tokens and nothing else: a crop chooses a step of a ramp
+ * the design system already publishes, and never a colour of its own. The order is declared, from
+ * the lightest tone to the darkest, and the drawing reads it as an order rather than as a set of
+ * names. Like `plant_archetype` it is uncited, because no extension source publishes how green a
+ * plant is.
+ */
+export const LEAF_TONE_VALUES = ['leaf1', 'leaf2', 'leaf3', 'leaf4'] as const;
+
+export type LeafTone = (typeof LEAF_TONE_VALUES)[number];
+
+export const leafToneSchema = z.enum(LEAF_TONE_VALUES);
 
 /**
  * How long the plant lives and therefore what shape its calendar has. This is the field that
@@ -445,6 +528,43 @@ export const LOCATION_SOURCE_VALUES = ['gps', 'manual'] as const;
 export type LocationSource = (typeof LOCATION_SOURCE_VALUES)[number];
 
 export const locationSourceSchema = z.enum(LOCATION_SOURCE_VALUES);
+
+/**
+ * What is taken off when a crop is pinched. The `pinch` stage action says the job happens and this
+ * says which job it is, because the two kinds are opposite instructions: one removes a shoot the
+ * gardener must learn to recognise and leaves the tip alone, and the other removes the tip itself.
+ * A record carrying neither is a crop that is never pinched, which is most of them.
+ */
+export const PINCH_STYLE_VALUES = ['side_shoot', 'growing_tip'] as const;
+
+export type PinchStyle = (typeof PINCH_STYLE_VALUES)[number];
+
+export const pinchStyleSchema = z.enum(PINCH_STYLE_VALUES);
+
+/**
+ * Which drawn silhouette stands for this crop in the garden plot. The design system draws eleven
+ * shapes at four growth stages rather than one drawing per crop, so a crop names the shape it is
+ * drawn as and the fortieth crop costs no drawing at all. It is a fact about how the plant looks
+ * from above, which is why it sits beside `crop_family` on the record rather than inside a cited
+ * field group: no extension source publishes a silhouette.
+ */
+export const PLANT_ARCHETYPE_VALUES = [
+  'rosette',
+  'root',
+  'tuber',
+  'fruiting',
+  'vine',
+  'herb',
+  'allium',
+  'brassica',
+  'flower',
+  'tree',
+  'micro',
+] as const;
+
+export type PlantArchetype = (typeof PLANT_ARCHETYPE_VALUES)[number];
+
+export const plantArchetypeSchema = z.enum(PLANT_ARCHETYPE_VALUES);
 
 /**
  * Whether the user started from seed or bought a plant, which decides where on the stage spine the
@@ -517,6 +637,19 @@ export type PropagationMethod = (typeof PROPAGATION_METHOD_VALUES)[number];
 export const propagationMethodSchema = z.enum(PROPAGATION_METHOD_VALUES);
 
 /**
+ * What the gardener has said about already owning one kind of supply. The have-or-need mark the
+ * design system puts on the container spec card, in the vocabulary the engine reads: a
+ * specification nobody has confirmed is a document, and the mark is what turns it into a job. Three
+ * states, because unknown is not the same as fine. Its database column arrives with the slice that
+ * first writes a planting at run time.
+ */
+export const READINESS_MARK_VALUES = ['have_it', 'need_it', 'not_said'] as const;
+
+export type ReadinessMark = (typeof READINESS_MARK_VALUES)[number];
+
+export const readinessMarkSchema = z.enum(READINESS_MARK_VALUES);
+
+/**
  * What a regional override is keyed on. Every override list is empty at launch and the shape exists
  * so adding one later touches no record.
  */
@@ -566,6 +699,18 @@ export type SpacePlacement = (typeof SPACE_PLACEMENT_VALUES)[number];
 export const spacePlacementSchema = z.enum(SPACE_PLACEMENT_VALUES);
 
 /**
+ * What the gardener says this space is for. Onboarding step 5 asks it and nothing else in the
+ * product can derive it: a south-facing bed suits food and flowers equally well, and the place says
+ * nothing about which one this person wants. It is the axis the crop shortlist balances, alongside
+ * `crop_category`.
+ */
+export const SPACE_PURPOSE_VALUES = ['food', 'flowers', 'both', 'trying_it'] as const;
+
+export type SpacePurpose = (typeof SPACE_PURPOSE_VALUES)[number];
+
+export const spacePurposeSchema = z.enum(SPACE_PURPOSE_VALUES);
+
+/**
  * What the gardener does during a stage. An array field. This is the vocabulary the generator maps
  * onto task families, so a value with no family is a crop that carries an instruction nothing will
  * ever say.
@@ -580,6 +725,7 @@ export const STAGE_ACTION_VALUES = [
   'support',
   'prune',
   'pinch',
+  'pollinate',
   'harvest',
   'protect',
   'vent',
@@ -668,6 +814,19 @@ export type StatusReason = (typeof STATUS_REASON_VALUES)[number];
 export const statusReasonSchema = z.enum(STATUS_REASON_VALUES);
 
 /**
+ * Whether a crop is sown once a season or sown again and again through its own window. Every record
+ * answers it, because "this crop is not sown in succession" is a fact about the plant and not a
+ * field somebody forgot to fill in. The failure it exists to prevent is a first season that ends in
+ * week six: a gardener sows radish once, lifts it once, and the product has nothing left to say
+ * until autumn.
+ */
+export const SUCCESSION_HABIT_VALUES = ['interval', 'single_sowing'] as const;
+
+export type SuccessionHabit = (typeof SUCCESSION_HABIT_VALUES)[number];
+
+export const successionHabitSchema = z.enum(SUCCESSION_HABIT_VALUES);
+
+/**
  * How much direct sun the crop needs, as the standard horticultural band. Shared with
  * `greenhouse.targets[].light_requirement` so a crop cannot want one thing outdoors and a different
  * thing under glass.
@@ -682,6 +841,24 @@ export const SUN_REQUIREMENT_VALUES = [
 export type SunRequirement = (typeof SUN_REQUIREMENT_VALUES)[number];
 
 export const sunRequirementSchema = z.enum(SUN_REQUIREMENT_VALUES);
+
+/**
+ * The kinds of thing a gardener has to get hold of before a coming job can happen. Closed because
+ * the acquisition rule switches exhaustively on it: a value with no rule and no template would be a
+ * need the product knows about and never states. It is deliberately about supplies and never about
+ * where they come from, per design system amendment A10.
+ */
+export const SUPPLY_KIND_VALUES = [
+  'seed',
+  'plant',
+  'growing_medium',
+  'support',
+  'container',
+] as const;
+
+export type SupplyKind = (typeof SUPPLY_KIND_VALUES)[number];
+
+export const supplyKindSchema = z.enum(SUPPLY_KIND_VALUES);
 
 /**
  * What physical support the crop needs, which is also a space-planning input at recommendation
@@ -725,6 +902,7 @@ export const taskCandidateStatusSchema = z.enum(TASK_CANDIDATE_STATUS_VALUES);
 export const TASK_FAMILY_VALUES = [
   'sow.indoor',
   'sow.direct',
+  'sow.succession',
   'pot_on',
   'harden_off',
   'transplant',
@@ -732,14 +910,17 @@ export const TASK_FAMILY_VALUES = [
   'water.indoor',
   'water.greenhouse',
   'frost.protect',
+  'heat.protect',
   'thin',
   'support',
   'prune.pinch',
+  'pollinate',
   'light.adjust',
   'greenhouse.condition',
   'greenhouse.vent',
   'greenhouse.read',
   'harvest',
+  'acquire',
   'observe.confirm',
   'end_of_life',
 ] as const;
@@ -781,8 +962,22 @@ export type TaskWindowState = (typeof TASK_WINDOW_STATE_VALUES)[number];
 export const taskWindowStateSchema = z.enum(TASK_WINDOW_STATE_VALUES);
 
 /**
- * How quantities are shown to the user. Storage is always metric; this decides presentation only,
- * which is why no curated record ever carries an imperial number.
+ * Which scale a temperature is shown in. Storage is always Celsius; this decides presentation only.
+ * Held apart from unit_system, which governs length, area and volume, because design system
+ * amendment A6 makes the two independent account settings: mixing feet with Celsius is the normal
+ * Canadian reading and one combined setting cannot express it.
+ */
+export const TEMPERATURE_UNIT_VALUES = ['celsius', 'fahrenheit'] as const;
+
+export type TemperatureUnit = (typeof TEMPERATURE_UNIT_VALUES)[number];
+
+export const temperatureUnitSchema = z.enum(TEMPERATURE_UNIT_VALUES);
+
+/**
+ * Which system a length, an area or a volume is shown in. Storage is always metric; this decides
+ * presentation only, which is why no curated record ever carries an imperial number. Temperature is
+ * a separate setting, temperature_unit, because the two are chosen independently: a Canadian
+ * gardener routinely reads feet and Celsius together.
  */
 export const UNIT_SYSTEM_VALUES = ['metric', 'imperial'] as const;
 
@@ -826,6 +1021,18 @@ export const WEATHER_OBSERVATION_SOURCE_VALUES = ['grid', 'user_confirmed'] as c
 export type WeatherObservationSource = (typeof WEATHER_OBSERVATION_SOURCE_VALUES)[number];
 
 export const weatherObservationSourceSchema = z.enum(WEATHER_OBSERVATION_SOURCE_VALUES);
+
+/**
+ * How much time the gardener has in a week, as the three bands onboarding step 6 offers. It is the
+ * only input that governs how many jobs the generator may hand one person in a week, and it never
+ * decides what they can grow. Ordered, low to high, because an unanswered question falls to the
+ * lowest band.
+ */
+export const WEEKLY_TIME_BUDGET_VALUES = ['ten_minutes', 'thirty_minutes', 'hour_plus'] as const;
+
+export type WeeklyTimeBudget = (typeof WEEKLY_TIME_BUDGET_VALUES)[number];
+
+export const weeklyTimeBudgetSchema = z.enum(WEEKLY_TIME_BUDGET_VALUES);
 
 /**
  * Where a hardiness zone came from. Ordered by authority. An official map beats a derived value
@@ -1092,8 +1299,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'vegetable_leaf',
         rationale: 'The harvested part is foliage. Lettuce, rocket, chard, microgreens.',
-        reserved:
-          'Declared for lettuce and rocket in crop tier 1. The first three records do not reach it.',
+        reserved: null,
       },
       {
         value: 'vegetable_root',
@@ -1109,7 +1315,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'legume',
         rationale: 'Fabaceae grown for pods or seeds. Bush bean, pea.',
-        reserved: 'Declared for bush bean in crop tier 1.',
+        reserved: null,
       },
       {
         value: 'herb',
@@ -1121,7 +1327,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         value: 'flowering_annual',
         rationale:
           'Grown for flowers and raised from seed on a frost-anchored calendar. The seven flowers plan section 7.5 admits to v1.',
-        reserved: 'Declared for marigold in crop tier 1.',
+        reserved: null,
       },
       {
         value: 'soft_fruit',
@@ -1200,34 +1406,26 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'fabaceae',
         rationale: 'Bean and pea. Fixes nitrogen, which changes the feeding rule.',
-        reserved: 'Declared for bush bean in crop tier 1.',
+        reserved: null,
       },
       {
         value: 'apiaceae',
         rationale: 'Carrot, parsley, coriander, dill. Shares carrot fly.',
-        reserved: 'Declared for carrot in crop tier 2.',
+        reserved: null,
       },
       {
         value: 'asteraceae',
         rationale: 'Lettuce, calendula, cosmos, sunflower, zinnia.',
-        reserved: 'Declared for lettuce and marigold in crop tier 1.',
+        reserved: null,
       },
-      {
-        value: 'amaranthaceae',
-        rationale: 'Beetroot, chard, spinach.',
-        reserved: 'Declared for spinach and chard in crop tier 2.',
-      },
+      { value: 'amaranthaceae', rationale: 'Beetroot, chard, spinach.', reserved: null },
       {
         value: 'cucurbit',
         rationale:
           'Courgette, cucumber. Kept as the common name rather than Cucurbitaceae because it is the term a curator will search for.',
-        reserved: 'Declared for courgette in crop tier 2.',
+        reserved: null,
       },
-      {
-        value: 'allium',
-        rationale: 'Spring onion, chives, garlic, bulb onion.',
-        reserved: 'Declared for spring onion and chives in crop tier 1.',
-      },
+      { value: 'allium', rationale: 'Spring onion, chives, garlic, bulb onion.', reserved: null },
       {
         value: 'lamiaceae',
         rationale: 'Basil, mint, thyme, oregano, sage, rosemary.',
@@ -1236,7 +1434,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'poaceae',
         rationale: 'True grasses. Sweetcorn is the only member the crop set is likely to carry.',
-        reserved: 'Declared for the post-v1 crop pass. Nothing in v1 uses it.',
+        reserved: null,
       },
       {
         value: 'rosaceae',
@@ -1276,13 +1474,12 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         value: 'long_day',
         rationale:
           'Bulbs or flowers as days lengthen past a threshold. Bulb onion, spinach bolting.',
-        reserved:
-          'Declared for bulb onion in crop tier 3, which is the crop this field exists for.',
+        reserved: null,
       },
       {
         value: 'short_day',
-        rationale: 'Bulbs or flowers as days shorten. Southern bulb onion types.',
-        reserved: 'Declared for crop tier 3.',
+        rationale: 'Bulbs or flowers as days shorten. Southern bulb onion types, and celosia.',
+        reserved: null,
       },
       {
         value: 'intermediate',
@@ -1418,7 +1615,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         value: 4,
         rationale:
           'Needs judgement or conditions a beginner may not have. Cucumber under cover, chilli in a short season.',
-        reserved: 'Declared for crop tiers 2 and 3. Nothing in v1 uses it.',
+        reserved: null,
       },
       {
         value: 5,
@@ -1452,6 +1649,35 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         value: 'indoor',
         rationale:
           'Inside a dwelling. Never joins the weather tables at all, so it has no frost, no rain and no forecast-driven watering.',
+        reserved: null,
+      },
+    ],
+  },
+  flower_sex: {
+    name: 'flower_sex',
+    scope: 'crop',
+    valueType: 'string',
+    postgresType: 'flower_sex',
+    ordered: false,
+    summary:
+      "What a single flower carries. The crop record lists every kind of flower the plant opens, in the order a gardener first sees them, which is why the vocabulary describes one flower rather than the whole plant. A crop that opens one kind lists one value and a crop that opens both lists both. The failure it exists to prevent is a beginner watching a cucurbit's opening flush of male flowers drop and concluding the plant has failed, when nothing is wrong and the female flowers have simply not opened yet.",
+    values: [
+      {
+        value: 'perfect',
+        rationale:
+          'One flower carries both the stamens and the stigma, so any open flower can set fruit on its own and every flower a gardener sees is a potential harvest. Tomato, radish, basil, bean.',
+        reserved: null,
+      },
+      {
+        value: 'male',
+        rationale:
+          'Stamens only. It sheds pollen and falls, and it never becomes fruit. Kept apart from `perfect` because the two look alike to a beginner and only one of them is worth waiting on.',
+        reserved: null,
+      },
+      {
+        value: 'female',
+        rationale:
+          'A stigma and an ovary, which is the small fruit already formed behind the petals. It sets only once pollen reaches it from a male flower, which is what makes pollination a real failure mode for a crop that carries this.',
         reserved: null,
       },
     ],
@@ -1531,7 +1757,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'very_hardy',
         rationale: 'Survives a hard freeze in the open and often overwinters. Kale, garlic.',
-        reserved: 'Declared for crop tiers 2 and 3. Nothing in v1 uses it.',
+        reserved: null,
       },
       {
         value: 'hardy',
@@ -1542,8 +1768,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         value: 'half_hardy',
         rationale:
           'Survives a light air frost but is checked by it. Distinct from `hardy` because the engine still issues protection at the high frost band for this value and does not for `hardy`.',
-        reserved:
-          'Declared for lettuce and spring onion in crop tier 1, which are checked by a frost the radish shrugs off.',
+        reserved: null,
       },
       {
         value: 'tender',
@@ -1808,6 +2033,59 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       },
     ],
   },
+  growing_medium: {
+    name: 'growing_medium',
+    scope: 'shared',
+    valueType: 'string',
+    postgresType: 'growing_medium',
+    ordered: false,
+    summary:
+      "What a container is filled with, which is a different question from what the container is. Shared between the crop record's `medium.media` allow-list and the `containers.growing_medium` column, so a crop cannot declare suitability for a fill a gardener cannot record. The container spec card reads it for the Fill row, and the failure it exists to prevent is a gardener filling a pot with garden soil and losing the crop to compaction.",
+    values: [
+      {
+        value: 'garden_soil',
+        rationale:
+          'The native ground, worked in place. The only fill open ground has, and the one every consulted source rules out for a container: NC State chapter 16 says never to use soil from the yard in one, because it drains poorly and can carry pathogens.',
+        reserved: null,
+      },
+      {
+        value: 'raised_bed_mix',
+        rationale:
+          'The soil inside a raised bed, worked deeply and blended with compost or topsoil. Kept apart from `garden_soil` because Clemson HGIC 1257 prepares a bed by working the existing soil and adding a 5 to 8 cm layer of organic matter, so the fill is a blend rather than the native profile.',
+        reserved: null,
+      },
+      {
+        value: 'soilless_potting_mix',
+        rationale:
+          'Peat or coir with perlite, vermiculite, sand or bark, and no field soil at all. The only fill the sources allow in a pot, a bag or a tray, because a field soil in a container holds too much water and leaves the roots too little air.',
+        reserved: null,
+      },
+    ],
+  },
+  growth_habit: {
+    name: 'growth_habit',
+    scope: 'crop',
+    valueType: 'string',
+    postgresType: 'growth_habit',
+    ordered: false,
+    summary:
+      'Whether a fruiting crop keeps extending from its growing tip or stops at a set size. It is the fact that decides whether side shoots are pinched and how much support the plant needs, and it is the reason pinching cannot be a rule about tomatoes in general. Absent on every crop the distinction does not describe, which is every crop that is not trained.',
+    values: [
+      {
+        value: 'indeterminate',
+        rationale:
+          'The stem keeps extending and keeps setting fruit until frost stops it, so it needs support all season and its side shoots are pinched out to hold it to one or two stems. The cordon tomato.',
+        reserved: null,
+      },
+      {
+        value: 'determinate',
+        rationale:
+          'The stem stops at a set size, flowers, and ripens most of its fruit together, so pinching side shoots off it removes fruit rather than making room. Kept separate because the same crop under the same common name behaves in these two opposite ways.',
+        reserved:
+          'Declared for the bush tomato types in crop tier 2, which are caged rather than staked. The cherry type in this set is the indeterminate one.',
+      },
+    ],
+  },
   harvest_method: {
     name: 'harvest_method',
     scope: 'crop',
@@ -1820,7 +2098,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'single_cut',
         rationale: 'Cut once and the plant is finished. A whole lettuce head.',
-        reserved: 'Declared for a whole lettuce head in crop tier 1.',
+        reserved: null,
       },
       {
         value: 'cut_and_come_again',
@@ -1847,6 +2125,64 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       },
     ],
   },
+  heat_relief: {
+    name: 'heat_relief',
+    scope: 'crop',
+    valueType: 'string',
+    postgresType: 'heat_relief',
+    ordered: false,
+    summary:
+      'What the gardener can actually do about a run of hot days, per crop. An interrupt with no action is bad news and nothing else, so a curated heat response has to name at least one of these. A closed vocabulary because each value is one written instruction in the task, and an action nothing publishes for this crop must not be offered for it.',
+    values: [
+      {
+        value: 'shade',
+        rationale:
+          'Put shade over the planting through the hottest part of the day. The one action that changes the temperature the plant actually sits at, and the only one that helps a crop already carrying open flowers.',
+        reserved: null,
+      },
+      {
+        value: 'water_timing',
+        rationale:
+          'Water before the heat arrives rather than during it. Wet ground stays cooler than dry ground, and heat stress and water stress are reported together by every consulted source, so the two are one action.',
+        reserved: null,
+      },
+      {
+        value: 'harvest_early',
+        rationale:
+          'Take the crop now rather than leaving it out through the run. Only offered where there is something already worth eating, which is why it is a separate value and not folded into `shade`.',
+        reserved: null,
+      },
+    ],
+  },
+  heat_stress_response: {
+    name: 'heat_stress_response',
+    scope: 'crop',
+    valueType: 'string',
+    postgresType: 'heat_stress_response',
+    ordered: false,
+    summary:
+      'What a run of hot days does to a crop. A closed vocabulary because each value is a different sentence the product says and a different thing the gardener does about it, so a crop that fails a fourth way needs a fourth template rather than the nearest existing one. A crop with no curated heat response carries no `heat` group at all, which is why there is no `none` value here.',
+    values: [
+      {
+        value: 'bolt',
+        rationale:
+          'The plant runs to seed. It stays standing and stays green, the leaves or the root turn bitter and woody, and it never comes back. This is the value the whole group exists for, because nothing about it looks like a failure and a first-time gardener has no idea anything could have been done.',
+        reserved: null,
+      },
+      {
+        value: 'flower_drop',
+        rationale:
+          'Flowers form, fail to set and fall. The plant itself is unharmed and picks up again when the weather cools, so the loss is the trusses that were open during the heat rather than the crop.',
+        reserved: null,
+      },
+      {
+        value: 'poor_fruit_set',
+        rationale:
+          'Heat shifts the plant towards flowers that were never going to become fruit. Kept apart from `flower_drop` because nothing drops: a cucurbit opens male flower after male flower and the gardener counts flowers and waits for a courgette that is not coming.',
+        reserved: null,
+      },
+    ],
+  },
   humidity_band: {
     name: 'humidity_band',
     scope: 'crop',
@@ -1870,7 +2206,8 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'humid',
         rationale: 'About 70 to 85 percent. Propagation and germination.',
-        reserved: 'Declared for greenhouse cucumber in crop tier 2.',
+        reserved:
+          'Declared for the greenhouse cucumber targets. The cucumber record is curated but carries no greenhouse group, so nothing uses this value yet.',
       },
       {
         value: 'avoid_high',
@@ -1910,6 +2247,41 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       },
     ],
   },
+  leaf_tone: {
+    name: 'leaf_tone',
+    scope: 'crop',
+    valueType: 'string',
+    postgresType: 'leaf_tone',
+    ordered: true,
+    summary:
+      "Which step of the design system's four-step leaf ramp a crop's foliage sits on. The garden draws nine silhouettes rather than one drawing per crop, so colour is the only thing that tells two crops on the same silhouette apart, and this is the half of it that answers for the leaves. The values are the earth palette's own leaf tokens and nothing else: a crop chooses a step of a ramp the design system already publishes, and never a colour of its own. The order is declared, from the lightest tone to the darkest, and the drawing reads it as an order rather than as a set of names. Like `plant_archetype` it is uncited, because no extension source publishes how green a plant is.",
+    values: [
+      {
+        value: 'leaf1',
+        rationale:
+          'The lightest step. Bright, slightly yellow young foliage that reads as new growth even at full size. Radish tops, cress, salad leaves.',
+        reserved: null,
+      },
+      {
+        value: 'leaf2',
+        rationale:
+          "A bright mid-green, and the step the design system's own glyph sheet is drawn around, so a crop that names it is drawn exactly as the plant glyph card draws it. Basil, cucumber, lettuce.",
+        reserved: null,
+      },
+      {
+        value: 'leaf3',
+        rationale:
+          'A deeper mid-green. The step for foliage a gardener would call dark without calling it black-green. Tomato, courgette, chard.',
+        reserved: null,
+      },
+      {
+        value: 'leaf4',
+        rationale:
+          'The darkest step. Heavy, deep green foliage on a large-leaved plant. Winter squash, kale, mature brassica.',
+        reserved: null,
+      },
+    ],
+  },
   lifecycle: {
     name: 'lifecycle',
     scope: 'crop',
@@ -1929,7 +2301,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         value: 'biennial',
         rationale:
           'Vegetative in year one, flowers and sets seed in year two. Distinct from `annual` because the harvest and the bolt happen in different years.',
-        reserved: 'Declared for carrot, parsley and beetroot in crop tiers 2 and 3.',
+        reserved: null,
       },
       {
         value: 'tender_perennial',
@@ -1972,6 +2344,109 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         value: 'manual',
         rationale: 'The user typed a place. A first-class path, never a fallback.',
         reserved: null,
+      },
+    ],
+  },
+  pinch_style: {
+    name: 'pinch_style',
+    scope: 'crop',
+    valueType: 'string',
+    postgresType: 'pinch_style',
+    ordered: false,
+    summary:
+      'What is taken off when a crop is pinched. The `pinch` stage action says the job happens and this says which job it is, because the two kinds are opposite instructions: one removes a shoot the gardener must learn to recognise and leaves the tip alone, and the other removes the tip itself. A record carrying neither is a crop that is never pinched, which is most of them.',
+    values: [
+      {
+        value: 'side_shoot',
+        rationale:
+          'Remove the shoot that forms in the V where a leaf meets the main stem, and leave the growing tip. The tomato job. A beginner does not know the shoot exists, and left alone each one becomes a stem of its own.',
+        reserved: null,
+      },
+      {
+        value: 'growing_tip',
+        rationale:
+          'Remove the tip of the stem itself, back to a pair of leaves, so the plant branches instead of running up. The basil job, and the exact opposite of `side_shoot`, which is why one value could not cover both.',
+        reserved: null,
+      },
+    ],
+  },
+  plant_archetype: {
+    name: 'plant_archetype',
+    scope: 'crop',
+    valueType: 'string',
+    postgresType: 'plant_archetype',
+    ordered: false,
+    summary:
+      'Which drawn silhouette stands for this crop in the garden plot. The design system draws eleven shapes at four growth stages rather than one drawing per crop, so a crop names the shape it is drawn as and the fortieth crop costs no drawing at all. It is a fact about how the plant looks from above, which is why it sits beside `crop_family` on the record rather than inside a cited field group: no extension source publishes a silhouette.',
+    values: [
+      {
+        value: 'rosette',
+        rationale:
+          'A low whorl of leaves opening from a central point, widening as it grows. Lettuce, spinach, chard, rocket.',
+        reserved: null,
+      },
+      {
+        value: 'root',
+        rationale:
+          'A tuft of top growth over a swollen root, and the root is drawn once it is the part worth lifting. Radish, carrot, beetroot, turnip.',
+        reserved: null,
+      },
+      {
+        value: 'tuber',
+        rationale:
+          'A low haulm sitting close over a cluster of swellings strung on a stolon, so the drawing counts them rather than showing one. Potato, sweet potato, Jerusalem artichoke.',
+        reserved:
+          'Declared with the silhouette. Nothing in this set is a tuber, and the first one is a potato.',
+      },
+      {
+        value: 'fruiting',
+        rationale:
+          'A single upright stem carrying leaves in tiers and fruit hanging off it. Tomato, pepper, aubergine.',
+        reserved: null,
+      },
+      {
+        value: 'vine',
+        rationale:
+          'A sprawling runner with large leaves spreading away from one crown, which is why it is drawn wider than its container. Bean, cucumber, courgette, watermelon.',
+        reserved: null,
+      },
+      {
+        value: 'herb',
+        rationale:
+          'A short bushy plant of paired leaves on branching stems, picked continuously rather than lifted. Basil, mint, coriander, parsley.',
+        reserved: null,
+      },
+      {
+        value: 'allium',
+        rationale:
+          'Upright strap leaves rising from a bulb at ground level. Spring onion, chive, garlic.',
+        reserved: null,
+      },
+      {
+        value: 'brassica',
+        rationale:
+          'Broad leaves on a thick stem with a head forming at the centre once it matures. Kale, broccoli, cabbage.',
+        reserved: null,
+      },
+      {
+        value: 'flower',
+        rationale:
+          'A slim stem with small leaves and an open bloom at the top, which is the part the gardener is growing it for. Marigold, nasturtium, calendula.',
+        reserved: null,
+      },
+      {
+        value: 'tree',
+        rationale:
+          'A bare woody trunk under a canopy that holds the crop clear of the ground, drawn the same whether the crop is a fruit or a nut. Apple, plum, cherry, walnut, hazel.',
+        reserved:
+          'Declared with the silhouette. Nothing in this set is a tree, and the first one is an apple.',
+      },
+      {
+        value: 'micro',
+        rationale:
+          'Many seedlings sown shoulder to shoulder and cut as one, so the drawing is a stand rather than a plant. Microgreens, cress, salad mix.',
+        reserved:
+          'Declared for the microgreen pass, which is the only crop kind a windowsill tray suits.',
       },
     ],
   },
@@ -2080,8 +2555,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'low',
         rationale: 'Cosmetic or a small yield loss. The plant survives and produces.',
-        reserved:
-          'Declared for the cosmetic problems that belong in the diary rather than in a task. The first three records carry nothing that mild.',
+        reserved: null,
       },
       {
         value: 'moderate',
@@ -2167,6 +2641,35 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         rationale:
           'A named variety on a chosen rootstock, which is what actually sets the final size of a fruit tree. Kept separate from `bare_root` because the rootstock, not the variety, drives spacing and yield.',
         reserved: 'Declared for the post-v1 tree-fruit pass.',
+      },
+    ],
+  },
+  readiness_mark: {
+    name: 'readiness_mark',
+    scope: 'engine',
+    valueType: 'string',
+    postgresType: null,
+    ordered: false,
+    summary:
+      'What the gardener has said about already owning one kind of supply. The have-or-need mark the design system puts on the container spec card, in the vocabulary the engine reads: a specification nobody has confirmed is a document, and the mark is what turns it into a job. Three states, because unknown is not the same as fine. Its database column arrives with the slice that first writes a planting at run time.',
+    values: [
+      {
+        value: 'have_it',
+        rationale:
+          'The gardener says they already own it. Nothing further is scheduled about that supply, so no acquisition task is ever raised for it.',
+        reserved: null,
+      },
+      {
+        value: 'need_it',
+        rationale:
+          'The gardener says they do not own it. It counts as outstanding and an acquisition task is raised for it against the date it is needed.',
+        reserved: null,
+      },
+      {
+        value: 'not_said',
+        rationale:
+          'The product has not been told. The default for every new planting, and it counts as outstanding rather than as fine, because assuming otherwise would be the agent inventing user context.',
+        reserved: null,
       },
     ],
   },
@@ -2314,6 +2817,41 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       },
     ],
   },
+  space_purpose: {
+    name: 'space_purpose',
+    scope: 'database',
+    valueType: 'string',
+    postgresType: 'space_purpose',
+    ordered: false,
+    summary:
+      'What the gardener says this space is for. Onboarding step 5 asks it and nothing else in the product can derive it: a south-facing bed suits food and flowers equally well, and the place says nothing about which one this person wants. It is the axis the crop shortlist balances, alongside `crop_category`.',
+    values: [
+      {
+        value: 'food',
+        rationale:
+          'Something to eat. The shortlist leans on the edible categories, which are the four vegetable and legume values plus `herb`.',
+        reserved: null,
+      },
+      {
+        value: 'flowers',
+        rationale:
+          'Flowers to look at. Deliberately not named `ornamental`, because `crop_category.ornamental` is a narrower botanical statement that excludes `flowering_annual`, and one word meaning two things across two scopes is how a vocabulary drifts.',
+        reserved: null,
+      },
+      {
+        value: 'both',
+        rationale:
+          'Food and flowers together, which is a real answer and not an absence of one. A bed with both is the case the design system draws for a south aspect, so it is a value rather than a null.',
+        reserved: null,
+      },
+      {
+        value: 'trying_it',
+        rationale:
+          'The gardener is finding out whether they like gardening. It is not `both` and it is not a skip: it says the shortlist should favour what succeeds quickly over what the space could carry.',
+        reserved: null,
+      },
+    ],
+  },
   stage_action: {
     name: 'stage_action',
     scope: 'crop',
@@ -2368,6 +2906,12 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         value: 'pinch',
         rationale:
           'Remove a growing tip or side shoot with finger and thumb. Kept separate from `prune` because on a tomato it is a weekly job on soft growth and `prune` reads as something requiring tools and nerve.',
+        reserved: null,
+      },
+      {
+        value: 'pollinate',
+        rationale:
+          'Say what has to reach the flowers for fruit to form. Only ever carried by a crop whose record lists male and female flowers, because on a crop with perfect flowers there is nothing to say and saying it anyway would invent a worry.',
         reserved: null,
       },
       {
@@ -2641,6 +3185,29 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       },
     ],
   },
+  succession_habit: {
+    name: 'succession_habit',
+    scope: 'crop',
+    valueType: 'string',
+    postgresType: 'succession_habit',
+    ordered: false,
+    summary:
+      'Whether a crop is sown once a season or sown again and again through its own window. Every record answers it, because "this crop is not sown in succession" is a fact about the plant and not a field somebody forgot to fill in. The failure it exists to prevent is a first season that ends in week six: a gardener sows radish once, lifts it once, and the product has nothing left to say until autumn.',
+    values: [
+      {
+        value: 'interval',
+        rationale:
+          "Sown again every so many days, for as long as the crop's own sowing window and the first autumn frost both allow. The gap is curated per crop in `sowing.succession_interval_days`, because it is a property of how fast the crop matures and how long it stays good, not a figure derived from days to maturity.",
+        reserved: null,
+      },
+      {
+        value: 'single_sowing',
+        rationale:
+          'One sowing a season. Either the plant crops over months from that one sowing, which is every fruiting crop in the set, or it occupies the whole season and a second sowing has nowhere to go. Sowing again would spend seed and bed space for nothing, so the product never asks for it.',
+        reserved: null,
+      },
+    ],
+  },
   sun_requirement: {
     name: 'sun_requirement',
     scope: 'crop',
@@ -2659,19 +3226,59 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         value: 'partial_sun',
         rationale:
           'Four to six hours, preferring the brighter end. Distinct from `partial_shade` because the two published bands overlap but the preference differs, and a curator reading a source that says one must not silently record the other.',
-        reserved:
-          'Declared for lettuce in crop tier 1, which takes the brighter end of the partial band.',
+        reserved: null,
       },
       {
         value: 'partial_shade',
         rationale: 'Four to six hours, preferring the cooler end. Leafy crops that bolt in heat.',
-        reserved:
-          'Declared for the leafy crops that bolt in full summer sun, which join at crop tier 2.',
+        reserved: null,
       },
       {
         value: 'full_shade',
         rationale: 'Under four hours of direct sun. Nothing in the v1 edible set wants this.',
         reserved: 'Declared so the band scale is complete. Nothing in v1 uses it.',
+      },
+    ],
+  },
+  supply_kind: {
+    name: 'supply_kind',
+    scope: 'engine',
+    valueType: 'string',
+    postgresType: null,
+    ordered: false,
+    summary:
+      'The kinds of thing a gardener has to get hold of before a coming job can happen. Closed because the acquisition rule switches exhaustively on it: a value with no rule and no template would be a need the product knows about and never states. It is deliberately about supplies and never about where they come from, per design system amendment A10.',
+    values: [
+      {
+        value: 'seed',
+        rationale:
+          'Seed for a planting that is planned and not yet sown. Counted in plants rather than in packets, because the plant count is a figure the garden states and a packet count is one nobody publishes.',
+        reserved: null,
+      },
+      {
+        value: 'plant',
+        rationale:
+          'A plant somebody else raised, for a planting that begins part way along rather than at a seed. Counted in plants, the same way seed is, because that is the figure the garden states. Kept apart from `seed` because the two beginnings have different first tasks and different dates: seed is needed by the day sowing opens, and a bought plant is needed by the day hardening off starts, which is a fortnight earlier in the season than the day it goes in the ground.',
+        reserved: null,
+      },
+      {
+        value: 'growing_medium',
+        rationale:
+          'What a container is filled with, counted as the volume the container holds. Kept apart from `container` because a gardener who owns the pot still has to fill it, and the fill is the one that kills the crop when it is wrong.',
+        reserved: null,
+      },
+      {
+        value: 'support',
+        rationale:
+          "The stake, cane or trellis the crop's `support_required` names, counted one per plant. Kept apart from `container` because it is not what the plant grows in: it is what holds the plant up, and it has to be in the ground on the day the plant goes in rather than on the day the plant starts to lean, which is what makes it an acquisition rather than a later job.",
+        reserved: null,
+      },
+      {
+        value: 'container',
+        rationale:
+          'The pot, bag or bed itself, against the depth and volume the crop record states as a floor. Kept apart from `growing_medium` because the container is bought once and the fill is bought every season.',
+        reserved:
+          'Declared for the container readiness task, which the design system draws against the have-or-need mark on the container spec card. The acquisition rule does not emit it yet.',
       },
     ],
   },
@@ -2690,7 +3297,8 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         value: 'cane',
         rationale:
           'A tall single upright, usually bamboo, that the plant is tied to as it grows. Distinct from `stake` because it implies repeated tying-in tasks through the season rather than one job at planting.',
-        reserved: 'Declared for climbing bean in crop tier 1.',
+        reserved:
+          'Declared for the climbing beans in a later pass. Every climbing bean in cultivation is the same species as the bush bean in this set, so a second record would clash with it on identity.',
       },
       {
         value: 'cage',
@@ -2698,11 +3306,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         reserved:
           'Declared for the bush tomato types in crop tier 2. The cherry type in this set is staked.',
       },
-      {
-        value: 'trellis',
-        rationale: 'A flat frame for a climber.',
-        reserved: 'Declared for cucumber and pea in crop tier 2.',
-      },
+      { value: 'trellis', rationale: 'A flat frame for a climber.', reserved: null },
       {
         value: 'netting',
         rationale: 'Mesh for a scrambling plant such as pea.',
@@ -2769,6 +3373,12 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         reserved: null,
       },
       {
+        value: 'sow.succession',
+        rationale:
+          'Sow the next batch of a crop already growing, so the harvest arrives a few at a time. Apart from `sow.direct` because it is anchored on the day the gardener last sowed rather than on the season, and because it sits a rung lower on the urgency ladder.',
+        reserved: null,
+      },
+      {
         value: 'pot_on',
         rationale: 'Move a seedling into a larger container while still under cover.',
         reserved: null,
@@ -2803,7 +3413,13 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'frost.protect',
         rationale:
-          'Cover, move or otherwise protect against a forecast frost. The one family that can reach urgency 5.',
+          'Cover, move or otherwise protect against a forecast frost. One of the two families that can reach urgency 5.',
+        reserved: null,
+      },
+      {
+        value: 'heat.protect',
+        rationale:
+          'Shade, water or harvest ahead of a forecast run of hot days. The other end of the same temperature range as `frost.protect`, and the other family that can reach urgency 5. Kept apart from it because the trigger is a run of days rather than one night, and because the crop record answers a different question for each: what frost does to this plant, and what heat does to it.',
         reserved: null,
       },
       {
@@ -2814,6 +3430,12 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       },
       { value: 'support', rationale: 'Stake, cane or tie in.', reserved: null },
       { value: 'prune.pinch', rationale: 'Remove side shoots or a growing tip.', reserved: null },
+      {
+        value: 'pollinate',
+        rationale:
+          'Say what has to reach the flowers before any fruit forms, on the crops that carry their two sexes in separate flowers. It is a family of its own rather than a line in the harvest family because it fires at flowering, weeks before there is anything to pick, and because it must never fire on a crop whose flowers are perfect.',
+        reserved: null,
+      },
       {
         value: 'light.adjust',
         rationale:
@@ -2841,6 +3463,12 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'harvest',
         rationale: 'Pick or lift the crop. Repeats where the harvest method is a repeating one.',
+        reserved: null,
+      },
+      {
+        value: 'acquire',
+        rationale:
+          'Get hold of what a coming job needs, before it is needed. The one family dated backwards from another job rather than forwards from a stage, and the only one that names an item and a quantity rather than an action. Never a price, a shop or a link, per design system amendment A10.',
         reserved: null,
       },
       {
@@ -2925,6 +3553,27 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       },
     ],
   },
+  temperature_unit: {
+    name: 'temperature_unit',
+    scope: 'database',
+    valueType: 'string',
+    postgresType: 'temperature_unit',
+    ordered: false,
+    summary:
+      'Which scale a temperature is shown in. Storage is always Celsius; this decides presentation only. Held apart from unit_system, which governs length, area and volume, because design system amendment A6 makes the two independent account settings: mixing feet with Celsius is the normal Canadian reading and one combined setting cannot express it.',
+    values: [
+      {
+        value: 'celsius',
+        rationale: 'The storage scale, and what every curated crop record is written in.',
+        reserved: null,
+      },
+      {
+        value: 'fahrenheit',
+        rationale: 'What the United States and Canada expect to read, and the default there.',
+        reserved: null,
+      },
+    ],
+  },
   unit_system: {
     name: 'unit_system',
     scope: 'database',
@@ -2932,16 +3581,16 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
     postgresType: 'unit_system',
     ordered: false,
     summary:
-      'How quantities are shown to the user. Storage is always metric; this decides presentation only, which is why no curated record ever carries an imperial number.',
+      'Which system a length, an area or a volume is shown in. Storage is always metric; this decides presentation only, which is why no curated record ever carries an imperial number. Temperature is a separate setting, temperature_unit, because the two are chosen independently: a Canadian gardener routinely reads feet and Celsius together.',
     values: [
       {
         value: 'metric',
-        rationale: 'Celsius, millimetres, litres. The storage unit and the default.',
+        rationale: 'Millimetres, centimetres, metres and litres. The storage unit.',
         reserved: null,
       },
       {
         value: 'imperial',
-        rationale: 'Fahrenheit, inches, US quarts. What most of the launch market expects to read.',
+        rationale: 'Inches, feet and US gallons. What most of the launch market expects to read.',
         reserved: null,
       },
     ],
@@ -2993,8 +3642,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'low',
         rationale: 'Tolerates drying between waterings. Established herbs.',
-        reserved:
-          'Declared for the established woody herbs in crop tier 2, which tolerate drying between waterings.',
+        reserved: null,
       },
       {
         value: 'moderate',
@@ -3026,6 +3674,35 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         value: 'user_confirmed',
         rationale:
           "The user answered a confirmation question. Authoritative for that space, because the user's input is the source of truth.",
+        reserved: null,
+      },
+    ],
+  },
+  weekly_time_budget: {
+    name: 'weekly_time_budget',
+    scope: 'shared',
+    valueType: 'string',
+    postgresType: 'weekly_time_budget',
+    ordered: true,
+    summary:
+      'How much time the gardener has in a week, as the three bands onboarding step 6 offers. It is the only input that governs how many jobs the generator may hand one person in a week, and it never decides what they can grow. Ordered, low to high, because an unanswered question falls to the lowest band.',
+    values: [
+      {
+        value: 'ten_minutes',
+        rationale:
+          'About ten minutes a week. Also where an unanswered or refused question lands, because everything this setting changes is a volume of work, so a wrong guess costs jobs rather than plants.',
+        reserved: null,
+      },
+      {
+        value: 'thirty_minutes',
+        rationale:
+          "About thirty minutes a week. The middle band, and the one the design system's own week of notifications is drawn against.",
+        reserved: null,
+      },
+      {
+        value: 'hour_plus',
+        rationale:
+          'An hour a week or more. Open at the top rather than banded further, because past an hour the caps that already exist bind before this one does.',
         reserved: null,
       },
     ],

@@ -1,8 +1,11 @@
+import { tokens } from '@trellis/design-tokens';
+
 import type {
   FrostBand,
   FrostProbabilityResolution,
   TaskFamily,
   Urgency,
+  WeeklyTimeBudget,
 } from './generated/enums.js';
 
 /*
@@ -109,27 +112,83 @@ export const FROST_BAND_LOOKAHEAD_DAYS: Readonly<Record<Exclude<FrostBand, 'none
 export const UNHEATED_GREENHOUSE_FROST_OFFSET_C = 0;
 
 // ---------------------------------------------------------------------------
+// Heat
+// ---------------------------------------------------------------------------
+
+/**
+ * How many days at or above a crop's heat onset make an event worth acting on.
+ *
+ * Two, and this is where the heat interrupt stops being a copy of the frost
+ * one. Frost fires on a single night because a single night is what kills.
+ * Heat is cumulative: one hot afternoon followed by a cool night is not the
+ * same event as two days of it, and a rule that fired on the afternoon would
+ * spend the interrupt channel on weather that does nothing.
+ *
+ * Two is derived rather than chosen. It is the shortest period any consulted
+ * source names: University of Minnesota Extension, "How excessive heat affects
+ * the vegetable garden", puts a round of tomato flowers dropping at 50-hour
+ * periods of hot days and hot nights, and two consecutive forecast days plus
+ * the night between them is the closest the daily series comes to that. The
+ * University of Maryland reports the same failure over a week. So two is the
+ * floor of the published range, and the floor is the right end for the same
+ * reason the frost anchor takes the late percentile: warning early costs a
+ * shade cloth and warning late costs the crop.
+ */
+export const HEAT_RUN_DAYS = 2;
+
+/**
+ * How far ahead the run may start before the task is held rather than offered.
+ *
+ * Three days, which is what the `elevated` frost band uses, and for the same
+ * reason: past it the forecast is not worth putting shade up for, and a task
+ * offered this far out can still fill its own window. It also has to be at
+ * least one day, because shade that goes up on the first hot morning has
+ * already missed the point.
+ */
+export const HEAT_RUN_LOOKAHEAD_DAYS = 3;
+
+// ---------------------------------------------------------------------------
 // Frost climatology derivation
 // ---------------------------------------------------------------------------
 
 /**
  * The temperature crossing that marks the last spring frost, in degrees Celsius.
  *
- * Zero. Measured against NOAA NCEI 1991-2020 freeze normals at five US
- * stations, a 0 C crossing in the ERA5-Land archive gives a mean bias of -2.0
- * days and a worst case of 4 days, and the bias is early, which is the safe
- * direction for a sowing recommendation. [data section 4.2].
+ * Zero. Re-measured 2026-08-09 against the published NOAA NCEI 1991-2020
+ * freeze normals at five lowland US stations, a 0 C crossing in the ERA5-Land
+ * archive lands -4 to +5 days from the published 32 F date, mean +0.6. That is
+ * comfortably inside the seven day agreement tolerance and the crossing needs
+ * no correction. See docs/climate-validation.md.
+ *
+ * The sign is not uniformly early, so nothing downstream may assume it is:
+ * Minneapolis and Denver derive early, Boston and Portland derive late.
  */
 export const SPRING_FROST_DERIVATION_THRESHOLD_C = 0;
 
 /**
  * The temperature crossing that marks the first autumn frost, in degrees Celsius.
  *
- * At a 0 C crossing the derived autumn date is biased late by 2 to 14 days,
- * which is the unsafe direction: it would tell a Minneapolis gardener their
- * tomatoes have two more weeks than they do. Raising the crossing to 1.5 C
- * removes most of that bias. [data section 4.2] measured 1.0 C at +2.2 days
- * mean and 2.0 C at -4.6 days mean, so 1.5 C sits between the two.
+ * A grid cell reports air temperature at two metres and a clear still night is
+ * colder at ground level than at the thermometer, so a reading of 1.5 C at two
+ * metres is a frost on the ground. In autumn the cost of missing one is a whole
+ * crop rather than a delayed sowing.
+ *
+ * This is a definition of frost, not a correction of a reanalysis bias, and the
+ * distinction was not clear before. Re-measured 2026-08-09 against the
+ * published NOAA NCEI 1991-2020 normals, the raw 0 C crossing sits +1 to +6
+ * days from the published 32 F date at five lowland stations, mean +2.2, so
+ * there is no large late bias for a raised threshold to remove.
+ *
+ * What the threshold and the margin below produce together is the published
+ * ground-frost date: NOAA's `ANN-TMIN-PRBFST-T36FP50`, the first autumn
+ * occurrence at 2.2 C. The derived date sits within a week of it at every
+ * lowland station tested, mean +0.6 days. That is the number to compare a new
+ * value against.
+ *
+ * The cost in days is not constant, so changing this by a degree does not move
+ * every location alike: it shifts the crossing 2 days at Denver and 12 at
+ * Portland, because a fixed temperature offset buys more days where the autumn
+ * cools slowly. See docs/climate-validation.md.
  */
 export const AUTUMN_FROST_DERIVATION_THRESHOLD_C = 1.5;
 
@@ -139,6 +198,10 @@ export const AUTUMN_FROST_DERIVATION_THRESHOLD_C = 1.5;
  * A further safety margin of about a week on top of the raised threshold, per
  * the recommendation in [data section 4.2]. Applied because the cost of being
  * late is a lost crop and the cost of being early is a week.
+ *
+ * The two together land the derived date on NOAA's published ground-frost
+ * normal and on the safe side of its air-freeze normal, at every lowland
+ * station tested. Read the note on the threshold above before changing either.
  */
 export const AUTUMN_FROST_SAFETY_MARGIN_DAYS = 7;
 
@@ -161,11 +224,122 @@ export const CLIMATE_NORMAL_PERIOD_YEARS = 30;
 export const SOIL_TEMPERATURE_DEPTH_CM = 6;
 
 // ---------------------------------------------------------------------------
+// Hardening off
+// ---------------------------------------------------------------------------
+
+/*
+ * The shape of the hardening-off schedule, as five figures read off published
+ * extension guidance.
+ *
+ * A plant raised under glass, or bought off a garden-centre bench, has soft
+ * tissue and no wind conditioning. Set straight outside it scorches, wind-burns
+ * or checks so badly it never recovers, and the gardener reads that as a frost
+ * and plants later next year instead of hardening off. Illinois Extension
+ * describes unhardened leaves going thin and papery; Michigan State says an
+ * indoor-grown plant thrust into full sun "may wilt or have tissue browning on
+ * the leaves".
+ *
+ * *How long* the process runs is a curated crop field,
+ * `sowing.hardening_off_days`, with its own three citations. What is here is
+ * *the shape*: where the exposure starts, how fast it lengthens, where it stops,
+ * and how the run ends. Two sources publish the whole arc and they agree on
+ * every joint of it, which is why the schedule below is derived rather than
+ * chosen. Read on a 14 day record, they produce the same fortnight.
+ *
+ * Sources, read 2026-08-09:
+ *
+ * - Michigan State University Extension, "Hardening off vegetable transplants
+ *   is easy". https://www.canr.msu.edu/news/hardening-off-vegetable-transplants-is-easy
+ * - University of Illinois Extension, Good Growing, "Starting a Garden:
+ *   Hardening Off Indoor Seedlings".
+ *   https://extension.illinois.edu/blogs/good-growing/2020-04-06-starting-garden-hardening-indoor-seedlings
+ * - NC State Extension Gardener Handbook, chapter 13, which is the source the
+ *   crop records already cite for the length.
+ *   https://content.ces.ncsu.edu/extension-gardener-handbook/13-propagation
+ * - Iowa State University Extension, "Selecting, Hardening, and Planting Bedding
+ *   Plants". https://yardandgarden.extension.iastate.edu/how-to/selecting-hardening-and-planting-bedding-plants
+ */
+
+/**
+ * How long the plants stay outside on the first day, in hours.
+ *
+ * Michigan State: "Start by placing your transplants outdoors for an hour in
+ * this protected spot before returning them indoors."
+ */
+export const HARDENING_FIRST_DAY_HOURS = 1;
+
+/**
+ * The rates the sources publish for lengthening that first hour, in whole hours
+ * per day, shortest first.
+ *
+ * Michigan State: "Each day, increase the amount of light and the total time
+ * spent outside by 1-2 hours." An array rather than one number because the rate
+ * is not free: it is whichever published rate gets the plants from the first
+ * hour to a full day inside the days the crop record allows, and where neither
+ * does, the record is stating a period no published rate can fill and the
+ * product says so rather than inventing a steeper ramp.
+ */
+export const HARDENING_STEP_HOURS: readonly number[] = [1, 2];
+
+/**
+ * A full day outside, in hours: the band the ramp climbs into and stops at.
+ *
+ * Illinois: "After working the plants up to being outside for 10-12 hours a day
+ * for a few days, leave the plants outside for 24 hours for a couple days."
+ *
+ * Both ends of the band do a job. The bottom is where the plants come out of
+ * shelter, because Michigan State's shaded spot exists for the short early
+ * sessions and its instruction is to "gradually increase the light until the
+ * plants spend the entire day in the sun". The top is where the ramp stops
+ * climbing.
+ *
+ * On a 14 day record at one hour a day the two sources land on each other
+ * exactly: day one is Michigan State's single hour, days two and three are
+ * Illinois's "2-3 hours", days 10 to 12 are Illinois's "10-12 hours a day for a
+ * few days", and days 13 and 14 are its couple of nights out.
+ */
+export const HARDENING_FULL_DAY_HOURS = { min: 10, max: 12 } as const;
+
+/**
+ * How many days at the end of the run the plants stay out overnight.
+ *
+ * Illinois's "a couple days", which is the only figure either source puts on it;
+ * Michigan State says "several days and nights" and gives no count.
+ */
+export const HARDENING_OVERNIGHT_DAYS = 2;
+
+/**
+ * The temperature below which a soft plant does not go outside at all, in
+ * degrees Celsius.
+ *
+ * NC State chapter 13 and the University of Maryland both publish the same
+ * sentence: "Do not put tender seedlings outdoors on windy days or when
+ * temperatures are below 45°F." 45 F is 7.2 C. Wind is the other half of that
+ * instruction and there is nothing to enforce it with: the forecast this product
+ * reads carries no wind speed, so the day it does, this gate gains a second half.
+ */
+export const HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C = 7.2;
+
+// ---------------------------------------------------------------------------
 // Windows
 // ---------------------------------------------------------------------------
 
 /** Hours in one day, so window tables can be written in the unit each family is stated in. */
 const HOURS_PER_DAY = 24;
+
+/**
+ * How far ahead a sowing window may open before a task is offered for it.
+ *
+ * Without this the engine would offer a May sowing task in February, which is
+ * technically inside the window and useless. Two weeks is the longest window
+ * any sowing family permits below, so a task offered this far out can still
+ * fill its own window.
+ *
+ * It is also the horizon the acquisition family is dated against: from the day
+ * a sowing task is offered the gardener may act on it, so anything that sowing
+ * consumes has to be in hand by then.
+ */
+export const SOWING_LOOKAHEAD_DAYS = 14;
 
 /**
  * How long before a window closes a task starts reading as `approaching`.
@@ -199,14 +373,27 @@ export const WINDOW_BOUNDS_BY_FAMILY: Readonly<Record<TaskFamily, WindowBounds>>
   // The frost event itself. Long enough to act this evening, short enough that
   // it cannot survive the forecast that justified it.
   'frost.protect': { minHours: 6, maxHours: 18 },
+  // The heat run, which is a longer window than the frost one for the same
+  // reason the trigger is a run rather than a night: the job is to be ready
+  // before the run starts, and the run may be up to HEAT_RUN_LOOKAHEAD_DAYS
+  // away. The ceiling is that lookahead, so the window still closes as the
+  // first hot day arrives and cannot outlive the forecast behind it.
+  'heat.protect': { minHours: 12, maxHours: HEAT_RUN_LOOKAHEAD_DAYS * HOURS_PER_DAY },
   // Crop water need at stage, and days since the last watering.
   'water.outdoor': { minHours: 24, maxHours: 36 },
   // Rain never lands on the plants, so only interior temperature shortens it.
   'water.greenhouse': { minHours: 24, maxHours: 24 },
   // Room conditions change slowly and there is no weather to invalidate it.
   'water.indoor': { minHours: 48, maxHours: 48 },
-  // Crop `hardening_off_days`.
-  harden_off: { minHours: 5 * HOURS_PER_DAY, maxHours: 10 * HOURS_PER_DAY },
+  // One day, because one card is one day of the hardening-off run rather than
+  // the run itself. The whole fortnight used to be a single task with a window
+  // as long as the process, which meant a card that could be marked done on day
+  // one and a product that then believed a soft plant was ready. A day-shaped
+  // window is what makes a missed day visible: the window closes, the day was
+  // not done, and the chain counts from what was confirmed rather than from the
+  // plan. Crop `hardening_off_days` decides how many of these there are, not how
+  // long one of them lasts.
+  harden_off: { minHours: HOURS_PER_DAY, maxHours: HOURS_PER_DAY },
   // Soil-temperature climatology plus the last-frost band.
   transplant: { minHours: 5 * HOURS_PER_DAY, maxHours: 10 * HOURS_PER_DAY },
   // The vision's own example: sow these seeds any time in the next two weeks.
@@ -214,11 +401,28 @@ export const WINDOW_BOUNDS_BY_FAMILY: Readonly<Record<TaskFamily, WindowBounds>>
   'sow.direct': { minHours: 7 * HOURS_PER_DAY, maxHours: 21 * HOURS_PER_DAY },
   // Weeks before last frost, from the crop record. Nothing weather-related invalidates it.
   'sow.indoor': { minHours: 10 * HOURS_PER_DAY, maxHours: 14 * HOURS_PER_DAY },
+  // The crop's own succession interval, which is what the generator requests.
+  // The ceiling is deliberately below `sow.direct`'s three weeks: a succession
+  // window longer than the gap it repeats on would still be open when the next
+  // sowing falls due, and duplicate suppression would then swallow that sowing
+  // and stall the chain. The floor is short because the shortest interval any
+  // consulted source publishes is Maryland's five days for radish.
+  'sow.succession': { minHours: 3 * HOURS_PER_DAY, maxHours: 14 * HOURS_PER_DAY },
+  // Getting hold of something. The ceiling is the same fortnight every other
+  // planned, weather-proof job gets, and it is what sets the lead time: the
+  // window closes on the day the item has to be in hand, so it opens a
+  // fortnight before that. The floor is three days rather than a week, because
+  // a need discovered late still deserves the task it can still be acted on.
+  acquire: { minHours: 3 * HOURS_PER_DAY, maxHours: 14 * HOURS_PER_DAY },
   // Stage-model jobs. A fortnight is comfortable and nothing makes them urgent.
   thin: { minHours: 7 * HOURS_PER_DAY, maxHours: 14 * HOURS_PER_DAY },
   pot_on: { minHours: 7 * HOURS_PER_DAY, maxHours: 14 * HOURS_PER_DAY },
   support: { minHours: 7 * HOURS_PER_DAY, maxHours: 14 * HOURS_PER_DAY },
   'prune.pinch': { minHours: 7 * HOURS_PER_DAY, maxHours: 14 * HOURS_PER_DAY },
+  // What has to reach the flowers. Nothing about it changes inside a fortnight
+  // and there is nothing to do about it on a given day, so it gets the same
+  // patient window every other stage-model job gets.
+  pollinate: { minHours: 7 * HOURS_PER_DAY, maxHours: 14 * HOURS_PER_DAY },
   // Daylength arithmetic from latitude, date and aspect. Changes slowly.
   'light.adjust': { minHours: 3 * HOURS_PER_DAY, maxHours: 7 * HOURS_PER_DAY },
   // Stage duration, or a fortnight, whichever is shorter. A stage change
@@ -262,6 +466,41 @@ export const TASK_VOLUME_CAPS = {
 } as const;
 
 /**
+ * How long "a week" is, for the budget below.
+ *
+ * A trailing seven days ending at the instant the pass runs, and not a calendar
+ * week. A calendar week would need a week-start convention and a timezone to
+ * anchor it in, and it would let a gardener spend a whole budget on Sunday
+ * evening and a second one on Monday morning. A trailing window needs neither
+ * and cannot do that.
+ */
+export const WEEKLY_RELEASE_WINDOW_DAYS = 7;
+
+/**
+ * How many tasks one gardener may be handed in a week, per band.
+ *
+ * Onboarding step 6 asks for the band and tells the gardener exactly what it
+ * buys: "This sets how many jobs I hand you in a week. It does not decide what
+ * you can grow." These three numbers are that promise, and they are the only
+ * place the promise is written as a number.
+ *
+ * Where they come from. The design system's own week of notifications runs one
+ * gardener with two raised beds through seven days and five of those days carry
+ * work, so that gardener is the middle band. The outer two follow from the
+ * bands' own stated minutes, 10 : 30 : 60. Nothing here is a measurement of how
+ * long a job takes, because no task, template or crop record carries a
+ * duration; they are a stated volume, and retuning them is retuning this table.
+ *
+ * Per profile and not per space. It is the gardener's time, a bed does not have
+ * any, and somebody with three beds does not have three times as much.
+ */
+export const WEEKLY_RELEASE_CAP_BY_TIME_BUDGET: Readonly<Record<WeeklyTimeBudget, number>> = {
+  ten_minutes: 2,
+  thirty_minutes: 5,
+  hour_plus: 10,
+};
+
+/**
  * The share of released tasks the engine may cancel before the generator is
  * considered wrong.
  *
@@ -286,8 +525,15 @@ export const NOTIFICATION_POLICY = {
   minimumDigestUrgency: 3,
   /** The urgency at which a task is allowed to bypass the daily cap. */
   interruptUrgency: 5,
-  /** Digest pushes per profile per day. */
-  maxDigestsPerDay: 1,
+  /**
+   * Digest pushes per profile per day.
+   *
+   * Read from the design tokens rather than restated here. The design system
+   * carries the same number as `renderRule.digestPerDay`, and it owns anything
+   * a gardener sees; a second copy under a second name is a value that can
+   * change on one side without anything noticing.
+   */
+  maxDigestsPerDay: tokens.renderRule.digestPerDay,
   /** Quiet hours in the profile timezone, never the device timezone. */
   quietHoursStartLocal: 21,
   quietHoursEndLocal: 7,
@@ -303,11 +549,35 @@ export const NOTIFICATION_POLICY = {
  */
 export const BASE_URGENCY_BY_FAMILY: Readonly<Record<TaskFamily, Urgency>> = {
   'frost.protect': 5,
+  // Four rather than five, and the rule raises it to five when the run starts
+  // inside a day. A heat run three days out is a loss inside 72 hours, which
+  // is the digest, and only the run that starts tomorrow has earned the
+  // interrupt channel.
+  'heat.protect': 4,
   'sow.direct': 3,
   'sow.indoor': 3,
   transplant: 3,
-  harden_off: 3,
   harvest: 3,
+  // The design system draws the acquisition card at urgency 3, which is where
+  // a closing window sits. That is what this is: the window closes on the day
+  // the item has to be in hand, and after it the job it feeds cannot happen.
+  acquire: 3,
+  // A rung below `sow.direct`, and below `minimumDigestUrgency`, so a
+  // succession sowing never notifies and the volume cap drops it before it
+  // drops anything time-critical. The design system draws urgency 2 as routine
+  // care in a comfortable window, which is exactly what this is: sowing the
+  // next batch three days late costs three days and nothing else.
+  'sow.succession': 2,
+  // A rung below `transplant`, and below `minimumDigestUrgency`, for the same
+  // reason a succession sowing sits there. One day of hardening off, missed, is
+  // recoverable: the chain counts from the last day the gardener confirmed, so
+  // the run finishes a day later and the plants go out a day later, and nothing
+  // is lost but the day. A frost, a closing sowing window and an acquisition
+  // deadline are none of them recoverable, so the volume cap must drop a
+  // hardening day before it drops any of those. It also keeps a fortnight of
+  // small daily jobs out of the digest entirely, which matters: the whole
+  // notification budget is one push a day, and a run of these would spend it.
+  harden_off: 2,
   'water.outdoor': 2,
   'water.indoor': 2,
   'water.greenhouse': 2,
@@ -315,6 +585,10 @@ export const BASE_URGENCY_BY_FAMILY: Readonly<Record<TaskFamily, Urgency>> = {
   pot_on: 2,
   support: 2,
   'prune.pinch': 2,
+  // Low, and deliberately so. It tells the gardener what is already happening
+  // rather than asking for anything, and a task that interrupts to say "leave
+  // this alone" is the kind that gets notifications switched off.
+  pollinate: 1,
   'light.adjust': 2,
   'greenhouse.condition': 2,
   'greenhouse.vent': 3,

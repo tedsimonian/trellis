@@ -18,6 +18,28 @@ crop_family: solanaceae
 crop_category: vegetable_fruit
 lifecycle: annual
 difficulty: 3
+# A tomato flower carries both halves, so every flower on the plant can set a
+# fruit on its own and there is no male flush to explain. That is why the record
+# below can treat a dropped flower as a real problem, `Blossom drop`, rather than
+# as the ordinary opening of the season a cucurbit has.
+flower_sexes: [perfect]
+
+# How it is drawn in the garden plot. Nine silhouettes carry every crop, so
+# this names the shape rather than adding a drawing, and the two colours are
+# what tell this crop apart from the next one on the same shape. Uncited: no
+# extension source publishes what a plant looks like from above.
+appearance:
+  # One upright stem carrying leaves in tiers, with the fruit hanging off it.
+  # The stake in `suitability.support_required` is why it stands rather than
+  # sprawls.
+  archetype: fruiting
+  # Tomato foliage is a deep, dull green, darker than either cucurbit leaf and
+  # far darker than a radish top.
+  leaf: leaf3
+  # The earth palette's own fruit tone. The design system drew the fruiting glyph
+  # as a tomato, so this is that drawing's colour rather than a second red chosen
+  # here.
+  crop_part: '#C0503F'
 
 suitability:
   sun_requirement: full_sun
@@ -75,8 +97,83 @@ suitability:
         only in the word, so the record uses the Trellis scale and the caution
         Colorado State is describing is carried by the planting date instead.
 
+medium:
+  # The fill, not the container. Which of the three a given planting gets is
+  # decided by the container it sits in rather than by the crop: see
+  # MEDIA_BY_CONTAINER_KIND in packages/domain/src/garden.ts.
+  media: [garden_soil, raised_bed_mix, soilless_potting_mix]
+  # Clemson HGIC 1323: maintain a soil pH between 6.0 and 6.5. NC State chapter
+  # 16 gives the same band for most vegetables.
+  ph: { min: 6.0, max: 6.5 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-09
+      curator: ted
+      locator: Potting mixes, substrates, or growing media
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-09
+      curator: ted
+      locator: Prepare soil, and container gardening
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1251: Container Vegetable Gardening'
+      url: https://hgic.clemson.edu/factsheet/container-vegetable-gardening/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Media
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1257: Raised Beds'
+      url: https://hgic.clemson.edu/factsheet/raised-beds/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Preparation of beds with sides
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1323: Tomato'
+      url: https://hgic.clemson.edu/factsheet/tomato/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Planting, and the soil pH under Fertilizing
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Tomatoes in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/tomatoes-in-the-garden
+      read_on: 2026-08-09
+      curator: ted
+      locator: Soil
+  conflicts:
+    - field: media
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a list of media for tomato, so the
+        allow-list is a reading of two things that are published. Utah State
+        says tomatoes need a well-drained soil and do poorly in heavy wet soils,
+        Clemson HGIC 1323 calls for a well-drained site, and the three container
+        sources agree that field soil must not go into a container at all. The
+        reading is why the group is medium rather than high.
+    - field: media
+      resolution: unresolved
+      note: >-
+        The record carries no soil texture. Both crop sources describe what to
+        avoid, a heavy wet soil, rather than what to use, and no closed
+        vocabulary for texture exists in this repository yet. It is left out
+        rather than approximated.
+
 sowing:
   propagation_methods: [sow_indoor_transplant]
+  # One sowing a season. Clemson HGIC 1323, under Types: "Fruit production may
+  # continue until the first frost." A plant that bears from midsummer to the
+  # frost has nothing to gain from a second sowing, and no consulted source
+  # publishes an interval for one.
+  succession_habit: single_sowing
   # Utah State allows 6 to 8 weeks to grow transplants, NC State Table 16-3
   # gives 5 to 7 weeks.
   sow_indoor_weeks_before_transplant: { min: 5, max: 8 }
@@ -91,13 +188,19 @@ sowing:
   soil_temp_germination_optimal_c: { min: 26.7, max: 29.4 }
   # Utah State: half an inch.
   sow_depth_mm: { min: 12.7, max: 12.7 }
-  # University of Georgia: 14 days at 59 F, 8 at 68 F, 6 at 77 F, 5 to 6 at 85 F.
+  # University of Georgia: 14 days at 59 F, 8 at 68 F, 6 at 77 F, 5 to 6 at 85
+  # F.
   germination_days: { min: 5, max: 14 }
   # NC State: start hardening off at least two weeks before planting out.
   hardening_off_days: { min: 14, max: 14 }
   days_to_maturity: { min: 55, max: 70 }
   days_to_maturity_basis: transplant
-  # Utah State: 18 inches in the row from seed, 2 feet apart for transplants.
+  # No sow_spacing_cm. This record is started under cover and set out, and a
+  # crop that is never direct sown has no row of seed to space along, which the
+  # consistency linter enforces. See the conflict note below.
+  #
+  # What the plants stand at. Utah State: 18 inches in the row from seed, 2 feet
+  # apart for transplants.
   spacing_in_row_cm: { min: 45.7, max: 61.0 }
   confidence: high
   field_confidence:
@@ -159,6 +262,18 @@ sowing:
         University of Georgia tabulates emergence down to 59 F but does not call
         it a minimum. The record takes the lowest tabulated temperature as the
         floor, which is conservative for a sowing gate.
+    - field: sow_spacing_cm
+      resolution: unresolved
+      note: >-
+        The field is absent, and it is absent for a different reason from every
+        other record in this set. Utah State does publish a sowing distance, at
+        4 to 6 seeds every 18 inches in the row, but that is a direct sowing and
+        propagation_methods on this record is sow_indoor_transplant alone: a
+        cherry tomato is started under cover here, so there is no row of seed in
+        the ground for the figure to describe. No consulted source publishes a
+        distance between tomato seeds sown into a tray or a pot, which is the
+        sowing this record actually schedules. The 18 inch figure is recorded
+        here rather than borrowed into a field it does not fit.
 
 water:
   water_need: high
@@ -168,6 +283,17 @@ water:
   # NC State Table 18-1 puts a tomato in a 5 gallon container, and a plant at
   # 1 to 2 inches a week over that footprint is roughly 2 L a watering.
   water_l_per_plant_per_watering: 2.0
+  # The two faults a beginner treats as diseases and neither of them is one.
+  # Both names below are curated problems on this record, which the consistency
+  # linter enforces, and both are caused by the soil drying out and then being
+  # soaked. Utah State puts blossom end rot down to "poor water management" and
+  # "drought stress" and answers cracking with "keep soil moisture uniform as
+  # the
+  # tomatoes develop". Minnesota: "When soil moisture levels fluctuate during
+  # fruit growth, blossom-end rot can develop." Clemson HGIC 2217: "Tomatoes
+  # crack when environmental conditions (drought followed by heavy rain or
+  # watering) encourage rapid growth during ripening."
+  consistency_faults: [Blossom end rot, Fruit splitting]
   confidence: medium
   field_confidence:
     water_l_per_plant_per_watering: low
@@ -193,6 +319,20 @@ water:
       read_on: 2026-08-07
       curator: ted
       locator: Irrigation
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Growing tomatoes in home gardens
+      url: https://extension.umn.edu/vegetables/growing-tomatoes
+      read_on: 2026-08-09
+      curator: ted
+      locator: Managing pests and diseases, blossom-end rot and growth cracks
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 2217: Tomato Diseases & Disorders'
+      url: https://hgic.clemson.edu/factsheet/tomato-diseases-disorders/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Blossom end rot, and growth cracks
   conflicts:
     - field: water_mm_per_week
       resolution: widened_range
@@ -209,6 +349,15 @@ water:
 harvest:
   harvest_method: successive_pick
   harvest_window_days: { min: 30, max: 90 }
+  # Colour and firmness together, because either on its own is wrong here. Utah
+  # State: "Pick fruit when they are fully colored but firm, for the best flavor
+  # and quality." Clemson HGIC 1323: "Flavor is best when the fruit is picked
+  # fully vine-ripened but still firm." Minnesota adds that some tomatoes will
+  # drop when ripe, which is the cue a first-time gardener misses because they
+  # are looking at the plant rather than under it.
+  ripeness_cues:
+    - The fruit has coloured all over, right up to the shoulders, and is still firm to hold
+    - A fully ripe one can come off on its own, so look under the plant as well as on it
   confidence: medium
   field_confidence:
     harvest_window_days: low
@@ -234,6 +383,20 @@ harvest:
       read_on: 2026-08-07
       curator: ted
       locator: Temperature and fruit set
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1323: Tomato'
+      url: https://hgic.clemson.edu/factsheet/tomato/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Harvest & Storage, picking vine-ripened but firm
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Growing tomatoes in home gardens
+      url: https://extension.umn.edu/vegetables/growing-tomatoes
+      read_on: 2026-08-09
+      curator: ted
+      locator: Harvesting, usable size and colour and fruit that drops when ripe
   conflicts:
     - field: harvest_window_days
       resolution: unresolved
@@ -243,6 +406,113 @@ harvest:
         plant is killed by cold, which makes the real end date the first autumn
         frost rather than a crop constant. The number here is the curator's
         estimate, so the field is marked low and generates no task.
+
+training:
+  # The record covers the staked cordon type, which is the same decision the
+  # support enumeration already records: `cage` is reserved there for the bush
+  # tomatoes in crop tier 2, and "the cherry type in this set is staked".
+  # University of Georgia separates the two habits: a determinate is bushy with
+  # a defined flowering and fruiting period, and an indeterminate flowers and
+  # fruits throughout the plant's life. The two want opposite treatment, which
+  # is why this is a curated fact per record and not a rule about tomatoes.
+  growth_habit: indeterminate
+  # Clemson: "Prune tomatoes to one or two main stems. A new shoot will develop
+  # at the junction of each leaf and the first main stem. If plants are trained
+  # to two stems, remove all other shoots, called suckers, weekly to maintain
+  # these two main stems." University of Georgia: "Pruning is the removal of
+  # suckers (axillary shoots)." Utah State: "Semi- and indeterminate varieties
+  # require more support and vine pruning to keep plant size manageable."
+  pinch_style: side_shoot
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1323: Tomato'
+      url: https://hgic.clemson.edu/factsheet/tomato/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Pruning, one or two main stems and weekly sucker removal
+    - tier: 1
+      publisher: University of Georgia Extension
+      title: 'Commercial Tomato Production Handbook, Bulletin 1312'
+      url: https://fieldreport.caes.uga.edu/publications/B1312/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Staking and pruning, and the determinate and indeterminate classification
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Tomatoes in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/tomatoes-in-the-garden
+      read_on: 2026-08-09
+      curator: ted
+      locator: Tomato varieties, support and vine pruning
+  conflicts:
+    - field: growth_habit
+      resolution: unresolved
+      note: >-
+        Growth habit is a property of the cultivar and this record is a crop
+        record, so no source can be cited saying "a cherry tomato is
+        indeterminate". University of Georgia says most commercial varieties are
+        determinate and that indeterminates are mostly heirlooms and greenhouse
+        types, which does not settle a home cherry type either way. The record
+        follows the decision already taken in the support enumeration, that the
+        cherry type in this set is the staked one, and the day a bush cherry is
+        curated it is a second record rather than a second habit on this one.
+heat:
+  # A tomato does not bolt. It drops the flowers it has open, which is a
+  # different failure with a different sentence and a different remedy, and
+  # flattening the two would give most of this crop set the wrong advice.
+  response: flower_drop
+  # The three sources put the daytime onset in three different places, so the
+  # band covers all of them and the engine reads the bottom. Minnesota gives
+  # "more than 85°F during the day", Maryland "daytime highs of 90° F and
+  # above", Utah State "day temperatures above 95°F". 85 F is 29.4 C and 95 F is
+  # 35.0 C. Nothing here averages them: nobody published 90 as the onset of the
+  # same effect Minnesota measured at 85.
+  day_max_temp_c: { min: 29.4, max: 35.0 }
+  # Both sources that state a night figure state the same one, 70 F, which is
+  # 21.1 C. The night is why this crop needs both halves: a hot day followed by
+  # a cool night lets the plant recover, and the failure is the night that does
+  # not.
+  night_min_temp_c: { min: 21.1, max: 21.1 }
+  # Utah State puts the sensitivity at "flower development and early fruit set",
+  # which is these two stages and no earlier ones.
+  stages_at_risk: [flowering, fruiting]
+  # Not harvest_early. There is nothing on the plant to bring in: what the heat
+  # takes is the fruit that had not set yet.
+  relief: [shade, water_timing]
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: How excessive heat affects the vegetable garden
+      url: https://extension.umn.edu/planting-and-growing-guides/how-excessive-heat-affects-vegetable-garden
+      read_on: 2026-08-09
+      curator: ted
+      locator: Flower abortion, on sustained temperatures over 85 F by day and 70 F at night
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Expect Poor Fruit Set in Tomatoes This Week
+      url: https://extension.umd.edu/resource/expect-poor-fruit-set-tomatoes-week
+      read_on: 2026-08-09
+      curator: ted
+      locator: Daytime highs of 90 F and above with nighttime lows only reaching 70 F
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Tomatoes in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/tomatoes-in-the-garden
+      read_on: 2026-08-09
+      curator: ted
+      locator: Problems, on day temperatures above 95 F aborting flowers
+  conflicts:
+    - field: day_max_temp_c
+      resolution: widened_range
+      note: >-
+        Three tier 1 sources, three daytime onsets: 85, 90 and 95 in Fahrenheit.
+        The band covers all three rather than picking one or splitting the
+        difference. The engine fires on the bottom of it, which is the same
+        safety asymmetry the frost anchor applies, because being early costs a
+        length of netting and being late costs the truss.
 
 stages:
   - stage_key: sown
@@ -452,6 +722,19 @@ problems:
     stages_affected: [fruiting, harvest]
     conditions_that_favour_it: Uneven watering, which stops the plant moving calcium into the fruit
     severity: moderate
+  - kind: disorder
+    name: Fruit splitting
+    symptoms:
+      - Cracks running round the shoulders of the fruit, or out from where the stem joins it
+      - Fruit that splits open as it colours, most often in the days after heavy rain
+    stages_affected: [fruiting, harvest]
+    # Clemson HGIC 2217: "Tomatoes crack when environmental conditions (drought
+    # followed by heavy rain or watering) encourage rapid growth during
+    # ripening." Minnesota: "Growth cracks occur on fruit when they grow too
+    # quickly, and most often occur during times of heavy rains and warm
+    # temperatures."
+    conditions_that_favour_it: A dry spell followed by heavy rain or a heavy watering, which swells the fruit faster than its skin can grow
+    severity: moderate
   - kind: pest
     name: Tomato hornworm
     symptoms:
@@ -473,8 +756,14 @@ problems:
     symptoms:
       - Flowers turn yellow at the base and fall without setting fruit
     stages_affected: [flowering]
-    conditions_that_favour_it: Nights above 70 F or days above 85 F, and nights below 55 F
+    # The three figures are the flowering greenhouse target row restated: the top
+    # of the night band, the top of the day band, and the damage floor. They are
+    # written in Celsius like every other number in this record, and as
+    # placeholders rather than as text, so a gardener reading Fahrenheit gets
+    # University of Georgia's published 70, 85 and 55 back rather than a rounding
+    # of a rounding. See the greenhouse conflict notes for the three sources.
+    conditions_that_favour_it: Nights above {{21.1 C}} or days above {{29.4 C}}, and nights below {{12.8 C}}
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-07
+last_reviewed: 2026-08-09

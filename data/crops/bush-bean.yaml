@@ -1,0 +1,408 @@
+# Bush bean, the self-supporting snap bean. Curated from tier 1 extension
+# sources only.
+#
+# Every date-shaped field is an offset from the local last spring frost. The
+# bean is `tender`, so the generator anchors those offsets on the late (p90)
+# frost date.
+
+slug: bush-bean
+version: 1
+common_name: Bush bean
+scientific_name: Phaseolus vulgaris
+crop_family: fabaceae
+crop_category: legume
+lifecycle: annual
+# Sown straight into warm soil, needs no support and no feeding. The one thing
+# it asks is that the pods are picked before the seeds swell.
+difficulty: 1
+flower_sexes: [perfect]
+
+appearance:
+  archetype: fruiting
+  leaf: leaf3
+  # The pod, a flat mid green.
+  crop_part: '#4E8A3F'
+
+suitability:
+  # Utah State: "Full sun".
+  sun_requirement: full_sun
+  sun_hours_min: 6
+  # Colorado State lists beans among its Tender vegetables, which need "daytime
+  # temperature above 55 F" and are "intolerant of frost".
+  frost_tolerance: tender
+  container_suitable: true
+  # NC State Table 18-1: minimum container depth 8 to 10 inches for beans. Eight
+  # inches is 20.3 cm.
+  container_depth_min_cm: 20.3
+  # NC State Table 18-1 gives 2 gallons and Maryland gives 2 gallons for bush
+  # beans. Both are 7.6 L, so the two tables agree.
+  container_volume_min_l: 7.6
+  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  indoor_viable: 'no'
+  daylength_sensitivity: day_neutral
+  # Utah State: "Most bean varieties are bush plants that do not need support
+  # during growth."
+  support_required: none
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Beans in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/beans-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Site selection, and support
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-08-12
+      curator: ted
+      locator: Warm Season Vegetables, Tender Vegetables, which lists beans
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Table 18-1, Minimum container size needed for vegetables, beans row
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Vegetables in Containers and Salad Tables
+      url: https://extension.umd.edu/resource/growing-vegetables-containers-and-salad-tables
+      read_on: 2026-08-12
+      curator: ted
+      locator: Minimum container size, bush beans row
+  conflicts: []
+
+medium:
+  media: [garden_soil, raised_bed_mix, soilless_potting_mix]
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Potting mixes, substrates, or growing media
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-12
+      curator: ted
+      locator: Prepare soil, and container gardening
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1251: Container Vegetable Gardening'
+      url: https://hgic.clemson.edu/factsheet/container-vegetable-gardening/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Media
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1257: Raised Beds'
+      url: https://hgic.clemson.edu/factsheet/raised-beds/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Preparation of beds with sides
+  conflicts:
+    - field: ph
+      resolution: unresolved
+      note: >-
+        Utah State publishes no pH band for beans, and NC State's 6.0 to 6.5 is a
+        figure for most vegetables. The field is absent rather than carrying a
+        general band dressed up as a bean figure.
+    - field: media
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a list of media for beans, so the allow-list
+        is a reading of the container and raised bed sources, which agree that
+        field soil must not go into a container.
+
+sowing:
+  propagation_methods: [direct_sow]
+  succession_habit: interval
+  # Utah State: "Plant bush beans every 14-21 days until mid-July for continuous
+  # production."
+  succession_interval_days: { min: 14, max: 21 }
+  # Colorado State puts its Tender vegetables in from seed "around the date of
+  # the average last spring frost", which is week zero. The far end is four weeks
+  # because Utah State sows "every 14-21 days until mid-July", and four weeks is
+  # the shortest window in which that published interval can repeat. See the
+  # conflict note for Utah State's earlier start.
+  sow_outdoor_weeks_relative_to_last_frost: { min: 0, max: 4 }
+  # Utah State asks for soil "above 60ºF" and UC gives 60 F as the minimum for
+  # snap bean seed. 60 F is 15.6 C, so the two agree.
+  soil_temp_germination_min_c: 15.6
+  # Utah State says 65 to 85 F and UC gives an optimum of 75 to 85 F. The range
+  # covers both: 65 F is 18.3 C and 85 F is 29.4 C.
+  soil_temp_germination_optimal_c: { min: 18.3, max: 29.4 }
+  # Utah State: "1 inch deep", which is 25.4 mm.
+  sow_depth_mm: { min: 25.4, max: 25.4 }
+  # Utah State says 7 to 10 days. UC's emergence table gives 6.4 days at 86 F,
+  # which is faster than Utah State's fastest. The range covers both.
+  germination_days: { min: 6.4, max: 10 }
+  # Utah State: "Bush beans require 50-60 days to mature depending on variety."
+  # Clemson's chart gives 50 to 60 for snap beans, so the two agree.
+  days_to_maturity: { min: 50, max: 60 }
+  days_to_maturity_basis: sowing
+  # Utah State: seeds go in "2-3 inches apart, in rows 18-24 inches wide". Two
+  # inches is 5.1 cm and three inches is 7.6 cm.
+  sow_spacing_cm: { min: 5.1, max: 7.6 }
+  # Beans are not thinned. The sowing distance is also the standing distance, and
+  # NC State's container table gives the same 2 to 3 inches.
+  spacing_in_row_cm: { min: 5.1, max: 7.6 }
+  confidence: high
+  field_confidence:
+    sow_outdoor_weeks_relative_to_last_frost: low
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Beans in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/beans-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Planting and spacing, seed depth, emergence and succession
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1256: Planning a Garden'
+      url: https://hgic.clemson.edu/factsheet/planning-a-garden/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Vegetable planting chart, Beans Snap row
+    - tier: 1
+      publisher: University of California Agriculture and Natural Resources
+      title: Seed Germination Temperature and Timing
+      url: https://ucanr.edu/program/uc-master-gardener-program/seed-germination-temperature-and-timing
+      read_on: 2026-08-12
+      curator: ted
+      locator: Days to emergence at different soil temperatures, Beans Snap row
+  conflicts:
+    - field: sow_outdoor_weeks_relative_to_last_frost
+      resolution: unresolved
+      note: >-
+        Utah State starts beans "one week before the last frost-free date", which
+        is advice for Utah's own frost dates and would put a tender crop out
+        before the last frost anywhere else. The record starts at the frost date
+        with Colorado State instead. The far end is a derivation rather than a
+        published figure, because Utah State closes the window with a calendar
+        date, mid-July, which does not transfer, so the field is marked low.
+    - field: germination_days
+      resolution: widened_range
+      note: >-
+        Utah State gives 7 to 10 days across the whole 65 to 85 F band, and UC's
+        table gives 6.4 days at 86 F. The range carries the faster figure because
+        it is a measured cell in a table rather than a rounding, and a gardener
+        sowing into hot June soil gets the fast end.
+
+water:
+  water_need: moderate
+  # Utah State's water table gives beans one to one and a half inches a week.
+  # One inch is 25.4 mm and an inch and a half is 38.1 mm.
+  water_mm_per_week: { min: 25.4, max: 38.1 }
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Water Recommendations for Vegetables
+      url: https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables
+      read_on: 2026-08-12
+      curator: ted
+      locator: Table 3, Minimum and maximum recommended weekly irrigation, beans row
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Beans in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/beans-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Water, most critical during flowering and pod sizing
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-12
+      curator: ted
+      locator: Watering
+  conflicts: []
+
+harvest:
+  harvest_method: successive_pick
+  # Utah State: "the plant will flower and mature the pods for 2-3 weeks on bush
+  # varieties". Two weeks is 14 days and three is 21.
+  harvest_window_days: { min: 14, max: 21 }
+  ripeness_cues:
+    - The pod is full length but the seeds inside it are still small bumps
+    - The pod snaps in half cleanly instead of bending
+    - Pods are ready about {{7 days}} to {{14 days}} after the flower opened
+  overripe_cost: Left on the plant the seeds swell and the pod turns stringy, and the plant slows down on new flowers
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Beans in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/beans-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Harvest and storage
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1256: Planning a Garden'
+      url: https://hgic.clemson.edu/factsheet/planning-a-garden/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Vegetable planting chart, Beans Snap row
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-12
+      curator: ted
+      locator: Harvesting
+  conflicts: []
+
+training: null
+
+heat:
+  # Utah State: "Hot weather (above 95ºF) and dry conditions cause the plants to
+  # shed (abort) flowers." 95 F is 35.0 C.
+  response: flower_drop
+  day_max_temp_c: { min: 35.0, max: 35.0 }
+  relief: [water_timing, shade]
+  stages_at_risk: [flowering, fruiting]
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Beans in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/beans-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Problems, hot weather and flower abortion
+    - tier: 1
+      publisher: Penn State Extension
+      title: Heat Proofing Your Vegetable Garden
+      url: https://extension.psu.edu/heat-proofing-your-vegetable-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Shade and watering before the heat arrives
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-08-12
+      curator: ted
+      locator: Warm Season Vegetables, Tender Vegetables
+  conflicts: []
+
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.direct }
+    typical_duration_days: { min: 6, max: 10 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Have the first two thick seed leaves pushed up out of the soil?
+    typical_duration_days: { min: 7, max: 10 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition: { kind: elapsed_days, days: 8 }
+    typical_duration_days: { min: 10, max: 14 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 4
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition:
+      kind: user_observation
+      prompt: Has the plant made a low bush of three-part leaves?
+    typical_duration_days: { min: 10, max: 14 }
+    water_mm_per_week: 38.1
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 4
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: flowering
+    entry_condition:
+      kind: user_observation
+      prompt: Are there small white or purple flowers open among the leaves?
+    typical_duration_days: { min: 5, max: 7 }
+    water_mm_per_week: 38.1
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: fruiting
+    entry_condition:
+      kind: user_observation
+      prompt: Are there thin young pods hanging where the flowers were?
+    typical_duration_days: { min: 7, max: 14 }
+    water_mm_per_week: 38.1
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition:
+      kind: user_observation
+      prompt: Are the pods full length, and do they snap in half cleanly?
+    water_mm_per_week: 38.1
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 2
+    actions: [water, harvest]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial: null
+
+problems:
+  - kind: pest
+    name: Mexican bean beetle
+    symptoms:
+      - Round copper or tan beetles with black spots, which look like large ladybirds
+      - Yellow clusters of eggs on the underside of the leaves
+      - Leaves eaten down to a lace of veins, worst while the plants are small
+    stages_affected: [seedling, vegetative, flowering, fruiting, harvest]
+    conditions_that_favour_it: Warm settled weather once the plants are up
+    severity: moderate
+  - kind: disease
+    name: Bean blight
+    symptoms:
+      - Small water-soaked spots on the leaves that spread into large lesions
+      - The same lesions running along the stems and across the pods
+    stages_affected: [vegetative, flowering, fruiting, harvest]
+    conditions_that_favour_it: Warm wet weather, and working among the plants while the leaves are still wet
+    severity: moderate
+  - kind: disease
+    name: Root rot
+    symptoms:
+      - Seedlings darkening at the base, wilting and dying
+      - Gaps in the row where seed went in but nothing came up
+    stages_affected: [sown, germinated, seedling]
+    conditions_that_favour_it: Cool wet soil in spring, which is what sowing a week too early gives it
+    severity: moderate
+
+regional_overrides: []
+last_reviewed: 2026-08-12

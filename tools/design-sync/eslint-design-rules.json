@@ -1,0 +1,14 @@
+[
+  {
+    "selector": "Literal[value=/^#[0-9a-fA-F]{3,8}$/]",
+    "message": "A hex colour is a colour the design system does not know about. Take it from `@trellis/design-tokens`: `color('text.primary', scheme)` for a semantic role, or `tokens.color.status.*` for a status hue. Part D of the design-system audit is why this is a rule and not a review note: this app shipped four off-palette colours while the standing rule said it must not. Ban is deliberately wider than `StyleSheet.create`, because an inline style is the obvious way around it."
+  },
+  {
+    "selector": "Property[key.name=/^(fontSize|lineHeight|borderRadius|padding|paddingTop|paddingBottom|paddingLeft|paddingRight|paddingHorizontal|paddingVertical|paddingStart|paddingEnd|margin|marginTop|marginBottom|marginLeft|marginRight|marginHorizontal|marginVertical|marginStart|marginEnd|gap|rowGap|columnGap|minHeight)$/] > Literal",
+    "message": "Every size a user sees comes from the design system. Read it from `@trellis/design-tokens`: `tokens.space`, `tokens.layout`, `tokens.radius`, `tokens.border`, `tokens.touch` or `tokens.type.scale`. A number typed here cannot move when the system moves, and a touch target of 35 is how the sign-out control ended up under the system's 48dp floor."
+  },
+  {
+    "selector": "Property[key.name=/^(fontSize|lineHeight|borderRadius|padding|paddingTop|paddingBottom|paddingLeft|paddingRight|paddingHorizontal|paddingVertical|paddingStart|paddingEnd|margin|marginTop|marginBottom|marginLeft|marginRight|marginHorizontal|marginVertical|marginStart|marginEnd|gap|rowGap|columnGap|minHeight)$/] > BinaryExpression",
+    "message": "A size worked out by arithmetic lands on the scale by accident. `SPACING / 2` produced a spacing step that happened to exist and a radius that did not. Name the token you mean: `tokens.space.xs`, `tokens.radius.md`, and so on."
+  }
+]

@@ -264,36 +264,58 @@ async function route(request: IncomingMessage, response: ServerResponse): Promis
   const url = new URL(request.url ?? '/', 'http://localhost');
   const segments = url.pathname.split('/').filter(Boolean);
 
-  if (request.method === 'GET' && segments.length === 0) {
-    html(response, await indexPage());
-    return;
-  }
-  if (request.method === 'GET' && segments[0] === 'crop' && segments[1] !== undefined) {
-    html(response, await editorPage(segments[1]));
-    return;
-  }
-  if (request.method === 'GET' && segments[0] === 'propose' && segments[1] !== undefined) {
-    html(response, await proposalPage(segments[1]));
-    return;
-  }
-  if (request.method === 'POST' && segments[0] === 'api' && segments[1] === 'crop') {
-    json(response, await saveRecord(await readJson(request)));
-    return;
-  }
-  if (
-    request.method === 'POST' &&
-    segments[0] === 'api' &&
-    segments[1] === 'propose' &&
-    segments[2] !== undefined
-  ) {
-    json(response, await saveProposal(segments[2], await readJson(request)));
-    return;
-  }
+  if (await routeByMethod(request, response, segments)) return;
+
   html(
     response,
     page('Not found', '<h1>Not found</h1><p><a href="/">back to the index</a></p>'),
     404,
   );
+}
+
+/** Hands the request to the table for its method. Anything else is unrouted. */
+async function routeByMethod(
+  request: IncomingMessage,
+  response: ServerResponse,
+  segments: readonly string[],
+): Promise<boolean> {
+  if (request.method === 'GET') return routeGet(response, segments);
+  if (request.method === 'POST') return routePost(request, response, segments);
+  return false;
+}
+
+/** The pages. Returns false when no page matches, which becomes a 404. */
+async function routeGet(response: ServerResponse, segments: readonly string[]): Promise<boolean> {
+  if (segments.length === 0) {
+    html(response, await indexPage());
+    return true;
+  }
+  if (segments[0] === 'crop' && segments[1] !== undefined) {
+    html(response, await editorPage(segments[1]));
+    return true;
+  }
+  if (segments[0] === 'propose' && segments[1] !== undefined) {
+    html(response, await proposalPage(segments[1]));
+    return true;
+  }
+  return false;
+}
+
+/** The writes. Returns false when no endpoint matches, which becomes a 404. */
+async function routePost(
+  request: IncomingMessage,
+  response: ServerResponse,
+  segments: readonly string[],
+): Promise<boolean> {
+  if (segments[0] === 'api' && segments[1] === 'crop') {
+    json(response, await saveRecord(await readJson(request)));
+    return true;
+  }
+  if (segments[0] === 'api' && segments[1] === 'propose' && segments[2] !== undefined) {
+    json(response, await saveProposal(segments[2], await readJson(request)));
+    return true;
+  }
+  return false;
 }
 
 /** A running curator, with the address it actually bound to. */

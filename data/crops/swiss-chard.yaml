@@ -1,0 +1,386 @@
+# Swiss chard. Curated from tier 1 extension sources only.
+#
+# Every date-shaped field is an offset from the local last spring frost. Chard is
+# `half_hardy`, so the generator anchors those offsets on the average (p50) last
+# frost date.
+
+slug: swiss-chard
+version: 1
+common_name: Swiss chard
+scientific_name: Beta vulgaris subsp. cicla
+crop_family: amaranthaceae
+crop_category: vegetable_leaf
+# Maryland: "Biennial ... but treated as an annual." The lifecycle field states
+# what the plant is; the stage spine stops at harvest because that is what the
+# gardener does with it.
+lifecycle: biennial
+# The most forgiving leaf crop in the set. It is picked over months rather than
+# harvested once, and it does not bolt out of a summer bed the way spinach does.
+difficulty: 1
+flower_sexes: [perfect]
+
+appearance:
+  archetype: rosette
+  # The darkest foliage of the three leaf crops in this pass.
+  leaf: leaf4
+  # The blade, which is a deep glossy green. Chard stems come in half a dozen
+  # colours depending on the cultivar, so the record states the one part of the
+  # plant every cultivar shares.
+  crop_part: '#1F5E33'
+
+suitability:
+  sun_requirement: full_sun
+  # Maryland: "Tolerates partial shade (4-6 hours of direct light/day); grows
+  # best in 6-8 hours of direct sunlight." The record takes the band the source
+  # says it grows best in, and six hours is the bottom of that published figure.
+  sun_hours_min: 6
+  # Maryland: "Semi-hardy (can withstand light frosts, but not heavy frosts or
+  # freezing)". Colorado State lists Swiss chard among its Semi-hardy vegetables.
+  frost_tolerance: half_hardy
+  container_suitable: true
+  # NC State Table 18-1: minimum container depth 8 inches for Swiss chard, which
+  # is 20.3 cm.
+  container_depth_min_cm: 20.3
+  # NC State Table 18-1, 2 quart, which is 1.9 L. See the conflict note for
+  # Maryland's larger figure.
+  container_volume_min_l: 1.9
+  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  indoor_viable: 'no'
+  daylength_sensitivity: day_neutral
+  support_required: none
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Swiss Chard
+      url: https://extension.umd.edu/resource/swiss-chard/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Planting Swiss chard facts, light and hardiness
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-08-12
+      curator: ted
+      locator: Cool Season Vegetables, Semi-Hardy Vegetables, which lists Swiss chard
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Table 18-1, Minimum container size needed for vegetables, Swiss chard row
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Vegetables in Containers and Salad Tables
+      url: https://extension.umd.edu/resource/growing-vegetables-containers-and-salad-tables
+      read_on: 2026-08-12
+      curator: ted
+      locator: Minimum container size, Swiss chard row
+  conflicts:
+    - field: container_volume_min_l
+      resolution: unresolved
+      note: >-
+        NC State's table gives two quarts and Maryland's container guide gives
+        two gallons. The record takes NC State's figure because the depth beside
+        it comes from the same row of the same table, and a depth and a volume
+        read from two documents would describe no container either of them meant.
+
+medium:
+  media: [garden_soil, raised_bed_mix, soilless_potting_mix]
+  # No pH. Neither crop source publishes one and the record does not borrow the
+  # general vegetable band as though it were a chard figure.
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Potting mixes, substrates, or growing media
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-12
+      curator: ted
+      locator: Prepare soil, and container gardening
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1251: Container Vegetable Gardening'
+      url: https://hgic.clemson.edu/factsheet/container-vegetable-gardening/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Media
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1257: Raised Beds'
+      url: https://hgic.clemson.edu/factsheet/raised-beds/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Preparation of beds with sides
+  conflicts:
+    - field: ph
+      resolution: unresolved
+      note: >-
+        Neither Maryland nor Utah State publishes a pH band for Swiss chard, and
+        NC State's 6.0 to 6.5 is a figure for most vegetables rather than for this
+        one. The field is absent rather than carrying a general band dressed up as
+        a chard figure.
+    - field: media
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a list of media for Swiss chard, so the
+        allow-list is a reading of the container and raised bed sources, which
+        agree that field soil must not go into a container.
+
+sowing:
+  # Direct sown only. Utah State mentions chard transplants in passing and
+  # publishes no hardening-off period for them, so the record does not claim a
+  # method it cannot schedule.
+  propagation_methods: [direct_sow]
+  # No consulted source publishes an interval. Chard is picked over months from
+  # one sowing, which is what the harvest method says, so a chain of sowings is
+  # not how the crop is grown.
+  succession_habit: single_sowing
+  # Utah State: "Seeded Swiss chard may be planted 3-4 weeks earlier" than
+  # transplants, "which should be planted near the last frost-free date".
+  sow_outdoor_weeks_relative_to_last_frost: { min: -4, max: -3 }
+  # UC: minimum 40 F for Swiss chard seed. 40 F is 4.4 C.
+  soil_temp_germination_min_c: 4.4
+  # Utah State says seeds germinate best at 55 to 75 F and UC gives an optimum of
+  # 65 to 85 F. The range covers both.
+  soil_temp_germination_optimal_c: { min: 12.8, max: 29.4 }
+  # Utah State and Maryland both give a half inch, which is 12.7 mm. See the
+  # conflict note for Maryland's deeper figure on sandy ground.
+  sow_depth_mm: { min: 12.7, max: 12.7 }
+  # Utah State: seeds "require 7-14 days to emerge".
+  germination_days: { min: 7, max: 14 }
+  # Maryland: "50 - 70 (from direct garden sowing)".
+  days_to_maturity: { min: 50, max: 70 }
+  days_to_maturity_basis: sowing
+  # Maryland: "Space seeds 2 inches apart in all directions." Two inches is
+  # 5.1 cm. This is the gap the seed goes in at, not the gap the plants end at.
+  sow_spacing_cm: { min: 5.1, max: 5.1 }
+  # What the row is thinned to. Maryland thins to 4 inches and says 8 to 12
+  # inches for larger plants; Utah State stands them 6 inches apart, which sits
+  # inside. Four inches is 10.2 cm and 12 inches is 30.5 cm.
+  spacing_in_row_cm: { min: 10.2, max: 30.5 }
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Swiss Chard
+      url: https://extension.umd.edu/resource/swiss-chard/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Planting Swiss chard facts, seed depth, spacing, thinning and days to maturity
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Swiss Chard in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/swiss-chard-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Planting and spacing, seed depth, emergence and germination temperature
+    - tier: 1
+      publisher: University of California Agriculture and Natural Resources
+      title: Seed Germination Temperature and Timing
+      url: https://ucanr.edu/program/uc-master-gardener-program/seed-germination-temperature-and-timing
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soil temperature conditions for vegetable seed germination, chard row
+  conflicts:
+    - field: sow_depth_mm
+      resolution: unresolved
+      note: >-
+        Maryland gives "½ inch of fine soil or 1 inch of sandy soil", so the
+        deeper figure is a correction for one soil type rather than a second
+        reading of the same one. The record carries the half inch both sources
+        publish, because the schema has nowhere to say which soil the deeper
+        figure belongs to.
+    - field: spacing_in_row_cm
+      resolution: widened_range
+      note: >-
+        Maryland publishes two standing spacings for the same crop and says why:
+        four inches for leaves picked young, and eight to 12 inches for plants
+        grown on to full size. Utah State's six inches sits between them. The
+        range covers the narrowest and the widest rather than picking one, because
+        both are correct for the way each source expects the crop to be picked.
+
+water:
+  water_need: moderate
+  # Utah State's water table gives Swiss chard one to two inches a week, and its
+  # own chard page says the same. One inch is 25.4 mm and two inches is 50.8 mm.
+  water_mm_per_week: { min: 25.4, max: 50.8 }
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Water Recommendations for Vegetables
+      url: https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables
+      read_on: 2026-08-12
+      curator: ted
+      locator: Table 3, Minimum and maximum recommended weekly irrigation, Swiss chard row
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Swiss Chard in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/swiss-chard-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Water, "supplying 1-2 inches per week"
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Swiss Chard
+      url: https://extension.umd.edu/resource/swiss-chard/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Growing and care, "Keep plants uniformly supplied with moisture"
+  conflicts: []
+
+harvest:
+  harvest_method: cut_and_come_again
+  # See the conflict note. No consulted source publishes a window in days.
+  harvest_window_days: { min: 30, max: 90 }
+  # Maryland: harvest "while the leaves are young and tender or after maturity
+  # when they are larger and have slightly tougher stems", and chard can be
+  # picked "until frost". Utah State: harvest "when the leaves reach full size".
+  ripeness_cues:
+    - The outer leaves have reached full size and stand up on their own stems
+    - Cut the outer leaves at the base and leave the small ones in the middle, and the plant carries on for months
+    - Take a few leaves from several plants rather than stripping one
+  # Utah State ties extended heat to bitter or off flavours rather than to age,
+  # so what a leaf left on the plant costs is stem rather than quality.
+  overripe_cost: Leaves left on the plant keep growing and their stems turn coarse, so the young ones behind them get no light
+  confidence: medium
+  field_confidence:
+    harvest_window_days: low
+  sources:
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Swiss Chard
+      url: https://extension.umd.edu/resource/swiss-chard/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Harvesting Swiss chard
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Swiss Chard in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/swiss-chard-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Harvest and storage
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-12
+      curator: ted
+      locator: Harvesting
+  conflicts:
+    - field: harvest_window_days
+      resolution: unresolved
+      note: >-
+        No consulted tier 1 source publishes a harvest window in days for Swiss
+        chard. Maryland says the crop can be picked until frost, which is a
+        boundary in the calendar rather than a length. The number here is the
+        curator's reading of a picking that runs from midsummer to the first
+        frost, so it is marked low and no harvest task will state it until a
+        source is found.
+
+# Never staked and never pinched.
+training: null
+
+# No heat group. Utah State says chard grows best below 75 F and that high summer
+# temperatures reduce growth and quality, which is not `bolt`, `flower_drop` or
+# `poor_fruit_set`. Chard is the leaf crop in this set that keeps going through
+# a hot spell instead of running to seed, which is the whole reason it is here
+# beside the spinach.
+heat: null
+
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.direct }
+    typical_duration_days: { min: 7, max: 14 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Can you see a line of small shoots along the row, each on its own thick stem?
+    typical_duration_days: { min: 7, max: 14 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 3
+    actions: [water, thin]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition: { kind: elapsed_days, days: 10 }
+    typical_duration_days: { min: 14, max: 21 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 4
+    actions: [water, thin]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition: { kind: elapsed_days, days: 14 }
+    typical_duration_days: { min: 22, max: 31 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 5
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition:
+      kind: user_observation
+      prompt: Have the outer leaves reached full size and do they stand up on their own stems?
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 5
+    actions: [water, harvest]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial: null
+
+problems:
+  - kind: pest
+    name: Leafminer
+    symptoms:
+      - Pale winding tunnels running between the two skins of a leaf
+      - Whole patches of leaf going papery and brown where the tunnels meet
+    stages_affected: [seedling, vegetative, harvest]
+    conditions_that_favour_it: Warm spells from late spring, and beds left with old spinach or chard in them
+    severity: moderate
+  - kind: disease
+    name: Cercospora leaf spot
+    symptoms:
+      - Round spots with pale grey centres and a dark red-brown ring around each one
+      - Older leaves dying off from the outside of the plant inwards
+    stages_affected: [vegetative, harvest]
+    conditions_that_favour_it: Warm humid weather and leaves that stay wet
+    severity: moderate
+  - kind: pest
+    name: Slug
+    symptoms:
+      - Ragged holes eaten out of the leaves, worst on the ones nearest the soil
+      - Silvery slime trails over the leaves and the ground in the morning
+    stages_affected: [germinated, seedling, vegetative, harvest]
+    conditions_that_favour_it: Wet weather, and damp cover such as boards or dense leaves close to the row
+    severity: moderate
+
+regional_overrides: []
+last_reviewed: 2026-08-12

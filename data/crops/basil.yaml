@@ -14,6 +14,26 @@ crop_family: lamiaceae
 crop_category: herb
 lifecycle: annual
 difficulty: 2
+# Basil flowers carry both halves. Nothing in the record acts on that yet,
+# because basil is picked long before it flowers and a flowering basil is a
+# pinching job rather than a pollination one, but the field is answered rather
+# than left for a later pass.
+flower_sexes: [perfect]
+
+# How it is drawn in the garden plot. Nine silhouettes carry every crop, so
+# this names the shape rather than adding a drawing, and the two colours are
+# what tell this crop apart from the next one on the same shape. Uncited: no
+# extension source publishes what a plant looks like from above.
+appearance:
+  # Paired leaves on branching stems, picked a sprig at a time and never lifted.
+  archetype: herb
+  # Sweet basil is a bright mid-green, which is the step the design system's own
+  # glyph sheet is drawn around.
+  leaf: leaf2
+  # What a gardener picks off a basil is the leaf, so the harvested part and the
+  # foliage are one colour and this states the same green rather than a second
+  # one.
+  crop_part: '#6FA950'
 
 suitability:
   sun_requirement: full_sun
@@ -67,8 +87,85 @@ suitability:
         standard pot is about as deep as it is wide. That reading is why the
         group is medium rather than high.
 
+medium:
+  # The fill, not the container. Which of the three a given planting gets is
+  # decided by the container it sits in rather than by the crop: see
+  # MEDIA_BY_CONTAINER_KIND in packages/domain/src/garden.ts.
+  media: [garden_soil, raised_bed_mix, soilless_potting_mix]
+  # Clemson: bring the soil pH to between 6.0 and 6.5. NC State chapter 16
+  # gives the same band for most vegetables, so the two agree exactly.
+  ph: { min: 6.0, max: 6.5 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-09
+      curator: ted
+      locator: Potting mixes, substrates, or growing media
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-09
+      curator: ted
+      locator: Prepare soil, and container gardening
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1251: Container Vegetable Gardening'
+      url: https://hgic.clemson.edu/factsheet/container-vegetable-gardening/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Media
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1257: Raised Beds'
+      url: https://hgic.clemson.edu/factsheet/raised-beds/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Preparation of beds with sides
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1327: Basil'
+      url: https://hgic.clemson.edu/factsheet/basil/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Culture, soil and pH
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Basil in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/basil-in-the-garden
+      read_on: 2026-08-09
+      curator: ted
+      locator: Soils
+  conflicts:
+    - field: media
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a list of media for basil, so the
+        allow-list is a reading of two things that are published. Utah State and
+        Clemson both describe a rich, well-drained loamy soil for the ground,
+        and the three container sources agree that field soil must not go into a
+        container at all: NC State chapter 16 says never to use soil from the
+        yard in one, chapter 18 says field soils hold too much water and leave
+        too little pore space for oxygen, and Clemson HGIC 1251 says garden soil
+        is too heavy. The reading is why the group is medium rather than high.
+    - field: media
+      resolution: unresolved
+      note: >-
+        The record carries no soil texture. Utah State calls for a loamy soil
+        and Clemson for a rich one, which no closed vocabulary in this
+        repository can yet express, and a free-text texture would be a figure
+        without a unit. It is left out rather than approximated.
+
 sowing:
   propagation_methods: [sow_indoor_transplant, direct_sow]
+  # One sowing a season. Basil is picked from the same plants all summer, by
+  # pinching the growing tips, so a second sowing adds nothing to the harvest.
+  # Utah State does publish a sowing interval, and one source is not three. See
+  # the conflict note below.
+  succession_habit: single_sowing
   # Maryland: sown after all danger of frost has passed. Clemson: not until
   # nights are above 50 F and days are consistently in the 70s. Utah State:
   # after the last frost of the season. All three describe the p90 date, so the
@@ -87,7 +184,12 @@ sowing:
   hardening_off_days: { min: 14, max: 14 }
   days_to_maturity: { min: 42, max: 42 }
   days_to_maturity_basis: transplant
-  # Utah State and Maryland both give 12 inches, Clemson gives 2 feet.
+  # No sow_spacing_cm. Not one consulted source publishes a distance between
+  # basil seeds, and the field is absent rather than filled with the thinning
+  # figure below. See the conflict note below.
+  #
+  # What the plants stand at. Utah State and Maryland both give 12 inches,
+  # Clemson gives 2 feet.
   spacing_in_row_cm: { min: 30.5, max: 61.0 }
   confidence: medium
   sources:
@@ -119,7 +221,24 @@ sowing:
       read_on: 2026-08-07
       curator: ted
       locator: Hardening off
+    - tier: 1
+      publisher: UMass Extension
+      title: 'Basil, Vegetable Program fact sheet'
+      url: https://www.umass.edu/agriculture-food-environment/vegetable/fact-sheets/basil
+      read_on: 2026-08-11
+      curator: ted
+      locator: Spacing and seeding, the eight to 10 seeds per inch for direct seeding
   conflicts:
+    - field: succession_habit
+      resolution: unresolved
+      note: >-
+        Utah State, in its frequently asked questions, says "Planting basil
+        every other week and avoid stressing the plants will help keep them from
+        flowering too quickly." That is one tier 1 source and this record needs
+        three before the product schedules anything from a number. Clemson and
+        Maryland say nothing about sowing again, and both describe a harvest
+        taken repeatedly from the same plants, which is why the record reads
+        single_sowing rather than an interval nobody else supports.
     - field: sow_depth_mm
       resolution: widened_range
       note: >-
@@ -131,6 +250,20 @@ sowing:
         Clemson gives 5 to 10 days at 70 F and Utah State gives 10 to 14 days
         without stating a temperature. The range covers both, and the spread is
         why the group is medium.
+    - field: sow_spacing_cm
+      resolution: unresolved
+      note: >-
+        The field is absent, because no consulted source publishes a distance
+        between basil seeds. Utah State gives the seed depth and then thins twice,
+        first to 3 to 4 inches and then to a final 12, and never says what the row
+        was sown at. Clemson and Maryland give only the spacing the plants end at.
+        UMass is the one source that describes direct seeding at all, at eight to
+        10 seeds per inch, and that is a seeding rate rather than a distance: it
+        converts to under 3 mm between seeds, which is below the plausibility
+        bound this repository enforces for a spacing, and converting it at all
+        would state a figure no source published. So the sowing task states the
+        depth and the thinning distance for basil and no sowing distance, which is
+        exactly what the sources support.
     - field: spacing_in_row_cm
       resolution: widened_range
       note: >-
@@ -184,6 +317,16 @@ water:
 harvest:
   harvest_method: cut_and_come_again
   harvest_window_days: { min: 60, max: 120 }
+  # A leaf count rather than a colour, because a basil plant looks the same the
+  # week before it is ready as the week after. Utah State: "When the plants have
+  # 6-8 leaves, harvest the leaves from the plant using a sharp knife or
+  # scissors to remove enough of the stem to leave only 2-4 leaves." Maryland:
+  # "Basil leaves can be picked about 6 weeks after planting," and "It is best
+  # to cut leaves for drying just before flowers open."
+  ripeness_cues:
+    - The plant has six to eight leaves on it. That is the first cut, about six weeks after planting
+    - Cut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut
+  overripe_cost: Cut before the flowers open. Leaf quality falls away once the plant is flowering
   confidence: medium
   field_confidence:
     harvest_window_days: low
@@ -218,6 +361,69 @@ harvest:
         until the plant is killed by cold, which makes the real end date the
         first autumn frost rather than a crop constant. The number here is the
         curator's estimate, so the field is marked low and generates no task.
+
+training:
+  # No growth habit. Determinate and indeterminate describe a fruiting vine, and
+  # neither word says anything about a herb, so the field is left out rather
+  # than filled with the nearest value.
+  #
+  # The opposite job from the tomato's, and the reason the style is a curated
+  # field rather than a rule. Clemson HGIC 1327: "The terminal growth of basil
+  # plants may be pinched out periodically to encourage branching." Maryland:
+  # "Pinch stems as they lengthen to promote bushy, compact growth." Utah State:
+  # "Cut stems just above a leaf node, leaving a few leaves behind to promote
+  # new growth and branching."
+  pinch_style: growing_tip
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1327: Basil'
+      url: https://hgic.clemson.edu/factsheet/basil/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Culture, pinching out terminal growth to encourage branching
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Basil
+      url: https://extension.umd.edu/resource/basil/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Care, pinching stems as they lengthen
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Basil in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/basil-in-the-garden
+      read_on: 2026-08-09
+      curator: ted
+      locator: Frequently asked questions, cutting above a leaf node
+  conflicts:
+    - field: pinch_style
+      resolution: unresolved
+      note: >-
+        The three sources agree that taking out the growing tip makes the plant
+        branch, and they disagree about the flowers. Clemson says flower buds
+        should be pinched out as soon as they appear for the most flavourful
+        foliage. Utah State says the opposite outright: "Pinching off the
+        flowers as they form does not stimulate new foliage; in fact it
+        encourages flowers to form in the axils of the leaves thus reducing the
+        yield of the plant." The record carries the act the three agree on,
+        which is the tip, and says nothing about the flowers, because that is
+        the half two tier 1 sources contradict each other on.
+# Heat does make basil flower, and this record still states no threshold.
+#
+# Utah State is plain about the response: "High summer temperature and water
+# stress causes basil to flower and set seed. Off flavors develop and plants
+# stop leaf production." Penn State and Illinois agree that flavour goes once
+# the plant blooms. Not one of them publishes a temperature, and basil is a warm
+# season herb whose optimum runs well into the range that bolts a radish, so a
+# threshold borrowed from a cool season crop would be wrong rather than
+# approximate.
+#
+# So the group is absent rather than invented, which is the same rule the
+# greenhouse targets follow: silence is safe and a synthesised number is not.
+# The heat interrupt never fires for basil until a source publishes a figure.
+heat: null
 
 stages:
   - stage_key: sown
@@ -308,4 +514,4 @@ problems:
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-07
+last_reviewed: 2026-08-09

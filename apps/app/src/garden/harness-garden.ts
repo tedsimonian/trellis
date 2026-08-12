@@ -1,0 +1,333 @@
+import { candidateOf, type CandidateSpec } from '../day/season.test-helper';
+import { loadSeason, type Season, type SeededDay } from '../day/season';
+import {
+  gardenSpaceOf,
+  type ContainerFixture,
+  type PlantingFixture,
+  type SpaceFixture,
+} from './garden.test-helper';
+import type { Garden } from './garden';
+
+/**
+ * A garden the visual harness can photograph, and nothing else.
+ *
+ * **Why it exists.** The garden the app opens on is a module generated at build
+ * time from one curated space, so the running app sits on the bottom rung of
+ * both ladders: one space and four containers. Two of the three garden surfaces
+ * the design system draws are therefore unreachable in the app, and a surface
+ * with no picture cannot be reviewed against the prototype. This stands in for
+ * the gardener the prototype draws, who has eight spaces and an allotment of
+ * fourteen containers.
+ *
+ * **It goes away when onboarding lands.** The real app reaches both surfaces the
+ * moment a gardener has more than one space. What is missing is the flow that
+ * creates them, not the data. Delete this file, `use-garden.harness.ts` and the
+ * resolver hook in `metro.config.js` when that flow exists.
+ *
+ * **Nothing here is invented.** Every space goes through the real schema, every
+ * crop is one of the three the seeded season curates, every container is a real
+ * kind and every job is one of the templates the engine actually writes. This
+ * file arranges them and states nothing of its own. Where the prototype names a
+ * crop this repository has not curated, the space plants one it has rather than
+ * inviting a record that does not exist.
+ *
+ * **It is never in a shipped bundle.** Nothing the app's entry point imports
+ * reaches this file. It enters the graph only when `metro.config.js` is told to
+ * prefer a `.harness.ts` sibling, which only the visual harness does.
+ */
+
+/** The three crops the seeded season curates, which are the only records the app carries. */
+const BASIL = 'basil';
+const TOMATO = 'cherry-tomato';
+const RADISH = 'radish';
+
+/**
+ * The day the fixture is drawn on.
+ *
+ * Fixed rather than read off the clock, so two runs photograph the same garden.
+ * It sits inside the season below, which is what makes the asking rows ask and
+ * the quiet rows say when they will next speak up.
+ */
+export const HARNESS_TODAY = '2027-04-15';
+
+/** The instant within that day every window state is derived at. */
+export const HARNESS_CLOCK = new Date('2027-04-15T12:42:00.000Z');
+
+/** How cold a frost job's forecast low is, in the Celsius every source states one in. */
+const FROST_LOW_C = -2;
+
+/** The seven beds on the allotment, which is where its containers start. */
+const ALLOTMENT_BEDS: readonly ContainerFixture[] = [
+  { id: 'plot-bed-one', kind: 'raised_bed', label: 'Bed one' },
+  { id: 'plot-bed-two', kind: 'raised_bed', label: 'Bed two' },
+  { id: 'plot-bed-three', kind: 'raised_bed', label: 'Bed three' },
+  { id: 'plot-bed-four', kind: 'raised_bed', label: 'Bed four' },
+  { id: 'plot-bed-five', kind: 'raised_bed', label: 'Bed five' },
+  { id: 'plot-bed-six', kind: 'raised_bed', label: 'Bed six' },
+  { id: 'plot-bed-seven', kind: 'raised_bed', label: 'Bed seven' },
+];
+
+/** The other seven, which is what takes the allotment past the shortlist threshold. */
+const ALLOTMENT_REST: readonly ContainerFixture[] = [
+  { id: 'plot-cold-frame', kind: 'windowsill_tray', label: 'Seed trays, cold frame' },
+  { id: 'plot-strawberry-row', kind: 'ground', label: 'The strawberry row' },
+  { id: 'plot-shed-pot', kind: 'pot', label: 'Pot by the shed' },
+  { id: 'plot-rhubarb-pot', kind: 'pot', label: 'Rhubarb pot' },
+  { id: 'plot-herb-pot', kind: 'pot', label: 'Herb pot, by the gate' },
+  { id: 'plot-spare-tray', kind: 'windowsill_tray', label: 'Spare tray' },
+  { id: 'plot-bean-trench', kind: 'ground', label: 'The bean trench' },
+];
+
+/** Which crop each allotment container holds, one planting apiece. */
+const ALLOTMENT_CROPS: Readonly<Record<string, string>> = {
+  'plot-bed-one': RADISH,
+  'plot-bed-two': RADISH,
+  'plot-bed-three': RADISH,
+  'plot-bed-four': BASIL,
+  'plot-bed-five': BASIL,
+  'plot-bed-six': RADISH,
+  'plot-bed-seven': RADISH,
+  'plot-cold-frame': TOMATO,
+  'plot-strawberry-row': BASIL,
+  'plot-shed-pot': TOMATO,
+  'plot-rhubarb-pot': TOMATO,
+  'plot-herb-pot': BASIL,
+  'plot-spare-tray': TOMATO,
+  'plot-bean-trench': RADISH,
+};
+
+/** How many plants each allotment container holds, which is what the drawing spaces out. */
+const ALLOTMENT_QUANTITY = 4;
+
+/** One planting per allotment container, named after the container it sits in. */
+const ALLOTMENT_PLANTINGS: readonly PlantingFixture[] = [...ALLOTMENT_BEDS, ...ALLOTMENT_REST].map(
+  (container) => ({
+    id: `${container.id}-planting`,
+    container: container.id,
+    crop: ALLOTMENT_CROPS[container.id] ?? RADISH,
+    quantity: ALLOTMENT_QUANTITY,
+  }),
+);
+
+/** The eight spaces, in the order the prototype's index lists them. */
+const SPACES: readonly SpaceFixture[] = [
+  {
+    id: 'porch-step',
+    name: 'Porch step',
+    containers: [{ id: 'porch-pots', kind: 'pot', label: 'pots by the door', quantity: 4 }],
+    plantings: [
+      { id: 'porch-tomato', container: 'porch-pots', crop: TOMATO, quantity: 2 },
+      { id: 'porch-basil', container: 'porch-pots', crop: BASIL, quantity: 2 },
+    ],
+  },
+  {
+    id: 'kitchen-sill',
+    name: 'Kitchen sill',
+    exposure: 'indoor',
+    containers: [{ id: 'sill-trays', kind: 'windowsill_tray', label: 'seed trays', quantity: 2 }],
+    plantings: [
+      { id: 'sill-basil', container: 'sill-trays', crop: BASIL, quantity: 6 },
+      { id: 'sill-tomato', container: 'sill-trays', crop: TOMATO, quantity: 4 },
+    ],
+  },
+  {
+    id: 'back-beds',
+    name: 'Back beds',
+    aspect: 180,
+    containers: [
+      { id: 'bed-one', kind: 'raised_bed', label: 'bed one' },
+      { id: 'bed-two', kind: 'raised_bed', label: 'bed two' },
+    ],
+    plantings: [
+      { id: 'bed-one-radish', container: 'bed-one', crop: RADISH, quantity: 8 },
+      { id: 'bed-two-tomato', container: 'bed-two', crop: TOMATO, quantity: 3 },
+    ],
+  },
+  {
+    id: 'allotment',
+    name: 'Allotment',
+    aspect: 180,
+    containers: [...ALLOTMENT_BEDS, ...ALLOTMENT_REST],
+    plantings: ALLOTMENT_PLANTINGS,
+  },
+  {
+    id: 'greenhouse',
+    name: 'Greenhouse',
+    exposure: 'greenhouse',
+    containers: [{ id: 'greenhouse-pots', kind: 'pot', label: 'pots', quantity: 6 }],
+    plantings: [
+      { id: 'greenhouse-tomato', container: 'greenhouse-pots', crop: TOMATO, quantity: 6 },
+    ],
+  },
+  {
+    id: 'front-border',
+    name: 'Front border',
+    containers: [{ id: 'border-ground', kind: 'ground', label: 'the border' }],
+    plantings: [{ id: 'border-radish', container: 'border-ground', crop: RADISH, quantity: 9 }],
+  },
+  {
+    id: 'propagator',
+    name: 'Propagator',
+    exposure: 'indoor',
+    containers: [{ id: 'propagator-trays', kind: 'windowsill_tray', label: 'trays', quantity: 2 }],
+    plantings: [
+      { id: 'propagator-basil', container: 'propagator-trays', crop: BASIL, quantity: 12 },
+    ],
+  },
+  {
+    id: 'side-alley',
+    name: 'Side alley',
+    containers: [{ id: 'alley-bags', kind: 'grow_bag', label: 'grow bags', quantity: 3 }],
+    plantings: [{ id: 'alley-tomato', container: 'alley-bags', crop: TOMATO, quantity: 3 }],
+  },
+];
+
+/**
+ * The jobs open on the day the fixture is drawn on.
+ *
+ * Four spaces are asking and four are not, which is the split the prototype's
+ * index draws, and each of the three kinds of pressure a row can be under is on
+ * the screen once: a window already past its deadline, a window the weather is
+ * closing, and a window that closes on a day that can be named.
+ */
+const OPEN_TODAY: readonly CandidateSpec[] = [
+  {
+    id: 'porch-frost',
+    space: 'porch-step',
+    planting: 'porch-tomato',
+    from: '2027-04-15',
+    to: '2027-04-18',
+    weather: true,
+    frostLowC: FROST_LOW_C,
+  },
+  {
+    id: 'sill-late',
+    space: 'kitchen-sill',
+    planting: 'sill-basil',
+    from: '2027-04-13',
+    to: '2027-04-15T09:00:00.000Z',
+  },
+  {
+    id: 'beds-by-saturday',
+    space: 'back-beds',
+    planting: 'bed-one-radish',
+    from: '2027-04-14',
+    to: '2027-04-18',
+  },
+  {
+    id: 'plot-cold-frame-frost',
+    space: 'allotment',
+    planting: 'plot-cold-frame-planting',
+    from: '2027-04-15',
+    to: '2027-04-18',
+    weather: true,
+    frostLowC: FROST_LOW_C,
+  },
+  {
+    id: 'plot-bed-seven-thin',
+    space: 'allotment',
+    planting: 'plot-bed-seven-planting',
+    from: '2027-04-14',
+    to: '2027-04-18',
+  },
+  {
+    id: 'plot-bed-four-stake',
+    space: 'allotment',
+    planting: 'plot-bed-four-planting',
+    from: '2027-04-14',
+    to: '2027-04-19',
+  },
+];
+
+/**
+ * When each part of the garden will next want something.
+ *
+ * A quiet row says when it will next speak up, and that answer is read out of
+ * the season ahead rather than off today's jobs, so a fixture that stopped at
+ * today would draw eight rows saying nothing is dated. One job per quiet space
+ * and per quiet allotment container, on the days the prototype names.
+ */
+const AHEAD: Readonly<Record<string, readonly string[]>> = {
+  '2027-04-20': ['greenhouse-tomato', 'plot-bed-one-planting', 'plot-bed-two-planting'],
+  '2027-04-27': ['border-radish', 'plot-bed-three-planting'],
+  '2027-05-04': [
+    'propagator-basil',
+    'alley-tomato',
+    'plot-bed-five-planting',
+    'plot-bed-six-planting',
+  ],
+  '2027-05-11': ['plot-strawberry-row-planting', 'plot-shed-pot-planting'],
+  '2027-05-18': ['plot-rhubarb-pot-planting', 'plot-herb-pot-planting'],
+  '2027-05-25': ['plot-spare-tray-planting', 'plot-bean-trench-planting'],
+};
+
+/** Which space each planting belongs to, so a candidate can name it. */
+const SPACE_BY_PLANTING: ReadonlyMap<string, string> = new Map(
+  SPACES.flatMap((space) =>
+    (space.plantings ?? []).map((planting) => [planting.id, space.id] as const),
+  ),
+);
+
+/**
+ * A day of the season ahead: one job per planting that wants something then.
+ *
+ * The window opens on the day and closes the day after, which is enough for
+ * `nextDayBy` to file it and short enough that it never reaches back into the
+ * day being drawn.
+ *
+ * @param date - The day.
+ * @param plantings - What wants something on it.
+ * @returns The day, in the shape the season holds.
+ */
+function dayAhead(date: string, plantings: readonly string[]): SeededDay {
+  return {
+    date,
+    released: plantings.map((planting) =>
+      candidateOf({
+        id: `${planting}-${date}`,
+        space: SPACE_BY_PLANTING.get(planting) ?? 'allotment',
+        planting,
+        from: date,
+        to: nextDay(date),
+      }),
+    ),
+  };
+}
+
+/** How many milliseconds a day is, for stepping one window's close past its open. */
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The calendar day after a given one.
+ *
+ * @param date - A day in `YYYY-MM-DD` form.
+ * @returns The next day, in the same form.
+ */
+function nextDay(date: string): string {
+  return new Date(new Date(`${date}T00:00:00.000Z`).getTime() + DAY_MS)
+    .toISOString()
+    .slice(0, date.length);
+}
+
+/** The eight spaces, through the real schema. */
+const GARDEN_SPACES = SPACES.map((space) => gardenSpaceOf(space));
+
+/**
+ * The garden the harness draws.
+ *
+ * The crop records come from the seeded season, because they are the curated
+ * ones and there is nowhere else in the app they exist.
+ */
+export const HARNESS_GARDEN: Garden = {
+  spaces: GARDEN_SPACES,
+  crops: loadSeason().crops,
+};
+
+/** The season those spaces are drawn against: today's jobs, then the season ahead. */
+export const HARNESS_SEASON: Season = {
+  ...loadSeason(),
+  days: [
+    { date: HARNESS_TODAY, released: OPEN_TODAY.map((spec) => candidateOf(spec)) },
+    ...Object.entries(AHEAD).map(([date, plantings]) => dayAhead(date, plantings)),
+  ],
+};

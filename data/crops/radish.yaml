@@ -14,6 +14,27 @@ crop_family: brassica
 crop_category: vegetable_root
 lifecycle: annual
 difficulty: 1
+# Radish flowers carry both halves. A radish is lifted well before it flowers,
+# so the stage spine below stops at harvest and nothing reads this, but the field
+# is answered for every crop rather than only for the ones it changes.
+flower_sexes: [perfect]
+
+# How it is drawn in the garden plot. Nine silhouettes carry every crop, so
+# this names the shape rather than adding a drawing, and the two colours are
+# what tell this crop apart from the next one on the same shape. Uncited: no
+# extension source publishes what a plant looks like from above.
+appearance:
+  # A tuft of top growth over the swollen root, which is the part worth lifting
+  # and the part the mature drawing shows. A brassica by family and a root by
+  # shape.
+  archetype: root
+  # Radish tops are the lightest foliage in this set: thin, bright and slightly
+  # yellow beside a cucurbit leaf.
+  leaf: leaf1
+  # The earth palette's own root tone. The design system drew the root glyph as
+  # a radish, so this is that drawing's colour rather than a second red chosen
+  # here.
+  crop_part: '#C0503F'
 
 suitability:
   sun_requirement: full_sun
@@ -63,8 +84,94 @@ suitability:
       locator: Table 18-1, Minimum container size needed for vegetables, radish row
   conflicts: []
 
+medium:
+  # The fill, not the container. Which of the three a given planting gets is
+  # decided by the container it sits in rather than by the crop: see
+  # MEDIA_BY_CONTAINER_KIND in packages/domain/src/garden.ts.
+  media: [garden_soil, raised_bed_mix, soilless_potting_mix]
+  # Clemson HGIC 1305 limes root crop ground to a soil pH of 6.0 to 6.5. NC
+  # State chapter 16 gives the same band for most vegetables.
+  ph: { min: 6.0, max: 6.5 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-09
+      curator: ted
+      locator: Potting mixes, substrates, or growing media
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-09
+      curator: ted
+      locator: Prepare soil, and container gardening
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1251: Container Vegetable Gardening'
+      url: https://hgic.clemson.edu/factsheet/container-vegetable-gardening/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Media
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1257: Raised Beds'
+      url: https://hgic.clemson.edu/factsheet/raised-beds/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Preparation of beds with sides
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1305: Carrot, Beet, Radish & Parsnip'
+      url: https://hgic.clemson.edu/factsheet/carrot-beet-radish-parsnip/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Root crops, soil and liming, and the radish section
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Radishes in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/radishes-in-the-garden
+      read_on: 2026-08-09
+      curator: ted
+      locator: How to grow, soils
+  conflicts:
+    - field: media
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a list of media for radish, so the
+        allow-list is a reading of two things that are published. Utah State
+        calls for a fertile, well-drained, deep, sandy soil in the ground and
+        Clemson HGIC 1305 says sandy to sandy loam soils are best, while the
+        three container sources agree that field soil must not go into a
+        container at all. The reading is why the group is medium rather than
+        high.
+    - field: media
+      resolution: unresolved
+      note: >-
+        The record carries no soil texture, and for a root crop that is the
+        weakest part of this group. Utah State says heavy soils have to be
+        amended with compost before the root will develop, and Clemson says root
+        crops need a loose, friable soil, but `garden_soil` cannot say how loose
+        the ground is. No closed vocabulary for texture exists in this
+        repository yet, so the fact is recorded here rather than approximated in
+        a field.
+
 sowing:
   propagation_methods: [direct_sow]
+  # The retention case, and the one crop in this set that any source publishes
+  # an
+  # interval for. All three tier 1 sources below say to sow again rather than
+  # once: Utah State "Plant radishes at 10 day intervals to maintain a steady
+  # supply throughout the year", Maryland "Plant a small number of seeds every
+  # five days for several plantings to have a steady supply of radishes, rather
+  # than one large harvest", and Clemson HGIC 1305 "Plant every seven to 10 days
+  # during the recommended planting periods for a continuous supply of
+  # radishes".
+  # The range covers all three and no midpoint is stated. See the conflict note.
+  succession_habit: interval
+  succession_interval_days: { min: 5, max: 10 }
   # Colorado State: "As early as 2-4 weeks before the date of the average last
   # spring frost." That phrasing bounds how early sowing may start and says
   # nothing about when it stops, so the opening is the source's figure and the
@@ -79,7 +186,12 @@ sowing:
   germination_days: { min: 5, max: 10 }
   days_to_maturity: { min: 25, max: 45 }
   days_to_maturity_basis: sowing
-  # Utah State thins to 1 to 2 inches, Maryland to 2 to 4 inches.
+  # Maryland sows 1 to 2 inches apart, Clemson HGIC 1305 about 1 inch between
+  # seeds. 1 inch is 2.5 cm and 2 inches is 5.1 cm. This is the gap the seed
+  # goes in at, not the gap the plants end at. See the conflict note below.
+  sow_spacing_cm: { min: 2.5, max: 5.1 }
+  # What the row is thinned to, which is four times the sowing gap at the top
+  # end. Utah State thins to 1 to 2 inches, Maryland to 2 to 4 inches.
   spacing_in_row_cm: { min: 2.5, max: 10.2 }
   confidence: medium
   sources:
@@ -89,14 +201,16 @@ sowing:
       url: https://extension.usu.edu/yardandgarden/research/radishes-in-the-garden
       read_on: 2026-08-07
       curator: ted
-      locator: How to grow, soil temperature and seeding depth
+      locator: How to grow, soil temperature and seeding depth, and the 10 day interval
     - tier: 1
       publisher: University of Maryland Extension
       title: Radishes
       url: https://extension.umd.edu/resource/radishes/
-      read_on: 2026-08-07
+      read_on: 2026-08-11
       curator: ted
-      locator: Planting, seed depth and spacing
+      locator: >-
+        Planting, seed depth and spacing, and Planting radish facts, which gives
+        the sowing gap and the thinning gap as two separate figures
     - tier: 1
       publisher: Colorado State University Extension
       title: 'CMG GardenNotes #720: Vegetable Planting Guide'
@@ -104,6 +218,15 @@ sowing:
       read_on: 2026-08-07
       curator: ted
       locator: Hardy Vegetables, When to plant
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1305: Carrot, Beet, Radish & Parsnip'
+      url: https://hgic.clemson.edu/factsheet/carrot-beet-radish-parsnip/
+      read_on: 2026-08-11
+      curator: ted
+      locator: >-
+        Radish, Cultural Practices, the seven to 10 day planting interval and
+        the inch between seeds
   conflicts:
     - field: sow_depth_mm
       resolution: widened_range
@@ -116,11 +239,30 @@ sowing:
       note: >-
         Utah State gives 25 to 45 days from seeding and Maryland gives 25 to 35.
         Both are tier 1, so the range widens to cover both.
+    - field: sow_spacing_cm
+      resolution: widened_range
+      note: >-
+        Maryland sows 1 to 2 inches apart in the row and Clemson HGIC 1305
+        places the seed with about 1 inch between seeds. Both are tier 1 and the
+        range covers both, and no midpoint is stated because no source states
+        one. Utah State publishes no sowing distance for radish at all, only a
+        thinning distance, which is the gap this pair of fields exists to keep
+        apart.
     - field: spacing_in_row_cm
       resolution: widened_range
       note: >-
         Utah State thins to 1 to 2 inches and Maryland to 2 to 4 inches
         depending on the type. The range covers both.
+    - field: succession_interval_days
+      resolution: widened_range
+      note: >-
+        Three tier 1 sources publish an interval and none of them agrees on the
+        number. Maryland says every five days, Clemson HGIC 1305 says every
+        seven to 10 days, and Utah State says at 10 day intervals. The range
+        covers all three rather than picking one, and no midpoint is stated
+        because no source states one. The scheduler takes the top of the range,
+        which is the most restrained reading of three sources that agree on the
+        practice and disagree on the pace.
     - field: sow_outdoor_weeks_relative_to_last_frost
       resolution: unresolved
       note: >-
@@ -174,6 +316,19 @@ water:
 harvest:
   harvest_method: lift_whole
   harvest_window_days: { min: 7, max: 14 }
+  # A diameter and a shoulder, because nothing above ground says a radish is
+  # ready. Maryland: "Harvest spring radishes when they are about one inch in
+  # diameter, depending on the cultivar, and before they crack, become pithy, or
+  # too hot," and "Radishes will push out of the ground as they grow and
+  # mature." One inch is 2.5 cm, written as a placeholder so the gardener reads
+  # it in their own units.
+  ripeness_cues:
+    - The top of the root is pushing up out of the soil and is about {{2.5 cm}} across
+    - Pull one to check. A radish is ready far sooner than a beginner expects
+  # Utah State: "Old radishes will generally split, so harvest them when they
+  # are younger," and radishes that are very old "are often hot". Maryland warns
+  # of the same three faults.
+  overripe_cost: Left in the ground past that, the root splits, goes woolly inside and turns fierce to eat
   confidence: medium
   field_confidence:
     harvest_window_days: low
@@ -203,11 +358,88 @@ harvest:
     - field: harvest_window_days
       resolution: unresolved
       note: >-
-        No consulted tier 1 source publishes a harvest window in days. All three
-        give a size criterion instead, and both Utah State and Maryland warn
-        that a root left too long turns woody and hot. The number here is the
-        curator's estimate, so the field is marked low and no harvest task will
-        be generated from it until a source is found.
+        No consulted tier 1 source publishes a harvest window in days, and the
+        three do not agree on what they publish instead. Maryland gives a size
+        criterion, "about one inch in diameter". Utah State gives days from
+        seeding rather than a size. Colorado State gives neither. Both Utah
+        State and Maryland warn that a root left too long turns woody and hot.
+        The number in this field is the curator's estimate, so it is marked low
+        and no harvest task will be generated from it until a source is found.
+        Maryland's one inch is the figure the harvest observation prompt states,
+        as 2.5 cm, and it is one source rather than three, which is part of why
+        this group is medium rather than high.
+
+# Never staked and never pinched, so there is nothing to train.
+training: null
+heat:
+  # What a run of hot days does to this crop, and what to do about it.
+  #
+  # Radish is the crop this group was built for. A bolted radish is still a
+  # green plant in a tidy row, and the root under it is hollow and too hot to
+  # eat. Nothing about it looks wrong, which is why the product has to say so.
+  response: bolt
+  # Utah State: "Radishes grow best when temperatures do not exceed 80ºF", in
+  # the same paragraph as "High summer temperatures trigger flower stalk
+  # development in many varieties". 80 F is 26.7 C. It is the only figure any
+  # consulted source puts a number on, so the band is a point rather than a
+  # range, and the group is medium rather than high because of it.
+  day_max_temp_c: { min: 26.7, max: 26.7 }
+  # No consulted source makes radish bolting depend on the overnight low, so the
+  # record does not claim it does.
+  stages_at_risk: [seedling, vegetative, harvest]
+  # All three apply. Utah State and Maryland both tie the flavour and the
+  # hollowness to heat, UMass ties the speed of bolting to heat together with a
+  # lack of moisture, and Maryland says outright to lift the root before it goes
+  # pithy or too hot.
+  relief: [shade, water_timing, harvest_early]
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Radishes in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/radishes-in-the-garden
+      read_on: 2026-08-09
+      curator: ted
+      locator: Planting and spacing, the 80 F sentence and the flower stalk sentence
+    - tier: 1
+      publisher: UMass Extension
+      title: 'New England Vegetable Management Guide: Radish'
+      url: https://nevegetable.org/crops/radish
+      read_on: 2026-08-09
+      curator: ted
+      locator: Radish, on pungency and the speed of bolting
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Growing cool-season crops
+      url: https://extension.umn.edu/planting-and-growing-guides/non-pest-issues-cool-season-crops
+      read_on: 2026-08-09
+      curator: ted
+      locator: Bolting, and the note that bolting and bitterness both result from excess heat
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Radishes
+      url: https://extension.umd.edu/resource/radishes/
+      read_on: 2026-08-09
+      curator: ted
+      locator: Harvesting, before they crack, become pithy, or too hot
+    - tier: 1
+      publisher: Penn State Extension
+      title: Heat Proofing Your Vegetable Garden
+      url: https://extension.psu.edu/heat-proofing-your-vegetable-garden
+      read_on: 2026-08-09
+      curator: ted
+      locator: Water before the heat, shade cloth, and plant slow-bolting varieties
+  conflicts:
+    - field: day_max_temp_c
+      resolution: unresolved
+      note: >-
+        Penn State says bolting "is triggered by changes in day length" rather
+        than by hot weather, which the other four sources tie to heat. Both are
+        true and neither is the whole answer: day length decides when a plant
+        can bolt and heat decides how fast it does once it can. The record keeps
+        the temperature because a temperature is the thing a forecast can see,
+        and it does not claim heat is the only cause. The group is medium partly
+        for this reason.
 
 stages:
   - stage_key: sown
@@ -251,7 +483,14 @@ stages:
   - stage_key: harvest
     entry_condition:
       kind: user_observation
-      prompt: Is the shoulder of a root showing at the soil surface, about as wide as a coin?
+      # Maryland, Harvesting radishes: "Harvest spring radishes when they are
+      # about one inch in diameter". One inch is 2.5 cm. The prompt states the
+      # number rather than a comparison, per design system amendment A5: a coin
+      # is not the same size in two countries. It states it as a placeholder
+      # rather than as text, per amendment A6, so a gardener reading imperial gets
+      # the one inch Maryland actually published back. See the harvest conflict
+      # note for which of the three sources publishes this figure.
+      prompt: Is the shoulder of a root showing at the soil surface, and is it about {{2.5 cm}} across?
     frost_tolerance_at_stage: hardy
     actions: [harvest]
     recurring: false
@@ -292,4 +531,4 @@ problems:
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-07
+last_reviewed: 2026-08-09

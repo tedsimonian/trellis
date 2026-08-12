@@ -35,6 +35,22 @@ export const TEMPERATURE_C_BOUND: Bound = {
   hint: 'A value above 50 is usually a Fahrenheit figure recorded without converting it.',
 };
 
+/**
+ * The air temperature at which a heat response begins, in Celsius.
+ *
+ * Narrower than the general temperature bound on both sides, because this field
+ * is the one most likely to be transcribed out of a Fahrenheit source: every
+ * threshold in the curated set is published in Fahrenheit and every one of them
+ * falls between 80 and 95, which lands between 26 and 36 once converted. A
+ * figure below the floor is a Celsius value from a cool-season sowing table,
+ * and one above the ceiling is a Fahrenheit figure recorded without converting.
+ */
+export const HEAT_ONSET_C_BOUND: Bound = {
+  min: 15,
+  max: 45,
+  hint: 'A heat onset near 80 or 90 is a Fahrenheit figure recorded without converting it. 80 F is 26.7.',
+};
+
 /** Sowing depth. A millimetre field, because a quarter inch is 6 mm and 0.6 cm reads wrong. */
 export const SOW_DEPTH_MM_BOUND: Bound = {
   min: 0,
@@ -47,6 +63,20 @@ export const DAYS_TO_MATURITY_BOUND: Bound = {
   min: 14,
   max: 400,
   hint: 'Nothing in the annual set matures faster than a fortnight, and past a year the crop is a perennial.',
+};
+
+/**
+ * Days between one sowing of a succession crop and the next.
+ *
+ * The floor is a week's worth of slack under the shortest interval any consulted
+ * source publishes, which is Maryland's five days for radish. The ceiling is a
+ * season month: a gap longer than that is not a succession, it is two separate
+ * crops, and the record should say so with two sowings rather than one interval.
+ */
+export const SUCCESSION_INTERVAL_DAYS_BOUND: Bound = {
+  min: 3,
+  max: 60,
+  hint: 'A succession interval is days between sowings. A figure in weeks lands under the floor.',
 };
 
 /** Days from sowing to visible germination. */
@@ -73,7 +103,11 @@ export const HARVEST_WINDOW_DAYS_BOUND: Bound = {
  */
 export const WATER_MM_PER_WEEK_BOUND: Bound = {
   min: 0,
-  max: 120,
+  // 140 rather than 120 because Utah State's own table gives sweet corn 2 to 5.5
+  // inches a week, and 5.5 inches is 139.7 mm. It is the thirstiest row in that
+  // table by a wide margin, and a bound that rejects a cited tier 1 figure is
+  // the bound being wrong rather than the record.
+  max: 140,
   hint: 'One inch a week is 25.4 mm. A value under 5 is usually inches recorded without converting.',
 };
 
@@ -84,7 +118,18 @@ export const FROST_RELATIVE_WEEKS_BOUND: Bound = {
   hint: 'Offsets beyond a season either way mean the anchor is wrong, not the number.',
 };
 
-/** In-row spacing between plants, in centimetres. */
+/**
+ * In-row spacing, in centimetres, for both figures a record states.
+ *
+ * One bound rather than two, because `sow_spacing_cm` and `spacing_in_row_cm`
+ * are the same physical quantity read at two moments: a gap along a row, before
+ * anything is thinned and after. The floor is under the closest any consulted
+ * source sows a v1 crop, which is Clemson's inch between radish seeds, and the
+ * ceiling is above the widest standing spacing any of them publishes, which is
+ * five feet for a large-vined winter squash. The linter separately refuses a
+ * sowing gap wider than the standing one, which is the check that catches the
+ * two figures being entered the wrong way round.
+ */
 export const SPACING_CM_BOUND: Bound = {
   min: 1,
   max: 300,
@@ -103,6 +148,20 @@ export const CONTAINER_VOLUME_L_BOUND: Bound = {
   min: 0.5,
   max: 500,
   hint: 'Container volume is litres. A five gallon bucket is 19.',
+};
+
+/**
+ * Acidity of the growing medium, on the pH scale.
+ *
+ * The scale runs from 0 to 14 and this bound is narrower only enough to catch
+ * the mistakes a curator actually makes: a percentage, a temperature, or a
+ * figure typed into the wrong field. It is not a judgement about what a plant
+ * tolerates, which is what the source is for.
+ */
+export const MEDIUM_PH_BOUND: Bound = {
+  min: 3,
+  max: 10,
+  hint: 'pH is a 0 to 14 scale. A value like 65 is a percentage or a temperature in the wrong field.',
 };
 
 /** Litres of water per plant per watering, for containers where millimetres mean nothing. */

@@ -1,0 +1,184 @@
+import { tokens } from '@trellis/design-tokens';
+import { describe, expect, it } from 'vitest';
+
+import { cropOf, cropsOf, gardenSpaceOf } from './garden.test-helper';
+import { plantsByContainer } from './planting';
+import { densityOf, plotScene, type PlotScene } from './plot';
+
+/**
+ * The drawing, as geometry.
+ *
+ * The two things the design system is most emphatic about are here: the density
+ * rule, which keeps a container readable from two plants to twenty-two by
+ * changing what it draws rather than how much, and the fixed frame, which is
+ * what stops a July garden from turning into a scrolling map.
+ */
+
+/** Nothing in this garden is asking for anything, which is most days. */
+const QUIET = new Set<string>();
+
+/** One crop per archetype the tests below plant. */
+const CROPS = cropsOf([cropOf('radish', 'Radish', 'root'), cropOf('tomato', 'Tomato', 'fruiting')]);
+
+/** A bed with a given number of one crop standing in it, at a given stage. */
+function bedOf(plants: number, stage: 'seedling' | 'harvest' = 'seedling'): PlotScene {
+  const space = gardenSpaceOf({
+    id: 'space',
+    containers: [{ id: 'bed' }],
+    plantings: [{ id: 'planting', container: 'bed', crop: 'radish', quantity: plants, stage }],
+  });
+  return plotScene({ space, plants: plantsByContainer(space, CROPS), asking: QUIET });
+}
+
+describe('densityOf', () => {
+  it('draws one or two plants as portraits, because they are the whole garden', () => {
+    expect(densityOf(1)).toBe('portrait');
+    expect(densityOf(2)).toBe('portrait');
+  });
+
+  it('shrinks three to twelve onto a grid, which is what thinning needs', () => {
+    expect(densityOf(3)).toBe('grid');
+    expect(densityOf(tokens.renderRule.plotMaxGlyphsPerContainer)).toBe('grid');
+  });
+
+  it('turns thirteen and up into a texture, because twenty overlapping glyphs is a smear', () => {
+    expect(densityOf(tokens.renderRule.plotMaxGlyphsPerContainer + 1)).toBe('field');
+    expect(densityOf(22)).toBe('field');
+  });
+});
+
+describe('plotScene', () => {
+  it('draws two plants larger than a dozen, in the same box', () => {
+    const two = bedOf(2);
+    const twelve = bedOf(12);
+    const twentyTwo = bedOf(22);
+
+    // The frame does not grow. A July scene is drawn in the same box as an April
+    // one and the plants get smaller inside it.
+    expect(two.width).toBe(twentyTwo.width);
+    expect(two.height).toBe(twentyTwo.height);
+
+    const size = (scene: PlotScene): number => scene.containers[0]?.glyphs[0]?.size ?? 0;
+    expect(size(two)).toBeGreaterThan(size(twelve));
+    expect(size(twelve)).toBeGreaterThanOrEqual(size(twentyTwo));
+  });
+
+  it('never draws more glyphs than the design system caps a container at', () => {
+    for (const plants of [2, 5, 12, 22, 80]) {
+      const drawn = bedOf(plants).containers[0]?.glyphs.length ?? 0;
+      expect(drawn).toBeLessThanOrEqual(tokens.renderRule.plotMaxGlyphsPerContainer);
+    }
+  });
+
+  it('states what is in the container only once it has stopped drawing all of it', () => {
+    expect(bedOf(12).containers[0]?.tally).toBeNull();
+    expect(bedOf(22).containers[0]?.tally).toBe('22 Radish');
+  });
+
+  it('states a mixed bed by crop rather than by planting', () => {
+    const space = gardenSpaceOf({
+      id: 'space',
+      containers: [{ id: 'bed' }],
+      plantings: [
+        { id: 'march', container: 'bed', crop: 'radish', quantity: 10 },
+        { id: 'april', container: 'bed', crop: 'radish', quantity: 10 },
+        { id: 'toms', container: 'bed', crop: 'tomato', quantity: 2 },
+      ],
+    });
+    const scene = plotScene({ space, plants: plantsByContainer(space, CROPS), asking: QUIET });
+    expect(scene.containers[0]?.tally).toBe('20 Radish  ·  2 Tomato');
+  });
+
+  it('overflows a full-grown glyph past its cell, which is what closes a canopy', () => {
+    const growing = bedOf(6, 'seedling').containers[0]?.glyphs[0]?.size ?? 0;
+    const ready = bedOf(6, 'harvest').containers[0]?.glyphs[0]?.size ?? 0;
+    expect(ready).toBeCloseTo(growing * tokens.renderRule.plotMatureScale);
+  });
+
+  it('emits rows back to front, so an overlap reads as depth', () => {
+    const glyphs = bedOf(8).containers[0]?.glyphs ?? [];
+    const tops = glyphs.map((glyph) => glyph.y);
+    expect(tops).toStrictEqual([...tops].sort((left, right) => left - right));
+  });
+
+  it('deals one container record with a quantity out into that many containers', () => {
+    const space = gardenSpaceOf({
+      id: 'space',
+      containers: [{ id: 'bags', kind: 'grow_bag', quantity: 3 }],
+      plantings: [{ id: 'planting', container: 'bags', crop: 'tomato', quantity: 3 }],
+    });
+    const scene = plotScene({ space, plants: plantsByContainer(space, CROPS), asking: QUIET });
+    expect(scene.containers).toHaveLength(3);
+    expect(scene.containers.map((container) => container.glyphs.length)).toStrictEqual([1, 1, 1]);
+    // The container's name goes on the first of its units and nowhere else, so
+    // three bags by the fence are labelled once.
+    expect(scene.containers.map((container) => container.label)).toStrictEqual([
+      'bags',
+      null,
+      null,
+    ]);
+  });
+
+  it('shortlists to what is asking once the scene can no longer hold them all', () => {
+    const containers = Array.from({ length: 14 }, (_unused, index) => ({
+      id: `pot-${String(index)}`,
+      kind: 'pot' as const,
+    }));
+    const space = gardenSpaceOf({ id: 'space', containers });
+    const scene = plotScene({ space, plants: new Map(), asking: new Set(['pot-0', 'pot-1']) });
+    expect(scene.containers).toHaveLength(2);
+    expect(scene.notDrawn).toBe(12);
+  });
+
+  it('draws a place rather than a diagram of one', () => {
+    const outdoor = plotScene({
+      space: gardenSpaceOf({ id: 'outdoor', aspect: 270, containers: [{ id: 'bed' }] }),
+      plants: new Map(),
+      asking: QUIET,
+    });
+    expect(outdoor.ground).toStrictEqual({
+      kind: 'outdoor',
+      skyHeight: expect.any(Number) as number,
+      sunShare: 1,
+      glazed: false,
+    });
+
+    const greenhouse = plotScene({
+      space: gardenSpaceOf({ id: 'glass', exposure: 'greenhouse', containers: [{ id: 'bed' }] }),
+      plants: new Map(),
+      asking: QUIET,
+    });
+    expect(greenhouse.ground.kind === 'outdoor' && greenhouse.ground.glazed).toBe(true);
+
+    // Indoors is genuinely different rather than outdoors with the weather
+    // switched off: there is no sky, because there is none.
+    const indoor = plotScene({
+      space: gardenSpaceOf({
+        id: 'sill',
+        exposure: 'indoor',
+        containers: [{ id: 'tray', kind: 'windowsill_tray' }],
+      }),
+      plants: new Map(),
+      asking: QUIET,
+    });
+    expect(indoor.ground.kind).toBe('indoor');
+  });
+
+  it('puts an unasked aspect at the top of the arc, which claims nothing', () => {
+    const scene = plotScene({
+      space: gardenSpaceOf({ id: 'space', containers: [{ id: 'bed' }] }),
+      plants: new Map(),
+      asking: QUIET,
+    });
+    expect(scene.ground.kind === 'outdoor' && scene.ground.sunShare).toBe(0.5);
+  });
+
+  it('rings only the containers that are asking', () => {
+    const space = gardenSpaceOf({
+      id: 'space',
+      containers: [{ id: 'bed' }, { id: 'other' }],
+    });
+    const scene = plotScene({ space, plants: new Map(), asking: new Set(['other']) });
+    expect(scene.containers.map((container) => container.asking)).toStrictEqual([false, true]);
+  });
+});

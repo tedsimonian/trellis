@@ -33,12 +33,14 @@ containers:
     label: back raised bed
     depth_cm: 30
     volume_l: 340
+    growing_medium: raised_bed_mix
     quantity: 1
   - id: grow-bags
     kind: grow_bag
     label: grow bags by the fence
     depth_cm: 35
     volume_l: 40
+    growing_medium: soilless_potting_mix
     quantity: 3
 
 plantings:
@@ -88,6 +90,19 @@ plantings:
     crop_slug: basil
     cultivar: Genovese
     quantity: 3
+    source: seed
+    status: planned
+    current_stage_key: sown
+    stage_entered_on: '2027-04-15'
+    planting_year_index: 1
+
+  # Chosen, and the first cucurbit in a fixture. Direct sown around the last
+  # frost, so on 15 April it is still waiting.
+  - id: planting-courgette
+    container_id: grow-bags
+    crop_slug: courgette
+    cultivar: Black Beauty
+    quantity: 1
     source: seed
     status: planned
     current_stage_key: sown

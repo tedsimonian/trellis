@@ -1,0 +1,388 @@
+# Garden pea. Curated from tier 1 extension sources only.
+#
+# Every date-shaped field is an offset from the local last spring frost. The pea
+# is `hardy`, so the generator anchors those offsets on the early (p10) frost
+# date rather than the average one.
+
+slug: pea
+version: 1
+common_name: Pea
+scientific_name: Pisum sativum
+crop_family: fabaceae
+crop_category: legume
+lifecycle: annual
+# Sown straight into cold ground, needs no feeding and fixes its own nitrogen.
+# The only real skill is picking often enough.
+difficulty: 1
+flower_sexes: [perfect]
+
+appearance:
+  archetype: vine
+  leaf: leaf2
+  # The pod, a mid green with more yellow in it than the leaf.
+  crop_part: '#6FA644'
+
+suitability:
+  # Utah State: "Peas require full sun and fertile, well-drained soil for maximum
+  # yield".
+  sun_requirement: full_sun
+  sun_hours_min: 6
+  # Utah State: "Peas are cool weather, frost tolerant vegetables". Colorado
+  # State lists peas among its Hardy vegetables, which grow "with daytime
+  # temperatures as low as 40 F".
+  frost_tolerance: hardy
+  container_suitable: true
+  # NC State Table 18-1: minimum container depth 12 inches for peas, which is
+  # 30.5 cm.
+  container_depth_min_cm: 30.5
+  # NC State Table 18-1, 2 gallon, which is 7.6 L.
+  container_volume_min_l: 7.6
+  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  indoor_viable: 'no'
+  daylength_sensitivity: day_neutral
+  # Utah State: "Most pea varieties are self-supporting during growth." The
+  # source offers a cage or a trellis as a convenience for taller varieties
+  # rather than as a requirement, so the record does not demand one.
+  support_required: none
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Peas in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/peas-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Site selection, and support
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-08-12
+      curator: ted
+      locator: Cool Season Vegetables, Hardy Vegetables, which lists peas
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Table 18-1, Minimum container size needed for vegetables, peas row
+  conflicts: []
+
+medium:
+  media: [garden_soil, raised_bed_mix, soilless_potting_mix]
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Potting mixes, substrates, or growing media
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-12
+      curator: ted
+      locator: Prepare soil, and container gardening
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1251: Container Vegetable Gardening'
+      url: https://hgic.clemson.edu/factsheet/container-vegetable-gardening/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Media
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1257: Raised Beds'
+      url: https://hgic.clemson.edu/factsheet/raised-beds/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Preparation of beds with sides
+  conflicts:
+    - field: ph
+      resolution: unresolved
+      note: >-
+        Utah State publishes no pH band for peas, and NC State's 6.0 to 6.5 is a
+        figure for most vegetables. The field is absent rather than carrying a
+        general band dressed up as a pea figure.
+    - field: media
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a list of media for peas, so the allow-list
+        is a reading of the container and raised bed sources, which agree that
+        field soil must not go into a container.
+
+sowing:
+  propagation_methods: [direct_sow]
+  succession_habit: interval
+  # Utah State: "Plant peas every 14-21 days for a continuous supply."
+  succession_interval_days: { min: 14, max: 21 }
+  # Colorado State puts its Hardy vegetables in "as early as 2-4 weeks before the
+  # date of the average last spring frost". Utah State gives calendar dates for
+  # Utah instead, which do not transfer.
+  sow_outdoor_weeks_relative_to_last_frost: { min: -4, max: -2 }
+  # UC: minimum 40 F for pea seed. 40 F is 4.4 C.
+  soil_temp_germination_min_c: 4.4
+  # Utah State says 55 to 65 F and UC gives an optimum of 65 to 75 F. The range
+  # covers both: 55 F is 12.8 C and 75 F is 23.9 C.
+  soil_temp_germination_optimal_c: { min: 12.8, max: 23.9 }
+  # Utah State: "Plant seeds ½-1 inch deep". A half inch is 12.7 mm and an inch
+  # is 25.4 mm.
+  sow_depth_mm: { min: 12.7, max: 25.4 }
+  # Utah State: "Seedlings will emerge in 7-10 days".
+  germination_days: { min: 7, max: 10 }
+  # Utah State says 60 to 70 days and Clemson says 65 to 80. The range covers
+  # both.
+  days_to_maturity: { min: 60, max: 80 }
+  days_to_maturity_basis: sowing
+  # Utah State: seeds go in "1-2 inches apart in the row". One inch is 2.5 cm and
+  # two inches is 5.1 cm.
+  sow_spacing_cm: { min: 2.5, max: 5.1 }
+  # Peas are not thinned. Utah State's sowing distance is also the standing
+  # distance, and Clemson's chart gives one inch in the row for garden peas.
+  spacing_in_row_cm: { min: 2.5, max: 5.1 }
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Peas in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/peas-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Planting and spacing, seed depth, emergence and succession
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1256: Planning a Garden'
+      url: https://hgic.clemson.edu/factsheet/planning-a-garden/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Vegetable planting chart, Peas Garden row
+    - tier: 1
+      publisher: University of California Agriculture and Natural Resources
+      title: Seed Germination Temperature and Timing
+      url: https://ucanr.edu/program/uc-master-gardener-program/seed-germination-temperature-and-timing
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soil temperature conditions for vegetable seed germination, peas row
+  conflicts:
+    - field: days_to_maturity
+      resolution: widened_range
+      note: >-
+        Utah State gives 60 to 70 days and Clemson gives 65 to 80. Both are
+        published for garden peas across a range of varieties, so the record
+        carries the union rather than picking a side.
+
+water:
+  water_need: low
+  # Utah State's water table gives peas half an inch to one inch a week, which is
+  # the lowest figure in the table for anything in this catalogue apart from the
+  # radish. Half an inch is 12.7 mm and one inch is 25.4 mm.
+  water_mm_per_week: { min: 12.7, max: 25.4 }
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Water Recommendations for Vegetables
+      url: https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables
+      read_on: 2026-08-12
+      curator: ted
+      locator: Table 3, Minimum and maximum recommended weekly irrigation, peas row
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Peas in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/peas-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Water, soils near field capacity during flowering
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-12
+      curator: ted
+      locator: Watering
+  conflicts: []
+
+harvest:
+  harvest_method: successive_pick
+  # Utah State: "Pick regularly as the plant will flower and mature the pods for
+  # 3-4 weeks." Three weeks is 21 days and four is 28.
+  harvest_window_days: { min: 21, max: 28 }
+  ripeness_cues:
+    - The pod has filled out and you can feel the round peas through the wall of it
+    - Pods are ready about {{18 days}} to {{21 days}} after the flower opened
+    - Pick every two or three days, because the plant stops flowering once pods are left to ripen
+  overripe_cost: A pod left on the vine goes starchy and tough, and the plant reads it as finished and stops setting new ones
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Peas in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/peas-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Harvest and storage
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1256: Planning a Garden'
+      url: https://hgic.clemson.edu/factsheet/planning-a-garden/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Vegetable planting chart, Peas Garden row
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-12
+      curator: ted
+      locator: Harvesting
+  conflicts: []
+
+training: null
+
+heat:
+  # Utah State: "Peas do poorly when temperatures exceed 80ºF" and "Hot
+  # temperatures and water stress will reduce yields and pod quality." 80 F is
+  # 26.7 C. The loss shows up as pods that do not fill, which is why the response
+  # is poor fruit set rather than bolting.
+  response: poor_fruit_set
+  day_max_temp_c: { min: 26.7, max: 26.7 }
+  relief: [water_timing, harvest_early]
+  stages_at_risk: [flowering, fruiting, harvest]
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Peas in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/peas-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Problems, hot temperatures
+    - tier: 1
+      publisher: Penn State Extension
+      title: Heat Proofing Your Vegetable Garden
+      url: https://extension.psu.edu/heat-proofing-your-vegetable-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Watering before the heat arrives
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-08-12
+      curator: ted
+      locator: Cool Season Vegetables, which peas belong to
+  conflicts: []
+
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.direct }
+    typical_duration_days: { min: 7, max: 10 }
+    water_mm_per_week: 12.7
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Can you see pale shoots pushing up along the row, each folded over like a hook?
+    typical_duration_days: { min: 10, max: 14 }
+    water_mm_per_week: 12.7
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 4
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition: { kind: elapsed_days, days: 12 }
+    typical_duration_days: { min: 14, max: 21 }
+    water_mm_per_week: 12.7
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 5
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition:
+      kind: user_observation
+      prompt: Are the plants sending out curling tendrils and taking hold of each other?
+    typical_duration_days: { min: 14, max: 21 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 5
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: flowering
+    entry_condition:
+      kind: user_observation
+      prompt: Are there small white or pink flowers open along the stems?
+    typical_duration_days: { min: 7, max: 10 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 4
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: fruiting
+    entry_condition:
+      kind: user_observation
+      prompt: Are there flat young pods hanging where the flowers were?
+    typical_duration_days: { min: 7, max: 14 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition:
+      kind: user_observation
+      prompt: Have the pods filled out, so you can feel the round peas through the wall?
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 3
+    actions: [water, harvest]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial: null
+
+problems:
+  - kind: pest
+    name: Pea aphid
+    symptoms:
+      - Green to pink soft-bodied insects in large colonies under the leaves near the growing tips
+      - Shoot tips curling and the new growth going sticky
+    stages_affected: [vegetative, flowering, fruiting, harvest]
+    conditions_that_favour_it: Warm still weather once the vines start to run
+    severity: moderate
+  - kind: disease
+    name: Powdery mildew
+    symptoms:
+      - A powdery white fungus spreading over the leaves and stems
+      - Leaves going yellow underneath the coating and drying off early
+    stages_affected: [vegetative, flowering, fruiting, harvest]
+    conditions_that_favour_it: Warm days and cool nights late in the crop, and plants packed close together
+    severity: moderate
+  - kind: disease
+    name: Root rot
+    symptoms:
+      - Plants stunted and slow with no obvious pest on them
+      - Lower leaves turning yellow from the ground up
+    stages_affected: [germinated, seedling, vegetative]
+    conditions_that_favour_it: Cold wet soil early in the season, and ground that does not drain
+    severity: moderate
+
+regional_overrides: []
+last_reviewed: 2026-08-12

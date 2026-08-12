@@ -1,4 +1,42 @@
-import type { TaskFamily } from '@trellis/domain';
+import type {
+  CropCategory,
+  HeatRelief,
+  HeatStressResponse,
+  MeasurementUnit,
+  TaskFamily,
+} from '@trellis/domain';
+
+/**
+ * How a measurement slot is written out.
+ *
+ * `figure` states the measurement itself. `water_over_area` states the same depth
+ * as the volume it is over one unit of area, which is the second sentence of the
+ * watering task and not a second figure.
+ */
+export type MeasurementRendering = 'figure' | 'water_over_area';
+
+/** A slot carrying a measurement, and the unit the source states it in. */
+export interface MeasurementSlot {
+  readonly unit: MeasurementUnit;
+  readonly rendering: MeasurementRendering;
+}
+
+/**
+ * The technique behind a figure, and the question that opens it.
+ *
+ * Two labels rather than one plus a rotating glyph, because the design system's
+ * disclosure has no glyph: the label is already the state, and it says what the
+ * next press will do. `component-controls.html` states that, and
+ * `DisclosureButton` in the app takes the label for the same reason.
+ */
+export interface TaskTechnique {
+  /** What the control says while it is closed, in the gardener's own words. */
+  readonly question: string;
+  /** What it says once it is open, which is what the next press will do. */
+  readonly hide: string;
+  /** The technique itself, uncapped, and never written by a model. */
+  readonly method: string;
+}
 
 /**
  * One written template.
@@ -7,14 +45,107 @@ import type { TaskFamily } from '@trellis/domain';
  * validated data in named slots, plus at most one connective weather sentence
  * the model may write. Every other slot is a value from a crop record or a
  * forecast, and no model ever touches one.
+ *
+ * **No template names a unit.** Design system amendment A6: the gardener chooses
+ * whether they read millimetres or inches and Celsius or Fahrenheit, so a slot
+ * carrying a dimension declares the unit its *source* stated it in and the
+ * conversion layer writes the figure and the unit together. A template that said
+ * `{sow_depth} mm` would read wrongly for most of the launch market, and an
+ * ESLint rule over this file rejects one that tries.
+ *
+ * **Five copy fields, and each one is drawn somewhere different.** The headline
+ * and the card body are what the task card shows, and the design system caps
+ * both: `renderRule.taskHeadlineMaxChars` and `renderRule.cardBodyMaxChars`. The
+ * instructions are the whole thing, which the system puts behind a disclosure or
+ * in the task detail view and does not cap. The diary headline and the diary
+ * note are the dated entry a completed task files, and they are the one place
+ * in the catalogue written in the past tense. `copy-length.test.ts` renders
+ * every template and fails when any capped field is over, reading the caps from
+ * `@trellis/design-tokens` so a change to the system moves the gate with it.
+ *
+ * **No headline carries free text the gardener typed.** A container label is
+ * whatever a person named their bed, so a headline holding one has no length a
+ * gate could hold it to. The plant name is curated, so the headline may carry
+ * that and nothing else the gardener wrote; the container label belongs in the
+ * card body, which sits directly under it on the same card.
  */
 export interface TaskTemplate {
   readonly id: string;
   readonly family: TaskFamily;
   /** Slots the template needs. A missing one is a rejection, not an empty string. */
   readonly required_slots: readonly string[];
+  /**
+   * The slots that carry a dimension, against the unit their source used.
+   *
+   * Every one of these reaches the gardener through the conversion layer, which
+   * is what makes the same sentence correct in two unit systems. A slot absent
+   * from this map is written out as it stands, which is right for a name, a date
+   * or a count of days.
+   */
+  readonly measurement_slots: Readonly<Record<string, MeasurementSlot>>;
+  /** The card's first line. Capped, and never carries text the gardener typed. */
   readonly headline: string;
-  readonly body: string;
+  /**
+   * The one line of instruction the card shows under the headline.
+   *
+   * Capped, so it states the where, the figure that decides the job and nothing
+   * else. It is a summary of the instructions and never a replacement for them:
+   * the full set stays below, because the detail is the whole value of the
+   * product and a card that truncated it would be throwing that away.
+   */
+  readonly card_body: string;
+  /** The whole instruction, uncapped, several lines long. */
+  readonly instructions: string;
+  /**
+   * The line the diary files when the gardener says this job was done.
+   *
+   * Past tense, because the diary is the one surface that reports rather than
+   * asks, and it is capped at the same length as the headline: it is the same
+   * kind of line, drawn at the same size band, one entry down the same lane. It
+   * carries no `{container_label}` for the same reason the headline does not.
+   */
+  readonly diary_headline: string;
+  /**
+   * The sentence under it, which is what makes the entry worth reading back.
+   *
+   * A diary line with no figure in it teaches nothing a season later, so this
+   * states the figure the work was actually done to and where it happened. The
+   * design system's ceiling for it is two lines rather than a character count,
+   * and the system carries no token for that, so the gate holds it to the card
+   * body's cap, which is the nearest length the system does state.
+   */
+  readonly diary_note: string;
+  /**
+   * What the gardener will see if this went right, in their own bed.
+   *
+   * The one part of a job no other surface carries, and the reason the detail
+   * view has it: a week after sowing, this is what tells a slow seed from a
+   * dead one. It states what to look for rather than a date, because the date
+   * is the window bar's job and looking is the gardener's.
+   *
+   * Required on every template, which is the mechanism rather than the wish. A
+   * job added with no answer to "how will I know" stops the build, in the same
+   * way a task family added with no completion verb does.
+   */
+  readonly success_criterion: string;
+  /**
+   * The named action behind a figure, one tap from it, or absent where there is
+   * none.
+   *
+   * The task detail view's rule, from `timeline-task-detail.html`: a beginner
+   * told to thin to a distance still does not know what thinning is, so every
+   * figure with a real technique behind it carries a closed disclosure and what
+   * opens is the technique. Only where there is a real one: a control that
+   * opened onto a restatement of the figure would teach the gardener that these
+   * controls are not worth pressing.
+   *
+   * It carries no slot, and that is what keeps it off the task. A copy field
+   * with a slot in it is written once per task and stored with it, because the
+   * figure it carries is that task's. A technique is the same explanation of
+   * the same named action for every task the template ever writes, so it stays
+   * catalogue prose and the surface reads it back through `techniqueFor`.
+   */
+  readonly technique?: TaskTechnique;
   /**
    * Slots a model may write, and only those.
    *
@@ -34,6 +165,110 @@ export interface TaskTemplate {
   readonly fallback_clauses: Readonly<Record<string, string>>;
 }
 
+/** A dimension a crop record states in millimetres, such as a sowing depth. */
+const MILLIMETRES: MeasurementSlot = { unit: 'mm', rendering: 'figure' };
+
+/** A dimension a crop record states in centimetres, such as a spacing. */
+const CENTIMETRES: MeasurementSlot = { unit: 'cm', rendering: 'figure' };
+
+/** A temperature, which every curated record and every forecast states in Celsius. */
+const TEMPERATURE: MeasurementSlot = { unit: 'C', rendering: 'figure' };
+
+/** A depth of water, stated as the volume it is over one unit of area. */
+const WATER_OVER_AREA: MeasurementSlot = { unit: 'mm', rendering: 'water_over_area' };
+
+/** A volume a container holds, which the gardener states about their own space. */
+const LITRES: MeasurementSlot = { unit: 'l', rendering: 'figure' };
+
+/**
+ * The six named actions the design system says carry a technique.
+ *
+ * `timeline-task-detail.html` names them in one line: "Transplanting, hardening
+ * off, pinching a side shoot, staking, and judging ripeness are all the same
+ * shape", with thinning as the worked example. Each is written once and shared
+ * by every template that asks a gardener to perform it, so two templates cannot
+ * explain one action two ways.
+ *
+ * None of them restates a figure. The figure is already on the screen, in the
+ * table directly above the control, and a technique that repeated it would be
+ * the restatement the card warns against.
+ */
+
+/** Thinning, which is the design card's own worked example. */
+const THINNING: TaskTechnique = {
+  question: 'How do I thin?',
+  hide: 'Hide how to thin',
+  method: [
+    'Pull the weaker seedling of each close pair and leave the stronger one standing.',
+    'Do it when the soil is damp, and take each one off at ground level rather than tugging it out, so the roots of the one you are keeping stay where they are.',
+    'It feels wasteful, and it is the difference between a row of roots and a row of leaves.',
+  ].join(' '),
+};
+
+/** Hardening off, which is a run rather than a job and has to say so. */
+const HARDENING_OFF: TaskTechnique = {
+  question: 'What does hardening off mean?',
+  hide: 'Hide what hardening off means',
+  method: [
+    'A plant raised under cover has soft leaves and has never felt wind.',
+    'Going outside for a little longer each day thickens the leaf surface and stiffens the stem, until it can stand a full day and then a night outside.',
+    'Nothing about the plant looks wrong before you start, which is why this run is easy to skip and expensive to skip.',
+  ].join(' '),
+};
+
+/** Planting out, which is where a beginner damages the roots. */
+const TRANSPLANTING: TaskTechnique = {
+  question: 'How do I plant one out?',
+  hide: 'Hide how to plant one out',
+  method: [
+    'Water the plant in its pot an hour beforehand, then tip the pot over and let the root ball slide out rather than pulling the plant up by its stem.',
+    'Set it in the hole at the same depth it was growing, firm the soil back around it, and water it in straight away so the soil settles against the roots.',
+  ].join(' '),
+};
+
+/** Telling a side shoot from a leaf, which is the whole difficulty of that job. */
+const PINCHING_SIDE_SHOOTS: TaskTechnique = {
+  question: 'How do I tell a side shoot from a leaf?',
+  hide: 'Hide how to tell them apart',
+  method: [
+    'A leaf joins the main stem on its own. A side shoot comes out of the V between that leaf and the stem, and it carries small leaves of its own.',
+    'Take it out while it is still soft and it snaps off cleanly with nothing but your fingertips. Left a week it is a stem, and removing it then leaves a wound.',
+  ].join(' '),
+};
+
+/** Taking out a growing tip, which is the opposite instruction and reads like it. */
+const PINCHING_TIPS: TaskTechnique = {
+  question: 'How do I pinch out a tip?',
+  hide: 'Hide how to pinch out a tip',
+  method: [
+    'Follow a stem up to the topmost pair of leaves you want to keep, and take off the growth above it just clear of them.',
+    'Soft young growth comes away cleanly and needs no tool.',
+    'The plant answers by branching from the pair of leaves below the cut, which is how one stem becomes a bushy plant.',
+  ].join(' '),
+};
+
+/** Tying a stem in, which is the half of staking that goes wrong later. */
+const STAKING: TaskTechnique = {
+  question: 'How do I tie it in?',
+  hide: 'Hide how to tie it in',
+  method: [
+    'Loop the tie around the support, cross it over itself, then bring it around the stem, so the stem sits in one loop and the support in the other.',
+    'That figure of eight holds the stem clear of the support and leaves it room to thicken.',
+    'Look at the ties every few weeks and loosen any that have gone tight.',
+  ].join(' '),
+};
+
+/** Judging and taking one fruit without disturbing the rest of the plant. */
+const JUDGING_RIPENESS: TaskTechnique = {
+  question: 'How do I pick one?',
+  hide: 'Hide how to pick one',
+  method: [
+    'Hold the stem steady and lift or twist the fruit away from it, so the plant itself is not pulled about.',
+    'Anything that does not come away easily is not ready yet.',
+    'Pick while it is still cool in the morning, and take what is ready rather than clearing the plant.',
+  ].join(' '),
+};
+
 /**
  * The template catalogue.
  *
@@ -48,36 +283,57 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     required_slots: [
       'plant_name',
       'container_label',
-      'sow_depth_mm',
-      'spacing_cm',
-      'soil_temp_c',
-      'soil_temp_min_c',
+      'sow_depth',
+      'spacing',
+      'soil_temp',
+      'soil_temp_min',
     ],
-    headline: 'Sow {plant_name} in the {container_label}',
-    body: [
+    measurement_slots: {
+      sow_depth: MILLIMETRES,
+      spacing: CENTIMETRES,
+      soil_temp: TEMPERATURE,
+      soil_temp_min: TEMPERATURE,
+    },
+    headline: 'Sow {plant_name} outdoors',
+    card_body:
+      'Sow thinly in the {container_label}, about {sow_depth} deep, then thin the seedlings to {spacing} apart.',
+    instructions: [
       '{connective_weather_clause}',
-      'Make a shallow drill about {sow_depth_mm} mm deep and sow thinly along the row.',
-      'Cover lightly and firm the soil down with the back of your hand.',
-      'Thin the seedlings to about {spacing_cm} cm apart once they have their first proper leaves.',
+      'Make a shallow drill about {sow_depth} deep and sow thinly along the row.',
+      'Cover lightly and firm the soil down.',
+      'Thin the seedlings to about {spacing} apart once they have their first proper leaves.',
     ].join('\n'),
+    diary_headline: 'Sowed the {plant_name} outdoors',
+    diary_note: 'Sown thinly in the {container_label}, about {sow_depth} deep.',
+    success_criterion:
+      'The first seedlings break the surface in a line you can follow along the row. A long bare stretch where nothing came up is usually seed that went in too deep.',
+    technique: THINNING,
     model_writable_slots: ['connective_weather_clause'],
     safety_critical: false,
     fallback_clauses: {
       connective_weather_clause:
-        'The ground is warm enough now, at {soil_temp_c} C against the {soil_temp_min_c} C this crop needs.',
+        'The ground is warm enough now, at {soil_temp} against the {soil_temp_min} this crop needs.',
     },
   },
   {
     id: 'sow.indoor.open_window',
     family: 'sow.indoor',
-    required_slots: ['plant_name', 'sow_depth_mm', 'weeks_to_planting_out'],
+    required_slots: ['plant_name', 'sow_depth', 'weeks_to_planting_out'],
+    measurement_slots: { sow_depth: MILLIMETRES },
     headline: 'Sow {plant_name} indoors',
-    body: [
+    card_body:
+      'Sow about {sow_depth} deep in damp compost, somewhere warm and bright. These go outside in about {weeks_to_planting_out} weeks.',
+    instructions: [
       '{connective_weather_clause}',
-      'Fill a small pot or tray with damp compost and sow about {sow_depth_mm} mm deep.',
+      'Fill a small pot or tray with damp compost and sow about {sow_depth} deep.',
       'Keep it somewhere warm and bright, and keep the compost just damp.',
       'These plants go outside in about {weeks_to_planting_out} weeks, once the frosts have finished.',
     ].join('\n'),
+    diary_headline: 'Sowed the {plant_name} indoors',
+    diary_note:
+      'About {sow_depth} deep in damp compost, somewhere warm and bright. Outside in about {weeks_to_planting_out} weeks.',
+    success_criterion:
+      'Green shows at the surface of the compost, evenly across the tray rather than in one corner. Compost that dried out at the top is the usual reason nothing comes up.',
     model_writable_slots: ['connective_weather_clause'],
     safety_critical: false,
     fallback_clauses: {
@@ -85,16 +341,70 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     },
   },
   {
-    id: 'harden_off.start',
+    id: 'sow.succession.next_batch',
+    family: 'sow.succession',
+    required_slots: ['plant_name', 'container_label', 'sow_depth', 'days_since_last_sowing'],
+    // A count of days is the same figure in every unit system, so it is written
+    // out as it stands and only the depth goes through the conversion layer.
+    measurement_slots: { sow_depth: MILLIMETRES },
+    headline: 'Sow another batch of {plant_name}',
+    card_body:
+      'One short row in the {container_label}, about {sow_depth} deep. The last one went in {days_since_last_sowing} days ago.',
+    instructions: [
+      'Sow one short row rather than a whole bed, so the crop arrives a few at a time instead of all at once.',
+      'Make a shallow drill about {sow_depth} deep and sow thinly along it, then cover lightly and firm the soil down.',
+      'Leave what is already growing where it is. This sowing follows on behind it.',
+    ].join('\n'),
+    diary_headline: 'Sowed another batch of {plant_name}',
+    diary_note:
+      'One short row in the {container_label}, about {sow_depth} deep. The batch before it went in {days_since_last_sowing} days earlier.',
+    // No connective clause, because nothing about this task turns on the
+    // weather. It is offered because a date arrived, and the date came from
+    // when the gardener last sowed rather than from a forecast.
+    success_criterion:
+      'A young row comes up behind the one already growing, so the bed is carrying two batches at different sizes rather than one that all arrives at once.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  // The four hardening-off templates, which are one run and not one task.
+  //
+  // A single card saying "harden off your plants" tells a beginner nothing they
+  // can act on, and it is markable as done on the first day, after which the
+  // product believes a soft plant is ready. So the run is a card a day, and the
+  // day the gardener is on decides which of these four they read.
+  //
+  // The split is the sources' own. Day one is its own sentence because it is the
+  // only day that has to explain what this is for and why a healthy-looking
+  // plant needs it. The sheltered days and the open-sun days are two different
+  // instructions, because the shaded, wind-sheltered spot the short sessions
+  // happen in is not where a plant spends a full day. The nights out are the
+  // last two days and are not measured in hours at all.
+  //
+  // A count of days, a count of hours and a date are the same figure in every
+  // unit system, so none of them is a measurement and none goes through the
+  // conversion layer.
+  {
+    id: 'harden_off.first_day',
     family: 'harden_off',
     required_slots: ['plant_name', 'hardening_days', 'planting_out_date'],
+    measurement_slots: {},
     headline: 'Start hardening off the {plant_name}',
-    body: [
+    card_body:
+      'One hour outside today, in the shade and out of the wind, then back in. A little longer each day for {hardening_days} days.',
+    instructions: [
       '{connective_weather_clause}',
-      'Put the plants outside in a sheltered spot for an hour or two, then bring them back in.',
-      'Add a little more time outdoors each day over the next {hardening_days} days.',
+      'Put the plants outside for one hour today, somewhere shaded and out of the wind, then bring them back in.',
+      'Tomorrow they go out for a little longer, and a little longer again the day after, for {hardening_days} days in all.',
+      'Nothing about them will look wrong before you start. That is the point of this: the damage only shows once they are already outside.',
       'They go into the ground on about {planting_out_date}.',
     ].join('\n'),
+    diary_headline: 'Started hardening off the {plant_name}',
+    diary_note:
+      'One hour outside, shaded and out of the wind. {hardening_days} days of this before the ground is safe for them.',
+    success_criterion:
+      'The plants come back in looking exactly as they went out. Anything wilted or bleached means the spot was brighter or windier than a first day can take.',
+    technique: HARDENING_OFF,
     model_writable_slots: ['connective_weather_clause'],
     safety_critical: false,
     fallback_clauses: {
@@ -103,16 +413,104 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     },
   },
   {
+    id: 'harden_off.sheltered',
+    family: 'harden_off',
+    required_slots: ['plant_name', 'hardening_day', 'outdoor_hours', 'planting_out_date'],
+    measurement_slots: {},
+    headline: 'Harden off the {plant_name}, day {hardening_day}',
+    card_body:
+      '{outdoor_hours} hours outside today, still shaded and out of the wind, then back in. Planting out on about {planting_out_date}.',
+    instructions: [
+      '{connective_weather_clause}',
+      'Put the plants outside for {outdoor_hours} hours today, in the same shaded, sheltered spot, then bring them back in.',
+      'Full sun comes later in the run. Right now the leaves would burn in it.',
+      'If you cannot get to it today, do this day tomorrow instead. The run picks up where you left it rather than skipping ahead.',
+    ].join('\n'),
+    diary_headline: 'Hardened off the {plant_name}, day {hardening_day}',
+    diary_note:
+      '{outdoor_hours} hours outside, still shaded and out of the wind. Planting out on about {planting_out_date}.',
+    success_criterion:
+      'The leaves stay firm and green through the whole session. A plant that flags in the shade is short of water rather than short of shelter.',
+    technique: HARDENING_OFF,
+    model_writable_slots: ['connective_weather_clause'],
+    safety_critical: false,
+    fallback_clauses: {
+      connective_weather_clause:
+        'Day {hardening_day} of the run, and a little longer than yesterday.',
+    },
+  },
+  {
+    id: 'harden_off.open_sun',
+    family: 'harden_off',
+    required_slots: ['plant_name', 'hardening_day', 'outdoor_hours', 'planting_out_date'],
+    measurement_slots: {},
+    headline: 'Harden off the {plant_name}, day {hardening_day}',
+    card_body:
+      '{outdoor_hours} hours out in the open sun today, then back in for the night. Planting out on about {planting_out_date}.',
+    instructions: [
+      '{connective_weather_clause}',
+      'Put the plants out in the open today, in full sun, for {outdoor_hours} hours.',
+      'Bring them back in for the night. The nights out come at the end of the run.',
+      'Keep the compost just damp. They will dry out faster in the open than they did indoors.',
+    ].join('\n'),
+    diary_headline: 'Hardened off the {plant_name}, day {hardening_day}',
+    diary_note:
+      '{outdoor_hours} hours out in the open sun, then back in for the night. Planting out on about {planting_out_date}.',
+    success_criterion:
+      'The leaves take a full day of sun without bleaching or scorching. Pale patches mean the run reached the open too quickly, so give them another shaded day before trying again.',
+    technique: HARDENING_OFF,
+    model_writable_slots: ['connective_weather_clause'],
+    safety_critical: false,
+    fallback_clauses: {
+      connective_weather_clause: 'They have had enough gradual sun to stand a full day of it now.',
+    },
+  },
+  {
+    id: 'harden_off.overnight',
+    family: 'harden_off',
+    required_slots: ['plant_name', 'hardening_day', 'planting_out_date'],
+    measurement_slots: {},
+    headline: 'Leave the {plant_name} out overnight',
+    card_body:
+      'Leave them outside tonight rather than bringing them in. They go in the ground on about {planting_out_date}.',
+    instructions: [
+      '{connective_weather_clause}',
+      'Leave the plants outside tonight rather than bringing them in.',
+      'This is the last thing the run asks for. A plant that has stood out overnight is ready for the ground.',
+      'They go in on about {planting_out_date}.',
+    ].join('\n'),
+    diary_headline: 'Left the {plant_name} out overnight',
+    diary_note:
+      'Day {hardening_day}, and the last of the run. They go in the ground on about {planting_out_date}.',
+    success_criterion:
+      'The plants stand out all night and look the same in the morning as they did at dusk. That is a plant ready for the ground.',
+    technique: HARDENING_OFF,
+    model_writable_slots: ['connective_weather_clause'],
+    safety_critical: false,
+    fallback_clauses: {
+      connective_weather_clause: 'Day {hardening_day}, and no frost is forecast tonight.',
+    },
+  },
+  {
     id: 'transplant.plant_out',
     family: 'transplant',
-    required_slots: ['plant_name', 'container_label', 'spacing_cm'],
-    headline: 'Plant out the {plant_name} into the {container_label}',
-    body: [
+    required_slots: ['plant_name', 'container_label', 'spacing'],
+    measurement_slots: { spacing: CENTIMETRES },
+    headline: 'Plant out the {plant_name}',
+    card_body:
+      'Into the {container_label}, {spacing} apart and at the same depth they were growing, then water them in well.',
+    instructions: [
       '{connective_weather_clause}',
       'Dig a hole a little wider than the pot and set the plant in at the same depth it was growing.',
-      'Space the plants about {spacing_cm} cm apart.',
+      'Space the plants about {spacing} apart.',
       'Firm the soil around each one and water it in well.',
     ].join('\n'),
+    diary_headline: 'Planted out the {plant_name}',
+    diary_note:
+      'Into the {container_label}, about {spacing} apart and at the same depth they were growing.',
+    success_criterion:
+      'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
+    technique: TRANSPLANTING,
     model_writable_slots: ['connective_weather_clause'],
     safety_critical: false,
     fallback_clauses: {
@@ -122,29 +520,104 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'water.outdoor.dry_spell',
     family: 'water.outdoor',
-    required_slots: ['plant_name', 'container_label', 'water_mm', 'rain_mm'],
-    headline: 'Water the {plant_name} in the {container_label}',
-    body: [
+    required_slots: [
+      'plant_name',
+      'container_label',
+      'water_depth',
+      'water_per_area',
+      'rain_depth',
+    ],
+    // A depth of water over an area is a volume, exactly. `water_per_area` is
+    // the same figure as `water_depth`, which is why the generator supplies the
+    // one number twice: the second sentence is that conversion and never a
+    // second measurement. The conversion layer derives the volume from the
+    // rounded depth, so the two sentences can never disagree.
+    measurement_slots: {
+      water_depth: MILLIMETRES,
+      water_per_area: WATER_OVER_AREA,
+      rain_depth: MILLIMETRES,
+    },
+    headline: 'Water the {plant_name}',
+    card_body:
+      'The {container_label} needs about {water_depth} of water. Water the soil at the base of the plants and not the leaves.',
+    instructions: [
       '{connective_weather_clause}',
-      'Give the bed about {water_mm} mm of water, which is roughly a full can over a square metre.',
+      'Give the bed about {water_depth} of water.',
+      'That is {water_per_area} of bed.',
       'Water the soil at the base of the plants and not the leaves.',
     ].join('\n'),
+    diary_headline: 'Watered the {plant_name}',
+    diary_note:
+      'About {water_depth} over the {container_label}, at the base of the plants rather than over the leaves.',
+    success_criterion:
+      'The soil is damp well below the surface rather than only on top, and the plants that flagged in the afternoon are standing up again by evening.',
     model_writable_slots: ['connective_weather_clause'],
     safety_critical: false,
     fallback_clauses: {
       connective_weather_clause:
-        'Only {rain_mm} mm of rain is forecast over the next few days, which is not enough for this crop.',
+        'Only {rain_depth} of rain is forecast over the next few days, which is not enough for this crop.',
+    },
+  },
+  {
+    id: 'water.outdoor.keep_it_even',
+    family: 'water.outdoor',
+    // The same job as `water.outdoor.dry_spell`, on a crop whose record names a
+    // fault that uneven watering causes. It is a second template rather than a
+    // second sentence on the first, because the fault names come from the crop
+    // record and a crop that names none must not be handed a sentence with an
+    // empty slot in it.
+    required_slots: [
+      'plant_name',
+      'container_label',
+      'water_depth',
+      'water_per_area',
+      'rain_depth',
+      'fault_names',
+    ],
+    measurement_slots: {
+      water_depth: MILLIMETRES,
+      water_per_area: WATER_OVER_AREA,
+      rain_depth: MILLIMETRES,
+    },
+    headline: 'Water the {plant_name}',
+    card_body:
+      'The {container_label} needs about {water_depth} of water. Keeping it even is what stops {fault_names}.',
+    instructions: [
+      '{connective_weather_clause}',
+      'Give the bed about {water_depth} of water.',
+      'That is {water_per_area} of bed.',
+      'Water the soil at the base of the plants and not the leaves.',
+      'Keep it even from here on. Letting the soil dry out and then soaking it is what causes {fault_names} on this crop, and that damage looks like a disease when it is not one.',
+    ].join('\n'),
+    diary_headline: 'Watered the {plant_name}',
+    diary_note:
+      'About {water_depth} over the {container_label}. Keeping it even is what holds off {fault_names}.',
+    success_criterion:
+      'The soil stays evenly damp between waterings rather than swinging from dry to soaked. That is what holds off {fault_names}, and the fruit that follows shows it first.',
+    model_writable_slots: ['connective_weather_clause'],
+    safety_critical: false,
+    fallback_clauses: {
+      connective_weather_clause:
+        'Only {rain_depth} of rain is forecast over the next few days, which is not enough for this crop.',
     },
   },
   {
     id: 'thin.seedlings',
     family: 'thin',
-    required_slots: ['plant_name', 'spacing_cm'],
+    required_slots: ['plant_name', 'spacing'],
+    measurement_slots: { spacing: CENTIMETRES },
     headline: 'Thin the {plant_name} seedlings',
-    body: [
-      'Pull out the smaller seedlings so the ones left standing are about {spacing_cm} cm apart.',
+    card_body:
+      'Pull out the smaller seedlings so the ones left standing are about {spacing} apart.',
+    instructions: [
+      'Pull out the smaller seedlings so the ones left standing are about {spacing} apart.',
       'It feels wasteful and it is the difference between a row of roots and a row of leaves.',
     ].join('\n'),
+    diary_headline: 'Thinned the {plant_name} seedlings',
+    diary_note: 'The ones left standing are about {spacing} apart.',
+    success_criterion:
+      'The seedlings left standing have light and room on every side, and they thicken up over the next week or two instead of stretching upwards.',
+    technique: THINNING,
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -153,11 +626,112 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     id: 'support.stake',
     family: 'support',
     required_slots: ['plant_name', 'support_kind'],
+    measurement_slots: {},
     headline: 'Put a {support_kind} in for the {plant_name}',
-    body: [
-      'Push the {support_kind} in about 45 cm deep and a hand span away from the stem, so you do not go through the roots.',
+    // No figure here either, for the reason the instructions below set out.
+    card_body:
+      'Push the {support_kind} in until it stands firm, a little clear of the stem, then tie the main stem to it loosely.',
+    instructions: [
+      // No figure here, deliberately. The depth this line used to state was
+      // invented: no crop record carries a stake depth, and no consulted source
+      // publishes one, so it was a synthesised number the product had no right
+      // to state. The offset from the stem was a body-part comparison, which
+      // amendment A5 bans outright. Both come back as measurements the day a
+      // curated support field group exists with citations behind it, and not
+      // before.
+      'Push the {support_kind} into the ground until it stands firm when you pull on the top.',
+      'Set it a little clear of the stem, so you do not drive it through the roots.',
       'Tie the main stem to it loosely, in a figure of eight, so the tie does not cut in as the stem thickens.',
     ].join('\n'),
+    diary_headline: 'Put a {support_kind} in for the {plant_name}',
+    diary_note:
+      'In far enough to stand firm, set clear of the stem, with the main stem tied loosely to it.',
+    success_criterion:
+      'The {support_kind} stays put when you pull on the top of it, and the plant stands upright in wind rather than hanging off the tie.',
+    technique: STAKING,
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  // The two pinching templates.
+  //
+  // They are opposite instructions and that is why there are two. One removes a
+  // shoot the gardener has to learn to recognise and leaves the growing tip
+  // alone; the other removes the growing tip itself. Which one a crop gets is
+  // `training.pinch_style` on its record, so a crop that is never pinched gets
+  // neither and no rule has to know the difference between a tomato and a herb.
+  {
+    id: 'prune.pinch.side_shoots',
+    family: 'prune.pinch',
+    required_slots: ['plant_name', 'container_label'],
+    measurement_slots: {},
+    headline: 'Pinch out the {plant_name} side shoots',
+    card_body:
+      'In the {container_label}. Take out the shoot in the V where each leaf meets the main stem, while it is small.',
+    instructions: [
+      'A new shoot forms in the V where each leaf meets the main stem. It is not a leaf, and left alone it becomes a main stem of its own.',
+      // No body part named here, deliberately. Amendment A5 bans one outright
+      // and the folk-measure gate cannot tell a comparison from a description,
+      // which is the right way round for a gate to fail.
+      'Take each one out while it is still small and soft. At that size it snaps off cleanly and needs no tool.',
+      'Go over the plant every week. The shoots come back, and a plant that keeps all of them grows past anything you can hold it up on.',
+    ].join('\n'),
+    diary_headline: 'Pinched out the {plant_name} side shoots',
+    diary_note: 'In the {container_label}. They come back, so this is a weekly job from here on.',
+    success_criterion:
+      'The plant keeps one main stem, and the V where each leaf meets it stays empty. New shoots there next week is this job working, not failing.',
+    technique: PINCHING_SIDE_SHOOTS,
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
+    id: 'prune.pinch.growing_tip',
+    family: 'prune.pinch',
+    required_slots: ['plant_name', 'container_label'],
+    measurement_slots: {},
+    headline: 'Pinch out the {plant_name} tips',
+    card_body:
+      'In the {container_label}. Cut the top off each stem just above a pair of leaves, and leave a few leaves standing.',
+    instructions: [
+      'Cut the top off each stem just above a pair of leaves, leaving two to four leaves on the stem below the cut.',
+      'Do it as the stems lengthen, and before any flowers open.',
+      'The plant answers by branching from the leaves below the cut, which is how one stem becomes a bushy plant.',
+    ].join('\n'),
+    diary_headline: 'Pinched out the {plant_name} tips',
+    diary_note:
+      'In the {container_label}. The plant answers by branching from the leaves below the cut.',
+    success_criterion:
+      'New shoots come away from the pair of leaves below the cut within a week or two, so one stem becomes several.',
+    technique: PINCHING_TIPS,
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
+    id: 'pollinate.by_insects',
+    family: 'pollinate',
+    required_slots: ['plant_name'],
+    measurement_slots: {},
+    // The one task in the catalogue that asks for nothing. It exists because a
+    // beginner watching a cucurbit's opening flush of male flowers open and
+    // fall concludes the plant has failed, and because a small fruit that
+    // swells and then shrivels is pollination rather than disease. Only a crop
+    // whose record lists male and female flowers ever reaches it.
+    headline: 'Watch for the female {plant_name} flowers',
+    card_body:
+      'The first flowers are male and drop. The female ones open later with a small {plant_name} already formed behind the petals.',
+    instructions: [
+      'This crop opens two kinds of flower. The first ones are male: they carry the pollen, they never set fruit, and they open and fall.',
+      'The female flowers open later, and each one has a small {plant_name} already formed behind the petals.',
+      'An insect has to carry pollen from a male flower to a female one before that small fruit will grow. Bees do most of it, so leave the open flowers to them.',
+      'A small fruit that starts to swell and then shrivels was never pollinated. Cold, wet or cloudy weather keeps the insects at home and is the usual reason.',
+    ].join('\n'),
+    diary_headline: 'Watched for the female {plant_name} flowers',
+    diary_note:
+      'The first flush is male and drops. A female flower has a small {plant_name} already formed behind the petals.',
+    success_criterion:
+      'A small {plant_name} behind a spent flower keeps swelling instead of yellowing and dropping off. That one was pollinated.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -169,14 +743,118 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'plant_name',
       'container_label',
       'frost_probability_percent',
-      'temperature_min_c',
+      'temperature_min',
     ],
-    headline: 'Cover the {plant_name} in the {container_label} tonight',
-    body: [
-      'Frost is likely tonight, at about {frost_probability_percent} percent, with a low around {temperature_min_c} C.',
+    // A probability is not a measurement: percent is the same figure in every
+    // unit system, so it is written out as it stands.
+    measurement_slots: { temperature_min: TEMPERATURE },
+    headline: 'Cover the {plant_name} tonight',
+    card_body:
+      'Frost is likely, at about {frost_probability_percent} percent, with a low around {temperature_min}. Cover the {container_label} before dusk.',
+    instructions: [
+      'Frost is likely tonight, at about {frost_probability_percent} percent, with a low around {temperature_min}.',
       'Cover the plants with fleece, an old sheet or an upturned pot before dusk.',
       'Take the cover off in the morning once the air has warmed up.',
     ].join('\n'),
+    diary_headline: 'Covered the {plant_name} against frost',
+    diary_note:
+      'The {container_label} covered before dusk, with a low around {temperature_min} forecast.',
+    success_criterion:
+      'The plants look the same in the morning as they did at dusk. Blackened or glassy leaves mean the cover came off too early, or that it never reached the ground.',
+    model_writable_slots: [],
+    safety_critical: true,
+    fallback_clauses: {},
+  },
+  {
+    id: 'heat.protect.bolt',
+    family: 'heat.protect',
+    required_slots: [
+      'plant_name',
+      'container_label',
+      'run_days',
+      'peak_temperature',
+      'onset_temperature',
+      'relief_steps',
+    ],
+    // A count of days is the same figure in every unit system. Both
+    // temperatures go through the conversion layer, and the onset is the
+    // record's own curated figure rather than a rounded version of it.
+    //
+    // The three heat templates say "{run_days} days" rather than carrying a
+    // singular form, because a run shorter than `HEAT_RUN_DAYS` is not a run
+    // and that constant is two. A one-day heat task cannot be generated.
+    measurement_slots: { peak_temperature: TEMPERATURE, onset_temperature: TEMPERATURE },
+    headline: 'Protect the {plant_name} from the heat',
+    card_body:
+      '{run_days} days reaching {peak_temperature} are coming. That is what sends the {plant_name} in the {container_label} to seed.',
+    instructions: [
+      'The forecast has {run_days} days in a row at or above {onset_temperature}, reaching {peak_temperature}.',
+      'That is what makes this crop run to seed. It puts up a flower stalk, the plant stays green and standing, and what you were growing it for turns bitter and woody. It does not recover afterwards.',
+      '{relief_steps}',
+    ].join('\n'),
+    diary_headline: 'Protected the {plant_name} from the heat',
+    diary_note:
+      '{run_days} days reaching {peak_temperature} over the {container_label}, which is what sends this crop to seed.',
+    success_criterion:
+      'No flower stalk comes up through the middle of the plant, and what you are growing it for stays crisp rather than turning bitter and woody.',
+    model_writable_slots: [],
+    safety_critical: true,
+    fallback_clauses: {},
+  },
+  {
+    id: 'heat.protect.flower_drop',
+    family: 'heat.protect',
+    required_slots: [
+      'plant_name',
+      'container_label',
+      'run_days',
+      'peak_temperature',
+      'onset_temperature',
+      'relief_steps',
+    ],
+    measurement_slots: { peak_temperature: TEMPERATURE, onset_temperature: TEMPERATURE },
+    headline: 'Protect the {plant_name} from the heat',
+    card_body:
+      '{run_days} days reaching {peak_temperature} are coming. The {plant_name} in the {container_label} will drop its open flowers.',
+    instructions: [
+      'The forecast has {run_days} days in a row at or above {onset_temperature}, reaching {peak_temperature}.',
+      'Flowers that are open in that heat do not pollinate. They yellow at the stem and fall, and the fruit they would have set never forms. The plant itself is fine and starts setting again once it cools.',
+      '{relief_steps}',
+    ].join('\n'),
+    diary_headline: 'Protected the {plant_name} from the heat',
+    diary_note:
+      '{run_days} days reaching {peak_temperature} over the {container_label}, which is what makes it drop its open flowers.',
+    success_criterion:
+      'Open flowers stay on the plant instead of yellowing at the stem and falling, and small fruit forms behind them once the run breaks.',
+    model_writable_slots: [],
+    safety_critical: true,
+    fallback_clauses: {},
+  },
+  {
+    id: 'heat.protect.poor_fruit_set',
+    family: 'heat.protect',
+    required_slots: [
+      'plant_name',
+      'container_label',
+      'run_days',
+      'peak_temperature',
+      'onset_temperature',
+      'relief_steps',
+    ],
+    measurement_slots: { peak_temperature: TEMPERATURE, onset_temperature: TEMPERATURE },
+    headline: 'Protect the {plant_name} from the heat',
+    card_body:
+      '{run_days} days reaching {peak_temperature} are coming. The {plant_name} in the {container_label} will open flowers that cannot fruit.',
+    instructions: [
+      'The forecast has {run_days} days in a row at or above {onset_temperature}, reaching {peak_temperature}.',
+      'This crop carries its two kinds of flower separately, and heat pushes it towards the kind that never becomes fruit. You will see plenty of flowers and very little behind them. Bees also stop working in that heat, so the few that could set often do not.',
+      '{relief_steps}',
+    ].join('\n'),
+    diary_headline: 'Protected the {plant_name} from the heat',
+    diary_note:
+      '{run_days} days reaching {peak_temperature} over the {container_label}, which pushes it towards flowers that cannot fruit.',
+    success_criterion:
+      'Fruit starts to swell behind the flowers, rather than the plant carrying plenty of flowers and almost nothing behind them.',
     model_writable_slots: [],
     safety_critical: true,
     fallback_clauses: {},
@@ -186,36 +864,319 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     family: 'greenhouse.condition',
     required_slots: [
       'plant_name',
-      'day_temp_min_c',
-      'day_temp_max_c',
-      'night_temp_min_c',
-      'night_temp_max_c',
-      'damage_temp_min_c',
+      'day_temp_min',
+      'day_temp_max',
+      'night_temp_min',
+      'night_temp_max',
+      'damage_temp_min',
     ],
-    headline:
-      'Hold the greenhouse between {night_temp_min_c} C and {day_temp_max_c} C for the {plant_name}',
-    body: [
-      'This crop wants {day_temp_min_c} to {day_temp_max_c} C by day and {night_temp_min_c} to {night_temp_max_c} C at night.',
-      'Below {damage_temp_min_c} C it stops setting fruit, so that is the number to watch.',
-      'Open a vent if it climbs above {day_temp_max_c} C, and close up before dusk.',
+    measurement_slots: {
+      day_temp_min: TEMPERATURE,
+      day_temp_max: TEMPERATURE,
+      night_temp_min: TEMPERATURE,
+      night_temp_max: TEMPERATURE,
+      damage_temp_min: TEMPERATURE,
+    },
+    headline: 'Hold the greenhouse for the {plant_name}',
+    card_body:
+      '{day_temp_min} to {day_temp_max} by day and {night_temp_min} to {night_temp_max} at night. Below {damage_temp_min} it stops setting fruit.',
+    instructions: [
+      'This crop wants {day_temp_min} to {day_temp_max} by day and {night_temp_min} to {night_temp_max} at night.',
+      'Below {damage_temp_min} it stops setting fruit, so that is the number to watch.',
+      'Open a vent if it climbs above {day_temp_max}, and close up before dusk.',
     ].join('\n'),
+    diary_headline: 'Held the greenhouse for the {plant_name}',
+    diary_note:
+      '{day_temp_min} to {day_temp_max} by day and {night_temp_min} to {night_temp_max} at night.',
+    success_criterion:
+      'The thermometer sits inside the band by day and by night, and the plant carries on setting fruit rather than flowering and dropping it.',
     model_writable_slots: [],
     safety_critical: true,
+    fallback_clauses: {},
+  },
+  // The two acquisition templates.
+  //
+  // The verb is "find", never "buy". Design system amendment A10: the product
+  // says what is needed and by when, and where it comes from is the gardener's
+  // business. No price, no shop, no link, and no wording that implies one.
+  //
+  // Both are one job about a stretch of the season rather than one job per
+  // item: the seed slot counts every plant of one crop the space has planned,
+  // and the fill slot is the whole container and not one planting's share.
+  {
+    id: 'acquire.seed',
+    family: 'acquire',
+    // A count of plants is the same figure in every unit system, and a date is
+    // too, so neither goes through the conversion layer.
+    required_slots: ['plant_name', 'plant_count', 'needed_by'],
+    measurement_slots: {},
+    headline: 'Find seed for the {plant_name}',
+    card_body:
+      'Enough for {plant_count} plants, by {needed_by}. The sowing window opens soon after and does not wait for the post.',
+    instructions: [
+      'Get enough {plant_name} seed for {plant_count} plants.',
+      'Have it by {needed_by}. That is not the sowing date: it is the day the sowing job appears, and from then on the window is open.',
+      'Mark it off once it is here, and this job closes.',
+    ].join('\n'),
+    diary_headline: 'Got the {plant_name} seed in',
+    diary_note: 'Enough for {plant_count} plants, and it was wanted by {needed_by}.',
+    success_criterion:
+      'The seed is in the house before the sowing job appears, so the window opens on a day you can act on.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
+    id: 'acquire.plant',
+    family: 'acquire',
+    required_slots: ['plant_name', 'plant_count', 'needed_by', 'hardening_days'],
+    measurement_slots: {},
+    headline: 'Find the {plant_name} plants',
+    card_body:
+      '{plant_count} of them, by {needed_by}. That is not planting day: they need {hardening_days} days outside first, a little at a time.',
+    instructions: [
+      'Get {plant_count} {plant_name} plants.',
+      'Have them by {needed_by}. That date is not the day they go in the ground: it is the day they start going outside for an hour at a time, which takes {hardening_days} days before the ground is safe for them.',
+      'A plant off a bench under cover has soft leaves and no wind in it. Straight into open ground it scorches, and the gardener reads that as a frost.',
+      'Mark it off once they are here, and this job closes.',
+    ].join('\n'),
+    diary_headline: 'Got the {plant_name} plants in',
+    diary_note:
+      '{plant_count} of them. They need {hardening_days} days outside before the ground is safe for them.',
+    success_criterion:
+      'The plants are here with time to spare before the ground is ready for them, so the run outside can start unhurried.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
+    id: 'acquire.growing_medium',
+    family: 'acquire',
+    required_slots: ['plant_name', 'medium_name', 'medium_volume', 'container_label', 'needed_by'],
+    measurement_slots: { medium_volume: LITRES },
+    headline: 'Find {medium_name} for the {plant_name}',
+    card_body:
+      'The {container_label} takes about {medium_volume} of {medium_name}. Have it by {needed_by}, before anything is sown into it.',
+    instructions: [
+      'The {container_label} holds about {medium_volume}, so that is how much {medium_name} it takes to fill.',
+      'Have it by {needed_by}, which is before the first sowing into it.',
+      'Garden soil out of the ground is not a substitute in a container. It packs down and leaves the roots no air, which is the failure this fill exists to prevent.',
+    ].join('\n'),
+    diary_headline: 'Got the {medium_name} in',
+    diary_note:
+      'About {medium_volume} for the {container_label}, before anything was sown into it.',
+    success_criterion:
+      'There is enough {medium_name} to fill the {container_label} to the top, with none of it made up out of garden soil.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
+    id: 'acquire.support',
+    family: 'acquire',
+    required_slots: ['plant_name', 'support_kind', 'plant_count', 'needed_by'],
+    measurement_slots: {},
+    headline: 'Find a {support_kind} for the {plant_name}',
+    card_body:
+      'One for each of the {plant_count} plants, by {needed_by}. It goes in the day the plant does, not the day it leans.',
+    instructions: [
+      'Get {plant_count} of them, one for each plant.',
+      'Have them by {needed_by}, which is before the plants go into the ground.',
+      'A support goes in at planting time. Driving one in weeks later means driving it through roots that are already there, and by then the plant is usually already leaning.',
+    ].join('\n'),
+    diary_headline: 'Got the {plant_name} supports in',
+    diary_note: '{plant_count} of them, one for each plant, ahead of {needed_by}.',
+    success_criterion:
+      'There is one support for every plant, in the house on planting day rather than fetched afterwards.',
+    model_writable_slots: [],
+    safety_critical: false,
     fallback_clauses: {},
   },
   {
     id: 'harvest.pick',
     family: 'harvest',
-    required_slots: ['plant_name', 'container_label'],
-    headline: 'Harvest the {plant_name} from the {container_label}',
-    body: ['The crop is ready. Take what you want and leave the rest to carry on.'].join('\n'),
+    // `ripeness_detail` is the crop's own curated cues, and it is the reason
+    // this template has a long form at all. The card says the crop is ready and
+    // the cues say how to judge one fruit from another, which is more than a
+    // card can hold and exactly what the uncapped instruction is for. Colour
+    // alone is wrong for several of these crops, so there is no general
+    // sentence that could stand in for the record's own.
+    required_slots: ['plant_name', 'container_label', 'ripeness_detail'],
+    measurement_slots: {},
+    headline: 'Harvest the {plant_name}',
+    card_body:
+      'The {plant_name} in the {container_label} is ready. What a ripe one looks like decides it, not the date.',
+    instructions: [
+      'Pick by what a ready one looks like rather than by the calendar. On this crop that means:',
+      '{ripeness_detail}',
+      'Take what is ready and leave the rest to carry on.',
+    ].join('\n'),
+    diary_headline: 'Picked the {plant_name}',
+    diary_note:
+      'From the {container_label}, judged by what a ripe one looks like rather than by the date.',
+    success_criterion:
+      'What you picked matches the cues above rather than the calendar, and what you left behind carries on swelling for the next pick.',
+    technique: JUDGING_RIPENESS,
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
+    id: 'harvest.cut',
+    family: 'harvest',
+    // The same rule as `harvest.pick`, in the words a flower needs. A bedding
+    // annual has no fruit and nothing to twist off a stem, and the act that
+    // matters is cutting a bloom before it fades, because a plant that is
+    // filling seed heads stops opening new flowers. Written as a second
+    // template rather than as a softer version of the first, because a
+    // sentence that covered both would tell a marigold grower nothing about
+    // when to cut and a tomato grower nothing about when to pick.
+    //
+    // It carries no technique. The design system names six actions that carry
+    // one and cutting a flower is not among them, so adding a seventh here
+    // would be extending the system from inside a crop record.
+    required_slots: ['plant_name', 'container_label', 'ripeness_detail'],
+    measurement_slots: {},
+    headline: 'Cut the {plant_name}',
+    card_body:
+      'The {plant_name} in the {container_label} is ready to cut. What the bloom looks like decides it, not the date.',
+    instructions: [
+      'Judge it by the bloom rather than by the calendar. On this crop that means:',
+      '{ripeness_detail}',
+      'Cut what is ready and leave anything still in bud.',
+    ].join('\n'),
+    diary_headline: 'Cut the {plant_name}',
+    diary_note:
+      'From the {container_label}, judged by the bloom rather than by the date on the packet.',
+    success_criterion:
+      'What you cut matches the cues above rather than a date on the packet, and anything still in bud is left standing.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
   },
 ];
 
+/**
+ * The written instruction for each relief action a crop record may name.
+ *
+ * These are the sentences that stop a heat interrupt being bad news and nothing
+ * else. They sit in the catalogue rather than in the generator because they are
+ * gardener-facing prose, and this file is the one the folk-measure gate and the
+ * hardcoded-unit gate both run over.
+ *
+ * Each one is written from the sources behind the crop records that use it.
+ * Penn State Extension is where the shade cloth must not touch the leaves and
+ * where wet ground stays cooler than dry ground come from, and the University
+ * of Minnesota is where heat stress and water stress arrive together. Nothing
+ * here states a dimension, because no consulted source publishes one for a
+ * home garden and a shade density invented here would be exactly the synthesised
+ * number the record schema exists to refuse.
+ */
+const HEAT_RELIEF_STEPS: Readonly<Record<HeatRelief, string>> = {
+  shade:
+    'Put shade over the bed through the afternoon. Netting on a frame is enough, as long as it stands clear of the leaves rather than resting on them.',
+  water_timing:
+    'Water early in the morning, before the heat arrives. Ground that is already wet stays cooler than dry ground, and a plant short of water goes over far faster in a hot spell.',
+  harvest_early:
+    'Take what is ready now rather than leaving it out through the run. What you pick today is worth eating and what you leave may not be.',
+};
+
+/**
+ * The order the steps are written in, which is the order they are done in.
+ *
+ * Written here rather than read off the enumeration, because `heat_relief` is
+ * declared unordered and a catalogue that says its order carries no meaning
+ * must not have meaning read into it. Shade first because it is the only one
+ * that changes the temperature, then the watering, then the harvest, which is
+ * the order a gardener would walk out and do them in.
+ */
+const HEAT_RELIEF_ORDER: readonly HeatRelief[] = ['shade', 'water_timing', 'harvest_early'];
+
+/**
+ * The relief steps for one crop, as the lines the task's instructions carry.
+ *
+ * Written in the fixed order above rather than the record's order, so two crops
+ * that name the same actions read the same way round however the YAML happens
+ * to list them.
+ *
+ * @param relief - The actions the crop record names.
+ * @returns One line per action, in the order they are done.
+ */
+export function heatReliefSteps(relief: readonly HeatRelief[]): string {
+  return HEAT_RELIEF_ORDER.filter((action) => relief.includes(action))
+    .map((action) => HEAT_RELIEF_STEPS[action])
+    .join('\n');
+}
+
+/** The template that states what heat does to a crop, by what heat does to it. */
+export const HEAT_TEMPLATE_BY_RESPONSE: Readonly<Record<HeatStressResponse, string>> = {
+  bolt: 'heat.protect.bolt',
+  flower_drop: 'heat.protect.flower_drop',
+  poor_fruit_set: 'heat.protect.poor_fruit_set',
+};
+
+/**
+ * The harvest template a crop's category earns, where the default does not fit.
+ *
+ * `harvest.pick` is written for something that ripens and is taken off the
+ * plant, which is every edible in the set. A flowering annual has no such
+ * thing: what the gardener takes is an open bloom, and taking it is what keeps
+ * the plant flowering rather than the end of anything. A category absent from
+ * this map keeps the default, so a category added to the enumeration falls back
+ * to the template the set has always used rather than to nothing.
+ */
+export const HARVEST_TEMPLATE_BY_CATEGORY: Partial<Readonly<Record<CropCategory, string>>> = {
+  flowering_annual: 'harvest.cut',
+};
+
+/** The harvest template for every category the map above does not name. */
+export const DEFAULT_HARVEST_TEMPLATE = 'harvest.pick';
+
 /** The catalogue as a lookup, which is how the validator and the writer reach it. */
 export const TEMPLATES_BY_ID: ReadonlyMap<string, TaskTemplate> = new Map(
   TEMPLATES.map((template) => [template.id, template]),
 );
+
+/**
+ * The kind of job a written task is, read back from the template that wrote it.
+ *
+ * A released task carries the template it was written from and not the family,
+ * because the family is a fact about the template rather than about the task and
+ * storing it twice is how the two come apart. Anything downstream that has to
+ * switch on the kind of job reads it back through here, which is a lookup rather
+ * than a second copy.
+ *
+ * @param templateId - The template the task was written from.
+ * @returns The family that template belongs to.
+ * @throws {Error} When the identifier names no template, which `synthesise`
+ *   already refuses, so no released task can reach this.
+ */
+export function familyOf(templateId: string): TaskFamily {
+  const template = TEMPLATES_BY_ID.get(templateId);
+  if (template === undefined) {
+    throw new Error(`Template ${templateId} is not in the catalogue.`);
+  }
+  return template.family;
+}
+
+/**
+ * The technique a written task offers behind its disclosure, or null where the
+ * job has none.
+ *
+ * Read back off the catalogue rather than stored with the task, for the reason
+ * `TaskTemplate.technique` gives: it carries no slot, so it is the same
+ * explanation of the same named action for every task the template ever writes,
+ * and a copy of it on each one would be a second place for it to drift.
+ *
+ * @param templateId - The template the task was written from.
+ * @returns The technique, or null where the job has no named action behind it.
+ * @throws {Error} When the identifier names no template, which `synthesise`
+ *   already refuses, so no released task can reach this.
+ */
+export function techniqueFor(templateId: string): TaskTechnique | null {
+  const template = TEMPLATES_BY_ID.get(templateId);
+  if (template === undefined) {
+    throw new Error(`Template ${templateId} is not in the catalogue.`);
+  }
+  return template.technique ?? null;
+}

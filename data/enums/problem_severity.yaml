@@ -7,7 +7,6 @@ summary: How much a problem costs if it is left alone, which is how the correcti
 values:
   - value: low
     rationale: Cosmetic or a small yield loss. The plant survives and produces.
-    reserved: Declared for the cosmetic problems that belong in the diary rather than in a task. The first three records carry nothing that mild.
   - value: moderate
     rationale: Significant yield loss, or the plant survives in poor shape.
   - value: high

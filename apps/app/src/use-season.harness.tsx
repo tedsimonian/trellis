@@ -1,0 +1,101 @@
+import { loadSeason, type Season } from './day/season';
+import {
+  SEASON_KEY,
+  SeasonProvider as RealProvider,
+  useSeason as useRealSeason,
+  useSeasonStore as useRealStore,
+  type SeasonHandle,
+} from './use-season.tsx';
+
+/**
+ * The season store, standing on the seeded garden so the harness can photograph
+ * the app without walking onboarding first.
+ *
+ * `metro.config.js` resolves this file in place of `use-season.tsx` when the
+ * visual harness asks it to, and never otherwise. It is the same arrangement
+ * `use-garden.harness.ts` is in and for the same reason: the surfaces behind the
+ * gate exist, and without this the only thing a signed-in run could photograph
+ * would be step one of onboarding.
+ *
+ * **It delegates unless it is asked not to.** Off the flag, this is the real
+ * store, so a build without this file draws exactly what a harness run does.
+ *
+ * **The import above names its own file, and every stand-in does.** It is the
+ * one request in this app that carries an extension, because it is the one
+ * request the resolver must not redirect back to the file making it. See
+ * `namesItsOwnFile` in `metro.config.js` for why the rule is written against
+ * the request rather than against the file that wrote it.
+ */
+
+/** Where the harness says to skip the gate. Device storage, as the garden's flag is. */
+export const HARNESS_SEASON_KEY = 'trellis.harness.season.v1';
+
+/**
+ * Whether the harness asked for the seeded season.
+ *
+ * `localStorage` and not `AsyncStorage`, because this is answered during the
+ * first render and an asynchronous read would draw onboarding for a frame first.
+ *
+ * @returns True where the flag is set.
+ */
+function seededAsked(): boolean {
+  try {
+    return globalThis.localStorage.getItem(HARNESS_SEASON_KEY) === 'on';
+  } catch {
+    return false;
+  }
+}
+
+/** The seeded season, revived once. */
+const SEEDED = loadSeason();
+
+/** The handle a harness run gets: a season already planted, and nothing to write. */
+const HARNESS_HANDLE: SeasonHandle = {
+  season: SEEDED,
+  reading: false,
+  plant: () => {
+    // A harness run never finishes onboarding. Nothing to store and nowhere to
+    // store it, and a stub that threw would fail a surface rather than skip it.
+  },
+  saveFailed: false,
+};
+
+/**
+ * Holds the seeded season, or the real store.
+ *
+ * @param props.children - Onboarding, or the tab shell.
+ */
+export function SeasonProvider({
+  children,
+}: {
+  readonly children: React.ReactNode;
+}): React.JSX.Element {
+  if (!seededAsked()) return <RealProvider>{children}</RealProvider>;
+  return <>{children}</>;
+}
+
+/**
+ * The season the app is drawing.
+ *
+ * @returns The seeded season under the flag, and the real one otherwise.
+ */
+export function useSeason(): Season {
+  // Both branches call a hook, and which branch is taken is fixed for the life
+  // of the process: the flag is written before the bundle loads and nothing
+  // clears it while it runs. See `use-garden.harness.ts`, which is the same
+  // shape for the same reason.
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  return seededAsked() ? SEEDED : useRealSeason();
+}
+
+/**
+ * The whole handle, for the gate and for onboarding.
+ *
+ * @returns The handle.
+ */
+export function useSeasonStore(): SeasonHandle {
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  return seededAsked() ? HARNESS_HANDLE : useRealStore();
+}
+
+export { SEASON_KEY };

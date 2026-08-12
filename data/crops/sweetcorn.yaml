@@ -1,0 +1,390 @@
+# Sweet corn. Curated from tier 1 extension sources only.
+#
+# Every date-shaped field is an offset from the local last spring frost. Corn is
+# `tender`, so the generator anchors those offsets on the late (p90) frost date.
+
+slug: sweetcorn
+version: 1
+common_name: Sweet corn
+scientific_name: Zea mays
+crop_family: poaceae
+# Sweet corn is picked as a green ear rather than as a dried grain, which is why
+# it sits with the fruiting vegetables and not in a category of its own.
+crop_category: vegetable_fruit
+lifecycle: annual
+# Easy to grow and easy to get wrong: a single row pollinates badly, and the
+# ready window is days rather than weeks.
+difficulty: 2
+# Corn carries its male flowers in the tassel at the top and its female flowers,
+# the silks, on the ear below. The pollen has to fall from one to the other,
+# which is the whole reason the block planting matters.
+flower_sexes: [male, female]
+
+appearance:
+  archetype: fruiting
+  leaf: leaf3
+  # The kernel, which is what the gardener is actually growing.
+  crop_part: '#F5D547'
+
+suitability:
+  # Utah State: "Full sun".
+  sun_requirement: full_sun
+  sun_hours_min: 6
+  # Colorado State lists corn among its Tender vegetables, which need "daytime
+  # temperature above 55 F" and are "intolerant of frost".
+  frost_tolerance: tender
+  # Beds and open ground only. No consulted source publishes a pot size for sweet
+  # corn, and both container tables that cover the rest of this catalogue leave
+  # it out, which fits a crop that has to stand in a block of three or more rows
+  # to pollinate at all.
+  container_suitable: true
+  # UC groups sweet corn with the shallow-rooted vegetables, "top 6 to 12
+  # inches". Six inches is 15.2 cm, and the record takes the bottom of the band
+  # the passage names the crop in. No volume, because a bed does not have one.
+  container_depth_min_cm: 15.2
+  container_kinds: [ground, raised_bed]
+  indoor_viable: 'no'
+  daylength_sensitivity: day_neutral
+  support_required: none
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Sweet Corn in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/sweet-corn-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Site selection, and planting in blocks of three or more rows
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-08-12
+      curator: ted
+      locator: Warm Season Vegetables, Tender Vegetables, which lists corn
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Table 18-1, Minimum container size needed for vegetables, which has no sweet corn row
+    - tier: 1
+      publisher: University of California Agriculture and Natural Resources
+      title: Irrigation
+      url: https://ucanr.edu/program/uc-master-gardener-program/irrigation
+      read_on: 2026-08-12
+      curator: ted
+      locator: Root depth of vegetables, shallow-rooted group, which names sweet corn
+  conflicts:
+    - field: container_volume_min_l
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a container volume for sweet corn, because
+        no consulted source expects it to be grown in a pot. The field is absent
+        rather than carrying a figure borrowed from another crop, and the two
+        kinds the record does allow, open ground and a raised bed, have no volume
+        to state.
+
+medium:
+  # Open ground and a raised bed, matching the two kinds the crop allows. No
+  # potting mix, because the record offers no pot to put it in.
+  media: [garden_soil, raised_bed_mix]
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-12
+      curator: ted
+      locator: Prepare soil
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Sweet Corn in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/sweet-corn-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soil preparation
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1257: Raised Beds'
+      url: https://hgic.clemson.edu/factsheet/raised-beds/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Preparation of beds with sides
+  conflicts:
+    - field: ph
+      resolution: unresolved
+      note: >-
+        Utah State publishes no pH band for sweet corn, and NC State's 6.0 to 6.5
+        is a figure for most vegetables. The field is absent rather than carrying
+        a general band dressed up as a corn figure.
+
+sowing:
+  propagation_methods: [direct_sow]
+  succession_habit: interval
+  # Utah State: "Plant the same variety or type every 10-14 days until early July
+  # for continuous production."
+  succession_interval_days: { min: 10, max: 14 }
+  # Utah State: "Plant after the last frost-free date for your area", which is
+  # week zero. The far end is four weeks because the published interval has to
+  # be able to repeat inside the window. See the conflict note.
+  sow_outdoor_weeks_relative_to_last_frost: { min: 0, max: 4 }
+  # Utah State: "Soil and air temperatures above 60ºF for best germination."
+  # 60 F is 15.6 C. See the conflict note for UC's lower laboratory minimum.
+  soil_temp_germination_min_c: 15.6
+  # UC: optimum 65 to 95 F, which is 18.3 to 35.0 C.
+  soil_temp_germination_optimal_c: { min: 18.3, max: 35.0 }
+  # Utah State: "1 inch deep", which is 25.4 mm.
+  sow_depth_mm: { min: 25.4, max: 25.4 }
+  # UC's emergence table, read at the two ends of corn's own optimum band: 3.4
+  # days at 95 F and 6.9 days at 68 F. Both figures are cells in the table rather
+  # than an interpolation between them.
+  germination_days: { min: 3.4, max: 6.9 }
+  # Utah State says 60 to 90 days and Clemson gives 80 to 95. The range covers
+  # both.
+  days_to_maturity: { min: 60, max: 95 }
+  days_to_maturity_basis: sowing
+  # Utah State: "7-9 inches apart in the row". Seven inches is 17.8 cm and nine
+  # inches is 22.9 cm.
+  sow_spacing_cm: { min: 17.8, max: 22.9 }
+  # Corn is sown at its final spacing and is not thinned.
+  spacing_in_row_cm: { min: 17.8, max: 22.9 }
+  confidence: high
+  field_confidence:
+    sow_outdoor_weeks_relative_to_last_frost: low
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Sweet Corn in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/sweet-corn-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Planting and spacing, seed depth, soil temperature and succession
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1256: Planning a Garden'
+      url: https://hgic.clemson.edu/factsheet/planning-a-garden/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Vegetable planting chart, Sweet Corn row
+    - tier: 1
+      publisher: University of California Agriculture and Natural Resources
+      title: Seed Germination Temperature and Timing
+      url: https://ucanr.edu/program/uc-master-gardener-program/seed-germination-temperature-and-timing
+      read_on: 2026-08-12
+      curator: ted
+      locator: Days to emergence at different soil temperatures, Corn Sweet row
+  conflicts:
+    - field: soil_temp_germination_min_c
+      resolution: unresolved
+      note: >-
+        UC gives 50 F as the lowest soil temperature at which corn seed will
+        germinate at all, and Utah State asks for above 60 F for best
+        germination. The record carries Utah State's figure because this field
+        gates a sowing date, and seed sitting in 50 F soil for three weeks is
+        what the rot in the problem list feeds on.
+    - field: sow_outdoor_weeks_relative_to_last_frost
+      resolution: unresolved
+      note: >-
+        Utah State closes the sowing window with a calendar date, early July,
+        which does not transfer to another latitude. The far end here is the
+        shortest window in which the published 10 to 14 day interval can repeat,
+        so it is a derivation rather than a figure and the field is marked low.
+
+water:
+  water_need: high
+  # Utah State's water table gives sweet corn 2 to 5.5 inches a week, which is by
+  # a long way the thirstiest row in it. Two inches is 50.8 mm and five and a
+  # half inches is 139.7 mm.
+  water_mm_per_week: { min: 50.8, max: 139.7 }
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Water Recommendations for Vegetables
+      url: https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables
+      read_on: 2026-08-12
+      curator: ted
+      locator: Table 3, Minimum and maximum recommended weekly irrigation, sweet corn row
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Sweet Corn in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/sweet-corn-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Water, and silking and pollination
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-12
+      curator: ted
+      locator: Watering
+  conflicts: []
+
+harvest:
+  harvest_method: successive_pick
+  # Utah State: "Ears can be harvested over a 5-7 day period."
+  harvest_window_days: { min: 5, max: 7 }
+  ripeness_cues:
+    - The silks at the tip of the ear have gone brown and dry
+    - 'Peel back a strip of husk. The kernels at the tip should be plump and squirt milky juice when you press one'
+    - Ears are ready about {{17 days}} to {{24 days}} after the silks first showed
+  overripe_cost: The whole picking lasts five to seven days, so an ear you walk past twice is an ear you have missed
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Sweet Corn in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/sweet-corn-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Harvest and storage
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1256: Planning a Garden'
+      url: https://hgic.clemson.edu/factsheet/planning-a-garden/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Vegetable planting chart, Sweet Corn row
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-12
+      curator: ted
+      locator: Harvesting
+  conflicts: []
+
+training: null
+
+# No heat group. Utah State ties poor kernel set at the tip to "hot, dry weather
+# during silking and pollination" but publishes no temperature to trigger on,
+# and the schema needs a number rather than an adjective. The water group
+# carries the same advice as an irrigation figure instead, which is the part the
+# gardener can act on.
+heat: null
+
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.direct }
+    typical_duration_days: { min: 4, max: 7 }
+    water_mm_per_week: 50.8
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Can you see spikes of grass-like leaves pushing up along the row?
+    typical_duration_days: { min: 10, max: 14 }
+    water_mm_per_week: 50.8
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 4
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition: { kind: elapsed_days, days: 12 }
+    typical_duration_days: { min: 14, max: 21 }
+    water_mm_per_week: 50.8
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 4
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition:
+      kind: user_observation
+      prompt: Are the plants knee high, with broad leaves arching off a single thick stem?
+    typical_duration_days: { min: 21, max: 30 }
+    water_mm_per_week: 76.2
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: flowering
+    entry_condition:
+      kind: user_observation
+      prompt: Has a feathery tassel opened at the top of the plant?
+    typical_duration_days: { min: 5, max: 10 }
+    water_mm_per_week: 101.6
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 2
+    actions: [water, pollinate]
+    recurring: false
+    year_index: 1
+  - stage_key: fruiting
+    entry_condition:
+      kind: user_observation
+      prompt: Are there silks showing at the tip of an ear low down on the stem?
+    typical_duration_days: { min: 17, max: 24 }
+    water_mm_per_week: 101.6
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 2
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition:
+      kind: user_observation
+      prompt: Have the silks gone brown and dry at the tip of the ear?
+    water_mm_per_week: 101.6
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 1
+    actions: [water, harvest]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial: null
+
+problems:
+  - kind: disorder
+    name: Tassel out before the silks
+    symptoms:
+      - A feathery tassel shedding pollen at the top of the plant with no sign of an ear below it
+      - Nothing showing where the ear should be for several days afterwards
+    stages_affected: [flowering]
+    conditions_that_favour_it: >-
+      The order every sweet corn plant flowers in, and nothing is wrong. The
+      tassel carries the male flowers and opens first; the silks are the female
+      ones and follow a few days later, each strand leading to one kernel. Leave
+      the tassel alone, because that pollen is what fills the ear.
+    severity: low
+  - kind: pest
+    name: Corn earworm
+    symptoms:
+      - Holes chewed in the tip of the ear and the silks gone
+      - Damp dark excrement packed in around the silks
+    stages_affected: [flowering, fruiting, harvest]
+    conditions_that_favour_it: Warm nights while the silks are fresh, which is exactly when the moths are flying
+    severity: high
+  - kind: pest
+    name: Aphid
+    symptoms:
+      - Green or black insects on the leaves, the tassel and the ears
+      - Small plants going crinkled and stunted, and everything sticky with honeydew
+    stages_affected: [seedling, vegetative, flowering, fruiting]
+    conditions_that_favour_it: Warm still weather and soft growth after a heavy feed
+    severity: moderate
+  - kind: disease
+    name: Corn smut
+    symptoms:
+      - White fungal galls swelling on the tassel, the stem or the ear
+      - Plants infected early staying stunted and throwing deformed ears
+    stages_affected: [vegetative, flowering, fruiting]
+    conditions_that_favour_it: Damage to the plant, and hot dry spells broken by heavy watering
+    severity: moderate
+
+regional_overrides: []
+last_reviewed: 2026-08-12

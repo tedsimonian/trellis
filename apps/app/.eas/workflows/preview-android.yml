@@ -1,4 +1,5 @@
-# Keeps the installed preview build current after a merge.
+# The development pipeline. Keeps the installed preview build current after
+# work lands on `develop`.
 #
 # The shape is the one Expo documents for a deployment: fingerprint the native
 # project, look for a build that already matches it, and only build when none
@@ -6,12 +7,16 @@
 # update rather than an Android build, which is the whole reason `expo-updates`
 # is installed.
 #
+# production-android.yml is the same shape against `main`, and the two differ
+# only in the branch that triggers them and in the environment, profile and
+# update branch they name. Change one and change the other.
+#
 # Android only, for the reason given in e2e-test-android.yml.
 name: Preview (Android)
 
 on:
   push:
-    branches: ['main']
+    branches: ['develop']
     paths:
       - apps/app/**
       - '!apps/app/**/*.md'
@@ -54,4 +59,8 @@ jobs:
     type: update
     params:
       platform: android
+      # The update branch, which is not a git branch. It carries the same name
+      # as the channel the `preview` profile names in eas.json, and EAS links a
+      # channel to the branch of its own name. A production build is on the
+      # `production` channel and so cannot see anything published here.
       branch: preview

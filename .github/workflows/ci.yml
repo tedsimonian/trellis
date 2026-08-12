@@ -2,10 +2,15 @@ name: CI
 
 # The repository's gate policy is "merge green-lit code": the checks run once
 # over a branch before it merges, not on every commit. So this is a branch gate.
+#
+# Both long-lived branches are covered. `develop` is development and takes the
+# work; `main` is production and takes a release merge from `develop`. The
+# pull_request trigger is unfiltered on purpose, so it fires whichever of the
+# two a branch is proposed into.
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [develop, main]
   workflow_dispatch:
 
 # A newer push to the same branch makes the running check obsolete.
@@ -50,11 +55,25 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Three cases, and the same step covers all of them because only the first
+      # one is a pull request. A push to `develop` and a push to `main` are the
+      # same event and take the same branch of this script.
+      #
+      # On a push, `github.event.before` is the tip the branch had beforehand,
+      # which is the correct base whether one commit landed or ten. It is not
+      # always reachable: it is all zeros when the branch has just been created,
+      # and a force push can orphan it out of the fetched history. Hence the
+      # check, and the fall back to the previous commit, which is what a merge
+      # into `main` wants anyway because its first parent is the old tip.
       - name: Work out the base commit
         id: base
+        env:
+          BEFORE: ${{ github.event.before }}
         run: |
           if [ "${{ github.event_name }}" = pull_request ]; then
             base="${{ github.event.pull_request.base.sha }}"
+          elif [ -n "$BEFORE" ] && git rev-parse --verify --quiet "$BEFORE^{commit}" >/dev/null; then
+            base="$BEFORE"
           else
             base=$(git rev-parse HEAD~1 2>/dev/null || git rev-parse HEAD)
           fi
@@ -65,6 +84,20 @@ jobs:
 
       - name: Check the generated enumeration artefacts
         run: pnpm run enums:check
+
+      # Offline half of the design-token drift check: the three committed
+      # artefacts have to agree with each other, which is what a hand edit
+      # breaks. Comparing against the live design project needs a credential, so
+      # that half runs outside this workflow, where the credential already is.
+      - name: Check the generated design tokens
+        run: pnpm run design:check
+
+      # The artefact the app opens on. Every task, window and garden the
+      # gardener sees is replayed into it at build time, so a hand edit to it,
+      # or curated data that changed without a regenerate, has to fail here
+      # rather than drift quietly into a build.
+      - name: Check the generated season artefact
+        run: pnpm run seed:check
 
       - name: Typecheck
         run: pnpm run typecheck

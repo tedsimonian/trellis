@@ -1,0 +1,118 @@
+import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
+import type { UnitPreferences } from '@trellis/domain';
+import { ScrollView, StyleSheet, View } from 'react-native';
+
+import { UP_TO_GARDEN } from '../garden/copy';
+import type { SpaceRung } from '../garden/scale';
+import type { GardenScreen as GardenScreenValue, SpaceView } from '../garden/screen';
+import { useGarden, type GardenHandle } from '../garden/use-garden';
+import { useThemed } from '../theme';
+import { AppBar, UpPill } from '../ui/app-bar';
+import { BackIcon } from '../ui/icons';
+import { SpaceCarousel } from '../ui/garden/space-carousel';
+import { SpaceIndex } from '../ui/garden/space-index';
+import { SpaceViewBody } from '../ui/garden/space-view';
+
+/**
+ * The Garden tab: the gardener's own place, drawn.
+ *
+ * It answers what have I got and never what should I do next, which is the
+ * Tasks screen's question. Two shapes, and which one the tab opens on is a count
+ * rather than a preference: below four spaces the tab opens on a space, with the
+ * carousel underneath it where there is more than one; from four upward it opens
+ * on the garden index, because three cards and the add card fill the carousel
+ * row exactly and a space you have to scroll to find is a space you forget you
+ * have.
+ */
+
+function createStyles(scheme: ColorScheme) {
+  return StyleSheet.create({
+    carousel: {
+      borderTopColor: color('border.hairline', scheme),
+      borderTopWidth: tokens.border.hairline,
+      paddingVertical: tokens.space.sm,
+    },
+    page: {
+      backgroundColor: color('bg.canvas', scheme),
+      flex: 1,
+    },
+  });
+}
+
+/** Both palettes, built once at module load. */
+const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+
+/**
+ * Whether a space was arrived at from the index and can therefore be left for it.
+ *
+ * The two bottom rungs have no index to step back up to, because the tab opens
+ * on the space itself.
+ */
+function steppable(rung: SpaceRung): boolean {
+  return rung === 'index' || rung === 'searchableIndex';
+}
+
+/**
+ * One space, with whatever way out of it the ladder gives.
+ *
+ * @param props.screen - The whole screen, for the rung and the carousel.
+ * @param props.space - The space being looked at.
+ * @param props.units - The gardener's two unit settings, which every figure is written in.
+ * @param props.garden - The three ways the gardener can change any of it.
+ */
+function OpenSpace({
+  screen,
+  space,
+  units,
+  garden,
+}: {
+  readonly screen: GardenScreenValue;
+  readonly space: SpaceView;
+  readonly units: UnitPreferences;
+  readonly garden: GardenHandle;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <View style={styles.page}>
+      <AppBar
+        leading={
+          steppable(screen.rung) ? (
+            <UpPill glyph={BackIcon} label={UP_TO_GARDEN} onPress={garden.openIndex} />
+          ) : null
+        }
+        meta={space.shortlist ?? space.meta}
+        title={space.name}
+        trailing={null}
+      />
+      <ScrollView>
+        <SpaceViewBody at={screen.at} onMark={garden.mark} space={space} units={units} />
+      </ScrollView>
+      {screen.carousel === null ? null : (
+        <View style={styles.carousel}>
+          <SpaceCarousel cards={screen.carousel} onOpen={garden.open} />
+        </View>
+      )}
+    </View>
+  );
+}
+
+/**
+ * The Garden tab.
+ *
+ * @param props.units - The gardener's two unit settings, which every figure is written in.
+ */
+export function GardenScreen({ units }: { readonly units: UnitPreferences }): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const garden = useGarden(units);
+  const screen = garden.screen;
+
+  // No skeleton, ever. The garden is a bundled module, so the only read is what
+  // the gardener has marked, and it takes a frame.
+  if (screen === null) return <View style={styles.page} />;
+
+  if (screen.index !== null) {
+    return <SpaceIndex index={screen.index} onOpen={garden.open} plantings={garden.plantings} />;
+  }
+  if (screen.space === null) return <View style={styles.page} />;
+  return <OpenSpace garden={garden} screen={screen} space={screen.space} units={units} />;
+}

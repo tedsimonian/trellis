@@ -1,0 +1,181 @@
+import type { CropRecord } from '@trellis/crop-schema/pure';
+import { formatArea, formatMeasurement, type UnitPreferences } from '@trellis/domain';
+
+import {
+  AREA_EACH,
+  CONTAINER_PLURAL,
+  CONTAINER_SINGULAR,
+  GROWING_AREA,
+  OVERHEAD,
+  OVERHEAD_VALUE,
+  SHADED_FROM,
+  SHADED_FROM_VALUE,
+  SIZE_JOINER,
+  SOIL_DEPTH,
+  containerPhrase,
+  deepEnoughLine,
+  tooShallowLine,
+} from './copy';
+import {
+  bandById,
+  depthBands,
+  figureMeasurementOf,
+  figureOf,
+  growingArea,
+  lengthBands,
+} from './bands';
+import type { OnboardingAnswers } from './answers';
+import { isBed } from './questions';
+
+/**
+ * What the product has, said back before it writes anything down.
+ *
+ * The card is emphatic about why this screen exists: "A number the product will
+ * plan with is never held back from the person whose garden it is", and "the
+ * band is what the gardener can answer honestly, the figure is what the agent
+ * computes with. Showing the figure is what lets them catch a band they
+ * misjudged."
+ *
+ * So every row here is a figure rather than the band it came from, and the one
+ * line under them is read off a curated record. Nothing is rounded into
+ * existence: `formatMeasurement` is the one place a number and a unit are
+ * joined, and the growing area is computed from the two length figures rather
+ * than asked for.
+ */
+
+/** How deep a bed is stated in, which is the unit the schema holds. */
+const CENTIMETRES = 'cm' as const;
+
+/** One row of the read-back: what it is, and the figure. */
+export interface ReadBackRow {
+  readonly name: string;
+  readonly value: string;
+}
+
+/**
+ * Everything the read-back screen draws.
+ *
+ * Rows and nothing else above the verdict, because the card draws it that way:
+ * `scenario-four-questions.html` states the space itself as the first pair of
+ * the same list, "Two raised beds" against "1.5 m by 0.6 m", rather than as a
+ * heading with the figures under it. The card's own heading is the sentence
+ * "Here is what I have", which is a constant and not a figure, so it is the
+ * screen's to write rather than this module's to return.
+ */
+export interface ReadBack {
+  readonly rows: readonly ReadBackRow[];
+  /** Whether the deepest curated crop fits, with both figures in it. */
+  readonly depthLine: string;
+}
+
+/** What several of one kind of container are called, or one of them. */
+export function containerNoun(kind: keyof typeof CONTAINER_PLURAL, count: number): string {
+  return count === 1 ? CONTAINER_SINGULAR[kind] : CONTAINER_PLURAL[kind];
+}
+
+/** A length in centimetres, in the gardener's own units. */
+export function lengthIn(centimetres: number, units: UnitPreferences): string {
+  return formatMeasurement({ value: centimetres, unit: CENTIMETRES }, units);
+}
+
+/**
+ * The crop that roots deepest of everything curated, and how deep it wants.
+ *
+ * The card names the cherry tomato at 31 cm, which is that record's own
+ * `container_depth_min_cm`. It is whichever record states the largest, so a
+ * catalogue that gains a deeper crop moves the sentence without anybody
+ * editing it.
+ *
+ * @param catalogue - Every curated record.
+ * @returns The crop and its figure, or null where no record states one.
+ */
+export function deepestRooting(
+  catalogue: readonly CropRecord[],
+): { readonly crop: CropRecord; readonly depthCm: number } | null {
+  let deepest: { readonly crop: CropRecord; readonly depthCm: number } | null = null;
+  for (const crop of catalogue) {
+    const wants = crop.suitability.container_depth_min_cm;
+    if (wants === undefined) continue;
+    if (deepest === null || wants > deepest.depthCm) deepest = { crop, depthCm: wants };
+  }
+  return deepest;
+}
+
+/**
+ * The read-back, or null where the flow has not been told enough to draw one.
+ *
+ * @param answers - Everything said so far.
+ * @param units - The gardener's own units, which pick the band table and the words.
+ * @param catalogue - Every curated record, for the line under the rows.
+ * @returns What the screen draws.
+ */
+export function readBackRows(
+  answers: OnboardingAnswers,
+  units: UnitPreferences,
+  catalogue: readonly CropRecord[],
+): ReadBack | null {
+  const { containerKind, count, depthBandId, beside } = answers;
+  if (containerKind === null || count === null || depthBandId === null || beside === null) {
+    return null;
+  }
+  const depthBand = bandById(depthBands(units.length), depthBandId);
+  const depthCm = figureOf(depthBand);
+  const lengths = lengthBands(units.length);
+  const bed =
+    isBed(containerKind) && answers.lengthBandId !== null && answers.widthBandId !== null
+      ? {
+          length: bandById(lengths, answers.lengthBandId),
+          width: bandById(lengths, answers.widthBandId),
+        }
+      : null;
+
+  // The space itself is the first pair, and its figure is empty on a container:
+  // the card asks a container only for its depth, so there is no size to state.
+  const rows: ReadBackRow[] = [
+    {
+      name: containerPhrase(count, containerNoun(containerKind, count)),
+      value:
+        bed === null
+          ? ''
+          : [
+              formatMeasurement(figureMeasurementOf(bed.length), units),
+              SIZE_JOINER,
+              formatMeasurement(figureMeasurementOf(bed.width), units),
+            ].join(' '),
+    },
+    { name: SOIL_DEPTH, value: formatMeasurement(figureMeasurementOf(depthBand), units) },
+  ];
+  if (bed !== null) {
+    const area = formatArea(growingArea(figureOf(bed.length), figureOf(bed.width), units), units);
+    rows.push({ name: GROWING_AREA, value: count === 1 ? area : `${area} ${AREA_EACH}` });
+  }
+  rows.push({ name: SHADED_FROM, value: SHADED_FROM_VALUE[beside] });
+  if (answers.above !== null) rows.push({ name: OVERHEAD, value: OVERHEAD_VALUE[answers.above] });
+
+  return { rows, depthLine: depthVerdict(catalogue, depthCm, units) };
+}
+
+/**
+ * Whether the deepest curated crop fits in what the gardener described.
+ *
+ * It states the shortfall and stops. It never refuses and never narrows the
+ * shortlist early, because the shortlist two steps later is where a crop is
+ * chosen and this screen has no business deciding for it.
+ *
+ * @param catalogue - Every curated record.
+ * @param depthCm - What the gardener's container is.
+ * @param units - Their own units.
+ * @returns The line under the rows.
+ */
+function depthVerdict(
+  catalogue: readonly CropRecord[],
+  depthCm: number,
+  units: UnitPreferences,
+): string {
+  const deepest = deepestRooting(catalogue);
+  if (deepest === null) return '';
+  const name = deepest.crop.common_name.toLowerCase();
+  return deepest.depthCm <= depthCm
+    ? deepEnoughLine(name, lengthIn(deepest.depthCm, units))
+    : tooShallowLine(name, lengthIn(deepest.depthCm, units));
+}

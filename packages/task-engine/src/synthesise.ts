@@ -1,6 +1,14 @@
-import type { SlotValue, Task, TaskCandidate } from '@trellis/domain';
+import {
+  formatMeasurement,
+  formatWaterPerArea,
+  renderMeasurementProse,
+  type SlotValue,
+  type Task,
+  type TaskCandidate,
+  type UnitPreferences,
+} from '@trellis/domain';
 
-import { TEMPLATES_BY_ID, type TaskTemplate } from './templates.js';
+import { TEMPLATES_BY_ID, type MeasurementSlot, type TaskTemplate } from './templates.js';
 
 /** The pattern a template slot is written with. */
 const SLOT_PATTERN = /\{([a-z_]+)\}/g;
@@ -14,11 +22,11 @@ const SLOT_PATTERN = /\{([a-z_]+)\}/g;
  * sentence.
  *
  * @param text - The template text.
- * @param slots - The validated slot values.
+ * @param slots - The values to substitute, already written out.
  * @returns The filled text.
  * @throws {Error} When a slot in the text has no value.
  */
-export function fill(text: string, slots: Readonly<Record<string, SlotValue>>): string {
+export function fill(text: string, slots: Readonly<Record<string, string>>): string {
   return text.replace(SLOT_PATTERN, (_match, name: string) => {
     const value = slots[name];
     if (value === undefined) {
@@ -26,7 +34,7 @@ export function fill(text: string, slots: Readonly<Record<string, SlotValue>>): 
         `Template slot "${name}" has no value. The validator should have caught this.`,
       );
     }
-    return String(value);
+    return value;
   });
 }
 
@@ -39,26 +47,44 @@ export function fill(text: string, slots: Readonly<Record<string, SlotValue>>): 
  * deliberate: the pipeline has to work end to end deterministically before an
  * external dependency with latency, cost and failure modes joins it.
  *
+ * Two inputs are injected rather than read, for the same reason. The clock,
+ * because a season that reads its own clock is not replayable. And the gardener's
+ * unit settings, because this is the one step that turns a number into a
+ * sentence, so it is the only step that needs to know how they read one. The
+ * task's `slot_values` keep the source-native numbers, so changing a setting
+ * re-runs this function over the stored candidate rather than losing the figures.
+ *
  * @param candidate - A validated candidate.
  * @param createdAt - The instant the task is created, injected rather than read.
+ * @param units - The gardener's two unit settings.
  * @returns The task, with its language filled in.
  */
-export function synthesise(candidate: TaskCandidate, createdAt: Date): Task {
+export function synthesise(
+  candidate: TaskCandidate,
+  createdAt: Date,
+  units: UnitPreferences,
+): Task {
   const template = TEMPLATES_BY_ID.get(candidate.template_id);
   if (template === undefined) {
     throw new Error(`Template ${candidate.template_id} is not in the catalogue.`);
   }
-  const slots = withFallbackClauses(template, candidate.slot_values);
+  const written = writtenSlots(template, candidate.slot_values, units);
+  const clauses = fallbackClauses(template, written);
+  const forFilling = { ...written, ...clauses };
   return {
     id: candidate.id,
     garden_space_id: candidate.garden_space_id,
     planting_id: candidate.planting_id,
     candidate_id: candidate.id,
     template_id: candidate.template_id,
-    slot_values: slots,
+    slot_values: { ...candidate.slot_values, ...clauses },
     crop_version: candidate.justification.crop_version,
-    headline: fill(template.headline, slots),
-    instructions: fill(template.body, slots),
+    headline: fill(template.headline, forFilling),
+    card_body: fill(template.card_body, forFilling),
+    instructions: fill(template.instructions, forFilling),
+    diary_headline: fill(template.diary_headline, forFilling),
+    diary_note: fill(template.diary_note, forFilling),
+    success_criterion: fill(template.success_criterion, forFilling),
     urgency: candidate.urgency,
     weather_dependent: candidate.weather_dependent,
     window_start: candidate.window_start,
@@ -68,21 +94,71 @@ export function synthesise(candidate: TaskCandidate, createdAt: Date): Task {
   };
 }
 
-/** Adds the deterministic clause for every model-writable slot the template declares. */
-function withFallbackClauses(
+/**
+ * Every slot value as it is written into a sentence.
+ *
+ * A slot the template declares as a measurement goes through the conversion
+ * layer, which is the only place a number and a unit are joined.
+ *
+ * Everything else is prose, and prose carried in a slot came out of a crop
+ * record: a ripeness cue, a fault name. Curated prose states a measurement as
+ * `{{2.5 cm}}`, because a YAML field cannot carry a template slot, so it goes
+ * through the same conversion layer by the other door. A value with no
+ * placeholder in it comes back unchanged, which is every plant name, date and
+ * count of days.
+ */
+function writtenSlots(
   template: TaskTemplate,
-  slots: Readonly<Record<string, SlotValue>>,
-): Readonly<Record<string, SlotValue>> {
-  const filled: Record<string, SlotValue> = { ...slots };
+  values: Readonly<Record<string, SlotValue>>,
+  units: UnitPreferences,
+): Record<string, string> {
+  const written: Record<string, string> = {};
+  for (const [name, value] of Object.entries(values)) {
+    const measurement = template.measurement_slots[name];
+    written[name] =
+      measurement === undefined
+        ? renderMeasurementProse(String(value), units)
+        : writeMeasurement(measurement, value, units);
+  }
+  return written;
+}
+
+/** One measurement slot, written in the gardener's own units. */
+function writeMeasurement(slot: MeasurementSlot, value: SlotValue, units: UnitPreferences): string {
+  if (typeof value !== 'number') {
+    throw new Error(`A measurement slot carried "${String(value)}", which is not a number.`);
+  }
+  const measurement = { value, unit: slot.unit };
+  return slot.rendering === 'water_over_area'
+    ? formatWaterPerArea(measurement, units)
+    : formatMeasurement(measurement, units);
+}
+
+/**
+ * The deterministic clause for every model-writable slot the template declares
+ * that nothing has already filled.
+ *
+ * The clause is prose by nature and has no source-native form, so it is the one
+ * slot value the task stores as written text. Everything else the task stores is
+ * the candidate's own number, so changing a unit setting re-renders from the
+ * figures rather than from a sentence.
+ *
+ * @throws {Error} When a model-writable slot has no fallback to fall back to.
+ */
+function fallbackClauses(
+  template: TaskTemplate,
+  written: Readonly<Record<string, string>>,
+): Record<string, string> {
+  const clauses: Record<string, string> = {};
   for (const slot of template.model_writable_slots) {
-    if (slot in filled) continue;
+    if (slot in written) continue;
     const clause = template.fallback_clauses[slot];
     if (clause === undefined) {
       throw new Error(
         `Template ${template.id} declares a model-writable slot "${slot}" with no fallback clause.`,
       );
     }
-    filled[slot] = fill(clause, slots);
+    clauses[slot] = fill(clause, written);
   }
-  return filled;
+  return clauses;
 }

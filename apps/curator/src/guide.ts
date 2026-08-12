@@ -18,6 +18,8 @@ const FIELD_GUIDE: Readonly<Record<string, string>> = {
     'Groups the crop for the cross-crop consistency linter and for rotation advice later.',
   lifecycle: 'Decides whether the perennial group is required and whether stages may recur.',
   difficulty: 'Shown as a warning during recommendation, never as a filter.',
+  flower_sexes:
+    'Every kind of flower the plant opens, in the order they open. Two values means the first flowers drop without setting, and the linter then requires a problem on the flowering stage that says so.',
 
   // Suitability.
   'suitability.sun_requirement': 'Compared against the space sun estimate to warn before planting.',
@@ -32,6 +34,12 @@ const FIELD_GUIDE: Readonly<Record<string, string>> = {
   'suitability.support_required':
     'Generates the staking task and decides how early it fires relative to the transplant.',
   'suitability.indoor_viable': 'Decides whether an indoor space may grow this crop at all.',
+
+  // Medium.
+  'medium.media':
+    'The fill the container spec card names for each container. A medium the crop does not list is never offered, and which media a pot or a bed may hold is fixed by the container rather than by the crop.',
+  'medium.ph':
+    'Stated on the container spec card beside the fill. Leave it empty where no source publishes one for this crop.',
 
   // Sowing.
   'sowing.sow_outdoor_weeks_relative_to_last_frost':
@@ -50,7 +58,10 @@ const FIELD_GUIDE: Readonly<Record<string, string>> = {
     'Drives the harvest estimate. Read together with the basis field below.',
   'sowing.days_to_maturity_basis':
     'Says what day zero is. Getting this wrong shifts every harvest date by the length of the seedling phase.',
-  'sowing.spacing_in_row_cm': 'Stated in the sowing task and again in the thinning task.',
+  'sowing.sow_spacing_cm':
+    'The task detail card\'s "How far apart" row: the gap between one seed and the next, before anything is thinned. Leave it empty where the source gives a seeding rate rather than a distance, because a rate is not this field.',
+  'sowing.spacing_in_row_cm':
+    'The task detail card\'s "Thin to" row, and the container spec card\'s spacing. What the plants stand at, never what the seed goes in at.',
 
   // Water.
   'water.water_mm_per_week':
@@ -61,6 +72,19 @@ const FIELD_GUIDE: Readonly<Record<string, string>> = {
   // Harvest.
   'harvest.harvest_window_days':
     'Sets how long the harvest task stays open before it goes overdue.',
+
+  // Heat.
+  heat: 'Leave it empty where no source publishes a temperature for this crop. The heat interrupt then never fires for it, which is the safe outcome.',
+  'heat.response':
+    'Chooses which of the three heat templates the task is written from. A bolting crop, a crop that drops its open flowers and a crop that opens flowers which cannot fruit are three different sentences.',
+  'heat.day_max_temp_c':
+    'The daily maximum the forecast is compared against. A band where sources disagree, and the engine fires on the bottom of it.',
+  'heat.night_min_temp_c':
+    'Only where a source makes the response depend on the night as well. A day counts towards the run only when both are reached.',
+  'heat.stages_at_risk':
+    'The stages the interrupt may fire at. This is what stops the product warning a seedling about flowers it does not have.',
+  'heat.relief':
+    'What the task tells the gardener to do. Every value is one written line in the instructions, so an action no source publishes for this crop must not be listed.',
 
   // Stages.
   'stages.stage_key':

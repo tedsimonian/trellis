@@ -1,0 +1,663 @@
+import { execFile } from 'node:child_process';
+import { createHash, randomUUID } from 'node:crypto';
+import { access, copyFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import process from 'node:process';
+import { promisify } from 'node:util';
+
+import { REPO_ROOT } from '@trellis/config';
+
+import {
+  describeMiss,
+  parseControls,
+  pickControl,
+  type Control,
+  type ControlMatch,
+} from './controls.js';
+import { DEVICE_HEIGHT, DEVICE_WIDTH } from './device.js';
+import { countOf } from './trace.js';
+
+/**
+ * The browser, as everything this harness asks of it.
+ *
+ * `chrome-devtools-axi` is the agent-facing wrapper over Chrome's DevTools
+ * protocol, and it is what the repository's tooling rules name for anything
+ * needing a real browser. It keeps one bridge process per named session, so
+ * this module does two things beyond running it: it pins the session name, and
+ * it turns the CLI's printed output back into values.
+ */
+
+/**
+ * How much of the checkout's digest goes into the session name.
+ *
+ * Enough that two worktrees of one pool cannot collide, short enough that the
+ * name is still readable in a process list.
+ */
+const CHECKOUT_DIGEST_CHARS = 8;
+
+/**
+ * The session name this harness runs under.
+ *
+ * Named rather than left at `default`, because the default session is the one a
+ * person driving a browser by hand is already in, and taking a screenshot in it
+ * would resize their window and navigate their tab.
+ *
+ * **The checkout is part of the name, and that is load bearing.** Each session
+ * name gets its own bridge process and its own browser, so two checkouts
+ * capturing at once want two of them. One shared name means the second run
+ * navigates the first one's page: what comes back is a white rectangle, a
+ * screenshot of the wrong surface, or a `localStorage` denial from a page that
+ * has no origin yet, and none of those says what actually went wrong. This
+ * repository is worked on out of a worktree pool, so that is the ordinary case
+ * rather than an unlucky one.
+ *
+ * A digest of the path rather than its last segment, because every worktree of
+ * a pool ends in the same directory name and only the whole path tells them
+ * apart.
+ */
+const SESSION = `trellis-visual-harness-${createHash('sha256')
+  .update(REPO_ROOT)
+  .digest('hex')
+  .slice(0, CHECKOUT_DIGEST_CHARS)}`;
+
+/**
+ * How long any one browser command may take, in milliseconds.
+ *
+ * Generous because two of them are not quick: the first `open` starts Chrome,
+ * and the first load of the app's web bundle is a cold Metro build. Bounded all
+ * the same, because a wedged bridge should fail the run rather than hang it.
+ */
+const COMMAND_TIMEOUT_MS = 600_000;
+
+/**
+ * How much output a browser command may return, in bytes.
+ *
+ * A snapshot of a busy page is the large one. Bounded because everything read
+ * here is produced by a page the harness did not write.
+ */
+const MAX_OUTPUT_BYTES = 4_000_000;
+
+/** The prefix the CLI prints its evaluated value behind. */
+const RESULT_PREFIX = 'result: ';
+
+/** The CLI, run without blocking this process. */
+const runCommand = promisify(execFile);
+
+/** What the browser says when its bridge has lost the browser it was attached to. */
+const BRIDGE_NOT_READY = 'BRIDGE_NOT_READY';
+
+/**
+ * How many times a command is asked again after the bridge was recycled.
+ *
+ * The bridge outlives one browser and recycles itself when that browser exits,
+ * and it says so: the command that arrives in the gap is refused with a note
+ * that the next one will work. On 2026-08-12 a loaded machine ended a run's
+ * browser between two captures, and the very first command of the next capture
+ * failed the whole run with a Node stack trace. A recycled bridge is not a
+ * failure of the run, so it is asked again.
+ */
+const BRIDGE_ATTEMPTS = 4;
+
+/** How long to leave the bridge to come back, in milliseconds. */
+const BRIDGE_RETRY_MS = 2000;
+
+/**
+ * Whether a failed command failed only because the bridge was between browsers.
+ *
+ * @param failure - Whatever the command rejected with.
+ * @returns True where the bridge said it was not ready.
+ */
+function bridgeRecycled(failure: unknown): boolean {
+  return commandOutput(failure).includes(BRIDGE_NOT_READY);
+}
+
+/**
+ * What the CLI printed on a command that failed.
+ *
+ * The CLI reports its own failures on its output rather than by exit status
+ * alone, and `execFile` hands that back on the error it rejects with.
+ *
+ * @param failure - Whatever the command rejected with.
+ * @returns What it printed, or an empty string where it printed nothing.
+ */
+export function commandOutput(failure: unknown): string {
+  const printed = (failure as { stdout?: unknown }).stdout;
+  return typeof printed === 'string' ? printed : '';
+}
+
+/**
+ * Waits, without going near the browser.
+ *
+ * `wait` below is a browser command, so it cannot be what a browser command
+ * waits with while the bridge is down.
+ *
+ * @param milliseconds - How long.
+ */
+async function pause(milliseconds: number): Promise<void> {
+  await new Promise((next) => setTimeout(next, milliseconds));
+}
+
+/**
+ * Runs one browser command, once.
+ *
+ * Asynchronous, and that is load bearing rather than a style. The prototype is
+ * served by an HTTP server inside this same process, so a synchronous call here
+ * would block the event loop for the whole of a page load and the browser would
+ * be waiting on a server that cannot answer until the browser returns.
+ *
+ * @param args - The command and its arguments, as the CLI takes them.
+ * @returns Everything it printed.
+ * @throws {Error} When the command fails or exceeds its deadline.
+ */
+async function runOnce(args: readonly string[]): Promise<string> {
+  const { stdout } = await runCommand('chrome-devtools-axi', [...args], {
+    encoding: 'utf8',
+    timeout: COMMAND_TIMEOUT_MS,
+    maxBuffer: MAX_OUTPUT_BYTES,
+    env: { ...process.env, CHROME_DEVTOOLS_AXI_SESSION: SESSION },
+  });
+  return stdout;
+}
+
+/**
+ * Whether a failed command is worth asking for again.
+ *
+ * @param failure - Whatever the command rejected with.
+ * @param attempt - Which attempt it was, counting from one.
+ * @returns True only for a bridge that was between browsers, and only while
+ *   there are attempts left.
+ */
+function worthAskingAgain(failure: unknown, attempt: number): boolean {
+  return attempt < BRIDGE_ATTEMPTS && bridgeRecycled(failure);
+}
+
+/**
+ * Runs one browser command, through a bridge that may be recycling itself.
+ *
+ * @param args - The command and its arguments, as the CLI takes them.
+ * @returns Everything it printed.
+ * @throws {Error} When the command fails for any reason of its own.
+ */
+async function run(args: readonly string[]): Promise<string> {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await runOnce(args);
+    } catch (failure) {
+      if (!worthAskingAgain(failure, attempt)) throw failure;
+      await pause(BRIDGE_RETRY_MS);
+    }
+  }
+}
+
+/**
+ * Navigates to a page and waits for it to load.
+ *
+ * @param url - Where to go.
+ */
+export async function open(url: string): Promise<void> {
+  await run(['open', url]);
+}
+
+/**
+ * Sets the viewport to the one phone both sides are drawn on.
+ *
+ * Called before every capture rather than once per run, because a page that
+ * loaded at another size keeps that size until it is told otherwise.
+ */
+export async function resizeToDevice(): Promise<void> {
+  await run(['resize', String(DEVICE_WIDTH), String(DEVICE_HEIGHT)]);
+}
+
+/**
+ * Waits, for a transition or a render that has no event to wait on.
+ *
+ * @param milliseconds - How long.
+ */
+export async function wait(milliseconds: number): Promise<void> {
+  await run(['wait', String(milliseconds)]);
+}
+
+/**
+ * Runs an expression in the page and reads its value back.
+ *
+ * The CLI takes a function source and prints `result: ` followed by the value
+ * on one line, so the value is recovered rather than scraped. It is encoded
+ * twice: the protocol underneath returns the page's value as JSON text, and the
+ * CLI then encodes that text for printing. Both layers are undone here, and
+ * getting that wrong is silent rather than loud, because a doubly encoded
+ * `"no-instance"` is a perfectly good string that is not equal to any sentinel
+ * it is compared against.
+ *
+ * @param source - A function expression, such as `() => document.title`.
+ * @returns Whatever it returned.
+ * @throws {Error} When the page threw, or when no value came back.
+ */
+export async function evaluate<T>(source: string): Promise<T> {
+  const output = await run(['eval', source]);
+  const line = output.split('\n').find((candidate) => candidate.startsWith(RESULT_PREFIX));
+  if (line === undefined) {
+    throw new Error(`The page returned no value for ${source}:\n${output}`);
+  }
+
+  return decode(JSON.parse(line.slice(RESULT_PREFIX.length)), source) as T;
+}
+
+/**
+ * Undoes the inner encoding layer, and turns a reported failure into one.
+ *
+ * @param printed - What the CLI printed, with its own encoding already undone.
+ * @param source - The expression that produced it, for the failure message.
+ * @returns The page's own value.
+ * @throws {Error} When the page threw.
+ */
+function decode(printed: unknown, source: string): unknown {
+  // A page that returned nothing at all leaves the inner layer absent rather
+  // than holding the JSON encoding of undefined, which does not parse.
+  if (typeof printed !== 'string') return printed;
+  if (printed.startsWith('Error:')) {
+    throw new Error(`The page threw while running ${source}:\n${printed}`);
+  }
+  return JSON.parse(printed);
+}
+
+/**
+ * How long the page has to go without changing before it counts as arrived, in
+ * milliseconds.
+ *
+ * **This is the number the second navigation turns on.** A reference belongs to
+ * the snapshot it came out of and is retired by the next commit the page makes,
+ * so a press taken before the screen has finished arriving comes back stale. The
+ * app commits exactly once after it has drawn, when the reachability probe
+ * answers, and that answer landed at 2 846 ms on 2026-08-12: after the first
+ * step of a capture and squarely on top of the second. Waiting for the page to
+ * stop moving before the reference is taken is what removes the collision, and
+ * it is a measurement rather than a guess because the page is what reports it.
+ *
+ * Half a second, which is longer than React leaves between the commits of one
+ * update and shorter than any wait a person would notice in a run.
+ */
+const STILL_WINDOW_MS = 500;
+
+/**
+ * How long to wait for the page to stop changing, in milliseconds.
+ *
+ * A ceiling rather than a pace. A page that never stops changing is a page with
+ * something animating on it forever, and the press is attempted anyway: the
+ * stale retry below is what covers that, and hanging the run would not.
+ */
+const STILL_TIMEOUT_MS = 20_000;
+
+/** How often the page asks itself whether it has stopped changing, in milliseconds. */
+const STILL_POLL_MS = 50;
+
+/** What a wait for a page that has stopped changing found. */
+export interface Stillness {
+  /** How long the wait took, in milliseconds. */
+  readonly waited: number;
+  /** How many separate changes the page made while it was watched. */
+  readonly commits: number;
+  /** False where the page was still changing when the wait gave up on it. */
+  readonly still: boolean;
+}
+
+/**
+ * Waits until the page has stopped changing.
+ *
+ * The page runs the whole wait itself, in one call, so the answer is the page's
+ * own reading of when it went quiet rather than a sample taken between two slow
+ * commands. That matters on a loaded machine, which is exactly where this was
+ * getting it wrong.
+ *
+ * @returns How long it waited, and whether the page ever went quiet.
+ */
+export async function waitUntilStill(): Promise<Stillness> {
+  return await evaluate<Stillness>(`() => new Promise((settled) => {
+    const startedAt = performance.now();
+    const deadline = startedAt + ${String(STILL_TIMEOUT_MS)};
+    let lastChange = startedAt;
+    let commits = 0;
+    const observer = new MutationObserver((records) => {
+      commits += records.length;
+      lastChange = performance.now();
+    });
+    observer.observe(document.body, {
+      attributes: true,
+      characterData: true,
+      childList: true,
+      subtree: true,
+    });
+    const look = () => {
+      const now = performance.now();
+      const quiet = now - lastChange >= ${String(STILL_WINDOW_MS)};
+      if (!quiet && now < deadline) {
+        setTimeout(look, ${String(STILL_POLL_MS)});
+        return;
+      }
+      observer.disconnect();
+      settled({ waited: Math.round(now - startedAt), commits, still: quiet });
+    };
+    look();
+  })`);
+}
+
+/** What a page is drawing, and what it is holding behind that. */
+export interface PageText {
+  /** The text of the screen on top. */
+  readonly visible: string;
+  /** The text of every subtree the page has put out of a reader's reach. */
+  readonly buried: string;
+}
+
+/**
+ * The text on the page, split by whether a person can read it.
+ *
+ * **`document.body.innerText` is not that split, and using it was a defect.**
+ * This app's tab navigator leaves the screen a gardener has stepped off mounted
+ * and marks it `aria-hidden`, without hiding it from the text layout, so the
+ * body's own text carries both screens at once. Measured on 2026-08-12, the
+ * Garden tab drew 667 characters and the body reported 926 of them, the extra
+ * 296 being the Tasks screen underneath. A gate reading that can be satisfied by
+ * a screen nobody is looking at, which is the one failure this harness must
+ * never have.
+ *
+ * The split follows the same rule the accessibility tree does, because that is
+ * the rule the app states: an `aria-hidden` subtree, a subtree that is not
+ * displayed and a subtree that is not visible are all out of sight, and so is
+ * everything inside them.
+ *
+ * @returns Both halves of the page's text.
+ */
+export async function pageText(): Promise<PageText> {
+  return await evaluate<PageText>(`() => {
+    const visible = [];
+    const buried = [];
+    const walk = (node, hidden) => {
+      for (const child of node.childNodes) {
+        if (child.nodeType === Node.TEXT_NODE) {
+          (hidden ? buried : visible).push(child.nodeValue);
+          continue;
+        }
+        if (child.nodeType !== Node.ELEMENT_NODE) continue;
+        const style = getComputedStyle(child);
+        const gone =
+          hidden ||
+          child.getAttribute('aria-hidden') === 'true' ||
+          style.display === 'none' ||
+          style.visibility === 'hidden';
+        walk(child, gone);
+      }
+    };
+    walk(document.body, false);
+    return { visible: visible.join('\\n'), buried: buried.join('\\n') };
+  }`);
+}
+
+/**
+ * How long the page is given to offer a control, in milliseconds.
+ *
+ * A screen change in this app has no event to wait on, so the harness looks
+ * again until the control it was told to press is there. Without it a step is a
+ * race: the snapshot after a tab change comes back full of the screen that is
+ * on its way out, which is a picture of the wrong surface under the right name.
+ * Bounded so a control that never arrives fails the run rather than hanging it.
+ *
+ * **It bounds absence and nothing else.** Until 2026-08-12 it also bounded the
+ * retry after a stale press, and the two share nothing: an absent control means
+ * the page has not drawn, and a stale reference means the page has drawn again,
+ * which is the opposite. Sharing one wall clock meant a loaded machine, where a
+ * snapshot and a press cost seconds rather than tenths of one, bought two
+ * attempts inside it instead of eight, and then failed saying the control was
+ * never offered. That sentence was false and it cost a day.
+ */
+const CONTROL_TIMEOUT_MS = 15_000;
+
+/** How often the page is looked at again while the control is not there yet. */
+const CONTROL_POLL_MS = 250;
+
+/**
+ * How many presses a page may retire before the run is called failed.
+ *
+ * Counted rather than timed, because each stale reference is proof that the
+ * control was there and the page moved, which is progress and not a stall. This
+ * is the safety net under the wait for a still page above: with that wait in
+ * front of it a press goes stale on a page that has something animating
+ * indefinitely, and a handful of attempts is enough to get through one.
+ */
+const STALE_PRESS_ATTEMPTS = 8;
+
+/** What the browser says when a reference outlived the snapshot it came from. */
+const STALE_REF = 'STALE_REF';
+
+/**
+ * Every button the page currently offers, by accessible name.
+ *
+ * @returns The buttons, in the order the snapshot lists them.
+ */
+async function buttons(): Promise<readonly Control[]> {
+  return parseControls(await run(['snapshot', '--full']));
+}
+
+/** What it took to press one control. */
+export interface Press {
+  /** How long the page took to stop changing before its reference was taken. */
+  readonly stillness: Stillness;
+  /** How many accessibility snapshots the press cost. */
+  readonly looks: number;
+  /** How many presses the page retired before one landed. */
+  readonly stale: number;
+}
+
+/**
+ * A press, in the words a capture's own breakdown prints.
+ *
+ * @param press - What the press cost.
+ * @returns The counts worth reading, or an empty string for a press that cost
+ *   one look and no retry, which is the ordinary case and says nothing.
+ */
+export function describePress(press: Press): string {
+  const parts = [countOf(press.looks, 'look')];
+  if (press.stale > 0) parts.push(countOf(press.stale, 'stale press', 'stale presses'));
+  if (!press.stillness.still) parts.push('never went still');
+  return parts.join(', ');
+}
+
+/**
+ * Ends a step whose control is there and whose press will not land.
+ *
+ * @param name - What the step named.
+ * @param stale - How many presses the page has retired.
+ * @param looks - How many snapshots those presses cost.
+ * @throws {Error} Once the page has retired enough of them.
+ */
+function refuseAPageThatKeepsMoving(name: string, stale: number, looks: number): void {
+  if (stale < STALE_PRESS_ATTEMPTS) return;
+  throw new Error(
+    `The page kept moving underneath the press of ${name}: ${countOf(stale, 'press', 'presses')} were refused as stale after ${countOf(looks, 'look')}. Something on that screen is committing without settling.`,
+  );
+}
+
+/**
+ * Presses the button with this accessible name, once the page offers it.
+ *
+ * By name rather than by position, because a name is the one thing about a
+ * control that is also what a person sees, so a rename that breaks this is a
+ * rename the harness should notice.
+ *
+ * The page is given the chance to finish committing before its reference is
+ * taken, which is what stops the second step of a capture racing the app's own
+ * last commit. `STILL_WINDOW_MS` above says why that commit exists and when it
+ * lands.
+ *
+ * @param name - The accessible name, in any case, or the start of one.
+ * @returns What the press cost.
+ * @throws {Error} When the page never offers exactly one control by that name,
+ *   or keeps retiring the press.
+ */
+export async function clickByName(name: string): Promise<Press> {
+  const stillness = await waitUntilStill();
+  let looks = 0;
+  let stale = 0;
+  let deadline = Date.now() + CONTROL_TIMEOUT_MS;
+  let offered: readonly Control[] = [];
+  let match: ControlMatch = { kind: 'none' };
+
+  while (Date.now() < deadline) {
+    offered = await buttons();
+    looks += 1;
+    match = pickControl(offered, name);
+
+    if (match.kind !== 'one') {
+      await wait(CONTROL_POLL_MS);
+      continue;
+    }
+    if (await pressed(match.control)) return { stillness, looks, stale };
+
+    stale += 1;
+    refuseAPageThatKeepsMoving(name, stale, looks);
+    // The control was there, so the page is not what is failing: the wait for it
+    // to be offered starts again rather than being spent on a retry.
+    deadline = Date.now() + CONTROL_TIMEOUT_MS;
+  }
+
+  throw new Error(describeMiss(name, match, offered));
+}
+
+/**
+ * Whether a failed command failed only because the page had moved on.
+ *
+ * The CLI reports it on its own output rather than by exit status alone, and
+ * `execFile` hands that back on the error it rejects with.
+ *
+ * @param error - Whatever the command rejected with.
+ * @returns True for a stale reference.
+ */
+function staleRef(error: unknown): boolean {
+  return commandOutput(error).includes(STALE_REF);
+}
+
+/**
+ * Presses one control, and says so when the page moved underneath it.
+ *
+ * A reference belongs to the snapshot it came out of, and the app re-renders on
+ * its own: a screen that has just been reached commits again as its drawings
+ * settle, which retires every reference taken before it. That is a stale look
+ * rather than a missing control, so it is answered by looking again rather than
+ * by failing the run.
+ *
+ * @param control - The control to press.
+ * @returns True where the press landed.
+ * @throws {Error} When the press failed for any other reason.
+ */
+async function pressed(control: Control): Promise<boolean> {
+  try {
+    await run(['click', `@${control.uid}`]);
+    return true;
+  } catch (error) {
+    if (staleRef(error)) return false;
+    throw error;
+  }
+}
+
+/** Pulls `<id>,<url>,<selected>` out of a page listing. */
+const PAGE_ROW = /^\s+(\d+),(.*),(true|false)\s*$/u;
+
+/**
+ * Makes the page this harness drives the selected one.
+ *
+ * A capture reads the browser's selected page, and the commands that drive a
+ * page do not select it. A run whose page was left unselected photographed a
+ * blank frame and, worse, a frame from a screen it had never driven to, and
+ * filed both under the surface it thought it was on. So the selection is set
+ * rather than assumed, immediately before every capture.
+ *
+ * The first page in the listing is the one, because this harness opens exactly
+ * one and never opens a second.
+ */
+async function selectDrivenPage(): Promise<void> {
+  const listing = await run(['pages']);
+  const rows = listing.split('\n').map((line) => PAGE_ROW.exec(line));
+  const first = rows.find((row) => row !== null);
+  if (first === undefined || first[3] === 'true') return;
+  await run(['selectpage', first[1] ?? '']);
+}
+
+/**
+ * The one directory the browser is allowed to write into.
+ *
+ * **This is not a permission problem and it does not read like one.** The
+ * browser writes from its own process, and that process is sandboxed to the
+ * system temporary directory: a `screenshot` anywhere else prints the path,
+ * exits 0 and leaves nothing behind. Measured on 2026-08-12, a file under
+ * `/tmp` came back at 12 468 bytes while `$HOME`, this checkout, `~/.cache` and
+ * `/run/user/1000` all came back reported and absent, and every one of those is
+ * a directory the shell can write. So the harness's own default of `shots/` at
+ * the repository root could never have produced a picture.
+ *
+ * Every capture therefore lands here first and is copied to where it belongs,
+ * by this process, which nothing sandboxes. The caller never sees it, which is
+ * why this is here rather than in either side.
+ */
+const BROWSER_WRITABLE = tmpdir();
+
+/**
+ * Writes the current viewport to a file.
+ *
+ * The viewport rather than the element, because both sides are set up so that
+ * the viewport is exactly the phone screen: the prototype's chrome is hidden
+ * and its frame is squared off, and the app's web page has no chrome to hide.
+ * A viewport capture is then the same rectangle on both sides, which an element
+ * capture would not be.
+ *
+ * The picture is taken into the one directory the browser can write and copied
+ * out, and the copy is checked rather than trusted. A directory the browser
+ * cannot reach produces a successful-looking report and no picture, which is
+ * the one failure a screenshot harness must never pass off as a run.
+ *
+ * @param path - Where the PNG is wanted, anywhere on the disk.
+ * @throws {Error} When nothing was written.
+ */
+export async function screenshot(path: string): Promise<void> {
+  await selectDrivenPage();
+  const staged = join(BROWSER_WRITABLE, `trellis-shot-${randomUUID()}.png`);
+  try {
+    await run(['screenshot', staged]);
+    await taken(staged);
+    // Copied and not moved, because the two can be on different filesystems and
+    // a rename across one fails. The staged copy goes either way.
+    await copyFile(staged, path);
+  } finally {
+    await rm(staged, { force: true });
+  }
+}
+
+/**
+ * Fails a run whose picture the browser did not take.
+ *
+ * @param staged - Where the browser was told to write.
+ * @throws {Error} When nothing is there.
+ */
+async function taken(staged: string): Promise<void> {
+  try {
+    await access(staged);
+  } catch {
+    throw new Error(
+      `The browser reported writing ${staged} and nothing is there. That is the one directory it can write, so the browser itself failed rather than the destination.`,
+    );
+  }
+}
+
+/**
+ * Closes the browser this harness opened.
+ *
+ * Safe to call when nothing is running: the CLI reports that there was nothing
+ * to stop, which is not a failure of the run.
+ */
+export async function stop(): Promise<void> {
+  try {
+    await run(['stop']);
+  } catch {
+    // Nothing was running, or the bridge had already gone. Either way the
+    // browser is not left behind, which is all this call is for.
+  }
+}

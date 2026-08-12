@@ -1,0 +1,451 @@
+# Spinach. Curated from tier 1 extension sources only.
+#
+# Every date-shaped field is an offset from the local last spring frost. Spinach
+# is `hardy`, so the generator anchors those offsets on the average (p50) last
+# frost date.
+
+slug: spinach
+version: 1
+common_name: Spinach
+scientific_name: Spinacia oleracea
+crop_family: amaranthaceae
+crop_category: vegetable_leaf
+lifecycle: annual
+# The easiest leaf crop in the set. It germinates cold, it is picked young, and
+# the one way to lose it is to sow it too late, which the heat group covers.
+difficulty: 1
+flower_sexes: [perfect]
+
+appearance:
+  # A low whorl of leaves opening from a central point, which is the rosette
+  # silhouette exactly.
+  archetype: rosette
+  # A deep green, darker than a lettuce and lighter than a kale.
+  leaf: leaf3
+  # The leaf is the crop, so the harvested colour is the blade rather than
+  # anything the plant hides: a spinach leaf is darker and bluer than its own
+  # stem.
+  crop_part: '#2F6B37'
+
+suitability:
+  # Maryland: "Tolerates partial shade (4-6 hours of direct light/day) but grows
+  # well with full sun in spring and fall." The band that carries a leafy crop
+  # taking the cooler end of four to six hours is `partial_shade`, and its
+  # rationale in the enumeration is this exact case.
+  sun_requirement: partial_shade
+  # The bottom of Maryland's published four to six hours, which is the figure
+  # this band's floor is set from.
+  sun_hours_min: 4
+  # Maryland: "Hardy annual; can withstand heavy frosts in spring and fall."
+  # Utah State: "Temperatures down to 32ºF do not seriously damage young
+  # plants." Colorado State lists spinach among its Hardy vegetables.
+  frost_tolerance: hardy
+  container_suitable: true
+  # NC State Table 18-1: minimum container depth 4 to 6 inches for spinach. The
+  # record takes the bottom of the published minimum range, which is 10.2 cm.
+  container_depth_min_cm: 10.2
+  # NC State Table 18-1, 1 gallon. One US gallon is 3.8 L.
+  container_volume_min_l: 3.8
+  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  indoor_viable: 'no'
+  daylength_sensitivity: day_neutral
+  support_required: none
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Spinach
+      url: https://extension.umd.edu/resource/spinach/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Planting spinach facts, light and hardiness
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Spinach in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/spinach-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soils, and Planting and spacing
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Table 18-1, Minimum container size needed for vegetables, spinach row
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-08-12
+      curator: ted
+      locator: Cool Season Vegetables, Hardy Vegetables, which lists spinach
+  conflicts:
+    - field: sun_requirement
+      resolution: unresolved
+      note: >-
+        Maryland publishes a figure in hours and Utah State publishes a word.
+        Maryland says four to six hours of direct light with the note that the
+        crop still grows well in full sun in spring and autumn; Utah State says
+        only "sunny locations". The record takes the figure, because a band with
+        hours behind it is what the recommendation gate compares a space
+        against, and it takes the cooler-end band because the same crop bolts out
+        of a summer bed. The group is medium partly for this reason.
+
+medium:
+  # The fill, not the container. Which of the three a given planting gets is
+  # decided by the container it sits in rather than by the crop: see
+  # MEDIA_BY_CONTAINER_KIND in packages/domain/src/garden.ts.
+  media: [garden_soil, raised_bed_mix, soilless_potting_mix]
+  # No pH. See the conflict note: neither crop source publishes one and the
+  # record does not borrow the general vegetable band as though it were a
+  # spinach figure.
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Potting mixes, substrates, or growing media
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-12
+      curator: ted
+      locator: Prepare soil, and container gardening
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1251: Container Vegetable Gardening'
+      url: https://hgic.clemson.edu/factsheet/container-vegetable-gardening/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Media
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1257: Raised Beds'
+      url: https://hgic.clemson.edu/factsheet/raised-beds/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Preparation of beds with sides
+  conflicts:
+    - field: ph
+      resolution: unresolved
+      note: >-
+        Neither Maryland nor Utah State publishes a pH band for spinach, and NC
+        State's 6.0 to 6.5 is a figure for most vegetables rather than for this
+        one. The field is absent rather than carrying a general band dressed up
+        as a spinach figure.
+    - field: media
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a list of media for spinach, so the
+        allow-list is a reading of the container and raised bed sources, which
+        agree that field soil must not go into a container. The reading is why
+        the group is medium rather than high.
+
+sowing:
+  # Direct sown only. Utah State mentions spinach transplants in passing and
+  # publishes neither a planting-out date nor a hardening-off period for them, so
+  # the record does not claim a method it cannot schedule.
+  propagation_methods: [direct_sow]
+  # See the conflict note. Maryland describes sequential sowings and publishes no
+  # interval, so the record cannot state one.
+  succession_habit: single_sowing
+  # Utah State: "Plant seeds ... 2-3 weeks before the last frost in the spring."
+  sow_outdoor_weeks_relative_to_last_frost: { min: -3, max: -2 }
+  # Maryland: "Sow seed early in the spring after soil temperatures have reached
+  # 45ºF." 45 F is 7.2 C. See the conflict note against UC's 32 F.
+  soil_temp_germination_min_c: 7.2
+  # Utah State says seeds germinate best at 55 to 65 F and UC gives an optimum of
+  # 65 to 75 F. The range covers both, which is 12.8 to 23.9 C.
+  soil_temp_germination_optimal_c: { min: 12.8, max: 23.9 }
+  # Utah State and Clemson both give a half inch, which is 12.7 mm.
+  sow_depth_mm: { min: 12.7, max: 12.7 }
+  # Utah State: seeds "require 7-10 days to emerge".
+  germination_days: { min: 7, max: 10 }
+  # Maryland gives 28 to 55 days from seed and Clemson's chart 50 to 60. The
+  # range covers both.
+  days_to_maturity: { min: 28, max: 60 }
+  days_to_maturity_basis: sowing
+  # The gap the seed goes in at. Maryland sows about 3 inches apart in rows and
+  # Clemson's chart gives 2 inches in the row. Two inches is 5.1 cm and three is
+  # 7.6 cm.
+  sow_spacing_cm: { min: 5.1, max: 7.6 }
+  # What the row is thinned to. Utah State stands the plants 3 inches apart and
+  # Maryland thins to about 6 inches by cutting out every other plant.
+  spacing_in_row_cm: { min: 7.6, max: 15.2 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Spinach in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/spinach-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Planting and spacing, seed depth, emergence and germination temperature
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Spinach
+      url: https://extension.umd.edu/resource/spinach/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Planting spinach facts, soil temperature, spacing and days to maturity
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1256: Planning a Garden'
+      url: https://hgic.clemson.edu/factsheet/planning-a-garden/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Vegetables Planting Chart, spinach row
+    - tier: 1
+      publisher: University of California Agriculture and Natural Resources
+      title: Seed Germination Temperature and Timing
+      url: https://ucanr.edu/program/uc-master-gardener-program/seed-germination-temperature-and-timing
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soil temperature conditions for vegetable seed germination, spinach row
+  conflicts:
+    - field: soil_temp_germination_min_c
+      resolution: unresolved
+      note: >-
+        UC puts the minimum at 32 F, which is freezing point, and Maryland says
+        to sow once the soil has reached 45 F. Both are tier 1. The record takes
+        Maryland's figure, because the safety asymmetry runs the other way from
+        frost here: a gardener who sows at freezing point gets a row that sits
+        there, and one who waits for 45 F loses a few days. UC's figure is a
+        germination floor measured in a laboratory and Maryland's is an
+        instruction to a gardener.
+    - field: succession_habit
+      resolution: unresolved
+      note: >-
+        Maryland says to "make several small plantings several days apart for a
+        longer harvest" and Clemson marks spinach as a crop to plant sequentially
+        to extend the season. Both describe the practice and neither publishes a
+        number of days, and several days is not an interval a scheduler can
+        count with. The record says single sowing rather than claiming a gap no
+        source states.
+
+water:
+  water_need: moderate
+  # Utah State's water table gives spinach one to two inches a week, and its own
+  # spinach page gives the same. One inch is 25.4 mm and two inches is 50.8 mm.
+  water_mm_per_week: { min: 25.4, max: 50.8 }
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Water Recommendations for Vegetables
+      url: https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables
+      read_on: 2026-08-12
+      curator: ted
+      locator: Table 3, Minimum and maximum recommended weekly irrigation, spinach row
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Spinach in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/spinach-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Water
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Spinach
+      url: https://extension.umd.edu/resource/spinach/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Growing and care of spinach, "Keep plants uniformly supplied with moisture"
+  conflicts: []
+
+harvest:
+  # Leaves are picked and the plant carries on, which is what this value means.
+  harvest_method: cut_and_come_again
+  # See the conflict note. No consulted source publishes a window in days.
+  harvest_window_days: { min: 14, max: 28 }
+  # Utah State: leaves "may be picked any time before the flower stalk forms".
+  ripeness_cues:
+    - The outer leaves are big enough to be worth eating and the middle of the plant is still flat
+    - Nothing is rising out of the centre. A stalk pushing up means the picking is nearly over
+    - Take the outer leaves and leave the small ones in the middle to grow on
+  # Utah State ties the flower stalk to bitter or off flavours, and Maryland says
+  # to make a final harvest when the plants send up flower stalks.
+  overripe_cost: Once a stalk comes up out of the middle, the leaves left on the plant turn bitter and the picking is finished
+  confidence: medium
+  field_confidence:
+    harvest_window_days: low
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Spinach in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/spinach-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Harvest and storage
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Spinach
+      url: https://extension.umd.edu/resource/spinach/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Harvesting spinach
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1256: Planning a Garden'
+      url: https://hgic.clemson.edu/factsheet/planning-a-garden/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Vegetables Planting Chart, spinach row, approximate days to harvest
+  conflicts:
+    - field: harvest_window_days
+      resolution: unresolved
+      note: >-
+        No consulted tier 1 source publishes a harvest window in days for
+        spinach. All three state the same boundary instead, which is the flower
+        stalk. The number here is the curator's reading of the gap between the
+        first pickable leaf and that stalk, so it is marked low and no harvest
+        task will state it until a source is found.
+
+# Never staked and never pinched.
+training: null
+
+heat:
+  # Spinach is the second crop in the set the bolt response was written for, and
+  # the clearest case of it: the plant is still standing, still green, and every
+  # leaf on it has turned bitter.
+  response: bolt
+  # Utah State: "Temperatures above 75ºF" cause flowering. 75 F is 23.9 C. It is
+  # the only figure any consulted source puts a number on, so the band is a point
+  # rather than a range and the group is medium because of it.
+  day_max_temp_c: { min: 23.9, max: 23.9 }
+  # No consulted source makes spinach bolting depend on the overnight low.
+  stages_at_risk: [seedling, vegetative, harvest]
+  # All three apply. Utah State ties the off-flavour to the flower stalk,
+  # Minnesota ties bolting and bitterness together to excess heat, and Penn State
+  # gives the shade and the morning watering.
+  relief: [shade, water_timing, harvest_early]
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Spinach in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/spinach-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Planting and spacing, the 75 F sentence, and Harvest and storage
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Spinach
+      url: https://extension.umd.edu/resource/spinach/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Growing and care of spinach, on bolting as daylength and temperature increase
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Growing cool-season crops
+      url: https://extension.umn.edu/planting-and-growing-guides/non-pest-issues-cool-season-crops
+      read_on: 2026-08-12
+      curator: ted
+      locator: Bolting, and the note that bolting and bitterness both result from excess heat
+    - tier: 1
+      publisher: Penn State Extension
+      title: Heat Proofing Your Vegetable Garden
+      url: https://extension.psu.edu/heat-proofing-your-vegetable-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Water before the heat, shade cloth, and plant slow-bolting varieties
+  conflicts:
+    - field: day_max_temp_c
+      resolution: unresolved
+      note: >-
+        Only Utah State puts a number on it. Maryland says spinach bolts as day
+        length and temperature increase together and publishes neither. The
+        record keeps the temperature because a temperature is the thing a
+        forecast can see, and it does not claim heat is the only cause. The band
+        is a point because one source stated one figure.
+
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.direct }
+    typical_duration_days: { min: 7, max: 10 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Can you see a line of small green shoots along the row?
+    typical_duration_days: { min: 5, max: 10 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 3
+    actions: [water, thin]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition: { kind: elapsed_days, days: 7 }
+    typical_duration_days: { min: 7, max: 14 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 3
+    actions: [water, thin]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition: { kind: elapsed_days, days: 7 }
+    typical_duration_days: { min: 10, max: 26 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition:
+      kind: user_observation
+      prompt: Are the outer leaves big enough to pick, with nothing rising out of the centre of the plant?
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 4
+    actions: [water, harvest]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial: null
+
+problems:
+  - kind: pest
+    name: Leafminer
+    symptoms:
+      - Pale winding tunnels running between the two skins of a leaf
+      - Whole patches of leaf going papery and brown where the tunnels meet
+    stages_affected: [seedling, vegetative, harvest]
+    conditions_that_favour_it: Warm spells from late spring, and beds left with old spinach or chard in them
+    severity: moderate
+  - kind: disease
+    name: Downy mildew
+    symptoms:
+      - Pale yellow patches on the top of a leaf with no clear edge to them
+      - A grey or purple furry growth on the underside, directly behind each patch
+    stages_affected: [seedling, vegetative, harvest]
+    conditions_that_favour_it: Cool damp weather, crowded rows, and leaves that stay wet overnight
+    severity: high
+  - kind: pest
+    name: Slug
+    symptoms:
+      - Ragged holes eaten out of the leaves, worst on the ones nearest the soil
+      - Silvery slime trails over the leaves and the ground in the morning
+    stages_affected: [germinated, seedling, vegetative, harvest]
+    conditions_that_favour_it: Wet weather, and damp cover such as boards or dense leaves close to the row
+    severity: moderate
+
+regional_overrides: []
+last_reviewed: 2026-08-12

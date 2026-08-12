@@ -45,6 +45,23 @@ Open-Meteo asks for attribution when its data is shown.
 The simulator prints the provenance sentence with every run, and any screen that shows weather has to carry the same credit.
 The data itself is licensed CC BY 4.0 by the national weather services behind it.
 
+## Source Serif 4, bundled in the phone app
+
+The app carries one typeface, because the design system sets every narrative surface in a serif and Android ships no serif to fall back to.
+It is Source Serif 4 Semibold, version 4.005, under the [SIL Open Font Licence 1.1](https://openfontlicense.org).
+The file and the licence are committed together in `apps/app/assets/fonts`, and the README beside them records the release it came from and its checksum.
+
+The licence allows bundling the font inside an application, including a paid one, and asks for two things.
+
+**The notice travels with the font.**
+Wherever the font goes, the copyright notice and the licence go with it.
+In this repository that is `apps/app/assets/fonts/LICENSE.md`.
+**The app itself has no screen that lists third-party notices**, so an installed build carries the font without carrying the notice, and adding that screen is a gate on any public release rather than a nice-to-have.
+
+**The Reserved Font Name is `Source`.**
+A modified version of the font may not use it.
+Nothing modifies the font: the file is the released one, byte for byte, and the checksum in the README is how that stays checkable.
+
 ## PGlite, used only for the immutability probes
 
 `pnpm db:verify` runs the Appendix A probes against [PGlite](https://pglite.dev), an in-process PostgreSQL build.

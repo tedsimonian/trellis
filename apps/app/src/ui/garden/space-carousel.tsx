@@ -1,0 +1,212 @@
+import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+
+import { ADD_A_SPACE } from '../../garden/copy';
+import { carouselCardWidth, carouselThumbWidth } from '../../garden/scale';
+import type { SpaceCard } from '../../garden/screen';
+import { textStyle, useScheme, useThemed } from '../../theme';
+import { PlusIcon } from '../icons';
+import { Pressable } from '../pressable';
+import { SpaceThumbnail } from './space-thumbnail';
+
+/**
+ * The space carousel: a row of drawn cards under the plot, and the way between
+ * two or three spaces.
+ *
+ * Cards rather than a dropdown or a segmented control, because a space is a
+ * place and a place has a shape. The shape on the card is the same shape as the
+ * plot above it, so a gardener recognises the greenhouse without reading its
+ * name, which is the whole reason the switcher is drawn at all.
+ *
+ * The card carries no plants and no ring. A thumbnail is far below the size at
+ * which one growth stage can be told from the one before it, so a glyph there
+ * would be decoration claiming to be information; the count under the card is
+ * the fact the drawing is too small to carry. There is no badge on any card
+ * either, here or anywhere else in this product.
+ *
+ * The current card is marked in ink and never in colour: the frame the system
+ * draws around every thumbnail changes from hairline to full-contrast ink, and
+ * the name goes with it. A mark that is a state on an element already drawn is
+ * the system's own; an extra element above the card would be a second thing that
+ * appears and disappears, and it would say with a bar what the tab bar's bar
+ * already says about something else.
+ */
+
+/** The card width the design system draws, on the frame it draws it in. */
+const DESIGN_ROW_WIDTH = 348;
+
+/**
+ * How many lines a card's name is allowed.
+ *
+ * Two, because the system's own row wraps every one of them: "Back beds",
+ * "Kitchen sill" and "Add a space" are each drawn over two lines in a 73dp
+ * card, and the row is aligned at the top so cards of different heights sit
+ * level. One line would truncate almost every real space name.
+ */
+const NAME_LINES = 2;
+
+function createStyles(scheme: ColorScheme) {
+  return StyleSheet.create({
+    // The card that adds a space: the system's dashed box with the plus inside
+    // it, and the words underneath in the same place every other card puts its
+    // name. Two dp, because the dashed line is the whole of the shape.
+    add: {
+      alignItems: 'center',
+      borderColor: color('border.strong', scheme),
+      borderRadius: tokens.radius.sm,
+      borderStyle: 'dashed',
+      borderWidth: tokens.border.meaningful,
+      justifyContent: 'center',
+    },
+    card: {
+      borderRadius: tokens.radius.sm,
+      gap: tokens.space['2xs'],
+      minHeight: tokens.touch.min,
+      padding: tokens.space.xs,
+    },
+    cardPressed: {
+      backgroundColor: color('bg.sunken', scheme),
+    },
+    // The two lines under a thumbnail, and neither is a label. The system draws
+    // the name at 13/600 and the count under it at 12/400 in `text.secondary`,
+    // both in sentence case: "5 plants", never "5 PLANTS". Neither size is a
+    // step of this scale and both sit under the outdoor floor of 15, so each
+    // takes the nearest step at or above the floor and keeps the system's own
+    // weight and colour relationship: a 600 name over a 400 count.
+    meta: {
+      ...textStyle('bodyMedium'),
+      color: color('text.secondary', scheme),
+    },
+    name: {
+      ...textStyle('titleMedium'),
+      color: color('text.secondary', scheme),
+    },
+    nameCurrent: {
+      color: color('text.primary', scheme),
+    },
+    row: {
+      alignItems: 'flex-start',
+      gap: tokens.touch.gap,
+      paddingHorizontal: tokens.space.md,
+    },
+    // The frame around the drawing, which is also the mark on the space being
+    // looked at. Two dp, so the edge survives against the canvas in both themes.
+    thumb: {
+      backgroundColor: color('bg.sunken', scheme),
+      borderColor: color('border.hairline', scheme),
+      borderRadius: tokens.radius.sm,
+      borderWidth: tokens.border.meaningful,
+      overflow: 'hidden',
+    },
+    thumbCurrent: {
+      borderColor: color('text.primary', scheme),
+    },
+  });
+}
+
+/** Both palettes, built once at module load. */
+const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+
+/** One space, as a card. */
+function SpaceCardView({
+  card,
+  width,
+  onOpen,
+}: {
+  readonly card: SpaceCard;
+  readonly width: number;
+  readonly onOpen: (spaceId: string) => void;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const thumbWidth = carouselThumbWidth(width);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: card.current }}
+      onPress={() => {
+        onOpen(card.spaceId);
+      }}
+      style={({ pressed }) => [styles.card, { width }, pressed && styles.cardPressed]}
+    >
+      {/*
+        The width comes from the phone, so the rule the rung rests on stays true
+        on every screen, and the height follows it at the one shape the system
+        gives every box that holds a drawing. Neither is a declared number.
+      */}
+      <SpaceThumbnail
+        height={thumbWidth / tokens.layout.drawnBoxAspect}
+        scene={card.scene}
+        style={[styles.thumb, card.current && styles.thumbCurrent]}
+        width={thumbWidth}
+      />
+      <Text numberOfLines={NAME_LINES} style={[styles.name, card.current && styles.nameCurrent]}>
+        {card.name}
+      </Text>
+      <Text numberOfLines={1} style={styles.meta}>
+        {card.meta}
+      </Text>
+    </Pressable>
+  );
+}
+
+/**
+ * The last card in the row, which is drawn and does nothing yet.
+ *
+ * Its destination is the four questions a new space is described by, and those
+ * are not drawn. So it is a card and not a control: dashed rather than filled,
+ * and not pressable, in the same way the counted line on the Tasks screen states
+ * its number without leading anywhere. A control that answered nothing would be
+ * worse than a card that states what will go here.
+ */
+function AddSpaceCard({ width }: { readonly width: number }): React.JSX.Element {
+  const scheme = useScheme();
+  const styles = useThemed(THEMES);
+  const boxWidth = carouselThumbWidth(width);
+  return (
+    <View style={[styles.card, { width }]}>
+      <View
+        style={[styles.add, { height: boxWidth / tokens.layout.drawnBoxAspect, width: boxWidth }]}
+      >
+        <PlusIcon color={color('text.secondary', scheme)} size={tokens.icon.size.md} />
+      </View>
+      <Text numberOfLines={NAME_LINES} style={styles.name}>
+        {ADD_A_SPACE}
+      </Text>
+    </View>
+  );
+}
+
+/**
+ * The row of cards.
+ *
+ * @param props.cards - One per space, with the current one marked.
+ * @param props.onOpen - What tapping a card that is not the current one does.
+ */
+export function SpaceCarousel({
+  cards,
+  onOpen,
+}: {
+  readonly cards: readonly SpaceCard[];
+  readonly onOpen: (spaceId: string) => void;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  // The row is the width of the phone, so the card width is worked out from the
+  // phone rather than fixed. Exactly four cards fit any screen, which is what
+  // the rung above the carousel rests on; on the frame the design system draws
+  // in, that arithmetic lands on the width it drew.
+  const { width } = useWindowDimensions();
+  const cardWidth = carouselCardWidth(width || DESIGN_ROW_WIDTH);
+
+  return (
+    <ScrollView
+      contentContainerStyle={styles.row}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+    >
+      {cards.map((card) => (
+        <SpaceCardView card={card} key={card.spaceId} onOpen={onOpen} width={cardWidth} />
+      ))}
+      <AddSpaceCard width={cardWidth} />
+    </ScrollView>
+  );
+}

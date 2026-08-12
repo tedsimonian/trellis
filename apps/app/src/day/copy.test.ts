@@ -1,0 +1,258 @@
+import { defaultUnitPreferences, type ForecastDay } from '@trellis/domain';
+import { describe, expect, it } from 'vitest';
+
+import {
+  THIS_MONTH,
+  afterLine,
+  beforeMonth,
+  countWord,
+  countedLine,
+  dayCountLine,
+  daysLeftSentence,
+  daysPastSentence,
+  daysRange,
+  deadlineKicker,
+  donePrimaryLabel,
+  figureRange,
+  finishedSentence,
+  nextThingLine,
+  offlineLine,
+  staleWeatherLine,
+  weatherLine,
+} from './copy';
+
+/** A gardener reading metric and Celsius, and one reading feet and Fahrenheit. */
+const METRIC = defaultUnitPreferences('DE');
+const IMPERIAL = defaultUnitPreferences('US');
+
+/** A night warm enough that nothing the header says is about frost. */
+const MILD_NIGHT_C = 18;
+
+/** A forecast row with the two figures the header states, and nothing decided about it. */
+function forecastDay(
+  temperatureMax: number,
+  precipitation: number,
+  temperatureMin = MILD_NIGHT_C,
+): ForecastDay {
+  return {
+    date: '2026-08-09',
+    temperature_min_c: temperatureMin,
+    temperature_max_c: temperatureMax,
+    precipitation_mm: precipitation,
+    precipitation_probability: null,
+    soil_temperature_c: null,
+    frost_probability: 0,
+    frost_band: 'none',
+    frost_probability_resolution: 'ensemble',
+    frost_member_count: 30,
+  };
+}
+
+describe('numbers in a sentence', () => {
+  it('spells one to nine and writes ten upward in digits', () => {
+    expect(countWord(1)).toBe('one');
+    expect(countWord(9)).toBe('nine');
+    expect(countWord(10)).toBe('10');
+    expect(countWord(23)).toBe('23');
+  });
+
+  it('names the last day rather than counting down to zero', () => {
+    expect(daysLeftSentence(0)).toBe('Today is the last day');
+    expect(daysLeftSentence(-1)).toBe('Today is the last day');
+    expect(daysLeftSentence(1)).toBe('Tomorrow is the last day');
+  });
+
+  it('states a short window in days and a long one in weeks', () => {
+    expect(daysLeftSentence(3)).toBe('3 days left');
+    expect(daysLeftSentence(13)).toBe('13 days left');
+    expect(daysLeftSentence(14)).toBe('2 weeks');
+  });
+
+  it('says a late job is still open rather than that it failed', () => {
+    expect(daysPastSentence(1)).toBe('Still open, 1 day past');
+    expect(daysPastSentence(4)).toBe('Still open, 4 days past');
+  });
+});
+
+describe('the counted line', () => {
+  it('states the number, because a hidden overview would be a lie', () => {
+    const before = beforeMonth('September');
+    expect(countedLine(1, before)).toBe('One more thing before September');
+    expect(countedLine(4, before)).toBe('Four more things before September');
+    expect(countedLine(20, before)).toBe('20 more things before September');
+  });
+
+  it('states the other horizon the design system draws', () => {
+    expect(countedLine(2, THIS_MONTH)).toBe('Two more things this month');
+    expect(countedLine(4, THIS_MONTH)).toBe('Four more things this month');
+  });
+
+  it('names the horizon it was handed and never a nearer one', () => {
+    const lines = [
+      countedLine(2, beforeMonth('January')),
+      countedLine(2, beforeMonth('May')),
+      countedLine(2, THIS_MONTH),
+    ];
+    expect(lines[0]).toBe('Two more things before January');
+    expect(lines[1]).toBe('Two more things before May');
+    for (const line of lines) {
+      // The horizon this line used to claim, and the two nearest to it.
+      expect(line).not.toContain('this week');
+      expect(line).not.toContain('today');
+      expect(line).not.toContain('tomorrow');
+    }
+  });
+
+  it('spells the count one to nine and writes it in digits from ten', () => {
+    expect(countedLine(9, THIS_MONTH)).toBe('Nine more things this month');
+    expect(countedLine(10, THIS_MONTH)).toBe('10 more things this month');
+  });
+
+  it('says nothing when there is genuinely nothing behind it', () => {
+    expect(countedLine(0, THIS_MONTH)).toBeNull();
+    expect(countedLine(-1, THIS_MONTH)).toBeNull();
+  });
+});
+
+describe('the primary on a card', () => {
+  it('says done inside the window and mark done once it has closed', () => {
+    expect(donePrimaryLabel(false)).toBe('Done');
+    expect(donePrimaryLabel(true)).toBe('Mark done');
+  });
+});
+
+describe('the finished day', () => {
+  it('says the day is over and leaves the tally to the count line', () => {
+    expect(finishedSentence(0)).toBe('That is everything for today.');
+  });
+
+  it('owns up to what it kept back, with the number', () => {
+    expect(finishedSentence(5)).toBe(
+      'That is everything for today. I have kept five more back for tomorrow.',
+    );
+  });
+});
+
+describe('the count line over the stage', () => {
+  it('names the position in the day and the size of it, in words', () => {
+    expect(dayCountLine(0, 3)).toBe('The first of three');
+    expect(dayCountLine(1, 3)).toBe('The second of three');
+    expect(dayCountLine(2, 3)).toBe('The third of three');
+  });
+
+  it('has a sentence of its own for a day holding one job', () => {
+    expect(dayCountLine(0, 1)).toBe('The only one today');
+    expect(dayCountLine(1, 1)).toBe('Nothing left today');
+  });
+
+  it('states the tally once every job has been answered', () => {
+    expect(dayCountLine(3, 3)).toBe('All three done');
+  });
+
+  it('says there is nothing on a day with nothing on it', () => {
+    expect(dayCountLine(0, 0)).toBe('Nothing today');
+  });
+
+  it('falls back to digits past the ordinals it spells', () => {
+    expect(dayCountLine(9, 12)).toBe('10 of 12');
+  });
+});
+
+describe('the after line under the card', () => {
+  it('counts what is still behind this job, in digits', () => {
+    expect(afterLine(2)).toBe('2 more after this');
+    expect(afterLine(1)).toBe('1 more after this');
+  });
+
+  it('says so when there is nothing behind it', () => {
+    expect(afterLine(0)).toBe('The last one');
+  });
+});
+
+describe('the kicker over a card', () => {
+  it('names the day weather closes the window on', () => {
+    expect(deadlineKicker(3, 'Thursday', true)).toBe('Before Thursday');
+  });
+
+  it('states a routine window as a span rather than as a deadline', () => {
+    expect(deadlineKicker(5, 'Saturday', false)).toBe('Any day up to Saturday');
+  });
+
+  it('drops the weekday inside a day of the deadline, on either kind of job', () => {
+    expect(deadlineKicker(0, 'Wednesday', true)).toBe('Today is the last day');
+    expect(deadlineKicker(1, 'Thursday', false)).toBe('Tomorrow is the last day');
+  });
+
+  it('names weeks once a weekday would be ambiguous', () => {
+    expect(deadlineKicker(15, 'Saturday', false)).toBe('Any time in the next two weeks');
+  });
+});
+
+describe('a figure on the task detail view', () => {
+  it('states both ends of a published range', () => {
+    expect(figureRange('2 cm', '5 cm')).toBe('2 cm to 5 cm');
+    expect(daysRange(25, 30)).toBe('25 to 30 days');
+  });
+
+  it('collapses a range whose ends meet', () => {
+    expect(figureRange('13 mm', '13 mm')).toBe('13 mm');
+    expect(daysRange(30, 30)).toBe('30 days');
+  });
+});
+
+describe('the header weather', () => {
+  it('states the day high in whichever scale the gardener reads', () => {
+    expect(weatherLine(forecastDay(29.6, 0), METRIC).sentence).toBe('30°C');
+    expect(weatherLine(forecastDay(29.6, 0), IMPERIAL).sentence).toBe('85°F');
+  });
+
+  it('names rain only once there is enough of it to matter', () => {
+    expect(weatherLine(forecastDay(22, 0.1), METRIC).sentence).toBe('22°C');
+    expect(weatherLine(forecastDay(22, 4), METRIC).sentence).toBe('22°C, rain');
+  });
+
+  it('names frost in words, before the figure, in both scales', () => {
+    const night = forecastDay(4, 0, -2);
+
+    expect(weatherLine(night, METRIC).sentence).toBe('Frost, a low around -2°C');
+    expect(weatherLine(night, IMPERIAL).sentence).toBe('Frost, a low around 28°F');
+  });
+
+  it('marks the same night as a frost whichever scale it is read in', () => {
+    const night = forecastDay(4, 0, -2);
+
+    expect(weatherLine(night, METRIC).frost).toBe(true);
+    expect(weatherLine(night, IMPERIAL).frost).toBe(true);
+  });
+
+  it('counts a night at exactly the threshold as a frost, and one above it as none', () => {
+    expect(weatherLine(forecastDay(6, 0, 0), METRIC).sentence).toBe('Frost, a low around 0°C');
+    expect(weatherLine(forecastDay(6, 0, 0.4), METRIC).frost).toBe(false);
+  });
+
+  it('still names the rain on a freezing day', () => {
+    expect(weatherLine(forecastDay(1, 4, -1), METRIC).sentence).toBe(
+      'Frost, a low around -1°C, rain',
+    );
+  });
+});
+
+describe('what the app says when it could not check', () => {
+  it('never says error, never shows a code, and always dates what it knows', () => {
+    const stale = staleWeatherLine('Sunday');
+    const offline = offlineLine('Sunday');
+
+    for (const line of [stale, offline]) {
+      expect(line).toContain('Sunday');
+      expect(line.toLowerCase()).not.toContain('error');
+      expect(line.toLowerCase()).not.toContain('failed');
+      expect(line).not.toMatch(/\d{3}/u);
+    }
+  });
+
+  it('names the day and the job on the next dated thing', () => {
+    expect(nextThingLine('Thursday', 'Thin the radish seedlings')).toBe(
+      'Thursday - Thin the radish seedlings',
+    );
+  });
+});
