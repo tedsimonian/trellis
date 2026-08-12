@@ -1450,9 +1450,8 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'other',
         rationale:
-          'Families with a single member in the crop set, such as nasturtium (Tropaeolaceae) and sweet pea. The linter skips cross-crop family comparison for this value rather than comparing unrelated plants.',
-        reserved:
-          'The escape hatch for a crop outside the named families. Unused, and a record reaching for it is a prompt to add the real family.',
+          'Families with a single member in the crop set. Nasturtium is the first and so far the only one: Tropaeolaceae carries no other crop the product would ever offer, so a value of its own would be a vocabulary entry with one member for good. The linter skips cross-crop family comparison for this value rather than comparing unrelated plants.',
+        reserved: null,
       },
     ],
   },

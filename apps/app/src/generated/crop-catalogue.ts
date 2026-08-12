@@ -10395,6 +10395,544 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
     regional_overrides: [],
     last_reviewed: '2026-08-12',
   },
+  nasturtium: {
+    slug: 'nasturtium',
+    version: 1,
+    common_name: 'Nasturtium',
+    scientific_name: 'Tropaeolum majus',
+    crop_family: 'other',
+    crop_category: 'flowering_annual',
+    lifecycle: 'annual',
+    difficulty: 1,
+    flower_sexes: ['perfect'],
+    appearance: {
+      archetype: 'flower',
+      leaf: 'leaf2',
+      crop_part: '#E2571B',
+    },
+    suitability: {
+      sun_requirement: 'full_sun',
+      sun_hours_min: 6,
+      frost_tolerance: 'tender',
+      container_suitable: true,
+      container_depth_min_cm: 15.2,
+      container_kinds: ['ground', 'raised_bed', 'pot', 'plastic_container', 'grow_bag'],
+      indoor_viable: 'no',
+      daylength_sensitivity: 'day_neutral',
+      support_required: 'none',
+      confidence: 'medium',
+      field_confidence: {
+        container_depth_min_cm: 'low',
+      },
+      sources: [
+        {
+          tier: 1,
+          publisher: 'University of Wisconsin-Madison Division of Extension',
+          title: 'Nasturtium, Tropaeolum species',
+          url: 'https://hort.extension.wisc.edu/articles/nasturtium-tropaeolum-majus/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Landscape uses, the full sun and well-drained soil line, and the note that trailing types lack tendrils',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Georgia Extension',
+          title: 'Flowering Annuals for Georgia Gardens, Bulletin 954',
+          url: 'https://fieldreport.caes.uga.edu/publications/B954/flowering-annuals-for-georgia-gardens/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Quick Reference to Common Annuals, nasturtium row, height 12 to 72 inches, hardiness Tender, exposure Sun to Semi-shade',
+        },
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Plant Toolbox: Tropaeolum majus',
+          url: 'https://plants.ces.ncsu.edu/plants/tropaeolum-majus/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Cultural Conditions, light and soil drainage, and Landscape Location, Container',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Maryland Extension',
+          title: 'Nasturtium',
+          url: 'https://extension.umd.edu/resource/nasturtium',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator: 'Culture, full sun to semi-shade in well-drained soil that is not too fertile',
+        },
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers',
+          url: 'https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Selecting a container, the minimum potting mix depth for shallow-rooted annual plants',
+        },
+      ],
+      conflicts: [
+        {
+          field: 'container_depth_min_cm',
+          resolution: 'unresolved',
+          note: "No consulted source publishes a container depth for nasturtium by name. NC State states a minimum potting mix depth of six to eight inches for shallow-rooted annual plants, and Clemson's annuals sheet prepares a flower bed to a depth of six to ten inches. The record takes the six inches both of them name, which is a figure published for the class rather than for this species, and the field is marked low for that reason.",
+        },
+        {
+          field: 'sun_requirement',
+          resolution: 'unresolved',
+          note: 'Wisconsin says nasturtiums will grow in partial shade "but will not bloom well under those conditions", and Maryland\'s herb page says they "will grow in full sun but seem to do better in semi-shade". The two are reading different halves of the plant: Maryland\'s page is about the flavour of the leaves and Wisconsin\'s is about the flowers. The record takes full sun, because the product recommends this crop as a flower, and Clemson does not carry nasturtium on its shade list.',
+        },
+      ],
+    },
+    medium: {
+      media: ['garden_soil', 'raised_bed_mix', 'soilless_potting_mix'],
+      confidence: 'medium',
+      field_confidence: {},
+      sources: [
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers',
+          url: 'https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Potting mixes, substrates, or growing media, and why field soil does not go in a container',
+        },
+        {
+          tier: 1,
+          publisher: 'Clemson Cooperative Extension',
+          title: 'Growing Annuals',
+          url: 'https://hgic.clemson.edu/factsheet/growing-annuals/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator: 'Soil preparation, spading the bed and amending clay and sandy soils',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Maryland Extension',
+          title: 'Nasturtium',
+          url: 'https://extension.umd.edu/resource/nasturtium',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator: 'Culture, well-drained soil that is not too fertile',
+        },
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Plant Toolbox: Tropaeolum majus',
+          url: 'https://plants.ces.ncsu.edu/plants/tropaeolum-majus/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator: 'Cultural Conditions, soil texture loam and sand, soil drainage good drainage',
+        },
+      ],
+      conflicts: [],
+    },
+    sowing: {
+      propagation_methods: ['direct_sow', 'sow_indoor_transplant'],
+      succession_habit: 'single_sowing',
+      sow_outdoor_weeks_relative_to_last_frost: {
+        min: 0,
+        max: 0,
+      },
+      sow_indoor_weeks_before_transplant: {
+        min: 5,
+        max: 6,
+      },
+      transplant_weeks_relative_to_last_frost: {
+        min: 0,
+        max: 0,
+      },
+      soil_temp_germination_optimal_c: {
+        min: 18.3,
+        max: 21.1,
+      },
+      sow_depth_mm: {
+        min: 12.7,
+        max: 12.7,
+      },
+      germination_days: {
+        min: 7,
+        max: 14,
+      },
+      hardening_off_days: {
+        min: 14,
+        max: 14,
+      },
+      days_to_maturity: {
+        min: 120,
+        max: 120,
+      },
+      days_to_maturity_basis: 'sowing',
+      sow_spacing_cm: {
+        min: 25.4,
+        max: 30.5,
+      },
+      spacing_in_row_cm: {
+        min: 30.5,
+        max: 61,
+      },
+      confidence: 'medium',
+      field_confidence: {
+        days_to_maturity: 'low',
+      },
+      sources: [
+        {
+          tier: 1,
+          publisher: 'University of Wisconsin-Madison Division of Extension',
+          title: 'Nasturtium, Tropaeolum species',
+          url: 'https://hort.extension.wisc.edu/articles/nasturtium-tropaeolum-majus/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Propagating Nasturtium, the half inch depth, the 10 to 12 inch spacing, the seven to ten days and the peat pots',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Germination Requirements for Annuals and Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/germination-requirements-annuals-and-vegetables',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Germination Requirements for Select Annuals, Nasturtium row, 65 to 70 F, darkness, 10 to 14 days, 5 to 6 weeks',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Direct Seeding Vegetables and Annuals - Preparation and Care',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/direct-seeding-vegetables-and-annuals',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Direct Seeding Annuals, Prepare the Soil, the three to four weeks before the last frost for cool-season annuals',
+        },
+        {
+          tier: 1,
+          publisher: 'Penn State Extension',
+          title: 'Sowing Annual Seeds',
+          url: 'https://extension.psu.edu/sowing-annual-seeds',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Table 1, representative spacings for annual flowering plant seeds, Tropaeolum majus row',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Maryland Extension',
+          title: 'Nasturtium',
+          url: 'https://extension.umd.edu/resource/nasturtium',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Culture, sowing outdoors after the danger of frost has passed and the soil has warmed',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Arizona Cooperative Extension',
+          title: 'Flower Planting Guide for the Low Desert, AZ1100',
+          url: 'https://extension.arizona.edu/sites/default/files/2024-08/az1100a.pdf',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator: 'The planting chart, Nasturtiums row, Days from Seed to Bloom column',
+        },
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Extension Gardener Handbook, chapter 13: Propagation',
+          url: 'https://content.ces.ncsu.edu/extension-gardener-handbook/13-propagation',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator: 'Hardening off',
+        },
+      ],
+      conflicts: [
+        {
+          field: 'days_to_maturity',
+          resolution: 'unresolved',
+          note: "Arizona's chart is the only consulted source that publishes a days-from-seed-to-bloom figure for nasturtium, and it gives 120. That chart is written for the Arizona low desert, where the plant is sown in autumn and flowers through the winter, so its figure carries months of cool-season growth that a temperate spring sowing does not have. Wisconsin and NC State both describe a spring-sown plant flowering through the summer and neither publishes a count. The record states the one published figure rather than a corrected one, because correcting it would mean stating a number nobody published, and marks the field low so that no task is ever built from it.",
+        },
+        {
+          field: 'sow_outdoor_weeks_relative_to_last_frost',
+          resolution: 'unresolved',
+          note: 'Five tier 1 sources and they do not agree about whether nasturtium is frost hardy. Wisconsin sows "once all danger of frost has passed", Maryland sows "after the danger of frost has passed and the soil has had a chance to warm up", and Georgia\'s quick reference marks the crop Tender. Against that, Iowa State puts nasturtium among the cool-season annuals that "can be sown 3 to 4 weeks before the last frost", and Clemson carries it on its hardy and half-hardy annuals list with the note "seed in early spring". The record takes the later window, because the cost of being wrong is not symmetrical: sowing three weeks early loses the seed and sowing at the frost date loses three weeks of season. That reading is also what the record\'s own tender frost tolerance allows, and the two are deliberately consistent.',
+        },
+        {
+          field: 'sow_indoor_weeks_before_transplant',
+          resolution: 'unresolved',
+          note: "Wisconsin starts the seed \"4 to 6 weeks before the date of the last expected spring frost\" and Iowa State's table gives five to six weeks from sowing to planting out. The two are counted from different days, so they are not two readings of one figure and the record does not widen one into the other. Iowa State's column is this field's own definition and is the one taken.",
+        },
+      ],
+    },
+    water: {
+      water_need: 'moderate',
+      water_mm_per_week: {
+        min: 25.4,
+        max: 38.1,
+      },
+      consistency_faults: [],
+      confidence: 'medium',
+      field_confidence: {},
+      sources: [
+        {
+          tier: 1,
+          publisher: 'Clemson Cooperative Extension',
+          title: 'Growing Annuals',
+          url: 'https://hgic.clemson.edu/factsheet/growing-annuals/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator: 'Watering, one to one and a half inches per week from rain or irrigation',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Wisconsin-Madison Division of Extension',
+          title: 'Nasturtium, Tropaeolum species',
+          url: 'https://hort.extension.wisc.edu/articles/nasturtium-tropaeolum-majus/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Propagating Nasturtium, watering regularly through the season to keep the plants blooming',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Maryland Extension',
+          title: 'Nasturtium',
+          url: 'https://extension.umd.edu/resource/nasturtium',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Description, keeping the plants watered through the hottest and driest part of the summer',
+        },
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Plant Toolbox: Tropaeolum majus',
+          url: 'https://plants.ces.ncsu.edu/plants/tropaeolum-majus/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator: 'Tags, drought tolerant and dry soils tolerant',
+        },
+      ],
+      conflicts: [
+        {
+          field: 'water_mm_per_week',
+          resolution: 'unresolved',
+          note: "The only figure any consulted source publishes is Clemson's rate for annuals in general, so the number is a class figure rather than a nasturtium one. The two sources that do speak about nasturtium pull in opposite directions without giving a rate: NC State calls it drought tolerant and Maryland says to keep it watered through the driest part of the summer. Both are why this group is medium.",
+        },
+      ],
+    },
+    harvest: {
+      harvest_method: 'cut_and_come_again',
+      harvest_window_days: {
+        min: 60,
+        max: 120,
+      },
+      ripeness_cues: [
+        'The flower is fully open and the spur at the back of it is plump rather than shrivelled',
+        'The leaf beside it is young and firm, because an old leaf turns bitter',
+        'There are more buds coming behind it on the same stem, so picking this one costs nothing',
+      ],
+      overripe_cost:
+        'A faded flower left on the plant sets a three-part seed, and a plant putting its strength into seed opens fewer new flowers',
+      confidence: 'medium',
+      field_confidence: {
+        harvest_window_days: 'low',
+      },
+      sources: [
+        {
+          tier: 1,
+          publisher: 'University of Wisconsin-Madison Division of Extension',
+          title: 'Nasturtium, Tropaeolum species',
+          url: 'https://hort.extension.wisc.edu/articles/nasturtium-tropaeolum-majus/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Propagating Nasturtium, deadheading or picking the flowers, and blooming until frost',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Maryland Extension',
+          title: 'Nasturtium',
+          url: 'https://extension.umd.edu/resource/nasturtium',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator: 'Harvesting, using fresh young leaves and flowers through the season',
+        },
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Plant Toolbox: Tropaeolum majus',
+          url: 'https://plants.ces.ncsu.edu/plants/tropaeolum-majus/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator: 'Flowers, Flower Value To Gardener, Edible, Good Cut and Long Bloom Season',
+        },
+        {
+          tier: 1,
+          publisher: 'Clemson Cooperative Extension',
+          title: 'Growing Annuals',
+          url: 'https://hgic.clemson.edu/factsheet/growing-annuals/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator: 'Maintenance, removing faded flowers before seeds are formed',
+        },
+      ],
+      conflicts: [
+        {
+          field: 'harvest_window_days',
+          resolution: 'unresolved',
+          note: "No consulted source publishes a picking period in days for a nasturtium, and none of them could: Wisconsin ends the season at the first autumn frost rather than after a number of days, and NC State simply calls the bloom season long. The number in this field is the curator's reading of those two sentences and is marked low, so no deadline is ever stated from it, exactly as the marigold record does with the same field.",
+        },
+      ],
+    },
+    training: null,
+    heat: null,
+    stages: [
+      {
+        stage_key: 'sown',
+        entry_condition: {
+          kind: 'task_completed',
+          family: 'sow.direct',
+        },
+        typical_duration_days: {
+          min: 7,
+          max: 14,
+        },
+        frost_tolerance_at_stage: 'tender',
+        task_cadence_days: 2,
+        actions: ['water'],
+        recurring: false,
+        year_index: 1,
+      },
+      {
+        stage_key: 'germinated',
+        entry_condition: {
+          kind: 'user_observation',
+          prompt: 'Have the first shoots pushed through, each carrying one small round leaf?',
+        },
+        typical_duration_days: {
+          min: 10,
+          max: 16,
+        },
+        frost_tolerance_at_stage: 'tender',
+        task_cadence_days: 2,
+        actions: ['water', 'thin'],
+        recurring: false,
+        year_index: 1,
+      },
+      {
+        stage_key: 'seedling',
+        entry_condition: {
+          kind: 'user_observation',
+          prompt: 'Does the plant carry several round leaves on their own long stalks?',
+        },
+        typical_duration_days: {
+          min: 14,
+          max: 21,
+        },
+        frost_tolerance_at_stage: 'tender',
+        task_cadence_days: 3,
+        actions: ['water', 'pot_on', 'harden_off'],
+        recurring: false,
+        year_index: 1,
+      },
+      {
+        stage_key: 'vegetative',
+        entry_condition: {
+          kind: 'elapsed_days',
+          days: 14,
+        },
+        typical_duration_days: {
+          min: 30,
+          max: 55,
+        },
+        water_mm_per_week: 25.4,
+        frost_tolerance_at_stage: 'tender',
+        task_cadence_days: 4,
+        actions: ['water'],
+        recurring: false,
+        year_index: 1,
+      },
+      {
+        stage_key: 'flowering',
+        entry_condition: {
+          kind: 'user_observation',
+          prompt: 'Are there buds showing colour on stalks held above the leaves?',
+        },
+        typical_duration_days: {
+          min: 7,
+          max: 20,
+        },
+        water_mm_per_week: 25.4,
+        frost_tolerance_at_stage: 'tender',
+        task_cadence_days: 4,
+        actions: ['water'],
+        recurring: false,
+        year_index: 1,
+      },
+      {
+        stage_key: 'harvest',
+        entry_condition: {
+          kind: 'user_observation',
+          prompt: 'Is at least one flower fully open, with more buds behind it?',
+        },
+        water_mm_per_week: 25.4,
+        frost_tolerance_at_stage: 'tender',
+        task_cadence_days: 4,
+        actions: ['water', 'harvest'],
+        recurring: false,
+        year_index: 1,
+      },
+    ],
+    greenhouse: {
+      targets: [],
+      sources: [],
+      conflicts: [],
+    },
+    perennial: null,
+    problems: [
+      {
+        kind: 'pest',
+        name: 'Aphid',
+        symptoms: [
+          'Clusters of small soft insects packed along the newest stems and under the flower buds',
+          'A sticky shine on the leaves below them',
+        ],
+        stages_affected: ['seedling', 'vegetative', 'flowering'],
+        conditions_that_favour_it:
+          'Soft fast growth, which on this crop usually means the ground was fed when it did not need to be',
+        severity: 'moderate',
+      },
+      {
+        kind: 'pest',
+        name: 'Imported cabbageworm',
+        symptoms: [
+          'Velvety green caterpillars lying along the leaf veins, hard to see against the leaf',
+          'Ragged holes eaten out of the middle of the round leaves',
+        ],
+        stages_affected: ['vegetative', 'flowering', 'harvest'],
+        conditions_that_favour_it: 'Small white butterflies flying over the bed through the summer',
+        severity: 'moderate',
+      },
+      {
+        kind: 'pest',
+        name: 'Leafminer',
+        symptoms: [
+          'Pale winding trails just under the surface of a leaf, which spoil how it looks without weakening the plant',
+        ],
+        stages_affected: ['vegetative', 'flowering', 'harvest'],
+        conditions_that_favour_it: 'Warm settled weather, on the older leaves lower down the plant',
+        severity: 'moderate',
+      },
+    ],
+    regional_overrides: [],
+    last_reviewed: '2026-08-13',
+  },
   parsnip: {
     slug: 'parsnip',
     version: 1,
@@ -13915,6 +14453,593 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
     ],
     regional_overrides: [],
     last_reviewed: '2026-08-12',
+  },
+  'sweet-pea': {
+    slug: 'sweet-pea',
+    version: 1,
+    common_name: 'Sweet pea',
+    scientific_name: 'Lathyrus odoratus',
+    crop_family: 'fabaceae',
+    crop_category: 'flowering_annual',
+    lifecycle: 'annual',
+    difficulty: 2,
+    flower_sexes: ['perfect'],
+    appearance: {
+      archetype: 'flower',
+      leaf: 'leaf1',
+      crop_part: '#9B6FB5',
+    },
+    suitability: {
+      sun_requirement: 'full_sun',
+      sun_hours_min: 6,
+      frost_tolerance: 'half_hardy',
+      container_suitable: true,
+      container_depth_min_cm: 25.4,
+      container_kinds: ['ground', 'raised_bed', 'pot', 'plastic_container', 'grow_bag'],
+      indoor_viable: 'no',
+      daylength_sensitivity: 'day_neutral',
+      support_required: 'trellis',
+      confidence: 'medium',
+      field_confidence: {
+        container_depth_min_cm: 'low',
+      },
+      sources: [
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Plant Toolbox: Lathyrus odoratus',
+          url: 'https://plants.ces.ncsu.edu/plants/lathyrus-odoratus/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Description, Cultural Conditions light and soil drainage, Dimensions, and the support structure for climbers',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Georgia Extension',
+          title: 'Flowering Annuals for Georgia Gardens, Bulletin 954',
+          url: 'https://fieldreport.caes.uga.edu/publications/B954/flowering-annuals-for-georgia-gardens/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Quick Reference to Common Annuals, sweetpea row, height 12 to 96 inches, spacing 12 inches, hardiness Half-hardy, exposure Sun',
+        },
+        {
+          tier: 1,
+          publisher: 'Clemson Cooperative Extension',
+          title: 'Growing Annuals',
+          url: 'https://hgic.clemson.edu/factsheet/growing-annuals/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Hardy & Half-Hardy Annuals, the Sweet Peas entry and the note that a starred entry can be sown as seed in the fall',
+        },
+        {
+          tier: 1,
+          publisher: 'Oregon State University Extension Service',
+          title: 'Sweet peas add color and fragrance to Oregon gardens',
+          url: 'https://extension.oregonstate.edu/news/old-fashioned-sweet-peas-fill-garden-fragrance',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Planting and care, Location and Soil prep, the sunny well-drained site and the trench about 10 inches deep',
+        },
+        {
+          tier: 1,
+          publisher: 'Cornell University High Tunnel Production',
+          title: 'Cut flower crops: Sweet peas',
+          url: 'https://blogs.cornell.edu/hightunnels/flowers/cut-flowers/cut-flower-crops/sweet-pea/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Growing, the trellis requirement, and Propagation, the seedlings being cold tolerant down to 25 F',
+        },
+      ],
+      conflicts: [
+        {
+          field: 'container_depth_min_cm',
+          resolution: 'unresolved',
+          note: "No consulted source publishes a container depth for sweet pea. Oregon State's own bed preparation digs a trench about ten inches deep and fills the bottom half with rotted manure or compost, which is the only rooting depth any of them states for this crop, so the record takes it and marks the field low. It is a bed figure read as a container one, which is why it cannot be trusted the way a published container table could be.",
+        },
+      ],
+    },
+    medium: {
+      media: ['garden_soil', 'raised_bed_mix', 'soilless_potting_mix'],
+      ph: {
+        min: 7,
+        max: 7.5,
+      },
+      confidence: 'medium',
+      field_confidence: {},
+      sources: [
+        {
+          tier: 1,
+          publisher: 'University of Missouri Extension',
+          title: 'Planting wonderful sweet peas',
+          url: 'https://extension.missouri.edu/news/planting-wonderful-sweet-peas',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'The moist well-drained soil with a neutral pH of 7.0 to 7.5, and amending heavy clay with organic matter',
+        },
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Plant Toolbox: Lathyrus odoratus',
+          url: 'https://plants.ces.ncsu.edu/plants/lathyrus-odoratus/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Cultural Conditions, soil texture High Organic Matter and soil drainage Good Drainage and Moist',
+        },
+        {
+          tier: 1,
+          publisher: 'Oregon State University Extension Service',
+          title: 'Sweet peas add color and fragrance to Oregon gardens',
+          url: 'https://extension.oregonstate.edu/news/old-fashioned-sweet-peas-fill-garden-fragrance',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator: 'Soil prep, filling the trench with well-rotted manure or compost',
+        },
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers',
+          url: 'https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Potting mixes, substrates, or growing media, and why field soil does not go in a container',
+        },
+      ],
+      conflicts: [
+        {
+          field: 'ph',
+          resolution: 'unresolved',
+          note: 'Missouri is the only consulted source that publishes a pH band for sweet pea. NC State asks for high organic matter and good drainage without a figure, and Oregon State prescribes a manure and compost trench without one. A single figure is why this group is medium rather than high.',
+        },
+      ],
+    },
+    sowing: {
+      propagation_methods: ['direct_sow'],
+      succession_habit: 'single_sowing',
+      sow_outdoor_weeks_relative_to_last_frost: {
+        min: -4,
+        max: -3,
+      },
+      soil_temp_germination_optimal_c: {
+        min: 15.6,
+        max: 23.9,
+      },
+      sow_depth_mm: {
+        min: 19.1,
+        max: 25.4,
+      },
+      germination_days: {
+        min: 10,
+        max: 21,
+      },
+      days_to_maturity: {
+        min: 120,
+        max: 120,
+      },
+      days_to_maturity_basis: 'sowing',
+      sow_spacing_cm: {
+        min: 5.1,
+        max: 5.1,
+      },
+      spacing_in_row_cm: {
+        min: 12.7,
+        max: 30.5,
+      },
+      confidence: 'medium',
+      field_confidence: {
+        days_to_maturity: 'low',
+      },
+      sources: [
+        {
+          tier: 1,
+          publisher: 'Oregon State University Extension Service',
+          title: 'Sweet peas add color and fragrance to Oregon gardens',
+          url: 'https://extension.oregonstate.edu/news/old-fashioned-sweet-peas-fill-garden-fragrance',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Planting, the three quarter to one inch depth, the two inch sowing gap and thinning to five to six inches',
+        },
+        {
+          tier: 1,
+          publisher: 'Cornell University High Tunnel Production',
+          title: 'Cut flower crops: Sweet peas',
+          url: 'https://blogs.cornell.edu/hightunnels/flowers/cut-flowers/cut-flower-crops/sweet-pea/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator: 'Propagation, the 24 hour soak and germination in 10 to 21 days at 60 F',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Direct Seeding Vegetables and Annuals - Preparation and Care',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/direct-seeding-vegetables-and-annuals',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Direct Seeding Annuals, the three to four weeks before the last frost for cool-season annuals, the scarification note for sweet pea seed, and the direct-seeded annuals list',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Growing Cool Season Annuals',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/growing-cool-season-annuals',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Cool-Season Annuals for Iowa, the sweet pea entry, and the light frost tolerance of the group',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Missouri Extension',
+          title: 'Planting wonderful sweet peas',
+          url: 'https://extension.missouri.edu/news/planting-wonderful-sweet-peas',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Planting seeds outdoors as soon as the ground is workable in very early spring, and the 60 to 75 degree location for sown pots',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Georgia Extension',
+          title: 'Flowering Annuals for Georgia Gardens, Bulletin 954',
+          url: 'https://fieldreport.caes.uga.edu/publications/B954/flowering-annuals-for-georgia-gardens/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator: 'Quick Reference to Common Annuals, sweetpea row, spacing 12 inches',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Arizona Cooperative Extension',
+          title: 'Flower Planting Guide for the Low Desert, AZ1100',
+          url: 'https://extension.arizona.edu/sites/default/files/2024-08/az1100a.pdf',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator: 'The planting chart, Sweet Peas row, Days from Seed to Bloom column',
+        },
+      ],
+      conflicts: [
+        {
+          field: 'days_to_maturity',
+          resolution: 'unresolved',
+          note: "Arizona's chart is the only consulted source that publishes a days-from-seed-to-bloom figure for sweet pea, and it gives 120. That chart is written for the Arizona low desert, where the crop is sown in autumn and flowers in spring, so its figure carries a whole cool season that a temperate spring sowing does not have. Cornell describes a sowing in the second half of March flowering in the second half of June in zone 5, which is about three months rather than four, and states it as months rather than as a count. The record carries the one published number rather than a figure worked out from a pair of month names, and marks the field low so that no task is ever built from it.",
+        },
+        {
+          field: 'sow_outdoor_weeks_relative_to_last_frost',
+          resolution: 'unresolved',
+          note: 'No consulted source states a sweet pea sowing date as an offset from the last frost. Missouri sows "as soon as the ground is workable in very early spring", Oregon State plants "before mid-March" in western Oregon, Cornell sows in the second half of March in zone 5 and Clemson allows an autumn sowing in South Carolina, and every one of those is a calendar date for a named place. The offset here is Iowa State\'s rule for cool-season annuals, which is three to four weeks before the last frost, applied to a crop Iowa State\'s own cool-season annuals list names. That is a figure published for the class rather than for the species, in the same way the marigold record\'s container depth is, and it is why this group is medium.',
+        },
+        {
+          field: 'spacing_in_row_cm',
+          resolution: 'widened_range',
+          note: "Oregon State thins to five to six inches and Georgia's quick reference gives twelve. Both are tier 1 and they are describing different things: Oregon State is growing a row of stems up a trellis for cutting and Georgia is placing a plant in a bed. The record covers both rather than picking one, and states no midpoint because no source states one.",
+        },
+      ],
+    },
+    water: {
+      water_need: 'moderate',
+      water_mm_per_week: {
+        min: 25.4,
+        max: 38.1,
+      },
+      consistency_faults: [],
+      confidence: 'medium',
+      field_confidence: {},
+      sources: [
+        {
+          tier: 1,
+          publisher: 'Clemson Cooperative Extension',
+          title: 'Growing Annuals',
+          url: 'https://hgic.clemson.edu/factsheet/growing-annuals/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator: 'Watering, one to one and a half inches per week from rain or irrigation',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Missouri Extension',
+          title: 'Planting wonderful sweet peas',
+          url: 'https://extension.missouri.edu/news/planting-wonderful-sweet-peas',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Watering regularly to keep plants thriving and blooming, and watering in the morning to avoid powdery mildew',
+        },
+        {
+          tier: 1,
+          publisher: 'Oregon State University Extension Service',
+          title: 'Sweet peas add color and fragrance to Oregon gardens',
+          url: 'https://extension.oregonstate.edu/news/old-fashioned-sweet-peas-fill-garden-fragrance',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator: 'Ongoing care, Watering, irrigating as needed and especially in dry periods',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Arizona Cooperative Extension',
+          title: 'Annual Flowers for Northern Arizona Above 6,000 Foot Elevations, AZ1255',
+          url: 'https://extension.arizona.edu/sites/extension.arizona.edu/files/pubs/az1255.pdf',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Table 1, Annual Sweet Pea row, the remark that it needs plenty of organic matter and constant moisture',
+        },
+      ],
+      conflicts: [
+        {
+          field: 'water_mm_per_week',
+          resolution: 'unresolved',
+          note: "The only figure any consulted source publishes is Clemson's rate for annuals in general, so the number is a class figure rather than a sweet pea one. The three sources that speak about this crop by name all ask for even or constant moisture and none of them gives a rate.",
+        },
+      ],
+    },
+    harvest: {
+      harvest_method: 'cut_and_come_again',
+      harvest_window_days: {
+        min: 60,
+        max: 120,
+      },
+      ripeness_cues: [
+        'The lowest two or three flowers on the stem are open and the ones above them are still in bud',
+        'The stem is long and firm right down to where it joins the plant, so it will stand in water',
+        'No pod has started to swell anywhere on that shoot',
+      ],
+      overripe_cost:
+        'A pod left to swell tells the plant its season is over and it stops making flowers, and the pods are never food, because every source that mentions them says they are poisonous',
+      confidence: 'medium',
+      field_confidence: {
+        harvest_window_days: 'low',
+      },
+      sources: [
+        {
+          tier: 1,
+          publisher: 'Oregon State University Extension Service',
+          title: 'Sweet peas add color and fragrance to Oregon gardens',
+          url: 'https://extension.oregonstate.edu/news/old-fashioned-sweet-peas-fill-garden-fragrance',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Ongoing care, Deadheading, removing spent flowers before pods form, and the note that the peas are inedible and toxic',
+        },
+        {
+          tier: 1,
+          publisher: 'Cornell University High Tunnel Production',
+          title: 'Cut flower crops: Sweet peas',
+          url: 'https://blogs.cornell.edu/hightunnels/flowers/cut-flowers/cut-flower-crops/sweet-pea/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Postharvest Handling, cutting flower stems or leafy shoots and the vase life of around five days',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Illinois Extension',
+          title: 'Sweet Pea, Lathyrus odoratus',
+          url: 'https://extension.illinois.edu/flowers/sweet-pea',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator: 'Notes, keep cutting to promote flowering',
+        },
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Plant Toolbox: Lathyrus odoratus',
+          url: 'https://plants.ces.ncsu.edu/plants/lathyrus-odoratus/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Description, deadheading spent flowers to prolong bloom, flowering will decrease if seed pods develop, and Edibility',
+        },
+      ],
+      conflicts: [
+        {
+          field: 'harvest_window_days',
+          resolution: 'unresolved',
+          note: "No consulted source publishes a picking period in days for a sweet pea. Every one of them ends the season with the summer heat rather than after a number of days: NC State says the crop is a challenge in hot humid summers, Illinois says it grows poorly in high temperatures, and Cornell says flower size and yield fall as temperatures rise. The number in this field is the curator's reading of those sentences and is marked low, so no deadline is ever stated from it.",
+        },
+      ],
+    },
+    training: {
+      pinch_style: 'growing_tip',
+      confidence: 'medium',
+      field_confidence: {},
+      sources: [
+        {
+          tier: 1,
+          publisher: 'Oregon State University Extension Service',
+          title: 'Sweet peas add color and fragrance to Oregon gardens',
+          url: 'https://extension.oregonstate.edu/news/old-fashioned-sweet-peas-fill-garden-fragrance',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Planting and care, Training, pinching the tips above the top leaves to encourage bushier growth',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Missouri Extension',
+          title: 'Planting wonderful sweet peas',
+          url: 'https://extension.missouri.edu/news/planting-wonderful-sweet-peas',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator: 'Pinch the growing tip on young plants to encourage branching',
+        },
+        {
+          tier: 1,
+          publisher: 'Clemson Cooperative Extension',
+          title: 'Growing Annuals',
+          url: 'https://hgic.clemson.edu/factsheet/growing-annuals/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Planting, pinching off buds and flowers at planting to promote better branching',
+        },
+      ],
+      conflicts: [],
+    },
+    heat: null,
+    stages: [
+      {
+        stage_key: 'sown',
+        entry_condition: {
+          kind: 'task_completed',
+          family: 'sow.direct',
+        },
+        typical_duration_days: {
+          min: 10,
+          max: 21,
+        },
+        frost_tolerance_at_stage: 'half_hardy',
+        task_cadence_days: 2,
+        actions: ['water'],
+        recurring: false,
+        year_index: 1,
+      },
+      {
+        stage_key: 'germinated',
+        entry_condition: {
+          kind: 'user_observation',
+          prompt:
+            'Have the shoots come through, each one a stout pale stem with a pair of leaflets?',
+        },
+        typical_duration_days: {
+          min: 14,
+          max: 21,
+        },
+        frost_tolerance_at_stage: 'half_hardy',
+        task_cadence_days: 2,
+        actions: ['water', 'thin'],
+        recurring: false,
+        year_index: 1,
+      },
+      {
+        stage_key: 'seedling',
+        entry_condition: {
+          kind: 'user_observation',
+          prompt:
+            'Are the young plants about {{10.2 cm}} tall, with three or four pairs of leaflets up the stem?',
+        },
+        typical_duration_days: {
+          min: 14,
+          max: 21,
+        },
+        frost_tolerance_at_stage: 'half_hardy',
+        task_cadence_days: 3,
+        actions: ['water', 'pinch', 'support'],
+        recurring: false,
+        year_index: 1,
+      },
+      {
+        stage_key: 'vegetative',
+        entry_condition: {
+          kind: 'elapsed_days',
+          days: 14,
+        },
+        typical_duration_days: {
+          min: 30,
+          max: 50,
+        },
+        water_mm_per_week: 25.4,
+        frost_tolerance_at_stage: 'half_hardy',
+        task_cadence_days: 4,
+        actions: ['water', 'support'],
+        recurring: false,
+        year_index: 1,
+      },
+      {
+        stage_key: 'flowering',
+        entry_condition: {
+          kind: 'user_observation',
+          prompt: 'Are there buds showing colour on stems coming out of the climbing growth?',
+        },
+        typical_duration_days: {
+          min: 7,
+          max: 14,
+        },
+        water_mm_per_week: 25.4,
+        frost_tolerance_at_stage: 'half_hardy',
+        task_cadence_days: 4,
+        actions: ['water'],
+        recurring: false,
+        year_index: 1,
+      },
+      {
+        stage_key: 'harvest',
+        entry_condition: {
+          kind: 'user_observation',
+          prompt: 'Is at least one stem carrying open flowers at the bottom and buds above them?',
+        },
+        water_mm_per_week: 25.4,
+        frost_tolerance_at_stage: 'half_hardy',
+        task_cadence_days: 4,
+        actions: ['water', 'harvest'],
+        recurring: false,
+        year_index: 1,
+      },
+    ],
+    greenhouse: {
+      targets: [],
+      sources: [],
+      conflicts: [],
+    },
+    perennial: null,
+    problems: [
+      {
+        kind: 'pest',
+        name: 'Slug',
+        symptoms: [
+          'Whole seedlings gone overnight, leaving a bare stump or nothing at all',
+          'Silvery dried trails across the soil and up the lower stems in the morning',
+        ],
+        stages_affected: ['germinated', 'seedling'],
+        conditions_that_favour_it:
+          'A damp cool spring, which is exactly the weather this crop is sown into',
+        severity: 'moderate',
+      },
+      {
+        kind: 'disease',
+        name: 'Powdery mildew',
+        symptoms: [
+          'A dusty white bloom on the upper side of the leaves, spreading up the plant',
+          'Leaves going yellow and dropping from the bottom of the plant first',
+        ],
+        stages_affected: ['vegetative', 'flowering', 'harvest'],
+        conditions_that_favour_it:
+          'Plants packed together where the air does not move, and watering late in the day so the leaves stay wet overnight',
+        severity: 'moderate',
+      },
+      {
+        kind: 'pest',
+        name: 'Aphid',
+        symptoms: [
+          'Clusters of small soft insects packed along the newest stems and under the flower buds',
+          'A sticky shine on the leaves below them',
+        ],
+        stages_affected: ['seedling', 'vegetative', 'flowering'],
+        conditions_that_favour_it: 'Soft fast growth early in the season, before the weather warms',
+        severity: 'moderate',
+      },
+      {
+        kind: 'disease',
+        name: 'Pea enation virus',
+        symptoms: [
+          'New leaves come out puckered, with small raised blisters on the underside',
+          'The plant stops growing and the flowers that open are small and few',
+        ],
+        stages_affected: ['vegetative', 'flowering', 'harvest'],
+        conditions_that_favour_it:
+          'Hot weather, and aphids moving through the planting, which is what carries it',
+        severity: 'high',
+      },
+    ],
+    regional_overrides: [],
+    last_reviewed: '2026-08-13',
   },
   'sweet-pepper': {
     slug: 'sweet-pepper',

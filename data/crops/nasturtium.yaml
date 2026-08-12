@@ -1,0 +1,534 @@
+# Nasturtium. The seventh flower in this catalogue, and the first crop added
+# from a source the previous widening pass recorded as unreadable.
+#
+# The pass that took the catalogue to thirty three left nasturtium out for one
+# reason: the schema requires `days_to_maturity` and no consulted source
+# published a days-to-bloom figure for it. Six sources were named in that
+# account as unread, four of them because a fetch returned 301, 403 or 404 and
+# two because they were taken for scanned images. The University of Arizona's
+# Flower Planting Guide for the Low Desert is one of the two, and it is not a
+# scan: its chart pages use an embedded font subset with no character map, so
+# the text cannot be copied out of the file and can be read perfectly well once
+# the page is drawn. Its chart carries a Days from Seed to Bloom column, and the
+# nasturtium row reads 120.
+#
+# That figure is carried as published and marked low confidence, because it is
+# the only one any consulted source states and its own chart is written for a
+# desert winter rather than a temperate spring. See the conflict note in
+# `sowing`. Nothing in the engine cites the field for this crop, because only
+# the succession rule reads it and nasturtium is sown once.
+
+slug: nasturtium
+version: 1
+common_name: Nasturtium
+scientific_name: Tropaeolum majus
+# Tropaeolaceae is a family of its own and the enumeration does not carry it, so
+# the record says `other` rather than filing the plant under a family it is not
+# in. It is the only member of that value in the set.
+crop_family: other
+crop_category: flowering_annual
+lifecycle: annual
+# Wisconsin calls it "an easy-to-grow annual", Georgia puts it on its
+# Easy-to-Grow Annuals list, Arizona's chart grades it E for easy, and NC State
+# rates its maintenance Low. Four tier 1 services and no dissent.
+difficulty: 1
+# Every nasturtium flower carries both halves, so each one can set its own
+# three-part fruit and there is nothing about pollination to tell the gardener.
+flower_sexes: [perfect]
+
+# How it is drawn in the garden plot. Uncited: no extension source publishes
+# what a plant looks like from above.
+appearance:
+  # A bloom held clear on a long stalk above round leaves, which is what the
+  # flower silhouette draws.
+  archetype: flower
+  # The round leaf pads are a soft mid-green, lighter than a marigold's cut
+  # foliage and darker than a cosmos, which is the middle step of the ramp.
+  leaf: leaf2
+  # The flower, in the deep orange-scarlet the species opens in before the
+  # breeders reached it. Distinct from calendula's orange and zinnia's pink,
+  # which are the other two crops drawn as a flower on this leaf tone.
+  crop_part: '#E2571B'
+
+suitability:
+  sun_requirement: full_sun
+  # No consulted source publishes an hour count for nasturtium. Clemson's
+  # annuals sheet gives six hours as the floor for annuals generally, which is
+  # also the bottom of the band the enumeration defines for full sun.
+  sun_hours_min: 6
+  # Three of five tier 1 sources put it here and two pull the other way. See the
+  # conflict note in `sowing`, which is where the disagreement has an effect.
+  frost_tolerance: tender
+  container_suitable: true
+  # NC State: "Shallow-rooted annual plants and vegetables ... need a minimum
+  # potting mix depth of 6 inches to 8 inches." Clemson spades an annual bed
+  # "to a depth of 6 to 10 inches". Both name six inches as the floor, and 6
+  # inches is 15.2 cm. See the conflict note: neither figure names a nasturtium.
+  container_depth_min_cm: 15.2
+  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  indoor_viable: 'no'
+  daylength_sensitivity: day_neutral
+  # Wisconsin is explicit that the trailing types "lack tendrils and do not
+  # climb well by themselves", so a nasturtium given nothing simply spreads. It
+  # can be trained up a trellis and does not need one.
+  support_required: none
+  confidence: medium
+  field_confidence:
+    container_depth_min_cm: low
+  sources:
+    - tier: 1
+      publisher: University of Wisconsin-Madison Division of Extension
+      title: Nasturtium, Tropaeolum species
+      url: https://hort.extension.wisc.edu/articles/nasturtium-tropaeolum-majus/
+      read_on: 2026-08-13
+      curator: ted
+      locator: Landscape uses, the full sun and well-drained soil line, and the note that trailing types lack tendrils
+    - tier: 1
+      publisher: University of Georgia Extension
+      title: 'Flowering Annuals for Georgia Gardens, Bulletin 954'
+      url: https://fieldreport.caes.uga.edu/publications/B954/flowering-annuals-for-georgia-gardens/
+      read_on: 2026-08-13
+      curator: ted
+      locator: Quick Reference to Common Annuals, nasturtium row, height 12 to 72 inches, hardiness Tender, exposure Sun to Semi-shade
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Plant Toolbox: Tropaeolum majus'
+      url: https://plants.ces.ncsu.edu/plants/tropaeolum-majus/
+      read_on: 2026-08-13
+      curator: ted
+      locator: Cultural Conditions, light and soil drainage, and Landscape Location, Container
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Nasturtium
+      url: https://extension.umd.edu/resource/nasturtium
+      read_on: 2026-08-13
+      curator: ted
+      locator: Culture, full sun to semi-shade in well-drained soil that is not too fertile
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-13
+      curator: ted
+      locator: Selecting a container, the minimum potting mix depth for shallow-rooted annual plants
+  conflicts:
+    - field: container_depth_min_cm
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a container depth for nasturtium by name.
+        NC State states a minimum potting mix depth of six to eight inches for
+        shallow-rooted annual plants, and Clemson's annuals sheet prepares a
+        flower bed to a depth of six to ten inches. The record takes the six
+        inches both of them name, which is a figure published for the class
+        rather than for this species, and the field is marked low for that
+        reason.
+    - field: sun_requirement
+      resolution: unresolved
+      note: >-
+        Wisconsin says nasturtiums will grow in partial shade "but will not
+        bloom well under those conditions", and Maryland's herb page says they
+        "will grow in full sun but seem to do better in semi-shade". The two are
+        reading different halves of the plant: Maryland's page is about the
+        flavour of the leaves and Wisconsin's is about the flowers. The record
+        takes full sun, because the product recommends this crop as a flower,
+        and Clemson does not carry nasturtium on its shade list.
+
+medium:
+  # The fill, not the container. Which of the three a given planting gets is
+  # decided by the container it sits in rather than by the crop: see
+  # MEDIA_BY_CONTAINER_KIND in packages/domain/src/garden.ts.
+  media: [garden_soil, raised_bed_mix, soilless_potting_mix]
+  # No `ph`. NC State's toolbox marks nasturtium acid, neutral and alkaline, so
+  # it publishes no band at all, and no other consulted source gives a figure
+  # for this species. Clemson's 6.0 to 6.5 for annuals generally is not a
+  # nasturtium figure and is not recorded as one.
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-13
+      curator: ted
+      locator: Potting mixes, substrates, or growing media, and why field soil does not go in a container
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Growing Annuals
+      url: https://hgic.clemson.edu/factsheet/growing-annuals/
+      read_on: 2026-08-13
+      curator: ted
+      locator: Soil preparation, spading the bed and amending clay and sandy soils
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Nasturtium
+      url: https://extension.umd.edu/resource/nasturtium
+      read_on: 2026-08-13
+      curator: ted
+      locator: Culture, well-drained soil that is not too fertile
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Plant Toolbox: Tropaeolum majus'
+      url: https://plants.ces.ncsu.edu/plants/tropaeolum-majus/
+      read_on: 2026-08-13
+      curator: ted
+      locator: Cultural Conditions, soil texture loam and sand, soil drainage good drainage
+  conflicts: []
+
+sowing:
+  # Both, and the second one comes with a condition every source that describes
+  # it repeats: Wisconsin starts the seed indoors "in peat pots", Iowa State
+  # footnotes nasturtium as a species that "does not transplant well" and should
+  # be "seeded directly into peat pots", and Arizona's high-elevation bulletin
+  # says the same in the same words. The plant resents having its roots
+  # disturbed, so the pot goes into the ground with it.
+  propagation_methods: [direct_sow, sow_indoor_transplant]
+  # One sowing a season. No consulted source publishes an interval between
+  # nasturtium sowings, and every one of them describes a single spring sowing
+  # that flowers until the first autumn frost.
+  succession_habit: single_sowing
+  # See the conflict note. The window opens at the last frost date and does not
+  # open before it.
+  sow_outdoor_weeks_relative_to_last_frost: { min: 0, max: 0 }
+  # Iowa State's germination table, Weeks Sowing to Planting, which is the
+  # number of weeks needed to get a seedling large enough to plant outside.
+  # That is this field exactly. Wisconsin's four to six weeks is counted from
+  # the last frost instead, so it is a different quantity and is not widened in.
+  sow_indoor_weeks_before_transplant: { min: 5, max: 6 }
+  # Wisconsin and Maryland both set the plants out once the danger of frost has
+  # passed, which is the last frost date itself.
+  transplant_weeks_relative_to_last_frost: { min: 0, max: 0 }
+  # Iowa State's germination table gives 65 to 70 F as the ideal germination
+  # temperature. 65 F is 18.3 C and 70 F is 21.1 C. No consulted source
+  # publishes a minimum below which nothing happens, so that field is absent.
+  soil_temp_germination_optimal_c: { min: 18.3, max: 21.1 }
+  # Wisconsin: "Sow seeds 1/2 inch deep (they need darkness to germinate)".
+  # Half an inch is 12.7 mm. Iowa State marks the species D for darkness in the
+  # same breath, and its key covers a darkness seed at a quarter to a half inch,
+  # which contains Wisconsin's figure rather than disagreeing with it.
+  sow_depth_mm: { min: 12.7, max: 12.7 }
+  # Wisconsin gives seven to ten days and Iowa State's table gives 10 to 14. The
+  # range covers both, which is what widening means here.
+  germination_days: { min: 7, max: 14 }
+  # NC State: start hardening off at least two weeks before planting out. A
+  # floor rather than a range, stated twice, exactly as the marigold record does.
+  hardening_off_days: { min: 14, max: 14 }
+  # Days to the first bloom rather than to a first pick, which is what maturity
+  # means on a crop grown for flowers. See the conflict note: one source, one
+  # figure, and the field is marked low.
+  days_to_maturity: { min: 120, max: 120 }
+  days_to_maturity_basis: sowing
+  # Wisconsin sows the seed "10 to 12 inches apart" and Penn State's table of
+  # spacings for annual flowering plant seeds gives Tropaeolum majus the same
+  # 10 to 12 inches. 10 inches is 25.4 cm and 12 inches is 30.5 cm.
+  sow_spacing_cm: { min: 25.4, max: 30.5 }
+  # What the plants stand at. Georgia's quick reference gives nasturtium 12 to
+  # 24 inches, which is 30.5 to 61.0 cm, and is wider than the sowing gap
+  # because a nasturtium spreads.
+  spacing_in_row_cm: { min: 30.5, max: 61.0 }
+  confidence: medium
+  field_confidence:
+    days_to_maturity: low
+  sources:
+    - tier: 1
+      publisher: University of Wisconsin-Madison Division of Extension
+      title: Nasturtium, Tropaeolum species
+      url: https://hort.extension.wisc.edu/articles/nasturtium-tropaeolum-majus/
+      read_on: 2026-08-13
+      curator: ted
+      locator: Propagating Nasturtium, the half inch depth, the 10 to 12 inch spacing, the seven to ten days and the peat pots
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Germination Requirements for Annuals and Vegetables
+      url: https://yardandgarden.extension.iastate.edu/how-to/germination-requirements-annuals-and-vegetables
+      read_on: 2026-08-13
+      curator: ted
+      locator: Germination Requirements for Select Annuals, Nasturtium row, 65 to 70 F, darkness, 10 to 14 days, 5 to 6 weeks
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Direct Seeding Vegetables and Annuals - Preparation and Care
+      url: https://yardandgarden.extension.iastate.edu/how-to/direct-seeding-vegetables-and-annuals
+      read_on: 2026-08-13
+      curator: ted
+      locator: Direct Seeding Annuals, Prepare the Soil, the three to four weeks before the last frost for cool-season annuals
+    - tier: 1
+      publisher: Penn State Extension
+      title: Sowing Annual Seeds
+      url: https://extension.psu.edu/sowing-annual-seeds
+      read_on: 2026-08-13
+      curator: ted
+      locator: Table 1, representative spacings for annual flowering plant seeds, Tropaeolum majus row
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Nasturtium
+      url: https://extension.umd.edu/resource/nasturtium
+      read_on: 2026-08-13
+      curator: ted
+      locator: Culture, sowing outdoors after the danger of frost has passed and the soil has warmed
+    - tier: 1
+      publisher: University of Arizona Cooperative Extension
+      title: 'Flower Planting Guide for the Low Desert, AZ1100'
+      url: https://extension.arizona.edu/sites/default/files/2024-08/az1100a.pdf
+      read_on: 2026-08-13
+      curator: ted
+      locator: The planting chart, Nasturtiums row, Days from Seed to Bloom column
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 13: Propagation'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/13-propagation
+      read_on: 2026-08-13
+      curator: ted
+      locator: Hardening off
+  conflicts:
+    - field: days_to_maturity
+      resolution: unresolved
+      note: >-
+        Arizona's chart is the only consulted source that publishes a
+        days-from-seed-to-bloom figure for nasturtium, and it gives 120. That
+        chart is written for the Arizona low desert, where the plant is sown in
+        autumn and flowers through the winter, so its figure carries months of
+        cool-season growth that a temperate spring sowing does not have.
+        Wisconsin and NC State both describe a spring-sown plant flowering
+        through the summer and neither publishes a count. The record states the
+        one published figure rather than a corrected one, because correcting it
+        would mean stating a number nobody published, and marks the field low so
+        that no task is ever built from it.
+    - field: sow_outdoor_weeks_relative_to_last_frost
+      resolution: unresolved
+      note: >-
+        Five tier 1 sources and they do not agree about whether nasturtium is
+        frost hardy. Wisconsin sows "once all danger of frost has passed",
+        Maryland sows "after the danger of frost has passed and the soil has had
+        a chance to warm up", and Georgia's quick reference marks the crop
+        Tender. Against that, Iowa State puts nasturtium among the cool-season
+        annuals that "can be sown 3 to 4 weeks before the last frost", and
+        Clemson carries it on its hardy and half-hardy annuals list with the
+        note "seed in early spring". The record takes the later window, because
+        the cost of being wrong is not symmetrical: sowing three weeks early
+        loses the seed and sowing at the frost date loses three weeks of season.
+        That reading is also what the record's own tender frost tolerance
+        allows, and the two are deliberately consistent.
+    - field: sow_indoor_weeks_before_transplant
+      resolution: unresolved
+      note: >-
+        Wisconsin starts the seed "4 to 6 weeks before the date of the last
+        expected spring frost" and Iowa State's table gives five to six weeks
+        from sowing to planting out. The two are counted from different days, so
+        they are not two readings of one figure and the record does not widen
+        one into the other. Iowa State's column is this field's own definition
+        and is the one taken.
+
+water:
+  # NC State tags the plant drought tolerant and dry soils tolerant, and
+  # Wisconsin says it likes dry soils and will tolerate drought while still
+  # asking for regular water to keep it in flower. Arizona's chart marks it
+  # moderate water use. Moderate is what all three support together.
+  water_need: moderate
+  # Clemson: "Most annuals need at least 1 to 1 1/2 inches of water per week
+  # from rain or irrigation." One inch is 25.4 mm and an inch and a half is
+  # 38.1 mm. No consulted source publishes a rate for nasturtium by name.
+  water_mm_per_week: { min: 25.4, max: 38.1 }
+  consistency_faults: []
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Growing Annuals
+      url: https://hgic.clemson.edu/factsheet/growing-annuals/
+      read_on: 2026-08-13
+      curator: ted
+      locator: Watering, one to one and a half inches per week from rain or irrigation
+    - tier: 1
+      publisher: University of Wisconsin-Madison Division of Extension
+      title: Nasturtium, Tropaeolum species
+      url: https://hort.extension.wisc.edu/articles/nasturtium-tropaeolum-majus/
+      read_on: 2026-08-13
+      curator: ted
+      locator: Propagating Nasturtium, watering regularly through the season to keep the plants blooming
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Nasturtium
+      url: https://extension.umd.edu/resource/nasturtium
+      read_on: 2026-08-13
+      curator: ted
+      locator: Description, keeping the plants watered through the hottest and driest part of the summer
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Plant Toolbox: Tropaeolum majus'
+      url: https://plants.ces.ncsu.edu/plants/tropaeolum-majus/
+      read_on: 2026-08-13
+      curator: ted
+      locator: Tags, drought tolerant and dry soils tolerant
+  conflicts:
+    - field: water_mm_per_week
+      resolution: unresolved
+      note: >-
+        The only figure any consulted source publishes is Clemson's rate for
+        annuals in general, so the number is a class figure rather than a
+        nasturtium one. The two sources that do speak about nasturtium pull in
+        opposite directions without giving a rate: NC State calls it drought
+        tolerant and Maryland says to keep it watered through the driest part of
+        the summer. Both are why this group is medium.
+
+harvest:
+  # Cutting blooms and picking leaves, not lifting a plant. A nasturtium picked
+  # over keeps flowering, which is the same mechanism as a cut-and-come-again
+  # leaf crop and is what this value means.
+  harvest_method: cut_and_come_again
+  harvest_window_days: { min: 60, max: 120 }
+  # What a bloom ready to cut looks like. NC State lists the flower as Good Cut
+  # with a Long Bloom Season, and Maryland says the young growth is what to use.
+  ripeness_cues:
+    - The flower is fully open and the spur at the back of it is plump rather than shrivelled
+    - The leaf beside it is young and firm, because an old leaf turns bitter
+    - There are more buds coming behind it on the same stem, so picking this one costs nothing
+  # Clemson: "As flowers fade, remove them before seeds are formed." Wisconsin:
+  # "Deadheading or picking the flowers will prolong blooming."
+  overripe_cost: A faded flower left on the plant sets a three-part seed, and a plant putting its strength into seed opens fewer new flowers
+  confidence: medium
+  field_confidence:
+    harvest_window_days: low
+  sources:
+    - tier: 1
+      publisher: University of Wisconsin-Madison Division of Extension
+      title: Nasturtium, Tropaeolum species
+      url: https://hort.extension.wisc.edu/articles/nasturtium-tropaeolum-majus/
+      read_on: 2026-08-13
+      curator: ted
+      locator: Propagating Nasturtium, deadheading or picking the flowers, and blooming until frost
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Nasturtium
+      url: https://extension.umd.edu/resource/nasturtium
+      read_on: 2026-08-13
+      curator: ted
+      locator: Harvesting, using fresh young leaves and flowers through the season
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Plant Toolbox: Tropaeolum majus'
+      url: https://plants.ces.ncsu.edu/plants/tropaeolum-majus/
+      read_on: 2026-08-13
+      curator: ted
+      locator: Flowers, Flower Value To Gardener, Edible, Good Cut and Long Bloom Season
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Growing Annuals
+      url: https://hgic.clemson.edu/factsheet/growing-annuals/
+      read_on: 2026-08-13
+      curator: ted
+      locator: Maintenance, removing faded flowers before seeds are formed
+  conflicts:
+    - field: harvest_window_days
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a picking period in days for a nasturtium,
+        and none of them could: Wisconsin ends the season at the first autumn
+        frost rather than after a number of days, and NC State simply calls the
+        bloom season long. The number in this field is the curator's reading of
+        those two sentences and is marked low, so no deadline is ever stated
+        from it, exactly as the marigold record does with the same field.
+
+# No training group. Not one consulted source pinches a nasturtium. Wisconsin
+# trims container plants back to stop them crowding their neighbours, which is
+# tidying rather than a training cut, and no stage carries a pinch action.
+training: null
+
+# No heat group. Maryland says the plant grows best in early summer and autumn
+# and that stressed leaves taste stronger, and Wisconsin says the flavour is
+# spicier in hotter weather. Neither publishes a temperature, and a threshold
+# nobody stated would be an invented one.
+heat: null
+
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.direct }
+    typical_duration_days: { min: 7, max: 14 }
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 2
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Have the first shoots pushed through, each carrying one small round leaf?
+    typical_duration_days: { min: 10, max: 16 }
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 2
+    actions: [water, thin]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition:
+      kind: user_observation
+      prompt: Does the plant carry several round leaves on their own long stalks?
+    typical_duration_days: { min: 14, max: 21 }
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water, pot_on, harden_off]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition: { kind: elapsed_days, days: 14 }
+    typical_duration_days: { min: 30, max: 55 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 4
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: flowering
+    entry_condition:
+      kind: user_observation
+      prompt: Are there buds showing colour on stalks held above the leaves?
+    typical_duration_days: { min: 7, max: 20 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 4
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition:
+      kind: user_observation
+      prompt: Is at least one flower fully open, with more buds behind it?
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 4
+    actions: [water, harvest]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial: null
+
+problems:
+  - kind: pest
+    name: Aphid
+    symptoms:
+      - Clusters of small soft insects packed along the newest stems and under the flower buds
+      - A sticky shine on the leaves below them
+    stages_affected: [seedling, vegetative, flowering]
+    conditions_that_favour_it: Soft fast growth, which on this crop usually means the ground was fed when it did not need to be
+    severity: moderate
+  - kind: pest
+    name: Imported cabbageworm
+    symptoms:
+      - Velvety green caterpillars lying along the leaf veins, hard to see against the leaf
+      - Ragged holes eaten out of the middle of the round leaves
+    stages_affected: [vegetative, flowering, harvest]
+    conditions_that_favour_it: Small white butterflies flying over the bed through the summer
+    severity: moderate
+  - kind: pest
+    name: Leafminer
+    symptoms:
+      - Pale winding trails just under the surface of a leaf, which spoil how it looks without weakening the plant
+    stages_affected: [vegetative, flowering, harvest]
+    conditions_that_favour_it: Warm settled weather, on the older leaves lower down the plant
+    severity: moderate
+
+regional_overrides: []
+last_reviewed: 2026-08-13
