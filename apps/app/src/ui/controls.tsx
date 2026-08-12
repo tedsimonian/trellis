@@ -59,15 +59,6 @@ const DISCLOSURE_RULE_GAP = 1;
 const DISCLOSURE_LABEL_WEIGHT = '600';
 
 /**
- * How big a glyph standing inside the primary control is, in dp.
- *
- * The design system draws it at 22 wherever a primary carries one, which is the
- * three buttons in `scenario-onboarding.html`. That is off the icon scale,
- * which steps 20 then 24, and it is taken as the card draws it rather than
- * rounded onto a step the system did not use. The caller draws the glyph, so
- * the size the control expects is stated here rather than assumed there.
- */
-/**
  * How thick the outline of a chosen answer is.
  *
  * The heavy step, which is what the design system draws it at in both places it
@@ -101,16 +92,53 @@ const CHOICE_TICK_SIZE = tokens.icon.size.sm;
  */
 export const CHOICE_GLYPH_SIZE = tokens.icon.size.md;
 
-export const PRIMARY_ICON_SIZE = 22;
+/**
+ * How big a glyph standing inside the primary control is, in dp.
+ *
+ * `screens-sign-in.html` draws it at 24 and names the token: `icon.size.md`.
+ * This was 22 until 2026-08-12, taken off `scenario-onboarding.html`, which drew
+ * 22 before the rhythm push moved that card onto the icon scale. The caller
+ * draws the glyph, so the size the control expects is stated here rather than
+ * assumed there.
+ */
+export const PRIMARY_ICON_SIZE = tokens.icon.size.md;
 
 /**
  * How far that glyph stands from the label it introduces, in dp.
  *
- * `margin-right:10px` on the same three buttons. Ten is not a step of the
- * spacing scale, whose neighbours are 8 and 12, so it is taken as drawn for the
- * same reason the focus ring's 2dp offset is.
+ * `screens-sign-in.html` draws `margin-right:12px` and names the token:
+ * `space.sm`. This was 10 until 2026-08-12, for the same reason
+ * `PRIMARY_ICON_SIZE` was 22.
  */
-const PRIMARY_ICON_GAP = 10;
+const PRIMARY_ICON_GAP = tokens.space.sm;
+
+/**
+ * How wide and tall one of the three pips on a working control is, in dp.
+ *
+ * `component-controls.html` draws `width:6px;height:6px` on each. Six is under
+ * the icon scale's first step on purpose: they are punctuation inside a label
+ * rather than a glyph beside one, and a 20dp mark there would outweigh the word
+ * the gardener is trying to read.
+ */
+const WORKING_PIP_SIZE = 6;
+
+/**
+ * How far apart those pips stand, in dp.
+ *
+ * `gap:4px` on the row that holds them, which is `space.2xs`.
+ */
+const WORKING_PIP_GAP = tokens.space['2xs'];
+
+/**
+ * How solid each pip is, in the order they are drawn.
+ *
+ * The same three figures the card draws, on every control that has a working
+ * state: `opacity:.9`, `.55` and `.25`. They fade rather than move, because the
+ * card is explicit that the three dots are static: a pulse on them is
+ * decoration, and reduce-motion would have to drop it, which would leave the
+ * state with nothing saying it.
+ */
+const WORKING_PIP_OPACITIES = [0.9, 0.55, 0.25] as const;
 
 /**
  * The arrow at the end of a counted line that leads somewhere, in dp.
@@ -206,8 +234,15 @@ function createStyles(scheme: ColorScheme) {
       flexDirection: 'row',
       gap: PRIMARY_ICON_GAP,
     },
+    // Disabled, which `component-controls.html` draws as the paper ramp's sunken
+    // step under the disabled ink. It was `border.strong` under
+    // `action.primaryLabel` until 2026-08-12, which measured 1.59:1 and sat
+    // below every floor in `sunlight.floors` except the decorative one.
     primaryDisabled: {
-      backgroundColor: color('border.strong', scheme),
+      backgroundColor: color('bg.sunken', scheme),
+    },
+    primaryDisabledLabel: {
+      color: color('text.disabled', scheme),
     },
     primaryLabel: {
       ...textStyle('titleMedium'),
@@ -328,6 +363,29 @@ function createStyles(scheme: ColorScheme) {
     outlinePressed: {
       backgroundColor: color('bg.sunken', scheme),
     },
+    // A control that is doing the thing it was pressed for. The label is a verb
+    // and the surface steps once, and which ramp it steps along is the only
+    // difference between the two controls that have this state: an ink fill has
+    // an ink ramp, and a boundary control has no fill to step so it steps along
+    // the paper ramp instead. `component-sign-out.html` writes that down.
+    primaryWorking: {
+      backgroundColor: color('action.primaryFillPressed', scheme),
+    },
+    outlineWorking: {
+      backgroundColor: color('bg.sunken', scheme),
+    },
+    // The label and its three pips as one line, so the pips read as punctuation
+    // on the verb rather than as a mark of their own beside it.
+    workingBody: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      gap: WORKING_PIP_GAP,
+    },
+    workingPip: {
+      borderRadius: tokens.radius.pill,
+      height: WORKING_PIP_SIZE,
+      width: WORKING_PIP_SIZE,
+    },
     // The quiet control. Full width and centred, with an underline, which is one
     // of the three things that tell it apart from the disclosure.
     quiet: {
@@ -352,11 +410,45 @@ function createStyles(scheme: ColorScheme) {
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
 /**
+ * The three pips that say a control is doing the thing it was pressed for.
+ *
+ * They stand after the verb rather than replacing it, which is the whole of the
+ * rule `component-controls.html` and `component-sign-out.html` both state: the
+ * control never becomes a spinner, because the gardener has to still be able to
+ * read what they pressed.
+ *
+ * They take the label's own colour, which is what `background: currentColor`
+ * says on each of the three. React Native has no `currentColor`, so the caller
+ * resolves the role its own label is drawn in and hands it over.
+ *
+ * @param props.ink - The colour the label beside them is drawn in.
+ */
+function WorkingPips({ ink }: { readonly ink: string }): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <>
+      {WORKING_PIP_OPACITIES.map((opacity) => (
+        <View key={opacity} style={[styles.workingPip, { backgroundColor: ink, opacity }]} />
+      ))}
+    </>
+  );
+}
+
+/**
  * The one thing being asked for on this screen.
  *
  * @param props.label - A verb the gardener would say. Never OK, Submit or Confirm.
  * @param props.onPress - What pressing it does.
  * @param props.disabled - Rare by design, and the screen should say why beneath it.
+ *        It is not how a control says it is busy: see `working`.
+ * @param props.working - Whether the act this control started is still running.
+ *        The label steps to a verb, the fill steps along the ink ramp and three
+ *        pips stand after the label, and the control stops answering a press so
+ *        that a second one cannot start a second act behind the first. Greying
+ *        it out instead is what this replaced on 2026-08-12: the disabled
+ *        drawing says the control is shut, and a control mid-act is the opposite
+ *        of shut. The caller supplies the verb, because only the caller knows
+ *        what was pressed.
  * @param props.icon - A glyph before the label, drawn at `PRIMARY_ICON_SIZE` in
  *        the `action.primaryLabel` role. The system puts one here only where the
  *        control hands off to something outside the product, so it is the
@@ -366,24 +458,39 @@ export function PrimaryButton({
   label,
   onPress,
   disabled = false,
+  working = false,
   icon = null,
-}: ControlProps & { readonly icon?: React.ReactNode }): React.JSX.Element {
+}: ControlProps & {
+  readonly working?: boolean;
+  readonly icon?: React.ReactNode;
+}): React.JSX.Element {
+  const scheme = useScheme();
   const styles = useThemed(THEMES);
+  // Working takes the fill, because a control cannot be both mid-act and shut
+  // and the act is the more recent fact about it. Both stop it answering a
+  // press, which is what the `disabled` prop and the flag beside it both say;
+  // `busy` is the one that separates them, and `component-sign-out.html` asks
+  // for both outright so that the working state is announced and not only drawn.
+  const shut = disabled && !working;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      disabled={disabled}
+      accessibilityState={{ busy: working, disabled: disabled || working }}
+      disabled={disabled || working}
       onPress={onPress}
       style={({ pressed }) => [
         styles.primary,
         pressed && styles.primaryPressed,
-        disabled && styles.primaryDisabled,
+        shut && styles.primaryDisabled,
+        working && styles.primaryWorking,
       ]}
     >
       <View style={styles.primaryContent}>
         {icon}
-        <Text style={styles.primaryLabel}>{label}</Text>
+        <View style={styles.workingBody}>
+          <Text style={[styles.primaryLabel, shut && styles.primaryDisabledLabel]}>{label}</Text>
+          {working ? <WorkingPips ink={color('action.primaryLabel', scheme)} /> : null}
+        </View>
       </View>
     </Pressable>
   );
@@ -624,16 +731,37 @@ export function DisclosedRegion({ text }: { readonly text: string }): React.JSX.
  *
  * @param props.label - A verb the gardener would say.
  * @param props.onPress - What pressing it does.
+ * @param props.working - Whether the act this control started is still running.
+ *        A boundary control has no fill to step, so the same rule reads on the
+ *        paper ramp instead: the surface goes from the canvas to `bg.sunken`,
+ *        one step, and the outline and the label do not move.
+ *        `component-sign-out.html` writes that down, and it is the reason this
+ *        control has to have the state at all: without it the control greys,
+ *        un-greys, and the gardener is still signed in with nothing said.
  */
-export function OutlineButton({ label, onPress }: ControlProps): React.JSX.Element {
+export function OutlineButton({
+  label,
+  onPress,
+  working = false,
+}: ControlProps & { readonly working?: boolean }): React.JSX.Element {
+  const scheme = useScheme();
   const styles = useThemed(THEMES);
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ busy: working, disabled: working }}
+      disabled={working}
       onPress={onPress}
-      style={({ pressed }) => [styles.outline, pressed && styles.outlinePressed]}
+      style={({ pressed }) => [
+        styles.outline,
+        pressed && styles.outlinePressed,
+        working && styles.outlineWorking,
+      ]}
     >
-      <Text style={styles.outlineLabel}>{label}</Text>
+      <View style={styles.workingBody}>
+        <Text style={styles.outlineLabel}>{label}</Text>
+        {working ? <WorkingPips ink={color('action.secondaryLabel', scheme)} /> : null}
+      </View>
     </Pressable>
   );
 }

@@ -15,10 +15,11 @@ import { useScheme } from '../theme';
  * rather than a hunt.
  *
  * Because it is drawn rather than taken from the system, it invents nothing it
- * does not have to. Every colour is a token, the size is the one the sign-in
- * panel of `scenario-onboarding.html` draws its mark at, the unit box is the
- * icon set's own, and the leaf is the system's `leaf` glyph placed by a
- * transform rather than a second drawing of a leaf.
+ * does not have to. Every colour is a token, the size and every coordinate below
+ * are read off `#brand-provisional` in `screens-sign-in.html`, which is the card
+ * that settles this screen, the unit box is the icon set's own, and the leaf is
+ * the system's `leaf` glyph placed by a transform rather than a second drawing
+ * of a leaf.
  *
  * What it draws: a trellis, which is a frame that something grows up. Three
  * uprights and two rails at the hairline weight, and the system's leaf standing
@@ -32,12 +33,17 @@ export const PLACEHOLDER_LOGO_ID = 'placeholder-logo';
 /**
  * How wide and tall the mark is, in dp.
  *
- * The sign-in panel of `scenario-onboarding.html` draws its mark at 52. That is
- * off the icon scale, whose largest step is 44, and it is taken as the card
- * draws it rather than rounded onto a step the system did not use. The same
- * reading `ui/frost.tsx` takes of its 15dp statusline glyph.
+ * `screens-sign-in.html` draws it at 44 and names the token: `icon.size.2xl`,
+ * the largest step the icon scale has. It was 52 until 2026-08-12, taken off the
+ * sign-in panel of `scenario-onboarding.html`, which drew 52 before the rhythm
+ * push moved that card onto the scale.
+ *
+ * **The size and the geometry below moved together, and they had to.** The frame
+ * this file drew before ran from 4.5 to 19.5 of a 24 unit box, which is under
+ * two thirds of the width it was given, and it needed a box off the scale to
+ * read at all. A narrower frame in a bigger box reads smaller, not larger.
  */
-export const PLACEHOLDER_LOGO_SIZE = 52;
+export const PLACEHOLDER_LOGO_SIZE = tokens.icon.size['2xl'];
 
 /** The unit box every shape below is drawn on, which is the icon set's own. */
 const VIEW_BOX_UNITS = 24;
@@ -45,20 +51,26 @@ const VIEW_BOX_UNITS = 24;
 const VIEW_BOX = `0 0 ${String(VIEW_BOX_UNITS)} ${String(VIEW_BOX_UNITS)}`;
 
 /**
- * The frame, in unit-box coordinates: where the uprights stand, how far they
- * run, and where the rails cross them.
+ * The frame, in unit-box coordinates, read off `#brand-provisional` in
+ * `screens-sign-in.html`: where the uprights stand, how far they run, and where
+ * the rails cross them.
  *
  * It fills the lower half of the box and leaves the upper half to the leaf, so
  * the two read as one thing growing out of another rather than as a glyph laid
  * over a pattern. Three uprights rather than two, because two and a pair of
  * rails draw a hash rather than a trellis.
+ *
+ * The rails run the full width of the icon set's own 24 unit box and the leaf
+ * reaches the top of it, so the mark fills the square it is given rather than
+ * sitting in the middle of one. That is what earns it `icon.size.2xl` instead of
+ * a box off the scale.
  */
-const FRAME_UPRIGHTS = [8, 12, 16] as const;
+const FRAME_UPRIGHTS = [7.8, 12.5, 17.2] as const;
 const FRAME_TOP = 10;
-const FRAME_BOTTOM = 22;
-const FRAME_RAILS = [14, 18.5] as const;
-const FRAME_LEFT = 4.5;
-const FRAME_RIGHT = 19.5;
+const FRAME_BOTTOM = 22.6;
+const FRAME_RAILS = [14.2, 18.4] as const;
+const FRAME_LEFT = 3;
+const FRAME_RIGHT = 22;
 
 const FRAME = [
   ...FRAME_UPRIGHTS.map((x) => `M${String(x)} ${String(FRAME_TOP)}V${String(FRAME_BOTTOM)}`),
@@ -99,7 +111,7 @@ const LEAF_PLACEMENT = [
  * Hidden from a screen reader on purpose. The title beside it is the word
  * Trellis, so a label here would read the product's name out twice.
  *
- * @returns The mark, at the size the design system's own sign-in panel draws one.
+ * @returns The mark, at the size `screens-sign-in.html` draws one.
  */
 export function PlaceholderLogo(): React.JSX.Element {
   const scheme = useScheme();
@@ -120,8 +132,8 @@ export function PlaceholderLogo(): React.JSX.Element {
           strokeLinecap="round"
           strokeWidth={tokens.border.hairline}
         />
-        {/* The one colour on the mark, and it is the colour the design system's
-            own sign-in panel draws its glyph in. Growth is the scarcest hue in
+        {/* The one colour on the mark, and it is the colour `screens-sign-in.html`
+            draws its glyph in. Growth is the scarcest hue in
             this palette, which is why the frame takes ink and only the living
             part of the mark spends it. */}
         <G transform={LEAF_PLACEMENT}>

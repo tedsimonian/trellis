@@ -39,14 +39,27 @@ function createStyles(scheme: ColorScheme) {
       color: color('text.secondary', scheme),
       textAlign: 'center',
     },
+    // The one drawing the system gives a genuine failure: a card with the late
+    // rule down its side, saying what happened, saying what is safe, and
+    // offering one action. `.card.ruled.late` in `ds-shared.css`, which every
+    // card that states a failure reaches for.
+    //
+    // The padding is the card's own `12px 16px 16px`, which is the sm step over
+    // the gutter over the md step, and the rule is the heavy weight in
+    // `status.late.base`. It was a plain hairline card until 2026-08-12, which
+    // left the failure wearing the same box as every other raised surface.
     failed: {
       alignSelf: 'stretch',
       backgroundColor: color('bg.raised', scheme),
       borderColor: color('border.hairline', scheme),
+      borderLeftColor: color('status.late.base', scheme),
+      borderLeftWidth: tokens.border.heavy,
       borderRadius: tokens.radius.md,
       borderWidth: tokens.border.hairline,
       gap: tokens.space.sm,
-      padding: tokens.space.md,
+      paddingBottom: tokens.space.md,
+      paddingHorizontal: tokens.space.md,
+      paddingTop: tokens.space.sm,
     },
     failedHeading: {
       ...textStyle('titleMedium'),
@@ -140,6 +153,51 @@ export function Statement({
 }
 
 /**
+ * What the agent says when something genuinely did not happen.
+ *
+ * `component-states.html` draws it once and every surface that has to say a
+ * failure draws that: a card ruled in the late colour, a heading that is the
+ * agent's own, a sentence that says what is still true, and at most one action.
+ * No code reaches the surface; the code goes to the log.
+ *
+ * **The heading is the agent's, always.** Not the platform's, and never a word
+ * the voice rules ban. The sentence under it names the reason in words a
+ * gardener uses, and where the platform reports something the product does not
+ * recognise it is shown as the platform said it rather than as a friendly
+ * invention, because a made-up reason hides the one detail that would identify
+ * it.
+ *
+ * **The action is optional and usually absent.** Where the control that would
+ * retry is already on the screen, the card carries none and that control is the
+ * retry: a second copy of it inside the message would be two offers of one
+ * thing. That is what both the sign-in screen and the account screen do, and it
+ * is also why they put the card above the control rather than under it.
+ *
+ * @param props.heading - What the agent could not do, in its own voice.
+ * @param props.sentence - The reason, and what is still true.
+ * @param props.children - The one action, where the screen does not already
+ *        carry it.
+ */
+export function FailureCard({
+  heading,
+  sentence,
+  children = null,
+}: {
+  readonly heading: string;
+  readonly sentence: string;
+  readonly children?: React.ReactNode;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <View style={styles.failed}>
+      <Text style={styles.failedHeading}>{heading}</Text>
+      <Text style={styles.failedSentence}>{sentence}</Text>
+      {children}
+    </View>
+  );
+}
+
+/**
  * What the app says when it is showing something it could not check.
  *
  * @param props.notice - Which of the three applies.
@@ -156,11 +214,9 @@ export function NoticeStrip({
 
   if (notice.kind === 'failed') {
     return (
-      <View style={styles.failed}>
-        <Text style={styles.failedHeading}>{FAILED_HEADING}</Text>
-        <Text style={styles.failedSentence}>{FAILED_SENTENCE}</Text>
+      <FailureCard heading={FAILED_HEADING} sentence={FAILED_SENTENCE}>
         <ChoiceButton label={TRY_AGAIN} onPress={onRetry} />
-      </View>
+      </FailureCard>
     );
   }
 

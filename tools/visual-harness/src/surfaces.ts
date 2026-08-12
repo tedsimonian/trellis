@@ -71,6 +71,15 @@ export interface AppSurface {
   readonly fixtureGarden?: boolean;
 
   /**
+   * Which state to drive sign-in or sign-out to, where this is one of theirs.
+   *
+   * The name `google-auth.harness.ts` recognises, which is what decides whether
+   * the call answers, refuses or never answers at all. Both cards draw four
+   * states each and only one of the eight is reachable in a browser without it.
+   */
+  readonly authAt?: string;
+
+  /**
    * Which screen of onboarding to open on, where this is an onboarding surface.
    *
    * The route's own name, and a question index after a colon for step three:
@@ -310,14 +319,65 @@ const KNOW_IT_WORKED = 'You will know it worked when';
 /** What the reason behind the job says once it is open. */
 const HIDE_THE_REASON = 'Hide the reason';
 
+/** The promise under the control, which only a first run draws. */
+const FIRST_RUN_NOTE = 'You will not be asked for anything else until it is needed.';
+
+/** The one control on the sign-in screen, which is how its later states are reached. */
+const CONTINUE_WITH_GOOGLE = 'Continue with Google';
+
+/** The account row on the You tab, which is what opens the account screen. */
+const ACCOUNT_ROW = 'Account';
+
+/** The legend over the address, which only the account screen draws. */
+const SIGNED_IN_AS = 'Signed in as';
+
+/** The one control on the account screen. */
+const SIGN_OUT = 'Sign out';
+
 export const APP_SURFACES: readonly AppSurface[] = [
   {
     name: 'signin',
     summary: 'The sign-in surface, with no session.',
     signedIn: false,
     titledWhen: 'Trellis',
-    drawnWhen: 'You will not be asked for anything else until it is needed.',
+    drawnWhen: FIRST_RUN_NOTE,
     steps: [],
+  },
+  {
+    name: 'signin-returning',
+    summary: 'The sign-in surface for a phone that has signed in with Google before.',
+    signedIn: false,
+    titledWhen: 'Trellis',
+    drawnWhen: 'You signed in with Google last time.',
+    steps: [],
+    authAt: 'signin-returning',
+  },
+  {
+    name: 'signin-working',
+    summary: 'The sign-in surface with the sign-in running.',
+    signedIn: false,
+    titledWhen: 'Trellis',
+    drawnWhen: 'Signing you in',
+    steps: [CONTINUE_WITH_GOOGLE],
+    authAt: 'signin-working',
+  },
+  {
+    name: 'signin-failed',
+    summary: 'The sign-in surface after a sign-in that did not happen.',
+    signedIn: false,
+    titledWhen: 'Trellis',
+    drawnWhen: 'I could not sign you in.',
+    steps: [CONTINUE_WITH_GOOGLE],
+    authAt: 'signin-failed',
+  },
+  {
+    name: 'signin-landed',
+    summary: 'The sign-in surface a half-finished sign-out lands on.',
+    signedIn: false,
+    titledWhen: 'Trellis',
+    drawnWhen: 'Google still remembers this account on this phone.',
+    steps: [],
+    authAt: 'signin-landed',
   },
   {
     name: 'tasks',
@@ -420,6 +480,35 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'You',
     drawnWhen: 'The app',
     steps: ['You'],
+  },
+  {
+    name: 'account',
+    summary: 'The account, one step behind the You tab, with the way out on it.',
+    signedIn: true,
+    // The account is a screen pushed over the You tab rather than a fifth
+    // destination, and the browser title is the innermost focused route, so this
+    // is what tells a picture of the account from a picture of the list beneath.
+    titledWhen: 'Account',
+    drawnWhen: SIGNED_IN_AS,
+    steps: ['You', ACCOUNT_ROW],
+  },
+  {
+    name: 'account-working',
+    summary: 'The account screen with the sign-out running.',
+    signedIn: true,
+    titledWhen: 'Account',
+    drawnWhen: 'Signing you out',
+    steps: ['You', ACCOUNT_ROW, SIGN_OUT],
+    authAt: 'account-working',
+  },
+  {
+    name: 'account-failed',
+    summary: 'The account screen after a sign-out that did not happen.',
+    signedIn: true,
+    titledWhen: 'Account',
+    drawnWhen: 'I could not sign you out.',
+    steps: ['You', ACCOUNT_ROW, SIGN_OUT],
+    authAt: 'account-failed',
   },
   {
     name: 'onboarding-live',

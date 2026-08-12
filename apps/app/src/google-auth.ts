@@ -9,6 +9,7 @@ import type { Session } from '@supabase/supabase-js';
 
 import { env } from './env';
 import { ensureProfile } from './profile';
+import { recordLandingNote } from './sign-in/landing-note';
 import { performSignOut, type SignOutOutcome } from './sign-out';
 import { supabase } from './supabase';
 
@@ -56,6 +57,16 @@ export function hasSignedInBefore(): boolean {
 }
 
 /**
+ * What is said when the phone's Play Services is too old to sign in.
+ *
+ * Exported because it is the reason `screens-sign-in.html` draws its own failed
+ * state with, and the visual harness drives that state so the picture it takes
+ * says the same words the app really says rather than a retyped copy of them.
+ */
+export const PLAY_SERVICES_OUT_OF_DATE =
+  'This phone needs an up-to-date Google Play Services to sign in.';
+
+/**
  * The native failures worth rewording, keyed by the code the module reports.
  *
  * Only these two. Every other code is shown as itself, because inventing
@@ -64,16 +75,26 @@ export function hasSignedInBefore(): boolean {
  */
 const MESSAGE_BY_NATIVE_CODE: Readonly<Record<string, string>> = {
   [statusCodes.IN_PROGRESS]: 'A sign-in is already in progress.',
-  [statusCodes.PLAY_SERVICES_NOT_AVAILABLE]:
-    'This phone needs an up-to-date Google Play Services to sign in.',
+  [statusCodes.PLAY_SERVICES_NOT_AVAILABLE]: PLAY_SERVICES_OUT_OF_DATE,
 };
+
+/**
+ * What is said under the heading when Google reported nothing readable.
+ *
+ * `voice-rules.html` bans *error*, *invalid* and *failed* by name, and this line
+ * said "Sign-in failed." until 2026-08-12. What replaces it is not a friendlier
+ * guess at the cause: `screens-sign-in.html` is explicit that a made-up reason
+ * hides the one detail that would identify the failure, so this says only the
+ * true thing, which is that there is no reason to pass on.
+ */
+const NO_REASON_GIVEN = 'Google did not say why. Try again.';
 
 /**
  * @param error - Whatever was thrown.
  * @returns Its message, or a stand-in when it was not an error.
  */
 function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : 'Sign-in failed.';
+  return error instanceof Error ? error.message : NO_REASON_GIVEN;
 }
 
 /**
@@ -89,9 +110,14 @@ function describeFailure(error: unknown): SignInOutcome {
   if (error.code === statusCodes.SIGN_IN_CANCELLED) {
     return { kind: 'cancelled' };
   }
+  // A code the product does not recognise is shown as the platform reported it,
+  // which is `screens-sign-in.html`'s own rule: where the reason is not one the
+  // product knows, the platform's own sentence is shown rather than a friendly
+  // invention. The code goes with it because it is the one detail that would
+  // identify the failure, and the sentence alone often does not.
   return {
     kind: 'failed',
-    message: MESSAGE_BY_NATIVE_CODE[error.code] ?? `Google sign-in failed (${error.code}).`,
+    message: MESSAGE_BY_NATIVE_CODE[error.code] ?? `${messageOf(error)} (${error.code})`,
   };
 }
 
@@ -189,13 +215,18 @@ export async function signInWithGoogle(): Promise<SignInOutcome> {
  *
  * The rule and its two failure paths live in `sign-out.ts`, which knows nothing
  * about Supabase or Play Services. This is the wiring: the two calls the rule
- * needs, and nothing else.
+ * needs, and where the note goes.
+ *
+ * The note is left here rather than handed to the caller, because the caller is
+ * the screen that is about to be replaced. See `sign-in/landing-note.ts`.
  *
  * @returns Whether the gardener is signed out, and what to say if not.
  */
 export async function signOut(): Promise<SignOutOutcome> {
-  return await performSignOut(
+  const outcome = await performSignOut(
     () => supabase.auth.signOut(),
     () => GoogleSignin.signOut(),
   );
+  if (outcome.kind === 'signed-out') recordLandingNote(outcome.note);
+  return outcome;
 }

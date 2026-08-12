@@ -6,11 +6,13 @@ import { describe, expect, it, vi } from 'vitest';
 import type { SignInOutcome } from '../google-auth';
 import {
   CONTINUE_WITH_GOOGLE,
+  COULD_NOT_SIGN_YOU_IN,
   FIRST_RUN_NOTE,
   FIRST_RUN_PROMISE,
   FIRST_RUN_TITLE,
   RETURNING_PROVIDER_LINE,
   RETURNING_TITLE,
+  SIGNING_YOU_IN,
 } from '../sign-in/copy';
 import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../theme';
 import { PRIMARY_ICON_SIZE } from '../ui/controls';
@@ -21,16 +23,21 @@ import { SignInScreen } from './sign-in-screen';
 /**
  * The sign-in screen, held to the card that states it.
  *
- * `scenario-onboarding.html` draws this screen twice: a first run, and somebody
- * whose phone has signed in before. Until 2026-08-11 the app drew neither, and
- * `app.tsx` carried a comment saying the sign-in surface sat outside the design
- * system on purpose. This file is what stops that drifting back: every value
- * asserted here is read from `@trellis/design-tokens` rather than typed, so a
- * token that moves in the system moves the test with it and a screen that stops
- * following the system fails rather than merely looking wrong.
+ * `screens-sign-in.html` draws this screen four times: a first run and somebody
+ * whose phone has signed in before, both at rest, then the same screen while the
+ * sign-in runs and the same screen when it did not happen. Until 2026-08-11 the
+ * app drew neither variant, and `app.tsx` carried a comment saying the sign-in
+ * surface sat outside the design system on purpose. This file is what stops that
+ * drifting back: every value asserted here is read from `@trellis/design-tokens`
+ * rather than typed, so a token that moves in the system moves the test with it
+ * and a screen that stops following the system fails rather than merely looking
+ * wrong.
  *
- * Both variants and both palettes, because the returning variant is a whole
- * state the card names and a state nobody draws is a state nobody has checked.
+ * All four drawings and both palettes, because a state nobody draws is a state
+ * nobody has checked. The working state is here for a harder reason than
+ * symmetry: it replaced a disabled control drawing `action.primaryLabel` on
+ * `border.strong`, which measured 1.59:1 and was the whole of what a gardener
+ * saw for as long as a sign-in takes.
  */
 
 /** The palette the screen is drawn in, swapped per test. */
@@ -107,12 +114,13 @@ async function drawSignIn(
   returning: boolean,
   onSignIn: () => Promise<SignInOutcome> = neverAnswers,
   insets: EdgeInsets = NO_INSETS,
+  landingNote: string | null = null,
 ): Promise<void> {
   palette.scheme = scheme;
   device.insets = insets;
   await render(
     <ThemeProvider>
-      <SignInScreen onSignIn={onSignIn} returning={returning} />
+      <SignInScreen landingNote={landingNote} onSignIn={onSignIn} returning={returning} />
     </ThemeProvider>,
   );
 }
@@ -328,29 +336,135 @@ describe.each(SCHEMES)('the gardener who has signed in before, in %s', (scheme) 
   });
 });
 
-describe('what the screen says when a sign-in does not finish', () => {
-  /** What Supabase or Play Services said went wrong. */
-  const MESSAGE = 'Google returned no ID token. Check the web client id.';
-
-  it('states the failure in the late ink, in place of the note rather than under it', async () => {
-    await drawSignIn('light', false, () => Promise.resolve({ kind: 'failed', message: MESSAGE }));
+describe.each(SCHEMES)('the screen while the sign-in runs, in %s', (scheme) => {
+  it('draws the working state rather than greying the control out', async () => {
+    await drawSignIn(scheme, false);
 
     await userEvent.press(control());
 
-    expect(styleOf(line(MESSAGE))).toMatchObject({
-      color: color('status.late.ink', 'light'),
-      textAlign: 'center',
+    // The label is a verb, the fill steps along the ink ramp, and the label
+    // keeps the paper role it had. What it must never be again is
+    // `action.primaryLabel` on `border.strong`, which the disabled drawing gave
+    // it: 1.59:1, below every floor in `sunlight.floors` bar the decorative one.
+    const running = screen.getByRole('button', { name: new RegExp(SIGNING_YOU_IN, 'u') });
+    expect(styleOf(running)).toMatchObject({
+      backgroundColor: color('action.primaryFillPressed', scheme),
     });
-    // Two lines under one control is the screen the card refuses. The note is
-    // still true and comes back when the failure clears.
-    expect(screen.queryByText(FIRST_RUN_NOTE)).toBeNull();
+    expect(styleOf(line(SIGNING_YOU_IN))).toMatchObject({
+      color: color('action.primaryLabel', scheme),
+    });
   });
 
-  it('says nothing at all when the gardener simply closed the account chooser', async () => {
-    await drawSignIn('light', false, () => Promise.resolve({ kind: 'cancelled' }));
+  it('says it is busy rather than shut, and answers no second press', async () => {
+    const started = vi.fn(neverAnswers);
+    await drawSignIn(scheme, false, started);
+
+    await userEvent.press(control());
+    const running = screen.getByRole('button', { name: new RegExp(SIGNING_YOU_IN, 'u') });
+    // Busy as well as shut, which is what `component-sign-out.html` asks for by
+    // name: the flag says the control cannot be pressed and `busy` says why, so
+    // the state is announced and not only drawn. A second press would otherwise
+    // start a second sign-in behind the first.
+    expect(running.props['accessibilityState']).toMatchObject({ busy: true, disabled: true });
+
+    await userEvent.press(running);
+    expect(started).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the promise under the control while it runs', async () => {
+    await drawSignIn(scheme, false);
 
     await userEvent.press(control());
 
     expect(line(FIRST_RUN_NOTE)).toBeTruthy();
+  });
+});
+
+describe.each(SCHEMES)('what the screen says when a sign-in does not finish, in %s', (scheme) => {
+  /** What Supabase or Play Services said went wrong. */
+  const MESSAGE = 'Google returned no ID token. Check the web client id.';
+
+  /** A sign-in that answers with that. */
+  const refuses = (): Promise<SignInOutcome> =>
+    Promise.resolve<SignInOutcome>({ kind: 'failed', message: MESSAGE });
+
+  it('gives the failure the agent’s own heading and the platform’s own reason', async () => {
+    await drawSignIn(scheme, false, refuses);
+
+    await userEvent.press(control());
+
+    expect(line(COULD_NOT_SIGN_YOU_IN)).toBeTruthy();
+    expect(line(MESSAGE)).toBeTruthy();
+  });
+
+  it('draws it as the card the states card rules in the late colour', async () => {
+    await drawSignIn(scheme, false, refuses);
+
+    await userEvent.press(control());
+
+    expect(styleOf(drawn(line(COULD_NOT_SIGN_YOU_IN).parent, 'failure card'))).toMatchObject({
+      backgroundColor: color('bg.raised', scheme),
+      borderLeftColor: color('status.late.base', scheme),
+      borderLeftWidth: tokens.border.heavy,
+      borderRadius: tokens.radius.md,
+    });
+  });
+
+  it('says it above the control, because the control underneath is the retry', async () => {
+    await drawSignIn(scheme, false, refuses);
+
+    await userEvent.press(control());
+
+    // A reason printed after the only thing that can act on it is a reason read
+    // too late. The card carries no second control of its own for the same
+    // reason: the primary below it is already the retry.
+    const card = drawn(line(COULD_NOT_SIGN_YOU_IN).parent, 'failure card');
+    const foot = ancestorStyled(card, 'gap');
+    // Three things in the foot on a first run that did not sign in: the
+    // failure, the control, and the promise, in that order.
+    expect(foot.children).toHaveLength(3);
+    expect(foot.children[0]).toBe(card);
+    expect(foot.children[1]).toBe(control());
+  });
+
+  it('keeps the promise under the control, which no longer shares a slot with it', async () => {
+    await drawSignIn(scheme, false, refuses);
+
+    await userEvent.press(control());
+
+    // The two shared one line until 2026-08-12, when the failure moved above
+    // the control. Both are true at once and both are drawn.
+    expect(line(FIRST_RUN_NOTE)).toBeTruthy();
+  });
+
+  it('says nothing at all when the gardener simply closed the account chooser', async () => {
+    await drawSignIn(scheme, false, () => Promise.resolve({ kind: 'cancelled' }));
+
+    await userEvent.press(control());
+
+    expect(line(FIRST_RUN_NOTE)).toBeTruthy();
+    expect(screen.queryByText(COULD_NOT_SIGN_YOU_IN)).toBeNull();
+  });
+});
+
+describe('what a sign-out can leave behind for this screen', () => {
+  /** The half of a sign-out that can fail after the session has already gone. */
+  const NOTE = 'I signed you out, but Google still remembers this account on this phone.';
+
+  it('says it on the band, in place of the provider line', async () => {
+    // `component-sign-out.html` names this hole: by the time there is something
+    // to say, the account screen that would say it has been replaced. Both
+    // sentences are one statement about the account this phone last used, and
+    // the band holds one of them, so the more specific of the two wins.
+    await drawSignIn('light', true, neverAnswers, NO_INSETS, NOTE);
+
+    expect(line(NOTE)).toBeTruthy();
+    expect(screen.queryByText(RETURNING_PROVIDER_LINE)).toBeNull();
+  });
+
+  it('leaves the provider line alone when a sign-out left nothing', async () => {
+    await drawSignIn('light', true);
+
+    expect(line(RETURNING_PROVIDER_LINE)).toBeTruthy();
   });
 });

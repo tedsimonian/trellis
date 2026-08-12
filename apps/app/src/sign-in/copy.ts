@@ -6,10 +6,10 @@
  * folk-measure and hardcoded-unit gates, so prose the product speaks cannot be
  * written anywhere the gates are not watching.
  *
- * Every string here is the design system's own wording, taken from the sign-in
- * panel of `scenario-onboarding.html` rather than written. That card is the one
- * statement of what this screen says, and it says two things: what the product
- * will do, and what it will not ask for.
+ * Every string here is the design system's own wording, taken from
+ * `screens-sign-in.html` rather than written. That card is the one statement of
+ * what this screen says, and it says three things: what the product will do,
+ * what it will not ask for, and what it says when the sign-in did not happen.
  */
 
 /** The product's own name, which is what the first-run screen is titled with. */
@@ -54,3 +54,15 @@ export const RETURNING_PROVIDER_LINE = 'You signed in with Google last time.';
 
 /** The one control on the screen, at both runs. */
 export const CONTINUE_WITH_GOOGLE = 'Continue with Google';
+
+/** The same control while the sign-in is running, which is the verb it takes. */
+export const SIGNING_YOU_IN = 'Signing you in';
+
+/**
+ * The heading over a sign-in that did not happen.
+ *
+ * The agent's own, always, and never the platform's. `screens-sign-in.html` is
+ * explicit that the reason under it is a separate sentence: a heading that
+ * carried the reason would be the platform speaking in the product's voice.
+ */
+export const COULD_NOT_SIGN_YOU_IN = 'I could not sign you in.';

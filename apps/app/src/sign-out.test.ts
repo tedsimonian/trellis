@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { performSignOut, type EndSessionCall, type ForgetAccountCall } from './sign-out';
+import {
+  ACCOUNT_STILL_CACHED,
+  STILL_SIGNED_IN,
+  performSignOut,
+  type EndSessionCall,
+  type ForgetAccountCall,
+} from './sign-out';
 
 /**
  * A Supabase sign-out that resolves the way the real client does.
@@ -76,7 +82,7 @@ describe('performSignOut', () => {
 
     const outcome = await performSignOut(session.call, account.call);
 
-    expect(outcome).toStrictEqual({ kind: 'signed-out' });
+    expect(outcome).toStrictEqual({ kind: 'signed-out', note: null });
     expect(session.ran()).toBe(1);
     expect(account.ran()).toBe(1);
   });
@@ -124,38 +130,45 @@ describe('performSignOut', () => {
     expect(account.ran()).toBe(1);
   });
 
-  it('says something a gardener can read when Supabase throws a non-error', async () => {
+  it('says what is still true when Supabase throws a non-error', async () => {
     const outcome = await performSignOut(endsThrowing('nope'), forgets().call);
 
-    expect(outcome).toStrictEqual({ kind: 'failed', message: 'I could not sign you out.' });
+    // The sentence `component-sign-out.html` draws under the heading: two facts
+    // and no code. The heading is the screen's, so this is only the reason.
+    expect(outcome).toStrictEqual({ kind: 'failed', message: STILL_SIGNED_IN });
   });
 
-  it('reports a Google failure even though the session ended cleanly', async () => {
+  it('carries a Google failure as a note, because the gardener is signed out anyway', async () => {
     const outcome = await performSignOut(
       endsWith(null).call,
       forgets(new Error('Play Services unavailable')).call,
     );
 
-    expect(outcome).toStrictEqual({ kind: 'failed', message: 'Play Services unavailable' });
-  });
-
-  it('names the cached account when Google throws a non-error', async () => {
-    const outcome = await performSignOut(endsWith(null).call, forgets('nope').call);
-
+    // Not a failure. The session ended, so there is nothing on the screen to
+    // press and nothing the gardener can do about it; the one thing worth
+    // saying is which account this phone still holds. Reporting it as a failure
+    // is what put "I signed you out, but..." over a control offering to sign
+    // them out again.
     expect(outcome).toStrictEqual({
-      kind: 'failed',
-      message: 'I signed you out, but Google still remembers this account on this phone.',
+      kind: 'signed-out',
+      note: ACCOUNT_STILL_CACHED,
     });
   });
 
-  it('shows the session failure first when both halves fail', async () => {
+  it('says the same thing whatever Google threw, because there is nothing to act on', async () => {
+    const outcome = await performSignOut(endsWith(null).call, forgets('nope').call);
+
+    expect(outcome).toStrictEqual({ kind: 'signed-out', note: ACCOUNT_STILL_CACHED });
+  });
+
+  it('carries only the session failure when both halves fail', async () => {
     const outcome = await performSignOut(
       endsWith({ message: 'Session already revoked' }).call,
       forgets(new Error('Play Services unavailable')).call,
     );
 
-    // Two failures, one line to say them in. The session is what the gardener
-    // acts on first, so it is the one shown.
+    // The gardener is still signed in, so what Google remembers is not yet the
+    // point: the session is the one thing they can act on.
     expect(outcome).toStrictEqual({ kind: 'failed', message: 'Session already revoked' });
   });
 });

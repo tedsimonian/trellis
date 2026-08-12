@@ -6,23 +6,26 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SignInOutcome } from '../google-auth';
 import {
   CONTINUE_WITH_GOOGLE,
+  COULD_NOT_SIGN_YOU_IN,
   FIRST_RUN_NOTE,
   FIRST_RUN_PROMISE,
   FIRST_RUN_TITLE,
   RETURNING_PROVIDER_LINE,
   RETURNING_TITLE,
+  SIGNING_YOU_IN,
 } from '../sign-in/copy';
 import { textStyle, useScheme, useThemed } from '../theme';
 import { PRIMARY_ICON_SIZE, PrimaryButton } from '../ui/controls';
 import { CheckIcon } from '../ui/icons';
 import { PlaceholderLogo } from '../ui/logo-placeholder';
+import { FailureCard } from '../ui/statements';
 import { RestBand } from '../ui/weather-band';
 
 /**
  * The first surface anybody sees, drawn the way the design system draws it.
  *
- * `scenario-onboarding.html` states this screen in full, and it is severe about
- * it: a mark, a title, one line, and Continue with Google. There is no second
+ * `screens-sign-in.html` states this screen in full, and it is severe about it:
+ * a mark, a title, one line, and Continue with Google. There is no second
  * provider, no path past it and nothing to skip, and the card's own table says
  * so. Adding anything here is adding a decision to the one screen the product
  * cannot afford one on.
@@ -42,7 +45,21 @@ import { RestBand } from '../ui/weather-band';
  *
  * The card pairs Welcome back with a second line about how long the gardener has
  * been away and that nothing has gone wrong. It is not drawn here: it is a claim
- * about a garden, and nothing signed out has read one. See `sign-in/copy.ts`.
+ * about a garden, and nothing signed out has read one. The card leaves it out
+ * for the same reason and says so in a `rule warn`. See `sign-in/copy.ts`.
+ *
+ * **A sign-in that did not happen is said above the control, not under it.** The
+ * card is explicit about why: the control is the retry, and a reason printed
+ * after the only thing that can act on it is a reason read too late. The note
+ * keeps its own place under the control, because the two no longer share a slot.
+ *
+ * **While the sign-in runs the control draws its working state.** It is not
+ * greyed out: the label becomes a verb, the fill steps along the ink ramp and
+ * three pips stand after it, which is `component-controls.html`'s own drawing.
+ * The control it replaced drew `action.primaryLabel` on `border.strong`, which
+ * measures 1.59:1 and sat below every floor in `sunlight.floors` except the
+ * decorative one, and it was the whole of what a gardener saw for as long as a
+ * sign-in takes.
  *
  * The title takes `displayLarge`, which is the step the card sets it at and a
  * serif step. That is only safe because `DisplayFontGate` holds the first frame
@@ -54,10 +71,11 @@ function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     // The one control, and whatever has to be said about it, pinned to the
     // bottom of the screen. One gap rather than a margin on each line, because
-    // the card sets the same 12dp above the note as below the band and only one
-    // of the two is ever drawn. The padding under it is added to the phone's
-    // bottom inset at draw time, so the card's 16dp is measured from the
-    // gesture bar rather than from the edge of the glass.
+    // the card's measurement table gives the same 12dp to all three of the gaps
+    // this foot can draw: band to control, failure to control, and control to
+    // note. The padding under it is added to the phone's bottom inset at draw
+    // time, so the card's 16dp is measured from the gesture bar rather than from
+    // the edge of the glass.
     foot: {
       gap: tokens.space.sm,
     },
@@ -70,14 +88,6 @@ function createStyles(scheme: ColorScheme) {
       backgroundColor: color('bg.canvas', scheme),
       flex: 1,
       paddingHorizontal: tokens.layout.screenGutter,
-    },
-    // What went wrong last time, in the same shape every other surface in this
-    // app states a failure: the late ink, one step below the label, under the
-    // control that failed rather than over the whole screen.
-    problem: {
-      ...textStyle('bodyMedium'),
-      color: color('status.late.ink', scheme),
-      textAlign: 'center',
     },
     promise: {
       ...textStyle('bodyLarge'),
@@ -115,6 +125,15 @@ export interface SignInScreenProps {
   readonly returning: boolean;
   /** Starts the sign-in and answers with what happened. */
   readonly onSignIn: () => Promise<SignInOutcome>;
+  /**
+   * What the sign-out that landed here left to say, or null.
+   *
+   * The band above the control says it in place of the provider line, because
+   * both are one statement about the account this phone last used and this one
+   * is the more specific of the two. `sign-in/landing-note.ts` says why it
+   * arrives as a prop rather than as state.
+   */
+  readonly landingNote?: string | null;
 }
 
 /**
@@ -125,9 +144,14 @@ export interface SignInScreenProps {
  *
  * @param props.returning - True where the phone has signed in with Google before.
  * @param props.onSignIn - Starts the sign-in and answers with what happened.
+ * @param props.landingNote - What the sign-out that landed here left to say.
  * @returns The screen.
  */
-export function SignInScreen({ returning, onSignIn }: SignInScreenProps): React.JSX.Element {
+export function SignInScreen({
+  returning,
+  onSignIn,
+  landingNote = null,
+}: SignInScreenProps): React.JSX.Element {
   const scheme = useScheme();
   const styles = useThemed(THEMES);
   const insets = useSafeAreaInsets();
@@ -158,22 +182,25 @@ export function SignInScreen({ returning, onSignIn }: SignInScreenProps): React.
         {returning ? null : <Text style={styles.promise}>{FIRST_RUN_PROMISE}</Text>}
       </ScrollView>
       <View style={[styles.foot, { paddingBottom: footPadding }]}>
-        {returning ? <RestBand sentence={RETURNING_PROVIDER_LINE} /> : null}
+        {returning ? <RestBand sentence={landingNote ?? RETURNING_PROVIDER_LINE} /> : null}
+        {/* Above the control, because the control underneath is the retry the
+            message offers and the card carries no second one of its own. */}
+        {problem === null ? null : (
+          <FailureCard heading={COULD_NOT_SIGN_YOU_IN} sentence={problem} />
+        )}
         <PrimaryButton
-          disabled={signingIn}
           icon={<CheckIcon color={color('action.primaryLabel', scheme)} size={PRIMARY_ICON_SIZE} />}
-          label={CONTINUE_WITH_GOOGLE}
+          label={signingIn ? SIGNING_YOU_IN : CONTINUE_WITH_GOOGLE}
           onPress={() => {
             void handleSignIn();
           }}
+          working={signingIn}
         />
-        {/* One line under the control, never two. A failure is the thing the
-            gardener has to read, so while there is one it takes the slot the
-            note would have had; the note is still true and comes back the
-            moment the failure clears. The card gives the returning variant no
-            note at all, so there it is the only line that can appear. */}
-        {problem === null ? null : <Text style={styles.problem}>{problem}</Text>}
-        {problem === null && !returning ? <Text style={styles.note}>{FIRST_RUN_NOTE}</Text> : null}
+        {/* The promise, which stays where it is whatever else is on the screen.
+            It shared a slot with the failure until 2026-08-12, when the failure
+            moved above the control and left this one its own. The card gives
+            the returning variant no note at all. */}
+        {returning ? null : <Text style={styles.note}>{FIRST_RUN_NOTE}</Text>}
       </View>
     </View>
   );
