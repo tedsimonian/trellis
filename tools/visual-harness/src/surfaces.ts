@@ -91,6 +91,16 @@ export interface AppSurface {
    * of signed-in surface the seeded garden is deliberately kept away from.
    */
   readonly onboardingAt?: string;
+
+  /**
+   * Whether the diary's answer log is held unread, which is its loading state.
+   *
+   * The book is null for exactly one frame while device storage is read, so the
+   * standing-in rows the design system draws on `component-states.html` cannot
+   * be photographed by being quick. `apps/app/src/diary/use-diary.harness.ts`
+   * withholds the read instead.
+   */
+  readonly diaryLoading?: boolean;
 }
 
 /**
@@ -313,6 +323,24 @@ const QUIET_PANEL_HEADING = '11 containers are fine';
  */
 const THE_JOB_ON_THE_STAGE = 'Water the';
 
+/**
+ * The control that answers the job on the stage.
+ *
+ * `Done` and not `Mark done`: the card draws the second only once the job's own
+ * window has closed, and the watering job the seeded season opens on is inside
+ * its window on the day it is offered. `answerLabel` in
+ * `apps/app/src/day/copy.ts` is the rule.
+ */
+const ANSWER_DONE = 'Done';
+
+/**
+ * The opening of the diary headline the watering template writes.
+ *
+ * Past tense, which is what tells an entry from the job that produced it: the
+ * stage says "Water the" and the book says "Watered the".
+ */
+const FILED_ENTRY = 'Watered the';
+
 /** The panel title over the success criterion, which only the detail view draws. */
 const KNOW_IT_WORKED = 'You will know it worked when';
 
@@ -484,6 +512,33 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Diary',
     drawnWhen: 'The diary',
     steps: ['Diary'],
+  },
+  {
+    name: 'diary-filed',
+    summary: "The Diary tab with one entry in it, filed by answering the day's first job.",
+    signedIn: true,
+    titledWhen: 'Diary',
+    // The entry's own headline, which only a filed entry draws. The quiet line
+    // is what stands here when nothing has been filed, so waiting on the title
+    // would photograph an empty book and call it a lane.
+    drawnWhen: FILED_ENTRY,
+    // The seeded garden files nothing of its own: a diary entry is what a
+    // completed job leaves behind, and nothing has been answered on a fresh
+    // device. So the run answers one, which is what a gardener does, and the
+    // entry in the picture is the real one the template wrote.
+    steps: [ANSWER_DONE, 'Diary'],
+  },
+  {
+    name: 'diary-loading',
+    summary: 'The Diary tab while device storage is being read: the lane standing in for itself.',
+    signedIn: true,
+    titledWhen: 'Diary',
+    // The title, which the chrome draws before anything is read. The lane's own
+    // words are exactly what this surface does not have, so there is nothing
+    // finer to wait on.
+    drawnWhen: 'The diary',
+    steps: ['Diary'],
+    diaryLoading: true,
   },
   {
     name: 'you',

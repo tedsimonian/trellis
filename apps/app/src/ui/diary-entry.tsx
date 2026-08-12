@@ -50,6 +50,28 @@ import { LeafIcon } from './icons';
  */
 const BADGE_GLYPH_SIZE = tokens.icon.size.sm;
 
+/**
+ * The gap between the date margin and the note, in dp.
+ *
+ * `timeline-diary-entry.html` draws `.diary .de { gap: 16px }`, which is
+ * `space.md`. The lane drew `space.sm` until 2026-08-12 and started every note
+ * 4dp short of where the system puts it.
+ *
+ * Exported because the standing-in rows in `skeleton.tsx` have to start their
+ * lines at the same place: a skeleton whose whole job is that nothing steps
+ * sideways when the entries arrive cannot hold its own copy of this number.
+ */
+export const DIARY_ROW_GAP = tokens.space.md;
+
+/**
+ * The width of the date margin, in dp.
+ *
+ * `.diary .dt { flex: 0 0 32px }` on the same card, which is `space.xl`. With
+ * the gap above it, an entry's note starts 48dp in. Exported for the skeleton,
+ * for the reason the gap is.
+ */
+export const DIARY_DATE_MARGIN_WIDTH = tokens.space.xl;
+
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     // The chapter heading: a month, a rule across the rest of the line, and how
@@ -104,7 +126,7 @@ function createStyles(scheme: ColorScheme) {
       borderBottomColor: color('border.hairline', scheme),
       borderBottomWidth: tokens.border.hairline,
       flexDirection: 'row',
-      gap: tokens.space.sm,
+      gap: DIARY_ROW_GAP,
       paddingVertical: tokens.space.sm,
     },
     entryBody: {
@@ -153,7 +175,7 @@ function createStyles(scheme: ColorScheme) {
     // same place, which is what makes the book scannable by date.
     margin: {
       alignItems: 'flex-end',
-      width: tokens.space.xl,
+      width: DIARY_DATE_MARGIN_WIDTH,
     },
     marginDay: {
       ...textStyle('displaySmall'),
