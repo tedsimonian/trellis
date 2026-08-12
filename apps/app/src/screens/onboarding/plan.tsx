@@ -27,7 +27,7 @@ import {
 import type { AspectAnswer } from '../../onboarding/answers';
 import type { OnboardingHandle } from '../../onboarding/use-onboarding';
 import { useScheme, useThemed } from '../../theme';
-import { ChoiceButton, PrimaryButton, QuietButton } from '../../ui/controls';
+import { CHOICE_GLYPH_SIZE, ChoiceButton, PrimaryButton, QuietButton } from '../../ui/controls';
 import { ClockIcon, LeafIcon, PotIcon, QuestionIcon, SeedIcon } from '../../ui/icons';
 import { Card, Compass, Note, Question, type Bearing } from '../../ui/onboarding';
 
@@ -60,9 +60,6 @@ function createStyles(scheme: ColorScheme) {
 
 /** Both palettes, built once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
-
-/** How big the glyph on a step-five choice is, which the prototype draws at 26. */
-const CHOICE_ICON_SIZE = 26;
 
 /** The four answers to what the bed is for, with the glyph the prototype gives each. */
 const PURPOSE_CHOICES = [
@@ -144,12 +141,14 @@ export function PurposeScreen({ flow }: { readonly flow: OnboardingHandle }): Re
       <View style={styles.answers}>
         {PURPOSE_CHOICES.map(({ value, label, glyph: Glyph }) => (
           <ChoiceButton
-            icon={<Glyph color={color('text.primary', scheme)} size={CHOICE_ICON_SIZE} />}
+            icon={<Glyph color={color('text.primary', scheme)} size={CHOICE_GLYPH_SIZE} />}
             key={value}
             label={label}
             onPress={() => {
               flow.choose({ purpose: value satisfies SpacePurpose });
             }}
+            // Leading, as `scenario-onboarding.html` draws step 5.
+            leading
             selected={flow.state.answers.purpose === value}
           />
         ))}
@@ -181,6 +180,8 @@ export function TimeScreen({ flow }: { readonly flow: OnboardingHandle }): React
             onPress={() => {
               flow.choose({ timeBudget: value satisfies WeeklyTimeBudget });
             }}
+            // Leading, as `scenario-onboarding.html` draws step 6, which draws no glyph and is leading all the same.
+            leading
             selected={flow.state.answers.timeBudget === value}
           />
         ))}

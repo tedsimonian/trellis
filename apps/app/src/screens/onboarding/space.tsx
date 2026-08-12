@@ -31,7 +31,7 @@ import {
 import { readBackRows } from '../../onboarding/read-back';
 import type { OnboardingHandle } from '../../onboarding/use-onboarding';
 import { textStyle, useScheme, useThemed } from '../../theme';
-import { ChoiceButton, OutlineButton, PrimaryButton } from '../../ui/controls';
+import { CHOICE_GLYPH_SIZE, ChoiceButton, OutlineButton, PrimaryButton } from '../../ui/controls';
 import { BedIcon, PotIcon, WindowIcon } from '../../ui/icons';
 import { Question } from '../../ui/onboarding';
 import type { UnitPreferences } from '@trellis/domain';
@@ -101,17 +101,6 @@ function createStyles(scheme: ColorScheme) {
 /** Both palettes, built once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-/**
- * How big the glyph on a step-two choice is.
- *
- * The prototype draws 26, which is between two steps of the icon scale rather
- * than a size the scale has no answer for, so the scale wins and this is `lg`.
- * Every other icon in the app is sized from a step; this was the one raw number.
- * The design lint cannot catch it, because its size rule reads style properties
- * such as `padding` and `minHeight` and an icon takes its size as a prop.
- */
-const GROW_ICON_SIZE = tokens.icon.size.lg;
-
 /** The three places a gardener can grow, with the glyph the prototype gives each. */
 const GROW_CHOICES = [
   { value: 'outdoor', label: OUTDOORS, glyph: BedIcon },
@@ -133,12 +122,14 @@ export function GrowScreen({ flow }: { readonly flow: OnboardingHandle }): React
       <View style={styles.answers}>
         {GROW_CHOICES.map(({ value, label, glyph: Glyph }) => (
           <ChoiceButton
-            icon={<Glyph color={color('text.primary', scheme)} size={GROW_ICON_SIZE} />}
+            icon={<Glyph color={color('text.primary', scheme)} size={CHOICE_GLYPH_SIZE} />}
             key={value}
             label={label}
             onPress={() => {
               flow.choose({ exposure: value satisfies Exposure });
             }}
+            // Leading, as `scenario-onboarding.html` draws step 2.
+            leading
             selected={flow.state.answers.exposure === value}
           />
         ))}

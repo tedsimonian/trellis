@@ -74,6 +74,17 @@ const SELECTED_OUTLINE_WIDTH = tokens.border.heavy;
  */
 const CHOICE_TICK_SIZE = tokens.icon.size.sm;
 
+/**
+ * How big the glyph before a choice's label is.
+ *
+ * `scenario-onboarding.html` draws every one of them at 24, on the three places
+ * a gardener can grow and on the four things a bed can be for. It is here rather
+ * than in each screen because the design system gives one answer for all seven
+ * and two copies of one figure is how they come to disagree. The prototype draws
+ * 26, which is not a step of the icon scale and is not what the system says.
+ */
+export const CHOICE_GLYPH_SIZE = tokens.icon.size.md;
+
 export const PRIMARY_ICON_SIZE = 22;
 
 /**
@@ -107,20 +118,28 @@ function createStyles(scheme: ColorScheme) {
       minHeight: tokens.touch.control,
       paddingHorizontal: tokens.space.md,
     },
-    // A choice that carries a glyph puts it before the label and lets the pair
-    // start at the leading edge, which is what `justify-content:flex-start` and
-    // the 12px gap do on every choice in `scenario-onboarding.html`. A choice
-    // with no glyph stays centred, because a lone word centred is the shape the
-    // system draws everywhere else.
+    // The label and whatever stands before it. The two marks that can take that
+    // place are given different gaps by the design system, and both are drawn
+    // in `scenario-onboarding.html`: a kind glyph sits 12 before the label and
+    // the tick that replaces it when the answer is chosen sits 8.
     choiceBody: {
       alignItems: 'center',
       flexDirection: 'row',
       gap: tokens.space.sm,
     },
+    choiceBodyTicked: {
+      gap: tokens.space.xs,
+    },
     choiceLabel: {
       ...textStyle('titleMedium'),
       color: color('action.secondaryLabel', scheme),
     },
+    // The label starting at the leading edge rather than in the middle of the
+    // control. Which screens do that is the design system's call and not a rule
+    // derivable from what the choice carries: `scenario-onboarding.html` draws
+    // steps 2, 5 and 6 leading, and step 6's choices have no glyph at all, while
+    // `scenario-four-questions.html` leaves step 3 on the control's own centred
+    // base. So the screen says, and each one names the card it read.
     choiceLeading: {
       alignSelf: 'stretch',
       justifyContent: 'flex-start',
@@ -354,19 +373,29 @@ export function PrimaryButton({
  * @param props.onPress - What choosing it does.
  * @param props.icon - A glyph before the label, or null. The system puts one on
  *        a choice that names a kind of thing, such as where a gardener will
- *        grow, and none on a choice that names a quantity. The caller draws it,
- *        so the size and the role are its own to pick.
+ *        grow, and none on a choice that names a quantity. The caller draws it
+ *        at `CHOICE_GLYPH_SIZE`, and picks the role it is coloured by.
  * @param props.selected - Whether this is the answer already chosen. A choice
- *        that is never chosen and only ever pressed leaves it alone.
+ *        that is never chosen and only ever pressed leaves it alone. The tick
+ *        takes the glyph's place rather than joining it, which is the only
+ *        reading `component-inputs.html` allows: it draws the tick leading, in
+ *        the slot a kind glyph occupies, and calls selection an outline and a
+ *        tick, so neither dropping the tick nor moving it elsewhere is open.
+ *        Settled by the captain on 2026-08-12.
+ * @param props.leading - Whether the label starts at the leading edge. The
+ *        design system decides this per screen rather than from what the choice
+ *        carries, so the caller says and names the card it read.
  */
 export function ChoiceButton({
   label,
   onPress,
   icon = null,
   selected = false,
+  leading = false,
 }: ControlProps & {
   readonly icon?: React.ReactNode;
   readonly selected?: boolean;
+  readonly leading?: boolean;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const scheme = useScheme();
@@ -377,12 +406,12 @@ export function ChoiceButton({
       onPress={onPress}
       style={({ pressed }) => [
         styles.choice,
-        icon !== null && styles.choiceLeading,
+        leading && styles.choiceLeading,
         selected && styles.choiceSelected,
         pressed && styles.choicePressed,
       ]}
     >
-      <View style={styles.choiceBody}>
+      <View style={[styles.choiceBody, selected && styles.choiceBodyTicked]}>
         {selected ? (
           <CheckIcon color={color('action.primaryFill', scheme)} size={CHOICE_TICK_SIZE} />
         ) : (
