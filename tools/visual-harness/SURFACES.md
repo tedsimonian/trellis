@@ -98,7 +98,7 @@ The task detail view is pushed over the Tasks tab rather than being a fifth dest
 | `onboarding-facing`       | Onboarding opened on `Facing`.                                 | `onboarding-4`.                                                                                                        |
 | `onboarding-purpose`      | Onboarding opened on `Purpose`.                                | `onboarding-5`.                                                                                                        |
 | `onboarding-time`         | Onboarding opened on `Time`.                                   | `onboarding-6`.                                                                                                        |
-| `onboarding-shortlist`    | Onboarding opened on `Shortlist`.                              | `onboarding-7`. The app narrows twenty-two curated crops rather than the prototype's forty.                            |
+| `onboarding-shortlist`    | Onboarding opened on `Shortlist`.                              | `onboarding-7`. The app narrows the curated catalogue rather than the prototype's forty.                               |
 | `onboarding-plants`       | Onboarding opened on `Plants`.                                 | `plants`.                                                                                                              |
 
 The card on the stage is named by the words in the middle of it.

@@ -34,10 +34,27 @@ const GENEROUS: SpaceFacts = {
   growingSeasonDays: 300,
 };
 
+/**
+ * A catalogue with nothing in it that a bed for flowers would be offered.
+ *
+ * The empty-shortlist case has to be built rather than found: the catalogue
+ * grew six flowers on 2026-08-12 and the test that proved an empty list had
+ * been leaning on there being none. A filtered catalogue keeps that proof, and
+ * keeps it however the catalogue grows next.
+ */
+const NOTHING_TO_LOOK_AT: readonly CropRecord[] = CATALOGUE.filter(
+  (crop) => crop.crop_category !== 'flowering_annual' && crop.crop_category !== 'ornamental',
+);
+
 /** The shortlist for one pair of answers, over the real catalogue. */
-function listFor(purpose: SpacePurpose, timeBudget: WeeklyTimeBudget, facts = GENEROUS) {
+function listFor(
+  purpose: SpacePurpose,
+  timeBudget: WeeklyTimeBudget,
+  facts = GENEROUS,
+  catalogue = CATALOGUE,
+) {
   const input: ShortlistInput = {
-    catalogue: CATALOGUE,
+    catalogue,
     facts,
     purpose,
     timeBudget,
@@ -94,9 +111,7 @@ describe('purpose changes what, and only what', () => {
 
   it('holds the list length still while the purpose moves', () => {
     // Every purpose that has crops to offer offers the band's own number of
-    // them. `flowers` is the exception today and is the honest empty result:
-    // nothing curated is a flower, and padding the list would be the failure
-    // the whole product is built to avoid.
+    // them, whichever crops those turn out to be.
     const both = listFor('both', 'thirty_minutes');
     const trying = listFor('trying_it', 'thirty_minutes');
     expect(both.size).toBe(trying.size);
@@ -104,7 +119,7 @@ describe('purpose changes what, and only what', () => {
   });
 
   it('draws nothing rather than something wrong when the catalogue has none', () => {
-    const flowers = listFor('flowers', 'hour_plus');
+    const flowers = listFor('flowers', 'hour_plus', GENEROUS, NOTHING_TO_LOOK_AT);
     expect(flowers.offered).toStrictEqual([]);
     // The escape route still holds every crop that grows here, which is the
     // whole reason a shortlist is allowed to be empty.
@@ -112,7 +127,7 @@ describe('purpose changes what, and only what', () => {
   });
 
   it('says the bed is for something else rather than that the week was full', () => {
-    const [left] = listFor('flowers', 'hour_plus').fits;
+    const [left] = listFor('flowers', 'hour_plus', GENEROUS, NOTHING_TO_LOOK_AT).fits;
     expect(left?.reason).toContain('you said this bed is for flowers');
   });
 });

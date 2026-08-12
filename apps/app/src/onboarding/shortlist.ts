@@ -48,7 +48,7 @@ import {
  * `copy.ts`, and every figure inside one is read off a curated record or off
  * the climate cell.
  *
- * **Written for forty crops rather than for the twenty-two curated today.**
+ * **Written for forty crops rather than for however many are curated today.**
  * `scenario-plant-list.html` is drawn against forty and says outright that a
  * shortlist of four out of forty is the pattern this whole flow rests on. Three
  * things follow, and each is marked where it happens: a purpose that excludes a

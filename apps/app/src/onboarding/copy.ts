@@ -24,8 +24,12 @@ import { countWord, countWordCapitalised } from '../day/copy';
  * The frame every step is drawn in
  * ------------------------------------------------------------------------ */
 
-/** What the back control in the bar is called, for a screen reader. */
-export const BACK = 'Back';
+/*
+ * The back control's own name is not here. It is one control with one accessible
+ * name, drawn by the task detail view as well as by this flow, so it stays where
+ * it already was in `day/copy.ts` rather than being written twice under two
+ * names that could drift apart.
+ */
 
 /**
  * How far along the flow is, in the progress bar's own words.

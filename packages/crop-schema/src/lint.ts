@@ -510,7 +510,7 @@ type Push = (rule: string, path: string, message: string) => void;
  * engine borrows the lower-case one, which means the two cases are not
  * interchangeable and a record cannot choose either.
  *
- * Nine of the twenty-two records stored a lower-case name, and every surface
+ * Nine records stored a lower-case name on 2026-08-12, and every surface
  * that heads a line with it read "bush bean" and "spring onion": the shortlist
  * row, the Garden tab's container card, and the diary. Lowering a name that is
  * already lower changes nothing, so nothing failed and nothing looked wrong to
