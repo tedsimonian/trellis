@@ -115,6 +115,12 @@ const REPRESENTATIVE_FIGURES: Readonly<Record<string, SlotValue>> = {
   // The longest a heat run can be is the whole forecast horizon, and the peak
   // is picked to render at its widest: 37.8 C is 100 F, which is the only
   // three-digit figure the imperial reading of this slot can produce.
+  // The two figures the ventilation task states, both at their widest reading.
+  // 37.8 C is 100 F, the only three-digit figure the imperial reading of an
+  // outdoor maximum can produce, and the ceiling is the highest ventilation
+  // trigger any curated greenhouse target carries.
+  outdoor_max: 37.8,
+  crop_ceiling: 27,
   run_days: FORECAST_HORIZON_DAYS,
   peak_temperature: 37.8,
   onset_temperature: 26.7,
@@ -317,6 +323,8 @@ describe('the design system copy-length caps', () => {
       'Covered',
       'Protected',
       'Held',
+      'Opened',
+      'Read',
       'Got',
       'Picked',
       // `cut` is its own past tense, so the flower harvest's diary line opens on

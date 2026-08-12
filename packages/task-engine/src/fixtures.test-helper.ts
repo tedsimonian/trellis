@@ -61,6 +61,9 @@ export function day(date: string, overrides: Partial<ForecastDay> = {}): Forecas
     precipitation_mm: 0,
     precipitation_probability: null,
     soil_temperature_c: 11,
+    // Dull by default, so a test that says nothing about the sun never trips the
+    // ventilation rule by accident. A greenhouse test states its own share.
+    sunshine_fraction: 0,
     frost_probability: 0,
     frost_band: 'none',
     frost_probability_resolution: 'multi_model',

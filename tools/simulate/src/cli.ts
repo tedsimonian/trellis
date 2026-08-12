@@ -1,19 +1,11 @@
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
-
-import { climateCellKey, guardFrostDates, loadClimateCells } from '@trellis/climate';
-import { DATA_DIR, argument, loadEnv, required } from '@trellis/config';
-import { indexCropsBySlug, lintCropSet, loadCropRecords } from '@trellis/crop-schema';
+import { climateCellKey } from '@trellis/climate';
+import { argument, loadEnv, required } from '@trellis/config';
+import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
-  defaultUnitPreferences,
   formatMeasurement,
   fromDayOfYear,
-  gardenSpaceSchema,
   parseIsoDate,
   taskWindowState,
-  temperatureUnitSchema,
-  unitSystemSchema,
-  weeklyTimeBudgetSchema,
   type ClimateCell,
   type Forecast,
   type GardenSpace,
@@ -21,7 +13,6 @@ import {
   type Task,
   type TaskCandidate,
   type UnitPreferences,
-  type WeeklyTimeBudget,
 } from '@trellis/domain';
 import {
   generateCandidates,
@@ -29,60 +20,20 @@ import {
   validateCandidates,
   type HeldCandidate,
 } from '@trellis/task-engine';
+import {
+  loadGuardedCell,
+  loadSpaceFile,
+  loadValidatedCrops,
+  timeBudgetFrom,
+  unitPreferencesFrom,
+} from '@trellis/garden-loader';
 import { frostProviderFor, resolveForecast } from '@trellis/weather';
-import { parse as parseYaml } from 'yaml';
 
 /** Column width for the status word at the start of each block, so the output lines up. */
 const STATUS_COLUMN_WIDTH = 10;
 
 /** Percent, for printing a probability the way a person reads one. */
 const PERCENT = 100;
-
-/**
- * The unit settings this run states its figures in.
- *
- * The account's two settings, read at the edge exactly like the clock, because
- * the engine must never decide for itself how a number is written down. The
- * default is the one amendment A6 gives the garden's own country, so a Minneapolis
- * fixture prints what a Minneapolis gardener would be shown; `--length` and
- * `--temperature` override either half independently, which is what makes the two
- * settings visibly independent from the command line.
- *
- * @param space - The garden being simulated, which carries its country.
- * @returns The two settings.
- */
-function unitPreferencesFrom(space: GardenSpace): UnitPreferences {
-  const fallback = defaultUnitPreferences(space.location.country);
-  const length = argument('length');
-  const temperature = argument('temperature');
-  return {
-    length: length === undefined ? fallback.length : unitSystemSchema.parse(length),
-    temperature:
-      temperature === undefined ? fallback.temperature : temperatureUnitSchema.parse(temperature),
-  };
-}
-
-/**
- * The weekly time budget this run plans against, or null where none is stated.
- *
- * `--time-budget ten_minutes|thirty_minutes|hour_plus` is onboarding step 6 on
- * the command line, and it is the only lever that changes how many jobs one
- * gardener is handed in a week. It is read at the edge for the same reason the
- * clock and the unit settings are: it is an account's answer and never the
- * engine's.
- *
- * Absent means null rather than the lowest band. The flow's own fallback for a
- * refused question is the lowest band, but that is a rule about a gardener who
- * declined to answer; a fixture has no gardener behind it to decline, so a
- * simulator run with no flag leaves the per-day and per-space caps to do the
- * work exactly as they always have.
- *
- * @returns The band, or null.
- */
-function timeBudgetFrom(): WeeklyTimeBudget | null {
-  const given = argument('time-budget');
-  return given === undefined ? null : weeklyTimeBudgetSchema.parse(given);
-}
 
 /** The span the resolved forecast covers, in words, for the refusal below. */
 function forecastCoverage(forecast: Forecast): string {
@@ -113,11 +64,6 @@ function requireForecastFor(forecast: Forecast, date: string): void {
     `The resolved weather says nothing about ${date}. It covers ${forecastCoverage(forecast)}.\n` +
       'Drop --now, or set it to a real date near --date, so a committed recording is replayed instead of a live forecast.',
   );
-}
-
-/** Resolves `fixtures/x.yaml` against `data/`, and leaves an absolute path alone. */
-function resolveSpacePath(given: string): string {
-  return path.isAbsolute(given) ? given : path.join(DATA_DIR, given);
 }
 
 function pad(word: string): string {
@@ -207,35 +153,12 @@ const at = parseIsoDate(dateArgument);
 // season replayable and what an ESLint rule enforces.
 const now = argument('now') === undefined ? new Date() : parseIsoDate(required('now'));
 
-const spaceFile = resolveSpacePath(required('space'));
-const space = gardenSpaceSchema.parse(parseYaml(await readFile(spaceFile, 'utf8')));
-
-const { records, failures } = await loadCropRecords();
-if (failures.length > 0) {
-  for (const failure of failures) console.error(`${failure.file}: ${failure.problem}`);
-  throw new Error('Crop records failed to load. Run pnpm crops:validate.');
-}
-const lintIssues = lintCropSet(records);
-if (lintIssues.length > 0) {
-  throw new Error(`${String(lintIssues.length)} crop consistency issues. Run pnpm crops:validate.`);
-}
-const crops = indexCropsBySlug(records);
-
+const space = await loadSpaceFile(required('space'));
+const crops = indexCropsBySlug(await loadValidatedCrops());
+const { cell: climate, warning: climateWarning } = await loadGuardedCell(space, dateArgument);
+// The recording cache is filed under the cell rather than under the garden, so
+// two gardens in one cell replay the same weather.
 const cellKey = climateCellKey(space.location.latitude, space.location.longitude);
-const derivedClimate = (await loadClimateCells()).get(cellKey);
-if (derivedClimate === undefined) {
-  throw new Error(
-    `No climate cell for ${cellKey}. Derive one with:\n` +
-      `  pnpm climate:derive -- --latitude ${String(space.location.latitude)} ` +
-      `--longitude ${String(space.location.longitude)} --timezone ${space.location.timezone} ` +
-      `--today ${dateArgument}`,
-  );
-}
-
-// The terrain guard runs here, between reading the cell and planning against
-// it. `data/climate` records what the archive measured; where that measurement
-// cannot be trusted, this is what the gardener is planned for instead.
-const { cell: climate, warning: climateWarning } = guardFrostDates(derivedClimate);
 
 const { forecast } = await resolveForecast(
   {

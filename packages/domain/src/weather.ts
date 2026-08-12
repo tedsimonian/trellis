@@ -19,6 +19,21 @@ export const forecastDaySchema = z.strictObject({
   precipitation_probability: z.number().min(0).max(1).nullable(),
   /** Soil temperature at the reference depth, in degrees Celsius. */
   soil_temperature_c: z.number().nullable(),
+  /**
+   * Share of the day's daylight that had direct sun, 0 to 1.
+   *
+   * The one thing the outdoor forecast can say about whether a closed structure
+   * will run away with itself, and the gate on the greenhouse ventilation rule:
+   * a warm overcast day does not heat a greenhouse and a cool bright one does.
+   * Derived at the edge from the two durations Open-Meteo publishes rather than
+   * carried as a pair, because the ratio is the quantity every reader wants and
+   * a dimensionless share needs no unit setting to state it.
+   *
+   * Null on a recording made before this field existed, and on any source that
+   * does not publish sunshine. The ventilation rule holds rather than guesses,
+   * which is the same answer it gives to every other missing number.
+   */
+  sunshine_fraction: z.number().min(0).max(1).nullable().default(null),
   /** Share of ensemble members or models below the frost threshold, 0 to 1. */
   frost_probability: z.number().min(0).max(1),
   /** The band that probability falls in, derived in exactly one place. */

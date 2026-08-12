@@ -12,6 +12,7 @@ import { archiveUrl } from '@trellis/climate';
 import { z } from 'zod';
 
 import { frostBandFor } from './frost.js';
+import { sunshineFraction } from './open-meteo.js';
 
 /** The soil temperature band that contains the reference depth. */
 const SOIL_TEMPERATURE_VARIABLE = 'soil_temperature_0_to_7cm_mean';
@@ -37,11 +38,20 @@ const archiveSchema = z.object({
   daily: z.record(z.string(), z.union([z.array(z.string()), z.array(z.number().nullable())])),
 });
 
-/** The variables read, before the model suffix Open-Meteo appends to each. */
+/**
+ * The variables read, before the model suffix Open-Meteo appends to each.
+ *
+ * ERA5-Land publishes no sunshine at all, so both sunshine variables come back
+ * null on it and `firstAvailable` takes them from ERA5. That is the fallback
+ * doing the job it was written for rather than a special case: two measured
+ * series, and the first one that has the value wins.
+ */
 const VARIABLES: readonly string[] = [
   'temperature_2m_min',
   'temperature_2m_max',
   'precipitation_sum',
+  'sunshine_duration',
+  'daylight_duration',
   SOIL_TEMPERATURE_VARIABLE,
 ];
 
@@ -77,6 +87,16 @@ export interface ObservedRequest {
   /** The first day of the real window to read. */
   readonly startDate: string;
   /**
+   * How many days to read, counting the start date.
+   *
+   * Defaults to the forecast horizon, which is what a simulator run standing in
+   * for a live forecast wants: the engine reads `forecast.days` as the days
+   * ahead of it, so handing it more than a forecast could ever hold would be
+   * handing it foresight. A whole-season recording asks for the span instead,
+   * and `simulate:season` re-slices it to the horizon on every simulated day.
+   */
+  readonly days?: number | undefined;
+  /**
    * The date the window is replayed as, when it stands in for a season that has
    * not happened yet. The dates in the result are relabelled and the provenance
    * says so in one sentence, so nothing downstream can mistake a recorded April
@@ -111,6 +131,8 @@ export function toObservedDays(
     const maximum = firstAvailable(daily, 'temperature_2m_max', index);
     const precipitation = firstAvailable(daily, 'precipitation_sum', index);
     const soilTemperature = firstAvailable(daily, SOIL_TEMPERATURE_VARIABLE, index);
+    const sunshine = firstAvailable(daily, 'sunshine_duration', index);
+    const daylight = firstAvailable(daily, 'daylight_duration', index);
     if (minimum === null || maximum === null || precipitation === null) return;
 
     const probability = minimum <= FROST_THRESHOLD_C ? 1 : 0;
@@ -121,6 +143,7 @@ export function toObservedDays(
       precipitation_mm: precipitation,
       precipitation_probability: null,
       soil_temperature_c: soilTemperature,
+      sunshine_fraction: sunshineFraction(sunshine, daylight),
       frost_probability: probability,
       frost_band: frostBandFor(probability, 'observed'),
       frost_probability_resolution: 'observed',
@@ -168,7 +191,7 @@ export async function fetchObserved(
   retrievedAt: Date,
 ): Promise<Forecast> {
   const start = parseIsoDate(request.startDate);
-  const end = addDays(start, FORECAST_HORIZON_DAYS - 1);
+  const end = addDays(start, (request.days ?? FORECAST_HORIZON_DAYS) - 1);
 
   const url = archiveUrl({
     ...request,

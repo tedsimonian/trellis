@@ -21,6 +21,14 @@ The checks, in this order so it fails fast:
 
 Add `pnpm enums:check`, `pnpm design:check` and `pnpm seed:check` to that list, because a hand-edited generated artefact has to fail the build rather than drift quietly.
 
+**`pnpm gate` is all of it, in the order `.github/workflows/ci.yml` runs it**, so the local command and the CI job cannot drift apart.
+`pnpm check` is the same thing without the audit, which is why it is not the gate.
+CI pins the fallow version and `pnpm gate` uses whichever one is installed here, so a version skew shows up as a verdict the two disagree about.
+
+**There is deliberately no fallow pre-commit hook**, and never install one here.
+A hook is what the other gate policy uses, where a bad commit must not enter the history at all.
+Under this one the branch is what gets checked, so a hook would run the same audit dozens of times per branch to answer a question only the branch can answer.
+
 Tests and the build are deliberately absent from that list.
 They belong to branch validation, which runs them anyway.
 
@@ -52,6 +60,19 @@ That is the milestone for slices 1 to 4.
 `--length metric|imperial` and `--temperature celsius|fahrenheit` state the gardener's two unit settings; both default from the space's country, so a Minneapolis garden reads imperial and Fahrenheit unless told otherwise.
 `--time-budget ten_minutes|thirty_minutes|hour_plus` is onboarding step 6 on the command line and is the only flag that changes how many tasks are released; leaving it off means nobody was asked, which leaves the per-day and per-space caps to do the work on their own.
 
+`pnpm simulate:season` is the other half of it, and answers the question one day cannot: whether this is the right amount of work across a spring.
+It walks the real engine forward over a committed season recording with a scripted gardener in it, and counts what came out.
+`tools/simulate-season/README.md` is the whole story; the two things to know before running it are that every profile is seeded so two runs agree, and that the report names each block it could not measure instead of printing a zero for it.
+
+```
+pnpm simulate:season --space fixtures/minneapolis-raised-bed.yaml \
+  --recording 44.98_-93.26_2027-03-01.json --behaviour realistic
+```
+
+**The garden is a still photograph for the whole run**, and that is the first thing to check when a family shows up in the silent list.
+Nothing advances a planting: completing a sowing task does not put a plant in the ground and no plant ever grows up, so a family that only speaks to a stage the fixture never reaches cannot fire.
+Growing the garden as the season runs needs the stage events the scheduler writes, which is slice 7.
+
 Leave `--now` off unless the simulated date is inside the live forecast horizon.
 The weather source is `auto`, which reads a live forecast when `--now` and `--date` are close enough for one to cover it, and replays the committed recording otherwise.
 Passing `--now` equal to a `--date` years away asks for a live forecast that cannot cover it, so the run now fails with what the forecast does cover instead of printing a season built on zeros.
@@ -66,11 +87,13 @@ Other commands:
 | `pnpm design:check`                     | Offline drift check: fails when the three design-token artefacts disagree.                              |
 | `pnpm seed:generate`                    | Replays the engine over the seeded garden into the artefact the app opens on.                           |
 | `pnpm seed:check`                       | Fails when that artefact and the curated data disagree.                                                 |
+| `pnpm gate`                             | The whole branch gate, in CI's own order. See "Gate policy".                                            |
 | `pnpm crops:validate`                   | Schema, bounds, citations and the cross-crop consistency linter.                                        |
 | `pnpm crops:publish`                    | Publishes the curated crop records into the development Supabase project. See "The database".           |
 | `pnpm curator`                          | The crop curation tool, on `http://127.0.0.1:4319`. Local only, no framework, writes the YAML in place. |
 | `pnpm climate:derive --lat .. --lon ..` | Derives a climate cell from the ERA5-Land archive into `data/climate`.                                  |
 | `pnpm weather:record --lat .. --lon ..` | Records a forecast, or replays observed weather, into `data/fixtures/weather`.                          |
+| `pnpm simulate:season`                  | Replays a whole recorded season with a scripted gardener. See `tools/simulate-season/README.md`.        |
 | `pnpm db:verify`                        | The Appendix A immutability probes, against the real migrations.                                        |
 | `pnpm app:start`                        | The Expo dev server for the development build. The phone attaches over the network.                     |
 | `pnpm app:build:android`                | An installable Android APK on EAS, on the `development` profile. See "The phone app".                   |
@@ -84,14 +107,15 @@ Other commands:
 
 ## Where the data lives
 
-| Path                                | What is in it                                                                     |
-| ----------------------------------- | --------------------------------------------------------------------------------- |
-| `data/enums/*.yaml`                 | The enumeration catalogue. The only place a closed vocabulary is declared.        |
-| `data/crops/<slug>.yaml`            | One curated crop record per file, with three citations behind every field group.  |
-| `data/climate/<lat>_<lon>.yaml`     | Derived frost percentiles, hardiness zone and soil gate for a rounded coordinate. |
-| `data/fixtures/weather/`            | Committed weather recordings, so a simulator run is reproducible.                 |
-| `data/fixtures/climate-validation/` | ERA5-Land recordings at seven NOAA station coordinates, for the frost check.      |
-| `data/fixtures/*.yaml`              | Example gardens, which is what `--space fixtures/...` resolves against.           |
+| Path                                | What is in it                                                                      |
+| ----------------------------------- | ---------------------------------------------------------------------------------- |
+| `data/enums/*.yaml`                 | The enumeration catalogue. The only place a closed vocabulary is declared.         |
+| `data/crops/<slug>.yaml`            | One curated crop record per file, with three citations behind every field group.   |
+| `data/climate/<lat>_<lon>.yaml`     | Derived frost percentiles, hardiness zone and soil gate for a rounded coordinate.  |
+| `data/fixtures/weather/`            | Committed weather recordings, so a simulator run is reproducible.                  |
+| `data/fixtures/weather/seasons/`    | Whole-season recordings, which are longer than any forecast. `--days` writes here. |
+| `data/fixtures/climate-validation/` | ERA5-Land recordings at seven NOAA station coordinates, for the frost check.       |
+| `data/fixtures/*.yaml`              | Example gardens, which is what `--space fixtures/...` resolves against.            |
 
 ## Branches and environments
 
@@ -438,6 +462,11 @@ Change the YAML and run `pnpm enums:generate`.
 `apps/app/src/generated/seeded-season.ts` comes from the curated data run through the engine; see "The season the app opens on".
 `tools/artefacts` is what all three generators write and check through, and `runArtefactCommand` is the command every one of them is: the same two words, the same formatting, and one implementation of the drift report.
 
+**Reading the curated world is `@trellis/garden-loader`, and every tool reads through it.**
+`tools/simulate`, `tools/simulate-season` and `tools/season-seed` all open the same three things before they can do anything, and each had grown its own copy with its own wording for the same failures.
+The terrain guard lives inside `loadGuardedCell` for that reason: it has to run at every edge that plans against a cell, so doing it inside the read is what stops the next edge forgetting.
+It reads files, so it is tool-side and reaches the loader half of `@trellis/crop-schema` rather than the `/pure` half the phone gets.
+
 **A new task family needs a completion verb, or the build stops.**
 `COMPLETION_VERB_BY_FAMILY` in `apps/app/src/day/copy.ts` is a `Record<TaskFamily, string>`, so adding a value to `data/enums/task_family.yaml` without a verb fails to typecheck.
 The verb is what heads the late-completion list of days, "Which day did you pot it on?", and there is deliberately no flat fallback sentence.
@@ -508,6 +537,26 @@ The vine was a sixth until the design system drew a fruit for it, and the tuber 
 Both read the same forecast, the same urgency ladder and the same interrupt level at the top of it, and neither adds a notification channel.
 A heat task exists only where the crop record carries a `heat` group, and only at a stage that group names, so a crop that cannot bolt is never told it will.
 The group is absent rather than zeroed where no source publishes a temperature, which is why basil generates nothing.
+
+**Which crops face the night and which face the day are two different gates.**
+`facesTheNight` in `packages/task-engine/src/generate.ts` is frost's, and `standsInTheForecast` is heat's and the outdoor watering rule's.
+They differ over a greenhouse on purpose.
+By day a closed house is hotter than outside by an amount nothing here can know, so no heat figure taken from the outdoor forecast can be stated about its interior, and `greenhouse.vent` speaks instead.
+By dawn an unheated house sits close to outside, so a frost warning is as true under glass as it is over a bed, and a greenhouse never suppresses one.
+Only a thermostatic set point above the forecast night silences it, which is the gardener's own claim about their own equipment rather than an inference from the structure.
+
+**The greenhouse ceiling is derived from one published sentence, and the thermometer picks which end of it applies.**
+Extension publishes a single band for how far a greenhouse runs above outside on a hot day, measured on a ventilated house; a closed one is strictly hotter, so both ends of that band are lower bounds and neither is an invented figure.
+`VENTED_GREENHOUSE_MINIMUM_RISE_C` and `UNREAD_GREENHOUSE_MINIMUM_RISE_C` in `packages/domain/src/constants.ts` carry the citation.
+A house with a thermometer takes the cautious end because the gardener can correct the engine; a house with nothing to read takes the other, which is how the product speaks earlier where it knows less without a second invented number.
+`GREENHOUSE_SUNNY_DAY_FRACTION` is the one judgement rather than a citation, and it says so: it is the figure `pnpm simulate:season` exists to tune.
+`sunshine_fraction` on a forecast day is what feeds it, derived at the edge from Open-Meteo's own `sunshine_duration` and `daylight_duration`, and it is nullable because a source that publishes neither must make the rule hold rather than guess.
+A forecast that does not say how much sun is coming holds the task and says so; it never assumes a bright day.
+
+**The units layer has no interval unit, so never render a temperature difference through it.**
+`formatMeasurement` converts an absolute temperature, so handing it a rise of 5.6 C prints 42°F.
+Nothing in the product needs to state a difference today: where one nearly appeared, in a held reason about a greenhouse, the fix was to state both absolute figures and leave the gain as a bound in words, which is what the honest-phrasing rules want anyway.
+Adding an interval unit is the alternative, and it is a change to `packages/domain/src/units.ts` rather than a cast at a call site.
 
 **Succession follows the confirmations, and stops before the frost.**
 Every crop record answers `sowing.succession_habit`, and `single_sowing` is a curated claim rather than a field left blank.

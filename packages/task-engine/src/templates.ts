@@ -894,6 +894,166 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     safety_critical: true,
     fallback_clauses: {},
   },
+  {
+    id: 'greenhouse.condition.hold_band_unread',
+    family: 'greenhouse.condition',
+    // The same job as `greenhouse.condition.hold_band`, in a house with nothing
+    // to read. Plan section 6.5: with no instrument the engine "runs
+    // conservatively and says so", so the difference between the two templates
+    // is one sentence saying what the app is working from and that it is
+    // staying on the cautious side. It is not the equipment recommendation,
+    // which is a once-per-space sentence and needs a history the generator does
+    // not get; a sentence about equipment on every condition task would be the
+    // nag section 6.5 forbids.
+    required_slots: [
+      'plant_name',
+      'day_temp_min',
+      'day_temp_max',
+      'night_temp_min',
+      'night_temp_max',
+      'damage_temp_min',
+    ],
+    measurement_slots: {
+      day_temp_min: TEMPERATURE,
+      day_temp_max: TEMPERATURE,
+      night_temp_min: TEMPERATURE,
+      night_temp_max: TEMPERATURE,
+      damage_temp_min: TEMPERATURE,
+    },
+    headline: 'Hold the greenhouse for the {plant_name}',
+    card_body:
+      '{day_temp_min} to {day_temp_max} by day and {night_temp_min} to {night_temp_max} at night. Below {damage_temp_min} it stops setting fruit.',
+    instructions: [
+      'This crop wants {day_temp_min} to {day_temp_max} by day and {night_temp_min} to {night_temp_max} at night.',
+      'Below {damage_temp_min} it stops setting fruit, so that is the number to watch.',
+      'Open a vent if it climbs above {day_temp_max}, and close up before dusk.',
+      'We cannot see inside your greenhouse, so everything we say about it is worked from the outdoor forecast and kept on the cautious side.',
+    ].join('\n'),
+    diary_headline: 'Held the greenhouse for the {plant_name}',
+    diary_note:
+      '{day_temp_min} to {day_temp_max} by day and {night_temp_min} to {night_temp_max} at night.',
+    success_criterion:
+      'The plant carries on setting fruit rather than flowering and dropping it, and the leaves stay flat rather than curling in the afternoon.',
+    model_writable_slots: [],
+    safety_critical: true,
+    fallback_clauses: {},
+  },
+  {
+    id: 'greenhouse.vent.excursion_likely',
+    family: 'greenhouse.vent',
+    // Read what this says and what it does not. It states the outdoor maximum
+    // and attributes it as outdoor in the fixed text. It states the crop's own
+    // curated threshold. It says a closed house "can get a great deal hotter
+    // than that", which is a bound and not a number. It never states an
+    // interior temperature, because nobody knows one. Plan section 6.5, and
+    // `greenhouse-phrasing.test.ts` holds every clause of it.
+    required_slots: ['plant_name', 'outdoor_max', 'crop_ceiling'],
+    measurement_slots: { outdoor_max: TEMPERATURE, crop_ceiling: TEMPERATURE },
+    headline: 'Open the greenhouse this morning',
+    card_body:
+      'It should reach {outdoor_max} outside today with a lot of sun. The {plant_name} starts to suffer above {crop_ceiling}.',
+    instructions: [
+      'It should reach {outdoor_max} outside today, with the sun out for most of the daylight.',
+      'A closed greenhouse can get a great deal hotter than that, and the {plant_name} starts to suffer above {crop_ceiling}.',
+      'Open the vents in the morning, before the sun is on the glass, and close them again before evening.',
+    ].join('\n'),
+    diary_headline: 'Opened the greenhouse vents',
+    diary_note:
+      'A bright day reaching {outdoor_max} outside, with the {plant_name} suffering above {crop_ceiling}.',
+    success_criterion:
+      'The air inside moves rather than sitting still, and the leaves are flat in the afternoon rather than curled or drooping.',
+    model_writable_slots: [],
+    safety_critical: true,
+    fallback_clauses: {},
+  },
+  {
+    id: 'greenhouse.read.min_max',
+    family: 'greenhouse.read',
+    // The family that exists because one number cannot be derived. The last
+    // sentence is the tone rule for the whole feature: say why you are asking.
+    // It asks for a reading and never for a judgement, which is the test plan
+    // section 6.5 sets for staying inside the prime directive.
+    required_slots: ['plant_name'],
+    measurement_slots: {},
+    headline: 'Read the greenhouse thermometer',
+    card_body:
+      'Tell us the highest and lowest it has reached since you last reset it, then reset it again.',
+    instructions: [
+      'Have a look at the thermometer in the greenhouse and tell us the highest and lowest it has reached since you last reset it.',
+      'Then reset it, so the next reading covers a fresh stretch.',
+      'That is the only way we can tell whether the {plant_name} is in the right range, because we cannot see inside from the outdoor forecast.',
+    ].join('\n'),
+    diary_headline: 'Read the greenhouse thermometer',
+    diary_note: 'The high and the low since the last reset, and the thermometer reset again.',
+    success_criterion:
+      'The thermometer is back at a single reading rather than holding two, which is what tells you the reset took.',
+    model_writable_slots: [],
+    safety_critical: true,
+    fallback_clauses: {},
+  },
+  {
+    id: 'water.greenhouse.under_cover',
+    family: 'water.greenhouse',
+    // Watering under cover, which is its own family because neither of the
+    // other two describes it: rain never reaches these plants, so nothing in
+    // the forecast can satisfy the job, and the interior is not a room, so the
+    // cadence is not the flat indoor one. It states the outdoor figure that
+    // drives the demand and attributes it as outdoor, and it states no interior
+    // number at all.
+    required_slots: ['plant_name', 'container_label', 'water_depth', 'water_per_area'],
+    measurement_slots: { water_depth: MILLIMETRES, water_per_area: WATER_OVER_AREA },
+    headline: 'Water the {plant_name} under glass',
+    card_body:
+      'The {container_label} needs about {water_depth}. No rain reaches it, so this one is entirely on you.',
+    instructions: [
+      'Give the {container_label} about {water_depth}.',
+      'That is {water_per_area} of bench.',
+      'Nothing that falls outside reaches these plants, so a wet week outdoors does not water them.',
+      'Water the compost at the base of the plants rather than over the leaves, and do it in the morning so the leaves are dry by night.',
+    ].join('\n'),
+    diary_headline: 'Watered the {plant_name} under glass',
+    diary_note:
+      'About {water_depth} over the {container_label}, at the base rather than the leaves.',
+    success_criterion:
+      'The compost is damp right through rather than only on top, and the pots feel heavy when you lift a corner.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
+    id: 'frost.protect.cover_greenhouse',
+    family: 'frost.protect',
+    // Plan section 6.6: a greenhouse never suppresses a frost warning, and an
+    // unheated one gets no offset whatsoever. So this is the outdoor frost task
+    // with the instruction changed for a gardener who is standing inside a
+    // structure, and nothing about the trigger is softened. It says outright
+    // that the glass will not save the plants, because a beginner who has just
+    // bought a greenhouse will assume it does.
+    required_slots: [
+      'plant_name',
+      'container_label',
+      'frost_probability_percent',
+      'temperature_min',
+    ],
+    measurement_slots: { temperature_min: TEMPERATURE },
+    headline: 'Cover the {plant_name} in the greenhouse',
+    card_body:
+      'Frost is likely, at about {frost_probability_percent} percent, with a low around {temperature_min}. Unheated glass will not hold that off.',
+    instructions: [
+      'Frost is likely tonight, at about {frost_probability_percent} percent, with a low around {temperature_min}.',
+      'An unheated greenhouse loses its heat to a clear sky all night, so by dawn the air inside sits close to the air outside. The glass counts for very little on the night it matters.',
+      'Cover the plants in the {container_label} with fleece before dusk, or move them indoors for the night.',
+      'Uncover them in the morning once the air has warmed up, or they will cook as soon as the sun is on the glass.',
+    ].join('\n'),
+    diary_headline: 'Covered the {plant_name} against frost',
+    diary_note:
+      'Covered under glass before dusk, with a low around {temperature_min} forecast outside.',
+    success_criterion:
+      'The plants look the same in the morning as they did at dusk. Blackened or glassy leaves mean the cover came off too early, or that it never reached the bench.',
+    model_writable_slots: [],
+    safety_critical: true,
+    fallback_clauses: {},
+  },
   // The two acquisition templates.
   //
   // The verb is "find", never "buy". Design system amendment A10: the product
