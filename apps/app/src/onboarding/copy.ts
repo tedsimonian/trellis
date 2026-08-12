@@ -532,7 +532,10 @@ const DAYS_IN_A_WEEK = 7;
  */
 export function maturityClause(low: number, high: number, fromTransplant: boolean): string {
   if (low === high && low % DAYS_IN_A_WEEK === 0) {
-    const weeks = countWord(low / DAYS_IN_A_WEEK);
+    // Capitalised, because this clause opens the row's sentence. The design
+    // system writes it that way for basil: "Six weeks from planting out to the
+    // first picking, and it wants the sunniest corner you have."
+    const weeks = countWordCapitalised(low / DAYS_IN_A_WEEK);
     return fromTransplant
       ? `${weeks} weeks from planting out to the first picking`
       : `${weeks} weeks from sowing to the first picking`;

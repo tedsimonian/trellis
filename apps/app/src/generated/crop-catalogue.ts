@@ -1520,7 +1520,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   'bush-bean': {
     slug: 'bush-bean',
     version: 1,
-    common_name: 'bush bean',
+    common_name: 'Bush bean',
     scientific_name: 'Phaseolus vulgaris',
     crop_family: 'fabaceae',
     crop_category: 'legume',
@@ -2495,7 +2495,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   cantaloupe: {
     slug: 'cantaloupe',
     version: 1,
-    common_name: 'cantaloupe',
+    common_name: 'Cantaloupe',
     scientific_name: 'Cucumis melo',
     crop_family: 'cucurbit',
     crop_category: 'vegetable_fruit',
@@ -6079,7 +6079,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   lettuce: {
     slug: 'lettuce',
     version: 1,
-    common_name: 'lettuce',
+    common_name: 'Lettuce',
     scientific_name: 'Lactuca sativa',
     crop_family: 'asteraceae',
     crop_category: 'vegetable_leaf',
@@ -6550,7 +6550,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   parsnip: {
     slug: 'parsnip',
     version: 1,
-    common_name: 'parsnip',
+    common_name: 'Parsnip',
     scientific_name: 'Pastinaca sativa',
     crop_family: 'apiaceae',
     crop_category: 'vegetable_root',
@@ -6948,7 +6948,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   pea: {
     slug: 'pea',
     version: 1,
-    common_name: 'pea',
+    common_name: 'Pea',
     scientific_name: 'Pisum sativum',
     crop_family: 'fabaceae',
     crop_category: 'legume',
@@ -8480,7 +8480,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   'spring-onion': {
     slug: 'spring-onion',
     version: 1,
-    common_name: 'spring onion',
+    common_name: 'Spring onion',
     scientific_name: 'Allium cepa',
     crop_family: 'allium',
     crop_category: 'vegetable_leaf',
@@ -9566,7 +9566,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   'sweet-pepper': {
     slug: 'sweet-pepper',
     version: 1,
-    common_name: 'sweet pepper',
+    common_name: 'Sweet pepper',
     scientific_name: 'Capsicum annuum',
     crop_family: 'solanaceae',
     crop_category: 'vegetable_fruit',
@@ -10097,7 +10097,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   sweetcorn: {
     slug: 'sweetcorn',
     version: 1,
-    common_name: 'sweet corn',
+    common_name: 'Sweet corn',
     scientific_name: 'Zea mays',
     crop_family: 'poaceae',
     crop_category: 'vegetable_fruit',
@@ -10990,7 +10990,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   watermelon: {
     slug: 'watermelon',
     version: 1,
-    common_name: 'watermelon',
+    common_name: 'Watermelon',
     scientific_name: 'Citrullus lanatus',
     crop_family: 'cucurbit',
     crop_category: 'vegetable_fruit',
