@@ -134,9 +134,13 @@ const SPACES: readonly SpaceFixture[] = [
     id: 'back-beds',
     name: 'Back beds',
     aspect: 180,
+    // Capitalised as `garden-plot.html` captions this exact scene, which is the
+    // one the card draws: a container's caption states the gardener's own text
+    // verbatim, so the casing has to be right in the fixture rather than
+    // corrected on the way out.
     containers: [
-      { id: 'bed-one', kind: 'raised_bed', label: 'bed one' },
-      { id: 'bed-two', kind: 'raised_bed', label: 'bed two' },
+      { id: 'bed-one', kind: 'raised_bed', label: 'Bed one' },
+      { id: 'bed-two', kind: 'raised_bed', label: 'Bed two' },
     ],
     plantings: [
       { id: 'bed-one-radish', container: 'bed-one', crop: RADISH, quantity: 8 },
