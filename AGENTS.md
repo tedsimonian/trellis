@@ -746,6 +746,13 @@ Both changes move the EAS fingerprint, so the first merge after they landed buil
 Every screen after the first sits behind a device location fix and two network lookups that a browser does not have, so `apps/app/src/onboarding/use-onboarding.harness.ts` opens the real flow on a named screen with the seeded garden already answered.
 The reducer, the route table and every screen in the picture are the real ones.
 
+**A stand-in names its own file, and it is the only import in the app that names one.**
+`metro.config.js` resolves `x.harness.ts` in place of `x.ts` under the harness flag, and the stand-in reaches the module it replaced by writing `./x.ts` rather than `./x`.
+The rule is written against the request and never against the file that wrote it, because Metro caches a resolution under the importing file's _directory_: `src/app.tsx` and `src/use-season.harness.tsx` both asking for `./use-season` share one cache entry, so the redirect the app earned was handed to the stand-in and it imported itself.
+The app then died at load with `Maximum call stack size exceeded`, drew nothing at all, and the harness reported it as a bundling failure after waiting the full ten minutes out.
+Measured 2026-08-12; the served bundle held `src/use-season.harness.tsx` carrying its own module id in its dependency list and no `src/use-season.tsx` anywhere.
+`eslint.config.mjs` exempts `*.harness.ts` and `*.harness.tsx` from the no-extension rule for exactly this, and nothing else.
+
 **The browser can only write into the system temporary directory.**
 It takes the picture from its own sandboxed process, so `chrome-devtools-axi screenshot` anywhere else prints the path, exits 0 and leaves nothing behind.
 Measured on 2026-08-12 against `$HOME`, the repository, a treehouse worktree and `/run/user/1000`, none of which it can write and all of which the shell can.

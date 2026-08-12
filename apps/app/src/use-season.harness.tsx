@@ -5,7 +5,7 @@ import {
   useSeason as useRealSeason,
   useSeasonStore as useRealStore,
   type SeasonHandle,
-} from './use-season';
+} from './use-season.tsx';
 
 /**
  * The season store, standing on the seeded garden so the harness can photograph
@@ -19,6 +19,12 @@ import {
  *
  * **It delegates unless it is asked not to.** Off the flag, this is the real
  * store, so a build without this file draws exactly what a harness run does.
+ *
+ * **The import above names its own file, and every stand-in does.** It is the
+ * one request in this app that carries an extension, because it is the one
+ * request the resolver must not redirect back to the file making it. See
+ * `namesItsOwnFile` in `metro.config.js` for why the rule is written against
+ * the request rather than against the file that wrote it.
  */
 
 /** Where the harness says to skip the gate. Device storage, as the garden's flag is. */

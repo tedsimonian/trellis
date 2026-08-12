@@ -9,7 +9,7 @@ import {
   useOnboarding as useRealOnboarding,
   type OnboardingHandle,
   type OnboardingState,
-} from './use-onboarding';
+} from './use-onboarding.ts';
 
 /**
  * Onboarding, opened on any one of its screens, so the harness can photograph
@@ -27,6 +27,12 @@ import {
  * What it does not stand in for is the flow itself. The reducer, the route
  * table and every screen are the real ones: this changes only where the flow is
  * standing when the shutter opens.
+ *
+ * **The import above names its own file, and every stand-in does.** It is the
+ * one request in this app that carries an extension, because it is the one
+ * request the resolver must not redirect back to the file making it. See
+ * `namesItsOwnFile` in `metro.config.js` for why the rule is written against
+ * the request rather than against the file that wrote it.
  */
 
 /** Where the harness names the screen it wants. Device storage, as the others are. */

@@ -475,6 +475,21 @@ export default tseslint.config(
     },
   },
   {
+    // The other exception, and the only import in the app that may name a file.
+    // A visual-harness stand-in is resolved in place of the module beside it, so
+    // it needs one way of asking for that module which the resolver will not
+    // redirect back to itself. Naming the file is that way, and it is the whole
+    // rule: `metro.config.js` redirects an extensionless request and never one
+    // that carries an extension. Writing the rule against the request rather
+    // than against the importing file is load bearing, because Metro caches a
+    // resolution under the importing file's directory rather than the file. See
+    // the note on `namesItsOwnFile`.
+    files: ['apps/app/**/*.harness.ts', 'apps/app/**/*.harness.tsx'],
+    rules: {
+      'import-x/extensions': 'off',
+    },
+  },
+  {
     files: ['**/*.test.ts'],
     rules: {
       'no-restricted-syntax': 'off',
