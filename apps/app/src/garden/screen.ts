@@ -1,6 +1,12 @@
-import type { GardenSpace, Task, UnitPreferences } from '@trellis/domain';
+import {
+  containersNamed,
+  uniformContainerKind,
+  type GardenSpace,
+  type Task,
+  type UnitPreferences,
+} from '@trellis/domain';
 
-import { dayBounds, instantWithinDay, shortDate } from '../day/calendar';
+import { dayAndMonth, dayBounds, instantWithinDay } from '../day/calendar';
 import { jobsOn } from '../day/day';
 import { dayOf, lastDate, type Season } from '../day/season';
 import { needsByContainer, quietContainers, type Need, type QuietContainer } from './attention';
@@ -141,13 +147,17 @@ const EXPOSURE_WORDS = {
  * The soonest date any of them has, so a shortlist is a statement rather than a
  * truncation: the gardener is told both that there are more and that none of
  * them wants anything before that day.
+ *
+ * The day and the month spelled out, which is how `garden-scale.html` writes it
+ * in this sentence: it is prose rather than a row, and a weekday would be the
+ * window bar's form on a date that can be a season away.
  */
 function quietSentenceOf(quiet: readonly QuietContainer[]): string | null {
   if (quiet.length === 0) return null;
   const soonest = quiet.find((container) => container.nextDate !== null)?.nextDate;
   return soonest === undefined || soonest === null
     ? NOTHING_TO_DO_IN_ANY
-    : soonestLine(shortDate(soonest));
+    : soonestLine(dayAndMonth(soonest));
 }
 
 /** Everything open in one space today. */
@@ -181,16 +191,17 @@ function spaceView(
   const asking = new Set(needs.keys());
   const plants = plantsByContainer(space, garden.crops);
   const containers = containerCount(space);
+  const held = containersNamed(uniformContainerKind(space.containers), containers);
   const planted = plantCount(space, garden.crops);
   const shortlisted = containerRung(containers) === 'asking';
   const specs = containerSpecs(space, garden.crops, context.units, context.marks);
-  const quiet = shortlisted ? quietContainers(space, asking, context.nextByPlanting) : [];
+  const quiet = shortlisted ? quietContainers(space, asking, context.nextByPlanting, plants) : [];
 
   return {
     spaceId: space.id,
     name: space.name,
-    meta: spaceMeta(EXPOSURE_WORDS[space.exposure], containers, space.sun_hours_estimate),
-    shortlist: shortlisted ? shortlistMeta(containers, asking.size) : null,
+    meta: spaceMeta(EXPOSURE_WORDS[space.exposure], held, space.sun_hours_estimate),
+    shortlist: shortlisted ? shortlistMeta(held, asking.size) : null,
     askingCount: shortlisted ? askingOfAll(asking.size, containers) : null,
     scene: plotScene({ space, plants, asking }),
     needs,
@@ -209,10 +220,11 @@ function spaceView(
 /**
  * One card per space, each with the shape of the place on it.
  *
- * The card's drawing carries no plants and no ring. A thumbnail is well below
- * the size at which a growth stage can be told from the one before it, so a
- * glyph there would be decoration claiming to be information, and the count
- * under the card is the fact the drawing is too small to carry.
+ * The card's drawing carries no ring, because the row of cards is a switcher and
+ * a hue on one of them would be a second claim about a space the index already
+ * makes in words. It does carry the plants: every space card
+ * `garden-scale.html` draws has something growing in it, and a place drawn empty
+ * says the place is empty.
  */
 function carouselOf(garden: Garden, current: string): readonly SpaceCard[] {
   const nothingAsking = new Set<string>();
@@ -221,7 +233,11 @@ function carouselOf(garden: Garden, current: string): readonly SpaceCard[] {
     name: space.name,
     meta: spaceSummary(plantCount(space, garden.crops), containerCount(space)),
     current: space.id === current,
-    scene: plotScene({ space, plants: new Map(), asking: nothingAsking }),
+    scene: plotScene({
+      space,
+      plants: plantsByContainer(space, garden.crops),
+      asking: nothingAsking,
+    }),
   }));
 }
 

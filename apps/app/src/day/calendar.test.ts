@@ -4,6 +4,7 @@ import {
   addDays,
   dateOfDayOfYear,
   dayAndMonth,
+  dayAndShortMonth,
   dayBounds,
   dayOfMonth,
   dayOfMonthNumber,
@@ -166,6 +167,24 @@ describe('the horizon a counted line names', () => {
 
   it('steps off the end of a year into January', () => {
     expect(monthAfter('2026-12-20')).toBe('January');
+  });
+});
+
+describe('a date the garden says it is still weeks away from', () => {
+  it('names the day and the short month, which is what a quiet row carries', () => {
+    expect(dayAndShortMonth('2027-04-20')).toBe('20 Apr');
+    expect(dayAndShortMonth('2027-05-04')).toBe('4 May');
+  });
+
+  it('never names a weekday, because a quiet row reaches past one week', () => {
+    // The same day through the window bar's own formatter, for contrast: `Tue
+    // 20` cannot say which of two Tuesdays it is once the date is months out.
+    expect(shortDate('2027-04-20')).toBe('Tue 20');
+    expect(dayAndShortMonth('2027-04-20')).not.toContain('Tue');
+  });
+
+  it('hands back anything that is not a date unchanged', () => {
+    expect(dayAndShortMonth('soon')).toBe('soon');
   });
 });
 

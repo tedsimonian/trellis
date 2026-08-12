@@ -75,12 +75,16 @@ describe('gardenScreen', () => {
     expect(screen.carousel?.map((card) => card.current)).toStrictEqual([true, false, false]);
   });
 
-  it('draws no plants on a carousel card, because a thumbnail cannot carry a stage', () => {
+  it('names a space by the kind it holds, on the line under its own name', () => {
+    const screen = screenOf([planted('one')], CROPS);
+    expect(screen.space?.meta).toBe('Outdoors · 1 bed · 7 hours of sun');
+  });
+
+  it('draws what is growing on a carousel card, but never a ring', () => {
     const screen = screenOf([planted('one'), planted('two')], CROPS);
-    const glyphs = screen.carousel?.flatMap((card) =>
-      card.scene.containers.flatMap((container) => container.glyphs),
-    );
-    expect(glyphs).toStrictEqual([]);
+    const containers = screen.carousel?.flatMap((card) => card.scene.containers) ?? [];
+    expect(containers.flatMap((container) => container.glyphs).length).toBeGreaterThan(0);
+    expect(containers.some((container) => container.asking)).toBe(false);
   });
 
   it('opens on the index from four spaces, where the carousel row would scroll', () => {

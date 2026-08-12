@@ -290,6 +290,46 @@ function createStyles(scheme: ColorScheme) {
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
 /**
+ * The three primitives, filling whatever box they are put in.
+ *
+ * The one drawing of a garden scene in the app. It fills its parent rather than
+ * setting a size, so the same drawing serves the plot at full width and the
+ * thumbnail at the head of a row, and a space cannot be drawn one way large and
+ * another way small.
+ *
+ * @param props.scene - The geometry, already worked out.
+ * @param props.needs - What each container is asking for, which is what a ring
+ *        means. Empty draws no ring at all.
+ */
+export function SceneDrawing({
+  scene,
+  needs,
+}: {
+  readonly scene: PlotScene;
+  readonly needs: ReadonlyMap<string, Need>;
+}): React.JSX.Element {
+  const scheme = useScheme();
+  return (
+    <Svg
+      height="100%"
+      opacity={tokens.theme.sceneOpacity[scheme]}
+      viewBox={`0 0 ${scene.width} ${scene.height}`}
+      width="100%"
+    >
+      <GroundView height={scene.height} layer={scene.ground} width={scene.width} />
+      {scene.containers.map((container) => (
+        <ContainerView
+          container={container}
+          key={container.key}
+          need={needs.get(container.containerId)}
+          scheme={scheme}
+        />
+      ))}
+    </Svg>
+  );
+}
+
+/**
  * Draws a whole scene, and states underneath it whatever it could not carry.
  *
  * @param props.scene - The geometry, already worked out.
@@ -305,7 +345,6 @@ export function PlotSceneView({
   readonly needs: ReadonlyMap<string, Need>;
   readonly label: string;
 }): React.JSX.Element {
-  const scheme = useScheme();
   const styles = useThemed(THEMES);
   const captions = scene.containers.filter((container) => container.tally !== null);
 
@@ -316,22 +355,7 @@ export function PlotSceneView({
         accessibilityRole="image"
         style={{ aspectRatio: scene.width / scene.height }}
       >
-        <Svg
-          height="100%"
-          opacity={tokens.theme.sceneOpacity[scheme]}
-          viewBox={`0 0 ${scene.width} ${scene.height}`}
-          width="100%"
-        >
-          <GroundView height={scene.height} layer={scene.ground} width={scene.width} />
-          {scene.containers.map((container) => (
-            <ContainerView
-              container={container}
-              key={container.key}
-              need={needs.get(container.containerId)}
-              scheme={scheme}
-            />
-          ))}
-        </Svg>
+        <SceneDrawing needs={needs} scene={scene} />
       </View>
       {captions.length === 0 ? null : (
         <View style={styles.captions}>

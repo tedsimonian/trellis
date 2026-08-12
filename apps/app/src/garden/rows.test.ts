@@ -98,17 +98,42 @@ describe('gardenIndex', () => {
       ahead,
     );
     expect(index.quiet.map((row) => row.name)).toStrictEqual(['Dated', 'Undated']);
-    expect(index.quiet[0]?.next).toMatch(/^Next /u);
+    // The day and its short month, never the window bar's weekday: a quiet row
+    // reaches as far ahead as the season does.
+    expect(index.quiet[0]?.next).toMatch(/^Next \d{1,2} [A-Z][a-z]{2}$/u);
   });
 
-  it('names what is growing in a space rather than counting it', () => {
+  it('names a space by the kind of container it holds, not by the category word', () => {
     const index = gardenIndex(
       [{ space: spaceWith('one', 'One'), tasks: [] }],
       CROPS,
       AT,
       NOTHING_AHEAD,
     );
-    expect(index.quiet[0]?.meta).toBe('1 container · radish');
+    expect(index.quiet[0]?.meta).toBe('1 bed · radish');
+  });
+
+  it('falls back to the category word where the kinds are mixed', () => {
+    const space = gardenSpaceOf({
+      id: 'allotment',
+      containers: [
+        { id: 'bed', kind: 'raised_bed' },
+        { id: 'pot', kind: 'pot' },
+      ],
+      plantings: [{ id: 'planting', container: 'bed', crop: 'radish' }],
+    });
+    const index = gardenIndex([{ space, tasks: [] }], CROPS, AT, NOTHING_AHEAD);
+    expect(index.quiet[0]?.meta).toBe('2 containers · radish');
+  });
+
+  it('never counts open ground, which has no units to count', () => {
+    const space = gardenSpaceOf({
+      id: 'border',
+      containers: [{ id: 'border-ground', kind: 'ground' }],
+      plantings: [{ id: 'planting', container: 'border-ground', crop: 'radish' }],
+    });
+    const index = gardenIndex([{ space, tasks: [] }], CROPS, AT, NOTHING_AHEAD);
+    expect(index.quiet[0]?.meta).toBe('Open ground · radish');
   });
 
   it('draws every row, because a space is a place and a place has a shape', () => {
@@ -122,10 +147,13 @@ describe('gardenIndex', () => {
       'bed-one',
       'bed-two',
     ]);
-    // No plants and no ring on a drawing this small: a glyph would be below the
-    // size its growth stages can be told apart at, and the word on the right of
-    // the row already says what the space wants.
-    expect(row?.scene.containers.flatMap((container) => container.glyphs)).toStrictEqual([]);
+    // What is growing in it is drawn with it, which is what every row thumbnail
+    // on `garden-scale.html` carries: a place drawn empty says the place is
+    // empty. No ring, though, because the word on the right of the row already
+    // says what the space wants.
+    expect(row?.scene.containers.flatMap((container) => container.glyphs).length).toBeGreaterThan(
+      0,
+    );
     expect(row?.scene.containers.some((container) => container.asking)).toBe(false);
   });
 

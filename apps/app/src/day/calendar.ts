@@ -302,6 +302,29 @@ export function dayAndMonth(date: string): string {
   return `${String(parts.day)} ${MONTH_NAMES[parts.month - 1] ?? ''}`;
 }
 
+/**
+ * A date as the garden names one it is still weeks away from: the day and the
+ * short month.
+ *
+ * `20 Apr`. This is the form the design system draws wherever a surface says
+ * when something will next want attention rather than when a window closes:
+ * `garden-scale.html` writes `Next 20 Apr` on a quiet row of the index and a
+ * bare `20 Apr` on a quiet container inside a space.
+ *
+ * A weekday is deliberately not in it. `shortDate` names a weekday because the
+ * window bar it belongs to is at most a fortnight long, so `Tue 20` cannot be
+ * two different Tuesdays. A quiet row reaches as far ahead as the season does,
+ * where a weekday says nothing and a repeated day of the month is ambiguous.
+ *
+ * @param date - A date in `YYYY-MM-DD` form.
+ * @returns The day and short month, or the string unchanged when it is not a date.
+ */
+export function dayAndShortMonth(date: string): string {
+  const parts = partsOf(date);
+  if (parts === null) return date;
+  return `${String(parts.day)} ${MONTH_SHORT[parts.month - 1] ?? ''}`;
+}
+
 /** The suffixes an English ordinal takes, indexed by the last digit. */
 const ORDINAL_SUFFIXES = ['th', 'st', 'nd', 'rd', 'th', 'th', 'th', 'th', 'th', 'th'] as const;
 
