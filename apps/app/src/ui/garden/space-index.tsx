@@ -63,10 +63,13 @@ const SURFACE_ROLE: Readonly<Record<StatusRole, Parameters<typeof color>[0]>> = 
 /**
  * The box the drawing at the head of a row sits in.
  *
- * `garden-scale.html` draws `.index .sp .thumb` 56 wide with an 8dp radius. The
- * width is the system's own and has no token, in the same way the window bar's
- * track height has none; the radius sits between the scale's xs and sm steps, so
- * it is stated here rather than rounded onto a step the system did not draw.
+ * `garden-scale.html` draws `.index .sp .thumb` 56 wide. The width is the
+ * system's own and has no token, in the same way the window bar's track height
+ * has none.
+ *
+ * The radius is not the app's to choose: the same rule names `var(--radius-sm)`,
+ * so it is a token rather than the 8 an earlier reading of the card took off a
+ * drawn corner.
  *
  * The height is not stated at all. Every box that holds a drawing is one shape,
  * `layout.drawnBoxAspect`, and the 44 the card drew was that shape guessed by
@@ -74,7 +77,6 @@ const SURFACE_ROLE: Readonly<Record<StatusRole, Parameters<typeof color>[0]>> = 
  */
 const THUMBNAIL_WIDTH = 56;
 const THUMBNAIL_HEIGHT = THUMBNAIL_WIDTH / tokens.layout.drawnBoxAspect;
-const THUMBNAIL_RADIUS = 8;
 
 /**
  * How wide the status pill is inside its own edge.
@@ -203,7 +205,7 @@ function createStyles(scheme: ColorScheme) {
     thumb: {
       backgroundColor: color('bg.sunken', scheme),
       borderColor: color('border.hairline', scheme),
-      borderRadius: THUMBNAIL_RADIUS,
+      borderRadius: tokens.radius.sm,
       borderWidth: tokens.border.hairline,
       overflow: 'hidden',
     },

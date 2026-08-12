@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { taskOf } from '../day/season.test-helper';
 import { needOf, needsByContainer, quietContainers } from './attention';
 import { gardenSpaceOf } from './garden.test-helper';
+import type { GlyphPlant } from './planting';
 
 /**
  * What is asking for something, and in what words.
@@ -69,6 +70,9 @@ describe('needsByContainer', () => {
   });
 });
 
+/** A garden with nothing growing in it, for the rows this block is about. */
+const NO_PLANTS: ReadonlyMap<string, readonly GlyphPlant[]> = new Map();
+
 describe('quietContainers', () => {
   it('lists what the drawing left out, soonest first and undated last', () => {
     const space = gardenSpaceOf({
@@ -86,14 +90,17 @@ describe('quietContainers', () => {
       ['p-one', '2027-05-01'],
       ['p-two', '2027-04-20'],
     ]);
-    const quiet = quietContainers(space, new Set<string>(), ahead);
+    const quiet = quietContainers(space, new Set<string>(), ahead, NO_PLANTS);
     expect(quiet.map((container) => container.containerId)).toStrictEqual(['two', 'one', 'three']);
     expect(quiet.at(-1)?.next).toBeNull();
+    // The day and its month, and not the word Next: the panel's own sentence
+    // above the list has already said these are the next things each wants.
+    expect(quiet[0]?.next).toBe('20 Apr');
   });
 
   it('leaves out the containers the drawing is already showing', () => {
     const space = gardenSpaceOf({ id: 'space', containers: [{ id: 'one' }, { id: 'two' }] });
-    const quiet = quietContainers(space, new Set(['one']), new Map());
+    const quiet = quietContainers(space, new Set(['one']), new Map(), NO_PLANTS);
     expect(quiet.map((container) => container.containerId)).toStrictEqual(['two']);
   });
 });

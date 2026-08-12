@@ -1,10 +1,15 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { GardenSpace, Task } from '@trellis/domain';
+import {
+  containersNamed,
+  uniformContainerKind,
+  type GardenSpace,
+  type Task,
+} from '@trellis/domain';
 
-import { shortDate } from '../day/calendar';
+import { dayAndShortMonth } from '../day/calendar';
 import { needOf, type Need } from './attention';
-import { indexSummary, nextOn } from './copy';
-import type { GlyphPlant } from './planting';
+import { indexSummary, nextOn, sentenceCase } from './copy';
+import { plantsByContainer } from './planting';
 import { plotScene, type PlotScene } from './plot';
 import { containerCount } from './scale';
 
@@ -54,15 +59,14 @@ export interface SpaceTasks {
 const ROLE_ORDER = ['late', 'cold', 'due', 'growth', 'rest'] as const;
 
 /**
- * What a row's drawing holds, which is the containers and nothing else.
+ * What a row's drawing leaves out, which is the ring and nothing else.
  *
- * A row thumbnail is far below the size at which one growth stage can be told
- * from the one before it, so a glyph there would be decoration claiming to be
- * information, and a ring would be a second claim about what the word on the
- * right of the row already says. Both are empty for every row, so they are built
- * once here rather than per space.
+ * A ring on a thumbnail would be a second claim about what the word on the right
+ * of the row already says, in a hue small enough to be the only thing a gardener
+ * saw of the picture. The plants are in it: `garden-scale.html` draws every one
+ * of its own row thumbnails with something growing in it, and a picture of a
+ * place with nothing in it says the place is empty.
  */
-const NO_PLANTS: ReadonlyMap<string, readonly GlyphPlant[]> = new Map();
 const NOTHING_ASKING: ReadonlySet<string> = new Set();
 
 /** What is growing in a space, named rather than counted. */
@@ -75,12 +79,20 @@ function cropsIn(space: GardenSpace, crops: ReadonlyMap<string, CropRecord>): re
   return [...named];
 }
 
-/** What a row says about a space under its name. */
+/**
+ * What a row says about a space under its name.
+ *
+ * The containers are named by their kind wherever they are all one kind, which
+ * is what `garden-scale.html` writes on every row of its own index: `4 pots`, `2
+ * trays`, `2 beds`, `3 grow bags`, `Open ground`. The category word is what a
+ * mixture is called, and the one row that card draws it on is the allotment,
+ * which holds beds, pots, trays and open ground at once.
+ */
 function metaOf(space: GardenSpace, crops: ReadonlyMap<string, CropRecord>): string {
-  const containers = containerCount(space);
-  const word = containers === 1 ? 'container' : 'containers';
+  const head = sentenceCase(
+    containersNamed(uniformContainerKind(space.containers), containerCount(space)),
+  );
   const planted = cropsIn(space, crops);
-  const head = `${String(containers)} ${word}`;
   return planted.length === 0 ? head : `${head} · ${planted.join(', ')}`;
 }
 
@@ -104,10 +116,14 @@ function rowOf(
   return {
     spaceId: entry.space.id,
     name: entry.space.name,
-    scene: plotScene({ space: entry.space, plants: NO_PLANTS, asking: NOTHING_ASKING }),
+    scene: plotScene({
+      space: entry.space,
+      plants: plantsByContainer(entry.space, crops),
+      asking: NOTHING_ASKING,
+    }),
     meta: metaOf(entry.space, crops),
     need: needIn(entry.tasks, at),
-    next: nextDate === null ? null : nextOn(shortDate(nextDate)),
+    next: nextDate === null ? null : nextOn(dayAndShortMonth(nextDate)),
     nextDate,
   };
 }

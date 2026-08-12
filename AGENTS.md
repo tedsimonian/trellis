@@ -227,11 +227,29 @@ The artefact the app carries is a window onto a season rather than the season it
 A word inside an SVG scene would be drawn at the scene's own scale rather than at a step of the type scale, so it could honour neither the outdoor floor of 15 nor the phone's text size; anything the picture cannot carry is stated underneath it in real type, which is what the tally captions are.
 The frame never grows and there is no pan or zoom: a July scene is drawn in the same box as an April one and the plants get smaller inside it.
 
+**There is one drawing of a garden scene, and a thumbnail is it at a smaller size.**
+`SceneDrawing` in `apps/app/src/ui/garden/plot-scene.tsx` is that drawing, and `space-thumbnail.tsx` is the same thing in a fixed box.
+Every thumbnail the design system draws, on the carousel card, on an index row and on a quiet container's row, carries the ground, each container in its own material and the plants standing in them, so a thumbnail that drew containers in one flat tone was a second drawing of a space that disagreed with the first.
+The one thing a thumbnail drops is the asking ring, because the word on the right of the row already says what the space wants.
+
+**The plot is the widest thing on a space screen, and the only thing wider than the gutter.**
+`garden-plot.html` and `garden-scale.html` both wrap the scene in `padding:0 12px`, which is `space.sm`, while the cards and chips under it stay at `layout.screenGutter`.
+A drawing that has become a shortlist of what is asking is the exception and stays in the gutter, because it sits under a heading naming what it is a shortlist of and both cards keep the two inside one group.
+
 **The garden ladder is a set of counts, and each one is a named constant with its reason.**
 `apps/app/src/garden/scale.ts` holds all four: 1 space has no switcher, 2 to 3 get the drawn carousel, 4 to 11 open on the garden index, and 12 upward would need search, which is undrawn.
 Containers run 1 to 6 at full size, 7 to 12 scaled, and 13 upward become a shortlist of what is asking, because that is where a plant glyph falls under the size its growth stages can be told apart at.
 The carousel's 73dp card and 57dp thumbnail are derived from the row width rather than fixed, so "exactly four cards fit the row" stays true on every phone instead of only on the one the system drew.
 **The seeded garden has one space, so the app itself only ever draws the bottom rung today.** Every rung above it is covered by `screen.test.ts` and `scale.test.ts` against hand-built gardens, and the first multi-space garden will arrive with onboarding.
+
+**A space's containers are named by their kind, and the category word is what a mixture is called.**
+`containersNamed` and `uniformContainerKind` in `packages/domain/src/garden.ts` are the whole rule, and the words come from the same enumeration `CONTAINER_KIND_NAMES` reads.
+`garden-scale.html` writes `4 pots`, `2 trays`, `2 beds`, `3 grow bags` and `Open ground` on the rows of its own index, and `14 containers` on the one space holding beds, pots, trays and open ground at once.
+Open ground is never counted, because it has no units anybody owns.
+
+**A weekday names a date only where the surface it sits on is bounded to a week.**
+`shortDate` writes `Tue 20` for the window bar, which is at most a fortnight long.
+Anything that says when something will next want attention reaches as far ahead as the season does, so it takes `dayAndShortMonth`: the garden index writes `Next 20 Apr`, and a quiet container's row inside a space writes a bare `20 Apr`, because the panel's own sentence above the list has already said these are the next dates.
 
 **What the gardener has said about owning a pot lives on the device, like the day's answers.**
 `apps/app/src/garden/marks.ts` is the pure half and `use-garden.ts` is the storage, under one key for the whole season rather than one per day: owning a pot is a fact about a shed, not about today.

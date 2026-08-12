@@ -1,8 +1,9 @@
 import { taskWindowState, type GardenSpace, type Task } from '@trellis/domain';
 
-import { shortDate, weekdayName, windowDateOf } from '../day/calendar';
+import { dayAndShortMonth, weekdayName, windowDateOf } from '../day/calendar';
 import { statusRole, weatherTag, type StatusRole } from '../day/card';
-import { LATE, WEATHER, byDay, nextOn } from './copy';
+import { LATE, WEATHER, byDay } from './copy';
+import type { GlyphPlant } from './planting';
 import { plotScene, type PlotScene } from './plot';
 
 /**
@@ -113,20 +114,23 @@ export interface QuietContainer {
  * has never been given is a space holding exactly one of them. Scoping it that
  * way is what turns the picture at the head of an index row into the picture at
  * the head of a container row, rather than a second drawing with rules of its
- * own. No plants and nothing asking: the row is one line tall and a glyph there
- * would be far below the size a growth stage can be told apart at.
+ * own. What is growing in it is drawn with it, which is what the same card's own
+ * row thumbnails carry; nothing is asking, because a container in this panel is
+ * by definition one with nothing open today.
  *
  * @param space - The space the container belongs to, for the ground it stands on.
  * @param container - The container.
+ * @param plants - What is growing in each container of the space.
  * @returns A scene holding that container and nothing else.
  */
 function containerScene(
   space: GardenSpace,
   container: GardenSpace['containers'][number],
+  plants: ReadonlyMap<string, readonly GlyphPlant[]>,
 ): PlotScene {
   return plotScene({
     space: { ...space, containers: [container] },
-    plants: new Map(),
+    plants,
     asking: new Set(),
   });
 }
@@ -161,15 +165,22 @@ function nextDateByContainer(
  * how many there are and what the soonest of them is, which is what turns a
  * shortlist from a truncation into a statement.
  *
+ * A row states its date bare, without the word Next in front of it. The panel's
+ * own sentence above the list has already said that every date under it is the
+ * next thing that container wants, so `garden-scale.html` writes `20 Apr` on the
+ * row and keeps `Next 20 Apr` for the index, where no sentence says it first.
+ *
  * @param space - The space.
  * @param asking - The containers the scene is already drawing.
  * @param nextByPlanting - When each planting will next want something.
+ * @param plants - What is growing in each container of the space.
  * @returns The rest, in the order the panel lists them.
  */
 export function quietContainers(
   space: GardenSpace,
   asking: ReadonlySet<string>,
   nextByPlanting: ReadonlyMap<string, string>,
+  plants: ReadonlyMap<string, readonly GlyphPlant[]>,
 ): readonly QuietContainer[] {
   const soonest = nextDateByContainer(space, nextByPlanting);
   const quiet: QuietContainer[] = [];
@@ -180,9 +191,9 @@ export function quietContainers(
       containerId: container.id,
       label: container.label,
       kind: container.kind,
-      next: nextDate === null ? null : nextOn(shortDate(nextDate)),
+      next: nextDate === null ? null : dayAndShortMonth(nextDate),
       nextDate,
-      scene: containerScene(space, container),
+      scene: containerScene(space, container, plants),
     });
   }
   return quiet.sort(compareByDate);

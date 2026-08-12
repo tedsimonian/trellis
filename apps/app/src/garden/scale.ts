@@ -121,9 +121,10 @@ export function carouselCardWidth(rowWidth: number): number {
  * How wide the drawing on one of those cards is.
  *
  * The card's own width less its padding, which is what a thumbnail is: the same
- * shape as the plot, at a size where a plant glyph would be well under the floor
- * its growth stages can be told apart at. That is why a thumbnail draws
- * containers and no plants at all.
+ * drawing as the plot at a size where a plant glyph is well under the floor its
+ * growth stages can be told apart at. It still draws the plants, because saying
+ * something is growing is a claim that survives the size; what it drops is the
+ * asking ring, which the row's own word already carries.
  *
  * @param cardWidth - The width of the card it sits on.
  * @returns The thumbnail width, in density-independent pixels.

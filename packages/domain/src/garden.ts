@@ -124,6 +124,77 @@ export const CONTAINER_KIND_NAMES: Readonly<Record<ContainerKind, string>> = {
 };
 
 /**
+ * What a number of containers of one kind is called, in one word and its plural.
+ *
+ * `CONTAINER_KIND_NAMES` names one container inside a sentence, so it carries an
+ * article and cannot be counted. This is the same vocabulary as a count: `4
+ * pots`, `2 trays`, `2 beds`. Each word is the one the design system's own
+ * garden cards write for that kind, and where no card draws a kind the word is
+ * the enumeration's own, in the same way its sibling above takes its words from
+ * `data/enums/container_kind.yaml`.
+ *
+ * `garden-scale.html` draws four of the five: pots on the porch step and in the
+ * greenhouse, trays on the kitchen sill and in the propagator, beds in the back
+ * garden, and grow bags down the side alley. `plastic_container` is the one kind
+ * no card has drawn a count of, so it keeps the enumeration's own words.
+ *
+ * Open ground is not in this table at all, because it is not countable. See
+ * `containersNamed`.
+ */
+const CONTAINER_KIND_COUNTED: Readonly<
+  Record<Exclude<ContainerKind, 'ground'>, { readonly one: string; readonly many: string }>
+> = {
+  raised_bed: { one: 'bed', many: 'beds' },
+  pot: { one: 'pot', many: 'pots' },
+  plastic_container: { one: 'plastic container', many: 'plastic containers' },
+  grow_bag: { one: 'grow bag', many: 'grow bags' },
+  windowsill_tray: { one: 'tray', many: 'trays' },
+};
+
+/**
+ * The category word, which is what a mixture of kinds is called.
+ *
+ * `garden-scale.html` uses it in exactly one place: the allotment, which holds
+ * beds, pots, trays and open ground together and reads `14 containers · 3
+ * asking`. Every space on that card holding one kind is named by the kind
+ * instead.
+ */
+const CONTAINER_CATEGORY = { one: 'container', many: 'containers' } as const;
+
+/**
+ * What a space's containers are, named by their kind rather than by the
+ * category word.
+ *
+ * Open ground is not counted at all. It has no edges and no units, so `3 open
+ * grounds` is not a thing anybody owns; the design system writes `Open ground`
+ * and leaves the number to the plantings beside it.
+ *
+ * @param kind - The kind every container in the space is, or null where they
+ *        are not all one kind.
+ * @param count - How many individual containers there are.
+ * @returns The phrase, with its number where it takes one.
+ */
+export function containersNamed(kind: ContainerKind | null, count: number): string {
+  if (kind === 'ground') return CONTAINER_KIND_NAMES.ground;
+  const words = kind === null ? CONTAINER_CATEGORY : CONTAINER_KIND_COUNTED[kind];
+  return `${String(count)} ${count === 1 ? words.one : words.many}`;
+}
+
+/**
+ * The one kind every container in a space is, or null where they differ.
+ *
+ * @param containers - The space's containers.
+ * @returns The shared kind, or null.
+ */
+export function uniformContainerKind(
+  containers: readonly { readonly kind: ContainerKind }[],
+): ContainerKind | null {
+  const first = containers[0];
+  if (first === undefined) return null;
+  return containers.every((container) => container.kind === first.kind) ? first.kind : null;
+}
+
+/**
  * What this crop may be grown in, in this kind of container.
  *
  * The intersection of what the container can hold and what the crop's curated

@@ -61,32 +61,35 @@ export function gardenMeta(spaces: number, plantings: number): string {
  * What a space is, under its name.
  *
  * Three facts, and every one of them is something the gardener told us: where it
- * is, how many containers are in it and how much sun it gets. Sun is stated in
- * hours, which is the same word in both unit systems and therefore not a setting.
+ * is, what is in it and how much sun it gets. Sun is stated in hours, which is
+ * the same word in both unit systems and therefore not a setting.
+ *
+ * The containers are named by their kind, the same way the index names them: the
+ * space screen on `garden-plot.html` reads `Outdoors · two raised beds · south ·
+ * 6 h sun`, and the category word is what a mixture of kinds is called.
  *
  * @param exposure - Outdoors, in a greenhouse, or indoors, in the gardener's words.
- * @param containers - How many containers are in it.
+ * @param containers - What is in it, already named by kind.
  * @param sunHours - The estimate the gardener gave.
  * @returns The line under the space's name.
  */
-export function spaceMeta(exposure: string, containers: number, sunHours: number): string {
-  const things = containers === 1 ? 'container' : 'containers';
-  return `${exposure} · ${String(containers)} ${things} · ${String(sunHours)} hours of sun`;
+export function spaceMeta(exposure: string, containers: string, sunHours: number): string {
+  return `${exposure} · ${containers} · ${String(sunHours)} hours of sun`;
 }
 
 /**
- * How many containers a space has and how many of them are asking for something.
+ * What a space holds and how much of it is asking for something.
  *
  * Only drawn where the scene has stopped drawing all of them, which is the one
  * place the gardener needs to be told that what they are looking at is a
  * shortlist rather than the whole garden.
  *
- * @param containers - How many containers there are.
+ * @param containers - What the space holds, already named by kind.
  * @param asking - How many of them want something.
  * @returns The line under the space's name.
  */
-export function shortlistMeta(containers: number, asking: number): string {
-  return `${String(containers)} containers · ${String(asking)} asking`;
+export function shortlistMeta(containers: string, asking: number): string {
+  return `${sentenceCase(containers)} · ${String(asking)} asking`;
 }
 
 /**

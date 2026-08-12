@@ -59,11 +59,14 @@ const CHIP_LABEL_WEIGHT = '600' as const;
 /**
  * The box the drawing at the head of a quiet container's row sits in.
  *
- * `garden-scale.html` draws `.crow .mini` 34 wide with a 5dp radius. It is the
- * index thumbnail's own column at two thirds the width, because a row inside a
- * folded panel is shorter than a row on a screen of its own; neither the width
- * nor the radius is a step of any scale, in the same way the index thumbnail's
- * is not.
+ * `garden-scale.html` draws `.crow .mini` 34 wide. It is the index thumbnail's
+ * own column at two thirds the width, because a row inside a folded panel is
+ * shorter than a row on a screen of its own; the width is no step of any scale,
+ * in the same way the index thumbnail's is not.
+ *
+ * The radius is a token, and the same rule names it: `var(--radius-xs)`, one
+ * step under the index thumbnail's, which is the rest of the card's own
+ * relationship between the two boxes.
  *
  * The height follows the width at `layout.drawnBoxAspect`, which is the one
  * shape every box that holds a drawing takes. The 26 the card drew was that
@@ -71,7 +74,6 @@ const CHIP_LABEL_WEIGHT = '600' as const;
  */
 const MINI_WIDTH = 34;
 const MINI_HEIGHT = MINI_WIDTH / tokens.layout.drawnBoxAspect;
-const MINI_RADIUS = 5;
 
 /**
  * Which glyph a chip carries, which is what the design system distinguishes its
@@ -95,9 +97,39 @@ function glyphFor(chip: PlantChip): (props: IconProps) => React.JSX.Element {
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
+    // The gutter above and below, and nothing down the sides: the drawing reaches
+    // further out than the words do, so each child states its own column. See
+    // `column` and `scene`.
     body: {
       gap: tokens.space.lg,
-      padding: tokens.layout.screenGutter,
+      paddingVertical: tokens.layout.screenGutter,
+    },
+    // Everything that is read rather than looked at sits in the screen's own
+    // column.
+    column: {
+      paddingHorizontal: tokens.layout.screenGutter,
+    },
+    // The same rhythm the body has between its own children, for the run of them
+    // that shares that column.
+    stack: {
+      gap: tokens.space.lg,
+    },
+    // The whole plot, and only the plot, is inset by the small spacing step
+    // instead. `garden-plot.html` and `garden-scale.html` both wrap the scene in
+    // `padding:0 12px` while the cards and chips under it stay at the gutter, so
+    // the picture of the place is the widest thing on the screen. It is a step of
+    // the spacing scale rather than a figure of the drawing's own, and it is the
+    // same step `SCENE_GUTTER` spaces the containers inside the picture by.
+    scene: {
+      paddingHorizontal: tokens.space.sm,
+    },
+    // A drawing that has become a shortlist stays in the column, because it is no
+    // longer the whole space: it sits under a heading that names what it is a
+    // shortlist of, and the same two cards keep both inside one group at the
+    // gutter. A picture indented differently from its own heading reads as a
+    // different thing.
+    sceneShortlisted: {
+      paddingHorizontal: tokens.layout.screenGutter,
     },
     // A chip: a filled pill with a glyph and a word. Filled and never outlined,
     // because an outline in this system is a control and a chip is a statement,
@@ -163,7 +195,7 @@ function createStyles(scheme: ColorScheme) {
     mini: {
       backgroundColor: color('bg.sunken', scheme),
       borderColor: color('border.hairline', scheme),
-      borderRadius: MINI_RADIUS,
+      borderRadius: tokens.radius.xs,
       borderWidth: tokens.border.hairline,
       overflow: 'hidden',
     },
@@ -340,7 +372,7 @@ function AskingHeading({ count }: { readonly count: string | null }): React.JSX.
   const styles = useThemed(THEMES);
   if (count === null) return null;
   return (
-    <View style={styles.groupHeading}>
+    <View style={[styles.column, styles.groupHeading]}>
       <Text style={styles.groupHeadingLabel}>{ASKING_TODAY}</Text>
       <Text style={styles.groupHeadingCount}>{count}</Text>
     </View>
@@ -379,16 +411,21 @@ export function SpaceViewBody({
   readonly onMark: (plantingId: string, current: ReadinessMark) => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const shortlisted = space.askingCount !== null;
 
   return (
     <View style={styles.body}>
       <AskingHeading count={space.askingCount} />
-      <PlotSceneView label={space.meta} needs={space.needs} scene={space.scene} />
-      <ChipsView chips={space.chips} />
-      <HoldingView space={space} />
-      <QuietView space={space} />
-      <TaskList at={at} tasks={space.tasks} units={units} />
-      <ContainerSpecList onMark={onMark} outstanding={space.outstanding} specs={space.specs} />
+      <View style={shortlisted ? styles.sceneShortlisted : styles.scene}>
+        <PlotSceneView label={space.meta} needs={space.needs} scene={space.scene} />
+      </View>
+      <View style={[styles.column, styles.stack]}>
+        <ChipsView chips={space.chips} />
+        <HoldingView space={space} />
+        <QuietView space={space} />
+        <TaskList at={at} tasks={space.tasks} units={units} />
+        <ContainerSpecList onMark={onMark} outstanding={space.outstanding} specs={space.specs} />
+      </View>
     </View>
   );
 }

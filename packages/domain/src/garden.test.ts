@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { gardenSpaceSchema, mediaForContainer } from './garden.js';
+import {
+  containersNamed,
+  gardenSpaceSchema,
+  mediaForContainer,
+  uniformContainerKind,
+} from './garden.js';
 
 /** A minimal outdoor space that parses, which every case below varies from. */
 function outdoorSpace(): Record<string, unknown> {
@@ -165,5 +170,43 @@ describe('the fill a container may hold', () => {
 
   it('offers nothing where the crop allows nothing the container can hold', () => {
     expect(mediaForContainer('pot', ['garden_soil'])).toEqual([]);
+  });
+});
+
+describe('naming what a space holds', () => {
+  it('names the kind, in the words the design system writes on its own index', () => {
+    expect(containersNamed('pot', 4)).toBe('4 pots');
+    expect(containersNamed('windowsill_tray', 2)).toBe('2 trays');
+    expect(containersNamed('raised_bed', 2)).toBe('2 beds');
+    expect(containersNamed('grow_bag', 3)).toBe('3 grow bags');
+  });
+
+  it('uses the category word only where the kinds are mixed', () => {
+    expect(containersNamed(null, 14)).toBe('14 containers');
+    expect(containersNamed(null, 1)).toBe('1 container');
+  });
+
+  it('never counts open ground, which has no units anybody owns', () => {
+    expect(containersNamed('ground', 1)).toBe('open ground');
+    expect(containersNamed('ground', 3)).toBe('open ground');
+  });
+
+  it('drops to the singular on one of anything countable', () => {
+    expect(containersNamed('pot', 1)).toBe('1 pot');
+    expect(containersNamed('plastic_container', 1)).toBe('1 plastic container');
+  });
+});
+
+describe('the one kind a space is all of', () => {
+  it('answers the kind where every container shares it', () => {
+    expect(uniformContainerKind([{ kind: 'pot' }, { kind: 'pot' }])).toBe('pot');
+  });
+
+  it('answers null where they differ, which is what the category word is for', () => {
+    expect(uniformContainerKind([{ kind: 'pot' }, { kind: 'raised_bed' }])).toBeNull();
+  });
+
+  it('answers null for a space with nothing in it at all', () => {
+    expect(uniformContainerKind([])).toBeNull();
   });
 });
