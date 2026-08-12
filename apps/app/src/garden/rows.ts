@@ -1,5 +1,6 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
+  containerCount,
   containersNamed,
   uniformContainerKind,
   type GardenSpace,
@@ -11,7 +12,6 @@ import { needOf, type Need } from './attention';
 import { indexSummary, nextOn, sentenceCase } from './copy';
 import { plantsByContainer } from './planting';
 import { plotScene, type PlotScene } from './plot';
-import { containerCount } from './scale';
 
 /**
  * The garden index: one row per space, sorted by what needs you.

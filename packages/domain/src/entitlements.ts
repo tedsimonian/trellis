@@ -1,0 +1,345 @@
+import type { GardenSpace } from './garden.js';
+
+/**
+ * What each plan lets a gardener have, and how a garden is measured against it.
+ *
+ * Every figure here was settled by the captain on 10 August 2026 and none of it
+ * is schema. The whole point of this module is that changing one of these
+ * numbers is one edit to one table: there is no column holding a ceiling, no
+ * check constraint restating one, no generated artefact carrying one, and no
+ * migration to write. `entitlements.test.ts` proves the first half by putting a
+ * different table through the same functions, and `packages/db` proves the
+ * second half by reading the migrations and finding no name for any of this.
+ *
+ * **The two counts are different questions and must never become one number.**
+ * The interface counts individuals, because drawing asks how crowded the picture
+ * is: `garden-density.html` decides how to draw a bed from how many plants stand
+ * in it, and `garden-scale.html` decides how to draw a space from how many
+ * containers the gardener owns. The entitlement asks how much garden there is,
+ * which is a different question with a different answer for plantings: one
+ * sowing, one bed of radishes, one row is one planting whether it holds three
+ * seedlings or thirty. So `plantings` here counts records and `plantCount` in
+ * the app counts plants, and the two are meant to disagree.
+ *
+ * Containers are the case where both questions have the same answer, and that is
+ * deliberate rather than an accident of the code. Three grow bags by the fence
+ * are three things in the garden and three things in the picture, and the
+ * captain's reasoning for the figure rests on that: three sits inside the rung
+ * `garden-scale.html` draws at full size, so a free garden is always drawn in
+ * the simplest form the system has. Counting container records instead would
+ * break the reasoning, because one record of ten grow bags would pass a ceiling
+ * of three and then be drawn as a shortlist.
+ */
+
+/**
+ * Which plan a gardener is on.
+ *
+ * A TypeScript union rather than a value in `data/enums`, on purpose. The
+ * catalogue is the source of every closed vocabulary that reaches the database,
+ * and adding one there regenerates `0001_enums.sql`; no column anywhere holds a
+ * tier, so declaring it would create a Postgres type with nothing to type. It
+ * moves into the catalogue on the day a column needs it, which is the day
+ * billing lands.
+ */
+export type PlanTier = 'free' | 'paid';
+
+/**
+ * A ceiling a plan sets, or null where it sets none.
+ *
+ * Null is "this plan does not meter this", which is a statement about the
+ * product as it stands rather than a promise of infinity. The free tier is the
+ * one the captain gave figures for, so it is the one with numbers in it.
+ */
+export type Ceiling = number | null;
+
+/** What a plan lets a gardener keep in their garden. */
+export interface GardenCeilings {
+  readonly spaces: Ceiling;
+  /** Individual containers, which is what the gardener owns and what is drawn. */
+  readonly containers: Ceiling;
+  /** Plantings, meaning sowings and rows, never individual plants. */
+  readonly plantings: Ceiling;
+}
+
+/**
+ * The period an allowance is counted over.
+ *
+ * Two shapes because the captain stated two, and collapsing them would quietly
+ * change one of the numbers. Eight photo diagnoses are "a month", which resets
+ * with the calendar. Four review cycles are "per 30 days", which is a window
+ * that trails the day it is asked about. A gardener who is asked on the 28th
+ * gets a different answer under each rule, so the difference is kept.
+ */
+export type AllowanceWindow =
+  { readonly kind: 'calendar_month' } | { readonly kind: 'rolling_days'; readonly days: number };
+
+/** How many of something a plan pays for, and over what period. */
+export interface MeteredAllowance {
+  readonly count: number;
+  readonly window: AllowanceWindow;
+}
+
+/** Everything one plan allows. */
+export interface PlanAllowances {
+  readonly garden: GardenCeilings;
+  /**
+   * How many AI review cycles the plan pays for, or null where it meters none.
+   *
+   * The counter is `agent_runs`, which already holds one row per completed model
+   * call and is the whole cost model. Nothing schedules a review per gardener
+   * yet, so this is the figure and its window rather than a ledger.
+   */
+  readonly aiReviewCycles: MeteredAllowance | null;
+  /** How many photo diagnoses the plan includes, or null where it includes none. */
+  readonly photoDiagnoses: MeteredAllowance | null;
+}
+
+/**
+ * How long the free trial runs, in days.
+ *
+ * Long enough to contain a real gardening event, which a seven-day trial often
+ * is not. The store enforces trial eligibility per account, so nobody trials
+ * twice and nothing here has to.
+ */
+export const TRIAL_DAYS = 14;
+
+/**
+ * How many photo diagnoses a gardener is given outright, for the life of the
+ * account.
+ *
+ * It belongs to the free tier and it survives a trial: the trial pays while it
+ * is running, so a gardener who trials and declines still has this waiting.
+ */
+export const LIFETIME_FREE_DIAGNOSES = 1;
+
+/**
+ * How many healthy verdicts that grant pays for before any further photo spends
+ * it.
+ *
+ * One free "this looks fine". It keeps the gift from being a trap for a curious
+ * beginner in week one, without leaving it open to being spent on a run of
+ * healthy plants.
+ */
+export const FREE_HEALTHY_VERDICTS = 1;
+
+/**
+ * What each plan allows.
+ *
+ * The captain's figures of 10 August 2026, and the only place any of them is
+ * written. Where a plan sets no figure the entry is null and says so, because
+ * the alternative is a number nobody chose.
+ */
+export const PLAN_ALLOWANCES: Readonly<Record<PlanTier, PlanAllowances>> = {
+  free: {
+    // One space is the cap that does the work: the cost model found the spread
+    // between a light and a heavy gardener is driven by spaces and review
+    // cadence, and almost not at all by plant count. Three containers sits
+    // inside the rung `garden-scale.html` draws at full size. Ten plantings is
+    // a real garden, and it cannot be reached by a single sowing.
+    garden: { spaces: 1, containers: 3, plantings: 10 },
+    // The budget-safe number rather than the generous one. Four cycles puts a
+    // free gardener at about the modelled monthly constraint; eight would be
+    // 2.3 times it and only pays off if conversion beats three percent.
+    aiReviewCycles: { count: 4, window: { kind: 'rolling_days', days: 30 } },
+    // None as an allowance. What a free gardener has is the lifetime grant
+    // above, which is a gift rather than a meter.
+    photoDiagnoses: null,
+  },
+  paid: {
+    // No ceiling the captain has set. The free tier is where the caps live, and
+    // inventing a paid one here would be firstmate choosing a number.
+    garden: { spaces: null, containers: null, plantings: null },
+    // Not metered today. The figure the captain settled for the paid tier is
+    // the diagnosis one below; the review cadence has no paid figure yet, and a
+    // number written here would be one nobody chose.
+    aiReviewCycles: null,
+    // Eight holds diagnosis to about 15 percent of what is actually netted.
+    // Beyond eight the gardener buys a credit pack, which is a later slice.
+    photoDiagnoses: { count: 8, window: { kind: 'calendar_month' } },
+  },
+};
+
+/** How much garden there is, as the entitlement counts it. */
+export interface GardenScale {
+  readonly spaces: number;
+  readonly containers: number;
+  readonly plantings: number;
+}
+
+/**
+ * How many individual containers a space holds.
+ *
+ * A container record carries a quantity, so three grow bags by the fence are one
+ * row in the data and three things in the garden. Both the ladder that decides
+ * how a space is drawn and the ceiling that decides how much of one a plan holds
+ * read this, because the captain's reasoning for the container figure is that
+ * the two agree.
+ *
+ * @param space - The space.
+ * @returns The count of individual containers.
+ */
+export function containerCount(space: GardenSpace): number {
+  return space.containers.reduce((total, container) => total + container.quantity, 0);
+}
+
+/**
+ * How much garden a set of spaces is.
+ *
+ * @param spaces - Every space the gardener has.
+ * @returns The three counts, measured the way the entitlement measures them.
+ */
+export function gardenScale(spaces: readonly GardenSpace[]): GardenScale {
+  let containers = 0;
+  let plantings = 0;
+  for (const space of spaces) {
+    containers += containerCount(space);
+    // Records and never quantities. A row of thirty radishes is one sowing.
+    plantings += space.plantings.length;
+  }
+  return { spaces: spaces.length, containers, plantings };
+}
+
+/** Which of the three garden ceilings is being asked about. */
+export type GardenCap = keyof GardenCeilings;
+
+/** Where a garden stands against one ceiling. */
+export interface CapState {
+  /** How many the gardener has. */
+  readonly held: number;
+  /** What the plan allows, or null where it sets no figure. */
+  readonly ceiling: Ceiling;
+  /** How many more the plan allows, or null where it sets no figure. */
+  readonly left: number | null;
+  /** True where the plan allows no more. */
+  readonly reached: boolean;
+}
+
+/**
+ * Where a garden stands against one of the three ceilings.
+ *
+ * The allowances are an argument rather than a lookup inside this function,
+ * which is what makes the figures configuration: the same code answers for any
+ * table, so changing a number is changing the table and nothing else.
+ *
+ * @param scale - How much garden there is.
+ * @param allowances - What the gardener's plan allows.
+ * @param cap - Which ceiling.
+ * @returns Where the garden stands against it.
+ */
+export function capState(scale: GardenScale, allowances: PlanAllowances, cap: GardenCap): CapState {
+  const held = scale[cap];
+  const ceiling = allowances.garden[cap];
+  if (ceiling === null) return { held, ceiling, left: null, reached: false };
+  const left = Math.max(0, ceiling - held);
+  return { held, ceiling, left, reached: left === 0 };
+}
+
+/** What the store says a gardener pays for, and when their trial began. */
+export interface Subscription {
+  /** The plan they hold outside any trial. */
+  readonly plan: PlanTier;
+  /**
+   * The day the trial began, as a calendar date, or null where none ever did.
+   *
+   * A calendar date rather than an instant, because a trial is counted in days
+   * on the gardener's own calendar and an instant would end one a few hours
+   * early for anybody who started theirs in the evening.
+   */
+  readonly trialStartedOn: string | null;
+}
+
+/** How many milliseconds there are in a day, for counting a trial out. */
+const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
+
+/**
+ * How many whole days there are between two calendar dates.
+ *
+ * @param from - The earlier date, as `YYYY-MM-DD`.
+ * @param to - The later date, in the same shape.
+ * @returns The count, which is negative where `to` comes first.
+ */
+function daysBetween(from: string, to: string): number {
+  return Math.round(
+    (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / MILLISECONDS_PER_DAY,
+  );
+}
+
+/**
+ * How many days of a trial are left.
+ *
+ * @param subscription - What the store says.
+ * @param today - The gardener's own calendar date.
+ * @returns The count, which is nought where no trial is running.
+ */
+export function trialDaysLeft(subscription: Subscription, today: string): number {
+  const started = subscription.trialStartedOn;
+  if (started === null) return 0;
+  return Math.max(0, TRIAL_DAYS - daysBetween(started, today));
+}
+
+/**
+ * Which plan's allowances apply today.
+ *
+ * A running trial is paid, because the trial is what pays while it runs. That
+ * is the whole of why the lifetime grant survives one: the grant belongs to the
+ * free tier and a trial never reaches it.
+ *
+ * @param subscription - What the store says.
+ * @param today - The gardener's own calendar date.
+ * @returns The tier whose allowances apply.
+ */
+export function tierOn(subscription: Subscription, today: string): PlanTier {
+  return trialDaysLeft(subscription, today) > 0 ? 'paid' : subscription.plan;
+}
+
+/** What a photo diagnosis was paid for by. */
+export type DiagnosisPayer = 'plan' | 'grant' | 'none';
+
+/** What is known about a gardener's diagnoses when one more is asked for. */
+export interface DiagnosisLedger {
+  /** Which tier's allowances apply, which `tierOn` answers. */
+  readonly tier: PlanTier;
+  /** How many the plan has already covered inside its own window. */
+  readonly usedInWindow: number;
+  /** How many of the lifetime grant have been spent. */
+  readonly grantSpent: number;
+}
+
+/**
+ * What would pay for one more photo diagnosis.
+ *
+ * The plan first and the grant second, which is the captain's own order: the
+ * trial pays while it is running and the grant survives it. A paid gardener
+ * past their monthly allowance answers `none`, because the decision file sends
+ * them to a credit pack and a credit pack is a slice that does not exist.
+ *
+ * @param ledger - The tier, what the plan has covered and what the grant has.
+ * @param allowances - What that tier allows.
+ * @returns What pays, or `none` where nothing does.
+ */
+export function payerForDiagnosis(
+  ledger: DiagnosisLedger,
+  allowances: PlanAllowances,
+): DiagnosisPayer {
+  const metered = allowances.photoDiagnoses;
+  if (metered !== null && ledger.usedInWindow < metered.count) return 'plan';
+  return ledger.grantSpent < LIFETIME_FREE_DIAGNOSES ? 'grant' : 'none';
+}
+
+/** What an inspected photo turned out to be. */
+export type DiagnosisVerdict = 'healthy' | 'problem';
+
+/**
+ * Whether the lifetime grant survives the diagnosis it just paid for.
+ *
+ * A healthy verdict is free once and then it is not. The first "this looks
+ * fine" leaves the grant where it was; anything after it spends the grant,
+ * whatever the verdict.
+ *
+ * @param verdict - What the photo turned out to be.
+ * @param healthyVerdictsSoFar - How many healthy verdicts this account has had.
+ * @returns True where the grant is left unspent.
+ */
+export function grantSurvives(verdict: DiagnosisVerdict, healthyVerdictsSoFar: number): boolean {
+  return verdict === 'healthy' && healthyVerdictsSoFar < FREE_HEALTHY_VERDICTS;
+}

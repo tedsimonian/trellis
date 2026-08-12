@@ -701,6 +701,18 @@ export const APP_SURFACES: readonly AppSurface[] = [
     onboardingAt: 'Question:0',
   },
   {
+    name: 'onboarding-how-many',
+    summary: 'Onboarding, step three, question one again: how many of them there are.',
+    signedIn: true,
+    titledWhen: 'Trellis',
+    drawnWhen: 'How many of them?',
+    steps: [],
+    // The second screen of question one, and the one surface a plan's own
+    // ceiling changes: the free tier holds three containers, so this screen
+    // offers three answers and says why rather than offering four.
+    onboardingAt: 'Question:1',
+  },
+  {
     name: 'onboarding-question-2',
     summary: 'Onboarding, step three, question two: how big it is.',
     signedIn: true,

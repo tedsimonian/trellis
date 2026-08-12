@@ -1,5 +1,4 @@
 import { tokens } from '@trellis/design-tokens';
-import type { GardenSpace } from '@trellis/domain';
 
 /**
  * The ladder the garden surface climbs as a garden grows.
@@ -15,6 +14,11 @@ import type { GardenSpace } from '@trellis/domain';
  * different from a neighbour's. The counts are the design system's own, and each
  * one is here with the reason it sits where it does, in the same way the day's
  * cap and its closing threshold are constants in `day/`.
+ *
+ * `containerCount` is not here. It moved to `@trellis/domain` when the free
+ * tier's container ceiling landed, because the captain's reasoning for that
+ * figure is that the ladder and the ceiling count the same things, and two
+ * definitions of one count would eventually stop agreeing.
  */
 
 /**
@@ -84,20 +88,6 @@ export type ContainerRung = 'full' | 'scaled' | 'asking';
 export function containerRung(containers: number): ContainerRung {
   if (containers <= CONTAINERS_AT_FULL_SIZE) return 'full';
   return containers <= CONTAINERS_BEFORE_SHORTLIST ? 'scaled' : 'asking';
-}
-
-/**
- * How many containers a space actually has.
- *
- * A container record carries a quantity, so three grow bags by the fence are one
- * row in the data and three things in the garden. The ladder counts what the
- * gardener owns, because that is what crowds the picture.
- *
- * @param space - The space.
- * @returns The count of individual containers.
- */
-export function containerCount(space: GardenSpace): number {
-  return space.containers.reduce((total, container) => total + container.quantity, 0);
 }
 
 /**

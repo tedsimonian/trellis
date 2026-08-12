@@ -4,6 +4,7 @@ export * from './result.js';
 export * from './status.js';
 export * from './clock.js';
 export * from './constants.js';
+export * from './entitlements.js';
 export * from './climate.js';
 export * from './garden.js';
 export * from './task.js';

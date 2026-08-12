@@ -1,13 +1,13 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { SpacePurpose } from '@trellis/domain';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { BACK_FROM_PURPOSE } from '../garden/copy';
 import { PURPOSE_CHANGES_WHAT_IS_NEXT, WHAT_IS_THIS_BED_FOR } from '../onboarding/copy';
 import { textStyle, useThemed } from '../theme';
-import { BackBar } from '../ui/app-bar';
 import { Note } from '../ui/onboarding';
 import { PurposeChoices } from '../ui/purpose-choices';
+import { PushedScreen } from '../ui/pushed-screen';
 
 /**
  * What one bed is for, changed on that bed.
@@ -48,19 +48,6 @@ function createStyles(scheme: ColorScheme) {
       color: color('text.primary', scheme),
       marginBottom: tokens.space.md,
     },
-    // The block between the bar and the foot, centred in whatever the bar left.
-    // `flex:1;justify-content:center;padding:24px 0` on the card, and it grows
-    // rather than fills so that a long answer scrolls instead of being clipped.
-    body: {
-      flexGrow: 1,
-      justifyContent: 'center',
-      paddingHorizontal: tokens.layout.screenGutter,
-      paddingVertical: tokens.space.lg,
-    },
-    page: {
-      backgroundColor: color('bg.canvas', scheme),
-      flex: 1,
-    },
   });
 }
 
@@ -90,15 +77,12 @@ export function SpacePurposeScreen({
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
-    <View style={styles.page}>
-      <BackBar backLabel={BACK_FROM_PURPOSE} onBack={onBack} title={spaceName} />
-      <ScrollView contentContainerStyle={styles.body}>
-        <View>
-          <Text style={styles.ask}>{WHAT_IS_THIS_BED_FOR}</Text>
-          <PurposeChoices chosen={chosen} onChoose={onChoose} />
-          <Note>{PURPOSE_CHANGES_WHAT_IS_NEXT}</Note>
-        </View>
-      </ScrollView>
-    </View>
+    <PushedScreen backLabel={BACK_FROM_PURPOSE} onBack={onBack} title={spaceName}>
+      <View>
+        <Text style={styles.ask}>{WHAT_IS_THIS_BED_FOR}</Text>
+        <PurposeChoices chosen={chosen} onChoose={onChoose} />
+        <Note>{PURPOSE_CHANGES_WHAT_IS_NEXT}</Note>
+      </View>
+    </PushedScreen>
   );
 }

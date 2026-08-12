@@ -3,6 +3,8 @@ import type { ClimateCell, UnitPreferences } from '@trellis/domain';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { dateOfDayOfYear, deviceDateOf, monthName } from '../../day/calendar';
+import { plantingRoomIsSpent } from '../../entitlement/caps';
+import { PLANTING_ROOM_NOTE, roomHeading } from '../../entitlement/copy';
 import {
   ALREADY_TICKED,
   BEARING_CLAUSE,
@@ -81,6 +83,10 @@ function createStyles(scheme: ColorScheme) {
     plant: {
       marginBottom: tokens.space.xs,
     },
+    // The note about what the plan has room for, over whichever list is up.
+    capped: {
+      marginTop: tokens.space.md,
+    },
   });
 }
 
@@ -124,6 +130,7 @@ export function ShortlistScreen({
         body={shortlistLine(flow.state.answers, place.climate, today)}
         title={shortlistTitle(offered.length)}
       />
+      <PlantingRoom flow={flow} />
       <View style={styles.list}>
         {offered.map((row) => (
           <Pick climateYear={year} flow={flow} key={row.crop.slug} row={row} />
@@ -139,6 +146,28 @@ export function ShortlistScreen({
         <Text style={styles.escapeNote}>{INCLUDING_THE_ONES_I_LEFT_OFF}</Text>
       </View>
     </>
+  );
+}
+
+/**
+ * What the agent says once the plan has room for no more plantings.
+ *
+ * Above whichever list is up rather than under it, which is the placement rule
+ * the failure card sets: the ticks are what the note is about. It is drawn on
+ * the plant list as well as on the shortlist, because "grow it anyway" is
+ * refused by the same ceiling and a screen that refused silently would be a
+ * control that does not behave.
+ *
+ * @param props.flow - The flow, for what is ticked and how much room is left.
+ */
+function PlantingRoom({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element | null {
+  const styles = useThemed(THEMES);
+  const left = flow.room.plantings;
+  if (left === null || !plantingRoomIsSpent(flow.state.answers.picks, left)) return null;
+  return (
+    <View style={styles.capped}>
+      <Card body={PLANTING_ROOM_NOTE} heading={roomHeading('plantings', left)} />
+    </View>
   );
 }
 
@@ -297,6 +326,7 @@ export function PlantsScreen({
         body={everythingBody(shortlist.fits.length, aspect, place.climate.hardiness_zone)}
         title={EVERYTHING_THAT_GROWS_HERE}
       />
+      <PlantingRoom flow={flow} />
       {groups.map((group) =>
         group.rows.length === 0 ? null : (
           <View key={group.label}>

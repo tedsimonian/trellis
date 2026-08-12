@@ -14,6 +14,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAccount } from './account';
 import { TAB_LABELS } from './day/copy';
+import { gardenCaps, heldFromAddingASpace, roomForAnotherSpace } from './entitlement/caps';
+import { CURRENT_ALLOWANCES } from './entitlement/plan';
 import { gardenOf } from './garden/garden';
 import { signOut } from './google-auth';
 import { carriedFrom } from './onboarding/carry-over';
@@ -22,6 +24,7 @@ import { DiaryScreen } from './screens/diary-screen';
 import { GardenScreen } from './screens/garden-screen';
 import { AddSpaceScreen } from './screens/onboarding-screen';
 import { PlaceScreen } from './screens/place-screen';
+import { PlanHeldScreen } from './screens/plan-held-screen';
 import { SpacePurposeScreen } from './screens/space-purpose-screen';
 import { TaskDetailScreen } from './screens/task-detail-screen';
 import { TasksScreen } from './screens/tasks-screen';
@@ -332,14 +335,27 @@ function AddSpaceRoute({
   navigation,
 }: NativeStackScreenProps<GardenStackParamList, 'AddSpace'>): React.JSX.Element | null {
   const { units } = useAccount();
-  const carried = carriedFrom(useSeason());
+  const season = useSeason();
+  const carried = carriedFrom(season);
+  const caps = gardenCaps(season.spaces, CURRENT_ALLOWANCES);
+  const held = heldFromAddingASpace(caps);
   const back = (): void => {
     navigation.popTo('Garden');
   };
 
+  // Before the flow rather than inside it. The plan is asked once, here, so a
+  // gardener whose plan holds no more garden is told so instead of being walked
+  // through six questions and refused at the end of them.
+  if (held !== null) return <PlanHeldScreen cap={held.cap} ceiling={held.ceiling} onBack={back} />;
   if (carried === null) return null;
   return (
-    <AddSpaceScreen carried={carried} onFinished={back} onLeave={back} units={units.preferences} />
+    <AddSpaceScreen
+      carried={carried}
+      onFinished={back}
+      onLeave={back}
+      room={roomForAnotherSpace(caps)}
+      units={units.preferences}
+    />
   );
 }
 

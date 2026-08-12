@@ -1,5 +1,8 @@
 import type { UnitPreferences } from '@trellis/domain';
 
+import type { FlowRoom } from '../entitlement/caps';
+import { roomForAFirstGarden } from '../entitlement/caps';
+import { CURRENT_ALLOWANCES } from '../entitlement/plan';
 import type { CarriedAnswers } from '../onboarding/carry-over';
 import { stepCount } from '../onboarding/copy';
 import { progressOf, stepOf, totalSteps, type OnboardingRoute } from '../onboarding/steps';
@@ -178,7 +181,16 @@ export function OnboardingScreen({
 }: {
   readonly units: UnitPreferences;
 }): React.JSX.Element {
-  const flow = useOnboarding({ units, kind: 'first-garden', carried: null });
+  // A first garden has spent none of what the plan holds, so the whole of it is
+  // this flow's to describe. It still has a ceiling: a gardener who tells the
+  // product about eight beds on their first morning would otherwise build a
+  // garden the plan cannot hold and have it taken off them afterwards.
+  const flow = useOnboarding({
+    units,
+    kind: 'first-garden',
+    carried: null,
+    room: roomForAFirstGarden(CURRENT_ALLOWANCES),
+  });
   return <FlowScreen flow={flow} units={units} />;
 }
 
@@ -191,6 +203,9 @@ export function OnboardingScreen({
  *
  * @param props.units - The gardener's own units.
  * @param props.carried - Where they live and how much time they have.
+ * @param props.room - What the plan has not already spent on the garden this
+ *        space is joining, worked out by the route that pushes this screen
+ *        because that is where the garden is.
  * @param props.onLeave - What backing out of the first question does.
  * @param props.onFinished - What finishing does, once the space is written.
  * @returns The screen the gardener is on.
@@ -198,14 +213,16 @@ export function OnboardingScreen({
 export function AddSpaceScreen({
   units,
   carried,
+  room,
   onLeave,
   onFinished,
 }: {
   readonly units: UnitPreferences;
   readonly carried: CarriedAnswers;
+  readonly room: FlowRoom;
   readonly onLeave: () => void;
   readonly onFinished: () => void;
 }): React.JSX.Element {
-  const flow = useOnboarding({ units, kind: 'another-space', carried, onLeave, onFinished });
+  const flow = useOnboarding({ units, kind: 'another-space', carried, room, onLeave, onFinished });
   return <FlowScreen flow={flow} units={units} />;
 }
