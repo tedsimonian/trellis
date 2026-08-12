@@ -39,6 +39,24 @@ export const ASKING_TODAY = 'Asking today';
 /** The last card in the space carousel, which opens the flow that adds one. */
 export const ADD_A_SPACE = 'Add a space';
 
+/**
+ * The heading over the one row at the foot of a space the gardener wrote.
+ *
+ * `garden-plot.html` puts the purpose row "under a label of its own, because
+ * everything above it is what the space is doing and this is the only line on
+ * the screen the gardener wrote rather than the agent worked out".
+ */
+export const THIS_SPACE = 'This space';
+
+/** What that row is, under the answer standing on it. */
+export const WHAT_THIS_BED_IS_FOR = 'What this bed is for';
+
+/** What a screen reader says of the row, which states no destination of its own. */
+export const CHANGE_WHAT_THIS_BED_IS_FOR = 'Change what this bed is for';
+
+/** The way back off the screen that row opens. The glyph carries no word of its own. */
+export const BACK_FROM_PURPOSE = 'Back';
+
 /** The two groups the garden index sorts its spaces into. */
 export const NEEDS_YOU_TODAY = 'Needs you today';
 export const GROWING_QUIETLY = 'Growing quietly';

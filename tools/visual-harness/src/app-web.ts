@@ -719,6 +719,31 @@ async function blurTheLastPress(): Promise<void> {
 }
 
 /**
+ * Scrolls every scrolling box on the page to its own foot.
+ *
+ * For a surface whose subject is below the fold. The Garden tab's purpose row is
+ * the one that needs it, and `garden-plot.html` is explicit that being below the
+ * fold is the design rather than an accident: "on a space as full as this one
+ * the row is below the fold and is reached by scrolling the space the gardener
+ * is already looking at, which is the right trade". A harness that could only
+ * photograph the fold could never review it.
+ *
+ * Every box rather than a named one, because a React Native `ScrollView` is a
+ * plain overflowing element on the web with no handle of its own to ask for.
+ * On a 412dp phone screen only one box on any of these surfaces scrolls at all,
+ * so the sweep and a named lookup reach the same element.
+ */
+async function scrollToFoot(): Promise<void> {
+  await chrome.evaluate(`() => {
+    const boxes = Array.from(document.querySelectorAll('*')).filter(
+      (node) => node.scrollHeight - node.clientHeight > 1,
+    );
+    for (const box of boxes) box.scrollTop = box.scrollHeight;
+    return String(boxes.length);
+  }`);
+}
+
+/**
  * Drives the app to one surface in one palette and photographs it.
  *
  * @param surface - The surface to reach.
@@ -773,6 +798,9 @@ async function capture(
   // the resize is itself a change: a layout at another width is one more commit,
   // and a shutter that beat it would photograph the page mid-reflow.
   await chrome.resizeToDevice();
+  // After the resize and not before it. A layout at another width is a reflow,
+  // and a box scrolled to its foot at one width is not at its foot at another.
+  if (surface.scrolledToFoot === true) await scrollToFoot();
   await trace.measure('still', async () => await chrome.waitUntilStill(), describeStillness);
 
   const file = join(context.outputDirectory, captureFileName(surface.name, theme, 'app'));

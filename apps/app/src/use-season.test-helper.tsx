@@ -17,7 +17,13 @@ export function SeededSeasonProvider({
 }): React.JSX.Element {
   return (
     <SeasonContextForTests.Provider
-      value={{ season: loadSeason(), reading: false, plant: () => undefined, saveFailed: false }}
+      value={{
+        season: loadSeason(),
+        reading: false,
+        plant: () => undefined,
+        setPurpose: () => undefined,
+        saveFailed: false,
+      }}
     >
       {children}
     </SeasonContextForTests.Provider>

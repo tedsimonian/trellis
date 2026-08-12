@@ -93,6 +93,15 @@ export interface AppSurface {
   readonly onboardingAt?: string;
 
   /**
+   * Whether the surface is scrolled to its foot before the shutter.
+   *
+   * For a surface whose subject the design system deliberately puts below the
+   * fold. The purpose row at the foot of a space is the one, and
+   * `garden-plot.html` argues for that position rather than apologising for it.
+   */
+  readonly scrolledToFoot?: boolean;
+
+  /**
    * Whether the diary's answer log is held unread, which is its loading state.
    *
    * The book is null for exactly one frame while device storage is read, so the
@@ -365,6 +374,21 @@ const ACCOUNT_ROW = 'Account';
  */
 const ZONE_ROW = 'Zone';
 
+/** The heading over that row, which nothing else on a space draws. */
+const THIS_SPACE = 'This space';
+
+/**
+ * The purpose row at the foot of a space, which is what opens the screen behind it.
+ *
+ * The row's own heading is the standing answer, so this names the line under it
+ * and `clickByName` matches the rest. Naming the answer would tie the harness to
+ * whatever the garden the app ships with happens to be for.
+ */
+const PURPOSE_ROW = 'What this bed is for';
+
+/** The question that screen asks, which is step 5's own question word for word. */
+const WHAT_IS_THIS_BED_FOR = 'What is this bed for?';
+
 /** The kicker over the place, which only the place screen draws. */
 const YOUR_GARDEN_IS_IN = 'Your garden is in';
 
@@ -547,6 +571,32 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'You',
     drawnWhen: 'The app',
     steps: ['You'],
+  },
+  {
+    name: 'garden-foot',
+    summary: 'The foot of a space: the one line on it the gardener wrote rather than the agent.',
+    signedIn: true,
+    titledWhen: 'Garden',
+    // The heading over the purpose row, which nothing above it on the space
+    // draws. It is also the whole reason this surface exists separately from
+    // `garden`: on the app's own garden the row is below the fold.
+    drawnWhen: THIS_SPACE,
+    steps: ['Garden'],
+    scrolledToFoot: true,
+  },
+  {
+    name: 'garden-purpose',
+    summary: 'What one bed is for, on the screen the row at the foot of that space opens.',
+    signedIn: true,
+    // Pushed over the Garden tab rather than being a shape of it, so the
+    // innermost focused route is what tells this picture from a picture of the
+    // space it came off. `Garden` is the space's own title.
+    titledWhen: 'Purpose',
+    // The question, which the space beneath this screen never asks. Step 5 of
+    // setting up asks it too, and that is the point: the two are photographed
+    // side by side and are meant to be the same words.
+    drawnWhen: WHAT_IS_THIS_BED_FOR,
+    steps: ['Garden', PURPOSE_ROW],
   },
   {
     name: 'place',

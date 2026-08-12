@@ -59,17 +59,20 @@ function steppable(rung: SpaceRung): boolean {
  * @param props.space - The space being looked at.
  * @param props.units - The gardener's two unit settings, which every figure is written in.
  * @param props.garden - The three ways the gardener can change any of it.
+ * @param props.onOpenPurpose - What the row at the foot of the space opens.
  */
 function OpenSpace({
   screen,
   space,
   units,
   garden,
+  onOpenPurpose,
 }: {
   readonly screen: GardenScreenValue;
   readonly space: SpaceView;
   readonly units: UnitPreferences;
   readonly garden: GardenHandle;
+  readonly onOpenPurpose: (spaceId: string) => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
@@ -85,7 +88,15 @@ function OpenSpace({
         trailing={null}
       />
       <ScrollView>
-        <SpaceViewBody at={screen.at} onMark={garden.mark} space={space} units={units} />
+        <SpaceViewBody
+          at={screen.at}
+          onMark={garden.mark}
+          onOpenPurpose={() => {
+            onOpenPurpose(space.spaceId);
+          }}
+          space={space}
+          units={units}
+        />
       </ScrollView>
       {screen.carousel === null ? null : (
         <View style={styles.carousel}>
@@ -100,8 +111,16 @@ function OpenSpace({
  * The Garden tab.
  *
  * @param props.units - The gardener's two unit settings, which every figure is written in.
+ * @param props.onOpenPurpose - What the row at the foot of a space opens, which
+ *        is a screen pushed over this tab rather than a fourth shape of it.
  */
-export function GardenScreen({ units }: { readonly units: UnitPreferences }): React.JSX.Element {
+export function GardenScreen({
+  units,
+  onOpenPurpose,
+}: {
+  readonly units: UnitPreferences;
+  readonly onOpenPurpose: (spaceId: string) => void;
+}): React.JSX.Element {
   const styles = useThemed(THEMES);
   const garden = useGarden(units);
   const screen = garden.screen;
@@ -114,5 +133,13 @@ export function GardenScreen({ units }: { readonly units: UnitPreferences }): Re
     return <SpaceIndex index={screen.index} onOpen={garden.open} plantings={garden.plantings} />;
   }
   if (screen.space === null) return <View style={styles.page} />;
-  return <OpenSpace garden={garden} screen={screen} space={screen.space} units={units} />;
+  return (
+    <OpenSpace
+      garden={garden}
+      onOpenPurpose={onOpenPurpose}
+      screen={screen}
+      space={screen.space}
+      units={units}
+    />
+  );
 }

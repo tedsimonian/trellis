@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createContext, useContext, useEffect, useState } from 'react';
+import type { SpacePurpose } from '@trellis/domain';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 
-import { seasonFromWire, type Season } from './day/season';
+import { seasonFromWire, withSpacePurpose, type Season } from './day/season';
 import type { WireSeededSeason } from './generated/seeded-season';
 
 /**
@@ -42,6 +43,14 @@ export interface SeasonHandle {
   readonly reading: boolean;
   /** Writes the season onboarding just built, and opens the app on it. */
   readonly plant: (season: WireSeededSeason) => void;
+  /**
+   * Records what the gardener said one of their spaces is for.
+   *
+   * Purpose is read by the crop shortlist and by nothing else, so this moves no
+   * task, no planting and no diary entry: a bed that was for food and is now
+   * for flowers keeps all three. See `withSpacePurpose`.
+   */
+  readonly setPurpose: (spaceId: string, purpose: SpacePurpose) => void;
   /** True when the last write could not be stored. */
   readonly saveFailed: boolean;
 }
@@ -64,13 +73,20 @@ export const SeasonContextForTests = SeasonContext;
  * hand-edited store or a shape this version no longer speaks, and onboarding is
  * always a safe place to land.
  *
- * @returns The stored season, or null.
+ * The wire and not the drawn season, because the wire is the shape written back
+ * to the device and the season is derived from it on every render. Reviving is
+ * still what proves the value is readable: `seasonFromWire` throws on a shape
+ * this version cannot speak, which is the check this function is here to make.
+ *
+ * @returns The stored season in the shape it was stored in, or null.
  */
-async function readStored(): Promise<Season | null> {
+async function readStored(): Promise<WireSeededSeason | null> {
   try {
     const raw = await AsyncStorage.getItem(SEASON_KEY);
     if (raw === null) return null;
-    return seasonFromWire(JSON.parse(raw) as WireSeededSeason);
+    const wire = JSON.parse(raw) as WireSeededSeason;
+    seasonFromWire(wire);
+    return wire;
   } catch {
     return null;
   }
@@ -79,10 +95,16 @@ async function readStored(): Promise<Season | null> {
 /**
  * Holds the gardener's season for everything under it.
  *
- * The season React holds is the only copy, and the write follows it rather than
- * being computed beside it, which is the same rule `RecordProvider` is built on.
- * A failed write leaves the season on screen and says so, because a gardener who
- * has just answered eleven questions must not be sent back through them.
+ * The wire React holds is the only copy and the drawn season is derived from
+ * it, rather than the two being kept side by side: two shapes of one season is
+ * how the drawn one and the written one come to disagree.
+ *
+ * The write follows the settled value rather than being computed beside it,
+ * which is the rule `useGarden` and `RecordProvider` are both built on. What
+ * the device already had is held in a ref so the read is not written straight
+ * back, and every value after that one is something the gardener did. A failed
+ * write leaves the season on screen and says so, because a gardener who has
+ * just answered eleven questions must not be sent back through them.
  *
  * @param props.children - Onboarding, or the tab shell.
  */
@@ -91,16 +113,19 @@ export function SeasonProvider({
 }: {
   readonly children: React.ReactNode;
 }): React.JSX.Element {
-  const [season, setSeason] = useState<Season | null>(null);
+  const [wire, setWire] = useState<WireSeededSeason | null>(null);
   const [reading, setReading] = useState(true);
-  const [outstanding, setOutstanding] = useState<WireSeededSeason | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
+  // What was on the device when the app opened. Everything after it is a season
+  // somebody wrote, which is the only thing worth storing again.
+  const opened = useRef<WireSeededSeason | null>(null);
 
   useEffect(() => {
     let alive = true;
     void readStored().then((stored) => {
       if (!alive) return;
-      setSeason(stored);
+      opened.current = stored;
+      setWire(stored);
       setReading(false);
     });
     return () => {
@@ -109,13 +134,11 @@ export function SeasonProvider({
   }, []);
 
   useEffect(() => {
-    if (outstanding === null) return;
+    if (reading || wire === null || wire === opened.current) return;
     let alive = true;
-    void AsyncStorage.setItem(SEASON_KEY, JSON.stringify(outstanding))
+    void AsyncStorage.setItem(SEASON_KEY, JSON.stringify(wire))
       .then(() => {
-        if (!alive) return;
-        setOutstanding(null);
-        setSaveFailed(false);
+        if (alive) setSaveFailed(false);
       })
       .catch(() => {
         if (alive) setSaveFailed(true);
@@ -123,16 +146,25 @@ export function SeasonProvider({
     return () => {
       alive = false;
     };
-  }, [outstanding]);
+  }, [reading, wire]);
 
-  const plant = (wire: WireSeededSeason): void => {
-    setSeason(seasonFromWire(wire));
-    setOutstanding(wire);
+  const plant = (planted: WireSeededSeason): void => {
+    setWire(planted);
     setReading(false);
   };
 
+  // Folded into whatever React holds rather than into the season this render was
+  // drawn from, so two answers landing in one tick keep both.
+  const setPurpose = (spaceId: string, purpose: SpacePurpose): void => {
+    setWire((current) =>
+      current === null ? current : withSpacePurpose(current, spaceId, purpose),
+    );
+  };
+
+  const season = wire === null ? null : seasonFromWire(wire);
+
   return (
-    <SeasonContext.Provider value={{ season, reading, plant, saveFailed }}>
+    <SeasonContext.Provider value={{ season, reading, plant, setPurpose, saveFailed }}>
       {children}
     </SeasonContext.Provider>
   );

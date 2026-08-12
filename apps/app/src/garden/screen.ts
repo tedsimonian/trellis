@@ -20,6 +20,7 @@ import {
   spaceSummary,
 } from './copy';
 import type { SupplyMarks } from './marks';
+import { purposeRow, type PurposeRow } from './purpose';
 import type { Garden } from './garden';
 import { spaceOf } from './garden';
 import { plantChips, plantCount, plantsByContainer, type PlantChip } from './planting';
@@ -97,6 +98,15 @@ export interface SpaceView {
   readonly outstanding: number;
   /** True where nothing is planted, which is the state every space starts in. */
   readonly empty: boolean;
+  /**
+   * What the gardener said this space is for, as the row at the foot of it.
+   *
+   * Null where the space names no purpose, which a space built before the
+   * question existed does. The row states an answer and never a blank, because
+   * a row offering to change something nobody was asked would be the product
+   * inventing the question it never put.
+   */
+  readonly purpose: PurposeRow | null;
 }
 
 /** The whole screen. */
@@ -214,6 +224,7 @@ function spaceView(
     specs,
     outstanding: outstandingCount(specs),
     empty: planted === 0,
+    purpose: purposeRow(space),
   };
 }
 

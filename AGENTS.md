@@ -188,6 +188,13 @@ The control never becomes a spinner, because the gardener has to still be able t
 Greying it out instead drew `action.primaryLabel` on `border.strong` until 2026-08-12, which measures 1.59:1.
 `disabled` still exists and now draws what the controls card draws, which is `bg.sunken` under `text.disabled`; it means the control is shut, which a control mid-act is not.
 
+**A marked choice keeps its glyph, and its tick goes to the far end.**
+`ChoiceButton` in `apps/app/src/ui/controls.tsx`, and it is two drawings of one rule rather than two rules: a choice carrying no glyph takes its tick leading, in the slot a glyph would occupy, which is what `component-inputs.html` draws on step 6.
+A choice that already opens with one keeps it and takes the tick trailing, which `garden-plot.html` calls "the one departure from step 6's marking", because "a second glyph before the words would read as two icons arguing".
+The tick replaced the glyph until 2026-08-12, under a firstmate call taken while the design system was silent on the question; the card-corrections push answered it and the code follows the card.
+Both drawings are an outline and a tick, which is the part colour alone can never satisfy.
+`ui/purpose-choices.test.tsx` reads the marks off the rendered tree in both palettes so the older drawing cannot come back quietly.
+
 **Signing out lives on the Account screen, one press behind the You tab's last row.**
 `apps/app/src/screens/account-screen.tsx`, pushed over You by the stack in `navigation.tsx`, per `component-sign-out.html`.
 It is the outlined control and not the quiet one: signing out is a way out of the product rather than a way out of a screen, and it must not wear the smallest control in the set.
@@ -445,6 +452,16 @@ Retuning the promise is retuning that one table and nothing else.
 `garden_spaces.purpose` records what onboarding step 5 asks, and nothing in `packages/task-engine` reads it or should.
 The design system is explicit that "Purpose changes what, time changes how many": purpose decides which crops go on the shortlist at onboarding step 7, alongside `crop_category`, and every generator rule is gated on a crop record's own curated fields and the space's physical facts, none of which a stated purpose can honestly change.
 Giving it a task-engine effect would be inventing a policy the design system argues against.
+
+**Purpose is the one answer a space carries that the gardener changes on the space.**
+The row is the last thing on the Garden tab's space, under a heading of its own, and the screen behind it is onboarding step 5 with the counter off and the standing answer marked.
+`apps/app/src/garden/purpose.ts` holds the four answers, their order and the row; `ui/purpose-choices.tsx` is the one drawing of that question, which both step 5 and the space read, because two copies of a closed question is how two surfaces come to disagree about what a bed can be for.
+Changing it moves nothing else: `garden-plot.html` says the answer "changes what is offered next and nothing else", so `withSpacePurpose` in `day/season.ts` carries the plantings, the tasks and the diary over untouched.
+
+**There is no add-a-space flow, and the carousel's Add card is a card rather than a control because of it.**
+The captain settled on 2026-08-12 that adding a second space asks what that bed is for rather than inheriting the first bed's answer, and the flow that would ask it does not exist yet.
+Building it needs `replaySeason` to take several spaces in one pass under one shared weekly cap, since `weeklyBudgetReason` counts per replay and a second replay would hand the gardener a second week's worth of jobs, and it needs a call on whether adding a space re-plans the season the gardener has been answering against.
+Neither is settled, so the row above is what shipped and the flow is its own task.
 
 **Never invent a number.**
 Every figure a task states comes from a curated crop record with three citations behind it.

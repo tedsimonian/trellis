@@ -89,6 +89,7 @@ const VIEW: SpaceView = {
   specs: [],
   outstanding: 0,
   empty: false,
+  purpose: null,
 };
 
 /** What the heading over a shortlisted drawing counts, on the surface below. */
