@@ -1,4 +1,4 @@
-import type { UnitPreferences } from '@trellis/domain';
+import { defaultUnitPreferences, type UnitPreferences } from '@trellis/domain';
 
 import { loadSeason } from '../day/season';
 import { NO_ANSWERS, type OnboardingAnswers } from './answers';
@@ -54,13 +54,38 @@ const FLAG_PARTS_WITH_QUESTION = 2;
 const SEEDED_PLACE = { location: loadSeason().space.location, climate: loadSeason().climate };
 
 /**
+ * Which band table the seeded answers are picked from.
+ *
+ * The seeded garden's own country decides it, by the same rule the app reads
+ * when it opens: Minneapolis is in the United States, so the app draws feet and
+ * inches, and an answer stored as a metric band's id would not be in the table
+ * the app looks it up in.
+ *
+ * **That is not a cosmetic mismatch and it is why this is derived rather than
+ * written.** `bandById` falls back to the first band when it does not recognise
+ * an id, which is the shallowest one, so a metric depth read against the
+ * imperial table becomes a bed under four inches deep and every crop in the
+ * catalogue struggles. The shortlist screen photographed its own empty state on
+ * 2026-08-12, and the picture was of a defect in this file rather than in the
+ * screen. Nothing here may name a unit system directly.
+ */
+const SEEDED_UNITS = defaultUnitPreferences(SEEDED_PLACE.location.country);
+
+/**
+ * Which band each dimension is answered with, as an index into its own table.
+ *
+ * Indices rather than ids, because the table is chosen above and an index is
+ * what "the second band" means in either of them. A bed of the second length,
+ * the first width and the third depth: about a metre and a half by two thirds
+ * of one, deep enough for everything the shortlist offers.
+ */
+const SEEDED_BANDS = { length: 1, width: 0, depth: 2 } as const;
+
+/**
  * Everything a gardener would have said by the last screen.
  *
  * Two raised beds, open on one side and under open sky, facing south, for food,
- * with half an hour a week. The bands are the metric table's because the seeded
- * garden is stated in metres; a run in imperial reads the same positions out of
- * the other table, which is `bandById` falling back to the first band rather
- * than carrying an index across.
+ * with half an hour a week.
  */
 const SEEDED_ANSWERS: OnboardingAnswers = {
   ...NO_ANSWERS,
@@ -68,9 +93,9 @@ const SEEDED_ANSWERS: OnboardingAnswers = {
   exposure: 'outdoor',
   containerKind: 'raised_bed',
   count: 2,
-  lengthBandId: lengthBands('metric')[1]?.id ?? '',
-  widthBandId: lengthBands('metric')[0]?.id ?? '',
-  depthBandId: depthBands('metric')[2]?.id ?? '',
+  lengthBandId: lengthBands(SEEDED_UNITS.length)[SEEDED_BANDS.length]?.id ?? '',
+  widthBandId: lengthBands(SEEDED_UNITS.length)[SEEDED_BANDS.width]?.id ?? '',
+  depthBandId: depthBands(SEEDED_UNITS.length)[SEEDED_BANDS.depth]?.id ?? '',
   beside: 'one_side',
   above: 'open_sky',
   aspect: 'south',

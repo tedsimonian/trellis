@@ -1,12 +1,14 @@
-import type {
-  ClimateCell,
-  ContainerKind,
-  Exposure,
-  GreenhouseStructure,
-  Location,
-  ShadeLevel,
-  SpacePurpose,
-  WeeklyTimeBudget,
+import {
+  defaultUnitPreferences,
+  type ClimateCell,
+  type ContainerKind,
+  type Exposure,
+  type GreenhouseStructure,
+  type Location,
+  type ShadeLevel,
+  type SpacePurpose,
+  type UnitPreferences,
+  type WeeklyTimeBudget,
 } from '@trellis/domain';
 
 /**
@@ -218,3 +220,49 @@ export function aspectDegreesFrom(aspect: AspectAnswer): number | null {
  * is how the plants actually grow.
  */
 export const ASSUMED_SUN_HOURS = 6;
+
+/**
+ * Which length system these answers are stated in, or null before there is a place.
+ *
+ * The same rule the account itself starts on, read from the place the gardener
+ * gave rather than from a setting, because onboarding runs before there is a
+ * settings screen to change one on.
+ *
+ * @param answers - Everything said so far.
+ * @returns The system, or null.
+ */
+export function systemOf(answers: OnboardingAnswers): UnitPreferences['length'] | null {
+  const country = answers.place?.location.country;
+  return country === undefined ? null : defaultUnitPreferences(country).length;
+}
+
+/**
+ * The answers after a patch, forgetting a size the new place cannot read.
+ *
+ * A size is stored as its band's own id, and the two band tables share no id at
+ * all: `1 m to 2 m` is not in the imperial table and `4 in to 8 in` is not in
+ * the metric one. A gardener who answers step 3, goes back to step 1 and names
+ * a town in a country on the other system therefore carries three answers their
+ * own table cannot look up, and `bandById` hands back the shallowest band
+ * rather than failing, so the product would quietly plan against a bed under
+ * four inches deep and then tell them almost nothing grows in it.
+ *
+ * So the three are dropped and the questions are asked again. Losing three taps
+ * is the price of not inventing an answer, which is the one thing this product
+ * must never do. Nothing else is dropped, because nothing else is stated in a
+ * unit: what the container is, how many, what is beside it and what is over it
+ * are all true in either system.
+ *
+ * @param answers - Everything said so far.
+ * @param patch - What the gardener just said.
+ * @returns The answers, with the three sizes cleared where the system moved.
+ */
+export function answersAfter(
+  answers: OnboardingAnswers,
+  patch: Partial<OnboardingAnswers>,
+): OnboardingAnswers {
+  const merged = { ...answers, ...patch };
+  const before = systemOf(answers);
+  if (before === null || before === systemOf(merged)) return merged;
+  return { ...merged, lengthBandId: null, widthBandId: null, depthBandId: null };
+}

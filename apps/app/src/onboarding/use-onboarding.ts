@@ -12,7 +12,7 @@ import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import type { WireSeededSeason } from '../generated/seeded-season';
 import { useClock } from '../use-clock';
 import { useSeasonStore } from '../use-season';
-import { NO_ANSWERS, type OnboardingAnswers } from './answers';
+import { NO_ANSWERS, answersAfter, type OnboardingAnswers } from './answers';
 import { COULD_NOT_LOOK, LOCATION_FAILED, LOCATION_REFUSED, NO_SUCH_PLACE } from './copy';
 import { FIRST, backFrom, nextAfter, type Cursor } from './flow';
 import { placeFromDevice, searchPlaces, type DeviceFix } from './geocode';
@@ -115,7 +115,7 @@ function reduce(state: OnboardingState, action: Action): OnboardingState {
     case 'answer':
       return {
         ...state,
-        answers: { ...state.answers, ...action.patch },
+        answers: answersAfter(state.answers, action.patch),
         phase: { kind: 'asking' },
       };
     case 'toggle':
