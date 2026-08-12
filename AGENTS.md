@@ -224,8 +224,15 @@ The artefact the app carries is a window onto a season rather than the season it
 
 **The Garden tab is drawn from three primitives and holds no text inside the drawing.**
 `apps/app/src/garden/plot.ts` works the whole scene out as numbers, `apps/app/src/ui/garden/` fills each shape with a token, and nothing in between decides anything.
-A word inside an SVG scene would be drawn at the scene's own scale rather than at a step of the type scale, so it could honour neither the outdoor floor of 15 nor the phone's text size; anything the picture cannot carry is stated underneath it in real type, which is what the tally captions are.
+A word inside an SVG scene would be drawn at the scene's own scale rather than at a step of the type scale, so it could honour neither the outdoor floor of 15 nor the phone's text size; anything the picture cannot carry is stated underneath it in real type, which is what the captions are.
 The frame never grows and there is no pan or zoom: a July scene is drawn in the same box as an April one and the plants get smaller inside it.
+
+**A container always shows its name under the drawing, and only the count waits for the threshold.**
+Captain's decision, 2026-08-12: `containers.label` is user-owned text rather than something the product generated, so hiding it hides something the gardener wrote, and a bed is called Bed one whether it holds two plants or twenty.
+The count is the half that waits, because a count beside four visible plants is the picture arguing with itself, and `plotMaxGlyphsPerContainer` is where it starts.
+`containerCaption` in `apps/app/src/garden/copy.ts` holds both halves and is the only thing that decides whether a container has a caption at all.
+Captions belong to `PlotSceneView` and never to `SceneDrawing`, which is what keeps them off a thumbnail: the row a thumbnail heads is already named.
+**There is nowhere in the app to change a container's label**, so onboarding's derived name is the only one a gardener ever gets; a rename surface needs its own design card.
 
 **There is one drawing of a garden scene, and a thumbnail is it at a smaller size.**
 `SceneDrawing` in `apps/app/src/ui/garden/plot-scene.tsx` is that drawing, and `space-thumbnail.tsx` is the same thing in a fixed box.
