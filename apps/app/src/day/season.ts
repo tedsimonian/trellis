@@ -36,8 +36,29 @@ export interface SeededDay {
   readonly released: readonly TaskCandidate[];
 }
 
+/**
+ * Where a season came from, which decides whether the app owes the database
+ * anything.
+ *
+ * `device` means the season was replayed on the phone, out of the engine, from
+ * the gardener's own coordinate at the end of onboarding. Nothing in it is a row
+ * anywhere: there is no scheduler yet, so no `tasks` row exists for any of these
+ * jobs and an answer has nowhere to be sent. It is written on the device, read
+ * from the device, and complete on its own.
+ *
+ * `database` means the rows are real, and it is what makes the outbox drain.
+ * The scheduler slice is what first sets it, at the seam `seasonFromWire` is,
+ * and nothing above that line changes when it does.
+ *
+ * A flag rather than a guess. An outbox that drained whenever it had a network
+ * would post every answer of a device-built season at a database that has never
+ * heard of any of those task identifiers, and would take a refusal for each one.
+ */
+export type SeasonOrigin = 'device' | 'database';
+
 /** Everything the app was given about the seeded garden. */
 export interface Season {
+  readonly origin: SeasonOrigin;
   readonly space: GardenSpace;
   /**
    * The curated record behind every crop this garden has planted.
@@ -75,6 +96,10 @@ function reviveDay(wire: WireSeededDay): SeededDay {
  */
 function reviveSeason(wire: WireSeededSeason): Season {
   return {
+    // Every season the app can read today was built on the phone. The wire shape
+    // carries no origin of its own, because the shape is the same either way and
+    // where it came from is a fact about the reader rather than about the rows.
+    origin: 'device',
     space: wire.space,
     crops: new Map(Object.entries(wire.crops)),
     climate: wire.climate,
@@ -82,6 +107,26 @@ function reviveSeason(wire: WireSeededSeason): Season {
     forecast: wire.forecast,
     days: wire.days.map(reviveDay),
   };
+}
+
+/**
+ * Every candidate the season holds, keyed by the identifier an answer carries.
+ *
+ * Two readers, and they want it for the same reason: an answer and a question
+ * both name a job by identifier and neither carries the job itself. The diary
+ * resolves a completion months after the day it happened on, and a confirmation
+ * resolves the job it asks about, which by definition sits on an earlier day
+ * than the question does.
+ *
+ * @param season - The whole season.
+ * @returns Every released candidate, by identifier.
+ */
+export function candidatesById(season: Season): ReadonlyMap<string, TaskCandidate> {
+  const byId = new Map<string, TaskCandidate>();
+  for (const day of season.days) {
+    for (const candidate of day.released) byId.set(candidate.id, candidate);
+  }
+  return byId;
 }
 
 /**

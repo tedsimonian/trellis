@@ -5,6 +5,7 @@ import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   FORECAST_HORIZON_DAYS,
   defaultUnitPreferences,
+  differenceInDays,
   forecastSchema,
   type Forecast,
 } from '@trellis/domain';
@@ -12,7 +13,14 @@ import { loadGuardedCell, loadSpaceFile, loadValidatedCrops } from '@trellis/gar
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { datesOf, simulateSeason, spanDays, weekOf, type SeasonRun } from './simulate.js';
+import {
+  confirmationOpportunityDays,
+  datesOf,
+  simulateSeason,
+  spanDays,
+  weekOf,
+  type SeasonRun,
+} from './simulate.js';
 
 /**
  * A whole season, over the committed recording and the committed garden.
@@ -233,17 +241,54 @@ describe('the week a date falls in', () => {
 });
 
 describe('the whole season', () => {
-  it('walks every recorded day and resolves all but the tasks still open at the end', () => {
+  it('walks every recorded day and resolves all but the tasks still being asked about', () => {
     const result = simulateSeason({ ...base, behaviour: 'realistic', seed: 'trellis' });
     const open = result.resolutions.filter((entry) => entry.outcome === null);
 
     expect(result.days).toHaveLength(recording.days.length);
     expect(result.resolutions.length).toBeGreaterThan(0);
-    // Only a task whose window is still open on the last recorded day may be
-    // unresolved. Anything else unresolved means the closing sweep missed it.
+    // Two states may still be unresolved on the last recorded day, and both are
+    // honest. A window that has not closed yet, and a window that closed inside
+    // the span the gardener is still being asked about it in. Anything else
+    // unresolved means the closing sweep missed it.
     const lastDay = new Date(`${result.days.at(-1) ?? ''}T00:00:00Z`);
     for (const entry of open) {
-      expect(entry.task.window_end.getTime()).toBeGreaterThanOrEqual(lastDay.getTime());
+      const closedDaysAgo = differenceInDays(entry.task.window_end, lastDay);
+      expect(closedDaysAgo).toBeLessThanOrEqual(confirmationOpportunityDays(entry.task));
     }
+  });
+
+  it('hears a decline from the gardener instead of assuming one', () => {
+    // The gap `Resolution.actor` used to record: before the confirmation family
+    // every expiry was the engine's assumption, because the product had no way
+    // to be told a job had not happened. A realistic season now produces both,
+    // and the two counts are what plan section 5.10 asks to be measured.
+    const result = simulateSeason({ ...base, behaviour: 'realistic', seed: 'trellis' });
+    const expiries = result.resolutions.filter((entry) => entry.outcome === 'expired');
+
+    expect(expiries.filter((entry) => entry.actor === 'user').length).toBeGreaterThan(0);
+    expect(expiries.filter((entry) => entry.actor === 'engine').length).toBeGreaterThan(0);
+  });
+
+  it('asks about a missed job, and asks about it once', () => {
+    const result = simulateSeason({ ...base, behaviour: 'realistic', seed: 'trellis' });
+    const questions = result.resolutions.filter((entry) => entry.family === 'observe.confirm');
+
+    expect(questions.length).toBeGreaterThan(0);
+    // One question per missed job and never a second, which is what the ask band
+    // and the validator's duplicate check hold up between them. A rule that
+    // re-raised a question every morning would nag, and nothing else in this run
+    // would notice.
+    const subjects = questions.map((entry) => entry.task.subject_task_id);
+    expect(new Set(subjects).size).toBe(subjects.length);
+    expect(subjects).not.toContain(null);
+  });
+
+  it('asks nobody anything when the gardener does everything', () => {
+    // The diligent profile answers every task on the day it appears, so no
+    // window ever closes with nothing said and there is no gap to ask about.
+    const result = simulateSeason({ ...base, behaviour: 'diligent', seed: 'trellis' });
+
+    expect(result.resolutions.some((entry) => entry.family === 'observe.confirm')).toBe(false);
   });
 });

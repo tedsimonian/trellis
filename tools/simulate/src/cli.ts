@@ -188,6 +188,11 @@ const context = {
   forecast,
   timeBudget: timeBudgetFrom(),
   openTasks: [],
+  // Nothing has been released before this pass, so nothing can have gone
+  // unanswered either. A confirmation needs a job whose window closed with
+  // nothing said, and a single day for a single space has no such history.
+  // `pnpm simulate:season` is the command that walks one.
+  unanswered: [],
   releasedToday: 0,
   releasedThisWeek: 0,
 };

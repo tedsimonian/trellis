@@ -3,7 +3,7 @@ import { synthesise } from '@trellis/task-engine';
 
 import { daysBetween, monthKey, monthName } from '../day/calendar';
 import { freezingFigures } from '../day/frost';
-import type { Season } from '../day/season';
+import { candidatesById, type Season } from '../day/season';
 import { completions, type AnswerLog, type Completion } from '../record/answers';
 import { NOTHING_FILED, NOTHING_WRITTEN, chapterCount } from './copy';
 
@@ -174,15 +174,6 @@ export interface DiaryChrome {
   readonly weeksIn: number;
 }
 
-/** Every candidate the season holds, keyed by the identifier an answer carries. */
-function candidatesById(season: Season): ReadonlyMap<string, TaskCandidate> {
-  const byId = new Map<string, TaskCandidate>();
-  for (const day of season.days) {
-    for (const candidate of day.released) byId.set(candidate.id, candidate);
-  }
-  return byId;
-}
-
 /**
  * Where a job happened, in the gardener's own words for the place.
  *
@@ -199,12 +190,20 @@ function placeOf(candidate: TaskCandidate, space: GardenSpace): string | null {
 }
 
 /**
- * One entry, or null when the season no longer holds the job it records.
+ * One entry, or null when the job it records files none.
  *
- * A log written against an older season can name a job this build has never
- * heard of, and the product has no words for a task it cannot find. Dropping the
- * row is the honest answer: inventing a sentence for it would be exactly the
- * thing the template catalogue exists to prevent.
+ * Two reasons for null and they are different facts. A log written against an
+ * older season can name a job this build has never heard of, and the product has
+ * no words for a task it cannot find; dropping the row is the honest answer,
+ * because inventing a sentence for it would be exactly the thing the template
+ * catalogue exists to prevent.
+ *
+ * The second is `observe.confirm`, which carries no diary pair at all. Answering
+ * a question is not something that happened in the garden: it is how the record
+ * of something else gets settled, and the entry it settles is the missed job's
+ * own, filed on the day the gardener named. A book that also wrote "checked the
+ * beetroot" beside "watered the beetroot" would be the log the design system's
+ * diary card says a diary must not become.
  */
 function entryFor(
   completion: Completion,
@@ -218,6 +217,7 @@ function entryFor(
   // diary does not read. The window's own start is the honest value to hand it:
   // it is a property of the job rather than a clock this module went looking for.
   const task = synthesise(candidate, candidate.window_start, units);
+  if (task.diary_headline === null || task.diary_note === null) return null;
   return {
     id: completion.taskId,
     date: completion.effectiveOn,

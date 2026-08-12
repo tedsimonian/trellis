@@ -25,6 +25,7 @@ function inputOf(overrides: Partial<DayInput> = {}): DayInput {
     answers: {},
     reachability: 'reachable',
     saveFailed: false,
+    refusedJob: null,
     ...overrides,
   };
 }

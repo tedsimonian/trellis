@@ -152,6 +152,14 @@ export function replaySeason(input: SeasonInput): ReplayedSeason {
       forecast: forecastFrom(input.forecast, day.date),
       timeBudget: input.timeBudget ?? null,
       openTasks: carried,
+      // Empty, and it is a statement rather than a stub. This replay has nobody
+      // in the garden: it walks a forecast forward to show what a season looks
+      // like, and it is what a gardener's first season is built from the moment
+      // they finish onboarding. A confirmation asks somebody what they did about
+      // a job, so raising one here would be asking about a job that was never
+      // offered to anybody, on a day before the garden existed. The season
+      // simulator is the caller with a gardener in it, and it fills this.
+      unanswered: [],
       releasedThisWeek: releasedInTheWeekBefore(releasedSoFar, at),
     });
     open = [...carried, ...outcome.tasks];
@@ -174,6 +182,11 @@ export interface DayInput {
   readonly timeBudget: WeeklyTimeBudget | null;
   /** Tasks still open at the start of the day, for suppression and the cap. */
   readonly openTasks: readonly Task[];
+  /**
+   * Tasks whose window closed with nothing said, which is what the engine asks
+   * about. See `GenerationContext.unanswered`.
+   */
+  readonly unanswered: readonly Task[];
   readonly releasedThisWeek: number;
 }
 

@@ -52,6 +52,7 @@ function task(id: string, templateId = 'water.outdoor.dry_spell'): Task {
     id,
     garden_space_id: 'space',
     planting_id: null,
+    subject_task_id: null,
     candidate_id: id,
     template_id: templateId,
     slot_values: {},

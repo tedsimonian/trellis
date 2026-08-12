@@ -53,6 +53,11 @@ interface CandidateSketch {
  * The justification is real in shape and empty in content: these candidates are
  * never promoted and never revalidated, so citing a crop field would be citing
  * a record this fixture does not read.
+ *
+ * No case asks about another job, so the subject is null on all of them. Only
+ * `observe.confirm` ever carries one, and what a model has to judge about a
+ * question is whether it should have been raised at all, which needs the missed
+ * job and the diary behind it rather than a sixth batch of these.
  */
 function candidateFrom(sketch: CandidateSketch): TaskCandidate {
   const opens = AT.getTime() + (sketch.opens_in_days ?? 0) * MILLISECONDS_PER_DAY;
@@ -60,6 +65,7 @@ function candidateFrom(sketch: CandidateSketch): TaskCandidate {
     id: sketch.id,
     garden_space_id: 'space-judgement',
     planting_id: null,
+    subject_task_id: null,
     family: sketch.family,
     rule_id: `probe.${sketch.family}`,
     template_id: sketch.template_id,

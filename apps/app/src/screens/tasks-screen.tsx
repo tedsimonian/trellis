@@ -15,7 +15,9 @@ import {
   finishedSentence,
 } from '../day/copy';
 import type { NextThing } from '../day/day';
+import type { Season } from '../day/season';
 import type { DayScreen, Stage } from '../day/state';
+import { confirmationOf, type Confirmation, type ConfirmationDegree } from '../day/confirmation';
 import { useAnswering, type Answering } from '../day/use-answering';
 import { useDay, type DayHandle } from '../day/use-day';
 import { textStyle, useThemed } from '../theme';
@@ -104,6 +106,55 @@ function createStyles(scheme: ColorScheme) {
 /** Both palettes, built once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
+/**
+ * The card on the stage: a question with its degrees, or a job that opens.
+ *
+ * A question leads nowhere, so it is drawn without the handler rather than with
+ * one that opens nothing. The task detail view explains a job and offers the
+ * same primary control as the card; a question has neither, and a card that
+ * reported itself as a button and then did nothing would be exactly the control
+ * this product refuses to draw.
+ */
+function StageCard({
+  task,
+  at,
+  units,
+  confirmation,
+  onOpenTask,
+  onAnswerDegree,
+}: {
+  readonly task: Task;
+  readonly at: Date;
+  readonly units: UnitPreferences;
+  readonly confirmation: Confirmation | null;
+  readonly onOpenTask: (taskId: string) => void;
+  readonly onAnswerDegree: (degree: ConfirmationDegree) => void;
+}): React.JSX.Element {
+  if (confirmation !== null) {
+    return (
+      <TaskCard
+        at={at}
+        degrees={confirmation.degrees}
+        onAnswer={onAnswerDegree}
+        surface="day"
+        task={task}
+        units={units}
+      />
+    );
+  }
+  return (
+    <TaskCard
+      at={at}
+      onPress={() => {
+        onOpenTask(task.id);
+      }}
+      surface="day"
+      task={task}
+      units={units}
+    />
+  );
+}
+
 /** The stage: a job, a confirmation, or the statement that there is no job. */
 function StageView({
   stage,
@@ -112,6 +163,8 @@ function StageView({
   filed,
   units,
   onOpenTask,
+  confirmation,
+  onAnswerDegree,
 }: {
   readonly stage: Stage;
   readonly at: Date;
@@ -119,15 +172,17 @@ function StageView({
   readonly filed: string | null;
   readonly units: UnitPreferences;
   readonly onOpenTask: (taskId: string) => void;
+  /** The question this job is, or null on ordinary work. */
+  readonly confirmation: Confirmation | null;
+  readonly onAnswerDegree: (degree: ConfirmationDegree) => void;
 }): React.JSX.Element {
   if (stage.kind === 'working') {
     return (
-      <TaskCard
+      <StageCard
         at={at}
-        onPress={() => {
-          onOpenTask(stage.task.id);
-        }}
-        surface="day"
+        confirmation={confirmation}
+        onAnswerDegree={onAnswerDegree}
+        onOpenTask={onOpenTask}
         task={stage.task}
         units={units}
       />
@@ -155,6 +210,7 @@ function StageView({
 function FooterView({
   stage,
   asking,
+  asksDegrees,
   windowClosed,
   onDone,
   onDefer,
@@ -164,6 +220,18 @@ function FooterView({
 }: {
   readonly stage: Stage;
   readonly asking: boolean;
+  /**
+   * True when the job on the stage is a question.
+   *
+   * The two degrees are drawn inside the card, which `voice-confirmation.html`
+   * states outright, so the footer has nothing to offer beside them. A primary
+   * here would be a third answer competing with the two real ones, and the quiet
+   * one would be a deferral of a question that costs nothing to leave: the card
+   * is explicit that missing a confirmation costs nothing except that the record
+   * stays open. The card's own quiet control is the unsure route, which is a
+   * photograph and is not built.
+   */
+  readonly asksDegrees: boolean;
   /** True once the job on the stage is past its own window, which renames the primary. */
   readonly windowClosed: boolean;
   readonly onDone: () => void;
@@ -173,16 +241,48 @@ function FooterView({
   readonly onOpenDiary: () => void;
 }): React.JSX.Element | null {
   if (stage.kind === 'working') {
-    if (asking) return <WhenQuestion onAnswer={onAnswerWhen} onPickADay={onPickADay} />;
     return (
-      <>
-        <PrimaryButton label={donePrimaryLabel(windowClosed)} onPress={onDone} />
-        <QuietButton label={NOT_TODAY} onPress={onDefer} />
-      </>
+      <WorkingFooter
+        asking={asking}
+        asksDegrees={asksDegrees}
+        onAnswerWhen={onAnswerWhen}
+        onDefer={onDefer}
+        onDone={onDone}
+        onPickADay={onPickADay}
+        windowClosed={windowClosed}
+      />
     );
   }
   if (stage.kind === 'rest') return <ChoiceButton label={ADD_A_NOTE} onPress={onOpenDiary} />;
   return null;
+}
+
+/** The footer under a job: the question of which day, nothing, or the two answers. */
+function WorkingFooter({
+  asking,
+  asksDegrees,
+  windowClosed,
+  onDone,
+  onDefer,
+  onAnswerWhen,
+  onPickADay,
+}: {
+  readonly asking: boolean;
+  readonly asksDegrees: boolean;
+  readonly windowClosed: boolean;
+  readonly onDone: () => void;
+  readonly onDefer: () => void;
+  readonly onAnswerWhen: (answer: CompletionDay) => void;
+  readonly onPickADay: () => void;
+}): React.JSX.Element | null {
+  if (asking) return <WhenQuestion onAnswer={onAnswerWhen} onPickADay={onPickADay} />;
+  if (asksDegrees) return null;
+  return (
+    <>
+      <PrimaryButton label={donePrimaryLabel(windowClosed)} onPress={onDone} />
+      <QuietButton label={NOT_TODAY} onPress={onDefer} />
+    </>
+  );
 }
 
 /** What either sheet over the day needs, and nothing else. */
@@ -242,6 +342,23 @@ function taskOn(stage: Stage): Task | null {
 }
 
 /**
+ * The question the job on the stage is, or null wherever there is not one.
+ *
+ * Beside `taskOn` because it answers the same shape of question about the same
+ * stage, and derived once for the whole screen: the card draws the degrees, the
+ * footer stands down for them, and answering files against the job underneath.
+ *
+ * @param stage - What the day is showing.
+ * @param season - The gardener's season, which holds the job it asks about.
+ * @param units - The two unit settings the subject's words are written in.
+ * @returns The question, or null.
+ */
+function confirmationOn(stage: Stage, season: Season, units: UnitPreferences): Confirmation | null {
+  const task = taskOn(stage);
+  return task === null ? null : confirmationOf(task, season, units);
+}
+
+/**
  * Draws the whole screen from one reading of the day.
  *
  * Answering lives here rather than a layer up, because this is the first place
@@ -252,7 +369,9 @@ function taskOn(stage: Stage): Task | null {
 function DayView({ screen, day, units, onOpenDiary, onOpenTask }: DayViewProps): React.JSX.Element {
   const styles = useThemed(THEMES);
   const [seasonOpen, setSeasonOpen] = useState(false);
-  const answering = useAnswering(taskOn(screen.stage), screen.at, day.today);
+  const onStage = taskOn(screen.stage);
+  const confirmation = confirmationOn(screen.stage, day.season, units);
+  const answering = useAnswering(onStage, screen.at, day.today, undefined, confirmation);
   const counted = countedLine(screen.heldBack, screen.heldBackHorizon);
 
   const openSeason = (): void => {
@@ -273,8 +392,10 @@ function DayView({ screen, day, units, onOpenDiary, onOpenTask }: DayViewProps):
         {screen.notice === null ? null : <NoticeStrip notice={screen.notice} onRetry={day.retry} />}
         <StageView
           at={screen.at}
+          confirmation={confirmation}
           filed={answering.filed}
           next={screen.next}
+          onAnswerDegree={answering.answerDegree}
           onOpenTask={onOpenTask}
           stage={screen.stage}
           units={units}
@@ -284,6 +405,7 @@ function DayView({ screen, day, units, onOpenDiary, onOpenTask }: DayViewProps):
       <View style={styles.footer}>
         <FooterView
           asking={answering.asking}
+          asksDegrees={confirmation !== null}
           onAnswerWhen={answering.answerWhen}
           onDefer={answering.defer}
           onDone={answering.done}

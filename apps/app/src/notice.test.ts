@@ -8,9 +8,24 @@ const FRESH: NoticeInput = {
   lastKnown: '2026-08-12',
   reachability: 'reachable',
   saveFailed: false,
+  refusedJob: null,
 };
 
 describe('what the app says when it could not check something', () => {
+  it('says a refusal before anything else, because it is the only final one', () => {
+    // A stale season, no signal and a failed save all change on their own. An
+    // answer the lattice refused does not: the record says what it says, and
+    // nothing the gardener can do here will move it.
+    expect(
+      noticeFor({
+        ...FRESH,
+        refusedJob: 'Water the tomato',
+        saveFailed: true,
+        reachability: 'unreachable',
+      }),
+    ).toEqual({ kind: 'refused', job: 'Water the tomato' });
+  });
+
   it('says nothing at all when there is nothing to say', () => {
     expect(noticeFor(FRESH)).toBeNull();
   });

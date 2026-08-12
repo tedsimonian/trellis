@@ -5,6 +5,7 @@ import {
   type TaskFamily,
   type UnitPreferences,
 } from '@trellis/domain';
+import { COMPLETION_VERB_BY_FAMILY } from '@trellis/task-engine';
 
 /**
  * Every sentence this slice writes for a gardener, in one file.
@@ -414,84 +415,6 @@ export const YESTERDAY = 'Yesterday';
 export const PICK_A_DAY = 'Pick a day';
 
 /**
- * The verb each kind of job is finished with, as the question of when says it.
- *
- * The design system names the work rather than the tap: "Which day did you pot
- * it on?", not "Which day did you do it?". A gardener answering three days late
- * is looking at a list of days and nothing else, so the sentence above it is the
- * only thing left saying which job is being filed.
- *
- * **The record is exhaustive over `TaskFamily`, and that is the whole mechanism.**
- * A family added to `data/enums/task_family.yaml` with no verb here fails to
- * compile, which is what the captain settled on 2026-08-10: a new kind of job
- * cannot ship without its own verb. There is deliberately no fallback sentence,
- * because a fallback is how the flat wording would come back months later with
- * nothing failing. `copy.test.ts` proves both halves.
- *
- * **The verb is written bare, not inflected.** "Did you" already carries the
- * past tense, so the phrase after it is "pot it on" rather than "potted it on".
- * The past-tense form of the same action is the diary's job and the task
- * catalogue already writes it, one `diary_headline` per template.
- *
- * Every phrase below is taken from the family's own templates in
- * `packages/task-engine/src/templates.ts` where it has any, and from the
- * family's rationale in `data/enums/task_family.yaml` where it has none yet.
- * Nothing here is a new register: the words are the ones the catalogue already
- * puts on the card and in the diary.
- */
-export const COMPLETION_VERB_BY_FAMILY: Readonly<Record<TaskFamily, string>> = {
-  // "Sow {plant_name} indoors" / "outdoors", and the next batch of a crop
-  // already growing. One verb covers all three, because the list of days is
-  // already about one job and the sowing is what the gardener remembers.
-  'sow.indoor': 'sow it',
-  'sow.direct': 'sow it',
-  'sow.succession': 'sow it',
-  // The design system's own words, in `scenario-late-completion.html`.
-  pot_on: 'pot it on',
-  harden_off: 'harden it off',
-  // "Plant out the {plant_name}". The gardener's word for it, not the schema's.
-  transplant: 'plant it out',
-  'water.outdoor': 'water it',
-  'water.indoor': 'water it',
-  'water.greenhouse': 'water it',
-  // "Cover the {plant_name} tonight". The family also covers moving a plant, and
-  // the card that was drawn is what says which; this names the common one.
-  'frost.protect': 'cover it',
-  // "Protect the {plant_name} from the heat", which is the template's own verb.
-  'heat.protect': 'protect it from the heat',
-  // "Thin the {plant_name} seedlings". Plural, because seedlings are.
-  thin: 'thin them',
-  // "Put a {support_kind} in for the {plant_name}". The kind is a slot the
-  // question has no room for, so it says the support.
-  support: 'put the support in',
-  // "Pinch out the side shoots" and "the tips". Both plural.
-  'prune.pinch': 'pinch them out',
-  // "Watch for the female {plant_name} flowers". The job is the watching.
-  pollinate: 'watch for the flowers',
-  // Moving a plant or changing a grow light. The light is what changed either
-  // way, which is the one thing both actions have in common.
-  'light.adjust': 'adjust the light',
-  // "Hold the greenhouse for the {plant_name}", which is the template's verb.
-  'greenhouse.condition': 'hold the greenhouse',
-  // Opening or closing it. One word covers both directions, and it is the
-  // family's own.
-  'greenhouse.vent': 'vent the greenhouse',
-  // The one number the app cannot derive, which a thermometer carries.
-  'greenhouse.read': 'read the thermometer',
-  // "Harvest the {plant_name}" on the card, "Picked the {plant_name}" in the
-  // diary. The diary's word, because this sentence is about what happened.
-  harvest: 'pick it',
-  // "Got the {plant_name} seed in". Never a shop and never a price, per design
-  // system amendment A10, so the verb stops at having it.
-  acquire: 'get it in',
-  // A question the engine cannot answer any other way. What the gardener did
-  // was look.
-  'observe.confirm': 'check it',
-  // "The planting is finished. Clear it and record the outcome."
-  end_of_life: 'clear it',
-};
-
-/**
  * The heading on the list of days, written from the job's own verb.
  *
  * @param family - The kind of job being filed.
@@ -692,6 +615,45 @@ export const FAILED_HEADING = 'I could not save that';
 /** What it says under the heading: what happened, and what is safe. */
 export const FAILED_SENTENCE =
   'Your answer is still here and I will try again. Nothing has been lost.';
+
+/** The heading over an answer the record would not take. */
+export const REFUSED_HEADING = 'That one did not stand';
+
+/**
+ * What it says under the heading.
+ *
+ * It names the job and says what the record holds instead, because a refusal is
+ * only ever the lattice: something else already settled this job, and the
+ * gardener's answer arrived after it. No code and no word the voice rules ban.
+ *
+ * @param job - The headline of the job whose answer was refused.
+ * @returns The sentence.
+ */
+export function refusedSentence(job: string): string {
+  return `"${job}" was already settled before your answer reached me, so the record still says what it said.`;
+}
+
+/**
+ * The kicker over a question, which states the record rather than a deadline.
+ *
+ * The design system's own confirmation kicker names what the record holds and
+ * that nobody has confirmed it, as in "12 mm forecast, not confirmed". A missed
+ * job has no figure behind it at all, so what the record holds is nothing.
+ */
+export const NOTHING_WRITTEN_DOWN = 'Nothing written down';
+
+/**
+ * The two answers to a question, most to least.
+ *
+ * Words the gardener would actually say, and neither repeats the verb: the
+ * headline already carries the job, so an answer naming it again would be the
+ * product saying one thing twice. `day/confirmation.ts` is what pairs each of
+ * them with the fact it settles.
+ */
+export const CONFIRMATION_LABELS = {
+  did: 'I did',
+  didNot: 'I did not',
+} as const;
 
 /** The four destinations, in the order the tab bar draws them. */
 export const TAB_LABELS = {

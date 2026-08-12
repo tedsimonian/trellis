@@ -39,6 +39,7 @@ import {
   collectSupplyNeeds,
   type SupplyNeed,
 } from './acquire.js';
+import { confirmationsDue, type ConfirmationRequest } from './confirm.js';
 import { consistencyFaultPhraseAtStage, ripenessDetail } from './crop-copy.js';
 import { resolvePlantings, type GenerationContext, type ResolvedPlanting } from './context.js';
 import {
@@ -243,7 +244,11 @@ function containerLabel(context: GenerationContext, containerId: string): string
 
 function push(
   builder: Builder,
-  candidate: Omit<TaskCandidate, 'id' | 'garden_space_id' | 'urgency'> & { urgency?: Urgency },
+  candidate: Omit<TaskCandidate, 'id' | 'garden_space_id' | 'urgency' | 'subject_task_id'> & {
+    urgency?: Urgency;
+    /** Only `observe.confirm` asks about another task, so every other rule omits this. */
+    subject_task_id?: string;
+  },
   variant = '',
 ): void {
   const { context } = builder;
@@ -252,6 +257,7 @@ function push(
     id: candidateId(context, candidate.planting_id ?? 'space', candidate.family, variant),
     garden_space_id: context.space.id,
     urgency: candidate.urgency ?? BASE_URGENCY_BY_FAMILY[candidate.family],
+    subject_task_id: candidate.subject_task_id ?? null,
   });
 }
 
@@ -2263,6 +2269,67 @@ const RULES: readonly ((builder: Builder, item: ResolvedPlanting) => void)[] = [
 ];
 
 /**
+ * The question the engine asks about a job it heard nothing about.
+ *
+ * A space rule rather than a planting rule, because its input is the space's own
+ * unanswered jobs rather than the plantings that are growing: a gap in the record
+ * can outlive the planting's current stage and does not depend on it at all.
+ *
+ * It emits no figure of any kind, which is why its justification cites no crop
+ * field and no weather row. The question is not derived from the record or from
+ * the forecast; it is derived from the absence of an answer. That absence is the
+ * precondition, so revalidation re-tests exactly the right thing: an answer
+ * arriving by any other door closes the gap and the question stops being worth
+ * asking.
+ */
+function ruleConfirm(builder: Builder): void {
+  const { context } = builder;
+  for (const request of confirmationsDue(context)) {
+    pushConfirmation(builder, request);
+  }
+}
+
+/** Emits one confirmation, dated from the day it is raised. */
+function pushConfirmation(builder: Builder, request: ConfirmationRequest): void {
+  const { context } = builder;
+  const { missed, job } = request;
+  const planting = context.space.plantings.find((row) => row.id === missed.planting_id);
+  const crop = planting === undefined ? undefined : context.crops.get(planting.crop_slug);
+  if (planting === undefined || crop === undefined) return;
+
+  const bounds = windowFor('observe.confirm', context.at, request.windowDays);
+
+  push(builder, {
+    planting_id: planting.id,
+    subject_task_id: missed.id,
+    family: 'observe.confirm',
+    rule_id: 'observe.confirm.missed_job',
+    template_id: 'observe.confirm.missed_job',
+    slot_values: {
+      job,
+      plant_name: crop.common_name.toLowerCase(),
+      container_label: containerLabel(context, planting.container_id),
+      // The day the missed job's window closed, not today. The design system is
+      // explicit that a confirmation "is filed against the thing it asks about",
+      // and a card that dated itself would be asking about the wrong day.
+      closed_on: formatIsoDate(missed.window_end),
+    },
+    weather_dependent: false,
+    window_start: bounds.start,
+    window_end: bounds.end,
+    justification: {
+      crop_fields: [],
+      // The missed job's own, because the answer is filed against that job and a
+      // diary entry has to resolve to the record the job was written from.
+      crop_version: missed.crop_version ?? 0,
+      weather_rows: [],
+      observations: [],
+      precondition: `nothing has been said about the ${missed.template_id} job whose window closed on ${formatIsoDate(missed.window_end)}`,
+    },
+  });
+}
+
+/**
  * The rules that reason over the space rather than over one planting.
  *
  * They run after the per-planting rules, so the cap sees the day's plant care
@@ -2278,6 +2345,14 @@ const SPACE_RULES: readonly ((builder: Builder, items: readonly ResolvedPlanting
   ruleGreenhouseVent,
   ruleAcquire,
   ruleGreenhouseRead,
+  // Dead last, after every rule that asks for work. A confirmation asks about a
+  // job that is already over, so it is the one thing on the list that can wait a
+  // day at no cost, and the cap should drop it before anything a plant is still
+  // waiting on. It runs on the space and takes no plantings, which is why it is
+  // wrapped rather than named.
+  (builder) => {
+    ruleConfirm(builder);
+  },
 ];
 
 /**

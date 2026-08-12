@@ -54,6 +54,21 @@ export interface GenerationContext {
   readonly timeBudget: WeeklyTimeBudget | null;
   /** Tasks already open for this space, for duplicate suppression and the volume cap. */
   readonly openTasks: readonly Task[];
+  /**
+   * Tasks in this space whose window has closed with nothing said about them.
+   *
+   * Separate from `openTasks` because the two are read for opposite reasons.
+   * `openTasks` is what the space is already carrying, and it is what stops a
+   * second copy of a job being offered. This is what the space has stopped
+   * carrying without ever learning the outcome, and it is the whole input to the
+   * `observe.confirm` family: a job here is a gap in the record, and asking about
+   * it is the only way the product hears a fact instead of assuming one.
+   *
+   * Still `released` and past `window_end`, which is what "nothing said" means: a
+   * completion, a cancellation or an expiry all move the status, so a task that
+   * has had any of the three is not here.
+   */
+  readonly unanswered: readonly Task[];
   /** How many tasks this space has already had released today. */
   readonly releasedToday: number;
   /**

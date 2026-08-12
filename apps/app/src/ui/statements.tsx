@@ -4,6 +4,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { weekdayName } from '../day/calendar';
 import {
   FAILED_HEADING,
+  REFUSED_HEADING,
+  refusedSentence,
   FAILED_SENTENCE,
   NEXT_LABEL,
   TRY_AGAIN,
@@ -211,6 +213,13 @@ export function NoticeStrip({
   readonly onRetry: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
+
+  // The ruled late card carries at most one action, and a refusal has none: the
+  // lattice has spoken and pressing anything would ask it the same question
+  // again. Saying so with nothing under it is the honest drawing.
+  if (notice.kind === 'refused') {
+    return <FailureCard heading={REFUSED_HEADING} sentence={refusedSentence(notice.job)} />;
+  }
 
   if (notice.kind === 'failed') {
     return (

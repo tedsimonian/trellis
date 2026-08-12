@@ -9,9 +9,11 @@ import {
   statusRole,
   weatherTag,
 } from '../day/card';
+import type { ConfirmationDegree } from '../day/confirmation';
 import { freezingFigures, markFreezing } from '../day/frost';
 import { overdueSentence, windowBar } from '../day/window';
 import { textStyle, useScheme, useThemed } from '../theme';
+import { ChoiceButton } from './controls';
 import { elevation } from './elevation';
 import { FrostMarkedText } from './frost';
 import { Pressable } from './pressable';
@@ -98,6 +100,24 @@ function createStyles(scheme: ColorScheme) {
     rule: {
       borderLeftWidth: tokens.border.heavy,
     },
+    // The confirmation's own box, which `voice-confirmation.html` draws as a
+    // dashed 2dp border in `border.strong` in place of the solid hairline and
+    // the 4dp status rule. Dashed because a question is not a job: the card is
+    // stating that the record has a gap in it rather than that something is
+    // due, and every other card in the product is solid.
+    questionRule: {
+      borderColor: color('border.strong', scheme),
+      borderLeftWidth: tokens.border.meaningful,
+      borderStyle: 'dashed',
+      borderWidth: tokens.border.meaningful,
+    },
+    // The degrees, stacked. The card's own gap of eight, which is the spacing
+    // scale's xs step, and sixteen above them, which is md. Both are the
+    // drawing's own figures and both land on the scale.
+    degrees: {
+      gap: tokens.space.xs,
+      marginTop: tokens.space.md,
+    },
     // The kicker over the headline on the day. The drawing sets ten under it and
     // the spacing scale's neighbouring step is eight, so the step wins: `space`
     // is the token document's own vocabulary for a gap and a card is not the
@@ -152,24 +172,40 @@ export function TaskCard({
   units,
   surface = 'elsewhere',
   onPress,
+  degrees = [],
+  onAnswer,
 }: {
   readonly task: Task;
   readonly at: Date;
   readonly units: UnitPreferences;
   readonly surface?: TaskCardSurface;
   readonly onPress?: () => void;
+  /**
+   * The answers to a question, or empty on every other card.
+   *
+   * `voice-confirmation.html` draws them inside the job card rather than in the
+   * footer, so they are a state of this component rather than a component of
+   * their own: "three 56dp controls stacked vertically with 8dp between them,
+   * inside the task card on the day stage". `day/confirmation.ts` is what decides
+   * there are two of them and what each one settles.
+   */
+  readonly degrees?: readonly ConfirmationDegree[];
+  readonly onAnswer?: (degree: ConfirmationDegree) => void;
 }): React.JSX.Element {
   const scheme = useScheme();
   const styles = useThemed(THEMES);
   const onTheDay = surface === 'day';
   const role = statusRole(task, at);
-  const bar = windowBar(task, at);
+  const asking = degrees.length > 0;
+  // A question draws no window bar. Its own window is how long the gardener has
+  // to answer, and the design system's confirmation card states it nowhere: what
+  // the card is about is the job that has already been and gone, and a bar
+  // counting down the question would be measuring the wrong thing.
+  const bar = asking ? null : windowBar(task, at);
   const kicker = onTheDay ? statusKicker(task, at) : null;
-  const box = [
-    styles.card,
-    styles.rule,
-    { borderLeftColor: color(STATUS_BASE_ROLE[role], scheme) },
-  ];
+  const box = asking
+    ? [styles.card, styles.questionRule]
+    : [styles.card, styles.rule, { borderLeftColor: color(STATUS_BASE_ROLE[role], scheme) }];
 
   const content = (
     <>
@@ -183,6 +219,19 @@ export function TaskCard({
         runs={markFreezing(task.card_body, freezingFigures(task, units))}
         style={styles.body}
       />
+      {degrees.length === 0 ? null : (
+        <View style={styles.degrees}>
+          {degrees.map((degree) => (
+            <ChoiceButton
+              key={degree.label}
+              label={degree.label}
+              onPress={() => {
+                onAnswer?.(degree);
+              }}
+            />
+          ))}
+        </View>
+      )}
       {bar === null ? (
         // A late job has no bar to draw, and on the day the kicker above the
         // headline has already said how many days past. Saying it twice on one

@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { STATUS_INK_ROLE, type StatusMark, type StatusRole } from '../day/card';
 import { textStyle, useScheme } from '../theme';
-import { AlertIcon, FrostIcon, LeafIcon, type IconProps } from './icons';
+import { AlertIcon, FrostIcon, LeafIcon, QuestionIcon, type IconProps } from './icons';
 
 /**
  * The status line: a glyph, then a few words, both in one status ink.
@@ -48,6 +48,7 @@ const MARK_GLYPH: Readonly<
   alert: AlertIcon,
   frost: FrostIcon,
   leaf: LeafIcon,
+  question: QuestionIcon,
 };
 
 /**
