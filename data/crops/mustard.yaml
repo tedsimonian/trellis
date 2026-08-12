@@ -1,11 +1,11 @@
-# Mustard greens. Curated from tier 1 extension sources only.
+# Mustard. Curated from tier 1 extension sources only.
 #
 # The fastest leaf crop in the catalogue after the radish is a root: Clemson
 # takes it from seed to a full-sized leaf in as little as forty days.
 
-slug: mustard-greens
+slug: mustard
 version: 1
-common_name: Mustard greens
+common_name: Mustard
 scientific_name: Brassica juncea
 crop_family: brassica
 crop_category: vegetable_leaf

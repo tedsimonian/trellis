@@ -1007,7 +1007,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     card_body:
       'The {plant_name} in the {container_label} is ready. What a ripe one looks like decides it, not the date.',
     instructions: [
-      'Pick by what the fruit looks like rather than by the calendar. On this crop that means:',
+      'Pick by what a ready one looks like rather than by the calendar. On this crop that means:',
       '{ripeness_detail}',
       'Take what is ready and leave the rest to carry on.',
     ].join('\n'),

@@ -213,7 +213,7 @@ describe('the training group', () => {
       .map((record) => record.slug)
       .sort();
 
-    expect(trained).toEqual(['basil', 'cherry-tomato']);
+    expect(trained).toEqual(['basil', 'celosia', 'cherry-tomato', 'marigold']);
   });
 
   it('states the opposite pinch on the two crops that are pinched', async () => {
@@ -310,12 +310,25 @@ describe('the ripeness cues', () => {
       .map((record) => record.slug)
       .sort();
 
-    // The exceptions are the stable half of this claim. Four records state no
-    // cost, and each one carries a conflict note saying why: nothing published
-    // says what a tomato left on the vine loses, what a carrot or a parsnip left
-    // in the ground loses, or what a cantaloupe left after it slips loses. Every
-    // other crop says what waiting costs.
-    expect(withoutCost).toEqual(['cantaloupe', 'carrot', 'cherry-tomato', 'parsnip']);
+    // The exceptions are the stable half of this claim. Every record in this
+    // list carries a conflict note saying why its sources state no cost:
+    // nothing published says what a tomato left on the vine loses, what a
+    // carrot, a parsnip, a turnip or a kohlrabi left in the ground loses, what
+    // a cantaloupe left after it slips loses, what a kale or a mustard leaf
+    // left on the plant loses, what a dull aubergine costs, or what a celosia
+    // head left standing costs. Every other crop says what waiting costs.
+    expect(withoutCost).toEqual([
+      'aubergine',
+      'cantaloupe',
+      'carrot',
+      'celosia',
+      'cherry-tomato',
+      'kale',
+      'kohlrabi',
+      'mustard',
+      'parsnip',
+      'turnip',
+    ]);
   });
 
   it('refuses a cue written as a body-part comparison', async () => {

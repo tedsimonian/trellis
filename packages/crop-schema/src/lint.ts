@@ -127,7 +127,11 @@ const SOW_DEPTH_MM_BY_CATEGORY: Readonly<Record<CropCategory, Bound>> = {
   // sets the ceiling for the category the way the watermelon does for the
   // fruiting vegetables. A bound that rejects a cited tier 1 figure is the
   // bound being wrong rather than the record.
-  flowering_annual: { min: 0, max: 51, hint: 'Annual flower seed is small, apart from the sunflower.' },
+  flowering_annual: {
+    min: 0,
+    max: 51,
+    hint: 'Annual flower seed is small, apart from the sunflower.',
+  },
   soft_fruit: { min: 0, max: 30, hint: 'Soft fruit is normally planted rather than sown.' },
   tree_fruit: { min: 0, max: 80, hint: 'Tree fruit is planted as a tree, not sown.' },
   ornamental: { min: 0, max: 30, hint: 'Ornamental seed varies; this is a sanity bound only.' },
