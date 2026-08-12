@@ -1,7 +1,8 @@
 import { execFile } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import { access, copyFile, mkdir, rm } from 'node:fs/promises';
-import { basename, join } from 'node:path';
+import { createHash, randomUUID } from 'node:crypto';
+import { access, copyFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import process from 'node:process';
 import { promisify } from 'node:util';
 
@@ -55,13 +56,10 @@ const CHECKOUT_DIGEST_CHARS = 8;
  * a pool ends in the same directory name and only the whole path tells them
  * apart.
  */
-const CHECKOUT_DIGEST = createHash('sha256')
+const SESSION = `trellis-visual-harness-${createHash('sha256')
   .update(REPO_ROOT)
   .digest('hex')
-  .slice(0, CHECKOUT_DIGEST_CHARS);
-
-/** The session name, which is the harness's name and this checkout's digest. */
-const SESSION = `trellis-visual-harness-${CHECKOUT_DIGEST}`;
+  .slice(0, CHECKOUT_DIGEST_CHARS)}`;
 
 /**
  * How long any one browser command may take, in milliseconds.
@@ -585,36 +583,22 @@ async function selectDrivenPage(): Promise<void> {
 }
 
 /**
- * The only place on this machine the browser is able to write a picture.
+ * The one directory the browser is allowed to write into.
  *
- * **This is not a permission problem and it does not read like one.**
- * `chrome-devtools-axi` takes the picture from a sandboxed process of its own,
- * and that sandbox reaches `/tmp` and nowhere else. Asked for any other path it
- * prints the path it was given, exits reporting success and writes nothing.
- * Measured on 2026-08-12: a file under `/tmp` came back at 12 468 bytes, and the
- * home directory, this checkout, `~/.cache` and `/run/user/1000` all came back
- * reported and absent. So the harness's own default of `shots/` at the
- * repository root could never have produced a picture.
+ * **This is not a permission problem and it does not read like one.** The
+ * browser writes from its own process, and that process is sandboxed to the
+ * system temporary directory: a `screenshot` anywhere else prints the path,
+ * exits 0 and leaves nothing behind. Measured on 2026-08-12, a file under
+ * `/tmp` came back at 12 468 bytes while `$HOME`, this checkout, `~/.cache` and
+ * `/run/user/1000` all came back reported and absent, and every one of those is
+ * a directory the shell can write. So the harness's own default of `shots/` at
+ * the repository root could never have produced a picture.
  *
- * The cure is to take every picture inside that sandbox and carry it out
- * afterwards, which this process can do because nothing sandboxes it. `--out`
- * therefore goes on meaning what it says, anywhere on the disk.
+ * Every capture therefore lands here first and is copied to where it belongs,
+ * by this process, which nothing sandboxes. The caller never sees it, which is
+ * why this is here rather than in either side.
  */
-const BROWSER_WRITABLE_ROOT = '/tmp';
-
-/**
- * Where this checkout's pictures are taken before they are carried out.
- *
- * Under the checkout's own digest for the same reason the browser session is:
- * two worktrees capturing at once would otherwise stage a picture of the same
- * surface under one name, and the second would overwrite the first between the
- * shutter and the copy.
- *
- * @returns The directory.
- */
-function stagingDirectory(): string {
-  return join(BROWSER_WRITABLE_ROOT, `trellis-visual-harness-${CHECKOUT_DIGEST}`);
-}
+const BROWSER_WRITABLE = tmpdir();
 
 /**
  * Writes the current viewport to a file.
@@ -625,33 +609,42 @@ function stagingDirectory(): string {
  * A viewport capture is then the same rectangle on both sides, which an element
  * capture would not be.
  *
- * The picture is taken inside `BROWSER_WRITABLE_ROOT` and copied out, because
- * that is the only place the browser can write one. It is then checked rather
- * than trusted: a browser that reported a picture and wrote none is the one
- * failure a screenshot harness must never pass off as a run.
+ * The picture is taken into the one directory the browser can write and copied
+ * out, and the copy is checked rather than trusted. A directory the browser
+ * cannot reach produces a successful-looking report and no picture, which is
+ * the one failure a screenshot harness must never pass off as a run.
  *
  * @param path - Where the PNG is wanted, anywhere on the disk.
  * @throws {Error} When nothing was written.
  */
 export async function screenshot(path: string): Promise<void> {
   await selectDrivenPage();
+  const staged = join(BROWSER_WRITABLE, `trellis-shot-${randomUUID()}.png`);
+  try {
+    await run(['screenshot', staged]);
+    await taken(staged);
+    // Copied and not moved, because the two can be on different filesystems and
+    // a rename across one fails. The staged copy goes either way.
+    await copyFile(staged, path);
+  } finally {
+    await rm(staged, { force: true });
+  }
+}
 
-  const directory = stagingDirectory();
-  await mkdir(directory, { recursive: true });
-  const staged = join(directory, basename(path));
-  await rm(staged, { force: true });
-
-  await run(['screenshot', staged]);
+/**
+ * Fails a run whose picture the browser did not take.
+ *
+ * @param staged - Where the browser was told to write.
+ * @throws {Error} When nothing is there.
+ */
+async function taken(staged: string): Promise<void> {
   try {
     await access(staged);
   } catch {
     throw new Error(
-      `The browser reported writing ${staged} and nothing is there. That path is inside the only place it can write, so the browser itself failed rather than being refused.`,
+      `The browser reported writing ${staged} and nothing is there. That is the one directory it can write, so the browser itself failed rather than the destination.`,
     );
   }
-
-  await copyFile(staged, path);
-  await rm(staged, { force: true });
 }
 
 /**

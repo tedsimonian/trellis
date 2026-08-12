@@ -102,14 +102,14 @@ A count above one on any of those is the number worth reading.
 A press costing several looks means the page was still arriving; a press with stale presses on it means the page committed between the reference being taken and the press landing.
 Both are the shape of a failure two steps into the app, and the line is how you see it before it becomes one.
 
-## The browser can only write into `/tmp`
+## The browser can only write into the temporary directory
 
-`chrome-devtools-axi` takes the picture from a sandboxed process, and that sandbox reaches `/tmp` and nowhere else.
+`chrome-devtools-axi` takes the picture from a sandboxed process, and that sandbox reaches the system temporary directory and nowhere else.
 Asked for any other path it prints the path, exits reporting success and writes nothing at all.
-So the harness takes every picture inside `/tmp` and copies it out afterwards, from its own process, which nothing sandboxes.
+So the harness takes every picture in there and copies it out afterwards, from its own process, which nothing sandboxes.
 
 `--out` therefore means what it says and takes any directory on the disk, and so does the `shots/` it defaults to.
-Nothing else in the repository needs to know this, and nobody should reach for `/tmp` by hand to work around it.
+Nothing else in the repository needs to know this, and nobody should reach for the temporary directory by hand to work around it.
 
 ## Two things this cost
 
