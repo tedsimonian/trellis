@@ -43,6 +43,22 @@ export interface ControlProps {
 const DISCLOSURE_RULE_GAP = 1;
 
 /**
+ * The weight the design system draws the disclosure's label at.
+ *
+ * `.btn-disclose` in `component-controls.html` is 15px at weight 600 on a 22px
+ * line with no tracking. That is `bodyMedium`'s size, line height and tracking
+ * with the weight raised, so the size and the leading are still read off the
+ * step and only the weight is stated here.
+ *
+ * It is on no step of the scale, and deliberately not forced onto one:
+ * `bodyMedium` is 15/22 at 400, and `titleSmall` is 15/21 at 600 on -0.1
+ * tracking, so the disclosure sits between the two and matches neither on
+ * leading or tracking. The captain has that filed as a design-system question.
+ * Until it is answered the app draws what the card draws.
+ */
+const DISCLOSURE_LABEL_WEIGHT = '600';
+
+/**
  * How big a glyph standing inside the primary control is, in dp.
  *
  * The design system draws it at 22 wherever a primary carries one, which is the
@@ -189,15 +205,17 @@ function createStyles(scheme: ColorScheme) {
     // draws it in the label's own colour at the meaningful weight, and that
     // weight is what says the thing under it is an explanation and not an exit.
     //
-    // The card sets the label at 15/600 and the scale has no semibold step
-    // there. `bodyMedium` is 15/22, which is the sentence this footnotes, and
-    // that is the step it must not outgrow: the card is explicit that the
-    // disclosure never becomes a heading.
+    // The label is `bodyMedium` with the weight the card draws, which is the one
+    // thing on this control that no step of the scale states. See
+    // `DISCLOSURE_LABEL_WEIGHT`. The size stays `bodyMedium`'s because that is
+    // the sentence this footnotes, and it is the size the disclosure must not
+    // outgrow: the card is explicit that the disclosure never becomes a heading.
     disclosureLabel: {
       ...textStyle('bodyMedium'),
       borderBottomColor: color('action.quietLabel', scheme),
       borderBottomWidth: tokens.border.meaningful,
       color: color('action.quietLabel', scheme),
+      fontWeight: DISCLOSURE_LABEL_WEIGHT,
       paddingBottom: DISCLOSURE_RULE_GAP,
     },
     // What the disclosure opens. A rule down the left at the meaningful weight,
@@ -218,8 +236,9 @@ function createStyles(scheme: ColorScheme) {
     // the one thing a gardener can do on a day that asks nothing of them.
     //
     // The card draws it 52 high and the touch scale's control step is 56, so the
-    // step wins. Its label is set at the step the scale names for control
-    // labels, as every other control here is.
+    // step wins. Its label is `titleSmall`, the step the scale names for a
+    // secondary control label, which is a step under the `titleMedium` the
+    // primary and choice labels take.
     //
     // The boundary is the meaningful weight, which is what `.btn-outline` draws
     // now and the same weight the counted line's rule takes. It was a 1.5dp
@@ -235,7 +254,7 @@ function createStyles(scheme: ColorScheme) {
       paddingHorizontal: tokens.space.md,
     },
     outlineLabel: {
-      ...textStyle('titleMedium'),
+      ...textStyle('titleSmall'),
       color: color('action.secondaryLabel', scheme),
     },
     outlinePressed: {
@@ -491,9 +510,11 @@ export function DisclosedRegion({ text }: { readonly text: string }): React.JSX.
  * season screen draws it on a day that asks nothing of the gardener, where there
  * is no primary for it to sit under and something is still worth doing.
  *
- * It is not the choice control: choice is 2dp and comes in a row of equals, and
- * this stands alone at a finer weight so the two are never read as the same
- * offer.
+ * It is not the choice control, and the line no longer tells them apart: both
+ * draw `border.meaningful` in `action.outline`. Two things do. Choice carries a
+ * `bg.raised` fill and this carries none, so a choice sits on a surface of its
+ * own and this sits on the canvas. A choice label is `titleMedium` at 17 and
+ * this one is `titleSmall` at 15, both at weight 600.
  *
  * @param props.label - A verb the gardener would say.
  * @param props.onPress - What pressing it does.
