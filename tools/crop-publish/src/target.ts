@@ -1,9 +1,6 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import process from 'node:process';
-import { parseEnv } from 'node:util';
 
-import { REPO_ROOT } from '@trellis/config';
+import { readRepositoryEnvFile } from '@trellis/config';
 
 /**
  * The three names this tool reads, and the only three it will ever read.
@@ -54,24 +51,6 @@ export interface PublishTarget {
   readonly projectRef: string;
   readonly url: string;
   readonly secretKey: string;
-}
-
-/**
- * Reads the repository's single `.env`, when there is one.
- *
- * Parsed rather than loaded into `process.env`, for the reason
- * `apps/app/build-env.ts` gives: the same file holds credentials for other
- * command line tools, and pushing those into this process would change which
- * account they authenticate as.
- *
- * @returns The file's variables, or nothing when there is no file.
- */
-function readRepositoryEnvFile(): Record<string, string | undefined> {
-  try {
-    return parseEnv(readFileSync(path.join(REPO_ROOT, '.env'), 'utf8'));
-  } catch {
-    return {};
-  }
 }
 
 /**

@@ -1,3 +1,4 @@
+import { confirmationOpportunityDays } from '@trellis/task-engine';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -13,14 +14,7 @@ import { loadGuardedCell, loadSpaceFile, loadValidatedCrops } from '@trellis/gar
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import {
-  confirmationOpportunityDays,
-  datesOf,
-  simulateSeason,
-  spanDays,
-  weekOf,
-  type SeasonRun,
-} from './simulate.js';
+import { datesOf, simulateSeason, spanDays, weekOf, type SeasonRun } from './simulate.js';
 
 /**
  * A whole season, over the committed recording and the committed garden.

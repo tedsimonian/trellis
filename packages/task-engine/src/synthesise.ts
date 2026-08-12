@@ -102,6 +102,34 @@ export function synthesise(
 }
 
 /**
+ * A candidate's slot values, each written the way a sentence would state it.
+ *
+ * The same rendering `synthesise` does, exposed because one caller needs the
+ * written values without the finished task: the model that writes a template's
+ * one connective clause is offered the slots it may name, and it has to be shown
+ * what each one reads as. Re-deriving that at the call site would be a second
+ * copy of the conversion rules, which is the one thing amendment A6 cannot
+ * survive.
+ *
+ * @param templateId - The template whose measurement declarations govern.
+ * @param values - The candidate's validated slot values.
+ * @param units - The gardener's two unit settings.
+ * @returns Each slot against the text it will read as.
+ * @throws {Error} When the template is not in the catalogue.
+ */
+export function renderedSlots(
+  templateId: string,
+  values: Readonly<Record<string, SlotValue>>,
+  units: UnitPreferences,
+): Readonly<Record<string, string>> {
+  const template = TEMPLATES_BY_ID.get(templateId);
+  if (template === undefined) {
+    throw new Error(`Template ${templateId} is not in the catalogue.`);
+  }
+  return writtenSlots(template, values, units);
+}
+
+/**
  * Every slot value as it is written into a sentence.
  *
  * A slot the template declares as a measurement goes through the conversion

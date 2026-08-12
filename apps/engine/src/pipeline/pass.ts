@@ -1,0 +1,254 @@
+import type { AgentLayer, AgentRunRecord } from '@trellis/agent';
+import {
+  differenceInDays,
+  type JudgedCandidate,
+  type Task,
+  type TaskCandidate,
+} from '@trellis/domain';
+import {
+  confirmationOpportunityDays,
+  generateCandidates,
+  validateCandidates,
+} from '@trellis/task-engine';
+
+import { assumedNotDoneLines, cancelledLines } from '../copy.js';
+import { readDiaryWindow, readRecentHeadlines } from '../read/recent.js';
+import { readUnansweredTasks } from '../read/tasks.js';
+import type { EngineClient } from '../supabase.js';
+import { promoteTasks, recordCandidates, type ApprovedCandidate } from '../write/promote.js';
+import { writeAgentRun } from '../write/runs.js';
+import { setTaskStatus } from '../write/status.js';
+import { assemblePass } from './assemble.js';
+import { writeClauses } from './clause.js';
+import { reviewCandidates } from './review.js';
+import { revalidate, type Cancellation } from './revalidate.js';
+import { forecastSummary, gardenSummary } from './summary.js';
+
+/**
+ * One pass over one garden space, which is the whole pipeline of section 5.1.
+ *
+ * Assemble, revalidate, generate, validate, review, synthesise, promote. The
+ * same function runs behind the daily cron and behind the forecast-changed
+ * event, because section 5.7's Thursday is section 5.7's Monday with a
+ * different forecast in it: there is no separate revalidation-only path, and a
+ * second one would be a second answer to what a gardener is asked to do.
+ *
+ * The clock is a parameter here and everywhere below. Nothing under this
+ * function reads the wall clock, which is what makes a pass replayable and what
+ * plan section 16.2 asks for in as many words.
+ */
+
+/** What one pass did, in the terms an operator and a test both read. */
+export interface PassResult {
+  readonly gardenSpaceId: string;
+  /** Open tasks whose weather stopped holding, now cancelled. */
+  readonly cancelled: readonly Cancellation[];
+  /** Every candidate the pass judged, whichever way it went. */
+  readonly judged: readonly JudgedCandidate[];
+  /** The tasks that reached `tasks`, which is the only thing a gardener will see. */
+  readonly released: readonly Task[];
+  /** Why the pass ran without a review, or null where it did not. */
+  readonly degradedReason: string | null;
+}
+
+/** What a pass over a space that is not there returns. */
+const NO_SUCH_SPACE = null;
+
+/** Cancels one open task whose precondition stopped holding, and says so in the diary. */
+async function cancelOne(
+  client: EngineClient,
+  cancellation: Cancellation,
+  at: Date,
+): Promise<void> {
+  const { task, reason } = cancellation;
+  await setTaskStatus(client, {
+    taskId: task.id,
+    status: 'cancelled',
+    // The fact, not the sentence. Which precondition failed is the generator's
+    // to say and it says it in prose, so the typed reason is the one thing the
+    // engine can state without inventing a classification: it stopped holding.
+    reason: 'precondition_false',
+    detail: reason,
+    effectiveAt: at,
+    // No template covers a cancellation, so the caller supplies both lines and
+    // the function refuses the call without them. Section 5.7: a cancelled task
+    // does not silently vanish.
+    diary: cancelledLines(task.headline, reason),
+  });
+}
+
+/** Cancels every open task whose precondition stopped holding. */
+async function cancelAll(
+  client: EngineClient,
+  cancellations: readonly Cancellation[],
+  at: Date,
+): Promise<void> {
+  for (const cancellation of cancellations) await cancelOne(client, cancellation, at);
+}
+
+/** Appends one row per completed model call, which is the whole cost model. */
+async function recordRuns(
+  client: EngineClient,
+  runs: readonly (AgentRunRecord | null)[],
+  profileId: string,
+  spaceId: string,
+): Promise<void> {
+  for (const run of runs) {
+    if (run !== null) await writeAgentRun(client, run, profileId, spaceId);
+  }
+}
+
+/** The approved candidates, paired with the identity their recorded rows were given. */
+function approvedWithRows(
+  judged: readonly JudgedCandidate[],
+  rowIds: readonly string[],
+): readonly ApprovedCandidate[] {
+  const approved: ApprovedCandidate[] = [];
+  for (const [index, entry] of judged.entries()) {
+    const candidateRowId = rowIds[index];
+    if (entry.status !== 'approved' || candidateRowId === undefined) continue;
+    approved.push({ candidate: entry.candidate, candidateRowId });
+  }
+  return approved;
+}
+
+/** The judged list with each approved candidate replaced by its clause-carrying self. */
+function withClauses(
+  judged: readonly JudgedCandidate[],
+  clauseById: ReadonlyMap<string, TaskCandidate>,
+): readonly JudgedCandidate[] {
+  return judged.map((entry) => {
+    const written = clauseById.get(entry.candidate.id);
+    return written === undefined ? entry : { ...entry, candidate: written };
+  });
+}
+
+/**
+ * Runs the whole pipeline for one garden space.
+ *
+ * @param client - The database client.
+ * @param agent - The model layer, which the pass names purposes on and never models.
+ * @param spaceId - The space to run for.
+ * @param at - The instant the pass runs at, read once at the edge and injected here.
+ * @returns What the pass did, or null when the id names no live space.
+ */
+export async function runSpacePass(
+  client: EngineClient,
+  agent: AgentLayer,
+  spaceId: string,
+  at: Date,
+): Promise<PassResult | null> {
+  const assembled = await assemblePass(client, spaceId, at);
+  if (assembled === null) return NO_SUCH_SPACE;
+  const { context, state, forecast } = assembled;
+
+  const { candidates, held } = generateCandidates(context);
+
+  const cancellations = revalidate(context.openTasks, candidates, held, at);
+  await cancelAll(client, cancellations, at);
+
+  const { judged: validatorJudged, validated } = validateCandidates(context, candidates);
+
+  const review = await reviewCandidates(agent.reviewer, validated, {
+    garden_space_id: spaceId,
+    at,
+    garden_summary: gardenSummary(state.space),
+    forecast_summary: forecastSummary(forecast, context.units),
+    diary: await readDiaryWindow(client, spaceId, at, state.space.location.timezone),
+    recent_task_headlines: await readRecentHeadlines(client, spaceId, at),
+  });
+  await recordRuns(client, [review.run], state.profile.id, spaceId);
+
+  const approvedCandidates = review.judged
+    .filter((entry) => entry.status === 'approved')
+    .map((entry) => entry.candidate);
+  const clauses = await writeClauses(
+    agent.clauseWriter,
+    approvedCandidates,
+    forecast,
+    context.units,
+  );
+  await recordRuns(client, clauses.runs, state.profile.id, spaceId);
+
+  const clauseById = new Map(clauses.candidates.map((candidate) => [candidate.id, candidate]));
+  const rejected = validatorJudged.filter((entry) => entry.status === 'rejected');
+  const judged = [...rejected, ...withClauses(review.judged, clauseById)];
+
+  const rowIds = await recordCandidates(client, judged);
+  const released = await promoteTasks(client, approvedWithRows(judged, rowIds), at, context.units);
+
+  return {
+    gardenSpaceId: spaceId,
+    cancelled: cancellations,
+    judged,
+    released,
+    degradedReason: review.degradedReason,
+  };
+}
+
+/** What the expiry sweep did to one space. */
+export interface SweepResult {
+  readonly gardenSpaceId: string;
+  readonly expired: readonly Task[];
+}
+
+/**
+ * Whether the engine has waited long enough to give up on a job.
+ *
+ * A window closing is not the moment to assume, because the gardener is about to
+ * be asked. `observe.confirm` raises a question after the family's own grace
+ * period and it stands for its own span, and expiring inside that would expire a
+ * job the product is still asking about, which is the product answering its own
+ * question. `confirmationOpportunityDays` is that whole span, derived by the
+ * task engine from the two figures the confirmation rule itself uses.
+ *
+ * @param task - The job whose window closed.
+ * @param at - The instant the sweep runs at.
+ * @returns True when the question has run out as well as the window.
+ */
+function questionRanOut(task: Task, at: Date): boolean {
+  return differenceInDays(task.window_end, at) > confirmationOpportunityDays(task);
+}
+
+/**
+ * The expiry sweep: windows that closed, with nobody having answered and the
+ * question about it having run out too.
+ *
+ * Section 5.10 step 3. The window state itself is derived and nothing is written
+ * when a deadline passes, so this is not a sweep that keeps a view up to date.
+ * It is the moment the engine states an assumption: nobody said, so we are
+ * assuming it did not happen, and the diary marks that as an assumption and
+ * invites a correction. The actor is what makes the two tellable apart later,
+ * because an expiry the gardener asked for is a fact and this one is a guess.
+ *
+ * The wait is what keeps section 5.10's own metric honest. Expiring every closed
+ * window the same morning would count the product's silence rather than the
+ * gardener's.
+ *
+ * @param client - The database client.
+ * @param spaceId - The space to sweep.
+ * @param at - The instant the sweep runs at.
+ * @returns The tasks it expired.
+ */
+export async function runExpirySweep(
+  client: EngineClient,
+  spaceId: string,
+  at: Date,
+): Promise<SweepResult> {
+  const givenUp = (await readUnansweredTasks(client, spaceId, at)).filter((task) =>
+    questionRanOut(task, at),
+  );
+  for (const task of givenUp) {
+    await setTaskStatus(client, {
+      taskId: task.id,
+      status: 'expired',
+      reason: 'window_elapsed_no_response',
+      detail: assumedNotDoneLines(task.headline).note,
+      // When it stopped being possible, which is when the window closed, not
+      // when the sweep happened to run.
+      effectiveAt: task.window_end,
+      diary: assumedNotDoneLines(task.headline),
+    });
+  }
+  return { gardenSpaceId: spaceId, expired: givenUp };
+}

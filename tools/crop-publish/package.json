@@ -11,8 +11,10 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.112.2",
+    "@trellis/command-line": "workspace:*",
     "@trellis/config": "workspace:*",
     "@trellis/crop-schema": "workspace:*",
+    "@trellis/db": "workspace:*",
     "zod": "^4.1.12"
   }
 }

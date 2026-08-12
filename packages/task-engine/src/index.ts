@@ -9,3 +9,4 @@ export * from './generate.js';
 export * from './replay.js';
 export * from './validate.js';
 export * from './synthesise.js';
+export { confirmationOpportunityDays } from './confirm.js';

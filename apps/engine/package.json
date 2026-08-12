@@ -1,0 +1,29 @@
+{
+  "name": "@trellis/engine",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint src api"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.112.2",
+    "@trellis/agent": "workspace:*",
+    "@trellis/climate": "workspace:*",
+    "@trellis/config": "workspace:*",
+    "@trellis/crop-schema": "workspace:*",
+    "@trellis/db": "workspace:*",
+    "@trellis/design-tokens": "workspace:*",
+    "@trellis/domain": "workspace:*",
+    "@trellis/task-engine": "workspace:*",
+    "@trellis/weather": "workspace:*",
+    "inngest": "^3.54.2",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@trellis/command-line": "workspace:*"
+  }
+}

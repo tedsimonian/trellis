@@ -1,0 +1,85 @@
+import type { Task, TaskCandidate } from '@trellis/domain';
+import { TEMPLATES_BY_ID, type HeldCandidate } from '@trellis/task-engine';
+
+/**
+ * Window revalidation: re-testing every open task's own precondition against
+ * today's forecast.
+ *
+ * Section 5.1's second box, and section 16.3 calls its absence a real gap
+ * rather than an oversight. A task written on Monday saying a sowing window is
+ * open is simply wrong by Thursday if a hard freeze has entered the forecast,
+ * and immutability forbids rewording it, so the only honest move is to cancel
+ * it and let a later pass issue a new one.
+ *
+ * **Nothing here re-implements a rule.** The test of whether a precondition
+ * still holds is the generator run the pass has already done: the generator is a
+ * pure function of the assembled context, so running it against today's
+ * forecast asks exactly "would this job be proposed now". A weather-dependent
+ * task the generator no longer proposes has lost the weather that justified it.
+ * The generator reads nothing about which tasks are open, so a task cannot
+ * suppress its own re-proposal and cancel itself.
+ *
+ * Only weather-dependent tasks are tested, which is section 5.4's own table:
+ * every weather-independent family's "invalidated by" column reads "nothing
+ * weather-related", so re-testing one would cancel a sowing job because the
+ * gardener moved a planting on.
+ */
+
+/** What the diary says when the generator held the rule and gave no reason of its own. */
+const UNSTATED_REASON = 'the weather that justified it has changed';
+
+/** One open task the pass has decided is no longer justified. */
+export interface Cancellation {
+  readonly task: Task;
+  /** The generator's own words for why it declined to propose the job today. */
+  readonly reason: string;
+}
+
+/** The family a template belongs to, or null where the catalogue has never heard of it. */
+function familyOf(templateId: string): string | null {
+  return TEMPLATES_BY_ID.get(templateId)?.family ?? null;
+}
+
+/** Whether today's candidates still hold this job for this planting. */
+function stillProposed(task: Task, candidates: readonly TaskCandidate[]): boolean {
+  return candidates.some(
+    (candidate) =>
+      candidate.planting_id === task.planting_id && candidate.template_id === task.template_id,
+  );
+}
+
+/** What the generator said when it declined to propose this job, in its own words. */
+function heldReasonFor(task: Task, held: readonly HeldCandidate[]): string {
+  const family = familyOf(task.template_id);
+  const match = held.find(
+    (candidate) => candidate.planting_id === task.planting_id && candidate.family === family,
+  );
+  return match?.reason ?? UNSTATED_REASON;
+}
+
+/**
+ * Which open tasks stopped being justified between the pass that wrote them and
+ * this one.
+ *
+ * A task whose window has already closed is left alone. It is not a task the
+ * forecast can invalidate any more, it is a task nobody answered, and the expiry
+ * sweep is what says so.
+ *
+ * @param openTasks - Every task still released in the space.
+ * @param candidates - What the generator proposes today, before validation.
+ * @param held - Every rule that declined to propose today, and why.
+ * @param at - The instant the pass is running at.
+ * @returns The tasks to cancel, with the reason to file against each.
+ */
+export function revalidate(
+  openTasks: readonly Task[],
+  candidates: readonly TaskCandidate[],
+  held: readonly HeldCandidate[],
+  at: Date,
+): readonly Cancellation[] {
+  const stillOpen = openTasks.filter((task) => task.window_end.getTime() >= at.getTime());
+  const lost = stillOpen.filter(
+    (task) => task.weather_dependent && !stillProposed(task, candidates),
+  );
+  return lost.map((task) => ({ task, reason: heldReasonFor(task, held) }));
+}

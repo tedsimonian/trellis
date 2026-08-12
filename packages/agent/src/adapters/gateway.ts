@@ -1,9 +1,6 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import process from 'node:process';
-import { parseEnv } from 'node:util';
 
-import { REPO_ROOT } from '@trellis/config';
+import { readRepositoryEnvFile } from '@trellis/config';
 import { err, ok, type Result } from '@trellis/domain';
 import {
   createGateway,
@@ -115,24 +112,6 @@ export interface ModelAdapter {
 }
 
 /**
- * Reads the repository's single `.env`, when there is one.
- *
- * Parsed rather than loaded into `process.env`, for the reason
- * `tools/crop-publish` gives: the same file holds an Expo token for a different
- * organisation, and pushing it into this process would change which account the
- * command line tools authenticate as.
- *
- * @returns The file's variables, or nothing when there is no file.
- */
-function readRepositoryEnvFile(): Record<string, string | undefined> {
-  try {
-    return parseEnv(readFileSync(path.join(REPO_ROOT, '.env'), 'utf8'));
-  } catch {
-    return {};
-  }
-}
-
-/**
  * The gateway credential, from the real environment or from the repository's file.
  *
  * @returns The key.
@@ -176,6 +155,18 @@ function resolvedProviderFrom(metadata: unknown): string | null {
 }
 
 /**
+ * Terminal colour codes, as a provider SDK writes them into an error message.
+ *
+ * The gateway's own unauthenticated message arrives bold, red and underlined,
+ * and the reason on a failure is stored in `agent_runs.degraded_reason` and
+ * quoted to an operator. An escape sequence in a database column is noise
+ * everywhere it is later read, so it comes off at the boundary that turns a
+ * thrown error into a stated one.
+ */
+// eslint-disable-next-line no-control-regex -- The escape character is the pattern.
+const ANSI_ESCAPES = /\u001B\[[0-9;]*m/g;
+
+/**
  * Turns a thrown error into a stated failure.
  *
  * The distinction the two kinds draw is the one the caller acts on. A transport
@@ -184,7 +175,8 @@ function resolvedProviderFrom(metadata: unknown): string | null {
  * tier when the probe suite sees it.
  */
 function failureFrom(error: unknown): AdapterFailure {
-  const reason = error instanceof Error ? error.message : String(error);
+  const message = error instanceof Error ? error.message : String(error);
+  const reason = message.replaceAll(ANSI_ESCAPES, '').trim();
   const schemaFailure =
     NoObjectGeneratedError.isInstance(error) || TypeValidationError.isInstance(error);
   return { kind: schemaFailure ? 'output_rejected' : 'call_failed', reason };
