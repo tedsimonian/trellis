@@ -166,7 +166,7 @@ describe('where the task card leads', () => {
 
     expect(styleOf(screen.getByRole('button'))).toMatchObject({
       backgroundColor: color('bg.raised', 'light'),
-      borderLeftWidth: tokens.layout.statusRuleWidth,
+      borderLeftWidth: tokens.border.heavy,
       borderRadius: tokens.radius.md,
     });
   });

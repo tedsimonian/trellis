@@ -265,8 +265,15 @@ const GROWING_QUIETLY = 'Growing quietly';
 /** A container the allotment lists only once its quiet panel is open. */
 const QUIET_ROW = 'The strawberry row';
 
-/** What the panel of folded containers on the allotment is called. */
-const QUIET_PANEL_HEADING = 'Eleven containers are fine';
+/**
+ * What the panel of folded containers on the allotment is called.
+ *
+ * A digit and not a word: `countWord` in `apps/app/src/day/copy.ts` spells out
+ * one to nine and hands anything above that back as a numeral, so the allotment's
+ * eleven quiet containers read as "11". The app draws the heading and this side
+ * has to match it, which is why the number is here as the app writes it.
+ */
+const QUIET_PANEL_HEADING = '11 containers are fine';
 
 /**
  * The words in the middle of the day card's accessible name, which is how the

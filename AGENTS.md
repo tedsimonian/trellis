@@ -537,9 +537,24 @@ A silent one-off is the exact failure the system exists to prevent.
 **A design card's literal is not the token.**
 The screen-level cards were hand-lifted from the same system, and they carry figures that drifted off it: a 52dp control where the touch scale says 56, a 44dp target where the floor is 48, a 7dp gap where the smallest spacing step is 8, a 15/600 label where no such step exists.
 Where the card and the scale disagree, the scale wins and the code says so in a comment.
-Where a figure is off the scale entirely, such as a 1.5dp boundary or a 36dp ring, it is taken as the card draws it, as a named constant naming the card it came from; `FOCUS_RING_OFFSET` in `apps/app/src/ui/pressable.tsx` is the pattern.
+Where a figure is off the scale entirely, such as a 1.5dp boundary or a 36dp ring, it is taken as the card draws it, as a named constant naming the card it came from; `DAY_BAR_MIN_HEIGHT` in `apps/app/src/ui/date-header.tsx` is the pattern.
+A constant of that kind is temporary by nature: when the system later names the figure, the constant goes and the token takes its place, which is what happened to the focus ring's own offset and halo in version 3.0.0.
 Never round a real gap onto a step the system did not use, and never retype a figure that a token already holds.
 A type step is the exception to the second half of that: it is five coupled values rather than one number, so a surface takes the whole step the document declares and never assembles one out of a card's literals.
+
+**Token version 3.0.0 settled the line weights, and removed two names doing it.**
+The scale is hairline 1, meaningful 2 and heavy 4, with nothing between 2 and 4: hairline decorates, meaningful carries meaning, and heavy carries state.
+`border.strong` as a _width_ is gone, and so is `layout.statusRuleWidth`; the colour role `border.strong` is a different token and is unchanged.
+The status rule down the side of a card and the diary's changed-rule quote are `border.heavy`, the tab mark and the window bar's now marker are `border.meaningful`, and the day's progress pips are `layout.dayPipHeight`, which is the name the system gave the figure they had been borrowing the status rule for.
+
+**A focus ring is an outline, not a border, so it has a scale of its own.**
+`focus.ringWidth` 3, `focus.ringOffset` 2 and `focus.haloWidth` 2, and the system states plainly that an accessibility surface is not thinned to settle a question about borders.
+Never reach for a `border.*` width in `apps/app/src/ui/pressable.tsx`.
+
+**A box that holds a drawing never carries a height.**
+Every one of them is `layout.drawnBoxAspect`, which is 9:7; the width comes from the column it sits in and the height follows.
+The three the app draws, in the space carousel, the space index and the folded panel of quiet containers, had each guessed that shape by eye and now all derive it.
+A chip that only states a fact is `layout.labelChipHeight`, and a chip you tick is a control and takes the touch floor instead.
 
 **Token version 2.2.0 settled the narrative headings**, which the date header used to record as an open escalation.
 `displayHeader` at 22 over 28 is the header of a surface inside a screen, meaning the date at the top of the day and a sheet's title, and `displayStage` at 28 is the one thing on the day's stage.
@@ -596,7 +611,8 @@ The type rule behind them is unchanged: the serif narrates and the platform sans
 **The task card headline is the one heading that splits by surface.**
 The captain settled it on 2026-08-11, decision `job-headline-family`: on the day, where one job is shown at a time and is the subject of the whole screen, the headline is the serif `displayStage`; in any list of cards it stays in the text family.
 `TaskCard` takes a `surface` prop for exactly that and reads it nowhere else, and it defaults to `elsewhere` because a list is the common case.
-Dividing `titleLarge` and `titleMedium` between the remaining surfaces is still open with the design system.
+Version 3.0.0 answered the rest of that question in the two steps' own `usage` strings: `titleLarge` is the answer a screen exists to give when that answer is a judgement, such as a diagnosis verdict, and `titleMedium` is a heading inside something else, which it names down to "a task card in a list".
+The app still draws the card headline at `titleLarge`, so that is an open difference between the system and the code rather than an open question, and moving it is a visible change to the day and to every list of cards.
 
 **A mark that promises a destination is drawn only where the destination exists.**
 The captain settled it on 2026-08-12, drawing the You screen: a chevron on a row, or an arrow after a counted line, says the thing is a way through, and a mark on a row that leads nowhere is a control that does not behave.

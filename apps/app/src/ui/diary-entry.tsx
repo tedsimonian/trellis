@@ -79,14 +79,14 @@ function createStyles(scheme: ColorScheme) {
     // the lane anything is ruled: an entry is otherwise separated by a hairline
     // under it and nothing else.
     //
-    // The rule is drawn at `layout.statusRuleWidth`, which is 4. The card draws
-    // 3, the token document names 3 as `border.strong`, and the space and shape
-    // card teaches 4 as the heavy weight. That disagreement is open with the
-    // captain; this rule carries state, and the status rule is the token that
-    // names a weight for a rule that does.
+    // The rule is drawn at `border.heavy`, which is 4. That was an open
+    // disagreement while the scale still carried a 3dp `border.strong`; version
+    // 3.0.0 of the design system settled it by removing 3 and naming 4 as the
+    // heavy weight, which is the weight for a line that carries state. This one
+    // does.
     changed: {
       borderLeftColor: color('status.late.line', scheme),
-      borderLeftWidth: tokens.layout.statusRuleWidth,
+      borderLeftWidth: tokens.border.heavy,
       marginTop: tokens.space.xs,
       paddingLeft: tokens.space.sm,
     },

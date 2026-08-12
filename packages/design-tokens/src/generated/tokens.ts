@@ -8,7 +8,7 @@
 export const tokens = {
   $schema: 'https://trellis.app/schemas/design-tokens-1.json',
   name: 'trellis-design-system',
-  version: '2.2.0',
+  version: '3.0.0',
   description:
     'Design tokens for Trellis. Values are React Native ready: colours are hex strings and every size is a density-independent pixel.',
   referenceTheme: 'light',
@@ -230,7 +230,8 @@ export const tokens = {
         lineHeight: 26,
         weight: '600',
         letterSpacing: -0.3,
-        usage: 'A task card headline on the day.',
+        usage:
+          'The answer a screen exists to give, when that answer is a judgement rather than a job: a diagnosis verdict.',
       },
       titleMedium: {
         family: 'text',
@@ -238,7 +239,8 @@ export const tokens = {
         lineHeight: 23,
         weight: '600',
         letterSpacing: -0.2,
-        usage: 'A task card headline elsewhere, and control labels.',
+        usage:
+          'A heading inside something else, and control labels: a task card in a list, a section within a card, a row name, a button.',
       },
       bodyLarge: {
         family: 'text',
@@ -298,8 +300,10 @@ export const tokens = {
     screenGutter: 20,
     spineGutter: 68,
     spineWidth: 2,
-    statusRuleWidth: 4,
     windowBarTrack: 14,
+    dayPipHeight: 4,
+    labelChipHeight: 32,
+    drawnBoxAspect: 1.2857,
     maxMeasureChars: 62,
     sheetMaxHeightShare: 0.82,
   },
@@ -308,6 +312,11 @@ export const tokens = {
     control: 56,
     primary: 64,
     gap: 8,
+  },
+  focus: {
+    ringWidth: 3,
+    ringOffset: 2,
+    haloWidth: 2,
   },
   radius: {
     xs: 6,
@@ -320,7 +329,7 @@ export const tokens = {
   border: {
     hairline: 1,
     meaningful: 2,
-    strong: 3,
+    heavy: 4,
   },
   elevation: {
     flat: {

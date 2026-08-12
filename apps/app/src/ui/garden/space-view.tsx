@@ -37,18 +37,20 @@ import { SpaceThumbnail } from './space-thumbnail';
  */
 
 /**
- * The chip the design system draws, whose numbers sit off the token scale.
+ * The chip the design system draws, whose remaining numbers sit off the token
+ * scale.
  *
  * The shared component stylesheet, identical across the cards, states it as
- * `min-height:34px; padding:0 12px; gap:6px; font-size:14px; font-weight:600`
- * with a 16px glyph. Only the padding lands on a step of the spacing scale, so
- * the rest are stated here with the rule they came from, and they belong with
- * the window bar's track height in the set of numbers the system draws and
- * carries no token for. The height is not a touch floor: this chip states what
- * is growing and is not a target, unlike the 48dp choice chips on the inputs
- * card.
+ * `padding:0 12px; gap:6px; font-size:14px; font-weight:600` with a 16px glyph.
+ * Only the padding lands on a step of the spacing scale, so the rest are stated
+ * here with the rule they came from, and they belong with the window bar's track
+ * height in the set of numbers the system draws and carries no token for.
+ *
+ * The height is `layout.labelChipHeight` and not a touch floor: the system's own
+ * rule is that a chip you tick is a control and carries the floor, while a chip
+ * that only states a fact is a label at that height and is not a target. This
+ * chip states what is growing, unlike the 48dp choice chips on the inputs card.
  */
-const CHIP_HEIGHT = 34;
 const CHIP_ICON_GAP = 6;
 const CHIP_ICON_SIZE = 16;
 const CHIP_LABEL_SIZE = 14;
@@ -57,13 +59,18 @@ const CHIP_LABEL_WEIGHT = '600' as const;
 /**
  * The box the drawing at the head of a quiet container's row sits in.
  *
- * `garden-scale.html` draws `.crow .mini` at 34 by 26 with a 5dp radius. It is
- * the index thumbnail's own shape at two thirds the size, because a row inside a
- * folded panel is shorter than a row on a screen of its own; neither size nor
- * radius is a step of any scale, in the same way the index thumbnail's is not.
+ * `garden-scale.html` draws `.crow .mini` 34 wide with a 5dp radius. It is the
+ * index thumbnail's own column at two thirds the width, because a row inside a
+ * folded panel is shorter than a row on a screen of its own; neither the width
+ * nor the radius is a step of any scale, in the same way the index thumbnail's
+ * is not.
+ *
+ * The height follows the width at `layout.drawnBoxAspect`, which is the one
+ * shape every box that holds a drawing takes. The 26 the card drew was that
+ * shape guessed by eye, and the system says so by name.
  */
 const MINI_WIDTH = 34;
-const MINI_HEIGHT = 26;
+const MINI_HEIGHT = MINI_WIDTH / tokens.layout.drawnBoxAspect;
 const MINI_RADIUS = 5;
 
 /**
@@ -101,7 +108,7 @@ function createStyles(scheme: ColorScheme) {
       borderRadius: tokens.radius.pill,
       flexDirection: 'row',
       gap: CHIP_ICON_GAP,
-      minHeight: CHIP_HEIGHT,
+      minHeight: tokens.layout.labelChipHeight,
       paddingHorizontal: tokens.space.sm,
     },
     chipLabel: {

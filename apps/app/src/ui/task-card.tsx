@@ -92,10 +92,11 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('displayStage'),
       color: color('text.primary', scheme),
     },
-    // The status rule. A 4dp left border on the card itself, which is what the
-    // system specifies now that the app is on the New Architecture.
+    // The status rule. The heavy weight as a left border on the card itself,
+    // which is the use the system names when it teaches that weight: the status
+    // rule down the side of a card.
     rule: {
-      borderLeftWidth: tokens.layout.statusRuleWidth,
+      borderLeftWidth: tokens.border.heavy,
     },
     // The kicker over the headline on the day. The drawing sets ten under it and
     // the spacing scale's neighbouring step is eight, so the step wins: `space`

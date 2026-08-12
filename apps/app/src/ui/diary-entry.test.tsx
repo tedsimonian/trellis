@@ -129,9 +129,10 @@ describe.each(SCHEMES)('the failure entry, in %s', (scheme) => {
     const block = styleOf(parentOf(CHANGED_LABEL, 'changed block'));
 
     expect(block['borderLeftColor']).toBe(color('status.late.line', scheme));
-    // The status rule's own weight, which is the token that names a width for a
-    // rule carrying state. The card draws 3 and that disagreement is open.
-    expect(block['borderLeftWidth']).toBe(tokens.layout.statusRuleWidth);
+    // The heavy weight, which is the one the system names for a line that
+    // carries state. Version 3.0.0 removed the 3dp step the card used to draw
+    // and settled that disagreement in favour of 4.
+    expect(block['borderLeftWidth']).toBe(tokens.border.heavy);
   });
 
   it('labels the block in the late ink, above the rule and not beside it', async () => {

@@ -149,13 +149,18 @@ describe.each(SCHEMES)('the outline control, in %s', (scheme) => {
     });
   });
 
-  it('is finer than the choice control, so the two are never the same offer', async () => {
+  it('carries no fill, which is what tells it apart from the choice control', async () => {
+    // The boundary used to be the difference: the outline drew a 1.5dp line
+    // where the choice drew 2. Version 3.0.0 of the design system put both on
+    // the meaningful weight, so the fill is the whole of it now. A choice sits
+    // on the raised surface and an outline sits on the canvas, which is what
+    // keeps the two from reading as the same offer.
     await draw(<OutlineButton label={ADD_A_NOTE} onPress={() => undefined} />, scheme);
 
-    const width = styleOf(screen.getByRole('button', { name: ADD_A_NOTE }))['borderWidth'];
+    const control = styleOf(screen.getByRole('button', { name: ADD_A_NOTE }));
 
-    expect(width).toBeLessThan(tokens.border.meaningful);
-    expect(width).toBeGreaterThan(tokens.border.hairline);
+    expect(control['borderWidth']).toBe(tokens.border.meaningful);
+    expect(control['backgroundColor']).toBeUndefined();
   });
 
   it('steps down the ink ramp when it is pressed rather than fading', async () => {
@@ -225,7 +230,9 @@ describe.each(SCHEMES)('the counted line where it leads somewhere, in %s', (sche
       color: color('action.quietLabel', scheme),
       fontSize: tokens.type.scale.counted.size,
     });
-    expect(label['borderBottomWidth']).toBeLessThan(tokens.border.meaningful);
+    // The meaningful weight, which is what `.seasonlink u` draws. It was finer
+    // than that while the card drew 1.5 and the scale had nothing there.
+    expect(label['borderBottomWidth']).toBe(tokens.border.meaningful);
   });
 
   it('comes up to the primary ink when it is pressed', async () => {
