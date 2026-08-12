@@ -52,16 +52,20 @@ const DISCLOSURE_RULE_GAP = 1;
  * the size the control expects is stated here rather than assumed there.
  */
 /**
- * How thick the outline of a chosen answer is, in dp.
+ * How thick the outline of a chosen answer is.
  *
- * `scenario-onboarding.html` draws `border-width:3px` on the chosen time band.
- * Three is not a step of the border scale, whose neighbours are the meaningful
- * two and the heavy four, and it is taken as the card draws it rather than
- * rounded onto a step the system did not use. It is the same three the focus
- * ring is drawn at, which is the weight this system reaches for when a control
- * has to announce a state without changing size.
+ * The heavy step, which is what the design system draws it at in both places it
+ * appears: `component-inputs.html` on the single-choice control, and
+ * `scenario-onboarding.html` on the chosen time band. This was 3 until
+ * 2026-08-12, taken off the prototype, and the prototype is not the authority on
+ * a component. Three is not a step of the border scale either, so the code was
+ * carrying a number no token holds against a system that already had one.
+ *
+ * The control does not grow when it thickens. `touch.control` is a minimum
+ * height and React Native counts a border inside the box, so the extra two eat
+ * into the padding exactly as `.btn-choice` does under the same change.
  */
-const SELECTED_OUTLINE_WIDTH = 3;
+const SELECTED_OUTLINE_WIDTH = tokens.border.heavy;
 
 /**
  * How big the tick beside a chosen answer is, in dp.

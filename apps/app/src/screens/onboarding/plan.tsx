@@ -29,7 +29,7 @@ import type { OnboardingHandle } from '../../onboarding/use-onboarding';
 import { useScheme, useThemed } from '../../theme';
 import { ChoiceButton, PrimaryButton, QuietButton } from '../../ui/controls';
 import { ClockIcon, LeafIcon, PotIcon, QuestionIcon, SeedIcon } from '../../ui/icons';
-import { Card, Compass, Question, type Bearing } from '../../ui/onboarding';
+import { Card, Compass, Note, Question, type Bearing } from '../../ui/onboarding';
 
 /**
  * Steps four, five and six: which way it faces, what it is for, and how much
@@ -140,7 +140,7 @@ export function PurposeScreen({ flow }: { readonly flow: OnboardingHandle }): Re
   const scheme = useScheme();
   return (
     <>
-      <Question body={PURPOSE_BODY} note={PURPOSE_NOTE} title={WHAT_IS_THIS_BED_FOR} />
+      <Question body={PURPOSE_BODY} title={WHAT_IS_THIS_BED_FOR} />
       <View style={styles.answers}>
         {PURPOSE_CHOICES.map(({ value, label, glyph: Glyph }) => (
           <ChoiceButton
@@ -154,6 +154,7 @@ export function PurposeScreen({ flow }: { readonly flow: OnboardingHandle }): Re
           />
         ))}
       </View>
+      <Note>{PURPOSE_NOTE}</Note>
     </>
   );
 }
@@ -171,7 +172,7 @@ export function TimeScreen({ flow }: { readonly flow: OnboardingHandle }): React
       <View style={styles.icon}>
         <ClockIcon color={color('status.rest.base', scheme)} size={tokens.icon.size.xl} />
       </View>
-      <Question body={TIME_BODY} note={TIME_NOTE} title={HOW_MUCH_TIME} />
+      <Question body={TIME_BODY} title={HOW_MUCH_TIME} />
       <View style={styles.answers}>
         {TIME_CHOICES.map(({ value, label }) => (
           <ChoiceButton
@@ -184,6 +185,7 @@ export function TimeScreen({ flow }: { readonly flow: OnboardingHandle }): React
           />
         ))}
       </View>
+      <Note>{TIME_NOTE}</Note>
     </>
   );
 }

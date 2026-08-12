@@ -80,8 +80,18 @@ const COMPASS_STROKE = 3;
  */
 const PICK_MARK_SIZE = 22;
 
-/** How thick the outline of a chosen shortlist row is, in dp. */
+/** How thick the outline of a chosen shortlist row is. */
 const PICK_CHOSEN_BORDER = tokens.border.meaningful;
+
+/**
+ * What a chosen row is padded by, so ticking one does not move the rows below.
+ *
+ * A shortlist row has no fixed height, so React Native grows it by the border it
+ * gains: one more on each side, and every row under it shifts by two. The design
+ * system saw the same thing and wrote the same answer, `padding:11px` against a
+ * resting `12px`, which is this subtraction rather than a number somebody picked.
+ */
+const PICK_CHOSEN_PADDING = tokens.space.sm - (tokens.border.meaningful - tokens.border.hairline);
 
 /** How tall a crop's season bar is, in dp. The window bar's own track height. */
 const SPAN_HEIGHT = tokens.layout.dayPipHeight;
@@ -174,10 +184,13 @@ function createStyles(scheme: ColorScheme) {
       gap: tokens.space.xs,
       paddingHorizontal: tokens.layout.screenGutter,
     },
+    // The line under a screen's answers. It takes the same gap from the answers
+    // that the answers took from the body, which is what the prototype draws on
+    // steps 5 and 6: `margin:16px 0 0` under the last choice.
     note: {
       ...textStyle('bodyMedium'),
       color: color('text.muted', scheme),
-      marginTop: tokens.space.sm,
+      marginTop: tokens.space.md,
     },
     page: {
       backgroundColor: color('bg.canvas', scheme),
@@ -204,6 +217,7 @@ function createStyles(scheme: ColorScheme) {
     pickChosen: {
       borderColor: color('action.primaryFill', scheme),
       borderWidth: PICK_CHOSEN_BORDER,
+      padding: PICK_CHOSEN_PADDING,
     },
     pickHead: {
       alignItems: 'center',
@@ -391,24 +405,36 @@ function BackChevron({ colour }: { readonly colour: string }): React.JSX.Element
   );
 }
 
-/** A screen's question, and the lines under it. */
+/** A screen's question, and the line under it. */
 export function Question({
   title,
   body = null,
-  note = null,
 }: {
   readonly title: string;
   readonly body?: string | null;
-  readonly note?: string | null;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
     <>
       <Text style={styles.title}>{title}</Text>
       {body === null ? null : <Text style={styles.body}>{body}</Text>}
-      {note === null ? null : <Text style={styles.note}>{note}</Text>}
     </>
   );
+}
+
+/**
+ * The quiet line a screen closes on, under its answers rather than above them.
+ *
+ * It is a separate component and not a third line of `Question` because the
+ * prototype puts it after the choices on both screens that draw one: it answers
+ * the doubt the choices raise rather than framing the question. Reading it out
+ * before the gardener has seen what they are choosing between says it too early.
+ *
+ * @param props.children - The line.
+ */
+export function Note({ children }: { readonly children: string }): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return <Text style={styles.note}>{children}</Text>;
 }
 
 /** Which rule a card carries down its leading edge, or none. */
