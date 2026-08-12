@@ -4,7 +4,13 @@
   "workspaces": {
     "patterns": ["apps/*", "packages/*", "tools/*"]
   },
-  "ignoreDependencies": ["expo-dev-client", "expo-updates", "react-dom", "react-native-web"],
+  "ignoreDependencies": [
+    "expo-dev-client",
+    "expo-splash-screen",
+    "expo-updates",
+    "react-dom",
+    "react-native-web"
+  ],
   "duplicates": {
     "ignore": ["**/generated/**"]
   },

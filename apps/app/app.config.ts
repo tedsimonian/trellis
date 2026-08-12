@@ -1,5 +1,7 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
+import { color } from '@trellis/design-tokens';
+
 // The `.ts` extension is required here, because Expo transpiles this one file
 // and then lets Node resolve whatever it imports. See build-env.ts.
 import { resolveBuildEnv } from './build-env.ts';
@@ -48,6 +50,26 @@ const EAS_PROJECT_ID = '61a93337-44d8-4bdd-8fc0-59f3444d23f8';
  * through a browser redirect.
  */
 const SCHEME = 'trellis';
+
+/**
+ * Where the drawn mark lives, relative to this file.
+ *
+ * Written once because six paths below share it and because
+ * `tools/brand/src/assets.ts` is the only other place that names this
+ * directory: those two files are the whole contract with Expo.
+ */
+const BRAND_DIRECTORY = 'assets/brand';
+
+/**
+ * How wide the mark is drawn on the splash, in dp.
+ *
+ * Android's rule for a splash icon without an icon background is that it "must
+ * be 288x288 dp, and fit within a circle 192 dp in diameter". `splash-mark.png`
+ * is cropped to exactly that safe circle, so naming 192 here puts the mark on
+ * the circle Android reserves for it rather than near it. iOS has no such rule
+ * and takes the same figure, so the two platforms open on the same picture.
+ */
+const SPLASH_MARK_DP = 192;
 
 /** Marketing version. EAS owns the Android version code, per `appVersionSource: remote` in eas.json. */
 const APP_VERSION = '0.1.0';
@@ -99,8 +121,24 @@ export default ({ projectRoot }: ConfigContext): ExpoConfig => {
     runtimeVersion: {
       policy: 'fingerprint',
     },
+    // The mark, drawn by `pnpm brand:generate` from `tools/brand`. See
+    // `assets/brand/README.md` for what each file is and where it lands.
+    icon: `./${BRAND_DIRECTORY}/icon.png`,
     android: {
       package: APP_ID,
+      // Three layers rather than one, because a launcher masks an icon to
+      // whatever shape it likes and animates the two colour layers against each
+      // other. The trellis is the background, so it is the half that may be
+      // clipped, and the leaf is the foreground, so it stands in the safe zone
+      // and never is. `backgroundColor` is set as well as `backgroundImage`
+      // because Expo writes an `iconBackground` colour into colours.xml either
+      // way, and its default is white.
+      adaptiveIcon: {
+        foregroundImage: `./${BRAND_DIRECTORY}/adaptive-foreground.png`,
+        backgroundImage: `./${BRAND_DIRECTORY}/adaptive-background.png`,
+        monochromeImage: `./${BRAND_DIRECTORY}/adaptive-monochrome.png`,
+        backgroundColor: color('bg.canvas', 'light'),
+      },
     },
     ios: {
       bundleIdentifier: APP_ID,
@@ -130,7 +168,23 @@ export default ({ projectRoot }: ConfigContext): ExpoConfig => {
     // refused rather than left at its default, because the app never passes
     // `requireAuthentication` and an unused permission string still has to be
     // explained to a store reviewer.
-    plugins: ['expo-status-bar', ['expo-secure-store', { faceIDPermission: false }]],
+    plugins: [
+      'expo-status-bar',
+      ['expo-secure-store', { faceIDPermission: false }],
+      [
+        'expo-splash-screen',
+        {
+          image: `./${BRAND_DIRECTORY}/splash-mark.png`,
+          imageWidth: SPLASH_MARK_DP,
+          resizeMode: 'contain',
+          backgroundColor: color('bg.canvas', 'light'),
+          dark: {
+            image: `./${BRAND_DIRECTORY}/splash-mark-dark.png`,
+            backgroundColor: color('bg.canvas', 'dark'),
+          },
+        },
+      ],
+    ],
     // The React Compiler memoises the app for us, so the drawing layer holds no
     // hand-written `useMemo`, `useCallback` or `React.memo` at all.
     //
