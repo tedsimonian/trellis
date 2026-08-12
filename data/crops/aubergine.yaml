@@ -1,0 +1,410 @@
+# Aubergine. Curated from tier 1 extension sources only.
+#
+# The longest indoor lead in the catalogue and the latest planting out: Colorado
+# State puts the whole very tender group two or more weeks after the last frost,
+# and Utah State wants ten weeks of a plant before it goes there.
+
+slug: aubergine
+version: 1
+common_name: Aubergine
+scientific_name: Solanum melongena
+crop_family: solanaceae
+crop_category: vegetable_fruit
+lifecycle: annual
+# Harder than a tomato in a cool summer. It sulks below 50 F at night and a
+# check it takes early it does not make up later.
+difficulty: 3
+flower_sexes: [perfect]
+
+appearance:
+  archetype: fruiting
+  # Large soft grey-green leaves, paler than a tomato's.
+  leaf: leaf2
+  # The fruit, a glossy near-black purple.
+  crop_part: '#4B2E63'
+
+suitability:
+  sun_requirement: full_sun
+  # Neither Utah State nor Minnesota publishes an hour count, so the record takes
+  # six hours, the bottom of the band the enumeration defines for full sun.
+  sun_hours_min: 6
+  # Colorado State lists eggplant among its Very Tender vegetables, which are
+  # "not only intolerant of frost, but also cool spring winds". Utah State:
+  # "Plants are killed by light frost and grow poorly in cool conditions."
+  frost_tolerance: very_tender
+  container_suitable: true
+  # NC State Table 18-1, eggplant row: minimum container depth 12 to 16 inches.
+  # Twelve inches is 30.5 cm.
+  container_depth_min_cm: 30.5
+  # NC State Table 18-1, eggplant row: 5 gallons, one plant per container, which
+  # is 18.9 L.
+  container_volume_min_l: 18.9
+  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  indoor_viable: 'no'
+  daylength_sensitivity: day_neutral
+  # Minnesota: "Install plant supports at the time of planting."
+  support_required: stake
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Eggplant in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/eggplant-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soil and site, and the frost sensitivity
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-08-12
+      curator: ted
+      locator: Warm Season Vegetables, Very Tender Vegetables, which lists eggplant
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Table 18-1, Minimum container size needed for vegetables, eggplant row
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Growing eggplant in home gardens
+      url: https://extension.umn.edu/vegetables/growing-eggplant
+      read_on: 2026-08-12
+      curator: ted
+      locator: Planting, supports and night temperature
+  conflicts: []
+
+medium:
+  media: [garden_soil, raised_bed_mix, soilless_potting_mix]
+  # Minnesota: "A soil pH between 5.5 and 7.5 is best."
+  ph: { min: 5.5, max: 7.5 }
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Growing eggplant in home gardens
+      url: https://extension.umn.edu/vegetables/growing-eggplant
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soil, the pH band
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Potting mixes, substrates, or growing media
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1257: Raised Beds'
+      url: https://hgic.clemson.edu/factsheet/raised-beds/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Preparation of beds with sides
+  conflicts: []
+
+sowing:
+  # Started under cover and set out. No consulted source direct sows an
+  # aubergine in a climate with a last frost date.
+  propagation_methods: [sow_indoor_transplant]
+  succession_habit: single_sowing
+  # Utah State allows 8 to 10 weeks to grow the plant, Minnesota starts seed
+  # about eight weeks before planting out, and both Iowa State and NC State's
+  # transplant table give 6 to 8. The range covers all of them.
+  sow_indoor_weeks_before_transplant: { min: 6, max: 10 }
+  # Colorado State: the very tender group goes out "typically 2+ weeks after the
+  # average last spring frost date". A floor rather than a range, stated twice.
+  # See the conflict note.
+  transplant_weeks_relative_to_last_frost: { min: 2, max: 2 }
+  # NC State: start hardening off at least two weeks before planting out.
+  hardening_off_days: { min: 14, max: 14 }
+  # UC: minimum 60 F for eggplant seed, which is 15.6 C. It is the highest
+  # germination floor in the catalogue.
+  soil_temp_germination_min_c: 15.6
+  # UC: optimum 75 to 85 F, which is 23.9 to 29.4 C. Minnesota keeps the flat at
+  # the same 75 to 85 F on a heating mat.
+  soil_temp_germination_optimal_c: { min: 23.9, max: 29.4 }
+  # Minnesota: "Plant seeds one-fourth inch deep", which is 6.4 mm. See the
+  # conflict note on Clemson's three inches.
+  sow_depth_mm: { min: 6.4, max: 6.4 }
+  # UC's emergence table, read across eggplant's own row: 13.1 days at 68 F and
+  # 5.3 days at 86 F. Both are cells in the table rather than an interpolation,
+  # and Iowa State's 7 to 10 days sits inside them.
+  germination_days: { min: 5.3, max: 13.1 }
+  # Clemson's planting chart: 70 to 80 days to harvest, counted from the
+  # transplant, which is what Colorado State's tomato family footnote makes
+  # explicit.
+  days_to_maturity: { min: 70, max: 80 }
+  days_to_maturity_basis: transplant
+  # Utah State sets plants 24 inches apart, Minnesota and Clemson both 18. Eighteen
+  # inches is 45.7 cm and 24 inches is 61.0 cm.
+  spacing_in_row_cm: { min: 45.7, max: 61.0 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Eggplant in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/eggplant-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Planting and spacing, the transplant age and the 24 inch spacing
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Growing eggplant in home gardens
+      url: https://extension.umn.edu/vegetables/growing-eggplant
+      read_on: 2026-08-12
+      curator: ted
+      locator: Starting from seed, the quarter inch depth, eight weeks indoors and 18 inch spacing
+    - tier: 1
+      publisher: University of California Agriculture and Natural Resources
+      title: Seed Germination Temperature and Timing
+      url: https://ucanr.edu/program/uc-master-gardener-program/seed-germination-temperature-and-timing
+      read_on: 2026-08-12
+      curator: ted
+      locator: Both tables, eggplant rows
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1256: Planning a Garden'
+      url: https://hgic.clemson.edu/factsheet/planning-a-garden/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Table 2, Vegetables Planting Chart, eggplant row
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-08-12
+      curator: ted
+      locator: Very Tender Vegetables when to plant, and footnote 4, tomato family transplants
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 13: Propagation'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/13-propagation
+      read_on: 2026-08-12
+      curator: ted
+      locator: Hardening off
+  conflicts:
+    - field: sow_depth_mm
+      resolution: unresolved
+      note: >-
+        Clemson's planting chart gives three inches in its planting depth column
+        for eggplant, which is how deep a transplant is set rather than how deep
+        the seed goes, and its own seed column is blank because it expects the
+        crop to be bought as plants. The record carries Minnesota's quarter inch,
+        which is a figure about seed.
+    - field: transplant_weeks_relative_to_last_frost
+      resolution: unresolved
+      note: >-
+        Colorado State says two or more weeks after the last frost, which is a
+        floor and not a range. Utah State gives a soil temperature instead, 60 F,
+        and Minnesota a night temperature, above 50 F, neither of which is an
+        offset. The record states the floor twice rather than inventing a
+        ceiling.
+    - field: sow_spacing_cm
+      resolution: unresolved
+      note: >-
+        The field is absent. The crop is never sown along a line in the ground,
+        so there is no gap between seeds for any task to state.
+
+water:
+  water_need: moderate
+  # Utah State's water table gives eggplant one to two inches a week, and its own
+  # eggplant page says "applying 1-2 inches per week". One inch is 25.4 mm and
+  # two inches is 50.8 mm.
+  water_mm_per_week: { min: 25.4, max: 50.8 }
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Water Recommendations for Vegetables
+      url: https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables
+      read_on: 2026-08-12
+      curator: ted
+      locator: Minimum and maximum recommended weekly irrigation, eggplant row
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Eggplant in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/eggplant-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Water, "deeply and infrequently, applying 1-2 inches per week"
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Growing eggplant in home gardens
+      url: https://extension.umn.edu/vegetables/growing-eggplant
+      read_on: 2026-08-12
+      curator: ted
+      locator: Care, one inch of rain weekly or a thorough soak
+  conflicts: []
+
+harvest:
+  # Picked over for weeks. Cutting one brings the next on.
+  harvest_method: successive_pick
+  # See the conflict note. No consulted source publishes a window in days.
+  harvest_window_days: { min: 30, max: 60 }
+  # Utah State: "generally harvested when fruits are full size, have a glossy
+  # sheen, and are 6-8 inches long". Six inches is 15.2 cm and eight is 20.3 cm.
+  ripeness_cues:
+    - The skin is glossy rather than dull, and it springs back when you press it
+    - The fruit is {{15.2 cm}} to {{20.3 cm}} long on the common long-fruited kinds
+    - Cut the stalk with secateurs rather than pulling, because the stem is woody and tears
+  # Minnesota and Utah State both describe a fruit that goes dull and spongy, but
+  # neither ties it to a number of days. See the conflict note.
+  confidence: medium
+  field_confidence:
+    harvest_window_days: low
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Eggplant in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/eggplant-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Harvest and storage, the glossy sheen and the fruit length
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Growing eggplant in home gardens
+      url: https://extension.umn.edu/vegetables/growing-eggplant
+      read_on: 2026-08-12
+      curator: ted
+      locator: Harvesting, mature size, shiny skin and firm fruit
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1256: Planning a Garden'
+      url: https://hgic.clemson.edu/factsheet/planning-a-garden/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Table 2, Vegetables Planting Chart, eggplant row, approximate days to harvest
+  conflicts:
+    - field: harvest_window_days
+      resolution: unresolved
+      note: >-
+        No consulted tier 1 source publishes a harvest window in days for
+        aubergine. The number here is the curator's reading of a plant picked
+        over from the first fruit until the nights go cold, so it is marked low
+        and no harvest task will state it until a source is found.
+    - field: overripe_cost
+      resolution: unresolved
+      note: >-
+        Both Utah State and Minnesota describe a ripe fruit by its shine and its
+        firmness, which says what a fruit left too long stops being, but neither
+        states what it costs the plant or the cook. The record states no cost
+        rather than inventing one.
+
+training: null
+
+# No heat group. Every temperature Utah State, Minnesota and Colorado State
+# publish for this crop is a cold one: 50 F nights, 60 F soil, and a very tender
+# classification. None of them names a temperature at which it bolts, drops
+# flowers or sets poorly.
+heat: null
+
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.indoor }
+    typical_duration_days: { min: 6, max: 13 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: very_tender
+    task_cadence_days: 2
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Can you see the first pair of seed leaves standing above the compost?
+    typical_duration_days: { min: 14, max: 21 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: very_tender
+    task_cadence_days: 3
+    actions: [water, pot_on]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition: { kind: elapsed_days, days: 18 }
+    typical_duration_days: { min: 21, max: 35 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: very_tender
+    task_cadence_days: 4
+    actions: [water, pot_on, harden_off]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition: { kind: task_completed, family: transplant }
+    typical_duration_days: { min: 25, max: 30 }
+    water_mm_per_week: 38.1
+    frost_tolerance_at_stage: very_tender
+    task_cadence_days: 5
+    actions: [water, support]
+    recurring: false
+    year_index: 1
+  - stage_key: flowering
+    entry_condition:
+      kind: user_observation
+      prompt: Have the first pale purple flowers opened along the stems?
+    typical_duration_days: { min: 20, max: 25 }
+    water_mm_per_week: 38.1
+    frost_tolerance_at_stage: very_tender
+    task_cadence_days: 5
+    actions: [water, support]
+    recurring: false
+    year_index: 1
+  - stage_key: fruiting
+    entry_condition:
+      kind: user_observation
+      prompt: Has a small fruit set behind one of the flowers and started to swell?
+    typical_duration_days: { min: 25, max: 30 }
+    water_mm_per_week: 50.8
+    frost_tolerance_at_stage: very_tender
+    task_cadence_days: 4
+    actions: [water, support]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition:
+      kind: user_observation
+      prompt: Is the skin glossy rather than dull, and does it spring back when you press it?
+    water_mm_per_week: 50.8
+    frost_tolerance_at_stage: very_tender
+    task_cadence_days: 4
+    actions: [water, harvest]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial: null
+
+problems:
+  - kind: pest
+    name: Flea beetle
+    symptoms:
+      - A scatter of small round holes shot through the young leaves
+      - Tiny dark beetles that jump away the moment the leaf is disturbed
+    stages_affected: [vegetative, flowering]
+    conditions_that_favour_it: Warm dry weather on a plant recently set out, before it has taken hold
+    severity: moderate
+  - kind: pest
+    name: Spider mite
+    symptoms:
+      - Fine pale stippling over the upper side of a leaf, as if it had been sanded
+      - Fine webbing in the angle where a leaf meets the stem
+    stages_affected: [vegetative, flowering, fruiting, harvest]
+    conditions_that_favour_it: Hot dry spells, and plants under a roof or against a warm wall
+    severity: moderate
+  - kind: disorder
+    name: Blossom drop
+    symptoms:
+      - Open flowers falling off at the stalk without a fruit behind them
+      - A run of flowers lost during a cold spell or a very hot one
+    stages_affected: [flowering, fruiting]
+    conditions_that_favour_it: Nights below {{50 F}}, which Minnesota warns the plant may never recover from, and very hot dry days
+    severity: moderate
+
+regional_overrides: []
+last_reviewed: 2026-08-12
