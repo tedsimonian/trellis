@@ -94,7 +94,6 @@ function createStyles(scheme: ColorScheme) {
     upLabel: {
       ...textStyle('labelSmall'),
       color: color('text.muted', scheme),
-      textTransform: 'uppercase',
     },
     upPressed: {
       backgroundColor: color('bg.sunken', scheme),

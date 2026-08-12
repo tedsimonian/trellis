@@ -69,7 +69,6 @@ function createStyles(scheme: ColorScheme) {
       color: color('text.muted', scheme),
       marginBottom: tokens.space.xs,
       marginTop: tokens.space.md,
-      textTransform: 'uppercase',
     },
     list: {
       marginTop: tokens.space.md,

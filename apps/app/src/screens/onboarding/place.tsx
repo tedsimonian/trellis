@@ -51,14 +51,17 @@ function createStyles(scheme: ColorScheme) {
       color: color('text.secondary', scheme),
       marginTop: tokens.space.sm,
     },
+    // The column of controls under a question. Two screens of this step draw
+    // one: the ask, whose controls are its two buttons, and the town, whose
+    // controls are the field, the places that matched it and the button that
+    // looks again.
+    controls: {
+      gap: tokens.space.xs,
+      marginTop: tokens.space.md,
+    },
     kicker: {
       ...textStyle('label'),
       color: color('text.muted', scheme),
-      textTransform: 'uppercase',
-    },
-    matches: {
-      gap: tokens.space.xs,
-      marginTop: tokens.space.md,
     },
     // The place itself, which is the one thing the gardener came to this screen
     // to be told. `displayMedium` is what the prototype sets it at, and it is a
@@ -109,7 +112,7 @@ export function LiveScreen({ flow }: { readonly flow: OnboardingHandle }): React
       <Question body={WHY_LOCATION} title={WHERE_DO_YOU_LIVE} />
       <Text style={styles.promise}>{LOCATION_PROMISE}</Text>
       <Aside flow={flow} waiting={FINDING_YOU} />
-      <View style={styles.matches}>
+      <View style={styles.controls}>
         <PrimaryButton disabled={working} label={USE_MY_LOCATION} onPress={flow.useMyLocation} />
         <QuietButton
           label={TYPE_A_POSTCODE}
@@ -138,7 +141,7 @@ export function TownScreen({ flow }: { readonly flow: OnboardingHandle }): React
   return (
     <>
       <Question body={WHICH_TOWN_BODY} title={WHICH_TOWN} />
-      <View style={styles.matches}>
+      <View style={styles.controls}>
         <TownField
           label={TOWN_FIELD_LABEL}
           onChange={flow.setTown}

@@ -150,7 +150,6 @@ function createStyles(scheme: ColorScheme) {
     count: {
       ...textStyle('labelSmall'),
       color: color('text.muted', scheme),
-      textTransform: 'uppercase',
     },
     // The one free-text field in this flow. 56dp so it matches the choice
     // control it stands in place of, and outlined at the same weight, because a
@@ -170,7 +169,6 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('label'),
       color: color('text.muted', scheme),
       marginBottom: tokens.space['2xs'],
-      textTransform: 'uppercase',
     },
     foot: {
       gap: tokens.space.xs,

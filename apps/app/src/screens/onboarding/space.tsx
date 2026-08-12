@@ -54,7 +54,6 @@ function createStyles(scheme: ColorScheme) {
     kicker: {
       ...textStyle('label'),
       color: color('text.muted', scheme),
-      textTransform: 'uppercase',
     },
     // The read-back's own rows: a name on the left and the figure on the right,
     // which is how the card draws every one of them.
@@ -102,8 +101,16 @@ function createStyles(scheme: ColorScheme) {
 /** Both palettes, built once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-/** How big the glyph on a step-two choice is, which the prototype draws at 26. */
-const GROW_ICON_SIZE = 26;
+/**
+ * How big the glyph on a step-two choice is.
+ *
+ * The prototype draws 26, which is between two steps of the icon scale rather
+ * than a size the scale has no answer for, so the scale wins and this is `lg`.
+ * Every other icon in the app is sized from a step; this was the one raw number.
+ * The design lint cannot catch it, because its size rule reads style properties
+ * such as `padding` and `minHeight` and an icon takes its size as a prop.
+ */
+const GROW_ICON_SIZE = tokens.icon.size.lg;
 
 /** The three places a gardener can grow, with the glyph the prototype gives each. */
 const GROW_CHOICES = [
