@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 
 import type { Need } from '../../garden/attention';
+import { containerCaption } from '../../garden/copy';
 import {
   SCENE_GUTTER,
   type GroundLayer,
@@ -332,6 +333,16 @@ export function SceneDrawing({
 /**
  * Draws a whole scene, and states underneath it whatever it could not carry.
  *
+ * A container is named here whatever is standing in it, because the name is the
+ * gardener's own word for the thing; only the count of what is in it waits for
+ * the counting threshold. `containerCaption` holds both halves of that rule, so
+ * this component renders the lines it is given and decides nothing.
+ *
+ * The captions live on this component and not on `SceneDrawing`, which is what
+ * keeps them off a thumbnail: a thumbnail is a space at a glance and the row it
+ * heads already carries the space's own name, so a stack of container names
+ * under a 57dp drawing would be most of what a gardener saw of the picture.
+ *
  * @param props.scene - The geometry, already worked out.
  * @param props.needs - What each container is asking for, which is what a ring means.
  * @param props.label - One sentence naming the place, for a gardener who cannot see it.
@@ -346,7 +357,10 @@ export function PlotSceneView({
   readonly label: string;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const captions = scene.containers.filter((container) => container.tally !== null);
+  const captions = scene.containers.flatMap((container) => {
+    const line = containerCaption(container.label, container.tally);
+    return line === null ? [] : [{ key: container.key, line }];
+  });
 
   return (
     <View style={styles.frame}>
@@ -359,11 +373,9 @@ export function PlotSceneView({
       </View>
       {captions.length === 0 ? null : (
         <View style={styles.captions}>
-          {captions.map((container) => (
-            <Text key={container.key} style={styles.caption}>
-              {container.label === null
-                ? container.tally
-                : `${container.label} · ${String(container.tally)}`}
+          {captions.map((caption) => (
+            <Text key={caption.key} style={styles.caption}>
+              {caption.line}
             </Text>
           ))}
         </View>
