@@ -11,7 +11,10 @@ summary: >-
 values:
   - value: very_hardy
     rationale: Survives a hard freeze in the open and often overwinters. Kale, garlic.
-    reserved: Declared for crop tiers 2 and 3. Nothing in v1 uses it.
+    reserved: >-
+      Declared for the overwintered brassicas and alliums. Nothing in this set is sourced as
+      surviving a hard frost, and the two crops that would be, kale and leek, are blocked on a
+      missing germination figure.
   - value: hardy
     rationale: Survives light to moderate frost undamaged. Radish, spring onion, chives.
   - value: half_hardy
@@ -19,7 +22,6 @@ values:
       Survives a light air frost but is checked by it. Distinct from `hardy`
       because the engine still issues protection at the high frost band for this
       value and does not for `hardy`.
-    reserved: Declared for lettuce and spring onion in crop tier 1, which are checked by a frost the radish shrugs off.
   - value: tender
     rationale: Damaged at or slightly above 0 C. Tomato, bean, marigold.
   - value: very_tender

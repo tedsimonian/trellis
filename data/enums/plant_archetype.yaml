@@ -15,7 +15,6 @@ values:
     rationale: >-
       A low whorl of leaves opening from a central point, widening as it grows.
       Lettuce, spinach, chard, rocket.
-    reserved: Declared for lettuce and rocket in crop tier 1. No record in this set is one.
   - value: root
     rationale: >-
       A tuft of top growth over a swollen root, and the root is drawn once it is
@@ -49,17 +48,17 @@ values:
     rationale: >-
       Upright strap leaves rising from a bulb at ground level. Spring onion,
       chive, garlic.
-    reserved: Declared for the allium pass. Nothing in this set is one.
   - value: brassica
     rationale: >-
       Broad leaves on a thick stem with a head forming at the centre once it
       matures. Kale, broccoli, cabbage.
-    reserved: Declared for kale and broccoli in crop tier 2. Radish is a brassica by family and a root by shape.
   - value: flower
     rationale: >-
       A slim stem with small leaves and an open bloom at the top, which is the
       part the gardener is growing it for. Marigold, nasturtium, calendula.
-    reserved: Declared for the seven flowers plan section 7.5 admits to v1.
+    reserved: >-
+      Declared with the silhouette, for the companion-flower pass. Nothing in this set is a
+      flower, because no flower yet clears the three-source citation gate.
   - value: tree
     rationale: >-
       A bare woody trunk under a canopy that holds the crop clear of the ground,

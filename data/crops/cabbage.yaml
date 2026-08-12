@@ -1,0 +1,437 @@
+# Cabbage. Curated from tier 1 extension sources only.
+#
+# Every date-shaped field is an offset from the local last spring frost, never a
+# calendar month. Cabbage is `hardy`, so the generator anchors those offsets on
+# the average (p50) last frost date.
+
+slug: cabbage
+version: 1
+common_name: Cabbage
+scientific_name: Brassica oleracea var. capitata
+crop_family: brassica
+crop_category: vegetable_leaf
+# A true biennial. The head is the first year's growth and the plant would only
+# flower and set seed in a second year it never gets, which is why nothing in
+# the stage spine below goes past harvest.
+lifecycle: biennial
+# Easy to grow and slow. The one thing a beginner gets wrong is leaving a ready
+# head out through a wet week, which is what the splitting problem below covers.
+difficulty: 2
+flower_sexes: [perfect]
+
+appearance:
+  # Broad leaves on a thick stem with a head forming at the centre once it
+  # matures, which is the brassica silhouette the enumeration declares.
+  archetype: brassica
+  # The outer leaves are a soft mid green, lighter than a broccoli's and much
+  # lighter than a kale's.
+  leaf: leaf2
+  # The head, which is the pale grey-green of the wrapped leaves rather than the
+  # colour of the open ones around it.
+  crop_part: '#A8BE8B'
+
+suitability:
+  sun_requirement: full_sun
+  # Utah State says "full sun" and publishes no figure in hours, so this is the
+  # floor of the full sun band rather than a number for cabbage.
+  sun_hours_min: 6
+  # Colorado State puts cabbage in its Hardy list, which grows with daytime
+  # temperatures as low as 40 F and may survive a frosty nip.
+  frost_tolerance: hardy
+  container_suitable: true
+  # UC calls cabbage a shallow rooted crop with its main root system in the top
+  # six to 12 inches. The record takes the bottom of that band, because that is
+  # the depth the source says the roots need rather than the depth they may
+  # reach. Six inches is 15.2 cm.
+  container_depth_min_cm: 15.2
+  # Maryland's container guide gives cabbage a five gallon minimum. Five US
+  # gallons is 18.9 L.
+  container_volume_min_l: 18.9
+  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  indoor_viable: 'no'
+  daylength_sensitivity: day_neutral
+  support_required: none
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Cabbage in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/cabbage-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soils, and Planting and spacing
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-08-12
+      curator: ted
+      locator: Cool Season Vegetables, Hardy Vegetables, which lists cabbage
+    - tier: 1
+      publisher: University of California Agriculture and Natural Resources
+      title: Irrigation
+      url: https://ucanr.edu/program/uc-master-gardener-program/irrigation
+      read_on: 2026-08-12
+      curator: ted
+      locator: The root depth passage, shallow rooted crops, which names cabbage
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Vegetables in Containers and Salad Tables
+      url: https://extension.umd.edu/resource/growing-vegetables-containers-and-salad-tables
+      read_on: 2026-08-12
+      curator: ted
+      locator: Minimum container size, cabbage row
+  conflicts: []
+
+medium:
+  # The fill, not the container. Which of the three a given planting gets is
+  # decided by the container it sits in rather than by the crop: see
+  # MEDIA_BY_CONTAINER_KIND in packages/domain/src/garden.ts.
+  media: [garden_soil, raised_bed_mix, soilless_potting_mix]
+  # Minnesota: "well-drained yet moisture-retentive, fertile soil with a pH of
+  # 6 to 7".
+  ph: { min: 6.0, max: 7.0 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Potting mixes, substrates, or growing media
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-12
+      curator: ted
+      locator: Prepare soil, and container gardening
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1251: Container Vegetable Gardening'
+      url: https://hgic.clemson.edu/factsheet/container-vegetable-gardening/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Media
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1257: Raised Beds'
+      url: https://hgic.clemson.edu/factsheet/raised-beds/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Preparation of beds with sides
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Growing cabbage in home gardens
+      url: https://extension.umn.edu/vegetables/growing-cabbage
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soil, "a pH of 6 to 7"
+  conflicts:
+    - field: media
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a list of media for cabbage. The
+        allow-list is a reading of two things that are published: the three
+        container and raised bed sources agree that field soil must not go into a
+        container, and Minnesota and Utah State both describe cabbage in a garden
+        bed. The reading is why the group is medium rather than high.
+
+sowing:
+  propagation_methods: [direct_sow, sow_indoor_transplant]
+  # No consulted source publishes an interval for cabbage. Utah State,
+  # Minnesota and Clemson all describe one spring crop and one autumn crop
+  # rather than a chain, so the record says single sowing rather than leaving
+  # the field out.
+  succession_habit: single_sowing
+  # Utah State: "Transplants should be planted 2-3 weeks before the last frost
+  # free date for the growing area. Seeded cabbage may be planted at the same
+  # time." The seeded window is therefore the transplant window.
+  sow_outdoor_weeks_relative_to_last_frost: { min: -3, max: -2 }
+  # Utah State gives 6-7 weeks, Minnesota "four to six weeks before
+  # transplanting" and NC State Table 16-3 five to seven. The range covers all
+  # three.
+  sow_indoor_weeks_before_transplant: { min: 4, max: 7 }
+  transplant_weeks_relative_to_last_frost: { min: -3, max: -2 }
+  # UC: minimum 40 F for cabbage seed. 40 F is 4.4 C.
+  soil_temp_germination_min_c: 4.4
+  # UC: optimum 60 to 85 F, which is 15.6 to 29.4 C.
+  soil_temp_germination_optimal_c: { min: 15.6, max: 29.4 }
+  # Utah State and Minnesota both give a quarter to a half inch. A quarter inch
+  # is 6.4 mm and a half inch is 12.7 mm.
+  sow_depth_mm: { min: 6.4, max: 12.7 }
+  # UC's emergence table, read at the two ends of cabbage's own optimum band:
+  # 3.5 days at 86 F and 5.8 days at 68 F. Both figures are cells in the table
+  # rather than an interpolation between them.
+  germination_days: { min: 3.5, max: 5.8 }
+  # Minnesota: put the plants out for a couple of hours of sunlight, then
+  # "slowly expose them to more sunlight over the next week or two".
+  hardening_off_days: { min: 7, max: 14 }
+  # Clemson's chart, whose companion dates table marks cabbage as grown from
+  # transplants. See the conflict note for Minnesota's wider figure.
+  days_to_maturity: { min: 60, max: 80 }
+  days_to_maturity_basis: transplant
+  # What the row is thinned to, or what transplants are set at. Utah State gives
+  # 12 to 18 inches, Minnesota 15 to 18 and Clemson 12. Twelve inches is 30.5 cm
+  # and 18 inches is 45.7 cm.
+  spacing_in_row_cm: { min: 30.5, max: 45.7 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Cabbage in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/cabbage-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Planting and spacing, and Plants
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Growing cabbage in home gardens
+      url: https://extension.umn.edu/vegetables/growing-cabbage
+      read_on: 2026-08-12
+      curator: ted
+      locator: Planting, seed depth, spacing, indoor sowing and hardening off
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1256: Planning a Garden'
+      url: https://hgic.clemson.edu/factsheet/planning-a-garden/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Vegetables Planting Chart, cabbage row, and the dates table footnote marking it a transplant
+    - tier: 1
+      publisher: University of California Agriculture and Natural Resources
+      title: Seed Germination Temperature and Timing
+      url: https://ucanr.edu/program/uc-master-gardener-program/seed-germination-temperature-and-timing
+      read_on: 2026-08-12
+      curator: ted
+      locator: Both tables, cabbage row
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-12
+      curator: ted
+      locator: Table 16-3, Temperatures and time required to grow plants for transplanting, cabbage row
+  conflicts:
+    - field: days_to_maturity
+      resolution: unresolved
+      note: >-
+        Clemson's chart gives 60 to 80 days and its dates table marks cabbage as
+        a transplanted crop, so that pair is the one figure in the set whose
+        anchor is stated. Minnesota says 60 to 100 days and adds that a
+        direct-seeded crop takes up to three weeks longer than a transplanted
+        one, without saying which of the two the 60 to 100 describes. Utah State
+        publishes days per variety, from 55 for Ruby Ball to 100 for Danish Ball
+        Head, and names no anchor at all. The record states the only figure whose
+        anchor is published rather than widening across three numbers that are
+        not measured from the same point.
+    - field: sow_spacing_cm
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a distance between cabbage seeds at
+        sowing. Minnesota comes closest with "three seeds every 15 to 18
+        inches", which is a distance between stations of three seeds rather than
+        between one seed and the next, and Clemson publishes a seed weight per
+        hundred feet of row. Neither is a distance between seeds, so the field is
+        absent.
+
+water:
+  water_need: moderate
+  # Utah State's cabbage page gives one to two inches a week. Minnesota and NC
+  # State both give one inch. One inch is 25.4 mm and two inches is 50.8 mm.
+  water_mm_per_week: { min: 25.4, max: 50.8 }
+  # Uneven water is what splits a ready head, which is the one failure a
+  # beginner meets on this crop and the reason the watering task names it.
+  consistency_faults: [Head splitting]
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Cabbage in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/cabbage-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Water
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Growing cabbage in home gardens
+      url: https://extension.umn.edu/vegetables/growing-cabbage
+      read_on: 2026-08-12
+      curator: ted
+      locator: How to keep your cabbage plants healthy, "One inch of rainfall per week", and head splitting
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-12
+      curator: ted
+      locator: Watering
+  conflicts:
+    - field: water_mm_per_week
+      resolution: widened_range
+      note: >-
+        Utah State's water table publishes no row for cabbage, so the figures
+        here come from three sources that each publish one number or one range:
+        Utah State's cabbage page gives one to two inches, Minnesota one inch of
+        rainfall and NC State one inch for a vegetable garden generally. The
+        range covers the lowest and the highest of them.
+
+harvest:
+  # Cut once and the plant is finished. A cabbage makes no second head worth
+  # waiting for.
+  harvest_method: single_cut
+  # See the conflict note. No consulted source publishes a window in days.
+  harvest_window_days: { min: 7, max: 14 }
+  # Utah State: harvest "when the heads reach full size and are firm and
+  # compact". Minnesota: at a usable size, and before the head splits.
+  ripeness_cues:
+    - The head has stopped swelling and stays solid when you press down on the top of it
+    - The wrapper leaves around it have opened away from the head
+    - Cut the head off at its base and leave the stump and the outer leaves standing
+  # Minnesota: a mature head splits after heavy rain, and giving it a quarter
+  # turn breaks some roots and slows the swelling that splits it.
+  overripe_cost: Left standing past that, a heavy rain swells the head faster than its skin can grow and it splits open
+  confidence: medium
+  field_confidence:
+    harvest_window_days: low
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Cabbage in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/cabbage-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Harvest and storage
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Growing cabbage in home gardens
+      url: https://extension.umn.edu/vegetables/growing-cabbage
+      read_on: 2026-08-12
+      curator: ted
+      locator: Harvesting cabbage, and head splitting
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1256: Planning a Garden'
+      url: https://hgic.clemson.edu/factsheet/planning-a-garden/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Vegetables Planting Chart, cabbage row, approximate days to harvest
+  conflicts:
+    - field: harvest_window_days
+      resolution: unresolved
+      note: >-
+        No consulted tier 1 source publishes a harvest window in days for
+        cabbage. All three describe the same two events instead: the head firms
+        up, and it splits some time after that if it is left out through rain.
+        The number here is the curator's reading of that gap and not a published
+        figure, so it is marked low and no harvest task will state it until a
+        source is found.
+
+# Never staked and never pinched.
+training: null
+
+# No heat group, for the same reason as broccoli.
+#
+# Cabbage does suffer in heat and both sources say so: Utah State puts it at
+# 80 F, above which growth slows and quality drops, and Minnesota says higher
+# temperatures give tall weak plants. Neither failure is `bolt`, `flower_drop` or
+# `poor_fruit_set`. A cabbage that runs to seed does it after a cold spell rather
+# than a hot one, and a cabbage in a heat wave makes a loose head rather than a
+# flower stalk. Naming it with the nearest of the three would describe a
+# different failure from the one in the bed, so the record stays silent.
+heat: null
+
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.indoor }
+    typical_duration_days: { min: 3, max: 7 }
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 2
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Have the first two rounded seed leaves opened above the compost?
+    typical_duration_days: { min: 10, max: 21 }
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 2
+    actions: [water, thin]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition:
+      kind: user_observation
+      prompt: Does the plant have four or five proper leaves above the seed leaves?
+    typical_duration_days: { min: 14, max: 21 }
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 2
+    actions: [water, pot_on, harden_off]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition: { kind: task_completed, family: transplant }
+    typical_duration_days: { min: 60, max: 80 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 4
+    actions: [water, protect]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition:
+      kind: user_observation
+      prompt: Is there a head at the centre of the plant that stays solid when you press on it?
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 4
+    actions: [water, harvest]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial: null
+
+problems:
+  - kind: pest
+    name: Imported cabbageworm
+    symptoms:
+      - Ragged holes chewed out of the middle of the leaves
+      - A velvety green caterpillar lying along a leaf vein, the same colour as the leaf
+      - Small dark green pellets of frass caught in the head
+    stages_affected: [seedling, vegetative, harvest]
+    conditions_that_favour_it: White butterflies flying over the bed from late spring onwards
+    severity: moderate
+  - kind: pest
+    name: Cabbage aphid
+    symptoms:
+      - Dense grey-green clusters packed into the growing point and under the leaves
+      - Leaves that curl and crinkle around the cluster
+    stages_affected: [seedling, vegetative, harvest]
+    conditions_that_favour_it: Warm dry spells, and plants pushed hard with nitrogen
+    severity: moderate
+  - kind: disorder
+    name: Head splitting
+    symptoms:
+      - A long crack opening down the side or across the top of a full-sized head
+      - The crack appearing within a day or two of heavy rain after a dry spell
+    stages_affected: [harvest]
+    conditions_that_favour_it: A dry spell that checks the head, then a soaking that starts it growing again
+    severity: moderate
+  - kind: disease
+    name: Black rot
+    symptoms:
+      - Yellow patches shaped like a V at the edge of a leaf, with the point of the V aimed inwards at a vein
+      - Veins inside the patch turning black
+    stages_affected: [vegetative, harvest]
+    conditions_that_favour_it: Warm humid weather, and water splashing between plants
+    severity: high
+
+regional_overrides: []
+last_reviewed: 2026-08-12

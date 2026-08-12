@@ -1299,8 +1299,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'vegetable_leaf',
         rationale: 'The harvested part is foliage. Lettuce, rocket, chard, microgreens.',
-        reserved:
-          'Declared for lettuce and rocket in crop tier 1. The first three records do not reach it.',
+        reserved: null,
       },
       {
         value: 'vegetable_root',
@@ -1316,7 +1315,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'legume',
         rationale: 'Fabaceae grown for pods or seeds. Bush bean, pea.',
-        reserved: 'Declared for bush bean in crop tier 1.',
+        reserved: null,
       },
       {
         value: 'herb',
@@ -1328,7 +1327,8 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         value: 'flowering_annual',
         rationale:
           'Grown for flowers and raised from seed on a frost-anchored calendar. The seven flowers plan section 7.5 admits to v1.',
-        reserved: 'Declared for marigold in crop tier 1.',
+        reserved:
+          'Declared for the companion-flower pass. Extension services publish sowing depths, spacings and days to maturity for vegetables and not for bedding flowers, so no flower yet clears the three-source citation gate.',
       },
       {
         value: 'soft_fruit',
@@ -1407,34 +1407,26 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'fabaceae',
         rationale: 'Bean and pea. Fixes nitrogen, which changes the feeding rule.',
-        reserved: 'Declared for bush bean in crop tier 1.',
+        reserved: null,
       },
       {
         value: 'apiaceae',
         rationale: 'Carrot, parsley, coriander, dill. Shares carrot fly.',
-        reserved: 'Declared for carrot in crop tier 2.',
+        reserved: null,
       },
       {
         value: 'asteraceae',
         rationale: 'Lettuce, calendula, cosmos, sunflower, zinnia.',
-        reserved: 'Declared for lettuce and marigold in crop tier 1.',
+        reserved: null,
       },
-      {
-        value: 'amaranthaceae',
-        rationale: 'Beetroot, chard, spinach.',
-        reserved: 'Declared for spinach and chard in crop tier 2.',
-      },
+      { value: 'amaranthaceae', rationale: 'Beetroot, chard, spinach.', reserved: null },
       {
         value: 'cucurbit',
         rationale:
           'Courgette, cucumber. Kept as the common name rather than Cucurbitaceae because it is the term a curator will search for.',
         reserved: null,
       },
-      {
-        value: 'allium',
-        rationale: 'Spring onion, chives, garlic, bulb onion.',
-        reserved: 'Declared for spring onion and chives in crop tier 1.',
-      },
+      { value: 'allium', rationale: 'Spring onion, chives, garlic, bulb onion.', reserved: null },
       {
         value: 'lamiaceae',
         rationale: 'Basil, mint, thyme, oregano, sage, rosemary.',
@@ -1443,7 +1435,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'poaceae',
         rationale: 'True grasses. Sweetcorn is the only member the crop set is likely to carry.',
-        reserved: 'Declared for the post-v1 crop pass. Nothing in v1 uses it.',
+        reserved: null,
       },
       {
         value: 'rosaceae',
@@ -1483,8 +1475,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         value: 'long_day',
         rationale:
           'Bulbs or flowers as days lengthen past a threshold. Bulb onion, spinach bolting.',
-        reserved:
-          'Declared for bulb onion in crop tier 3, which is the crop this field exists for.',
+        reserved: null,
       },
       {
         value: 'short_day',
@@ -1625,7 +1616,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         value: 4,
         rationale:
           'Needs judgement or conditions a beginner may not have. Cucumber under cover, chilli in a short season.',
-        reserved: 'Declared for crop tiers 2 and 3. Nothing in v1 uses it.',
+        reserved: null,
       },
       {
         value: 5,
@@ -1767,7 +1758,8 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'very_hardy',
         rationale: 'Survives a hard freeze in the open and often overwinters. Kale, garlic.',
-        reserved: 'Declared for crop tiers 2 and 3. Nothing in v1 uses it.',
+        reserved:
+          'Declared for the overwintered brassicas and alliums. Nothing in this set is sourced as surviving a hard frost, and the two crops that would be, kale and leek, are blocked on a missing germination figure.',
       },
       {
         value: 'hardy',
@@ -1778,8 +1770,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         value: 'half_hardy',
         rationale:
           'Survives a light air frost but is checked by it. Distinct from `hardy` because the engine still issues protection at the high frost band for this value and does not for `hardy`.',
-        reserved:
-          'Declared for lettuce and spring onion in crop tier 1, which are checked by a frost the radish shrugs off.',
+        reserved: null,
       },
       {
         value: 'tender',
@@ -2109,7 +2100,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'single_cut',
         rationale: 'Cut once and the plant is finished. A whole lettuce head.',
-        reserved: 'Declared for a whole lettuce head in crop tier 1.',
+        reserved: null,
       },
       {
         value: 'cut_and_come_again',
@@ -2312,7 +2303,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         value: 'biennial',
         rationale:
           'Vegetative in year one, flowers and sets seed in year two. Distinct from `annual` because the harvest and the bolt happen in different years.',
-        reserved: 'Declared for carrot, parsley and beetroot in crop tiers 2 and 3.',
+        reserved: null,
       },
       {
         value: 'tender_perennial',
@@ -2394,7 +2385,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         value: 'rosette',
         rationale:
           'A low whorl of leaves opening from a central point, widening as it grows. Lettuce, spinach, chard, rocket.',
-        reserved: 'Declared for lettuce and rocket in crop tier 1. No record in this set is one.',
+        reserved: null,
       },
       {
         value: 'root',
@@ -2431,20 +2422,20 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         value: 'allium',
         rationale:
           'Upright strap leaves rising from a bulb at ground level. Spring onion, chive, garlic.',
-        reserved: 'Declared for the allium pass. Nothing in this set is one.',
+        reserved: null,
       },
       {
         value: 'brassica',
         rationale:
           'Broad leaves on a thick stem with a head forming at the centre once it matures. Kale, broccoli, cabbage.',
-        reserved:
-          'Declared for kale and broccoli in crop tier 2. Radish is a brassica by family and a root by shape.',
+        reserved: null,
       },
       {
         value: 'flower',
         rationale:
           'A slim stem with small leaves and an open bloom at the top, which is the part the gardener is growing it for. Marigold, nasturtium, calendula.',
-        reserved: 'Declared for the seven flowers plan section 7.5 admits to v1.',
+        reserved:
+          'Declared with the silhouette, for the companion-flower pass. Nothing in this set is a flower, because no flower yet clears the three-source citation gate.',
       },
       {
         value: 'tree',
@@ -3238,14 +3229,12 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         value: 'partial_sun',
         rationale:
           'Four to six hours, preferring the brighter end. Distinct from `partial_shade` because the two published bands overlap but the preference differs, and a curator reading a source that says one must not silently record the other.',
-        reserved:
-          'Declared for lettuce in crop tier 1, which takes the brighter end of the partial band.',
+        reserved: null,
       },
       {
         value: 'partial_shade',
         rationale: 'Four to six hours, preferring the cooler end. Leafy crops that bolt in heat.',
-        reserved:
-          'Declared for the leafy crops that bolt in full summer sun, which join at crop tier 2.',
+        reserved: null,
       },
       {
         value: 'full_shade',
@@ -3311,7 +3300,8 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         value: 'cane',
         rationale:
           'A tall single upright, usually bamboo, that the plant is tied to as it grows. Distinct from `stake` because it implies repeated tying-in tasks through the season rather than one job at planting.',
-        reserved: 'Declared for climbing bean in crop tier 1.',
+        reserved:
+          'Declared for the climbing beans in a later pass. Every climbing bean in cultivation is the same species as the bush bean in this set, so a second record would clash with it on identity.',
       },
       {
         value: 'cage',
@@ -3655,8 +3645,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'low',
         rationale: 'Tolerates drying between waterings. Established herbs.',
-        reserved:
-          'Declared for the established woody herbs in crop tier 2, which tolerate drying between waterings.',
+        reserved: null,
       },
       {
         value: 'moderate',

@@ -9,7 +9,6 @@ summary: >-
 values:
   - value: single_cut
     rationale: Cut once and the plant is finished. A whole lettuce head.
-    reserved: Declared for a whole lettuce head in crop tier 1.
   - value: cut_and_come_again
     rationale: >-
       Cut leaves and the plant regrows for several more cuts. Generates a

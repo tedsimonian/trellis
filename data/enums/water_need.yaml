@@ -10,7 +10,6 @@ summary: >-
 values:
   - value: low
     rationale: Tolerates drying between waterings. Established herbs.
-    reserved: Declared for the established woody herbs in crop tier 2, which tolerate drying between waterings.
   - value: moderate
     rationale: Wants steady moisture, tolerates a short dry spell.
   - value: high

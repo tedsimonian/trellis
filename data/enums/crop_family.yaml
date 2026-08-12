@@ -13,26 +13,20 @@ values:
     rationale: Tomato, chilli, sweet pepper, potato. Shares blight and a warm-soil requirement.
   - value: fabaceae
     rationale: Bean and pea. Fixes nitrogen, which changes the feeding rule.
-    reserved: Declared for bush bean in crop tier 1.
   - value: apiaceae
     rationale: Carrot, parsley, coriander, dill. Shares carrot fly.
-    reserved: Declared for carrot in crop tier 2.
   - value: asteraceae
     rationale: Lettuce, calendula, cosmos, sunflower, zinnia.
-    reserved: Declared for lettuce and marigold in crop tier 1.
   - value: amaranthaceae
     rationale: Beetroot, chard, spinach.
-    reserved: Declared for spinach and chard in crop tier 2.
   - value: cucurbit
     rationale: Courgette, cucumber. Kept as the common name rather than Cucurbitaceae because it is the term a curator will search for.
   - value: allium
     rationale: Spring onion, chives, garlic, bulb onion.
-    reserved: Declared for spring onion and chives in crop tier 1.
   - value: lamiaceae
     rationale: Basil, mint, thyme, oregano, sage, rosemary.
   - value: poaceae
     rationale: True grasses. Sweetcorn is the only member the crop set is likely to carry.
-    reserved: Declared for the post-v1 crop pass. Nothing in v1 uses it.
   - value: rosaceae
     rationale: Strawberry, raspberry, apple, cherry.
     reserved: Declared for strawberry in crop tier 3 and the post-v1 fruit pass.

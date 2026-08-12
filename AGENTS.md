@@ -365,6 +365,13 @@ Giving it a task-engine effect would be inventing a policy the design system arg
 **Never invent a number.**
 Every figure a task states comes from a curated crop record with three citations behind it.
 Nothing averages two sources, and nothing substitutes a constant for a value that exists in the data.
+Most fields resolve against a pool the existing records already cite: Utah State's per-crop pages and its water table, Clemson HGIC 1256's planting chart, NC State handbook chapters 16 and 18, Colorado State GardenNotes 720 for the hardiness classes and frost-relative sowing windows, and UC's germination temperature and days-to-emergence tables.
+Read the emergence table at the two ends of the crop's own optimum band and carry both cells rather than interpolating between them.
+Where no source names the crop, say so in a `conflicts` note and mark the field low rather than borrowing a figure from the crop next to it.
+
+**A field marked low confidence blocks every task built from it.**
+`validateCandidates` in `packages/task-engine` refuses a candidate that cites a path the record marked `field_confidence: low`, so marking a figure low is a decision to stay silent about it rather than a note in the margin.
+Bush bean and sweet corn have no sowing task for that reason: both sources close the sowing window with a calendar date, which does not transfer to another latitude.
 
 **A crop record states two spacings and they are not interchangeable.**
 `sowing.sow_spacing_cm` is the gap between one seed and the next at sowing time, which the design system's task detail card labels "How far apart".

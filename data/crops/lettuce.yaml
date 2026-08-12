@@ -1,0 +1,395 @@
+# Lettuce. Curated from tier 1 extension sources only.
+#
+# Every date-shaped field is an offset from the local last spring frost.
+
+slug: lettuce
+version: 1
+common_name: lettuce
+scientific_name: Lactuca sativa
+crop_family: asteraceae
+crop_category: vegetable_leaf
+lifecycle: annual
+# The easiest thing in the set to get a first picking from, and the first crop
+# most gardeners cut. It bolts in a hot spell, which is why the difficulty is
+# not lower.
+difficulty: 1
+flower_sexes: [perfect]
+
+appearance:
+  archetype: rosette
+  # The palest leaf in the set, which is what separates a lettuce from the
+  # spinach and the chard beside it.
+  leaf: leaf1
+  # The picked leaf, a light yellow-green.
+  crop_part: '#A7CE7A'
+
+suitability:
+  # Maryland: "Tolerates partial shade (4-6 hours of direct light/day)".
+  sun_requirement: partial_sun
+  # The bottom of Maryland's published band.
+  sun_hours_min: 4
+  # Maryland: "Lettuce is a semi-hardy annual plant. It can withstand light
+  # frosts but needs protection against heavy frosts or freezing." See the
+  # conflict note for Colorado State's harder classification.
+  frost_tolerance: half_hardy
+  container_suitable: true
+  # NC State Table 18-1: 6 to 8 inches for lettuce. Six inches is 15.2 cm.
+  container_depth_min_cm: 15.2
+  # NC State Table 18-1 gives 2 quarts and Maryland gives half a gallon for leaf
+  # lettuce. Both are 1.9 L, so the two tables agree.
+  container_volume_min_l: 1.9
+  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  indoor_viable: 'no'
+  # Maryland: "Increasing day-length and high temperatures usually cause
+  # seedstalk formation (bolting) and bitter flavor."
+  daylength_sensitivity: long_day
+  support_required: none
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Lettuce
+      url: https://extension.umd.edu/resource/lettuce/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Planting lettuce facts, light, hardiness and day length
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-08-12
+      curator: ted
+      locator: Cool Season Vegetables, Hardy Vegetables, which lists lettuce
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Table 18-1, Minimum container size needed for vegetables, lettuce row
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Vegetables in Containers and Salad Tables
+      url: https://extension.umd.edu/resource/growing-vegetables-containers-and-salad-tables
+      read_on: 2026-08-12
+      curator: ted
+      locator: Minimum container size, leaf lettuce row
+  conflicts:
+    - field: frost_tolerance
+      resolution: unresolved
+      note: >-
+        Colorado State groups lettuce with its Hardy vegetables and Maryland calls
+        it semi-hardy. The record takes the softer of the two, because the band
+        decides which frost percentile the sowing date is anchored on and a crop
+        put out too early is the failure the gardener cannot undo.
+
+medium:
+  media: [garden_soil, raised_bed_mix, soilless_potting_mix]
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Potting mixes, substrates, or growing media
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-12
+      curator: ted
+      locator: Prepare soil, and container gardening
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1251: Container Vegetable Gardening'
+      url: https://hgic.clemson.edu/factsheet/container-vegetable-gardening/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Media
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1257: Raised Beds'
+      url: https://hgic.clemson.edu/factsheet/raised-beds/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Preparation of beds with sides
+  conflicts:
+    - field: ph
+      resolution: unresolved
+      note: >-
+        Neither Utah State nor Maryland publishes a pH band for lettuce, and NC
+        State's 6.0 to 6.5 is a figure for most vegetables. The field is absent
+        rather than carrying a general band dressed up as a lettuce figure.
+    - field: media
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a list of media for lettuce, so the
+        allow-list is a reading of the container and raised bed sources, which
+        agree that field soil must not go into a container.
+
+sowing:
+  propagation_methods: [direct_sow]
+  # Clemson marks lettuce as a sequential crop but publishes no interval, and
+  # Utah State gives none either. See the conflict note.
+  succession_habit: single_sowing
+  # Utah State: "Seeded lettuce may be planted 2-3 weeks earlier" than
+  # transplants, "which should be planted near the last frost-free date".
+  sow_outdoor_weeks_relative_to_last_frost: { min: -3, max: -2 }
+  # Utah State: lettuce can be seeded "as soon as soils reach 40 degrees F",
+  # which is 4.4 C. See the conflict note for UC's lower laboratory minimum.
+  soil_temp_germination_min_c: 4.4
+  # Utah State says 55 to 65 F and UC gives an optimum of 60 to 75 F. The range
+  # covers both: 55 F is 12.8 C and 75 F is 23.9 C.
+  soil_temp_germination_optimal_c: { min: 12.8, max: 23.9 }
+  # Utah State: a quarter to a half inch, which is 6.4 mm to 12.7 mm.
+  sow_depth_mm: { min: 6.4, max: 12.7 }
+  # Utah State: "seedlings emerge in 7-10 days".
+  germination_days: { min: 7, max: 10 }
+  # Maryland: "Days to maturity: 40 - 80".
+  days_to_maturity: { min: 40, max: 80 }
+  days_to_maturity_basis: sowing
+  # Maryland thins to 4 to 8 inches and Utah State stands plants 8 to 12 inches
+  # apart. Four inches is 10.2 cm and 12 inches is 30.5 cm.
+  spacing_in_row_cm: { min: 10.2, max: 30.5 }
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Lettuce in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/lettuce-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Planting and spacing, seed depth, emergence and soil temperature
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Lettuce
+      url: https://extension.umd.edu/resource/lettuce/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Planting lettuce facts, thinning and days to maturity
+    - tier: 1
+      publisher: University of California Agriculture and Natural Resources
+      title: Seed Germination Temperature and Timing
+      url: https://ucanr.edu/program/uc-master-gardener-program/seed-germination-temperature-and-timing
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soil temperature conditions for vegetable seed germination, lettuce row
+  conflicts:
+    - field: soil_temp_germination_min_c
+      resolution: unresolved
+      note: >-
+        UC gives 32 F as the lowest soil temperature at which lettuce seed will
+        germinate at all, and Utah State gives 40 F as the temperature to sow at.
+        The record carries Utah State's figure because this field gates a sowing
+        date rather than describing a germination test, and a seed that germinates
+        at freezing point still sits in the ground for weeks.
+    - field: succession_habit
+      resolution: unresolved
+      note: >-
+        Clemson lists lettuce among the crops sown in sequence, but neither it nor
+        Utah State publishes an interval between sowings. The record says a single
+        sowing rather than inventing a gap, so no succession task will be generated
+        until a source gives a number.
+    - field: sow_spacing_cm
+      resolution: unresolved
+      note: >-
+        Maryland gives "10 to 20 seeds per foot of row", which is a rate rather
+        than a distance between seeds. The field is absent rather than carrying a
+        distance derived by dividing.
+
+water:
+  water_need: moderate
+  # Utah State's water table gives lettuce 1 to 2 inches a week, and its own
+  # lettuce page says the same. One inch is 25.4 mm and two inches is 50.8 mm.
+  water_mm_per_week: { min: 25.4, max: 50.8 }
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Water Recommendations for Vegetables
+      url: https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables
+      read_on: 2026-08-12
+      curator: ted
+      locator: Table 3, Minimum and maximum recommended weekly irrigation, lettuce row
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Lettuce in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/lettuce-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Water, "supplying 1-2 inches per week"
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-12
+      curator: ted
+      locator: Watering
+  conflicts: []
+
+harvest:
+  harvest_method: cut_and_come_again
+  # See the conflict note. No consulted source publishes a window in days.
+  harvest_window_days: { min: 21, max: 42 }
+  ripeness_cues:
+    - The outer leaves are big enough to be worth cutting, whatever size the plant is
+    - Take the outer leaves and leave the middle, and the plant makes more
+    - Cut in the morning, while the leaves are still stiff with water
+  # Maryland ties bolting and bitterness to heat and lengthening days rather than
+  # to the age of the leaf, so what a plant left standing costs is the whole head.
+  overripe_cost: A plant left standing sends up a seed stalk, and every leaf on it turns bitter at once
+  confidence: medium
+  field_confidence:
+    harvest_window_days: low
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Lettuce in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/lettuce-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Harvest and storage
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Lettuce
+      url: https://extension.umd.edu/resource/lettuce/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Harvesting lettuce
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-12
+      curator: ted
+      locator: Harvesting
+  conflicts:
+    - field: harvest_window_days
+      resolution: unresolved
+      note: >-
+        No consulted tier 1 source publishes a harvest window in days for lettuce.
+        The number here is the curator's reading of a picking that ends when the
+        plant bolts, so it is marked low and no harvest task will state it until a
+        source is found.
+
+training: null
+
+heat:
+  # Utah State: "Temperatures above 80 degrees F will cause the plants to bolt
+  # and become bitter." 80 F is 26.7 C.
+  response: bolt
+  day_max_temp_c: { min: 26.7, max: 26.7 }
+  relief: [shade, water_timing, harvest_early]
+  stages_at_risk: [seedling, vegetative, harvest]
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Lettuce in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/lettuce-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Problems, bolting
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Lettuce
+      url: https://extension.umd.edu/resource/lettuce/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Growing and care, seedstalk formation
+    - tier: 1
+      publisher: Penn State Extension
+      title: Heat Proofing Your Vegetable Garden
+      url: https://extension.psu.edu/heat-proofing-your-vegetable-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Shade and watering before the heat arrives
+  conflicts: []
+
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.direct }
+    typical_duration_days: { min: 7, max: 10 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 2
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Can you see a fine line of small paired seed leaves along the row?
+    typical_duration_days: { min: 7, max: 12 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 3
+    actions: [water, thin]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition: { kind: elapsed_days, days: 10 }
+    typical_duration_days: { min: 10, max: 18 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 3
+    actions: [water, thin]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition: { kind: elapsed_days, days: 12 }
+    typical_duration_days: { min: 16, max: 40 }
+    water_mm_per_week: 38.1
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 4
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition:
+      kind: user_observation
+      prompt: Are the outer leaves big enough to be worth cutting?
+    water_mm_per_week: 38.1
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 4
+    actions: [water, harvest]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial: null
+
+problems:
+  - kind: pest
+    name: Aphid
+    symptoms:
+      - Green or black soft-bodied insects packed on the underside of the leaves
+      - Leaves going crinkled and curling in on themselves
+    stages_affected: [seedling, vegetative, harvest]
+    conditions_that_favour_it: Warm still weather and soft sappy growth after a heavy feed
+    severity: moderate
+  - kind: pest
+    name: Slug
+    symptoms:
+      - Holes chewed through the leaves, worst on the ones lying on the soil
+      - Silvery slime trails over the leaves and the ground in the morning
+    stages_affected: [germinated, seedling, vegetative, harvest]
+    conditions_that_favour_it: Wet weather, and damp cover such as boards or dense leaves close to the row
+    severity: moderate
+  - kind: pest
+    name: Flea beetle
+    symptoms:
+      - Tiny black beetles that jump when the leaf is touched
+      - Small round holes shot through the seed leaves, thick enough to kill a seedling
+    stages_affected: [germinated, seedling]
+    conditions_that_favour_it: Warm dry spells while the plants are still small
+    severity: moderate
+
+regional_overrides: []
+last_reviewed: 2026-08-12

@@ -1,0 +1,341 @@
+# Parsnip. Curated from tier 1 extension sources only.
+#
+# Every date-shaped field is an offset from the local last spring frost. The
+# longest season and the slowest germination in the catalogue: Clemson allows up
+# to 60 days for the seed to come up and up to 180 days to the lifting.
+
+slug: parsnip
+version: 1
+common_name: parsnip
+scientific_name: Pastinaca sativa
+crop_family: apiaceae
+crop_category: vegetable_root
+# Sown in spring and lifted after the tops have been frosted, so the plant is
+# only ever grown through the first of its two years.
+lifecycle: biennial
+# Nothing about growing it is hard. What is hard is believing the row is alive
+# for the two months before anything shows, and not needing the ground back.
+difficulty: 2
+flower_sexes: [perfect]
+
+appearance:
+  archetype: root
+  leaf: leaf2
+  # The root, a pale cream.
+  crop_part: '#EFE3C2'
+
+suitability:
+  sun_requirement: full_sun
+  # Neither source publishes an hour count, so the record takes six hours, which
+  # is the bottom of the band the enumeration defines for full sun.
+  sun_hours_min: 6
+  # Colorado State lists parsnips among its Semi-Hardy vegetables, which take
+  # "minimum daytime temperatures of 40 F to 50 F". Clemson lifts the roots after
+  # "the tops of the plants freeze", so the crop stands through the first frosts.
+  frost_tolerance: half_hardy
+  container_suitable: true
+  # Clemson lifts roots "7 to 8 inches long". Eight inches is 20.3 cm, and a bed
+  # shallower than the root cannot grow it. It is a reading of a published root
+  # length rather than a published container depth, which is what the conflict
+  # note says.
+  container_depth_min_cm: 20.3
+  # Beds and open ground. No consulted source publishes a pot for a root this
+  # long.
+  container_kinds: [ground, raised_bed]
+  indoor_viable: 'no'
+  daylength_sensitivity: day_neutral
+  support_required: none
+  confidence: medium
+  field_confidence:
+    container_depth_min_cm: low
+  sources:
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1305: Carrot, Beet, Radish & Parsnip'
+      url: https://hgic.clemson.edu/factsheet/carrot-beet-radish-parsnip/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Parsnip, planting and harvesting
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-08-12
+      curator: ted
+      locator: Cool Season Vegetables, Semi-Hardy Vegetables, which lists parsnips
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Table 18-1, Minimum container size needed for vegetables, which has no parsnip row
+  conflicts:
+    - field: container_depth_min_cm
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a container depth for parsnip. The figure
+        here is Clemson's own root length, on the reasoning that a bed cannot
+        grow a root longer than itself, so it is a floor rather than a
+        recommendation and is marked low.
+    - field: container_volume_min_l
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a container volume for parsnip, and the two
+        kinds the record allows, open ground and a raised bed, have no volume to
+        state.
+
+medium:
+  media: [garden_soil, raised_bed_mix]
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1305: Carrot, Beet, Radish & Parsnip'
+      url: https://hgic.clemson.edu/factsheet/carrot-beet-radish-parsnip/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Parsnip, "loose, well-drained soil"
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-12
+      curator: ted
+      locator: Prepare soil
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1257: Raised Beds'
+      url: https://hgic.clemson.edu/factsheet/raised-beds/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Preparation of beds with sides
+  conflicts:
+    - field: ph
+      resolution: unresolved
+      note: >-
+        Clemson publishes no pH band in the parsnip section, and NC State's 6.0
+        to 6.5 is a figure for most vegetables. The field is absent rather than
+        carrying a general band dressed up as a parsnip figure.
+
+sowing:
+  propagation_methods: [direct_sow]
+  succession_habit: single_sowing
+  # Colorado State puts its Semi-Hardy vegetables in "as early as 0-2 weeks
+  # before the date of the average last spring frost". Clemson gives South
+  # Carolina calendar dates instead, which do not transfer.
+  sow_outdoor_weeks_relative_to_last_frost: { min: -2, max: 0 }
+  # UC: minimum 32 F for parsnip seed, which is 0 C.
+  soil_temp_germination_min_c: 0.0
+  # UC: optimum 65 to 75 F, which is 18.3 to 23.9 C.
+  soil_temp_germination_optimal_c: { min: 18.3, max: 23.9 }
+  # Clemson: seed "covered to ½ inch deep", which is 12.7 mm.
+  sow_depth_mm: { min: 12.7, max: 12.7 }
+  # Clemson: "Seeds are slow to germinate and may take 18 to as much as 60 days."
+  # It is the widest germination range in the catalogue by a factor of four.
+  germination_days: { min: 18, max: 60 }
+  # Clemson: "120 to 180 days" from seeding.
+  days_to_maturity: { min: 120, max: 180 }
+  days_to_maturity_basis: sowing
+  # Clemson thins "to 3 inches apart for good root development". Three inches is
+  # 7.6 cm.
+  spacing_in_row_cm: { min: 7.6, max: 7.6 }
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1305: Carrot, Beet, Radish & Parsnip'
+      url: https://hgic.clemson.edu/factsheet/carrot-beet-radish-parsnip/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Parsnip, seeding, thinning, germination and days to harvest
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-08-12
+      curator: ted
+      locator: Cool Season Vegetables, Semi-Hardy Vegetables, when to plant
+    - tier: 1
+      publisher: University of California Agriculture and Natural Resources
+      title: Seed Germination Temperature and Timing
+      url: https://ucanr.edu/program/uc-master-gardener-program/seed-germination-temperature-and-timing
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soil temperature conditions for vegetable seed germination, parsnips row
+  conflicts:
+    - field: sow_spacing_cm
+      resolution: unresolved
+      note: >-
+        Clemson sows "2 to 3 seeds per inch of row", which is a rate rather than
+        a distance between seeds, and it sows thickly on purpose because the seed
+        germinates poorly. The field is absent rather than carrying a distance
+        derived by dividing.
+
+water:
+  water_need: moderate
+  # Utah State's water table gives parsnip one to two inches a week. Clemson says
+  # parsnips "do not tolerate dry soils, so weekly irrigation may be necessary".
+  # One inch is 25.4 mm and two inches is 50.8 mm.
+  water_mm_per_week: { min: 25.4, max: 50.8 }
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Water Recommendations for Vegetables
+      url: https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables
+      read_on: 2026-08-12
+      curator: ted
+      locator: Table 3, Minimum and maximum recommended weekly irrigation, parsnip row
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1305: Carrot, Beet, Radish & Parsnip'
+      url: https://hgic.clemson.edu/factsheet/carrot-beet-radish-parsnip/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Parsnip, watering
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-12
+      curator: ted
+      locator: Watering
+  conflicts: []
+
+harvest:
+  # The whole plant is pulled and the planting ends.
+  harvest_method: lift_whole
+  # See the conflict note. No consulted source publishes a window in days.
+  harvest_window_days: { min: 21, max: 42 }
+  # Clemson: "Roots are harvested when the tops of the plants freeze, and the
+  # roots are 1½ to 2 inches in diameter and 7 to 8 inches long."
+  ripeness_cues:
+    - The tops have been frosted and have gone limp, which is the signal to start lifting
+    - Pull one to check. The shoulder should be {{3.8 cm}} to {{5.1 cm}} across
+    - Loosen the soil deeply beside the row first, because the root goes down {{18 cm}} to {{20 cm}}
+  confidence: medium
+  field_confidence:
+    harvest_window_days: low
+  sources:
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1305: Carrot, Beet, Radish & Parsnip'
+      url: https://hgic.clemson.edu/factsheet/carrot-beet-radish-parsnip/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Parsnip, harvesting
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-08-12
+      curator: ted
+      locator: Cool Season Vegetables, Semi-Hardy Vegetables
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-12
+      curator: ted
+      locator: Harvesting
+  conflicts:
+    - field: harvest_window_days
+      resolution: unresolved
+      note: >-
+        No consulted tier 1 source publishes a harvest window in days for
+        parsnip. The number here is the curator's reading of a row lifted over
+        several weeks after the first frosts, so it is marked low and no harvest
+        task will state it until a source is found.
+    - field: overripe_cost
+      resolution: unresolved
+      note: >-
+        No consulted source states what a parsnip left in the ground loses.
+        Clemson's only warning is that roots crack when the soil goes dry, which
+        is a watering fault rather than a cost of waiting, so the record states
+        no cost rather than inventing one.
+
+training: null
+
+# No heat group. Neither source ties a temperature to bolting, flower drop or
+# poor fruit set in the parsnip's first year, which is the only year this record
+# describes.
+heat: null
+
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.direct }
+    typical_duration_days: { min: 18, max: 30 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Can you see the first fine seedlings along the row, after weeks of bare soil?
+    typical_duration_days: { min: 21, max: 30 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 4
+    actions: [water, thin]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition: { kind: elapsed_days, days: 25 }
+    typical_duration_days: { min: 21, max: 30 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 5
+    actions: [water, thin]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition: { kind: elapsed_days, days: 25 }
+    typical_duration_days: { min: 60, max: 90 }
+    water_mm_per_week: 38.1
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 7
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition:
+      kind: user_observation
+      prompt: Have the tops been frosted and gone limp?
+    water_mm_per_week: 38.1
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 7
+    actions: [water, harvest]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial: null
+
+problems:
+  - kind: disorder
+    name: Root cracking
+    symptoms:
+      - Long splits running down the side of a lifted root
+      - The splits opening after a heavy watering that followed a dry spell
+    stages_affected: [vegetative, harvest]
+    conditions_that_favour_it: Soil allowed to go dry and then soaked, which swells the root faster than its skin can grow
+    severity: moderate
+  - kind: pest
+    name: Carrot rust fly
+    symptoms:
+      - Rusty brown tunnels just under the skin of a lifted root
+      - Tops going bronze and stunted while the row beside them looks fine
+    stages_affected: [vegetative, harvest]
+    conditions_that_favour_it: Beds that carried carrots or parsnips the year before, and thinnings left lying beside the row
+    severity: high
+
+regional_overrides: []
+last_reviewed: 2026-08-12
