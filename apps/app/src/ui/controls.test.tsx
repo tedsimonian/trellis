@@ -96,6 +96,25 @@ describe.each(SCHEMES)('the disclosure, in %s', (scheme) => {
     expect(styleOf(screen.getByText(WHY))['textDecorationLine']).toBeUndefined();
   });
 
+  it('draws the weight the card draws, which is on no step of the scale', async () => {
+    // `.btn-disclose` in `component-controls.html` is 15px at weight 600 on a
+    // 22px line with no tracking. The size and the leading are `bodyMedium`'s
+    // and are read off it here, as the control reads them. The weight is the
+    // one value on this control that no step states: `bodyMedium` is 400, and
+    // `titleSmall` is 600 but on a 21px line at -0.1 tracking, so the
+    // disclosure matches neither step and is held to the card instead.
+    await draw(<DisclosureButton expanded={false} label={WHY} onPress={() => undefined} />, scheme);
+
+    expect(styleOf(screen.getByText(WHY))).toMatchObject({
+      fontSize: tokens.type.scale.bodyMedium.size,
+      fontWeight: '600',
+      lineHeight: tokens.type.scale.bodyMedium.lineHeight,
+    });
+    expect(styleOf(screen.getByText(WHY))['fontWeight']).not.toBe(
+      tokens.type.scale.bodyMedium.weight,
+    );
+  });
+
   it('tells a screen reader whether the reason is showing', async () => {
     await draw(<DisclosureButton expanded label={WHY} onPress={() => undefined} />, scheme);
 

@@ -43,6 +43,22 @@ export interface ControlProps {
 const DISCLOSURE_RULE_GAP = 1;
 
 /**
+ * The weight the design system draws the disclosure's label at.
+ *
+ * `.btn-disclose` in `component-controls.html` is 15px at weight 600 on a 22px
+ * line with no tracking. That is `bodyMedium`'s size, line height and tracking
+ * with the weight raised, so the size and the leading are still read off the
+ * step and only the weight is stated here.
+ *
+ * It is on no step of the scale, and deliberately not forced onto one:
+ * `bodyMedium` is 15/22 at 400, and `titleSmall` is 15/21 at 600 on -0.1
+ * tracking, so the disclosure sits between the two and matches neither on
+ * leading or tracking. The captain has that filed as a design-system question.
+ * Until it is answered the app draws what the card draws.
+ */
+const DISCLOSURE_LABEL_WEIGHT = '600';
+
+/**
  * How big a glyph standing inside the primary control is, in dp.
  *
  * The design system draws it at 22 wherever a primary carries one, which is the
@@ -189,17 +205,17 @@ function createStyles(scheme: ColorScheme) {
     // draws it in the label's own colour at the meaningful weight, and that
     // weight is what says the thing under it is an explanation and not an exit.
     //
-    // The card sets the label at 15/600 and this draws `bodyMedium`, which is
-    // 15/400. `titleSmall` is 15/600, but the scale names that step for a
-    // secondary control standing alone as a screen-level offer, and this is a
-    // footnote on the sentence above it rather than one of those. `bodyMedium`
-    // is that sentence, and it is the step the disclosure must not outgrow: the
-    // card is explicit that the disclosure never becomes a heading.
+    // The label is `bodyMedium` with the weight the card draws, which is the one
+    // thing on this control that no step of the scale states. See
+    // `DISCLOSURE_LABEL_WEIGHT`. The size stays `bodyMedium`'s because that is
+    // the sentence this footnotes, and it is the size the disclosure must not
+    // outgrow: the card is explicit that the disclosure never becomes a heading.
     disclosureLabel: {
       ...textStyle('bodyMedium'),
       borderBottomColor: color('action.quietLabel', scheme),
       borderBottomWidth: tokens.border.meaningful,
       color: color('action.quietLabel', scheme),
+      fontWeight: DISCLOSURE_LABEL_WEIGHT,
       paddingBottom: DISCLOSURE_RULE_GAP,
     },
     // What the disclosure opens. A rule down the left at the meaningful weight,
