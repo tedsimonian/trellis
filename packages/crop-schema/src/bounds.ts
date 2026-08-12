@@ -103,7 +103,11 @@ export const HARVEST_WINDOW_DAYS_BOUND: Bound = {
  */
 export const WATER_MM_PER_WEEK_BOUND: Bound = {
   min: 0,
-  max: 120,
+  // 140 rather than 120 because Utah State's own table gives sweet corn 2 to 5.5
+  // inches a week, and 5.5 inches is 139.7 mm. It is the thirstiest row in that
+  // table by a wide margin, and a bound that rejects a cited tier 1 figure is
+  // the bound being wrong rather than the record.
+  max: 140,
   hint: 'One inch a week is 25.4 mm. A value under 5 is usually inches recorded without converting.',
 };
 

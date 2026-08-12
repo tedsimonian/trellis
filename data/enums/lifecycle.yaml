@@ -17,8 +17,6 @@ values:
     rationale: >-
       Vegetative in year one, flowers and sets seed in year two. Distinct from
       `annual` because the harvest and the bolt happen in different years.
-    reserved: >-
-      Declared for carrot, parsley and beetroot in crop tiers 2 and 3.
   - value: tender_perennial
     rationale: >-
       Perennial where it is warm enough, grown as an annual where it is not.

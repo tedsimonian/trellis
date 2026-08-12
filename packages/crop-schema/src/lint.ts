@@ -107,8 +107,15 @@ const SOW_DEPTH_MM_BY_CATEGORY: Readonly<Record<CropCategory, Bound>> = {
     max: 30,
     hint: 'Root crop seed goes shallow; the root does the descending.',
   },
-  vegetable_fruit: { min: 3, max: 30, hint: 'Fruiting vegetable seed is medium sized.' },
-  legume: { min: 15, max: 80, hint: 'Legume seed is large and needs real depth.' },
+  // The ceiling is 51 rather than 30 because Utah State plants watermelon seed
+  // "1-2 inches deep", and two inches is 50.8 mm. The big cucurbit seeds are the
+  // outlier in this category, and a bound that rejects a cited tier 1 figure is
+  // the bound being wrong rather than the record.
+  vegetable_fruit: { min: 3, max: 51, hint: 'Fruiting vegetable seed is medium sized.' },
+  // The floor is 12 rather than 15 because Utah State publishes "½-1 inch deep"
+  // for the garden pea, and half an inch is 12.7 mm. A bound that rejects a
+  // cited tier 1 figure is the bound being wrong, not the record.
+  legume: { min: 12, max: 80, hint: 'Legume seed is large and needs real depth.' },
   herb: {
     min: 0,
     max: 15,
@@ -128,18 +135,21 @@ const SOW_DEPTH_MM_BY_CATEGORY: Readonly<Record<CropCategory, Bound>> = {
  * below its family's floor is wrong, and a record well above it is simply a
  * deep-rooted member of that family.
  *
- * Every floor here is read from NC State Extension Gardener Handbook chapter 18,
- * Table 18-1, "Minimum container size needed for vegetables", taking the bottom
- * of the published depth range for the shallowest member of the family that the
- * table lists. A family gets a floor when its first crop is curated. Inventing
- * ten more numbers now, for families with no record to check, would be
- * synthesising values no source states.
+ * Every floor is the shallowest depth a consulted tier 1 source publishes for any
+ * member of that family, and each one names its source below. Most come from NC
+ * State Extension Gardener Handbook chapter 18, Table 18-1, "Minimum container
+ * size needed for vegetables". Where that table lists no member of a family, the
+ * floor comes from the same source the records of that family read their own
+ * depth from, which is the UC Master Gardener root-depth passage or Texas A&M
+ * E-545. A family gets a floor when its first crop is curated. Inventing more
+ * numbers now, for families with no record to check, would be synthesising values
+ * no source states.
  *
  * Family is a weaker predictor than category here, because one family holds both
  * a radish and a broccoli. The plan names family, so family is what this uses.
  */
 const FAMILY_MIN_ROOTING_DEPTH_CM: Partial<Readonly<Record<CropFamily, number>>> = {
-  // Radish, 4 to 6 inches. 4 inches is 10.2 cm.
+  // Radish and mustard greens, 4 to 6 inches. 4 inches is 10.2 cm.
   brassica: 10.2,
   // Tomato, 12 to 24 inches. 12 inches is 30.5 cm.
   solanaceae: 30.5,
@@ -148,6 +158,23 @@ const FAMILY_MIN_ROOTING_DEPTH_CM: Partial<Readonly<Record<CropFamily, number>>>
   // Cucumber, 8 inches, which is the shallowest cucurbit the table lists. Both
   // squash rows are 12 to 24 inches. 8 inches is 20.3 cm.
   cucurbit: 20.3,
+  // Spinach, 4 to 6 inches. 4 inches is 10.2 cm.
+  amaranthaceae: 10.2,
+  // Celery, which the UC Master Gardener root-depth passage calls shallow rooted
+  // at the top 6 to 12 inches. 6 inches is 15.2 cm, and it is shallower than the
+  // 10 inches Table 18-1 gives for carrot.
+  apiaceae: 15.2,
+  // Lettuce, 6 to 8 inches. 6 inches is 15.2 cm.
+  asteraceae: 15.2,
+  // Beans, 8 to 10 inches, which is shallower than the 12 inches the table gives
+  // for peas. 8 inches is 20.3 cm.
+  fabaceae: 20.3,
+  // Scallions, 6 inches, which is deeper than the 4 inches the green garlic row
+  // gives; no record in this set is a garlic. 6 inches is 15.2 cm.
+  allium: 15.2,
+  // Sweet corn, which the UC Master Gardener root-depth passage calls shallow
+  // rooted at the top 6 to 12 inches. 6 inches is 15.2 cm.
+  poaceae: 15.2,
 };
 
 /**
@@ -510,14 +537,23 @@ function checkFlowerSexes(record: CropRecord, push: Push): void {
  * would be a field nobody could get wrong loudly: a root crop drawn as a bush
  * still renders, it just draws the wrong plant.
  *
- * A crop harvested below ground is drawn as a root or as a tuber, because a
- * radish is one swelling on a taproot and a potato is a handful on a stolon, and
- * the category cannot tell which. `tree_fruit` can be told, and is: perennial
- * fruit on a woody framework is the one thing the tree silhouette draws.
+ * A crop harvested below ground is drawn as a root, as a tuber or as an allium,
+ * because a radish is one swelling on a taproot, a potato is a handful on a
+ * stolon and an onion is a bulb under strap leaves, and the category cannot tell
+ * which. `tree_fruit` can be told, and is: perennial fruit on a woody framework
+ * is the one thing the tree silhouette draws.
+ *
+ * A leaf crop takes two more shapes than the rosette for the same reason, and
+ * the enumeration says which crops they are for rather than this file deciding:
+ * `brassica` is declared for kale, broccoli and cabbage, and `allium` for spring
+ * onion, chive and garlic. All three are grown for foliage and none of them opens
+ * from a central whorl the way a lettuce does, so refusing them here would have
+ * forced every cole crop and every allium onto a silhouette that draws the wrong
+ * plant.
  */
 const ARCHETYPES_BY_CATEGORY: Partial<Record<CropCategory, readonly PlantArchetype[]>> = {
-  vegetable_root: ['root', 'tuber'],
-  vegetable_leaf: ['rosette', 'micro'],
+  vegetable_root: ['root', 'tuber', 'allium'],
+  vegetable_leaf: ['rosette', 'micro', 'brassica', 'allium'],
   herb: ['herb'],
   flowering_annual: ['flower'],
   tree_fruit: ['tree'],

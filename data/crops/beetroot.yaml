@@ -1,0 +1,389 @@
+# Beetroot. Curated from tier 1 extension sources only.
+#
+# Every date-shaped field is an offset from the local last spring frost. Beetroot
+# is `half_hardy`, so the generator anchors those offsets on the average (p50)
+# last frost date.
+
+slug: beetroot
+version: 1
+common_name: Beetroot
+scientific_name: Beta vulgaris subsp. vulgaris
+crop_family: amaranthaceae
+crop_category: vegetable_root
+lifecycle: biennial
+# As easy as the radish and slower. What a beginner gets wrong is leaving the
+# roots to grow big, which is the overripe cost below.
+difficulty: 1
+flower_sexes: [perfect]
+
+appearance:
+  # A tuft of top growth over a swollen root.
+  archetype: root
+  # Beet tops are a dark green shot through with red veins, which reads darker
+  # than a carrot top beside it.
+  leaf: leaf3
+  # The root, in the deep magenta it comes out of the ground in.
+  crop_part: '#8E3B6B'
+
+suitability:
+  sun_requirement: full_sun
+  # Utah State says beets "prefer sunny locations" and publishes no figure in
+  # hours, so this is the floor of the full sun band.
+  sun_hours_min: 6
+  # Colorado State puts beets in its Semi-hardy list, which grows with minimum
+  # daytime temperatures of 40 F to 50 F but is less tolerant of a frosty night.
+  # Utah State says to harvest before heavy frosts or freezes.
+  frost_tolerance: half_hardy
+  container_suitable: true
+  # NC State Table 18-1: minimum container depth 8 inches for beets, which is
+  # 20.3 cm.
+  container_depth_min_cm: 20.3
+  # NC State Table 18-1, 2 quart, which is 1.9 L. Maryland's container guide
+  # gives half a gallon, which is the same figure.
+  container_volume_min_l: 1.9
+  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  indoor_viable: 'no'
+  daylength_sensitivity: day_neutral
+  support_required: none
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Beets in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/beets-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soils, and Planting and spacing
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-08-12
+      curator: ted
+      locator: Cool Season Vegetables, Semi-Hardy Vegetables, which lists beets
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Table 18-1, Minimum container size needed for vegetables, beets row
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Vegetables in Containers and Salad Tables
+      url: https://extension.umd.edu/resource/growing-vegetables-containers-and-salad-tables
+      read_on: 2026-08-12
+      curator: ted
+      locator: Minimum container size, beets row
+  conflicts: []
+
+medium:
+  # The fill, not the container. Which of the three a given planting gets is
+  # decided by the container it sits in rather than by the crop: see
+  # MEDIA_BY_CONTAINER_KIND in packages/domain/src/garden.ts.
+  media: [garden_soil, raised_bed_mix, soilless_potting_mix]
+  # Clemson HGIC 1305 limes root crop ground to a soil pH of 6.0 to 6.5, and NC
+  # State chapter 16 gives the same band for most vegetables.
+  ph: { min: 6.0, max: 6.5 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Potting mixes, substrates, or growing media
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-12
+      curator: ted
+      locator: Prepare soil, and container gardening
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1251: Container Vegetable Gardening'
+      url: https://hgic.clemson.edu/factsheet/container-vegetable-gardening/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Media
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1257: Raised Beds'
+      url: https://hgic.clemson.edu/factsheet/raised-beds/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Preparation of beds with sides
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1305: Carrot, Beet, Radish & Parsnip'
+      url: https://hgic.clemson.edu/factsheet/carrot-beet-radish-parsnip/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Root crops, soil and liming, and the beet section
+  conflicts:
+    - field: media
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a list of media for beetroot, so the
+        allow-list is a reading of the root crop and container sources: Clemson
+        HGIC 1305 calls for a loose friable soil and the container and raised bed
+        sources agree that field soil must not go into a container. The reading is
+        why the group is medium rather than high.
+
+sowing:
+  propagation_methods: [direct_sow]
+  # Utah State: "Many gardeners plant beets at 2-3 week intervals." Two weeks is
+  # 14 days and three weeks is 21.
+  succession_habit: interval
+  succession_interval_days: { min: 14, max: 21 }
+  # Utah State: "Plant 2-3 weeks before the last frost." The closing is the
+  # unsupported half. See the conflict note.
+  sow_outdoor_weeks_relative_to_last_frost: { min: -3, max: 8 }
+  # UC: minimum 40 F for beet seed. 40 F is 4.4 C.
+  soil_temp_germination_min_c: 4.4
+  # Utah State says seeds germinate best at 55 to 75 F and UC gives an optimum of
+  # 65 to 85 F. The range covers both, which is 12.8 to 29.4 C.
+  soil_temp_germination_optimal_c: { min: 12.8, max: 29.4 }
+  # Utah State gives a half inch to an inch and Clemson's chart three quarters of
+  # an inch. A half inch is 12.7 mm and an inch is 25.4 mm.
+  sow_depth_mm: { min: 12.7, max: 25.4 }
+  # Utah State: seeds "require 7-14 days to emerge".
+  germination_days: { min: 7, max: 14 }
+  # Utah State: "roots are mature 60-80 days from seeding". Clemson's chart gives
+  # 50 to 60. The range covers both.
+  days_to_maturity: { min: 50, max: 80 }
+  days_to_maturity_basis: sowing
+  # What the row is thinned to. Utah State stands the plants 3 to 4 inches apart
+  # and Clemson's chart gives 2 inches in the row. Two inches is 5.1 cm and four
+  # inches is 10.2 cm.
+  spacing_in_row_cm: { min: 5.1, max: 10.2 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Beets in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/beets-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Planting and spacing, seed depth, emergence and the two to three week interval
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1256: Planning a Garden'
+      url: https://hgic.clemson.edu/factsheet/planning-a-garden/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Vegetables Planting Chart, beets row
+    - tier: 1
+      publisher: University of California Agriculture and Natural Resources
+      title: Seed Germination Temperature and Timing
+      url: https://ucanr.edu/program/uc-master-gardener-program/seed-germination-temperature-and-timing
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soil temperature conditions for vegetable seed germination, beets row
+  conflicts:
+    - field: sow_outdoor_weeks_relative_to_last_frost
+      resolution: unresolved
+      note: >-
+        The opening is Utah State's figure of two to three weeks before the last
+        frost. No consulted source states when the spring window closes as an
+        offset: Clemson publishes calendar dates for South Carolina and Utah State
+        says only that beets grow best below 85 F, which is high summer at any
+        latitude. The closing here is eight weeks after the last frost and is
+        unsupported by a number, which is why this group is medium rather than
+        high. The soil temperature gate is the check that actually protects the
+        sowing.
+    - field: sow_spacing_cm
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a distance between beet seeds at sowing.
+        Utah State's three to four inches is the gap between standing plants and
+        Clemson publishes a seed weight per hundred feet of row. A beet seed is
+        also a cluster that comes up as several seedlings, so the distance
+        between seeds and the distance between plants are not the same quantity
+        even before thinning. The field is absent.
+
+water:
+  water_need: moderate
+  # Utah State's water table gives beets one to two inches a week. One inch is
+  # 25.4 mm and two inches is 50.8 mm.
+  water_mm_per_week: { min: 25.4, max: 50.8 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Water Recommendations for Vegetables
+      url: https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables
+      read_on: 2026-08-12
+      curator: ted
+      locator: Table 3, Minimum and maximum recommended weekly irrigation, beets row
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Beets in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/beets-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Water, "Water beets regularly"
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-12
+      curator: ted
+      locator: Watering
+  conflicts:
+    - field: water_mm_per_week
+      resolution: unresolved
+      note: >-
+        Only Utah State's water table publishes a figure for beetroot. Its own
+        beet page says to water regularly and gives no rate, and NC State's one
+        inch is a figure for vegetable gardens generally. The group is medium for
+        that reason rather than high.
+
+harvest:
+  harvest_method: lift_whole
+  # See the conflict note. No consulted source publishes a window in days.
+  harvest_window_days: { min: 14, max: 28 }
+  # Utah State: beets "can be harvested as soon as the roots begin to size", and
+  # "As the roots get larger they tend to get more fibrous."
+  ripeness_cues:
+    - The shoulder of the root is pushing up out of the soil and has coloured up
+    - Pull one to check. Small is better than big on this crop, so take them early rather than late
+    - Twist the tops off rather than cutting close, and the root keeps longer
+  overripe_cost: Left to grow on, the root turns coarse and stringy inside and no amount of cooking softens it
+  confidence: medium
+  field_confidence:
+    harvest_window_days: low
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Beets in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/beets-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Harvest and storage
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1305: Carrot, Beet, Radish & Parsnip'
+      url: https://hgic.clemson.edu/factsheet/carrot-beet-radish-parsnip/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Beet, harvesting
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1256: Planning a Garden'
+      url: https://hgic.clemson.edu/factsheet/planning-a-garden/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Vegetables Planting Chart, beets row, approximate days to harvest
+  conflicts:
+    - field: harvest_window_days
+      resolution: unresolved
+      note: >-
+        No consulted tier 1 source publishes a harvest window in days for
+        beetroot. Utah State states the boundary in texture rather than in time:
+        the root is ready as soon as it sizes and turns fibrous as it grows on.
+        The number here is the curator's reading of that gap, so it is marked low
+        and no harvest task will state it until a source is found.
+    - field: ripeness_cues
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a root diameter for a ready beetroot, so
+        the cues describe the shoulder showing and say to pull one rather than
+        stating a number nobody published.
+
+# Never staked and never pinched.
+training: null
+
+# No heat group. Utah State says beets grow best below 85 F and that soil above
+# 80 F reduces germination, and neither statement is any of the three responses
+# `heat_stress_response` declares. The germination figure is already carried in
+# the sowing group, where the soil temperature gate acts on it.
+heat: null
+
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.direct }
+    typical_duration_days: { min: 7, max: 14 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Can you see a line of small red-stemmed shoots along the row?
+    typical_duration_days: { min: 7, max: 14 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 3
+    actions: [water, thin]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition: { kind: elapsed_days, days: 10 }
+    typical_duration_days: { min: 10, max: 20 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 4
+    actions: [water, thin]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition: { kind: elapsed_days, days: 14 }
+    typical_duration_days: { min: 26, max: 32 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 5
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition:
+      kind: user_observation
+      prompt: Is the shoulder of a root showing above the soil, wider than the stems above it?
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 5
+    actions: [water, harvest]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial: null
+
+problems:
+  - kind: pest
+    name: Leafminer
+    symptoms:
+      - Pale winding tunnels running between the two skins of a leaf
+      - Whole patches of leaf going papery and brown where the tunnels meet
+    stages_affected: [seedling, vegetative, harvest]
+    conditions_that_favour_it: Warm spells from late spring, and beds left with old spinach or chard in them
+    severity: moderate
+  - kind: pest
+    name: Flea beetle
+    symptoms:
+      - Small round shot holes in the leaves
+      - Tiny dark beetles that jump away when the leaf is touched
+    stages_affected: [seedling, vegetative]
+    conditions_that_favour_it: Warm dry weather early in the season
+    severity: moderate
+  - kind: disease
+    name: Cercospora leaf spot
+    symptoms:
+      - Round spots with pale grey centres and a dark red-brown ring around each one
+      - Older leaves dying off from the outside of the plant inwards
+    stages_affected: [vegetative, harvest]
+    conditions_that_favour_it: Warm humid weather and leaves that stay wet
+    severity: moderate
+
+regional_overrides: []
+last_reviewed: 2026-08-12

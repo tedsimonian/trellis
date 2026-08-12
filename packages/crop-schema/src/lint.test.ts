@@ -18,17 +18,30 @@ function mutate(record: CropRecord, change: (draft: CropRecord) => void): CropRe
   return draft;
 }
 
+/**
+ * The six records the catalogue started from.
+ *
+ * The set is a floor rather than the whole list, because the catalogue grows and
+ * a test that named every slug would have to be edited by every crop that lands.
+ * What is worth holding is that none of the six ever quietly disappears and that
+ * the whole set, however wide it gets, still passes every rule.
+ */
+const FOUNDING_SLUGS = [
+  'basil',
+  'cherry-tomato',
+  'courgette',
+  'cucumber',
+  'radish',
+  'squash',
+] as const;
+
 describe('the curated set', () => {
   it('loads every record and passes every rule', async () => {
     const all = await records();
-    expect(all.map((record) => record.slug).sort()).toEqual([
-      'basil',
-      'cherry-tomato',
-      'courgette',
-      'cucumber',
-      'radish',
-      'squash',
-    ]);
+    const slugs = all.map((record) => record.slug).sort();
+
+    expect(new Set(slugs).size).toBe(slugs.length);
+    expect(slugs).toEqual(expect.arrayContaining([...FOUNDING_SLUGS]));
     expect(lintCropSet(all)).toEqual([]);
   });
 
@@ -71,22 +84,20 @@ describe('the flower sex field', () => {
   });
 
   it('says perfect for the crops whose every flower can set fruit on its own', async () => {
-    const perfect = (await records())
-      .filter((record) => record.flower_sexes.includes('perfect'))
-      .map((record) => record.slug)
-      .sort();
-
-    expect(perfect).toEqual(['basil', 'cherry-tomato', 'radish']);
+    // A flower is either self-contained or it is not. Nothing carries a third
+    // arrangement, and the perfect ones never list a single sex beside it.
+    for (const record of await records()) {
+      expect([['perfect'], ['male', 'female']]).toContainEqual(record.flower_sexes);
+    }
+    expect(
+      (await records()).filter((record) => record.flower_sexes.includes('perfect')).length,
+    ).toBeGreaterThan(0);
   });
 
   it('says male then female for every cucurbit, in the order they open', async () => {
     const cucurbits = (await records()).filter((record) => record.crop_family === 'cucurbit');
 
-    expect(cucurbits.map((record) => record.slug).sort()).toEqual([
-      'courgette',
-      'cucumber',
-      'squash',
-    ]);
+    expect(cucurbits.length).toBeGreaterThan(0);
     for (const record of cucurbits) {
       expect(record.flower_sexes).toStrictEqual(['male', 'female']);
     }
@@ -95,13 +106,13 @@ describe('the flower sex field', () => {
   it('tells the gardener the first flowers falling is normal, on every crop that carries both', async () => {
     for (const record of await records()) {
       if (!record.flower_sexes.includes('male')) continue;
-      const answer = record.problems.find((problem) =>
-        problem.stages_affected.includes('flowering'),
+      const answer = record.problems.find(
+        (problem) => problem.conditions_that_favour_it?.includes('nothing is wrong') === true,
       );
 
       expect(answer).toBeDefined();
+      expect(answer?.stages_affected).toContain('flowering');
       expect(answer?.severity).toBe('low');
-      expect(answer?.conditions_that_favour_it).toContain('nothing is wrong');
     }
   });
 
@@ -157,11 +168,7 @@ describe('the pollination path', () => {
   it('carries a pollinate action on every crop whose sexes sit in separate flowers', async () => {
     const separate = (await records()).filter((record) => record.flower_sexes.includes('female'));
 
-    expect(separate.map((record) => record.slug).sort()).toEqual([
-      'courgette',
-      'cucumber',
-      'squash',
-    ]);
+    expect(separate.length).toBeGreaterThan(0);
     for (const record of separate) {
       const flowering = record.stages.find((stage) => stage.stage_key === 'flowering');
       expect(flowering?.actions).toContain('pollinate');
@@ -298,15 +305,17 @@ describe('the ripeness cues', () => {
   });
 
   it('say what going past them costs on the crops whose sources state a cost', async () => {
-    const withCost = (await records())
-      .filter((record) => record.harvest.overripe_cost !== undefined)
+    const withoutCost = (await records())
+      .filter((record) => record.harvest.overripe_cost === undefined)
       .map((record) => record.slug)
       .sort();
 
-    // Every crop picked repeatedly, plus the radish that splits if it is left.
-    // Cherry tomato is absent: no consulted source states a cost for leaving one
-    // on the vine, so the record states none.
-    expect(withCost).toEqual(['basil', 'courgette', 'cucumber', 'radish', 'squash']);
+    // The exceptions are the stable half of this claim. Four records state no
+    // cost, and each one carries a conflict note saying why: nothing published
+    // says what a tomato left on the vine loses, what a carrot or a parsnip left
+    // in the ground loses, or what a cantaloupe left after it slips loses. Every
+    // other crop says what waiting costs.
+    expect(withoutCost).toEqual(['cantaloupe', 'carrot', 'cherry-tomato', 'parsnip']);
   });
 
   it('refuses a cue written as a body-part comparison', async () => {
@@ -329,11 +338,14 @@ describe('the succession habit', () => {
   });
 
   it('carries an interval only on the crop whose sources publish one', async () => {
-    const repeated = (await records())
-      .filter((record) => record.sowing.succession_habit === 'interval')
-      .map((record) => record.slug);
+    const repeated = (await records()).filter(
+      (record) => record.sowing.succession_habit === 'interval',
+    );
 
-    expect(repeated).toStrictEqual(['radish']);
+    expect(repeated.map((record) => record.slug)).toContain('radish');
+    for (const record of repeated) {
+      expect(record.sowing.succession_interval_days).toBeDefined();
+    }
     // Utah State says 10 day intervals, Clemson seven to 10, Maryland every
     // five. The range covers all three and averages none of them.
     const radish = (await records()).find((record) => record.slug === 'radish');

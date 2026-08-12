@@ -1,0 +1,423 @@
+# Carrot. Curated from tier 1 extension sources only.
+#
+# Every date-shaped field is an offset from the local last spring frost. Carrot
+# is `half_hardy`, so the generator anchors those offsets on the average (p50)
+# last frost date.
+
+slug: carrot
+version: 1
+common_name: Carrot
+scientific_name: Daucus carota subsp. sativus
+crop_family: apiaceae
+crop_category: vegetable_root
+# A biennial lifted in its first year. The root is the store the plant would
+# have flowered out of in its second, which is why the stage spine stops at
+# harvest.
+lifecycle: biennial
+# Easy once it is up, and slow to get there. Fourteen to 21 days of bare soil
+# before anything shows is the part a beginner reads as failure.
+difficulty: 2
+flower_sexes: [perfect]
+
+appearance:
+  # A tuft of top growth over a swollen root, drawn once the root is the part
+  # worth lifting.
+  archetype: root
+  # Carrot tops are fine and mid green, darker than radish tops.
+  leaf: leaf2
+  # The root, in the orange it comes out of the ground in rather than the orange
+  # of a cooked one.
+  crop_part: '#E07B27'
+
+suitability:
+  sun_requirement: full_sun
+  # Utah State says carrots "prefer sunny locations" and publishes no figure in
+  # hours, so this is the floor of the full sun band rather than a number for
+  # carrot.
+  sun_hours_min: 6
+  # Colorado State puts carrots in its Semi-hardy list, which grows with minimum
+  # daytime temperatures of 40 F to 50 F but is less tolerant of a frosty night.
+  # Utah State adds that plants can be left out after light frosts.
+  frost_tolerance: half_hardy
+  container_suitable: true
+  # NC State Table 18-1: minimum container depth 10 inches for carrots, which is
+  # 25.4 cm. The deepest of any crop in that table, and the reason a carrot in a
+  # shallow tray forks instead of growing down.
+  container_depth_min_cm: 25.4
+  # NC State Table 18-1, 2 quart. Two US quarts is 1.9 L. See the conflict note
+  # for Maryland's larger figure.
+  container_volume_min_l: 1.9
+  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  indoor_viable: 'no'
+  daylength_sensitivity: day_neutral
+  support_required: none
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Carrots in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/carrots-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soils, and Planting and spacing
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-08-12
+      curator: ted
+      locator: Cool Season Vegetables, Semi-Hardy Vegetables, which lists carrots
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Table 18-1, Minimum container size needed for vegetables, carrots row
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Vegetables in Containers and Salad Tables
+      url: https://extension.umd.edu/resource/growing-vegetables-containers-and-salad-tables
+      read_on: 2026-08-12
+      curator: ted
+      locator: Minimum container size, carrots row
+  conflicts:
+    - field: container_volume_min_l
+      resolution: unresolved
+      note: >-
+        NC State's table gives two quarts and Maryland's container guide gives
+        two gallons, which is four times as much. Both are tier 1 and neither
+        says which shape of container it assumes. The record takes NC State's
+        figure because the depth beside it comes from the same row of the same
+        table, and a depth and a volume read from two documents would describe no
+        container either of them meant. Maryland's figure is the more generous of
+        the two and a gardener who follows it is not doing anything wrong.
+
+medium:
+  # The fill, not the container. Which of the three a given planting gets is
+  # decided by the container it sits in rather than by the crop: see
+  # MEDIA_BY_CONTAINER_KIND in packages/domain/src/garden.ts.
+  media: [garden_soil, raised_bed_mix, soilless_potting_mix]
+  # Clemson HGIC 1305 limes root crop ground to a soil pH of 6.0 to 6.5, and NC
+  # State chapter 16 gives the same band for most vegetables.
+  ph: { min: 6.0, max: 6.5 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Potting mixes, substrates, or growing media
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-12
+      curator: ted
+      locator: Prepare soil, and container gardening
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1251: Container Vegetable Gardening'
+      url: https://hgic.clemson.edu/factsheet/container-vegetable-gardening/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Media
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1257: Raised Beds'
+      url: https://hgic.clemson.edu/factsheet/raised-beds/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Preparation of beds with sides
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1305: Carrot, Beet, Radish & Parsnip'
+      url: https://hgic.clemson.edu/factsheet/carrot-beet-radish-parsnip/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Root crops, soil and liming, and the carrot section
+  conflicts:
+    - field: media
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a list of media for carrot. The allow-list
+        is a reading of what is published: Clemson HGIC 1305 says root crops need
+        a loose friable soil free of stones, and the three container and raised
+        bed sources agree that field soil must not go into a container. The
+        record carries no soil texture, which for a root crop is the weakest part
+        of this group, because no closed vocabulary for texture exists in this
+        repository yet.
+
+sowing:
+  propagation_methods: [direct_sow]
+  # Utah State: "plant carrots every 4 weeks through mid-summer". The only
+  # interval any consulted source publishes for this crop, so the field is a
+  # point rather than a range.
+  succession_habit: interval
+  succession_interval_days: { min: 28, max: 28 }
+  # Utah State: "Plant 2-3 weeks before the last frost." The closing is the
+  # unsupported half. See the conflict note.
+  sow_outdoor_weeks_relative_to_last_frost: { min: -3, max: 8 }
+  # UC: minimum 40 F for carrot seed. 40 F is 4.4 C.
+  soil_temp_germination_min_c: 4.4
+  # Utah State says seeds germinate best at 55 to 65 F and UC gives an optimum of
+  # 65 to 85 F. The range covers both. See the conflict note.
+  soil_temp_germination_optimal_c: { min: 12.8, max: 29.4 }
+  # Utah State gives a quarter inch in the planting section and a quarter to a
+  # half inch in the summary, and Clemson's chart gives a quarter inch. A quarter
+  # inch is 6.4 mm and a half inch is 12.7 mm.
+  sow_depth_mm: { min: 6.4, max: 12.7 }
+  # Utah State: seeds "require 14-21 days to emerge". The longest wait of any
+  # crop in this catalogue.
+  germination_days: { min: 14, max: 21 }
+  # Utah State: "roots are mature in 70-100 days from seeding". Clemson's chart
+  # gives 60 to 70. The range covers both.
+  days_to_maturity: { min: 60, max: 100 }
+  days_to_maturity_basis: sowing
+  # What the row is thinned to. Utah State stands the plants 2 to 3 inches apart
+  # and Clemson's chart gives 1 inch in the row. One inch is 2.5 cm and three
+  # inches is 7.6 cm.
+  spacing_in_row_cm: { min: 2.5, max: 7.6 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Carrots in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/carrots-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Planting and spacing, germination, emergence and the four week interval
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1256: Planning a Garden'
+      url: https://hgic.clemson.edu/factsheet/planning-a-garden/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Vegetables Planting Chart, carrots row
+    - tier: 1
+      publisher: University of California Agriculture and Natural Resources
+      title: Seed Germination Temperature and Timing
+      url: https://ucanr.edu/program/uc-master-gardener-program/seed-germination-temperature-and-timing
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soil temperature conditions for vegetable seed germination, carrots row
+  conflicts:
+    - field: sow_outdoor_weeks_relative_to_last_frost
+      resolution: unresolved
+      note: >-
+        The opening is Utah State's figure of two to three weeks before the last
+        frost. No consulted source states when the spring window closes as a
+        number: Utah State says to keep sowing "through mid-summer" and Clemson
+        publishes calendar dates for South Carolina rather than an offset. The
+        closing here is eight weeks after the last frost, which is the curator's
+        reading of mid-summer, and that half of the field is unsupported by a
+        number. It is why this group is medium rather than high. The four week
+        interval and the soil temperature gate are the two figures that actually
+        shape the chain.
+    - field: soil_temp_germination_optimal_c
+      resolution: widened_range
+      note: >-
+        Utah State gives 55 to 65 F and UC gives 65 to 85 F. Both are tier 1 and
+        the range covers both. Utah State separately warns that soil above 80 F
+        reduces germination, which sits inside UC's band, so the top of this
+        range is the temperature at which the crop still germinates rather than
+        the temperature at which it germinates well.
+    - field: sow_spacing_cm
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a distance between carrot seeds at sowing.
+        Utah State gives only the thinning distance and Clemson publishes a seed
+        weight per hundred feet of row. Turning a weight into a distance is
+        arithmetic no source published, so the field is absent.
+
+water:
+  water_need: moderate
+  # Utah State's water table gives carrot one to two inches a week. One inch is
+  # 25.4 mm and two inches is 50.8 mm.
+  water_mm_per_week: { min: 25.4, max: 50.8 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Water Recommendations for Vegetables
+      url: https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables
+      read_on: 2026-08-12
+      curator: ted
+      locator: Table 3, Minimum and maximum recommended weekly irrigation, carrot row
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Carrots in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/carrots-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Water, "Water carrots regularly"
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-12
+      curator: ted
+      locator: Watering
+  conflicts:
+    - field: water_mm_per_week
+      resolution: unresolved
+      note: >-
+        Only Utah State's water table publishes a figure for carrot. Its own
+        carrot page says to water regularly and gives no rate, and NC State's one
+        inch is a figure for vegetable gardens generally. The group is medium for
+        that reason rather than high.
+
+harvest:
+  # The whole plant is pulled and the planting ends.
+  harvest_method: lift_whole
+  # See the conflict note. No consulted source publishes a window in days.
+  harvest_window_days: { min: 14, max: 28 }
+  # Utah State: carrots "can be harvested when the roots begin to size" and
+  # "when the leaves reach full size". Nothing above ground states the diameter,
+  # which is why the second cue is to pull one.
+  ripeness_cues:
+    - The tops have reached full size and the shoulder of a root is showing orange at the soil surface
+    - Pull one to check. The rest of the row is the same age, so one root answers for all of them
+    - Loosen the soil beside the row before pulling, or the top comes away and the root stays in
+  confidence: medium
+  field_confidence:
+    harvest_window_days: low
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Carrots in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/carrots-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Harvest and storage
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1305: Carrot, Beet, Radish & Parsnip'
+      url: https://hgic.clemson.edu/factsheet/carrot-beet-radish-parsnip/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Carrot, harvesting
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1256: Planning a Garden'
+      url: https://hgic.clemson.edu/factsheet/planning-a-garden/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Vegetables Planting Chart, carrots row, approximate days to harvest
+  conflicts:
+    - field: harvest_window_days
+      resolution: unresolved
+      note: >-
+        No consulted tier 1 source publishes a harvest window in days for carrot.
+        Utah State publishes a storage life of two to four weeks in the ground
+        conditions it names, which is a different quantity, and the other two
+        publish days to harvest rather than how long the harvest lasts. The
+        number here is the curator's reading and is marked low, so no harvest
+        task will state it until a source is found.
+    - field: ripeness_cues
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a root diameter for a ready carrot, which
+        is the figure the radish record has and this one cannot. Utah State says
+        only that the roots "begin to size" and the leaves reach full size, so
+        the cues say to pull one rather than stating a number nobody published.
+
+# Never staked and never pinched.
+training: null
+
+# No heat group. Utah State says carrots grow best below 75 F and that soil above
+# 80 F reduces germination, but neither statement is any of the three responses
+# `heat_stress_response` declares: a carrot in a hot spell makes a paler, coarser
+# root rather than running to seed, dropping flowers or failing to set fruit. The
+# germination figure is already carried in the sowing group, where the soil
+# temperature gate acts on it.
+heat: null
+
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.direct }
+    typical_duration_days: { min: 14, max: 21 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Can you see a line of fine grassy shoots along the row?
+    typical_duration_days: { min: 10, max: 20 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 3
+    actions: [water, thin]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition: { kind: elapsed_days, days: 10 }
+    typical_duration_days: { min: 14, max: 21 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 4
+    actions: [water, thin]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition: { kind: elapsed_days, days: 14 }
+    typical_duration_days: { min: 22, max: 38 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 5
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition:
+      kind: user_observation
+      prompt: Have the tops reached full size, with the shoulder of a root showing orange at the soil surface?
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 5
+    actions: [water, harvest]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial: null
+
+problems:
+  - kind: pest
+    name: Carrot rust fly
+    symptoms:
+      - Rust-brown tunnels scored into the outside of the root
+      - Small white maggots inside the tunnels when the root is cut open
+      - Tops that turn reddish and wilt in the middle of the day
+    stages_affected: [vegetative, harvest]
+    conditions_that_favour_it: Thinning on a still day, which spreads the smell of bruised leaves that draws the fly
+    severity: high
+  - kind: disease
+    name: Carrot leaf blight
+    symptoms:
+      - Brown or black spots along the edges of the leaflets, with a yellow halo around them
+      - Whole leaves dying back from the tip while the root keeps growing
+    stages_affected: [vegetative, harvest]
+    conditions_that_favour_it: Long spells of wet weather, and leaves that stay wet overnight
+    severity: moderate
+  - kind: disease
+    name: Root rot
+    symptoms:
+      - Soft brown patches on the root
+      - A sour smell when the root is pulled
+    stages_affected: [vegetative, harvest]
+    conditions_that_favour_it: Ground that stays wet, and heavy soil that drains slowly
+    severity: moderate
+
+regional_overrides: []
+last_reviewed: 2026-08-12

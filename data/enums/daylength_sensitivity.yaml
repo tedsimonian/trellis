@@ -12,7 +12,6 @@ values:
     rationale: Photoperiod does not gate development. Everything in v1.
   - value: long_day
     rationale: Bulbs or flowers as days lengthen past a threshold. Bulb onion, spinach bolting.
-    reserved: Declared for bulb onion in crop tier 3, which is the crop this field exists for.
   - value: short_day
     rationale: Bulbs or flowers as days shorten. Southern bulb onion types.
     reserved: Declared for crop tier 3.
