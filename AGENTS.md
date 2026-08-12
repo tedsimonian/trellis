@@ -746,6 +746,12 @@ Both changes move the EAS fingerprint, so the first merge after they landed buil
 Every screen after the first sits behind a device location fix and two network lookups that a browser does not have, so `apps/app/src/onboarding/use-onboarding.harness.ts` opens the real flow on a named screen with the seeded garden already answered.
 The reducer, the route table and every screen in the picture are the real ones.
 
+**The browser can only write into the system temporary directory.**
+It takes the picture from its own sandboxed process, so `chrome-devtools-axi screenshot` anywhere else prints the path, exits 0 and leaves nothing behind.
+Measured on 2026-08-12 against `$HOME`, the repository, a treehouse worktree and `/run/user/1000`, none of which it can write and all of which the shell can.
+`screenshot` in `src/chrome.ts` captures into `os.tmpdir()` and copies the file out, so `--out` still takes any directory.
+Never point the browser straight at the destination.
+
 **Neither command belongs in CI.**
 They start servers and a browser, and the workflow below is deliberately one that needs no service and no credential.
 
