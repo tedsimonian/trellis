@@ -74,4 +74,8 @@ The field itself is the card's own: measured off the capture at 56 dp tall with 
 Five reuse the first flow's own screens with a different number under them, which needs no card.
 The sixth, the name step, is assembled from the onboarding frame, the question heading and the input card's field.
 
-Pictures of both palettes are in the pull request.
+Both palettes are photographed by the visual harness, as `add-space-grow` and `add-space-name`:
+
+```
+pnpm shots:app --surface add-space-grow,add-space-name --out <a fresh directory>
+```
