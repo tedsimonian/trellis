@@ -591,6 +591,12 @@ The captain settled it on 2026-08-11, decision `job-headline-family`: on the day
 `TaskCard` takes a `surface` prop for exactly that and reads it nowhere else, and it defaults to `elsewhere` because a list is the common case.
 Dividing `titleLarge` and `titleMedium` between the remaining surfaces is still open with the design system.
 
+**A mark that promises a destination is drawn only where the destination exists.**
+The captain settled it on 2026-08-12, drawing the You screen: a chevron on a row, or an arrow after a counted line, says the thing is a way through, and a mark on a row that leads nowhere is a control that does not behave.
+So the mark follows the handler rather than the shape, and a row or a line with no handler is drawn as a statement in the same box, with the same type and the same hairline, and is not a control at all.
+`CountedLine` in `apps/app/src/ui/controls.tsx` and `PickRow` in `apps/app/src/ui/pick-row.tsx` are both built that way, and each row that is waiting on a surface carries a one-line comment saying which one.
+The mark comes back with the destination and nothing else about the row changes.
+
 ## The theme
 
 **Theme is a condition, not a preference, and the condition is measured.**

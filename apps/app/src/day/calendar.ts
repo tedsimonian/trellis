@@ -438,6 +438,33 @@ export function mondayOfWeek(date: string): string {
 }
 
 /**
+ * The date a day of the year falls on, in the same year as another date.
+ *
+ * The inverse of `dayOfYear`, and the reason the You screen can name a frost
+ * date at all: the climate cell states its frost bands as days of the year,
+ * because a percentile taken over thirty years belongs to no single one of them,
+ * and a gardener reads a day and a month.
+ *
+ * Which year it is placed in is not a detail. A leap year puts an extra day in
+ * front of every day after February, so the hundred and eleventh day of 2028 is
+ * the day before the hundred and eleventh of 2026. The year is taken from a date
+ * the caller already has rather than from the clock, for the reason every other
+ * function in this module takes one: nothing here reads the time.
+ *
+ * @param reference - A date in `YYYY-MM-DD` form, whose year is used.
+ * @param day - The day of the year, counting the first of January as one.
+ * @returns The date in `YYYY-MM-DD` form, or null when the reference is not a date.
+ */
+export function dateOfDayOfYear(reference: string, day: number): string | null {
+  const parts = partsOf(reference);
+  if (parts === null) return null;
+  // The day number is handed to `Date.UTC` as a day of January and normalised
+  // from there, which is what carries February's own length without this
+  // function holding a month table of its own.
+  return windowDateOf(new Date(Date.UTC(parts.year, 0, day)));
+}
+
+/**
  * Which day of the year a date is, counting the first of January as one.
  *
  * The climate cell states its frost bands as days of the year rather than as

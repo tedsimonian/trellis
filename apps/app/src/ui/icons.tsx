@@ -531,6 +531,32 @@ function SeasonIcon({ size, color: stroke }: IconProps): React.JSX.Element {
 }
 
 /**
+ * A chevron pointing right, which is what a row that leads somewhere ends in.
+ *
+ * `i-right` in `ds-shared.css`, and the mark `.pickrow` carries on the You
+ * screen. It is not the arrow above: an arrow follows words inside a sentence
+ * and says where they go, and this sits at the far edge of a row and says only
+ * that the row is a way through. Both are drawn because the set names both.
+ *
+ * It never stands without the row it belongs to, so it says nothing on its own
+ * and the set's rule about an icon replacing a word does not reach it.
+ */
+export function ChevronIcon({ size, color: stroke }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      <Path
+        d="M9 5l7 7-7 7"
+        fill="none"
+        stroke={stroke}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={tokens.icon.stroke}
+      />
+    </Svg>
+  );
+}
+
+/**
  * An arrow, which is what a line carrying the gardener somewhere ends in.
  *
  * `i-arrow` in `screens-season-today.html`, drawn beside the counted line rather

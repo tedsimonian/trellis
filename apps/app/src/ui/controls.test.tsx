@@ -3,7 +3,13 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { describe, expect, it, vi } from 'vitest';
 
 import { ThemeProvider } from '../theme';
-import { CountedLine, DisclosedRegion, DisclosureButton, OutlineButton } from './controls';
+import {
+  CountedLine,
+  DisclosedRegion,
+  DisclosureButton,
+  OutlineButton,
+  QuietButton,
+} from './controls';
 import { drawn, holdDown, styleOf } from './drawn.test-helper';
 
 /**
@@ -46,6 +52,9 @@ const REASON = 'Frost is forecast for Thursday night.';
 
 /** The label the outline control carries in the system's own example. */
 const ADD_A_NOTE = 'Add a note about the garden';
+
+/** The label the way out carries. */
+const SIGN_OUT = 'Sign out';
 
 /** The count the season is holding back, in the words the card writes it in. */
 const COUNT = '20 more things before September';
@@ -237,5 +246,32 @@ describe.each(SCHEMES)('the counted line where it leads somewhere, in %s', (sche
     await userEvent.press(screen.getByRole('button', { name: new RegExp(COUNT, 'u') }));
 
     expect(pressed).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the quiet control, which is the way out', () => {
+  it('runs its handler', async () => {
+    const pressed = vi.fn();
+    await draw(<QuietButton label={SIGN_OUT} onPress={pressed} />, 'light');
+
+    await userEvent.press(screen.getByRole('button', { name: SIGN_OUT }));
+
+    expect(pressed).toHaveBeenCalledTimes(1);
+  });
+
+  it('shuts when it is told to, and says so to a screen reader', async () => {
+    // `ControlProps` has declared `disabled` since the kit existed and this
+    // control ignored it, so a way out that was already being taken could be
+    // taken again. There is no greyed style to go with it, deliberately: the
+    // card gives the primary one and gives the quiet control none, because
+    // greying out a way out says the way is shut rather than that it is in hand.
+    const pressed = vi.fn();
+    await draw(<QuietButton disabled label={SIGN_OUT} onPress={pressed} />, 'light');
+
+    const control = screen.getByRole('button', { name: SIGN_OUT });
+    await userEvent.press(control);
+
+    expect(pressed).not.toHaveBeenCalled();
+    expect(control.props['accessibilityState']).toMatchObject({ disabled: true });
   });
 });

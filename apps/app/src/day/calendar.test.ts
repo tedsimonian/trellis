@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   addDays,
+  dateOfDayOfYear,
   dayAndMonth,
   dayBounds,
   dayOfMonth,
@@ -233,11 +234,26 @@ describe('the dates the season sheet reads', () => {
     expect(dayOfYear('2028-12-31')).toBe(366);
   });
 
+  it('puts a day of the year back into a year, so a frost band can be named', () => {
+    expect(dateOfDayOfYear('2026-08-09', 1)).toBe('2026-01-01');
+    // The same band the You screen states, in the year the app opens on.
+    expect(dateOfDayOfYear('2026-08-09', 111)).toBe('2026-04-21');
+    expect(dateOfDayOfYear('2026-08-09', 365)).toBe('2026-12-31');
+  });
+
+  it('puts the leap day in front of the same band, so a leap year reads a day earlier', () => {
+    // February is a day longer in 2028, so the hundred and eleventh day of it
+    // falls on the twentieth rather than the twenty-first. A frost date stated
+    // off a fixed month table would be wrong every fourth year.
+    expect(dateOfDayOfYear('2028-08-09', 111)).toBe('2028-04-20');
+  });
+
   it('hands back anything that is not a date unchanged', () => {
     expect(mondayOfWeek('soon')).toBe('soon');
     expect(shortMonthName('soon')).toBe('soon');
     expect(monthsApart('soon', '2026-04-13')).toBeNull();
     expect(dayOfYear('soon')).toBeNull();
+    expect(dateOfDayOfYear('soon', 111)).toBeNull();
     expect(dayOfMonthNumber('soon')).toBeNull();
   });
 });
