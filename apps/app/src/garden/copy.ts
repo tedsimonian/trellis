@@ -78,6 +78,35 @@ export function spaceMeta(exposure: string, containers: string, sunHours: number
 }
 
 /**
+ * What separates a container's name from what is in it.
+ *
+ * A middot with a space either side, which is the join `garden-plot.html` draws
+ * its own caption with and the same one `spaceMeta` above uses.
+ */
+const CAPTION_JOINER = ' · ';
+
+/**
+ * The line under the drawing that says which container this is, and what is in it.
+ *
+ * The name is unconditional. `containers.label` is what the gardener called the
+ * thing rather than something the product generated, so hiding it hides
+ * something they wrote, and a bed is called Bed one whether it holds two plants
+ * or twenty. The count is the half that waits for the counting threshold,
+ * because a count beside four visible plants is the picture arguing with itself.
+ * Captain's decision, 2026-08-12.
+ *
+ * @param label - The container's own name, or null where this is not the first
+ *        of the several containers one record stands for.
+ * @param tally - What is in it, once there are too many plants to count by eye,
+ *        or null below that.
+ * @returns The caption, or null where the container has nothing to say.
+ */
+export function containerCaption(label: string | null, tally: string | null): string | null {
+  if (label === null) return tally;
+  return tally === null ? label : `${label}${CAPTION_JOINER}${tally}`;
+}
+
+/**
  * What a space holds and how much of it is asking for something.
  *
  * Only drawn where the scene has stopped drawing all of them, which is the one

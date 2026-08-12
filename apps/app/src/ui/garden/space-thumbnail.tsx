@@ -21,7 +21,11 @@ import { SceneDrawing } from './plot-scene';
  * the card draws them that way. The one thing a thumbnail leaves out is the
  * asking ring, which is why it takes no needs: the word on the right of the row
  * already says what the space wants, and a hue this small would be most of what
- * a gardener saw of the picture.
+ * a gardener saw of the picture. It draws no container captions either, and for
+ * the same reason: the row it heads is already named, and a stack of container
+ * names under a drawing this size would be the whole of the row. That falls out
+ * of the split rather than being asserted here, because the captions belong to
+ * `PlotSceneView` and this takes the drawing on its own.
  *
  * A glyph here is well under the size its growth stages can be told apart at,
  * and the drawing claims no more than that: it says something is growing, which
