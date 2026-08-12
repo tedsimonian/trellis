@@ -3,8 +3,8 @@
 A gardening assistant that tells one gardener what to do in their own garden this week, from curated crop data and real local weather.
 
 At this point the repository holds slices 1 to 4 of the build plan: the monorepo and migrations, the enumeration catalogue and crop schema, climate and weather, and a command line season simulator.
-`apps/app` is pulled forward out of that order: it is the phone app shell, Google sign-in, four tabs, a Tasks screen drawn on real engine output, and a Garden tab that draws the gardener's own spaces.
-There is no AI model and no job scheduler yet, so the season the app opens on is replayed at build time; see "The season the app opens on".
+`apps/app` is pulled forward out of that order: it is the phone app shell, Google sign-in, onboarding, four tabs, a Tasks screen drawn on real engine output, and a Garden tab that draws the gardener's own spaces.
+There is no AI model and no job scheduler yet, so a gardener's first season is replayed on the device the moment they finish onboarding; see "Onboarding" and "The season the app opens on".
 
 ## Gate policy
 
@@ -25,8 +25,10 @@ Tests and the build are deliberately absent from that list.
 They belong to branch validation, which runs them anyway.
 
 **What the complexity gate actually measures is CRAP, not cyclomatic complexity.**
-The configured ceilings are 20 cyclomatic and 15 cognitive, but CRAP 30 is what every function has ever tripped, and at fallow's estimated coverage for this repository that fires at cyclomatic 10.
-So the working limit is nine branches per function.
+The configured ceilings are 20 cyclomatic and 15 cognitive, but CRAP 30 is what every function has ever tripped, and CRAP is estimated from how many places reference the export rather than from real coverage.
+A function fallow estimates as uncovered scores exactly 30 at **five** branches, so an unexported helper trips at five and a widely referenced export nearer ten.
+Treat four branches as the limit for anything internal.
+A `??` and a `?.` each count, so a guard of four `x === null ||` arms is already at the ceiling.
 Run `fallow health` to see the whole repository, because `fallow audit` reports only the files a branch touched.
 Fix it by extracting named helpers; never raise the threshold, add a baseline, or suppress the rule.
 
@@ -321,13 +323,48 @@ Only the crops the seeded space actually plants are written, keyed by slug and s
 **The artefact holds candidates, not tasks.**
 A candidate carries no language, so the app calls `synthesise(candidate, at, units)` on the device and a change to a unit setting re-renders every sentence from the source figures rather than from a stored one.
 
-**`loadSeason()` in `apps/app/src/day/season.ts` is the seam.**
+**`seasonFromWire()` in `apps/app/src/day/season.ts` is the seam.**
 It is the one place a wire shape becomes a domain shape, with both window dates as ISO strings, which is the shape a row from Supabase arrives in.
-When the scheduler lands, only that function changes.
+`loadSeason()` is the same function over the committed artefact, and it now has two callers and no third: the visual harness's stand-ins and the tests.
+When the scheduler lands, only `seasonFromWire` changes.
+
+**The seeded season is a fixture, not a fallback.**
+`apps/app/src/use-season.tsx` reads the gardener's own season off the device, and `app.tsx` draws onboarding while there is none.
+Putting one committed Minneapolis garden in front of somebody in Seville would be the product inventing a garden.
 
 **Replaying a recording shortens the forecast each morning.**
 The engine reads `forecast.days` as the days ahead of it, so a fixed recording fed whole to a later day plans against weather that has already happened and warns about a heat run that is over.
 `forecastFrom` in `tools/season-seed/src/season.ts` is that slice, and `tools/season-seed/src/season.test.ts` holds it in place.
+
+## Onboarding
+
+Seven steps between signing in and having a garden, in `apps/app/src/onboarding/` and `apps/app/src/screens/onboarding/`.
+The pure half decides and the screens draw, which is the same split every other surface keeps.
+
+**`flow.ts` is the only thing that knows the order.**
+The flow is a line with two branches on it, and both are read off the answers rather than off a stack of visited screens: whether the gardener typed a town, and whether they said greenhouse.
+That is what makes back land on the screen that asked the last question.
+
+**Step 3 is a table, not sixteen screens.**
+`questions.ts` says which screens step 3 has, given where the gardener will grow and what they will plant in.
+Four questions and never a fifth, which the design system states as a contract, and two of the four take more than one screen while the count holds still.
+A greenhouse asks three, because a greenhouse is by definition covered.
+
+**A greenhouse is asked what kind it is at step 2, not as a fifth question.**
+The schema will not accept a greenhouse space without a profile, and the other four profile fields take their claim-nothing values.
+`space.ts` says which and why.
+
+**The shortlist reads two answers and they do different jobs.**
+Purpose decides what is offered and the weekly time budget decides how many, and `shortlist.test.ts` changes one while holding the other.
+A crop the place cannot grow is never on either list: `struggleFor` checks season, then cover, then container, then depth, then sun.
+
+**The photo route is not built.**
+The prototype draws a camera and a screen that reads three facts off the picture, and the app has no image understanding, so those read-outs could only be synthesised.
+The four questions are the whole of step 3, which the design system's own card calls "the real path, not a fallback".
+
+**The gardener's climate is derived on the device, from the same archive the tools read.**
+`packages/climate/pure.ts` and `packages/weather/pure.ts` are the Metro-bundlable halves of `pnpm climate:derive` and `pnpm weather:record`, and `replaySeason` in `packages/task-engine` is the same function `tools/season-seed` calls at build time.
+So a first season is the real engine over the gardener's own coordinate, not a fixture reshaped.
 
 ## Things that are load bearing
 
@@ -598,6 +635,13 @@ Android decides when the ring shows, which is the part with no React Native answ
 React Native 0.86 emits no focus event for a view on iOS at all, where Full Keyboard Access draws the system's own indicator instead.
 `apps/app/src/ui/pressable.test.tsx` proves when the ring shows and `apps/app/pressable-import.test.ts` proves the import ban bites.
 
+**A shape inside an SVG is the one control that ban cannot see, so never give one `onPress`.**
+The compass at onboarding step 4 did, and it carried no focus ring for it: the rule refuses React Native's `Pressable` by name, and an SVG `Circle` is not that import.
+`scenario-onboarding.html` had already written the answer, "one pressable per bearing", so the drawing takes no touch prop at all and three real controls sit over it, positioned as a share of the drawing.
+The same shape drew nothing whatsoever in the visual harness: `react-native-web` swaps the element it was asked for when a view carries `accessibilityRole`, so each bearing came out as an HTML `<button>` inside the `<svg>`.
+Measured 2026-08-12; the React Native tree had all three circles, so a phone drew them and only the picture was wrong.
+That is the shape of this class of defect, and the cure for both halves is the same one: a control is a control, and a drawing only draws.
+
 The rest of the system, meaning the cards, the components and the voice, is still in its own design workspace.
 Ask for a card rather than approximating what it says.
 
@@ -704,6 +748,23 @@ That is how a screen is judged against the prototype without a phone in the room
 `platforms` in `app.config.ts` names `web`, and `react-dom` and `react-native-web` are devDependencies of the workspace root.
 Nothing is built or shipped for the web.
 Both changes move the EAS fingerprint, so the first merge after they landed builds an APK rather than publishing an update.
+
+**Onboarding is photographed by naming the screen, not by walking to it.**
+Every screen after the first sits behind a device location fix and two network lookups that a browser does not have, so `apps/app/src/onboarding/use-onboarding.harness.ts` opens the real flow on a named screen with the seeded garden already answered.
+The reducer, the route table and every screen in the picture are the real ones.
+
+**A stand-in names its own file, and it is the only import in the app that names one.**
+`metro.config.js` resolves `x.harness.ts` in place of `x.ts` under the harness flag, and the stand-in reaches the module it replaced by writing `./x.ts` rather than `./x`.
+The rule is written against the request and never against the file that wrote it, because Metro caches a resolution under the importing file's _directory_: `src/app.tsx` and `src/use-season.harness.tsx` both asking for `./use-season` share one cache entry, so the redirect the app earned was handed to the stand-in and it imported itself.
+The app then died at load with `Maximum call stack size exceeded`, drew nothing at all, and the harness reported it as a bundling failure after waiting the full ten minutes out.
+Measured 2026-08-12; the served bundle held `src/use-season.harness.tsx` carrying its own module id in its dependency list and no `src/use-season.tsx` anywhere.
+`eslint.config.mjs` exempts `*.harness.ts` and `*.harness.tsx` from the no-extension rule for exactly this, and nothing else.
+
+**The browser can only write into the system temporary directory.**
+It takes the picture from its own sandboxed process, so `chrome-devtools-axi screenshot` anywhere else prints the path, exits 0 and leaves nothing behind.
+Measured on 2026-08-12 against `$HOME`, the repository, a treehouse worktree and `/run/user/1000`, none of which it can write and all of which the shell can.
+`screenshot` in `src/chrome.ts` captures into `os.tmpdir()` and copies the file out, so `--out` still takes any directory.
+Never point the browser straight at the destination.
 
 **Neither command belongs in CI.**
 They start servers and a browser, and the workflow below is deliberately one that needs no service and no credential.

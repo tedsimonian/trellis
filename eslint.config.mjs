@@ -443,12 +443,14 @@ export default tseslint.config(
     // app says when it cannot check the weather, every sentence the diary files,
     // every sentence the Garden tab writes about a container's size, everything
     // the season sheet says around the jobs on it, what the You tab states about
-    // the garden's own place and how the product reaches the gardener, and what
-    // the first surface anybody sees promises.
+    // the garden's own place and how the product reaches the gardener, what the
+    // first surface anybody sees promises, and every sentence the seven steps
+    // between that surface and a garden say.
     files: [
       'apps/app/src/day/copy.ts',
       'apps/app/src/diary/copy.ts',
       'apps/app/src/garden/copy.ts',
+      'apps/app/src/onboarding/copy.ts',
       'apps/app/src/season/copy.ts',
       'apps/app/src/sign-in/copy.ts',
       'apps/app/src/you/copy.ts',
@@ -468,6 +470,21 @@ export default tseslint.config(
     // so the two build-time modules at the root of the app must carry the
     // extension Node needs.
     files: ['apps/app/app.config.ts', 'apps/app/build-env.ts'],
+    rules: {
+      'import-x/extensions': 'off',
+    },
+  },
+  {
+    // The other exception, and the only import in the app that may name a file.
+    // A visual-harness stand-in is resolved in place of the module beside it, so
+    // it needs one way of asking for that module which the resolver will not
+    // redirect back to itself. Naming the file is that way, and it is the whole
+    // rule: `metro.config.js` redirects an extensionless request and never one
+    // that carries an extension. Writing the rule against the request rather
+    // than against the importing file is load bearing, because Metro caches a
+    // resolution under the importing file's directory rather than the file. See
+    // the note on `namesItsOwnFile`.
+    files: ['apps/app/**/*.harness.ts', 'apps/app/**/*.harness.tsx'],
     rules: {
       'import-x/extensions': 'off',
     },

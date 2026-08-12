@@ -501,6 +501,31 @@ function lintBounds(record: CropRecord): LintIssue[] {
 /** Records one finding. Every rule below takes one rather than building a list. */
 type Push = (rule: string, path: string, message: string) => void;
 
+/**
+ * A crop's own name is stored as it is written at the head of a line.
+ *
+ * Every generator that puts the name inside a sentence lowers it first, and
+ * `plant_name` in `packages/task-engine/src/generate.ts` does exactly that at
+ * every one of its call sites. So a record stores the capitalised form and the
+ * engine borrows the lower-case one, which means the two cases are not
+ * interchangeable and a record cannot choose either.
+ *
+ * Nine records stored a lower-case name on 2026-08-12, and every surface
+ * that heads a line with it read "bush bean" and "spring onion": the shortlist
+ * row, the Garden tab's container card, and the diary. Lowering a name that is
+ * already lower changes nothing, so nothing failed and nothing looked wrong to
+ * the engine's own tests.
+ */
+function checkCommonNameCase(record: CropRecord, push: Push): void {
+  const [first] = record.common_name;
+  if (first === undefined || first === first.toUpperCase()) return;
+  push(
+    'common-name-case',
+    'common_name',
+    `"${record.common_name}" starts lower case. A name is stored as it is written at the head of a line, and every generator lowers it for use inside a sentence.`,
+  );
+}
+
 /** The sun band and the hours must say the same thing. */
 function checkSunBandAgreement(record: CropRecord, push: Push): void {
   const bound = SUN_HOURS_BY_REQUIREMENT[record.suitability.sun_requirement];
@@ -1220,6 +1245,7 @@ const RECORD_RULES: readonly ((record: CropRecord, push: Push) => void)[] = [
   checkPollinationPath,
   checkTrainingPath,
   checkWaterConsistencyFaults,
+  checkCommonNameCase,
   checkSunBandAgreement,
   checkStageSpine,
   checkStageFrostTolerance,

@@ -3,9 +3,10 @@ import type { ReadinessMark, UnitPreferences } from '@trellis/domain';
 import { useEffect, useRef, useState } from 'react';
 
 import { deviceDateOf } from '../day/calendar';
-import { loadSeason } from '../day/season';
+
 import { useClock } from '../use-clock';
-import { loadGarden } from './garden';
+import { useSeason } from '../use-season';
+import { gardenOf } from './garden';
 import { MARKS_KEY, marksFrom, nextMark, withMark, type SupplyMarks } from './marks';
 import { gardenScreen, type GardenScreen } from './screen';
 
@@ -38,13 +39,6 @@ export interface GardenHandle {
   readonly mark: (plantingId: string, current: ReadinessMark) => void;
 }
 
-/** The garden and the season, read once for the life of the app. Both are bundled modules. */
-const GARDEN = loadGarden();
-const SEASON = loadSeason();
-
-/** How many plantings the whole garden holds, which the index states under its heading. */
-const PLANTINGS = GARDEN.spaces.reduce((total, space) => total + space.plantings.length, 0);
-
 /**
  * Follows the space the gardener is looking at.
  *
@@ -52,6 +46,9 @@ const PLANTINGS = GARDEN.spaces.reduce((total, space) => total + space.plantings
  * @returns The screen and the three ways to change it.
  */
 export function useGarden(units: UnitPreferences): GardenHandle {
+  const SEASON = useSeason();
+  const GARDEN = gardenOf(SEASON);
+  const PLANTINGS = GARDEN.spaces.reduce((total, space) => total + space.plantings.length, 0);
   const clock = useClock();
   const today = deviceDateOf(clock);
 

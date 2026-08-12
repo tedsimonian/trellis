@@ -5,5 +5,6 @@ export * from './frost-anchor.js';
 export * from './hardening.js';
 export * from './templates.js';
 export * from './generate.js';
+export * from './replay.js';
 export * from './validate.js';
 export * from './synthesise.js';

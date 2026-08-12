@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { SignOutOutcome } from '../sign-out';
 import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../theme';
+import { SeededSeasonProvider } from '../use-season.test-helper';
 import { drawn, styleOf } from '../ui/drawn.test-helper';
 import type { UnitPreferencesHandle } from '../use-unit-preferences';
 import {
@@ -162,7 +163,9 @@ async function draw(
   session.release = null;
   await render(
     <ThemeProvider>
-      <YouScreen onOpenGarden={onOpenGarden} session={SESSION} units={units} />
+      <SeededSeasonProvider>
+        <YouScreen onOpenGarden={onOpenGarden} session={SESSION} units={units} />
+      </SeededSeasonProvider>
     </ThemeProvider>,
   );
 }

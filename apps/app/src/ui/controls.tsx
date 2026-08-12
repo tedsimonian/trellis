@@ -2,8 +2,8 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { Children } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { textStyle, useThemed } from '../theme';
-import { ArrowIcon } from './icons';
+import { textStyle, useScheme, useThemed } from '../theme';
+import { ArrowIcon, CheckIcon } from './icons';
 import { Pressable } from './pressable';
 
 /**
@@ -67,6 +67,40 @@ const DISCLOSURE_LABEL_WEIGHT = '600';
  * rounded onto a step the system did not use. The caller draws the glyph, so
  * the size the control expects is stated here rather than assumed there.
  */
+/**
+ * How thick the outline of a chosen answer is.
+ *
+ * The heavy step, which is what the design system draws it at in both places it
+ * appears: `component-inputs.html` on the single-choice control, and
+ * `scenario-onboarding.html` on the chosen time band. This was 3 until
+ * 2026-08-12, taken off the prototype, and the prototype is not the authority on
+ * a component. Three is not a step of the border scale either, so the code was
+ * carrying a number no token holds against a system that already had one.
+ *
+ * The control does not grow when it thickens. `touch.control` is a minimum
+ * height and React Native counts a border inside the box, so the extra two eat
+ * into the padding exactly as `.btn-choice` does under the same change.
+ */
+const SELECTED_OUTLINE_WIDTH = tokens.border.heavy;
+
+/**
+ * How big the tick beside a chosen answer is, in dp.
+ *
+ * The card draws it at 20, which is the first step of the icon scale.
+ */
+const CHOICE_TICK_SIZE = tokens.icon.size.sm;
+
+/**
+ * How big the glyph before a choice's label is.
+ *
+ * `scenario-onboarding.html` draws every one of them at 24, on the three places
+ * a gardener can grow and on the four things a bed can be for. It is here rather
+ * than in each screen because the design system gives one answer for all seven
+ * and two copies of one figure is how they come to disagree. The prototype draws
+ * 26, which is not a step of the icon scale and is not what the system says.
+ */
+export const CHOICE_GLYPH_SIZE = tokens.icon.size.md;
+
 export const PRIMARY_ICON_SIZE = 22;
 
 /**
@@ -100,12 +134,46 @@ function createStyles(scheme: ColorScheme) {
       minHeight: tokens.touch.control,
       paddingHorizontal: tokens.space.md,
     },
+    // The label and whatever stands before it. The two marks that can take that
+    // place are given different gaps by the design system, and both are drawn
+    // in `scenario-onboarding.html`: a kind glyph sits 12 before the label and
+    // the tick that replaces it when the answer is chosen sits 8.
+    choiceBody: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      gap: tokens.space.sm,
+    },
+    choiceBodyTicked: {
+      gap: tokens.space.xs,
+    },
     choiceLabel: {
       ...textStyle('titleMedium'),
       color: color('action.secondaryLabel', scheme),
     },
+    // The label starting at the leading edge rather than in the middle of the
+    // control. Which screens do that is the design system's call and not a rule
+    // derivable from what the choice carries: `scenario-onboarding.html` draws
+    // steps 2, 5 and 6 leading, and step 6's choices have no glyph at all, while
+    // `scenario-four-questions.html` leaves step 3 on the control's own centred
+    // base. So the screen says, and each one names the card it read.
+    choiceLeading: {
+      // `alignItems` and not `justifyContent`. A Pressable is a column, so its
+      // main axis is the vertical one and `justifyContent: 'flex-start'` moves
+      // the label up rather than left. It was written that way until 2026-08-12
+      // and every choice in the flow drew centred against a card that draws them
+      // all leading.
+      alignItems: 'flex-start',
+    },
     choicePressed: {
       backgroundColor: color('bg.sunken', scheme),
+    },
+    // The answer already chosen. The outline takes the primary fill and thickens,
+    // and a tick joins the label. Both, because colour alone is not a state:
+    // the same card's own rule, and the reason every selected thing in this app
+    // carries a mark as well as a hue.
+    choiceSelected: {
+      borderColor: color('action.primaryFill', scheme),
+      borderWidth: SELECTED_OUTLINE_WIDTH,
     },
     // Two answers of equal weight, side by side. The gap is the system's own
     // floor for two independent targets, so neither can be hit by mistake.
@@ -326,16 +394,54 @@ export function PrimaryButton({
  *
  * @param props.label - The answer, in the gardener's own words.
  * @param props.onPress - What choosing it does.
+ * @param props.icon - A glyph before the label, or null. The system puts one on
+ *        a choice that names a kind of thing, such as where a gardener will
+ *        grow, and none on a choice that names a quantity. The caller draws it
+ *        at `CHOICE_GLYPH_SIZE`, and picks the role it is coloured by.
+ * @param props.selected - Whether this is the answer already chosen. A choice
+ *        that is never chosen and only ever pressed leaves it alone. The tick
+ *        takes the glyph's place rather than joining it, which is the only
+ *        reading `component-inputs.html` allows: it draws the tick leading, in
+ *        the slot a kind glyph occupies, and calls selection an outline and a
+ *        tick, so neither dropping the tick nor moving it elsewhere is open.
+ *        Settled by the captain on 2026-08-12.
+ * @param props.leading - Whether the label starts at the leading edge. The
+ *        design system decides this per screen rather than from what the choice
+ *        carries, so the caller says and names the card it read.
  */
-export function ChoiceButton({ label, onPress }: ControlProps): React.JSX.Element {
+export function ChoiceButton({
+  label,
+  onPress,
+  icon = null,
+  selected = false,
+  leading = false,
+}: ControlProps & {
+  readonly icon?: React.ReactNode;
+  readonly selected?: boolean;
+  readonly leading?: boolean;
+}): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const scheme = useScheme();
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ selected }}
       onPress={onPress}
-      style={({ pressed }) => [styles.choice, pressed && styles.choicePressed]}
+      style={({ pressed }) => [
+        styles.choice,
+        leading && styles.choiceLeading,
+        selected && styles.choiceSelected,
+        pressed && styles.choicePressed,
+      ]}
     >
-      <Text style={styles.choiceLabel}>{label}</Text>
+      <View style={[styles.choiceBody, selected && styles.choiceBodyTicked]}>
+        {selected ? (
+          <CheckIcon color={color('action.primaryFill', scheme)} size={CHOICE_TICK_SIZE} />
+        ) : (
+          icon
+        )}
+        <Text style={styles.choiceLabel}>{label}</Text>
+      </View>
     </Pressable>
   );
 }

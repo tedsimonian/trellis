@@ -69,9 +69,10 @@ describe('the forecast a day is planned against', () => {
 });
 
 describe('the generated artefact', () => {
-  it('is the one file the app imports', async () => {
+  it('is the two files the app imports', async () => {
     expect((await generateAll()).map((artefact) => artefact.path)).toStrictEqual([
       'apps/app/src/generated/seeded-season.ts',
+      'apps/app/src/generated/crop-catalogue.ts',
     ]);
   });
 

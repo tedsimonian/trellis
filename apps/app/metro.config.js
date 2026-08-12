@@ -37,39 +37,72 @@ const MEANT = '.ts';
  */
 const HARNESS_FLAG = 'TRELLIS_VISUAL_HARNESS';
 
-/** What a file is called when it stands in for its neighbour under the harness. */
-const HARNESS_SUFFIX = '.harness.ts';
+/**
+ * The extensions a stand-in can replace.
+ *
+ * Two, because a stand-in for a module that draws something has to draw it too:
+ * `use-season.tsx` is replaced by `use-season.harness.tsx`, and a stand-in that
+ * had to be plain TypeScript would have to write its JSX by hand.
+ */
+const STAND_IN_EXTENSIONS = ['.ts', '.tsx'];
 
 /**
  * The file that stands in for this one, where the harness wrote one.
  *
  * @param {string} resolvedPath - The file Metro's own resolver landed on.
- * @param {string} sibling - The stand-in beside it.
  * @returns {string | null} That file, or null when there is none.
  */
-function standInBeside(resolvedPath, sibling) {
-  if (resolvedPath.endsWith(HARNESS_SUFFIX)) return null;
+function standInBeside(resolvedPath) {
+  const extension = STAND_IN_EXTENSIONS.find((candidate) => resolvedPath.endsWith(candidate));
+  if (extension === undefined) return null;
+  const sibling = `${resolvedPath.slice(0, -extension.length)}.harness${extension}`;
   return fs.existsSync(sibling) ? sibling : null;
+}
+
+/**
+ * Whether a request named the file it wants rather than leaving the extension off.
+ *
+ * That is how a stand-in reaches the module it stands in for, and it is the
+ * whole of the rule: `./use-season` may be redirected, `./use-season.tsx` never
+ * is. Every other import in this app is extensionless, which `eslint.config.mjs`
+ * enforces and exempts the stand-ins from.
+ *
+ * **The rule is written against the request and not against the origin, and
+ * that is load bearing.** Metro caches a resolution under the *directory* of the
+ * file that asked, not the file itself: `originKey = path.dirname(originModulePath)`
+ * in `metro/src/node-haste/DependencyGraph.js`. So `src/app.tsx` asking for
+ * `./use-season` and `src/use-season.harness.tsx` asking for the same string
+ * share one cache entry. The app resolved first, the redirect was cached against
+ * the directory, and the stand-in then inherited a redirect to itself: the
+ * bundle held `src/use-season.harness.tsx` importing its own module id, the real
+ * module was not in the bundle at all, and the app died at load with
+ * `Maximum call stack size exceeded` and drew nothing. Measured 2026-08-12.
+ *
+ * An origin guard cannot fix that, because on a cache hit this resolver is never
+ * called. A different request string is the fix, because the request is part of
+ * the cache key.
+ *
+ * @param {string} moduleName - The request as the importing file wrote it.
+ * @returns {boolean} Whether it carries its own extension.
+ */
+function namesItsOwnFile(moduleName) {
+  return STAND_IN_EXTENSIONS.some((extension) => moduleName.endsWith(extension));
 }
 
 /**
  * The harness's stand-in for a module, when there is one and it is wanted.
  *
- * A file `x.ts` is replaced by `x.harness.ts` beside it. The stand-in's own
- * imports are left alone, which is what lets it fall back to the module it
+ * A file `x.ts` is replaced by `x.harness.ts` beside it, unless the request
+ * named `x.ts` outright, which is how the stand-in reaches the module it
  * replaced rather than resolving to itself.
  *
  * @param {string} resolvedPath - The file Metro's own resolver landed on.
- * @param {string} originModulePath - The file that asked for it.
+ * @param {string} moduleName - The request as the importing file wrote it.
  * @returns {string | null} The file to use instead, or null to keep this one.
  */
-function harnessStandIn(resolvedPath, originModulePath) {
-  const wanted =
-    process.env[HARNESS_FLAG] === '1' &&
-    resolvedPath.endsWith(MEANT) &&
-    !originModulePath.endsWith(HARNESS_SUFFIX);
-  if (!wanted) return null;
-  return standInBeside(resolvedPath, `${resolvedPath.slice(0, -MEANT.length)}${HARNESS_SUFFIX}`);
+function harnessStandIn(resolvedPath, moduleName) {
+  if (process.env[HARNESS_FLAG] !== '1' || namesItsOwnFile(moduleName)) return null;
+  return standInBeside(resolvedPath);
 }
 
 /**
@@ -99,7 +132,7 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   const rewritten = typescriptRequest(moduleName, context.originModulePath);
   const resolution = context.resolveRequest(context, rewritten ?? moduleName, platform);
   if (resolution.type !== 'sourceFile') return resolution;
-  const standIn = harnessStandIn(resolution.filePath, context.originModulePath);
+  const standIn = harnessStandIn(resolution.filePath, moduleName);
   return standIn === null ? resolution : { type: 'sourceFile', filePath: standIn };
 };
 

@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { dateOfDayOfYear, dayAndMonth, deviceDateOf } from '../day/calendar';
-import { loadSeason } from '../day/season';
-import { loadGarden } from '../garden/garden';
+import type { Season } from '../day/season';
+import { gardenOf } from '../garden/garden';
 import { signOut } from '../google-auth';
 import { settingValueLabel } from '../settings';
 import { textStyle, useThemed, useThemeHandle } from '../theme';
@@ -14,6 +14,7 @@ import type { ThemeHandle } from '../use-theme';
 import { QuietButton } from '../ui/controls';
 import { PickGroup, type PickRowProps } from '../ui/pick-row';
 import { useClock } from '../use-clock';
+import { useSeason } from '../use-season';
 import {
   nextLengthSystem,
   nextTemperatureUnit,
@@ -64,10 +65,6 @@ import { loadReach } from '../you/reach';
  * a comment saying so, and each gains its handler and its chevron with no other
  * change on the day its destination lands.
  */
-
-/** The garden, read once for the life of the app. Both are bundled modules. */
-const GARDEN = loadGarden();
-const SEASON = loadSeason();
 
 /** What the account says about reaching the gardener. */
 const REACH = loadReach();
@@ -137,11 +134,18 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  * being lived through, which is why this needs the clock: the same band falls a
  * day earlier in a leap year.
  *
+ * @param season - The gardener's own season, which carries their climate cell.
  * @param today - The date the phone thinks it is, in `YYYY-MM-DD` form.
  * @param onOpenGarden - Where the second row leads.
  * @returns The two rows, in the order the design system draws them.
  */
-function gardenRows(today: string, onOpenGarden: () => void): readonly PickRowProps[] {
+function gardenRows(
+  season: Season,
+  today: string,
+  onOpenGarden: () => void,
+): readonly PickRowProps[] {
+  const SEASON = season;
+  const GARDEN = gardenOf(season);
   const frostDate = dateOfDayOfYear(today, SEASON.climate.last_spring_frost.p50_day_of_year);
   // The zone is always known and the frost date is a second fact under it, so a
   // date that cannot be named leaves the row stating the zone rather than
@@ -315,6 +319,7 @@ export function YouScreen({
   const theme = useThemeHandle();
   const clock = useClock();
   const today = deviceDateOf(clock);
+  const season = useSeason();
   // The group is drawn whole or not at all: a row that appeared a moment after
   // the ones beside it would state a stored answer the gardener had already read
   // as something else. The account row is inside that group, so it waits with
@@ -327,7 +332,7 @@ export function YouScreen({
         <Text style={styles.title}>{YOU_TITLE}</Text>
       </View>
       <ScrollView contentContainerStyle={styles.list}>
-        <PickGroup label={YOUR_GARDEN} rows={gardenRows(today, onOpenGarden)} />
+        <PickGroup label={YOUR_GARDEN} rows={gardenRows(season, today, onOpenGarden)} />
         <PickGroup label={HOW_I_REACH_YOU} rows={REACH_ROWS} />
         {settingsAreKnown ? (
           <PickGroup label={THE_APP} rows={appRows(units, theme, session)} />

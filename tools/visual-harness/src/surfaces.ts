@@ -69,6 +69,19 @@ export interface AppSurface {
    * `apps/app/src/garden/harness-garden.ts` is the fixture and says the rest.
    */
   readonly fixtureGarden?: boolean;
+
+  /**
+   * Which screen of onboarding to open on, where this is an onboarding surface.
+   *
+   * The route's own name, and a question index after a colon for step three:
+   * `Question:2` is the third of the four questions. `use-onboarding.harness.ts`
+   * reads it and states the format.
+   *
+   * A surface that names one is drawn with no season on the device, because
+   * onboarding is what the app draws when there is none. So it is the one kind
+   * of signed-in surface the seeded garden is deliberately kept away from.
+   */
+  readonly onboardingAt?: string;
 }
 
 /**
@@ -214,7 +227,7 @@ export const PROTOTYPE_SURFACES: readonly PrototypeSurface[] = [
   },
   {
     name: 'onboarding-5',
-    summary: 'Onboarding, step five, the shortlist.',
+    summary: 'Onboarding, step five: what the bed is for.',
     state: { flow: 'onboarding', step: 5 },
   },
   {
@@ -240,15 +253,18 @@ export const PROTOTYPE_SURFACES: readonly PrototypeSurface[] = [
 ];
 
 /**
- * The surfaces the app on `develop` has today.
+ * The surfaces the app has today.
  *
- * Twelve, against the prototype's twenty-seven, and the gap is the point of the
- * instrument rather than a shortcoming of it. Onboarding and the lock screen
- * have no counterpart in the app yet, so there is nothing to drive them to and
- * nothing to photograph.
+ * The gap against the prototype's twenty-seven is the point of the instrument
+ * rather than a shortcoming of it. Three of the prototype's onboarding states
+ * have no counterpart and are named where they are missed: `onboarding-1-allow`
+ * is the operating system's own permission sheet, which the app raises and does
+ * not draw, and `onboarding-3` and `onboarding-3-photo` are the camera route,
+ * which is not built. The lock screen is a later slice.
  *
  * The four garden surfaces after the first are drawn on the fixture garden, for
- * the reason `fixtureGarden` gives.
+ * the reason `fixtureGarden` gives, and every onboarding surface is opened on
+ * its own screen for the reason `onboardingAt` gives.
  */
 /**
  * The two spaces the harness opens from the index.
@@ -404,6 +420,141 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'You',
     drawnWhen: 'The app',
     steps: ['You'],
+  },
+  {
+    name: 'onboarding-live',
+    summary: 'Onboarding, step one: where do you live.',
+    signedIn: true,
+    titledWhen: 'Trellis',
+    drawnWhen: 'I read it once, when you press the button.',
+    steps: [],
+    onboardingAt: 'Live',
+  },
+  {
+    name: 'onboarding-town',
+    summary: 'Onboarding, the route for a gardener who will not give their location.',
+    signedIn: true,
+    titledWhen: 'Trellis',
+    drawnWhen: 'A town or a postcode is enough.',
+    steps: [],
+    onboardingAt: 'Town',
+  },
+  {
+    name: 'onboarding-found',
+    summary: 'Onboarding, step 1c: the place, its zone and its two frost dates.',
+    signedIn: true,
+    titledWhen: 'Trellis',
+    drawnWhen: 'Wrong city?',
+    steps: [],
+    onboardingAt: 'Found',
+  },
+  {
+    name: 'onboarding-grow',
+    summary: 'Onboarding, step two: where will you grow.',
+    signedIn: true,
+    titledWhen: 'Trellis',
+    drawnWhen: 'You can add more later. Start with one.',
+    steps: [],
+    onboardingAt: 'Grow',
+  },
+  {
+    name: 'onboarding-greenhouse',
+    summary: 'Onboarding, the second half of step two, which only a greenhouse is asked.',
+    signedIn: true,
+    titledWhen: 'Trellis',
+    drawnWhen: 'What kind of greenhouse is it?',
+    steps: [],
+    onboardingAt: 'Greenhouse',
+  },
+  {
+    name: 'onboarding-question-1',
+    summary: 'Onboarding, step three, question one: what will you plant in.',
+    signedIn: true,
+    titledWhen: 'Trellis',
+    drawnWhen: 'Pick the one that fits',
+    steps: [],
+    onboardingAt: 'Question:0',
+  },
+  {
+    name: 'onboarding-question-2',
+    summary: 'Onboarding, step three, question two: how big it is.',
+    signedIn: true,
+    titledWhen: 'Trellis',
+    drawnWhen: 'How long is each bed?',
+    steps: [],
+    onboardingAt: 'Question:2',
+  },
+  {
+    name: 'onboarding-question-3',
+    summary: 'Onboarding, step three, question three: what is beside it.',
+    signedIn: true,
+    titledWhen: 'Trellis',
+    drawnWhen: 'Is anything tall right next to it?',
+    steps: [],
+    onboardingAt: 'Question:5',
+  },
+  {
+    name: 'onboarding-question-4',
+    summary: 'Onboarding, step three, question four: what is over the top of it.',
+    signedIn: true,
+    titledWhen: 'Trellis',
+    drawnWhen: 'Is anything over the top of it?',
+    steps: [],
+    onboardingAt: 'Question:6',
+  },
+  {
+    name: 'onboarding-read-back',
+    summary: 'Onboarding, the read-back both step-three routes end on.',
+    signedIn: true,
+    titledWhen: 'Trellis',
+    drawnWhen: 'Here is what I have',
+    steps: [],
+    onboardingAt: 'ReadBack',
+  },
+  {
+    name: 'onboarding-facing',
+    summary: 'Onboarding, step four: the compass.',
+    signedIn: true,
+    titledWhen: 'Trellis',
+    drawnWhen: 'Stand with your back to the house',
+    steps: [],
+    onboardingAt: 'Facing',
+  },
+  {
+    name: 'onboarding-purpose',
+    summary: 'Onboarding, step five: what the bed is for.',
+    signedIn: true,
+    titledWhen: 'Trellis',
+    drawnWhen: 'This is the one thing I cannot work out',
+    steps: [],
+    onboardingAt: 'Purpose',
+  },
+  {
+    name: 'onboarding-time',
+    summary: 'Onboarding, step six: how much time you have.',
+    signedIn: true,
+    titledWhen: 'Trellis',
+    drawnWhen: 'It does not decide what you can grow.',
+    steps: [],
+    onboardingAt: 'Time',
+  },
+  {
+    name: 'onboarding-shortlist',
+    summary: 'Onboarding, step seven: the crops that suit this bed.',
+    signedIn: true,
+    titledWhen: 'Trellis',
+    drawnWhen: 'See everything else that grows here',
+    steps: [],
+    onboardingAt: 'Shortlist',
+  },
+  {
+    name: 'onboarding-plants',
+    summary: 'Everything else that grows here, the escape route behind the shortlist.',
+    signedIn: true,
+    titledWhen: 'Trellis',
+    drawnWhen: 'Everything that grows here',
+    steps: [],
+    onboardingAt: 'Plants',
   },
 ];
 

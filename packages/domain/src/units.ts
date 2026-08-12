@@ -283,6 +283,18 @@ const AREA_UNIT_NAME: Readonly<Record<UnitSystem, string>> = {
 };
 
 /**
+ * The same two areas written as a symbol, for a figure rather than a sentence.
+ *
+ * A sentence says "for every square metre" and a table says "0.9 m²". Both are
+ * the same unit and neither reads correctly in the other's place, so the two
+ * spellings sit together here rather than one being derived from the other.
+ */
+const AREA_UNIT_SYMBOL: Readonly<Record<UnitSystem, string>> = {
+  metric: 'm\u00b2',
+  imperial: 'yd\u00b2',
+};
+
+/**
  * Where the amendment's default is imperial and Fahrenheit.
  *
  * Amendment A6 names the United States and Canada. Canada is on the list even
@@ -514,6 +526,20 @@ export function formatMeasurement(measurement: Measurement, preferences: UnitPre
 /** What one unit of area is called in the system being read. */
 export function areaUnitName(preferences: UnitPreferences): string {
   return AREA_UNIT_NAME[preferences.length];
+}
+
+/**
+ * An area as it is written beside a figure.
+ *
+ * The one place a number and an area unit are joined, which is the same rule
+ * `formatMeasurement` holds for every other unit in the product.
+ *
+ * @param area - The figure, already in the unit the preferences name.
+ * @param preferences - The gardener's two settings.
+ * @returns The figure and its symbol, such as `0.9 m\u00b2` or `1.1 yd\u00b2`.
+ */
+export function formatArea(area: string, preferences: UnitPreferences): string {
+  return `${area} ${AREA_UNIT_SYMBOL[preferences.length]}`;
 }
 
 /**

@@ -84,12 +84,31 @@ function reviveSeason(wire: WireSeededSeason): Season {
 }
 
 /**
- * The season the app opens on.
+ * The season the app opens on before anybody has grown anything.
+ *
+ * The seeded garden, which is what the visual harness photographs and what a
+ * developer sees with no store on the device. A gardener never reaches it:
+ * onboarding writes their own season and `use-season.ts` is what reads it.
  *
  * @returns The seeded season, revived.
  */
 export function loadSeason(): Season {
   return reviveSeason(SEEDED_SEASON);
+}
+
+/**
+ * A stored season as domain types.
+ *
+ * The seam the whole file exists for. Onboarding writes a season down in the
+ * wire shape, exactly as `tools/season-seed` writes the seeded one and exactly
+ * as Supabase will hand one over, and this is where it becomes something the
+ * app can draw.
+ *
+ * @param wire - The season as it was stored.
+ * @returns The same season, with every window as an instant.
+ */
+export function seasonFromWire(wire: WireSeededSeason): Season {
+  return reviveSeason(wire);
 }
 
 /**

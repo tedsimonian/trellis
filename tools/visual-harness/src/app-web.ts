@@ -49,6 +49,24 @@ const HARNESS_FLAG = 'TRELLIS_VISUAL_HARNESS';
 const HARNESS_GARDEN_KEY = 'trellis.harness.garden.v1';
 
 /**
+ * Where the app reads whether to skip the onboarding gate.
+ *
+ * `use-season.harness.tsx` states the key. Every surface behind the tab bar
+ * needs it, because the app draws onboarding until the device holds a season
+ * and a browser has never been through onboarding.
+ */
+const HARNESS_SEASON_KEY = 'trellis.harness.season.v1';
+
+/**
+ * Where the app reads which onboarding screen to open on.
+ *
+ * `use-onboarding.harness.ts` states the key and the format. A surface that
+ * names one deliberately leaves the season flag off, because a device that
+ * holds a season is past onboarding and would draw the tab bar instead.
+ */
+const HARNESS_ONBOARDING_KEY = 'trellis.harness.onboarding.v1';
+
+/**
  * How long the Expo dev server is given to start listening, in milliseconds.
  *
  * Metro's cold start is the slow part, and on a first run it is also resolving
@@ -334,6 +352,34 @@ export function stopAppServer(started: StartedServer): void {
 /** A page with nothing on it, which is how a running app is ended. */
 const BLANK_PAGE = 'about:blank';
 
+/** A mark to write where the surface wants it, and nothing where it does not. */
+function markWhen(wanted: boolean, value: string): string | null {
+  return wanted ? value : null;
+}
+
+/**
+ * Everything a surface needs in device storage, keyed by where the app reads it.
+ *
+ * A season and a screen of onboarding are the two halves of the same gate, so
+ * exactly one of them is ever written.
+ *
+ * @param surface - The surface being reached.
+ * @param storageKey - Where the app's Supabase client keeps its session.
+ * @returns The marks, with a null against every one this surface does not want.
+ */
+function marksFor(
+  surface: AppSurface,
+  storageKey: string,
+): Readonly<Record<string, string | null>> {
+  const onboardingAt = surface.onboardingAt ?? null;
+  return {
+    [storageKey]: markWhen(surface.signedIn, JSON.stringify(stubSession())),
+    [HARNESS_GARDEN_KEY]: markWhen(surface.fixtureGarden === true, 'on'),
+    [HARNESS_SEASON_KEY]: markWhen(surface.signedIn && onboardingAt === null, 'on'),
+    [HARNESS_ONBOARDING_KEY]: onboardingAt,
+  };
+}
+
 /**
  * Puts device storage into the state a surface needs, then reloads onto it.
  *
@@ -350,7 +396,7 @@ const BLANK_PAGE = 'about:blank';
  * @param url - The app's address.
  * @param storageKey - Where the app's Supabase client keeps its session.
  * @param theme - The palette to force.
- * @param signedIn - Whether to seed the stub session.
+ * @param surface - The surface being reached.
  */
 async function seedStorage(
   url: string,
@@ -358,16 +404,14 @@ async function seedStorage(
   theme: Theme,
   surface: AppSurface,
 ): Promise<void> {
-  const session = surface.signedIn ? JSON.stringify(stubSession()) : null;
-  const fixture = surface.fixtureGarden === true ? 'on' : null;
+  const marks = marksFor(surface, storageKey);
   await navigate(url);
   await chrome.evaluate(`() => {
     window.localStorage.clear();
     window.localStorage.setItem('trellis.theme-choice.v1', ${JSON.stringify(theme)});
-    const session = ${JSON.stringify(session)};
-    if (session !== null) window.localStorage.setItem(${JSON.stringify(storageKey)}, session);
-    const fixture = ${JSON.stringify(fixture)};
-    if (fixture !== null) window.localStorage.setItem(${JSON.stringify(HARNESS_GARDEN_KEY)}, fixture);
+    for (const [key, value] of Object.entries(${JSON.stringify(marks)})) {
+      if (value !== null) window.localStorage.setItem(key, value);
+    }
     return 'seeded';
   }`);
   await navigate(BLANK_PAGE);
@@ -553,6 +597,23 @@ interface Reached {
 }
 
 /**
+ * What the app has to have drawn before a surface's steps are clicked.
+ *
+ * Two sentences for the two halves of the app, and the surface's own for
+ * onboarding. Onboarding is signed in and has no tab bar, so neither of the two
+ * is ever drawn on it, and it has no steps to click either: the screen the
+ * harness asked for is already the one up, so the thing that proves the app
+ * arrived is the same sentence the shutter checks for.
+ *
+ * @param surface - The surface being reached.
+ * @returns Text that is on it and not on what came before it.
+ */
+function readyTextFor(surface: AppSurface): string {
+  if (surface.onboardingAt !== undefined) return surface.drawnWhen;
+  return surface.signedIn ? HOME_TEXT.signedIn : HOME_TEXT.signedOut;
+}
+
+/**
  * Seeds a surface's storage and reloads onto it, until the app takes it.
  *
  * @param surface - The surface to reach.
@@ -567,7 +628,7 @@ async function reachSurface(
   theme: Theme,
   context: { readonly url: string; readonly storageKey: string },
 ): Promise<Reached> {
-  const ready = surface.signedIn ? HOME_TEXT.signedIn : HOME_TEXT.signedOut;
+  const ready = readyTextFor(surface);
   for (let attempt = 0; attempt < SEED_ATTEMPTS; attempt += 1) {
     await seedStorage(context.url, context.storageKey, theme, surface);
     const waited = await waitForText(ready, surface.signedIn);
@@ -725,10 +786,12 @@ async function tracedCapture(
  */
 function refuseReusedServer(started: StartedServer, surfaces: readonly AppSurface[]): void {
   if (started.process !== null) return;
-  const needing = surfaces.filter((surface) => surface.fixtureGarden === true);
+  const needing = surfaces.filter(
+    (surface) => surface.fixtureGarden === true || surface.onboardingAt !== undefined,
+  );
   if (needing.length === 0) return;
   throw new Error(
-    `${needing.map((surface) => surface.name).join(', ')} need the fixture garden, which is linked in when this harness starts the dev server. The server on this port was started by somebody else. Stop it and run again.`,
+    `${needing.map((surface) => surface.name).join(', ')} need a stand-in that is linked in when this harness starts the dev server. The server on this port was started by somebody else. Stop it and run again.`,
   );
 }
 

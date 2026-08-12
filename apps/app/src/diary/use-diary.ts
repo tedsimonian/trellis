@@ -1,11 +1,12 @@
 import type { UnitPreferences } from '@trellis/domain';
 
 import { deviceDateOf } from '../day/calendar';
-import { lastDate, loadSeason } from '../day/season';
+import { lastDate } from '../day/season';
 import { noticeFor, type Notice } from '../notice';
 import { useReachability } from '../reachability';
 import { useRecord } from '../record/provider';
 import { useClock } from '../use-clock';
+import { useSeason } from '../use-season';
 import { bookChrome, bookRows, type DiaryChrome, type DiaryRow } from './book';
 
 /**
@@ -34,9 +35,6 @@ export interface DiaryHandle {
   readonly retry: () => void;
 }
 
-/** The season, read once for the life of the app. It is a bundled module. */
-const SEASON = loadSeason();
-
 /**
  * Follows the book.
  *
@@ -44,6 +42,7 @@ const SEASON = loadSeason();
  * @returns The book and whatever the app could not check.
  */
 export function useDiary(units: UnitPreferences): DiaryHandle {
+  const SEASON = useSeason();
   const clock = useClock();
   const today = deviceDateOf(clock);
   const reachability = useReachability();

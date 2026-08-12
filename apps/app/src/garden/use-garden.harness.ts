@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { HARNESS_CLOCK, HARNESS_GARDEN, HARNESS_SEASON, HARNESS_TODAY } from './harness-garden';
 import { nextMark, withMark, type SupplyMarks } from './marks';
 import { gardenScreen } from './screen';
-import { useGarden as useRealGarden, type GardenHandle } from './use-garden';
+import { useGarden as useRealGarden, type GardenHandle } from './use-garden.ts';
 
 /**
  * The Garden tab's state, standing on a garden the harness can photograph.
@@ -23,6 +23,12 @@ import { useGarden as useRealGarden, type GardenHandle } from './use-garden';
  * instant, and both are handed to `gardenScreen` as arguments, which is the same
  * rule the real hook follows. A harness that read the wall clock would draw a
  * different garden every day and no two runs could be compared.
+ *
+ * **The import above names its own file, and every stand-in does.** It is the
+ * one request in this app that carries an extension, because it is the one
+ * request the resolver must not redirect back to the file making it. See
+ * `namesItsOwnFile` in `metro.config.js` for why the rule is written against
+ * the request rather than against the file that wrote it.
  */
 
 /**
@@ -108,4 +114,4 @@ export function useGarden(units: UnitPreferences): GardenHandle {
   return fixtureAsked() ? fixture : real;
 }
 
-export type { GardenHandle } from './use-garden';
+export type { GardenHandle } from './use-garden.ts';

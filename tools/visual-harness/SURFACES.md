@@ -45,7 +45,7 @@ Each row says which of the eleven it belongs to and which design card the protot
 | `onboarding-3`            | `flow: 'onboarding', step: 3`                      | 10. Step three.                                                                             |
 | `onboarding-3-photo`      | `flow: 'onboarding', step: 3.5`                    | 10. The photo step. `obPhoto`.                                                              |
 | `onboarding-4`            | `flow: 'onboarding', step: 4`                      | 10. Step four.                                                                              |
-| `onboarding-5`            | `flow: 'onboarding', step: 5`                      | 10. Step five, the shortlist.                                                               |
+| `onboarding-5`            | `flow: 'onboarding', step: 5`                      | 10. Step five, what the bed is for.                                                         |
 | `onboarding-6`            | `flow: 'onboarding', step: 6`                      | 10. Step six.                                                                               |
 | `onboarding-7`            | `flow: 'onboarding', step: 7`                      | 10. Step seven, the last before anything is written.                                        |
 | `plants`                  | `flow: 'onboarding', plants: true`                 | 11. Everything else that grows here, behind the shortlist. `scenario-plant-list.html`.      |
@@ -55,9 +55,17 @@ The three fractional steps are named after the state machine's own transitions r
 
 ## The app side
 
-Twelve names.
-What sits past the tab bar in the prototype's onboarding and lock screens has no counterpart in the app yet, so there is nothing to drive it to and nothing to photograph.
+Twenty-six names.
+Three of the prototype's onboarding states still have no counterpart, and each is missing for a stated reason rather than by omission.
+`onboarding-1-allow` is the operating system's own permission sheet, which the app raises and does not draw, so there is nothing of the app's in that picture.
+`onboarding-3` and `onboarding-3-photo` are the camera route, which is not built: the app has no way to read a photograph, and the three facts that screen states back could only be invented.
+The lock screen is a later slice.
 The gap is what the instrument is for.
+
+An onboarding surface is reached by naming the screen rather than by walking to it.
+Every screen after the first sits behind a device location fix and two network lookups, and a browser has neither, so `use-onboarding.harness.ts` opens the real flow on the named screen with the seeded Minneapolis garden already answered.
+The reducer, the route table and every screen in the picture are the real ones.
+A season on the device is what tells the app onboarding is done, so an onboarding surface is deliberately seeded without one.
 
 Every row also names the page title it sits under and one sentence only it draws, and both are checked in the moment before the shutter.
 The tab bar draws `TASKS` on every signed-in screen and the Garden screen embeds the day's own card, so a run that watched for either photographed whichever screen happened to be up and filed it under the name it meant to capture.
@@ -77,12 +85,27 @@ The task detail view is pushed over the Tasks tab rather than being a fifth dest
 | `garden-allotment-quiets` | The same, then the panel of folded containers.                 | `garden-allotment-quiets`.                                                                                             |
 | `diary`                   | Stub session, then the Diary tab.                              | `diary`.                                                                                                               |
 | `you`                     | Stub session, then the You tab.                                | `you`.                                                                                                                 |
+| `onboarding-live`         | Onboarding opened on `Live`.                                   | `onboarding-1`.                                                                                                        |
+| `onboarding-town`         | Onboarding opened on `Town`.                                   | None. The prototype's postcode route has no state of its own.                                                          |
+| `onboarding-found`        | Onboarding opened on `Found`.                                  | The prototype's step 1c, which its state machine folds into `onboarding-1`.                                            |
+| `onboarding-grow`         | Onboarding opened on `Grow`.                                   | `onboarding-2`.                                                                                                        |
+| `onboarding-greenhouse`   | Onboarding opened on `Greenhouse`.                             | None. Only a greenhouse is asked it, and the prototype never chooses one.                                              |
+| `onboarding-question-1`   | Onboarding opened on `Question:0`.                             | None drawn. `scenario-four-questions.html` states all four.                                                            |
+| `onboarding-question-2`   | Onboarding opened on `Question:2`.                             | None drawn. The prototype takes the photo route through step three.                                                    |
+| `onboarding-question-3`   | Onboarding opened on `Question:5`.                             | None drawn.                                                                                                            |
+| `onboarding-question-4`   | Onboarding opened on `Question:6`.                             | None drawn.                                                                                                            |
+| `onboarding-read-back`    | Onboarding opened on `ReadBack`.                               | `onboarding-3-photo`, loosely: the same figures, reached by asking rather than by looking.                             |
+| `onboarding-facing`       | Onboarding opened on `Facing`.                                 | `onboarding-4`.                                                                                                        |
+| `onboarding-purpose`      | Onboarding opened on `Purpose`.                                | `onboarding-5`.                                                                                                        |
+| `onboarding-time`         | Onboarding opened on `Time`.                                   | `onboarding-6`.                                                                                                        |
+| `onboarding-shortlist`    | Onboarding opened on `Shortlist`.                              | `onboarding-7`. The app narrows the curated catalogue rather than the prototype's forty.                               |
+| `onboarding-plants`       | Onboarding opened on `Plants`.                                 | `plants`.                                                                                                              |
 
 The card on the stage is named by the words in the middle of it.
 A card is one control with the kicker, the headline, the card body and the whole window bar read out as its accessible name, so the job's own words are neither the name nor the start of it, and the step names them where they are.
 
 Nothing here is missing because it was hard.
-The eleven onboarding steps, `plants` and `lock` are all surfaces the app does not have.
+`lock` and the camera route are surfaces the app does not have.
 When one of them lands, it gets a row in `APP_SURFACES` naming the controls that reach it, and its counterpart is already here waiting.
 
 A step that opens an animated surface is waited out rather than raced: `STEP_SETTLE_MS` in `src/app-web.ts` is the longest motion the design system states plus a margin, so a picture is never taken part way through one.
@@ -92,3 +115,4 @@ A step that opens an animated surface is waited out rather than raced: `STEP_SET
 Add it to `PROTOTYPE_SURFACES` or `APP_SURFACES` in `src/surfaces.ts`, then add its row above.
 A prototype surface needs the state patch that reaches it.
 An app surface needs whether it is behind the session, and the accessible names of the controls pressed after load, in order.
+An onboarding surface needs `onboardingAt` instead: the route's own name, and a question index after a colon for step three.
