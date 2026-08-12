@@ -76,6 +76,18 @@ const HARNESS_ONBOARDING_KEY = 'trellis.harness.onboarding.v1';
 const HARNESS_AUTH_KEY = 'trellis.harness.auth.v1';
 
 /**
+ * Where the app reads whether to hold the diary's answer log unread.
+ *
+ * `use-diary.harness.ts` states the key and the one name it takes. Without it
+ * the lane's skeleton has no picture: the real read answers within a frame, so
+ * there is nothing for a shutter to be quick enough for.
+ */
+const HARNESS_DIARY_KEY = 'trellis.harness.diary.v1';
+
+/** The one state that key takes, which `use-diary.harness.ts` names. */
+const HARNESS_DIARY_LOADING = 'loading';
+
+/**
  * How long the Expo dev server is given to start listening, in milliseconds.
  *
  * Metro's cold start is the slow part, and on a first run it is also resolving
@@ -387,6 +399,7 @@ function marksFor(
     [HARNESS_SEASON_KEY]: markWhen(surface.signedIn && onboardingAt === null, 'on'),
     [HARNESS_ONBOARDING_KEY]: onboardingAt,
     [HARNESS_AUTH_KEY]: surface.authAt ?? null,
+    [HARNESS_DIARY_KEY]: markWhen(surface.diaryLoading === true, HARNESS_DIARY_LOADING),
   };
 }
 

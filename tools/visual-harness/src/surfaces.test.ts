@@ -44,6 +44,11 @@ const DRAWN_SOURCES = [
   'apps/app/src/season/copy.ts',
   'apps/app/src/generated/seeded-season.ts',
   'apps/app/src/garden/harness-garden.ts',
+  // The task engine's own templates. The diary's headlines and notes are
+  // written there rather than in an app copy module, because the engine renders
+  // them into the gardener's units on the device, so a surface recognised by an
+  // entry's own words is recognised by a line this file holds.
+  'packages/task-engine/src/templates.ts',
 ];
 
 /** Every one of them, read once and joined, which is what a line is looked for in. */

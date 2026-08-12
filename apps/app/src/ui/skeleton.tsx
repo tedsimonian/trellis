@@ -5,6 +5,7 @@ import { Animated, StyleSheet, View, type EasingFunction } from 'react-native';
 import { ARRIVING, LEAVING } from '../motion';
 import { useThemed } from '../theme';
 import { useReducedMotion } from '../use-reduced-motion';
+import { DIARY_DATE_MARGIN_WIDTH, DIARY_ROW_GAP } from './diary-entry';
 
 /**
  * The one skeleton in the product, and it is in the diary lane.
@@ -33,13 +34,15 @@ const SKELETON_ROWS = 3;
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
-    // The date margin, at the same width the real entry uses, so nothing shifts
-    // sideways when the rows arrive.
+    // The date margin, at the width the real entry uses and taken from the lane
+    // itself rather than restated here, so nothing shifts sideways when the rows
+    // arrive. It is drawn square, which is the one figure of the row the lane
+    // does not set: the real margin's height is its two lines of text.
     margin: {
       backgroundColor: color('bg.sunken', scheme),
       borderRadius: tokens.radius.xs,
-      height: tokens.space.xl,
-      width: tokens.space.xl,
+      height: DIARY_DATE_MARGIN_WIDTH,
+      width: DIARY_DATE_MARGIN_WIDTH,
     },
     body: {
       flexGrow: 1,
@@ -54,9 +57,12 @@ function createStyles(scheme: ColorScheme) {
     lineShort: {
       width: '60%',
     },
+    // The row, laid out the way the lane lays an entry out: the same gap, so the
+    // standing-in lines start where the notes will, and the same vertical
+    // padding, so three rows are as tall as three entries.
     row: {
       flexDirection: 'row',
-      gap: tokens.space.sm,
+      gap: DIARY_ROW_GAP,
       paddingVertical: tokens.space.sm,
     },
   });

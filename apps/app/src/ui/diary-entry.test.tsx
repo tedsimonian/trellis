@@ -2,10 +2,16 @@ import { render, screen } from '@testing-library/react-native';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { describe, expect, it, vi } from 'vitest';
 
+import { dayOfMonth } from '../day/calendar';
 import type { DiaryEntry, DiaryFailureEntry } from '../diary/book';
 import { CHANGED_LABEL, FIRST_OF_THE_YEAR } from '../diary/copy';
 import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../theme';
-import { DiaryEntryRow, DiaryFailureRow } from './diary-entry';
+import {
+  DIARY_DATE_MARGIN_WIDTH,
+  DIARY_ROW_GAP,
+  DiaryEntryRow,
+  DiaryFailureRow,
+} from './diary-entry';
 import { drawn, styleOf, type Drawn } from './drawn.test-helper';
 
 /**
@@ -46,6 +52,14 @@ const SCHEMES: readonly ColorScheme[] = ['light', 'dark'];
  * diary: its month, its dates, and an entry heading."
  */
 const LANE_STEP = tokens.type.scale.displaySmall;
+
+/**
+ * How far in from the row's left edge a note starts, in dp.
+ *
+ * The card's 32dp date margin plus its 16dp gap. Stated here as the figure a
+ * reviewer measures off a screenshot, rather than left implied by the two parts.
+ */
+const NOTE_STARTS_AT = 48;
 
 /**
  * An ordinary record, in the shape the book hands one over in.
@@ -181,6 +195,21 @@ describe.each(SCHEMES)('the first-of-the-year badge, in %s', (scheme) => {
       growth,
       growth,
     ]);
+  });
+});
+
+describe('where the lane starts a note', () => {
+  it('holds the margin and the gap the card draws, so the note starts 48dp in', async () => {
+    await draw('light', RECORD);
+    const margin = parentOf(dayOfMonth(RECORD.date), 'date margin');
+    const row = drawn(margin.parent, 'entry row');
+
+    // `.diary .dt { flex: 0 0 32px }` and `.diary .de { gap: 16px }` on
+    // `timeline-diary-entry.html`. The gap was `space.sm` until 2026-08-12,
+    // which started every note in the book 4dp short of that.
+    expect(styleOf(margin)['width']).toBe(tokens.space.xl);
+    expect(styleOf(row)['gap']).toBe(tokens.space.md);
+    expect(DIARY_DATE_MARGIN_WIDTH + DIARY_ROW_GAP).toBe(NOTE_STARTS_AT);
   });
 });
 
