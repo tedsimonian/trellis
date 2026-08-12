@@ -1,9 +1,11 @@
 import type { AgentLayer, AgentRunRecord } from '@trellis/agent';
 import {
   differenceInDays,
+  type Forecast,
   type JudgedCandidate,
   type Task,
   type TaskCandidate,
+  type UnitPreferences,
 } from '@trellis/domain';
 import {
   confirmationOpportunityDays,
@@ -12,6 +14,9 @@ import {
 } from '@trellis/task-engine';
 
 import { assumedNotDoneLines, cancelledLines } from '../copy.js';
+import { deliver, type DeliveryOutcome } from '../notify/deliver.js';
+import { composeFrostInterrupt } from '../notify/interrupt.js';
+import type { PushSender } from '../notify/push.js';
 import { readDiaryWindow, readRecentHeadlines } from '../read/recent.js';
 import { readUnansweredTasks } from '../read/tasks.js';
 import type { EngineClient } from '../supabase.js';
@@ -49,6 +54,14 @@ export interface PassResult {
   readonly released: readonly Task[];
   /** Why the pass ran without a review, or null where it did not. */
   readonly degradedReason: string | null;
+  /**
+   * What became of the frost interrupt, or null where none was owed.
+   *
+   * Every value except `sent` is a reason nothing left the building, and all of
+   * them are ordinary: no open frost job, no handset yet, or the space already
+   * warned about this frost.
+   */
+  readonly interrupt: DeliveryOutcome | null;
 }
 
 /** What a pass over a space that is not there returns. */
@@ -128,6 +141,7 @@ function withClauses(
  *
  * @param client - The database client.
  * @param agent - The model layer, which the pass names purposes on and never models.
+ * @param push - The push service, for the one notification a pass can raise.
  * @param spaceId - The space to run for.
  * @param at - The instant the pass runs at, read once at the edge and injected here.
  * @returns What the pass did, or null when the id names no live space.
@@ -135,6 +149,7 @@ function withClauses(
 export async function runSpacePass(
   client: EngineClient,
   agent: AgentLayer,
+  push: PushSender,
   spaceId: string,
   at: Date,
 ): Promise<PassResult | null> {
@@ -177,13 +192,75 @@ export async function runSpacePass(
   const rowIds = await recordCandidates(client, judged);
   const released = await promoteTasks(client, approvedWithRows(judged, rowIds), at, context.units);
 
+  // The one place a notification is raised from, and it is here rather than in
+  // a sweep of its own because the interrupt is not scheduled: it fires on a
+  // change in the weather with an open task about it, and this is the function
+  // that has just decided both. The tasks it reads are the ones still open
+  // after everything above: the cancellations are already gone from
+  // `context.openTasks`, and the promotions are `released`.
+  const stillOpen = [...context.openTasks.filter(isStillOpen(cancellations)), ...released];
+  const interrupt = await raiseFrostInterrupt(client, push, {
+    tasks: stillOpen,
+    forecast,
+    at,
+    units: context.units,
+    profileId: state.profile.id,
+    timeZone: state.space.location.timezone,
+  });
+
   return {
     gardenSpaceId: spaceId,
     cancelled: cancellations,
     judged,
     released,
     degradedReason: review.degradedReason,
+    interrupt,
   };
+}
+
+/** What the interrupt needs beyond what it composes from. */
+interface InterruptContext {
+  readonly tasks: readonly Task[];
+  readonly forecast: Forecast;
+  readonly at: Date;
+  readonly units: UnitPreferences;
+  readonly profileId: string;
+  /**
+   * The garden's own timezone, not the gardener's.
+   *
+   * Quiet hours do not hold the interrupt back, so this decides only which
+   * calendar day the frost night is compared against, and that is a fact about
+   * the bed rather than about its owner.
+   */
+  readonly timeZone: string;
+}
+
+/** Whether a task survived this pass's own cancellations. */
+function isStillOpen(cancelled: readonly Cancellation[]): (task: Task) => boolean {
+  const gone = new Set(cancelled.map((cancellation) => cancellation.task.id));
+  return (task) => !gone.has(task.id);
+}
+
+/**
+ * Raises the frost interrupt for this space, where one is owed.
+ *
+ * Composed and delivered rather than queued, because there is nothing to queue
+ * it into: the whole point of this channel is that it is not scheduled.
+ */
+async function raiseFrostInterrupt(
+  client: EngineClient,
+  push: PushSender,
+  context: InterruptContext,
+): Promise<DeliveryOutcome | null> {
+  const message = composeFrostInterrupt(context);
+  if (message === null) return null;
+  return deliver(
+    client,
+    push,
+    message,
+    { profileId: context.profileId, timeZone: context.timeZone },
+    context.at,
+  );
 }
 
 /** What the expiry sweep did to one space. */

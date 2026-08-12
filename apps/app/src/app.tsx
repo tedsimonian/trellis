@@ -9,6 +9,7 @@ import { DisplayFontGate } from './display-font';
 import { hasSignedInBefore, signInWithGoogle } from './google-auth';
 import { TabShell } from './navigation';
 import { ReachabilityProvider } from './reachability';
+import { usePushRegistration } from './notify/use-push';
 import { RecordProvider } from './record/provider';
 import { OnboardingScreen } from './screens/onboarding-screen';
 import { SignInScreen } from './screens/sign-in-screen';
@@ -89,6 +90,23 @@ function Garden(): React.JSX.Element {
   return <TabShell />;
 }
 
+/**
+ * Being reachable, asked for at the moment it is earned.
+ *
+ * A component that draws nothing, because the question is about the app rather
+ * than about a screen: the platform raises its own dialog and the reason in
+ * front of it is the first job the gardener finished, not a sentence this
+ * product writes. It sits inside `RecordProvider` because that is where the
+ * answer log it watches lives, and above the season because a phone that has
+ * been signed in and used has earned the question whichever screen is up.
+ *
+ * See `notify/asking.ts`, which is the whole of the rule, and `notify/use-push.ts`.
+ */
+function PushRegistration(): null {
+  usePushRegistration();
+  return null;
+}
+
 /** Whichever of the three the session is in. */
 function Root(): React.JSX.Element {
   const styles = useThemed(THEMES);
@@ -106,6 +124,7 @@ function Root(): React.JSX.Element {
       <AccountProvider session={state.session}>
         <ReachabilityProvider>
           <RecordProvider>
+            <PushRegistration />
             <SeasonProvider>
               <Garden />
             </SeasonProvider>

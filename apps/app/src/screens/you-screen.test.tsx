@@ -22,7 +22,8 @@ import {
   digestCaption,
   digestLine,
 } from '../you/copy';
-import { loadReach } from '../you/reach';
+import { ACCOUNT_DEFAULT_REACH, type Reach } from '../you/reach';
+import type { ReachHandle } from '../you/use-reach';
 import { YouScreen } from './you-screen';
 
 /**
@@ -67,6 +68,28 @@ vi.mock('../use-theme', () => ({
 
 /** Both palettes, because a colour is the half of this the light theme cannot prove. */
 const SCHEMES: readonly ColorScheme[] = ['light', 'dark'];
+
+/**
+ * What the account says about being reached, already read.
+ *
+ * A plain object rather than the real store, because the store is a Supabase
+ * read and a Supabase write and neither is what this file is about. What it does
+ * carry is `ready`, which is the one thing the screen changes shape on.
+ *
+ * @param reach - The stored answer.
+ * @param ready - Whether the account has answered yet.
+ * @returns The handle.
+ */
+function reachHandle(reach: Reach = ACCOUNT_DEFAULT_REACH, ready = true): ReachHandle {
+  return {
+    reach,
+    ready,
+    saveFailed: false,
+    setEnabled: () => undefined,
+    setHour: () => undefined,
+    retry: () => undefined,
+  };
+}
 
 /** The address the account row states. */
 const ADDRESS = 'gardener@trellis.invalid';
@@ -120,7 +143,9 @@ async function draw(
     readonly place?: () => void;
     readonly garden?: () => void;
     readonly account?: () => void;
+    readonly message?: () => void;
   } = {},
+  reach: ReachHandle = reachHandle(),
 ): Promise<void> {
   palette.scheme = scheme;
   chosen.value = null;
@@ -130,7 +155,9 @@ async function draw(
         <YouScreen
           onOpenAccount={leads.account ?? (() => undefined)}
           onOpenGarden={leads.garden ?? (() => undefined)}
+          onOpenMessage={leads.message ?? (() => undefined)}
           onOpenPlace={leads.place ?? (() => undefined)}
+          reach={reach}
           session={SESSION}
           units={units}
         />
@@ -167,8 +194,8 @@ describe.each(SCHEMES)('the shape of the screen, in %s', (scheme) => {
   it('states what the account says about being reached, rather than a written-down hour', async () => {
     await draw(scheme);
 
-    expect(screen.getByText(digestLine(loadReach()))).toBeTruthy();
-    expect(screen.getByText(digestCaption(loadReach()))).toBeTruthy();
+    expect(screen.getByText(digestLine(ACCOUNT_DEFAULT_REACH))).toBeTruthy();
+    expect(screen.getByText(digestCaption(ACCOUNT_DEFAULT_REACH))).toBeTruthy();
   });
 
   it('states the address that is signed in, under the account row’s own name', async () => {
@@ -209,15 +236,28 @@ describe('what leads somewhere, and what does not', () => {
   it('leaves the digest as a statement, not as a button', async () => {
     await draw('light');
 
-    // One row, one destination that is not built: switching the daily message
-    // off and moving its hour is the stored preference the digest slice owns.
-    // The chevron follows the destination, so the row is not a button and
-    // carries no mark promising one. It becomes one on the day that lands.
+    // The screen behind that row is built. What is missing is a design card
+    // drawing either of its two controls, so `you/message-entry.ts` holds it
+    // back and the row is a statement. The chevron follows the handler, so this
+    // is one decision and not two, and flipping that constant is what makes the
+    // row a button. It is asserted here rather than assumed because a helpful
+    // later change could wire the handler in without noticing the constant.
     const names = screen
       .getAllByRole('button')
       .map((control) => String(control.props['accessibilityLabel'] ?? ''));
 
     expect(names.some((name) => name.includes('message a day'))).toBe(false);
+  });
+
+  it('states nothing about being reached until the account has answered', async () => {
+    await draw('light', unitsHandle().handle, {}, reachHandle(ACCOUNT_DEFAULT_REACH, false));
+
+    // The account default is what a fresh profile holds, not what this gardener
+    // said, and a row drawn from it would tell somebody who had switched the
+    // daily message off that it was still on for as long as the read took. The
+    // heading stays, because the group is the design system's own.
+    expect(screen.getByText(HOW_I_REACH_YOU)).toBeTruthy();
+    expect(screen.queryByText(digestLine(ACCOUNT_DEFAULT_REACH))).toBeNull();
   });
 
   it('carries no way out of its own, because the account screen holds it', async () => {

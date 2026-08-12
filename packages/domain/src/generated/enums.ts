@@ -530,6 +530,24 @@ export type LocationSource = (typeof LOCATION_SOURCE_VALUES)[number];
 export const locationSourceSchema = z.enum(LOCATION_SOURCE_VALUES);
 
 /**
+ * Which channel a notification was sent on. Three, and no fourth: two importance levels for the
+ * daily digest and one for the frost interrupt. A single digest that fires loudly on a day with
+ * nothing to do is muted within a fortnight, and muting it takes the interrupt down with it, so
+ * which level is used is decided by whether there is work rather than by how much attention the
+ * product wants. Closed because the phone creates one Android channel per value at first launch and
+ * the sender names one on every push, so a fourth has to break the compile at both ends.
+ */
+export const NOTIFICATION_CHANNEL_VALUES = [
+  'digest.quiet',
+  'digest.active',
+  'frost.interrupt',
+] as const;
+
+export type NotificationChannel = (typeof NOTIFICATION_CHANNEL_VALUES)[number];
+
+export const notificationChannelSchema = z.enum(NOTIFICATION_CHANNEL_VALUES);
+
+/**
  * What is taken off when a crop is pinched. The `pinch` stage action says the job happens and this
  * says which job it is, because the two kinds are opposite instructions: one removes a shoot the
  * gardener must learn to recognise and leaves the tip alone, and the other removes the tip itself.
@@ -2342,6 +2360,34 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'manual',
         rationale: 'The user typed a place. A first-class path, never a fallback.',
+        reserved: null,
+      },
+    ],
+  },
+  notification_channel: {
+    name: 'notification_channel',
+    scope: 'database',
+    valueType: 'string',
+    postgresType: 'notification_channel',
+    ordered: false,
+    summary:
+      'Which channel a notification was sent on. Three, and no fourth: two importance levels for the daily digest and one for the frost interrupt. A single digest that fires loudly on a day with nothing to do is muted within a fortnight, and muting it takes the interrupt down with it, so which level is used is decided by whether there is work rather than by how much attention the product wants. Closed because the phone creates one Android channel per value at first launch and the sender names one on every push, so a fourth has to break the compile at both ends.',
+    values: [
+      {
+        value: 'digest.quiet',
+        rationale:
+          'The daily digest on a day with no work. Posts to the shade with no sound, no vibration and no badge. It is there if you look, and it is what tells a beginner the system is still watching rather than broken.',
+        reserved: null,
+      },
+      {
+        value: 'digest.active',
+        rationale: 'The daily digest on a day with work. Sound, and one thing named.',
+        reserved: null,
+      },
+      {
+        value: 'frost.interrupt',
+        rationale:
+          'The forecast crossed the frost threshold and a task about it is still open. Its own channel so it can be kept while the digest is muted, and the only class allowed to break through. It is not scheduled at all: it fires on a change in the weather, which is why it can be trusted to mean something.',
         reserved: null,
       },
     ],

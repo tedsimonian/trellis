@@ -281,3 +281,28 @@ export async function readSpaceState(
     crops: new Map(crops.map((crop) => [crop.slug, cropRecordSchema.parse(crop.document)])),
   };
 }
+
+/**
+ * Every live space one gardener owns.
+ *
+ * Two readers, and both of them are a budget. The weekly release cap is the
+ * gardener's time and a bed does not have any, and the daily message is one
+ * message about a whole garden rather than one per bed. Neither can be counted
+ * per space, so both start here.
+ *
+ * @param client - The database client.
+ * @param profileId - The gardener.
+ * @returns Their live space ids.
+ */
+export async function readOwnedSpaceIds(
+  client: EngineClient,
+  profileId: string,
+): Promise<readonly string[]> {
+  const rows = await readRows(
+    'garden_spaces',
+    () =>
+      client.from('garden_spaces').select('id').eq('profile_id', profileId).is('archived_at', null),
+    spaceRowSchema.pick({ id: true }),
+  );
+  return rows.map((row) => row.id);
+}

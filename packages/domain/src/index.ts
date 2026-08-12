@@ -6,6 +6,7 @@ export * from './clock.js';
 export * from './constants.js';
 export * from './climate.js';
 export * from './garden.js';
+export * from './notifications.js';
 export * from './task.js';
 export * from './units.js';
 export * from './weather.js';

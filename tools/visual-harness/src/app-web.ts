@@ -76,6 +76,16 @@ const HARNESS_ONBOARDING_KEY = 'trellis.harness.onboarding.v1';
 const HARNESS_AUTH_KEY = 'trellis.harness.auth.v1';
 
 /**
+ * Where the app reads what to do about the daily message.
+ *
+ * `you/reach-account.harness.ts` and `you/message-entry.harness.ts` both read
+ * it, and between them it decides what the account says and whether the row
+ * opens the screen behind it. The shipped app draws that row as a statement, so
+ * a surface that names nothing here gets exactly that.
+ */
+const HARNESS_REACH_KEY = 'trellis.harness.reach.v1';
+
+/**
  * Where the app reads whether to hold the diary's answer log unread.
  *
  * `use-diary.harness.ts` states the key and the one name it takes. Without it
@@ -379,6 +389,24 @@ function markWhen(wanted: boolean, value: string): string | null {
 }
 
 /**
+ * The marks a surface names outright, each one the state a stand-in reads.
+ *
+ * Separate from the marks below because these three are written through rather
+ * than decided: the surface names a state and the stand-in gets it. Keeping them
+ * apart is also what keeps either half legible as the list grows.
+ *
+ * @param surface - The surface being reached.
+ * @returns The three, with a null against every one this surface does not name.
+ */
+function namedMarks(surface: AppSurface): Readonly<Record<string, string | null>> {
+  return {
+    [HARNESS_ONBOARDING_KEY]: surface.onboardingAt ?? null,
+    [HARNESS_AUTH_KEY]: surface.authAt ?? null,
+    [HARNESS_REACH_KEY]: surface.reachAt ?? null,
+  };
+}
+
+/**
  * Everything a surface needs in device storage, keyed by where the app reads it.
  *
  * A season and a screen of onboarding are the two halves of the same gate, so
@@ -392,14 +420,12 @@ function marksFor(
   surface: AppSurface,
   storageKey: string,
 ): Readonly<Record<string, string | null>> {
-  const onboardingAt = surface.onboardingAt ?? null;
   return {
     [storageKey]: markWhen(surface.signedIn, JSON.stringify(stubSession())),
     [HARNESS_GARDEN_KEY]: markWhen(surface.fixtureGarden === true, 'on'),
-    [HARNESS_SEASON_KEY]: markWhen(surface.signedIn && onboardingAt === null, 'on'),
-    [HARNESS_ONBOARDING_KEY]: onboardingAt,
-    [HARNESS_AUTH_KEY]: surface.authAt ?? null,
+    [HARNESS_SEASON_KEY]: markWhen(surface.signedIn && surface.onboardingAt === undefined, 'on'),
     [HARNESS_DIARY_KEY]: markWhen(surface.diaryLoading === true, HARNESS_DIARY_LOADING),
+    ...namedMarks(surface),
   };
 }
 

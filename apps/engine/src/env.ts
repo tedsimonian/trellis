@@ -28,6 +28,20 @@ const SECRET_KEY_PREFIX = 'sb_secret_';
 const engineEnvSchema = z.object({
   SUPABASE_URL: z.url(),
   SUPABASE_SECRET_KEY: z.string().startsWith(SECRET_KEY_PREFIX),
+  /**
+   * The push service's own credential, and the only optional one here.
+   *
+   * Expo Push requires an access token only where the Expo account has
+   * enhanced security switched on, which is a setting on that account and not
+   * anything this repository controls. Required would refuse to start a service
+   * that would work; absent-and-ignored would make an account that switches it
+   * on go silent with nothing raised. Optional and passed straight through is
+   * the only shape that is honest about both.
+   *
+   * It is not `EXPO_TOKEN`. That one belongs to a robot account on a different
+   * Expo organisation and is what `expo` and `eas` authenticate as.
+   */
+  EXPO_ACCESS_TOKEN: z.string().min(1).optional(),
 });
 
 export type EngineEnv = z.infer<typeof engineEnvSchema>;

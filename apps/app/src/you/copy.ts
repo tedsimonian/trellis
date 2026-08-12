@@ -1,7 +1,7 @@
 import type { ZoneSource } from '@trellis/domain';
 
 import { countWordCapitalised } from '../day/copy';
-import type { Reach } from './reach';
+import { MESSAGES_PER_DAY, type Reach } from './reach';
 
 /**
  * Every sentence the You screen writes, in one file.
@@ -93,18 +93,68 @@ export function spacesLine(count: number): string {
 export const MANAGE_SPACES = 'Add, rename or archive a space';
 
 /**
+ * How many messages a day the product sends, in words.
+ *
+ * The count is spelled rather than written in digits, which is the prose rule
+ * `countWordCapitalised` already holds for the day. It is plural-aware because
+ * the figure is `renderRule.digestPerDay` and belongs to the design system, so
+ * this sentence has to stay true if the system ever moves it.
+ *
+ * @param count - How many messages a day the product sends at most.
+ * @returns The row's own heading, and the answer that switches the digest on.
+ */
+export function messagesPerDayLine(count: number): string {
+  return `${countWordCapitalised(count)} ${count === 1 ? 'message' : 'messages'} a day`;
+}
+
+/**
+ * The same row, for a gardener who does not want a daily message.
+ *
+ * **Declared extension.** `scenario-notifications.html` writes three channels
+ * and every sentence they carry, and writes nothing at all for the gardener who
+ * has switched the digest off. This is built from the system's own words rather
+ * than invented beside them: `frost.interrupt` is the channel that survives, and
+ * *frost warning* is what the scenario calls what it carries. See
+ * `docs/design-requests/2026-08-13-notifications.md`.
+ *
+ * It is the row's heading and the answer that switches the digest off, in one
+ * string used twice, because the screen has to offer the state the row states.
+ */
+export const FROST_WARNINGS_ONLY = 'Frost warnings only';
+
+/**
  * How often the product speaks, in words.
  *
  * @param reach - What the account says about reaching the gardener.
  * @returns The row's own heading.
  */
 export function digestLine(reach: Reach): string {
-  const messages = reach.messagesPerDay === 1 ? 'message' : 'messages';
-  return `${countWordCapitalised(reach.messagesPerDay)} ${messages} a day`;
+  return reach.enabled ? messagesPerDayLine(MESSAGES_PER_DAY) : FROST_WARNINGS_ONLY;
 }
 
 /** The minutes of an hour that is on the hour, which every delivery hour is. */
 const ON_THE_HOUR = '00';
+
+/**
+ * An hour of the gardener's own day, as the product states it.
+ *
+ * A 24-hour clock, which is what `component-surfaces.html` draws the row at and
+ * the only reading that needs no second setting to interpret it. It is a figure
+ * rather than prose, so it carries no unit and is not a measurement: an hour is
+ * the same hour whichever units a gardener reads.
+ *
+ * @param hour - The hour, 0 to 23.
+ * @returns The hour, written out.
+ */
+export function hourLabel(hour: number): string {
+  return `${String(hour)}:${ON_THE_HOUR}`;
+}
+
+/** The half of the caption that is the same promise whichever state the row is in. */
+const FROST_PROMISE = 'frost warnings whenever they come';
+
+/** The same promise on its own, which is the whole of the caption with the digest off. */
+export const WHENEVER_THEY_COME = 'Whenever they come';
 
 /**
  * When it speaks, and what it will still interrupt for.
@@ -114,13 +164,33 @@ const ON_THE_HOUR = '00';
  * the one thing the cap must not hold back, so the row says both in one
  * sentence rather than leaving a gardener to find out.
  *
+ * With the daily message off there is no hour left to state and the promise is
+ * the whole of what the row has to say, so the sentence is its second half
+ * alone. **Declared extension**, for the reason `FROST_WARNINGS_ONLY` is.
+ *
  * @param reach - What the account says about reaching the gardener.
  * @returns The sentence under the heading.
  */
 export function digestCaption(reach: Reach): string {
-  const hour = `${String(reach.digestHourLocal)}:${ON_THE_HOUR}`;
-  return `At ${hour}, and frost warnings whenever they come`;
+  return reach.enabled
+    ? `At ${hourLabel(reach.hourLocal)}, and ${FROST_PROMISE}`
+    : WHENEVER_THEY_COME;
 }
+
+/* ---------------------------------------------------------------------------
+ * The screen the daily-message row opens
+ * ------------------------------------------------------------------------ */
+
+/**
+ * The heading over the hours.
+ *
+ * **Declared extension**, for the reason `FROST_WARNINGS_ONLY` is: the design
+ * system draws no surface for moving the hour, so it writes no heading over
+ * one. Four words in the system's own register for a group heading, which is a
+ * noun phrase naming what the group answers, as `How I reach you` and `Your
+ * garden` on the same tab are.
+ */
+export const WHEN_IT_ARRIVES = 'When it arrives';
 
 /* ---------------------------------------------------------------------------
  * The place screen, which the zone row opens
