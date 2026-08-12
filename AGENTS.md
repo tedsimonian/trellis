@@ -486,6 +486,12 @@ The gate is `packages/task-engine/src/copy-length.test.ts`, a test rather than a
 It reads both caps from `@trellis/design-tokens`, so moving one in the design system moves the gate with it.
 No headline carries a slot the gardener typed, such as a container label, because free text has no length a cap can hold it to; the card body carries it instead.
 
+**The status kicker is not gated, and does not fit the cap the system states for it.**
+The kicker over a task card on the day is written by `apps/app/src/day/copy.ts`, not by the engine, so `copy-length.test.ts` never sees it and no other gate measures it.
+`renderRule.kickerMaxChars` is 28 and is honoured nowhere in this repository.
+Every kicker shape is inside it except "Any time in the next {n} weeks", which measures 29 to 32.
+The design system's own drawn specimen is that same 30-character sentence, in `scenario-onboarding.html`, so the token and the specimen disagree and the wording is the captain's to settle before a gate can be written.
+
 **A task that says "get this" is dated backwards from the job that needs it.**
 `packages/task-engine/src/acquire.ts` is the `acquire` family, and it is the one rule that reasons over the whole space rather than over a single planting, so it runs after the others in `SPACE_RULES`.
 The lead time is derived and never picked: the item has to be here by the day the sowing task is first offered, which is `SOWING_LOOKAHEAD_DAYS`, and the task opens one acquisition window before that, so it appears four weeks ahead of the job.

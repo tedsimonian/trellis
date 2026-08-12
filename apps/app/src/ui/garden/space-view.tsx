@@ -150,8 +150,11 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('counted'),
       color: color('text.muted', scheme),
     },
+    // The same step the index's group heading takes, and for the same reason:
+    // `garden-scale.html` draws both at 12, which is `labelSmall` and the type
+    // floor. One heading written twice reads as one heading only if it is.
     groupHeadingLabel: {
-      ...textStyle('label'),
+      ...textStyle('labelSmall'),
       color: color('text.muted', scheme),
     },
     // The frame around a quiet row's drawing. A hairline, as the index row's is,

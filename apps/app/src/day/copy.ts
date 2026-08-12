@@ -116,6 +116,16 @@ const TOMORROW_IS_THE_LAST_DAY = 'Tomorrow is the last day';
  * Inside a day of the deadline the weekday is dropped, because "before
  * Wednesday" said on a Wednesday morning reads as already too late.
  *
+ * **Longer than `renderRule.kickerMaxChars`, on the weeks form only.** The
+ * design system states 28 characters for a kicker. Every shape here is inside
+ * it except "Any time in the next {n} weeks", which measures 29 to 32 and is
+ * the only family that does. It is left as it is rather than reworded, because
+ * the system's own drawn specimen is that same 30-character sentence
+ * (`scenario-onboarding.html`), so the two halves of the system disagree and
+ * the wording is not this file's to settle. Nothing in the app measures a
+ * kicker against that token today; see the note on `copy-length.test.ts` in the
+ * task engine for the only copy-length gate that exists.
+ *
  * @param days - Whole days from today to the last day the job can be done.
  * @param day - That day's weekday, in words.
  * @param weatherForced - True where weather is what closes the window.

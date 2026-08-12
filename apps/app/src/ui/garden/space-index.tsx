@@ -109,8 +109,11 @@ function createStyles(scheme: ColorScheme) {
       flexDirection: 'row',
       gap: tokens.space.sm,
     },
+    // `labelSmall` rather than `label`, because `garden-scale.html` draws this
+    // heading at 12 and the design system is the source of truth for anything a
+    // gardener sees. It is the type floor, and nothing in the app draws under it.
     groupHeadingLabel: {
-      ...textStyle('label'),
+      ...textStyle('labelSmall'),
       color: color('text.muted', scheme),
     },
     groupHeadingRule: {

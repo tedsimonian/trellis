@@ -160,8 +160,8 @@ function createStyles(scheme: ColorScheme) {
       color: color('text.primary', scheme),
     },
     // The lane's small uppercase text is the smaller of the two label steps.
-    // The system draws the weekday, the place and the chapter count at 10.5 to
-    // 12px on 0.8 to 0.9 tracking, which is `labelSmall`; `label` is a kicker
+    // The system draws the weekday, the place and the chapter count at 12,
+    // which is `labelSmall` and is also the type floor; `label` is a kicker
     // step and nothing in this lane is a kicker.
     marginWeekday: {
       ...textStyle('labelSmall'),
