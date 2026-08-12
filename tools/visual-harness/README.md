@@ -82,6 +82,40 @@ A dev server that is already answering is reused, and the harness first asks it 
 A neighbouring worktree's server is refused by name rather than photographed, since the two serve the same app under the same address and nothing else would tell them apart.
 Pass `--port` when two checkouts need to run at once.
 
+That refusal is the polite half of sharing a port, and the other half is not polite.
+A neighbouring session that frees the port by pattern, which is the ordinary way to clear a server somebody left behind, ends your run wherever it had got to: on 2026-08-12 two loaded runs died that way, part way through a capture, with nothing in the output to say who did it.
+A run killed like that also leaves its own dev server behind, because the harness never reaches the line that stops it.
+So give a run its own port whenever another session in the pool might be capturing, rather than finding out afterwards.
+
+## Where a run says its time went
+
+Every picture prints one line, whether it was taken or the capture failed on the way to it.
+
+```
+garden-allotment-quiets.light  21.8s  reach 6.4s (1 look) · press Garden 2.4s (1 look) ·
+  press Allotment 2.5s (1 look) · press 11 containers are fine 2.4s (1 look) ·
+  drawn 0.5s (1 look) · still 0.9s (0 changes)
+```
+
+Read it left to right.
+`reach` is seeding storage and reloading until the app draws home.
+Each `press` is one step, and it says how many times the page had to be looked at and how many presses the page retired underneath it.
+`drawn` is the wait for the words only this surface draws.
+`still` is the wait for the page to stop changing before the shutter.
+
+A count above one on any of those is the number worth reading.
+A press costing several looks means the page was still arriving; a press with stale presses on it means the page committed between the reference being taken and the press landing.
+Both are the shape of a failure two steps into the app, and the line is how you see it before it becomes one.
+
+## The browser can only write into the temporary directory
+
+`chrome-devtools-axi` takes the picture from a sandboxed process, and that sandbox reaches the system temporary directory and nowhere else.
+Asked for any other path it prints the path, exits reporting success and writes nothing at all.
+So the harness takes every picture in there and copies it out afterwards, from its own process, which nothing sandboxes.
+
+`--out` therefore means what it says and takes any directory on the disk, and so does the `shots/` it defaults to.
+Nothing else in the repository needs to know this, and nobody should reach for the temporary directory by hand to work around it.
+
 ## Two things this cost
 
 **The app declares a web platform now.**
@@ -102,7 +136,9 @@ It is a tool a person runs when they want to look at something.
 | `src/cli.ts`        | The two commands and their flags.                                                       |
 | `src/surfaces.ts`   | The catalogue: every surface and the state that reaches it. Both sides read it.         |
 | `src/device.ts`     | The phone size and the file-naming rule, taken from the prototype's own frame.          |
-| `src/chrome.ts`     | The browser, as the six things this harness asks of it.                                 |
+| `src/controls.ts`   | Which control a step names, out of what a page is offering.                             |
+| `src/trace.ts`      | Where a capture spent its time, and how that line is written.                           |
+| `src/chrome.ts`     | The browser, as everything this harness asks of it.                                     |
 | `src/server.ts`     | A static server for the prototype, and the port check that stops a second one starting. |
 | `src/prototype.ts`  | Serving the prototype and driving its state machine.                                    |
 | `src/app-web.ts`    | The Expo web server, the stub session, and driving the tab bar.                         |

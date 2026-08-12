@@ -216,6 +216,35 @@ function requestedSide(): (typeof SIDES)[number] | null {
   return (SIDES as readonly string[]).includes(side) ? (side as (typeof SIDES)[number]) : null;
 }
 
+/**
+ * A failure, in the sentence the person who ran this has to act on.
+ *
+ * A run that fails prints what went wrong and nothing else. Until 2026-08-12 it
+ * printed a Node stack trace with the real complaint buried in a quoted field of
+ * it, and the reader's first job was to find the one line that said anything.
+ * Everything this harness throws is already written to be read, and the browser
+ * puts its own complaint on the output of the command that failed.
+ *
+ * @param failure - Whatever the run threw.
+ * @returns What to print.
+ */
+function explain(failure: unknown): string {
+  const said = failure instanceof Error ? failure.message : String(failure);
+  const printed = chrome.commandOutput(failure).trim();
+  return printed.length === 0 ? said : `${said}\n${printed}`;
+}
+
+/**
+ * Closes the browser this run opened.
+ *
+ * The browser is this harness's, not the person's, so it is always closed again
+ * whether the run finished or failed. A listing never opened one.
+ */
+async function closeTheBrowser(): Promise<void> {
+  if (process.argv.includes('--list')) return;
+  await chrome.stop();
+}
+
 /** Runs whichever side was named. */
 async function main(): Promise<void> {
   const side = requestedSide();
@@ -227,10 +256,11 @@ async function main(): Promise<void> {
 
   try {
     report(side === 'proto' ? await runPrototype() : await runApp());
+  } catch (failure) {
+    process.stderr.write(`${explain(failure)}\n`);
+    process.exitCode = 1;
   } finally {
-    // The browser is this harness's, not the person's, so it is always closed
-    // again whether the run finished or failed.
-    if (!process.argv.includes('--list')) await chrome.stop();
+    await closeTheBrowser();
   }
 }
 

@@ -10,6 +10,7 @@ import * as chrome from './chrome.js';
 import { captureFileName, type Theme } from './device.js';
 import { LOOPBACK, portAnswers } from './server.js';
 import type { AppSurface } from './surfaces.js';
+import { countOf, formatDuration, formatSpans, startTrace, type Trace } from './trace.js';
 
 /**
  * The app side: the real Expo app, bundled by Metro for the browser.
@@ -406,25 +407,27 @@ async function navigate(target: string): Promise<void> {
 }
 
 /**
- * Whether this text is on the page, ignoring case.
+ * Whether this text is on the screen the app has on top, ignoring case.
  *
- * Without case, because `innerText` reports text as it is drawn and the tab bar
- * draws its labels in capitals.
+ * The screen on top and not the whole page. `chrome.pageText` says why the two
+ * differ and what reading the whole page cost.
  *
+ * Without case, because a name comes back as the design system's own copy while
+ * several labels are drawn in capitals.
+ *
+ * @param text - Everything the page is holding, in both halves.
  * @param needle - The text to look for.
- * @returns Whether the page is drawing it.
+ * @returns Whether the screen on top is drawing it.
  */
-async function pageSays(needle: string): Promise<boolean> {
-  return await chrome.evaluate<boolean>(
-    `() => document.body.innerText.toLowerCase().includes(${JSON.stringify(needle.toLowerCase())})`,
-  );
+function says(text: chrome.PageText, needle: string): boolean {
+  return text.visible.toLowerCase().includes(needle.toLowerCase());
 }
 
 /** How a wait for a surface ended. */
 type Arrival = 'drawn' | 'signed-out';
 
 /**
- * Waits until the app has painted something the surface is recognised by.
+ * What the app has drawn, out of one reading of the page.
  *
  * A surface behind the session is watched for the sign-in screen as well, and
  * that is not a nicety. The session is seeded under a key derived from the
@@ -435,36 +438,84 @@ type Arrival = 'drawn' | 'signed-out';
  * was holding one built with the example environment. So the sign-in screen
  * ends the wait rather than running it down.
  *
+ * One reading answers both questions, because the page is read over the same
+ * bridge every other browser command uses and asking it twice a poll doubled the
+ * cost of the harness's busiest loop.
+ *
+ * @param text - Everything the page is holding.
  * @param needle - Text that is on the surface and nowhere before it.
  * @param signedIn - Whether the surface is behind the session.
  * @returns What the app has drawn, or null while it has drawn neither.
  */
-async function arrivalNow(needle: string, signedIn: boolean): Promise<Arrival | null> {
-  if (await pageSays(needle)) return 'drawn';
+function arrivalIn(text: chrome.PageText, needle: string, signedIn: boolean): Arrival | null {
+  if (says(text, needle)) return 'drawn';
   if (!signedIn) return null;
-  return (await pageSays(SIGNED_OUT_TEXT)) ? 'signed-out' : null;
+  return says(text, SIGNED_OUT_TEXT) ? 'signed-out' : null;
+}
+
+/** What a wait for a surface cost, and what it found. */
+interface Waited {
+  /** What the app drew. */
+  readonly arrival: Arrival;
+  /** How many times the page was read. */
+  readonly looks: number;
+}
+
+/**
+ * A wait, in the words a capture's own breakdown prints.
+ *
+ * @param waited - What the wait cost.
+ * @returns The counts worth reading.
+ */
+function describeWait(waited: Waited): string {
+  return countOf(waited.looks, 'look');
 }
 
 /**
  * Waits for one of those two answers, or gives up.
  *
+ * **What it says when it gives up is the point.** A wait that only reports that
+ * the app never drew something reads as a slow screen and is answered with a
+ * longer deadline, which is how a day went on 2026-08-11. So this says how long
+ * it waited, how many times it looked, what the screen on top was drawing, and
+ * whether the words it wanted were on a screen the app was holding out of sight
+ * behind that one. The last of those separates a screen that never arrived from
+ * a step that never moved off the screen before it.
+ *
  * @param needle - Text that is on the surface and nowhere before it.
  * @param signedIn - Whether the surface is behind the session.
- * @returns What the app drew.
+ * @returns What the app drew, and what the wait cost.
  * @throws {Error} When the app never draws at all.
  */
-async function waitForText(needle: string, signedIn: boolean): Promise<Arrival> {
+async function waitForText(needle: string, signedIn: boolean): Promise<Waited> {
   const deadline = Date.now() + RENDER_TIMEOUT_MS;
+  const began = Date.now();
+  let looks = 0;
+  let text: chrome.PageText = { visible: '', buried: '' };
+
   while (Date.now() < deadline) {
-    const arrival = await arrivalNow(needle, signedIn);
-    if (arrival !== null) return arrival;
+    text = await chrome.pageText();
+    looks += 1;
+    const arrival = arrivalIn(text, needle, signedIn);
+    if (arrival !== null) return { arrival, looks };
     await chrome.wait(RENDER_POLL_MS);
   }
-  const drawn = await chrome.evaluate<string>('() => document.body.innerText.slice(0, 300)');
+
+  const behind = text.buried.toLowerCase().includes(needle.toLowerCase())
+    ? ' It is on a screen the app is holding behind the one on top, so the step before this one never moved off that screen.'
+    : '';
   throw new Error(
-    `The app never drew ${needle}. It drew: ${drawn}\nCheck the Expo output for a bundling failure.`,
+    `The app never drew ${needle}. It waited ${formatDuration(Date.now() - began)} and looked ${String(looks)} times.${behind}\nThe screen on top drew: ${text.visible.slice(0, PAGE_TEXT_QUOTED)}\nCheck the Expo output for a bundling failure.`,
   );
 }
+
+/**
+ * How much of the page's own text a failure quotes, in characters.
+ *
+ * Enough to recognise which screen is up and no more, because the rest of the
+ * message is what a reader needs and a whole screen of copy buries it.
+ */
+const PAGE_TEXT_QUOTED = 300;
 
 /**
  * What the app draws once it is back where every run starts.
@@ -493,6 +544,14 @@ const SIGNED_OUT_TEXT = HOME_TEXT.signedOut;
  */
 const SEED_ATTEMPTS = 3;
 
+/** What it took to get the app back to where every run starts. */
+interface Reached {
+  /** How many times the storage had to be seeded before the app kept it. */
+  readonly seeds: number;
+  /** How many times the page was read while waiting for the app to draw. */
+  readonly looks: number;
+}
+
 /**
  * Seeds a surface's storage and reloads onto it, until the app takes it.
  *
@@ -500,17 +559,19 @@ const SEED_ATTEMPTS = 3;
  * @param theme - The palette to draw it in.
  * @param context.url - The app's address.
  * @param context.storageKey - Where the app's Supabase client keeps its session.
+ * @returns What getting there cost.
  * @throws {Error} When the app keeps drawing sign-in.
  */
 async function reachSurface(
   surface: AppSurface,
   theme: Theme,
   context: { readonly url: string; readonly storageKey: string },
-): Promise<void> {
+): Promise<Reached> {
   const ready = surface.signedIn ? HOME_TEXT.signedIn : HOME_TEXT.signedOut;
   for (let attempt = 0; attempt < SEED_ATTEMPTS; attempt += 1) {
     await seedStorage(context.url, context.storageKey, theme, surface);
-    if ((await waitForText(ready, surface.signedIn)) === 'drawn') return;
+    const waited = await waitForText(ready, surface.signedIn);
+    if (waited.arrival === 'drawn') return { seeds: attempt + 1, looks: waited.looks };
   }
   throw new Error(
     'The app kept refusing the seeded session and drawing sign-in. Its bundle is built against a different Supabase address than the manifest reports, so the session is in a key it never reads. Restart the dev server with `--clear`.',
@@ -518,10 +579,51 @@ async function reachSurface(
 }
 
 /**
+ * Getting back to the start, in the words a capture's own breakdown prints.
+ *
+ * @param reached - What it cost.
+ * @returns The counts worth reading. A second seed is worth saying and the first
+ *   is not.
+ */
+function describeReach(reached: Reached): string {
+  const parts = [countOf(reached.looks, 'look')];
+  if (reached.seeds > 1) parts.push(countOf(reached.seeds, 'seed'));
+  return parts.join(', ');
+}
+
+/**
+ * A wait for the page to stop changing, in the words the breakdown prints.
+ *
+ * @param stillness - What the wait found.
+ * @returns The counts worth reading.
+ */
+function describeStillness(stillness: chrome.Stillness): string {
+  const commits = countOf(stillness.commits, 'change');
+  return stillness.still ? commits : `${commits}, never went still`;
+}
+
+/**
+ * Takes the focus ring off whatever was last pressed.
+ *
+ * The control keeps input focus after a click, and every control in this app
+ * draws a focus ring. Leaving it on would put a ring in one picture and not in
+ * the one it is compared against, which is a difference the harness caused
+ * rather than one the app has.
+ */
+async function blurTheLastPress(): Promise<void> {
+  await chrome.evaluate(`() => {
+    const focused = document.activeElement;
+    if (focused && typeof focused.blur === 'function') focused.blur();
+    return 'blurred';
+  }`);
+}
+
+/**
  * Drives the app to one surface in one palette and photographs it.
  *
  * @param surface - The surface to reach.
  * @param theme - The palette to draw it in.
+ * @param trace - The capture's own stopwatch, which every stretch is recorded on.
  * @param context.url - The app's address.
  * @param context.storageKey - Where the app's Supabase client keeps its session.
  * @param context.outputDirectory - Where the picture goes.
@@ -530,27 +632,36 @@ async function reachSurface(
 async function capture(
   surface: AppSurface,
   theme: Theme,
+  trace: Trace,
   context: { readonly url: string; readonly storageKey: string; readonly outputDirectory: string },
 ): Promise<string> {
-  await reachSurface(surface, theme, context);
+  await trace.measure(
+    'reach',
+    async () => await reachSurface(surface, theme, context),
+    describeReach,
+  );
 
   for (const step of surface.steps) {
-    await chrome.clickByName(step);
-    // The control keeps input focus after the click, and every control in this
-    // app draws a focus ring. Leaving it on would put a ring in one picture and
-    // not in the one it is compared against, which is a difference the harness
-    // caused rather than one the app has.
-    await chrome.evaluate(`() => {
-      const focused = document.activeElement;
-      if (focused && typeof focused.blur === 'function') focused.blur();
-      return 'blurred';
-    }`);
+    await trace.measure(
+      `press ${step}`,
+      async () => await chrome.clickByName(step),
+      chrome.describePress,
+    );
+    await blurTheLastPress();
+    // Motion, which the page reports no change for: a transition moves what is
+    // already drawn. `STEP_SETTLE_MS` says why the wait is the length it is, and
+    // the wait for a still page inside the next press covers everything a
+    // transition does not.
     await chrome.wait(STEP_SETTLE_MS);
   }
 
   // The last two things before the shutter, because the picture is named after a
   // surface and the surface has to be the one on the screen.
-  await waitForText(surface.drawnWhen, false);
+  await trace.measure(
+    'drawn',
+    async () => await waitForText(surface.drawnWhen, false),
+    describeWait,
+  );
   const title = await chrome.evaluate<string>('() => document.title');
   if (title !== surface.titledWhen) {
     throw new Error(
@@ -558,10 +669,45 @@ async function capture(
     );
   }
 
+  // Resized before the page is asked whether it has stopped changing, because
+  // the resize is itself a change: a layout at another width is one more commit,
+  // and a shutter that beat it would photograph the page mid-reflow.
   await chrome.resizeToDevice();
+  await trace.measure('still', async () => await chrome.waitUntilStill(), describeStillness);
+
   const file = join(context.outputDirectory, captureFileName(surface.name, theme, 'app'));
   await chrome.screenshot(file);
   return file;
+}
+
+/**
+ * Photographs one surface and says where the time went, pass or fail.
+ *
+ * The breakdown is printed either way, and printing it on a failure is the half
+ * that matters: a run that fails two steps into the app has to say which step,
+ * how long it had been waiting and what it was waiting on, or the next person
+ * reads a stalled screen into it and lengthens a deadline that never expired.
+ *
+ * @param surface - The surface to reach.
+ * @param theme - The palette to draw it in.
+ * @param context.url - The app's address.
+ * @param context.storageKey - Where the app's Supabase client keeps its session.
+ * @param context.outputDirectory - Where the picture goes.
+ * @returns The file that was written.
+ */
+async function tracedCapture(
+  surface: AppSurface,
+  theme: Theme,
+  context: { readonly url: string; readonly storageKey: string; readonly outputDirectory: string },
+): Promise<string> {
+  const trace = startTrace();
+  try {
+    return await capture(surface, theme, trace, context);
+  } finally {
+    process.stdout.write(
+      `${surface.name}.${theme}  ${formatDuration(trace.elapsed())}  ${formatSpans(trace.spans())}\n`,
+    );
+  }
 }
 
 /**
@@ -620,7 +766,7 @@ export async function captureAppWeb({
     const written: string[] = [];
     for (const surface of surfaces) {
       for (const theme of themes) {
-        written.push(await capture(surface, theme, { url, storageKey, outputDirectory }));
+        written.push(await tracedCapture(surface, theme, { url, storageKey, outputDirectory }));
       }
     }
     return written;

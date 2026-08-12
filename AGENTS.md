@@ -702,6 +702,10 @@ Both changes move the EAS fingerprint, so the first merge after they landed buil
 **Neither command belongs in CI.**
 They start servers and a browser, and the workflow below is deliberately one that needs no service and no credential.
 
+**Pass `--port` when another session in this pool may be capturing.**
+Both worktrees serve the same app on the same default port, and a neighbour freeing that port ends your run part way through a capture.
+That happened twice on 2026-08-12.
+
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs the gate above on every pull request and on a push to `develop` or `main`, in the same fail-fast order, then `pnpm test` and `pnpm db:verify`.

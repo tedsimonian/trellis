@@ -1,7 +1,11 @@
-# Three comparisons, as they came out
+# Comparisons, as they came out
 
-Six pictures from one run of `tools/visual-harness` on 11 August 2026, kept so that the harness can be judged without running it.
+Pictures from runs of `tools/visual-harness`, kept so that the harness can be judged without running it.
 Everything else it produces is regenerated on demand into `shots/`, which is not in git.
+
+## Three from the first run
+
+Six pictures from one run on 11 August 2026.
 
 | Prototype                      | App                    | What the pair shows                                                                                                                                                                            |
 | ------------------------------ | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -11,3 +15,20 @@ Everything else it produces is regenerated on demand into `shots/`, which is not
 
 The copy differs on the Tasks pair because the app reads the real clock and the prototype is fixed on Monday 13 April.
 That is expected, and `../../../tools/visual-harness/README.md` says which differences the instrument can and cannot speak to.
+
+## Four the harness could not reach until 12 August 2026
+
+Sixteen pictures, four surfaces in two palettes on both sides, from one run on 12 August 2026.
+
+These are the surfaces that sit two steps into the app, and every attempt at them failed until the harness stopped racing the app's own last commit.
+They are kept because they are the evidence that it no longer does.
+
+| Surface                   | What the pair shows                                                                                                                                                                                               |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `garden-allotment`        | One space of fourteen containers, with the drawing cut down to what is asking. The app draws one scene with a sky band and no words in it; the prototype labels each container inside the drawing.                |
+| `garden-allotment-quiets` | The same space with the quiet containers disclosed. The app lists two of them above the fold; on the prototype the panel sits below the fold and the pair is the same rectangle as the one above it.              |
+| `task-detail`             | One job in full, with every disclosure closed. The seeded day opens on a watering job, which has no figures table and no technique, so the app's picture is short of both against the prototype's sowing job.     |
+| `task-detail-expanded`    | The same job with the reason behind it open. One disclosure against the prototype's two, for the same reason: a gardener told to water is not being asked to learn a technique the figure does not already state. |
+
+Both sides are on their own day: the app is on the real clock and the prototype is fixed on Monday 13 April, so the two never carry the same words.
+Compare the shape.
