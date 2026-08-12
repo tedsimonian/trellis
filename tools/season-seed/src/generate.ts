@@ -63,7 +63,14 @@ export interface WireSeededDay {
 
 /** The whole seeded season, as the generator wrote it down. */
 export interface WireSeededSeason {
-  readonly space: GardenSpace;
+  /**
+   * The gardener's spaces, in the order they were added.
+   *
+   * A list even where there is one, because a garden grows: adding a space
+   * re-plans every space under the one shared weekly budget, so nothing above
+   * this shape may assume a garden has exactly one bed in it.
+   */
+  readonly spaces: readonly GardenSpace[];
   /**
    * The curated record for every crop this garden has planted, keyed by slug.
    *
@@ -133,7 +140,7 @@ export async function buildSeededSeason(): Promise<{
 
   const forecast = await loadSeedForecast(space);
   const bySlug = indexCropsBySlug(records);
-  const season = replaySeason({ space, crops: bySlug, climate: guarded, forecast });
+  const season = replaySeason({ spaces: [space], crops: bySlug, climate: guarded, forecast });
   return {
     space,
     crops: cropsPlantedIn(space, bySlug),
@@ -228,7 +235,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = ${JSON.strin
 export async function generateAll(): Promise<readonly GeneratedArtefact[]> {
   const { space, crops, forecast, climate, climateWarning, season, catalogue } =
     await buildSeededSeason();
-  const value = { space, crops, climate, climateWarning, forecast, days: season.days };
+  const value = { spaces: [space], crops, climate, climateWarning, forecast, days: season.days };
   const contents = `${HEADER}
 /** The season the app opens on. */
 export const SEEDED_SEASON: WireSeededSeason = ${JSON.stringify(value, null, JSON_INDENT)};

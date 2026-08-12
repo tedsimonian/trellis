@@ -19,7 +19,7 @@ import {
   daysRange,
   figureRange,
 } from './copy';
-import type { Season } from './season';
+import { spaceIn, type Season } from './season';
 import { windowBar, type WindowBar } from './window';
 
 /**
@@ -257,7 +257,8 @@ export interface TaskDetail {
 
 /** The planting a task belongs to, and through it the crop record behind it. */
 function cropFor(season: Season, candidate: TaskCandidate): CropRecord | null {
-  const planting = season.space.plantings.find((row) => row.id === candidate.planting_id);
+  const space = spaceIn(season, candidate.garden_space_id);
+  const planting = space?.plantings.find((row) => row.id === candidate.planting_id);
   if (planting === undefined) return null;
   return season.crops.get(planting.crop_slug) ?? null;
 }

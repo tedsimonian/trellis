@@ -53,7 +53,7 @@ const FLAG_PARTS_WITH_QUESTION = 2;
  * photograph of step 1c shows a zone and two frost dates that were derived from
  * the ERA5-Land archive rather than typed here.
  */
-const SEEDED_PLACE = { location: loadSeason().space.location, climate: loadSeason().climate };
+const SEEDED_PLACE = { location: loadSeason().spaces[0].location, climate: loadSeason().climate };
 
 /**
  * Which band table the seeded answers are picked from.

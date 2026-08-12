@@ -141,7 +141,10 @@ function figuresOf(
 export function placeDetail(season: Season, today: string, units: UnitPreferences): PlaceDetail {
   const { climate } = season;
   return {
-    where: season.space.location.label,
+    // The first space, because where a garden is is an account fact rather than
+    // a bed's: `garden-plot.html` states it as the reason a second space is
+    // never asked for a postcode. Every space carries the same location.
+    where: season.spaces[0].location.label,
     zone: zoneLine(climate.hardiness_zone),
     zoneFrom: ZONE_FROM[climate.zone_source],
     figures: figuresOf(climate, today, units),

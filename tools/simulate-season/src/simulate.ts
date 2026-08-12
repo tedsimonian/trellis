@@ -10,13 +10,14 @@ import {
   type ClimateCell,
   type Forecast,
   type GardenSpace,
+  type JudgedCandidate,
   type Task,
   type TaskFamily,
   type UnitPreferences,
   type WeeklyTimeBudget,
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { familyOf, runDay, type HeldCandidate } from '@trellis/task-engine';
+import { familyOf, runDay, type DayOutcome, type HeldCandidate } from '@trellis/task-engine';
 
 import { dayOffset, skipsForTheWeekend, willDo, type BehaviourName } from './behaviour.js';
 
@@ -61,7 +62,15 @@ export interface Resolution {
 
 /** Everything a run needs, assembled by the caller that did the reading. */
 export interface SeasonRun {
-  readonly space: GardenSpace;
+  /**
+   * Every space the gardener has, in the order they were added.
+   *
+   * A run walks days on the outside and spaces on the inside, exactly as
+   * `replaySeason` does, because a gardener has one week and not one week per
+   * space. The weekly budget is counted across all of them and the open set is
+   * read per space, which is the same split the engine makes.
+   */
+  readonly spaces: readonly GardenSpace[];
   readonly crops: ReadonlyMap<string, CropRecord>;
   /** The cell to plan against, after the terrain guard has run. */
   readonly climate: ClimateCell;
@@ -122,6 +131,13 @@ function windowDays(task: Task): number {
 /** A task still worth suppressing a duplicate against, and still worth answering. */
 function stillOpen(entry: Resolution, at: Date): boolean {
   return entry.outcome === null && entry.task.window_end.getTime() >= at.getTime();
+}
+
+/** The tasks one space is still carrying, which is the scope suppression has. */
+function openIn(resolutions: readonly Resolution[], spaceId: string, at: Date): readonly Task[] {
+  return resolutions
+    .filter((entry) => entry.task.garden_space_id === spaceId && stillOpen(entry, at))
+    .map((entry) => entry.task);
 }
 
 /** How many tasks were released in the trailing week, which is what the budget counts. */
@@ -200,9 +216,18 @@ function settleSubject(resolutions: Resolution[], confirmation: Task, date: stri
  * of "nothing said" for both, because two would let the simulator ask about a
  * job it had already given up on.
  */
-function unanswered(resolutions: readonly Resolution[], at: Date): readonly Task[] {
+function unanswered(
+  resolutions: readonly Resolution[],
+  spaceId: string,
+  at: Date,
+): readonly Task[] {
   return resolutions
-    .filter((entry) => entry.outcome === null && entry.task.window_end.getTime() < at.getTime())
+    .filter(
+      (entry) =>
+        entry.task.garden_space_id === spaceId &&
+        entry.outcome === null &&
+        entry.task.window_end.getTime() < at.getTime(),
+    )
     .map((entry) => entry.task);
 }
 
@@ -249,6 +274,31 @@ function expireClosed(resolutions: Resolution[], at: Date, date: string): void {
   });
 }
 
+/** Files every candidate the validator refused, with the reason it gave. */
+function recordRejections(
+  into: { family: TaskFamily; reason: string }[],
+  judged: readonly JudgedCandidate[],
+): void {
+  for (const item of judged) {
+    if (item.status !== 'rejected') continue;
+    into.push({ family: item.candidate.family, reason: item.reason ?? 'no reason recorded' });
+  }
+}
+
+/** Files everything one space's pass released into the run's ledger. */
+function recordReleases(into: Resolution[], outcome: DayOutcome, date: string): void {
+  for (const [index, task] of outcome.tasks.entries()) {
+    into.push({
+      task,
+      family: outcome.released[index]?.family ?? 'observe.confirm',
+      releasedOn: date,
+      outcome: null,
+      actor: null,
+      on: null,
+    });
+  }
+}
+
 /**
  * Runs the engine forward over a whole recorded season, with a gardener in it.
  *
@@ -266,37 +316,26 @@ export function simulateSeason(run: SeasonRun): SeasonResult {
     const at = parseIsoDate(date);
     expireClosed(resolutions, at, date);
 
-    const outcome = runDay({
-      at,
-      units: run.units,
-      space: run.space,
-      crops: run.crops,
-      climate: run.climate,
-      forecast: forecastOn(run.recording, date),
-      timeBudget: run.timeBudget,
-      openTasks: resolutions.filter((entry) => stillOpen(entry, at)).map((entry) => entry.task),
-      unanswered: unanswered(resolutions, at),
-      releasedThisWeek: releasedInTheWeekBefore(resolutions, at),
-    });
+    for (const space of run.spaces) {
+      const outcome = runDay({
+        at,
+        units: run.units,
+        space,
+        crops: run.crops,
+        climate: run.climate,
+        forecast: forecastOn(run.recording, date),
+        timeBudget: run.timeBudget,
+        openTasks: openIn(resolutions, space.id, at),
+        unanswered: unanswered(resolutions, space.id, at),
+        // Read again for every space, so a space earlier in the day has already
+        // spent part of the same week. One gardener, one week.
+        releasedThisWeek: releasedInTheWeekBefore(resolutions, at),
+      });
 
-    candidates += outcome.judged.length;
-    held.push(...outcome.held);
-    for (const judged of outcome.judged) {
-      if (judged.status !== 'rejected') continue;
-      rejections.push({
-        family: judged.candidate.family,
-        reason: judged.reason ?? 'no reason recorded',
-      });
-    }
-    for (const [index, task] of outcome.tasks.entries()) {
-      resolutions.push({
-        task,
-        family: outcome.released[index]?.family ?? 'observe.confirm',
-        releasedOn: date,
-        outcome: null,
-        actor: null,
-        on: null,
-      });
+      candidates += outcome.judged.length;
+      held.push(...outcome.held);
+      recordRejections(rejections, outcome.judged);
+      recordReleases(resolutions, outcome, date);
     }
 
     applyAnswers(run, resolutions, at, date);

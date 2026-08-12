@@ -35,13 +35,35 @@ export function resolveSpacePath(given: string): string {
 }
 
 /**
- * One garden, read off disk and validated.
+ * One garden space, read off disk and validated.
  *
  * @param given - A path under `data/`, or an absolute one.
  * @returns The validated space.
  */
 export async function loadSpaceFile(given: string): Promise<GardenSpace> {
   return gardenSpaceSchema.parse(parseYaml(await readFile(resolveSpacePath(given), 'utf8')));
+}
+
+/**
+ * A garden of one or more spaces, read off disk and validated.
+ *
+ * The return type is a tuple with a rest rather than a plain array, so the
+ * first space is a value rather than something the caller has to guard. Every
+ * reader of a garden wants it: the units, the coordinate and the timezone are
+ * account level, so one space answers for all of them.
+ *
+ * @param given - One path per space, each under `data/` or absolute.
+ * @returns The validated spaces, in the order they were named.
+ * @throws {Error} When no path is given, because a garden with no space in it
+ *         is not a garden the engine can plan for.
+ */
+export async function loadSpaceFiles(
+  given: readonly string[],
+): Promise<readonly [GardenSpace, ...GardenSpace[]]> {
+  const spaces = await Promise.all(given.map(loadSpaceFile));
+  const [first, ...rest] = spaces;
+  if (first === undefined) throw new Error('Missing --space. Name one file per garden space.');
+  return [first, ...rest];
 }
 
 /**

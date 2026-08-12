@@ -64,7 +64,7 @@ beforeAll(async () => {
   );
 
   base = {
-    space,
+    spaces: [space],
     crops: indexCropsBySlug(records),
     climate: cell,
     recording,

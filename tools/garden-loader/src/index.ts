@@ -1,6 +1,7 @@
 export {
   loadGuardedCell,
   loadSpaceFile,
+  loadSpaceFiles,
   loadValidatedCrops,
   resolveSpacePath,
   type GuardedCell,

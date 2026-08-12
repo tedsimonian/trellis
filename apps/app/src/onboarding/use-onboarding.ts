@@ -16,7 +16,7 @@ import { NO_ANSWERS, answersAfter, type OnboardingAnswers } from './answers';
 import { COULD_NOT_LOOK, LOCATION_FAILED, LOCATION_REFUSED, NO_SUCH_PLACE } from './copy';
 import { FIRST, backFrom, nextAfter, type Cursor } from './flow';
 import { placeFromDevice, searchPlaces, type DeviceFix } from './geocode';
-import { climateFor, firstSeason, forecastFor, type FirstSeason } from './season-for';
+import { climateFor, forecastFor, plannedSeason, type PlannedSeason } from './season-for';
 import { isComplete, spaceFrom } from './space';
 
 /**
@@ -267,11 +267,11 @@ export interface OnboardingHandle {
 function wireOf(
   space: GardenSpace,
   crops: ReadonlyMap<string, CropRecord>,
-  season: FirstSeason,
+  season: PlannedSeason,
   forecast: Forecast,
 ): WireSeededSeason {
   return {
-    space,
+    spaces: [space],
     crops: Object.fromEntries(crops),
     climate: season.climate,
     climateWarning: season.climateWarning,
@@ -397,7 +397,13 @@ export function useOnboarding(units: UnitPreferences, start = START): Onboarding
       });
       const forecast = await forecastFor(answers.place.location, at);
       const grown = plantedCrops(space);
-      const season = firstSeason(space, grown, forecast, answers.place.climate, answers.timeBudget);
+      const season = plannedSeason({
+        spaces: [space],
+        crops: grown,
+        forecast,
+        climate: answers.place.climate,
+        timeBudget: answers.timeBudget,
+      });
       store.plant(wireOf(space, grown, season, forecast));
     } catch {
       dispatch({ type: 'failed', message: COULD_NOT_LOOK });

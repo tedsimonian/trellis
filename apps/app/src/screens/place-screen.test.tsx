@@ -103,7 +103,7 @@ describe.each(SCHEMES)('the shape of the screen, in %s', (scheme) => {
     const season = loadSeason();
     await draw(scheme, season);
 
-    expect(styleOf(screen.getByText(season.space.location.label))).toMatchObject({
+    expect(styleOf(screen.getByText(season.spaces[0].location.label))).toMatchObject({
       color: color('text.primary', scheme),
       fontFamily: DISPLAY_FONT_FAMILY,
       fontSize: tokens.type.scale.displayMedium.size,

@@ -1,12 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import { argument, required } from '@trellis/config';
+import { argument, argumentList, required } from '@trellis/config';
 import { indexCropsBySlug } from '@trellis/crop-schema';
 import { TASK_FAMILY_VALUES, forecastSchema, type Forecast } from '@trellis/domain';
 import {
   loadGuardedCell,
-  loadSpaceFile,
+  loadSpaceFiles,
   loadValidatedCrops,
   timeBudgetFrom,
   unitPreferencesFrom,
@@ -55,22 +55,25 @@ async function loadRecording(name: string): Promise<Forecast> {
   return forecastSchema.parse(JSON.parse(await readFile(file, 'utf8')));
 }
 
-const space = await loadSpaceFile(required('space'));
+// `--space` once per space. Two of them share one weekly budget, which is the
+// whole reason the flag repeats rather than taking a list.
+const spaces = await loadSpaceFiles(argumentList('space'));
+const [account] = spaces;
 const records = await loadValidatedCrops();
 const recording = await loadRecording(required('recording'));
 // The first day of the run is what a derive hint should suggest, because that
 // is the day a missing cell would first be needed.
 const firstDay = argument('from') ?? recording.days[0]?.date ?? '';
-const { cell: climate, warning: climateWarning } = await loadGuardedCell(space, firstDay);
+const { cell: climate, warning: climateWarning } = await loadGuardedCell(account, firstDay);
 const behaviour = behaviourFrom();
 const seed = argument('seed') ?? DEFAULT_SEED;
 
 const result = simulateSeason({
-  space,
+  spaces,
   crops: indexCropsBySlug(records),
   climate,
   recording,
-  units: unitPreferencesFrom(space),
+  units: unitPreferencesFrom(account),
   timeBudget: timeBudgetFrom(),
   behaviour,
   seed,

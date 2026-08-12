@@ -20,7 +20,7 @@ const METRIC = defaultUnitPreferences('DE');
 const IMPERIAL = defaultUnitPreferences('US');
 
 /** The place a test garden is in, taken from the seeded season's own cell. */
-const PLACE = { location: loadSeason().space.location, climate: loadSeason().climate };
+const PLACE = { location: loadSeason().spaces[0].location, climate: loadSeason().climate };
 
 /** The day the plantings were planned on. */
 const PLANNED_ON = '2027-04-15';

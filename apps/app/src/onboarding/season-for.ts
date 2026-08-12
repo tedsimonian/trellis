@@ -8,7 +8,7 @@ import {
 } from '@trellis/climate/pure';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { ClimateCell, Forecast, GardenSpace, WeeklyTimeBudget } from '@trellis/domain';
-import { replaySeason, type ReplayedSeason } from '@trellis/task-engine';
+import { replaySeason, type ReplayedSeason, type SeededDay } from '@trellis/task-engine';
 import { fetchForecast, multiModelProvider } from '@trellis/weather/pure';
 
 /**
@@ -120,8 +120,8 @@ export async function forecastFor(place: PlaceRequest, now: Date): Promise<Forec
   );
 }
 
-/** Everything the Tasks screen needs, for a garden that did not exist a minute ago. */
-export interface FirstSeason {
+/** Everything the Tasks screen needs, for a garden that was just replanned. */
+export interface PlannedSeason {
   readonly climate: ClimateCell;
   /** What the terrain guard said about this place, or null where it said nothing. */
   readonly climateWarning: string | null;
@@ -129,29 +129,56 @@ export interface FirstSeason {
   readonly season: ReplayedSeason;
 }
 
+/** Everything a plan is built from, whether it is the first one or a later one. */
+export interface PlanRequest {
+  /**
+   * Every space the plan covers, in the order the gardener added them.
+   *
+   * All of them, always. A gardener has one hour a week and not one hour per
+   * space, so planning a new space on its own would let two plans together
+   * exceed the promise the product printed. See the captain's decision of
+   * 12 August 2026.
+   */
+  readonly spaces: readonly GardenSpace[];
+  /** The curated record behind every crop any of them plants, keyed by slug. */
+  readonly crops: ReadonlyMap<string, CropRecord>;
+  readonly forecast: Forecast;
+  /** The cell for the place, before the terrain guard. */
+  readonly climate: ClimateCell;
+  /** What the gardener said their week holds. */
+  readonly timeBudget: WeeklyTimeBudget;
+  /**
+   * The days the garden was already carrying, or nothing for a first season.
+   *
+   * A re-plan starts today, and the week before today is real: jobs went out
+   * into it and some of their windows are still open. Handing them over is what
+   * keeps the shared weekly budget a promise across the seam.
+   */
+  readonly carried?: readonly SeededDay[];
+}
+
 /**
- * The gardener's own first season, run through the same engine as the seeded one.
+ * A gardener's plan, run through the same engine as the seeded season.
  *
  * `replaySeason` is the function `tools/season-seed` calls at build time. It is
  * in `@trellis/task-engine` rather than in the tool precisely so that this
- * caller exists: the phone replays a live forecast over a real space and gets
+ * caller exists: the phone replays a live forecast over real spaces and gets
  * the same tasks the printed season would have.
  *
- * @param space - The space onboarding just built.
- * @param crops - The curated record for every crop it planted, keyed by slug.
- * @param forecast - The forecast to plan against.
- * @param climate - The cell for the place, before the terrain guard.
- * @param timeBudget - What the gardener said their week holds.
+ * @param request - The spaces, the crops, the weather, the cell and the band.
  * @returns The season, and the guarded cell it was planned against.
  */
-export function firstSeason(
-  space: GardenSpace,
-  crops: ReadonlyMap<string, CropRecord>,
-  forecast: Forecast,
-  climate: ClimateCell,
-  timeBudget: WeeklyTimeBudget,
-): FirstSeason {
-  const { cell, warning } = guardFrostDates(climate);
-  const season = replaySeason({ space, crops, climate: cell, forecast, timeBudget });
-  return { climate: cell, climateWarning: warning, forecast, season };
+export function plannedSeason(request: PlanRequest): PlannedSeason {
+  const { cell, warning } = guardFrostDates(request.climate);
+  const season = replaySeason({
+    spaces: request.spaces,
+    crops: request.crops,
+    climate: cell,
+    forecast: request.forecast,
+    timeBudget: request.timeBudget,
+    // Defaulted here rather than left absent, because the engine's own field is
+    // optional and `exactOptionalPropertyTypes` refuses an explicit undefined.
+    carried: request.carried ?? [],
+  });
+  return { climate: cell, climateWarning: warning, forecast: request.forecast, season };
 }
