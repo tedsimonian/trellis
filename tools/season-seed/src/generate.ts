@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import type { GeneratedArtefact } from '@trellis/artefacts';
-import { climateCellKey, loadClimateCells } from '@trellis/climate';
+import { climateCellKey, guardFrostDates, loadClimateCells } from '@trellis/climate';
 import { DATA_DIR } from '@trellis/config';
 import {
   indexCropsBySlug,
@@ -10,14 +10,23 @@ import {
   loadCropRecords,
   type CropRecord,
 } from '@trellis/crop-schema';
-import { gardenSpaceSchema, type Forecast, type GardenSpace } from '@trellis/domain';
+import {
+  gardenSpaceSchema,
+  type ClimateCell,
+  type Forecast,
+  type GardenSpace,
+} from '@trellis/domain';
+import { replaySeason, type ReplayedSeason } from '@trellis/task-engine';
 import { readRecording } from '@trellis/weather';
 import { parse as parseYaml } from 'yaml';
 
-import { SEED, replaySeason, type ReplayedSeason } from './season.js';
+import { SEED } from './season.js';
 
-/** Where the artefact goes, relative to the repository root. */
+/** Where the seeded season goes, relative to the repository root. */
 const ARTEFACT_PATH = 'apps/app/src/generated/seeded-season.ts';
+
+/** Where the curated catalogue goes, relative to the repository root. */
+const CATALOGUE_PATH = 'apps/app/src/generated/crop-catalogue.ts';
 
 /** How the generated file is indented before Prettier sees it. */
 const JSON_INDENT = 2;
@@ -111,7 +120,13 @@ export async function buildSeededSeason(): Promise<{
   readonly space: GardenSpace;
   readonly crops: Readonly<Record<string, CropRecord>>;
   readonly forecast: Forecast;
+  /** The cell the season was planned against, which is the guarded one. */
+  readonly climate: ClimateCell;
+  /** What the terrain guard said, or null where it had nothing to say. */
+  readonly climateWarning: string | null;
   readonly season: ReplayedSeason;
+  /** Every curated record, which the onboarding shortlist narrows. */
+  readonly catalogue: readonly CropRecord[];
 }> {
   const space = await loadSeedSpace();
 
@@ -141,8 +156,20 @@ export async function buildSeededSeason(): Promise<{
 
   const forecast = await loadSeedForecast(space);
   const bySlug = indexCropsBySlug(records);
-  const season = replaySeason({ space, crops: bySlug, climate, forecast });
-  return { space, crops: cropsPlantedIn(space, bySlug), forecast, season };
+  // The guard is a judgement about a place rather than a step of the pass, so
+  // it runs here and the replay plans against whatever it hands back. See
+  // `replaySeason` in `@trellis/task-engine`.
+  const { cell: guarded, warning: climateWarning } = guardFrostDates(climate);
+  const season = replaySeason({ space, crops: bySlug, climate: guarded, forecast });
+  return {
+    space,
+    crops: cropsPlantedIn(space, bySlug),
+    forecast,
+    climate: guarded,
+    climateWarning,
+    season,
+    catalogue: records,
+  };
 }
 
 /**
@@ -174,6 +201,49 @@ function cropsPlantedIn(
 }
 
 /**
+ * The banner the catalogue carries, and why it exists at all.
+ *
+ * The seeded season deliberately writes only the crops its own space plants,
+ * because the app had no crop browser and bundling the catalogue would have put
+ * every record in the binary to draw four. Onboarding is the reader that
+ * changes that: step 7 narrows the whole curated set for one place and the
+ * escape route behind it lists every crop that was left off, with the reason.
+ * Neither can be assembled from a subset.
+ */
+const CATALOGUE_HEADER = `// GENERATED FILE. DO NOT EDIT.
+// Source of truth: the curated crop records under \`data/crops\`.
+// Regenerate with: pnpm seed:generate
+//
+// Every curated record, in slug order, because the onboarding shortlist
+// narrows the whole set for one place and the escape route behind it has to
+// name what was left off. See \`tools/season-seed\`.
+
+import type { CropRecord } from '@trellis/crop-schema/pure';
+`;
+
+/**
+ * Every curated crop record, keyed by slug and sorted.
+ *
+ * Sorted so the artefact does not move when a file is added in the middle of
+ * the directory, which is the same reason every other generator here writes in
+ * a stable order.
+ *
+ * @param records - Every loaded record.
+ * @returns The catalogue artefact.
+ */
+function cropCatalogue(records: readonly CropRecord[]): GeneratedArtefact {
+  const bySlug: Record<string, CropRecord> = {};
+  for (const record of [...records].sort((a, b) => a.slug.localeCompare(b.slug))) {
+    bySlug[record.slug] = record;
+  }
+  const contents = `${CATALOGUE_HEADER}
+/** Every curated crop, keyed by slug. */
+export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = ${JSON.stringify(bySlug, null, JSON_INDENT)};
+`;
+  return { path: CATALOGUE_PATH, contents };
+}
+
+/**
  * The artefact the app imports.
  *
  * `JSON.stringify` is what turns each window into an ISO string, because that
@@ -183,18 +253,12 @@ function cropsPlantedIn(
  * @returns The one generated file, unformatted. `formatArtefact` finishes it.
  */
 export async function generateAll(): Promise<readonly GeneratedArtefact[]> {
-  const { space, crops, forecast, season } = await buildSeededSeason();
-  const value = {
-    space,
-    crops,
-    climate: season.climate,
-    climateWarning: season.climateWarning,
-    forecast,
-    days: season.days,
-  };
+  const { space, crops, forecast, climate, climateWarning, season, catalogue } =
+    await buildSeededSeason();
+  const value = { space, crops, climate, climateWarning, forecast, days: season.days };
   const contents = `${HEADER}
 /** The season the app opens on. */
 export const SEEDED_SEASON: WireSeededSeason = ${JSON.stringify(value, null, JSON_INDENT)};
 `;
-  return [{ path: ARTEFACT_PATH, contents }];
+  return [{ path: ARTEFACT_PATH, contents }, cropCatalogue(catalogue)];
 }

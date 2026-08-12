@@ -1,0 +1,908 @@
+import { countWord, countWordCapitalised } from '../day/copy';
+
+/**
+ * Every sentence onboarding says, in one file.
+ *
+ * The same arrangement `day/copy.ts`, `garden/copy.ts`, `season/copy.ts`,
+ * `sign-in/copy.ts` and `you/copy.ts` are in, and for the same reason:
+ * `eslint.config.mjs` names each of them in the folk-measure and hardcoded-unit
+ * gates, so prose the product speaks cannot be written anywhere the gates are
+ * not watching.
+ *
+ * Every string here is the design system's own wording, taken from
+ * `scenario-onboarding.html`, `scenario-four-questions.html`,
+ * `scenario-plant-list.html` and `component-inputs.html` rather than written.
+ * Where a card states a sentence for one answer and not for its neighbours, the
+ * neighbour is marked as an extension to take back to the system rather than
+ * quietly invented; there are three of those and each one says so.
+ *
+ * The sign-in screen's own words are not here. They are in `sign-in/copy.ts`,
+ * because that screen ships already and this flow starts after it.
+ */
+
+/* ---------------------------------------------------------------------------
+ * The frame every step is drawn in
+ * ------------------------------------------------------------------------ */
+
+/** What the back control in the bar is called, for a screen reader. */
+export const BACK = 'Back';
+
+/**
+ * How far along the flow is, in the progress bar's own words.
+ *
+ * The card is explicit about why the number is drawn at all: "the count is
+ * shown, because a progress bar with no number is a promise nobody made".
+ *
+ * @param step - Which step the gardener is on, one to seven.
+ * @param total - How many steps there are.
+ * @returns The line beside the track.
+ */
+export function stepCount(step: number, total: number): string {
+  return `${String(step)} of ${String(total)}`;
+}
+
+/* ---------------------------------------------------------------------------
+ * Step 1: where do you live
+ * ------------------------------------------------------------------------ */
+
+export const WHERE_DO_YOU_LIVE = 'Where do you live?';
+
+/** Why the product is asking, which is the trade the gardener is being offered. */
+export const WHY_LOCATION =
+  'Your location gives me your last frost date and what actually grows near you. That is the difference between advice and a guess.';
+
+/** What it will not do with the answer, stated before the operating system asks. */
+export const LOCATION_PROMISE =
+  'I read it once, when you press the button. I never track where you go.';
+
+export const USE_MY_LOCATION = 'Use my location';
+
+/** The escape route, in the card's own words. */
+export const TYPE_A_POSTCODE = 'Type a postcode instead';
+
+/**
+ * What the same control says while the fix and the derivation are running.
+ *
+ * The label is the state, which is the rule `QuietButton` and `DisclosureButton`
+ * are both built on: a control whose words say what is happening needs no
+ * spinner beside it, and the states card gives this product no spinner to reach
+ * for.
+ */
+export const FINDING_YOU = 'Finding you...';
+
+/* ---------------------------------------------------------------------------
+ * The typed place, which is the other half of step 1
+ * ------------------------------------------------------------------------ */
+
+/**
+ * The heading over the one text field in this flow.
+ *
+ * `component-inputs.html` allows exactly two free text fields in the whole
+ * product and this is one of them: "the name of a city if location is entered
+ * by hand".
+ */
+export const WHICH_TOWN = 'Which town are you in?';
+
+/** What the field is for, under the heading. */
+export const WHICH_TOWN_BODY =
+  'A town or a postcode is enough. I only need it close enough to read your frost dates off.';
+
+/** The field's own label, which does not float. A moving label is unreadable in glare. */
+export const TOWN_FIELD_LABEL = 'Town or postcode';
+
+/** The control that runs the search. */
+export const FIND_THIS_PLACE = 'Find this place';
+
+/** The same control while the search is running. */
+export const LOOKING = 'Looking...';
+
+/**
+ * What the screen says when the search matched nothing.
+ *
+ * It never blames the gardener and never uses the word error, which is the
+ * states card's rule for the whole product: the agent is the one that knows
+ * what it is doing.
+ */
+export const NO_SUCH_PLACE = 'I could not find that one. Try the nearest town instead.';
+
+/**
+ * What the screen says when the lookup could not be made at all.
+ *
+ * Separate from the sentence above because they are different facts and the
+ * gardener can act on only one of them.
+ */
+export const COULD_NOT_LOOK = 'I could not reach the map. Try again when you have signal.';
+
+/* ---------------------------------------------------------------------------
+ * The refusal, which is a route and never a dead end
+ * ------------------------------------------------------------------------ */
+
+/**
+ * What the screen says once the operating system's own dialog has been refused.
+ *
+ * The card's table says the postcode route "gives the same zone and the same
+ * frost dates. Nothing downstream knows which was used", so the refusal is
+ * stated as a fact and the other route is offered in the same breath. There is
+ * no second ask: a permission refused once is an answer.
+ */
+export const LOCATION_REFUSED =
+  'No location, then. Tell me the town instead and you lose nothing: the frost dates come out the same either way.';
+
+/** What the screen says when the fix itself failed rather than being refused. */
+export const LOCATION_FAILED = 'I could not read your location just now. Tell me the town instead.';
+
+/* ---------------------------------------------------------------------------
+ * Step 1c: found you
+ * ------------------------------------------------------------------------ */
+
+/** The kicker over the place, which is the give-back's own heading. */
+export const FOUND_YOU = 'Found you';
+
+/**
+ * The two frost dates, which are two of the three facts the give-back hands over.
+ *
+ * The card's third sentence, "That is a long season and an easy one to start
+ * in", is deliberately not drawn. It is a judgement about a season's length and
+ * no source in this repository sets the threshold that would make it true, so
+ * writing it would be the product inventing the one kind of claim it forbids.
+ * The sentence arrives when the system states the band it rests on. This is the
+ * same omission, for the same reason, that `sign-in/copy.ts` records for the
+ * returning gardener's second line.
+ *
+ * @param lastFrost - The median last spring frost, as a day and a month.
+ * @param firstFrost - The median first autumn frost, in the same form.
+ * @returns The sentence inside the zone card.
+ */
+export function frostDatesLine(lastFrost: string, firstFrost: string): string {
+  return `Your last frost is ${lastFrost} and your first is ${firstFrost}.`;
+}
+
+/**
+ * How long the season between them is.
+ *
+ * Stated as the number the climate cell carries rather than as a judgement
+ * about it, which is what lets it stand beside the two dates without asserting
+ * anything nobody measured. `growing_season_days` is derived from the same
+ * temperature series the two dates are.
+ *
+ * @param days - `growing_season_days` from the cell.
+ * @returns The second sentence inside the zone card.
+ */
+export function seasonLengthLine(days: number): string {
+  return `That is ${String(days)} days of growing season.`;
+}
+
+/** The way out of the give-back, which is open for the whole life of the account. */
+export const WRONG_CITY = 'Wrong city? You can change it any time.';
+
+export const NEXT = 'Next';
+
+/* ---------------------------------------------------------------------------
+ * Step 2: where will you grow
+ * ------------------------------------------------------------------------ */
+
+export const WHERE_WILL_YOU_GROW = 'Where will you grow?';
+
+export const START_WITH_ONE = 'You can add more later. Start with one.';
+
+export const OUTDOORS = 'Outdoors';
+export const IN_A_GREENHOUSE = 'In a greenhouse';
+export const INDOORS = 'Indoors';
+
+/* ---------------------------------------------------------------------------
+ * Step 3: the four questions
+ * ------------------------------------------------------------------------ */
+
+/**
+ * Which of the four is on the screen.
+ *
+ * The count is the contract, in the card's own words: "Anything a fifth
+ * question would gather is either computable, or belongs to a later step, or is
+ * not needed to plan a first season."
+ *
+ * @param question - Which question, one to four.
+ * @param total - How many there are, which is always four outdoors.
+ * @returns The kicker over the question.
+ */
+export function questionCount(question: number, total: number): string {
+  return `${String(question)} of ${String(total)}`;
+}
+
+export const WHAT_WILL_YOU_PLANT_IN = 'What will you plant in?';
+export const PICK_THE_ONE_THAT_FITS = 'Pick the one that fits best. You can add more later.';
+
+export const HOW_MANY_OF_THEM = 'How many of them?';
+
+/**
+ * The four answers to how many, which the card lists as its whole screen:
+ * "One, two, three, four or more."
+ *
+ * It is the one question of the four that draws no line under its heading,
+ * because the options are the explanation. The top answer is open and the
+ * others are exact, which is the one place a band is open at an end on this
+ * route; a garden with five beds is a garden the gardener will add to by hand,
+ * and asking them to count past four to start one is the homework this product
+ * exists to remove.
+ */
+export const COUNT_LABEL = ['One', 'Two', 'Three', 'Four or more'] as const;
+
+export const HOW_LONG_IS_EACH = 'How long is each bed?';
+export const HOW_WIDE_IS_EACH = 'How wide is each bed?';
+export const HOW_DEEP_IS_THE_SOIL = 'How deep is the soil?';
+
+/**
+ * What each of the four questions is about, which the card draws as a kicker
+ * over every screen: "1 of 4 · what and how many".
+ *
+ * Question one takes two screens and question two takes up to three, and the
+ * kicker holds still across all of them. Four is the contract the gardener was
+ * given, so the screens inside a question do not count themselves.
+ */
+export const QUESTION_LABEL = [
+  'what and how many',
+  'how big',
+  'what is beside it',
+  'what is above it',
+] as const;
+
+/**
+ * What the size questions say under their heading.
+ *
+ * The card's own line, and the reason the answers are bands: "Near enough is
+ * fine. Compare it to something you already know the size of."
+ */
+export const NEAR_ENOUGH_IS_FINE =
+  'Near enough is fine. Compare it to something you already know the size of.';
+
+export const ANYTHING_TALL_BESIDE_IT = 'Is anything tall right next to it?';
+export const ANYTHING_TALL_BODY =
+  'A fence, a wall or a hedge on the sunny side takes hours off the day.';
+
+export const ANYTHING_OVER_THE_TOP = 'Is anything over the top of it?';
+export const ANYTHING_OVER_BODY = 'Look straight up from where the plants will be.';
+
+/* ---------------------------------------------------------------------------
+ * The read-back both step-3 routes end on
+ * ------------------------------------------------------------------------ */
+
+export const HERE_IS_WHAT_I_HAVE = 'Here is what I have';
+
+/** The rows of the read-back, each named the way the card names it. */
+export const SOIL_DEPTH = 'Soil depth';
+export const GROWING_AREA = 'Growing area';
+export const SHADED_FROM = 'Shaded from';
+export const OVERHEAD = 'Overhead';
+
+/** What sits between the two lengths on the read-back's first row. */
+export const SIZE_JOINER = 'by';
+
+/**
+ * The word after the growing area, where there is more than one container.
+ *
+ * The card writes "0.9 m² each" against two raised beds, because the area is
+ * one bed's and not the pair's. One bed has nothing to be each of, so the word
+ * is left off rather than written and ignored.
+ */
+export const AREA_EACH = 'each';
+
+export const THAT_IS_RIGHT = 'That is right';
+export const CHANGE_SOMETHING = 'Change something';
+
+/**
+ * What the space is, in a phrase: how many of them and what they are.
+ *
+ * The card draws it as the heading of the read-back, "Two raised beds", and the
+ * space takes the same phrase as its name, because the gardener has just
+ * confirmed those words and a space called anything else would be a second name
+ * for one thing.
+ *
+ * @param count - How many containers of this kind there are.
+ * @param kind - What one of them is called, plural where the count is not one.
+ * @returns The phrase.
+ */
+export function containerPhrase(count: number, kind: string): string {
+  return `${countWordCapitalised(count)} ${kind}`;
+}
+
+/**
+ * Whether the deepest crop on the shortlist fits in what the gardener described.
+ *
+ * Both halves come from a curated record: the depth is the container's own and
+ * the crop is whichever curated record states the largest
+ * `container_depth_min_cm`. Nothing is averaged and nothing is estimated.
+ *
+ * @param crop - The common name of the deepest-rooting curated crop, lowered.
+ * @param depth - Its `container_depth_min_cm`, already written in the gardener's units.
+ * @returns The line under the read-back.
+ */
+export function deepEnoughLine(crop: string, depth: string): string {
+  return `Deep enough for everything on your list. The deepest rooting one is the ${crop}, at ${depth}.`;
+}
+
+/**
+ * The same line when the container is too shallow for the deepest crop.
+ *
+ * It states the shortfall and stops. It never refuses and never offers to fix
+ * it, because the shortlist two steps later is where a crop is chosen and this
+ * screen has no business narrowing it early.
+ *
+ * @param crop - The common name of the deepest-rooting curated crop, lowered.
+ * @param depth - Its `container_depth_min_cm`, already written in the gardener's units.
+ * @returns The line under the read-back.
+ */
+export function tooShallowLine(crop: string, depth: string): string {
+  return `That is shallow for the deepest rooting crops. The ${crop} wants ${depth}.`;
+}
+
+/* ---------------------------------------------------------------------------
+ * Step 4: which way does it face
+ * ------------------------------------------------------------------------ */
+
+export const WHICH_WAY_DOES_IT_FACE = 'Which way does it face?';
+export const STAND_WITH_YOUR_BACK = 'Stand with your back to the house and look at the beds.';
+export const NOT_SURE_WHICH_WAY = 'I am not sure which way it faces';
+
+/* ---------------------------------------------------------------------------
+ * Step 5: what is this bed for
+ * ------------------------------------------------------------------------ */
+
+export const WHAT_IS_THIS_BED_FOR = 'What is this bed for?';
+
+/** Why the question exists at all, which is the one thing nothing else can answer. */
+export const PURPOSE_BODY =
+  'This is the one thing I cannot work out from anywhere else. Your bed suits food and flowers equally well.';
+
+/**
+ * What the shortlist's own line says the bed is for.
+ *
+ * The prototype writes the food case: "Picked for a south-facing bed in zone 8b
+ * that you want food from". The other three are that clause said of the other
+ * three answers. `trying_it` is deliberately not a claim about what the gardener
+ * wants, because the enumeration says that value means they are finding out.
+ */
+export const PURPOSE_CLAUSE = {
+  food: 'that you want food from',
+  flowers: 'that you want flowers from',
+  both: 'that you want food and flowers from',
+  trying_it: 'that you are finding your way with',
+} as const;
+
+export const SOMETHING_TO_EAT = 'Something to eat';
+export const FLOWERS_TO_LOOK_AT = 'Flowers to look at';
+export const BOTH = 'Both';
+export const JUST_WANT_TO_TRY_IT = 'I just want to try it';
+
+/** What it changes, and that it is never locked in. */
+export const PURPOSE_NOTE =
+  'It changes what I put in front of you next. Change it whenever you like.';
+
+/* ---------------------------------------------------------------------------
+ * Step 6: how much time
+ * ------------------------------------------------------------------------ */
+
+export const HOW_MUCH_TIME = 'How much time do you have?';
+
+/**
+ * What it changes, and just as importantly what it does not.
+ *
+ * The folk-measure gate is suppressed for this one line, and only this one. The
+ * vocabulary matches `hands?` because a hand span is not the same size in two
+ * countries; here "hand" is the verb, in the design system's own sentence, and
+ * the sentence states no dimension at all. Rewording the card to satisfy a
+ * regular expression would be the gate deciding the product's voice.
+ */
+export const TIME_BODY =
+  // eslint-disable-next-line no-restricted-syntax
+  'This sets how many jobs I hand you in a week. It does not decide what you can grow.';
+
+export const TEN_MINUTES = 'About 10 minutes a week';
+export const THIRTY_MINUTES = 'About 30 minutes a week';
+export const HOUR_PLUS = 'An hour a week or more';
+
+/** The line that keeps the smallest band from reading as the poor one. */
+export const TIME_NOTE = 'Ten minutes a week still grows radishes. It grows fewer of them.';
+
+/* ---------------------------------------------------------------------------
+ * Step 7: the shortlist
+ * ------------------------------------------------------------------------ */
+
+/**
+ * The heading over the shortlist, which names how many are on it.
+ *
+ * @param count - How many crops the shortlist holds.
+ * @returns The heading.
+ */
+export function shortlistTitle(count: number): string {
+  return `${countWordCapitalised(count)} that suit this bed`;
+}
+
+/**
+ * What the gardener is being asked to do, and what narrowed the field.
+ *
+ * Every clause names a fact the agent used, which is the whole argument for
+ * showing a shortlist at all: the research is the agent's and the choice is the
+ * gardener's.
+ *
+ * @param aspect - Which way the space faces, in words.
+ * @param zone - The hardiness zone.
+ * @param purpose - What the gardener said the space is for, as a clause.
+ * @param month - The month the season starts in for this place.
+ * @returns The line under the heading.
+ */
+export function shortlistBody(
+  aspect: string,
+  zone: string,
+  purpose: string,
+  month: string,
+): string {
+  return `Tick the ones you want. Picked for a ${aspect} bed in zone ${zone} ${purpose}, starting in ${month}, and every bar fits inside your season.`;
+}
+
+/** What the primary says once something is ticked, which is the count being confirmed. */
+export function plantLabel(count: number): string {
+  return `Plant the ${countWord(count)} I ticked`;
+}
+
+/** What it says with nothing ticked, when it is disabled. */
+export const PLANT_NOTHING_YET = 'Tick at least one to carry on';
+
+/** The escape route, and the second line that is the whole argument for it. */
+export const SEE_EVERYTHING_ELSE = 'See everything else that grows here';
+export const INCLUDING_THE_ONES_I_LEFT_OFF = 'Including the ones I left off, and why.';
+
+/**
+ * What the shortlist says when the curated set has nothing for this bed.
+ *
+ * Six crops are curated today and none of them is a flower, so a gardener who
+ * says the bed is for flowers reaches this. The plant-list card states the rule
+ * it follows: "A crop with no record does not appear, which is the honest
+ * failure." Padding the list with something that does not suit would be the
+ * failure the whole product is built to avoid.
+ */
+export const NOTHING_SUITS_YET = 'Nothing I have curated suits this bed yet.';
+
+/** What it offers instead, which is the same escape route the shortlist carries. */
+export const NOTHING_SUITS_BODY =
+  'I only put a crop in front of you once I have read three sources on it. Look at everything that does grow here and pick for yourself.';
+
+/* ---------------------------------------------------------------------------
+ * The escape route: everything that grows here
+ * ------------------------------------------------------------------------ */
+
+export const EVERYTHING_THAT_GROWS_HERE = 'Everything that grows here';
+
+/**
+ * How many crops suit this place, over the whole list.
+ *
+ * @param count - How many curated crops suit the space at all.
+ * @param aspect - Which way the space faces, in words.
+ * @param zone - The hardiness zone.
+ * @returns The line under the heading.
+ */
+export function everythingBody(count: number, aspect: string, zone: string): string {
+  return `${countWordCapitalised(count)} crops suit a ${aspect} bed in zone ${zone}. Here they all are.`;
+}
+
+/** The three groups, in the order the card draws them. */
+export const ALREADY_TICKED = 'Already ticked';
+export const FITS_YOUR_SEASON = 'Fits your season';
+export const WILL_STRUGGLE_HERE = 'Will struggle here';
+
+/**
+ * A group heading with its count, which is how the card draws every one of them.
+ *
+ * @param label - The group's name.
+ * @param count - How many rows are in it.
+ * @returns The heading.
+ */
+export function groupHeading(label: string, count: number): string {
+  return `${label} · ${String(count)}`;
+}
+
+/** The control on a crop that does not fit, which never asks whether you are sure. */
+export const GROW_IT_ANYWAY = 'Grow it anyway';
+
+/* ---------------------------------------------------------------------------
+ * The reason on a row, which is what makes a shortlist a shortlist
+ * ------------------------------------------------------------------------ */
+
+/** Days in a week, for the one crop whose maturity the system states in weeks. */
+const DAYS_IN_A_WEEK = 7;
+
+/**
+ * How long this crop takes, counted from whatever its record counts from.
+ *
+ * `days_to_maturity_basis` is why this is two sentences rather than one. A
+ * figure counted from sowing and a figure counted from planting out are not the
+ * same number, and the design system writes them differently: "Ready in 25 to
+ * 45 days" for the radish, "55 to 70 days after it goes out" for the cherry
+ * tomato. Reusing one form for the other would overstate a transplanted crop by
+ * the weeks it spent on a windowsill.
+ *
+ * A crop whose record gives one figure rather than a range and whose figure
+ * falls on a whole number of weeks is stated in weeks, which is how both
+ * `scenario-onboarding.html` and `component-inputs.html` write the basil: "Six
+ * weeks from planting out to the first picking". The conversion is exact, so
+ * nothing is rounded into it.
+ *
+ * @param low - `days_to_maturity.min` from the record.
+ * @param high - `days_to_maturity.max` from the record.
+ * @param fromTransplant - True where the record counts from planting out.
+ * @returns The first clause of the row's reason.
+ */
+export function maturityClause(low: number, high: number, fromTransplant: boolean): string {
+  if (low === high && low % DAYS_IN_A_WEEK === 0) {
+    const weeks = countWord(low / DAYS_IN_A_WEEK);
+    return fromTransplant
+      ? `${weeks} weeks from planting out to the first picking`
+      : `${weeks} weeks from sowing to the first picking`;
+  }
+  const figure = low === high ? String(low) : `${String(low)} to ${String(high)}`;
+  return fromTransplant ? `${figure} days after it goes out` : `Ready in ${figure} days`;
+}
+
+/**
+ * The one other thing worth saying about this crop, on this list.
+ *
+ * Four clauses, each of them the design system's own words for the crop it
+ * wrote them about, and each keyed on the curated field that made it true. A
+ * crop that matches none of the four carries its maturity clause alone, which
+ * is still a reason and still curated; the alternative would be writing a
+ * fifth sentence the system has not.
+ *
+ * `hardy` is the radish's line from `scenario-onboarding.html`. `longest` is
+ * the tomato's from the same card. `sunniest` is the basil's, and `succession`
+ * is the lettuce's, both from the shortlist panel of that card.
+ */
+export const DISTINGUISHING_CLAUSE = {
+  /** `frost_tolerance: hardy`. */
+  hardy: 'it will take a cold night without minding',
+  /** The longest crop on this list, by days to maturity. */
+  longest: 'it is the only one that needs the whole summer',
+  /** Full sun, and the most sun-hungry crop on this list. */
+  sunniest: 'it wants the sunniest corner you have',
+  /** `succession_habit: interval`, so one sowing is not the end of it. */
+  succession: 'a second sowing still has time',
+} as const;
+
+/**
+ * The whole reason on a shortlist row.
+ *
+ * @param maturity - What `maturityClause` returned.
+ * @param distinguishing - One of `DISTINGUISHING_CLAUSE`, or null.
+ * @returns One sentence.
+ */
+export function shortlistReason(maturity: string, distinguishing: string | null): string {
+  return distinguishing === null ? `${maturity}.` : `${maturity}, and ${distinguishing}.`;
+}
+
+/**
+ * Why a crop that suits this place is not on the shortlist.
+ *
+ * The card calls this "the sentence nobody writes and everybody needs", and it
+ * is the harder of the two: on the shortlist the reason says why a crop is
+ * there, here it says why it is not. Both come from the narrowing rule rather
+ * than from a description of the plant.
+ *
+ * @param taken - The crop that took the place this one would have had.
+ * @returns The row's reason.
+ */
+export function crowdedOutLine(taken: string): string {
+  return `Not on your shortlist only because the ${taken} already covers this kind of crop.`;
+}
+
+/**
+ * A row on the plant list, which is the maturity clause and then the left-off one.
+ *
+ * `scenario-plant-list.html` draws both halves in one row: "Ready in 60 to 80
+ * days. Not on your shortlist only because radish already covers the quick
+ * crop." The first half is the same clause the shortlist would have given the
+ * crop, so a gardener reading the long list gets what the plant is before they
+ * get why it is not on the short one.
+ *
+ * @param maturity - What `maturityClause` returned.
+ * @param leftOff - Why the crop is not on the shortlist.
+ * @returns The row's reason, in two sentences.
+ */
+export function plantListReason(maturity: string, leftOff: string): string {
+  return `${maturity}. ${leftOff}`;
+}
+
+/** What each purpose says the bed is for, in the middle of a sentence. */
+const BED_IS_FOR = { food: 'something to eat', flowers: 'flowers' } as const;
+
+/**
+ * Why a crop that grows here perfectly well is not on a list for this bed.
+ *
+ * **An extension to the design system, marked as one.** The plant-list card
+ * writes two left-off reasons and this is not either of them, because the
+ * curated set it was written against had nothing in it that a purpose would
+ * exclude. A catalogue with flowers in it does, and telling a gardener who
+ * asked for food that the marigold "came after" the radish would be a reason
+ * that is not the reason. `both` and `trying_it` never reach this, because
+ * neither excludes a category.
+ *
+ * @param purpose - What the gardener said the bed is for.
+ * @returns The row's left-off clause.
+ */
+export function notWhatThisBedIsForLine(purpose: keyof typeof BED_IS_FOR): string {
+  return `Left off because you said this bed is for ${BED_IS_FOR[purpose]}.`;
+}
+
+/**
+ * The same sentence for a crop nothing crowded out, which simply ran off the end.
+ *
+ * @param size - How many rows the shortlist has at this time budget.
+ * @returns The row's reason.
+ */
+export function shortlistFullLine(size: number): string {
+  return `Left off because your week has room for ${countWord(size)}, and this one came after them.`;
+}
+
+/**
+ * A crop that needs more warm days than the place gives it.
+ *
+ * Both numbers, which is what the plant-list card requires: "the constraint it
+ * breaks, with both numbers, and the constraint drawn where it can be drawn".
+ *
+ * @param needs - `days_to_maturity.max` from the record.
+ * @param has - `growing_season_days` from the climate cell.
+ * @returns The row's reason.
+ */
+export function runsPastSeasonLine(needs: number, has: number): string {
+  return `Runs past your season. It needs ${String(needs)} days of warmth and you have ${String(has)} before the first frost.`;
+}
+
+/** The short form of the same fact, which sits beside the crop's name. */
+export const RUNS_PAST_YOUR_SEASON = 'Runs past your season';
+
+/**
+ * A crop that wants deeper soil than the space has.
+ *
+ * @param needs - `container_depth_min_cm`, already written in the gardener's units.
+ * @param has - The container's own depth, in the same units.
+ * @returns The row's reason.
+ */
+export function tooShallowForItLine(needs: string, has: string): string {
+  return `It wants ${needs} of soil and this one is ${has}.`;
+}
+
+/** The short form of the same fact. */
+export const NOT_DEEP_ENOUGH = 'Not deep enough';
+
+/**
+ * A crop that wants more sun than the space is reckoned to get.
+ *
+ * @param needs - `sun_hours_min` from the record.
+ * @param has - The space's own estimate.
+ * @returns The row's reason.
+ */
+export function notEnoughSunLine(needs: number, has: number): string {
+  return `It wants ${String(needs)} hours of sun a day and this one is reckoned at ${String(has)}.`;
+}
+
+/** The short form of the same fact. */
+export const NOT_ENOUGH_SUN = 'Not enough sun';
+
+/**
+ * A crop that cannot be grown in the kind of container this space has.
+ *
+ * @param kind - What the container is called, in the gardener's words.
+ * @returns The row's reason.
+ */
+export function wrongContainerLine(kind: string): string {
+  return `It cannot be grown in ${kind}.`;
+}
+
+/** The short form of the same fact. */
+export const WRONG_CONTAINER = 'Wrong container';
+
+/**
+ * A crop that cannot be grown indoors, in a space that is indoors.
+ *
+ * @returns The row's reason.
+ */
+export function notIndoorsLine(): string {
+  return 'It needs to be outside. Nothing indoors gives it the light it wants.';
+}
+
+/** The short form of the same fact. */
+export const NEEDS_TO_BE_OUTSIDE = 'Needs to be outside';
+
+/* ---------------------------------------------------------------------------
+ * What each container is called, in the two forms this flow needs
+ * ------------------------------------------------------------------------ */
+
+/**
+ * The four choices question one offers, in the card's own words.
+ *
+ * `scenario-four-questions.html` draws exactly these four for an outdoor space:
+ * "A bed in the ground", "A raised bed", "Pots or containers", "A grow bag".
+ * They are the choice labels and nothing else reads them.
+ */
+export const CONTAINER_CHOICE_LABEL = {
+  ground: 'A bed in the ground',
+  raised_bed: 'A raised bed',
+  pot: 'Pots or containers',
+  grow_bag: 'A grow bag',
+  windowsill_tray: 'A tray on the windowsill',
+  plastic_container: 'A plastic container',
+} as const;
+
+/**
+ * What several of them are called, which is what the read-back and the space's
+ * own name are built from.
+ *
+ * `CONTAINER_KIND_NAMES` in `@trellis/domain` carries the singular with its
+ * article, because a task sentence needs one. A heading counts them, so it
+ * needs the plural without one, and the two forms cannot be derived from each
+ * other: "open ground" has no article and "a windowsill tray" does.
+ */
+export const CONTAINER_PLURAL = {
+  ground: 'beds in the ground',
+  raised_bed: 'raised beds',
+  pot: 'pots',
+  grow_bag: 'grow bags',
+  windowsill_tray: 'windowsill trays',
+  plastic_container: 'plastic containers',
+} as const;
+
+/** The same, for the one case where there is only one of them. */
+export const CONTAINER_SINGULAR = {
+  ground: 'bed in the ground',
+  raised_bed: 'raised bed',
+  pot: 'pot',
+  grow_bag: 'grow bag',
+  windowsill_tray: 'windowsill tray',
+  plastic_container: 'plastic container',
+} as const;
+
+/* ---------------------------------------------------------------------------
+ * The words the banded answers are read in
+ * ------------------------------------------------------------------------ */
+
+/** What an open bottom end is called on a length or a depth band. */
+export const UNDER = 'Under';
+
+/** What an open top end is called on a length band. */
+export const LONGER_THAN = 'Longer than';
+
+/** What an open top end is called on a width band. */
+export const WIDER_THAN = 'Wider than';
+
+/** What an open top end is called on a depth band. */
+export const DEEPER_THAN = 'Deeper than';
+
+/** What sits between the two ends of a band. */
+export const BAND_JOINER = 'to';
+
+/* ---------------------------------------------------------------------------
+ * The answers to questions three and four
+ * ------------------------------------------------------------------------ */
+
+export const BESIDE_LABEL = {
+  open: 'Nothing, it is open on all sides',
+  one_side: 'Something on one side',
+  two_or_more: 'Something on two or more sides',
+  not_sure: 'I am not sure',
+} as const;
+
+export const ABOVE_LABEL = {
+  open_sky: 'Open sky',
+  tree: 'Under a tree',
+  roof: 'Under a roof or balcony',
+  one_end: 'Partly, at one end',
+} as const;
+
+/** How the read-back states the answer to question three. */
+export const SHADED_FROM_VALUE = {
+  open: 'nothing',
+  one_side: 'one side',
+  two_or_more: 'two or more sides',
+  not_sure: 'nothing you could see',
+} as const;
+
+/** How it states the answer to question four. */
+export const OVERHEAD_VALUE = {
+  open_sky: 'open sky',
+  tree: 'a tree',
+  roof: 'a roof',
+  one_end: 'covered at one end',
+} as const;
+
+/* ---------------------------------------------------------------------------
+ * The compass, and what each bearing means
+ * ------------------------------------------------------------------------ */
+
+/** What each bearing is called on the control, which is a single letter. */
+export const BEARING_LETTER = { east: 'E', south: 'S', west: 'W' } as const;
+
+/** What each bearing is called in a sentence. */
+export const BEARING_NAME = {
+  east: 'East facing',
+  south: 'South facing',
+  west: 'West facing',
+  not_sure: 'Not sure which way',
+} as const;
+
+/** The same, lowered, for the middle of the shortlist's own sentence. */
+export const BEARING_CLAUSE = {
+  east: 'east-facing',
+  south: 'south-facing',
+  west: 'west-facing',
+  not_sure: 'shaded or sunny',
+} as const;
+
+/**
+ * What the bearing means for this garden, which the control says before the
+ * gardener commits to it.
+ *
+ * `component-inputs.html` states the rule: "The compass returns a bearing, and
+ * a bearing means nothing to the user. The control says what the reading
+ * implies for their garden before they commit to it. That is the prime
+ * directive applied to an input: the user supplies the observation, the agent
+ * supplies the judgement."
+ *
+ * `south` and `not_sure` are the design system's own sentences, from
+ * `scenario-onboarding.html`. `east` and `west` are **an extension to this
+ * system and are marked as one**: they are the only two bearings the compass
+ * offers that no card writes a sentence for, and they belong back in the system
+ * rather than here. `east` follows the south-east example in
+ * `component-inputs.html`. `west` is deliberately not that sentence flipped,
+ * because the two are not mirrors of each other: an east wall takes gentle
+ * light while the air is still cool, and a west wall takes the same hours after
+ * the day has already heated up, which is harder on anything that wilts.
+ */
+export const BEARING_MEANING = {
+  east: 'That gets good morning light and cools off once the sun goes round, by mid afternoon.',
+  south: 'The best one there is. I will assume six hours of sun and correct it as things grow.',
+  west: 'That stays shaded until the middle of the day and then takes the full afternoon sun. It is the hotter half of the day, so anything that wilts easily will feel it.',
+  not_sure: 'That is fine. I will assume six hours of sun and correct it as things grow.',
+} as const;
+
+/* ---------------------------------------------------------------------------
+ * The greenhouse, which is part of answering where rather than a fifth question
+ * ------------------------------------------------------------------------ */
+
+/**
+ * The one thing a greenhouse is asked about, and the words the six kinds are
+ * offered in.
+ *
+ * **An extension to the design system, marked as one.** No card draws this
+ * screen, and the two cards that touch it pull in opposite directions.
+ * `scenario-four-questions.html` is absolute that step 3 asks four questions
+ * and never a fifth, and it puts the greenhouse branch inside those four:
+ * questions one and two unchanged, question three becomes whether it is shaded
+ * from outside, question four is not asked because a greenhouse is by
+ * definition covered. `greenhouseProfileSchema` refuses to create a greenhouse
+ * space without a profile, and `greenhouse_structure` is the one field of that
+ * profile with no value meaning "nothing".
+ *
+ * So it is asked at step 2, where the gardener is already saying where they
+ * will grow, and what kind of greenhouse it is is part of that answer. Step 3
+ * still asks four. The other four profile fields are not asked at all and take
+ * the value that claims nothing: see `space.ts`, which says what each one is
+ * and why claiming nothing is the safe direction.
+ *
+ * Every label is that value's own rationale in
+ * `data/enums/greenhouse_structure.yaml`, said in the gardener's words rather
+ * than the schema's, which is the same source `CONTAINER_KIND_NAMES` and
+ * `GROWING_MEDIUM_NAMES` take their words from.
+ */
+export const GREENHOUSE_STRUCTURE_QUESTION = 'What kind of greenhouse is it?';
+export const GREENHOUSE_STRUCTURE_BODY =
+  'How it is built decides how fast it warms up and how much of that heat it keeps overnight.';
+
+/** The six kinds, each said in the gardener's words rather than the schema's. */
+export const GREENHOUSE_STRUCTURE_LABEL = {
+  freestanding_glass: 'Glass, standing on its own',
+  freestanding_polycarbonate: 'Plastic sheet, standing on its own',
+  polytunnel: 'A polytunnel',
+  lean_to: 'Built against a house wall',
+  cold_frame: 'A cold frame with a lid',
+  window_greenhouse: 'A small box on a window',
+} as const;
+
+export const SHADED_FROM_OUTSIDE = 'Is anything shading it from outside?';
+export const SHADED_FROM_OUTSIDE_BODY =
+  'A wall, a fence or a tree outside the glass takes hours off the day inside it.';

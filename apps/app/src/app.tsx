@@ -10,9 +10,12 @@ import { hasSignedInBefore, signInWithGoogle } from './google-auth';
 import { TabShell } from './navigation';
 import { ReachabilityProvider } from './reachability';
 import { RecordProvider } from './record/provider';
+import { OnboardingScreen } from './screens/onboarding-screen';
 import { SignInScreen } from './screens/sign-in-screen';
 import { ThemeProvider, useScheme, useThemed } from './theme';
+import { useSeasonStore, SeasonProvider } from './use-season';
 import { useSession } from './use-session';
+import { useAccount } from './account';
 
 /**
  * The whole app: a session, or the screen that starts one.
@@ -57,6 +60,27 @@ function SignIn(): React.JSX.Element {
   return <SignInScreen onSignIn={signInWithGoogle} returning={returning} />;
 }
 
+/**
+ * The garden, or the seven steps that make one.
+ *
+ * The gate is whether the device holds a season. A gardener who has not been
+ * through onboarding has told the product nothing, and every screen behind the
+ * tab bar would have nothing true to draw: the seeded Minneapolis garden is a
+ * fixture for the harness and a developer, and putting it in front of somebody
+ * in Seville would be the product inventing a garden.
+ *
+ * The blank canvas while the device is read is the same one `Root` draws for
+ * the same reason. See the note there.
+ */
+function Garden(): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const store = useSeasonStore();
+  const { units } = useAccount();
+  if (store.reading || !units.ready) return <View style={styles.page} />;
+  if (store.season === null) return <OnboardingScreen units={units.preferences} />;
+  return <TabShell />;
+}
+
 /** Whichever of the three the session is in. */
 function Root(): React.JSX.Element {
   const styles = useThemed(THEMES);
@@ -74,7 +98,9 @@ function Root(): React.JSX.Element {
       <AccountProvider session={state.session}>
         <ReachabilityProvider>
           <RecordProvider>
-            <TabShell />
+            <SeasonProvider>
+              <Garden />
+            </SeasonProvider>
           </RecordProvider>
         </ReachabilityProvider>
       </AccountProvider>

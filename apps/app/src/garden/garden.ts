@@ -1,16 +1,17 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { GardenSpace } from '@trellis/domain';
 
-import { loadSeason } from '../day/season';
+import type { Season } from '../day/season';
 
 /**
  * The gardener's own garden, and the one place a stored garden becomes a drawn one.
  *
- * The same seam `loadSeason` is for the day. Today there is no onboarding and no
- * database read, so the garden is the single space the season was seeded from
- * and the curated records behind its plantings. When onboarding lands, the
- * gardener's spaces arrive from Supabase in this shape and only this function
- * changes; everything above it already reads a domain type.
+ * The same seam `seasonFromWire` is for the day. A season carries one space
+ * today, whether it is the seeded one or the one onboarding just wrote, so the
+ * garden is that space and the curated records behind its plantings. When a
+ * gardener can add a second space, their spaces arrive from Supabase in this
+ * shape and only this function changes; everything above it already reads a
+ * domain type.
  *
  * The list is what the whole Garden tab is built on, because the surface changes
  * shape with how many spaces are in it. One space is the garden and has no
@@ -26,12 +27,12 @@ export interface Garden {
 }
 
 /**
- * The garden the app opens on.
+ * The garden a season describes.
  *
+ * @param season - The gardener's season.
  * @returns The spaces and the records their plantings were curated from.
  */
-export function loadGarden(): Garden {
-  const season = loadSeason();
+export function gardenOf(season: Season): Garden {
   return { spaces: [season.space], crops: season.crops };
 }
 

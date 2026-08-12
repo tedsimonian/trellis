@@ -1,0 +1,206 @@
+import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { dateOfDayOfYear, dayAndMonth, deviceDateOf } from '../../day/calendar';
+import {
+  FINDING_YOU,
+  FIND_THIS_PLACE,
+  FOUND_YOU,
+  LOCATION_PROMISE,
+  LOOKING,
+  NEXT,
+  TOWN_FIELD_LABEL,
+  TYPE_A_POSTCODE,
+  USE_MY_LOCATION,
+  WHERE_DO_YOU_LIVE,
+  WHICH_TOWN,
+  WHICH_TOWN_BODY,
+  WHY_LOCATION,
+  WRONG_CITY,
+  frostDatesLine,
+  seasonLengthLine,
+} from '../../onboarding/copy';
+import type { OnboardingHandle } from '../../onboarding/use-onboarding';
+import { textStyle, useScheme, useThemed } from '../../theme';
+import { useClock } from '../../use-clock';
+import { zoneLine } from '../../you/copy';
+import { ChoiceButton, PrimaryButton, QuietButton } from '../../ui/controls';
+import { SunIcon } from '../../ui/icons';
+import { Card, Question, TownField } from '../../ui/onboarding';
+
+/**
+ * Step one, in its three states: the ask, the town, and what came back.
+ *
+ * The operating system's own permission sheet is the fourth and this app does
+ * not draw it. The prototype draws a picture of it so its flow reads end to
+ * end; the real one belongs to Android and appears when `expo-location` asks.
+ * Drawing our own would be a dialogue impersonating the system.
+ *
+ * The town is not a fallback. `data/enums/location_source.yaml` says so in as
+ * many words: "The user typed a place. A first-class path, never a fallback."
+ * It reaches the same climate cell by the same derivation, which is what the
+ * refusal line promises and what makes the promise true.
+ */
+
+function createStyles(scheme: ColorScheme) {
+  return StyleSheet.create({
+    // What went wrong, or what the flow is waiting on, under the control that
+    // is waiting. The same shape the sign-in screen states a failure in.
+    aside: {
+      ...textStyle('bodyMedium'),
+      color: color('text.secondary', scheme),
+      marginTop: tokens.space.sm,
+    },
+    kicker: {
+      ...textStyle('label'),
+      color: color('text.muted', scheme),
+      textTransform: 'uppercase',
+    },
+    matches: {
+      gap: tokens.space.xs,
+      marginTop: tokens.space.md,
+    },
+    // The place itself, which is the one thing the gardener came to this screen
+    // to be told. `displayMedium` is what the prototype sets it at, and it is a
+    // serif step: the product is stating what it found rather than asking.
+    place: {
+      ...textStyle('displayMedium'),
+      color: color('text.primary', scheme),
+      marginBottom: tokens.space.md,
+      marginTop: tokens.space.xs,
+    },
+    promise: {
+      ...textStyle('bodyMedium'),
+      color: color('text.muted', scheme),
+      marginTop: tokens.space.sm,
+    },
+    wrong: {
+      ...textStyle('bodyMedium'),
+      color: color('text.secondary', scheme),
+      marginTop: tokens.space.md,
+    },
+  });
+}
+
+/** Both palettes, built once at module load. */
+const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+
+/** What a screen of this step says under its control while it waits or fails. */
+function Aside({ flow, waiting }: { readonly flow: OnboardingHandle; readonly waiting: string }) {
+  const styles = useThemed(THEMES);
+  const { phase } = flow.state;
+  if (phase.kind === 'working') return <Text style={styles.aside}>{waiting}</Text>;
+  if (phase.kind === 'failed') return <Text style={styles.aside}>{phase.message}</Text>;
+  return null;
+}
+
+/**
+ * Step 1: where do you live.
+ *
+ * @param props.flow - The flow.
+ */
+export function LiveScreen({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
+  const scheme = useScheme();
+  const styles = useThemed(THEMES);
+  const working = flow.state.phase.kind === 'working';
+  return (
+    <>
+      <SunIcon color={color('status.cold.base', scheme)} size={tokens.icon.size.xl} />
+      <Question body={WHY_LOCATION} title={WHERE_DO_YOU_LIVE} />
+      <Text style={styles.promise}>{LOCATION_PROMISE}</Text>
+      <Aside flow={flow} waiting={FINDING_YOU} />
+      <View style={styles.matches}>
+        <PrimaryButton disabled={working} label={USE_MY_LOCATION} onPress={flow.useMyLocation} />
+        <QuietButton
+          label={TYPE_A_POSTCODE}
+          onPress={() => {
+            flow.answer({});
+            flow.next();
+          }}
+        />
+      </View>
+    </>
+  );
+}
+
+/**
+ * Step 1, typed: which town are you in.
+ *
+ * A name that matched several places offers them as choices rather than picking
+ * the largest, because the gardener knows which Springfield they live in and
+ * the product does not.
+ *
+ * @param props.flow - The flow.
+ */
+export function TownScreen({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const { town, matches, phase } = flow.state;
+  return (
+    <>
+      <Question body={WHICH_TOWN_BODY} title={WHICH_TOWN} />
+      <View style={styles.matches}>
+        <TownField
+          label={TOWN_FIELD_LABEL}
+          onChange={flow.setTown}
+          onSubmit={flow.findTown}
+          value={town}
+        />
+        <Aside flow={flow} waiting={LOOKING} />
+        {matches.map((place) => (
+          <ChoiceButton
+            key={`${place.label}-${String(place.latitude)}-${String(place.longitude)}`}
+            label={place.label}
+            onPress={() => {
+              flow.takeMatch(place);
+            }}
+          />
+        ))}
+        <PrimaryButton
+          disabled={town.length === 0 || phase.kind === 'working'}
+          label={FIND_THIS_PLACE}
+          onPress={flow.findTown}
+        />
+      </View>
+    </>
+  );
+}
+
+/**
+ * Step 1c: found you.
+ *
+ * Every figure on it is read off the climate cell that was just derived. The
+ * two frost dates are its median percentiles turned into this year's calendar
+ * days, which is the same conversion the You tab makes for the same two facts.
+ *
+ * @param props.flow - The flow.
+ */
+export function FoundScreen({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const today = deviceDateOf(useClock());
+  const place = flow.state.answers.place;
+  if (place === null) return <></>;
+  const { climate } = place;
+  const lastFrost = dateOfDayOfYear(today, climate.last_spring_frost.p50_day_of_year);
+  const firstFrost = dateOfDayOfYear(today, climate.first_autumn_frost.p50_day_of_year);
+  const dates =
+    lastFrost === null || firstFrost === null
+      ? ''
+      : `${frostDatesLine(dayAndMonth(lastFrost), dayAndMonth(firstFrost))} `;
+  return (
+    <>
+      <Text style={styles.kicker}>{FOUND_YOU}</Text>
+      <Text style={styles.place}>{place.location.label}</Text>
+      <Card
+        body={`${dates}${seasonLengthLine(climate.growing_season_days)}`}
+        heading={zoneLine(climate.hardiness_zone)}
+        rule="growth"
+      />
+      <Text style={styles.wrong}>{WRONG_CITY}</Text>
+    </>
+  );
+}
+
+/** The one control under step 1c, which is the only way on from it. */
+export function FoundFoot({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
+  return <PrimaryButton label={NEXT} onPress={flow.next} />;
+}

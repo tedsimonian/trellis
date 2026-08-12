@@ -37,18 +37,28 @@ const MEANT = '.ts';
  */
 const HARNESS_FLAG = 'TRELLIS_VISUAL_HARNESS';
 
-/** What a file is called when it stands in for its neighbour under the harness. */
-const HARNESS_SUFFIX = '.harness.ts';
+/**
+ * What a file is called when it stands in for its neighbour under the harness.
+ *
+ * Two, because a stand-in for a module that draws something has to draw it too:
+ * `use-season.tsx` is replaced by `use-season.harness.tsx`, and a stand-in that
+ * had to be plain TypeScript would have to write its JSX by hand.
+ */
+const HARNESS_SUFFIXES = ['.harness.ts', '.harness.tsx'];
+
+/** The extensions a stand-in can replace, paired with the suffix each takes. */
+const STAND_IN_EXTENSIONS = ['.ts', '.tsx'];
 
 /**
  * The file that stands in for this one, where the harness wrote one.
  *
  * @param {string} resolvedPath - The file Metro's own resolver landed on.
- * @param {string} sibling - The stand-in beside it.
  * @returns {string | null} That file, or null when there is none.
  */
-function standInBeside(resolvedPath, sibling) {
-  if (resolvedPath.endsWith(HARNESS_SUFFIX)) return null;
+function standInBeside(resolvedPath) {
+  const extension = STAND_IN_EXTENSIONS.find((candidate) => resolvedPath.endsWith(candidate));
+  if (extension === undefined) return null;
+  const sibling = `${resolvedPath.slice(0, -extension.length)}.harness${extension}`;
   return fs.existsSync(sibling) ? sibling : null;
 }
 
@@ -64,12 +74,10 @@ function standInBeside(resolvedPath, sibling) {
  * @returns {string | null} The file to use instead, or null to keep this one.
  */
 function harnessStandIn(resolvedPath, originModulePath) {
-  const wanted =
-    process.env[HARNESS_FLAG] === '1' &&
-    resolvedPath.endsWith(MEANT) &&
-    !originModulePath.endsWith(HARNESS_SUFFIX);
-  if (!wanted) return null;
-  return standInBeside(resolvedPath, `${resolvedPath.slice(0, -MEANT.length)}${HARNESS_SUFFIX}`);
+  const asked = process.env[HARNESS_FLAG] === '1';
+  const fromStandIn = HARNESS_SUFFIXES.some((suffix) => originModulePath.endsWith(suffix));
+  if (!asked || fromStandIn) return null;
+  return standInBeside(resolvedPath);
 }
 
 /**

@@ -30,6 +30,39 @@ import { Pressable } from './pressable';
 /** How many units wide the box every path below is drawn on is. */
 const VIEW_BOX_UNITS = 24;
 
+/* The geometry of the four glyphs onboarding adds, in the 24 by 24 box.
+   Every number is the prototype's own, and the shapes are its symbol
+   definitions redrawn: `#i-sun`, `#i-clock`, `#i-bed` and `#i-window`. A path
+   string carries its coordinates inline, as every other glyph here does; only
+   the shapes React Native draws as elements need their numbers named. */
+
+/** The middle of the box, which both round glyphs sit on. */
+const SUN_CENTRE = 12;
+
+/** How wide the sun's disc is, before its rays. */
+const SUN_RADIUS = 4.6;
+
+/** How wide the clock's face is, which nearly fills the box. */
+const CLOCK_RADIUS = 8.6;
+
+/**
+ * The bed, seen from above: a frame with three boards across it.
+ *
+ * Placed by a transform rather than by `x` and `y`, which react-native-svg
+ * deprecates on a shape in favour of one.
+ */
+const BED_X = 2.4;
+const BED_Y = 6.6;
+const BED_WIDTH = 19.2;
+const BED_HEIGHT = 11.4;
+const BED_CORNER = 2.2;
+
+/** The glazed frame, which is square in the box and sits on a sill. */
+const WINDOW_INSET = 3.4;
+const WINDOW_WIDTH = 17.2;
+const WINDOW_HEIGHT = 14.2;
+const WINDOW_CORNER = 1.6;
+
 /** The box every path below is drawn on. */
 const VIEW_BOX = `0 0 ${String(VIEW_BOX_UNITS)} ${String(VIEW_BOX_UNITS)}`;
 
@@ -395,6 +428,108 @@ export function PlusIcon({ size, color }: IconProps): React.JSX.Element {
         stroke={color}
         strokeLinecap="round"
         strokeWidth={tokens.icon.strokeHeavy}
+      />
+    </Svg>
+  );
+}
+
+/**
+ * The sun, which stands over the question about where a gardener lives.
+ *
+ * Where they live is a question about light before it is a question about
+ * frost, and the glyph is what says so before the sentence does. The prototype
+ * draws it on step one in the cold ink, which is the same hue the frost dates
+ * under it are stated in.
+ */
+export function SunIcon({ size, color }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      <Circle
+        cx={SUN_CENTRE}
+        cy={SUN_CENTRE}
+        fill="none"
+        r={SUN_RADIUS}
+        stroke={color}
+        strokeWidth={tokens.icon.stroke}
+      />
+      <Path
+        d="M12 2.4v2.6M12 19v2.6M3.4 12H6M18 12h2.6M5.9 5.9l1.8 1.8M16.3 16.3l1.8 1.8M18.1 5.9l-1.8 1.8M7.7 16.3l-1.8 1.8"
+        stroke={color}
+        strokeLinecap="round"
+        strokeWidth={tokens.icon.strokeHeavy}
+      />
+    </Svg>
+  );
+}
+
+/**
+ * A clock, which stands over the question about how much time a gardener has.
+ *
+ * It is the one question in the flow that is about the gardener rather than
+ * about the garden, and the prototype draws it in the rest ink for that reason.
+ */
+export function ClockIcon({ size, color }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      <Circle
+        cx={SUN_CENTRE}
+        cy={SUN_CENTRE}
+        fill="none"
+        r={CLOCK_RADIUS}
+        stroke={color}
+        strokeWidth={tokens.icon.stroke}
+      />
+      <Path
+        d="M12 7.2V12l3.2 2.1"
+        fill="none"
+        stroke={color}
+        strokeLinecap="round"
+        strokeWidth={tokens.icon.stroke}
+      />
+    </Svg>
+  );
+}
+
+/** A bed seen from above, which is what growing outdoors is offered as. */
+export function BedIcon({ size, color }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      <Rect
+        fill="none"
+        height={BED_HEIGHT}
+        rx={BED_CORNER}
+        stroke={color}
+        strokeWidth={tokens.icon.stroke}
+        transform={[{ translateX: BED_X }, { translateY: BED_Y }]}
+        width={BED_WIDTH}
+      />
+      <Path
+        d="M2.4 10.4h19.2M8.6 6.6V18M15.4 6.6V18"
+        stroke={color}
+        strokeWidth={tokens.icon.stroke}
+      />
+    </Svg>
+  );
+}
+
+/** A glazed frame, which is what growing in a greenhouse is offered as. */
+export function WindowIcon({ size, color }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      <Rect
+        fill="none"
+        height={WINDOW_HEIGHT}
+        rx={WINDOW_CORNER}
+        stroke={color}
+        strokeWidth={tokens.icon.stroke}
+        transform={[{ translateX: WINDOW_INSET }, { translateY: WINDOW_INSET }]}
+        width={WINDOW_WIDTH}
+      />
+      <Path
+        d="M12 3.4v14.2M3.4 10.5h17.2M2 20.6h20"
+        stroke={color}
+        strokeLinecap="round"
+        strokeWidth={tokens.icon.stroke}
       />
     </Svg>
   );

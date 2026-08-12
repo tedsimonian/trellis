@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   areaUnitName,
+  formatArea,
   defaultUnitPreferences,
   formatMeasurement,
   formatWaterOverArea,
@@ -183,6 +184,14 @@ describe('formatWaterOverArea', () => {
     // A half inch over a square yard is 1296/231 divided by two.
     expect(formatWaterOverArea(depth, IMPERIAL)).toBe('2.8 gallons');
     expect(areaUnitName(IMPERIAL)).toBe('square yard');
+  });
+
+  it('writes an area beside its figure as a symbol, not as a word', () => {
+    // "0.9 square metre" is not a thing anybody writes in a table, and the card
+    // writes "0.9 m²". Both spellings are the same unit and neither reads
+    // correctly in the other's place.
+    expect(formatArea('0.9', METRIC)).toBe('0.9 m\u00b2');
+    expect(formatArea('1.1', IMPERIAL)).toBe('1.1 yd\u00b2');
   });
 
   it('states an inch of water as the bucketful it is', () => {

@@ -1,0 +1,220 @@
+import type {
+  ClimateCell,
+  ContainerKind,
+  Exposure,
+  GreenhouseStructure,
+  Location,
+  ShadeLevel,
+  SpacePurpose,
+  WeeklyTimeBudget,
+} from '@trellis/domain';
+
+/**
+ * Everything the gardener has said so far, in one record.
+ *
+ * One reducer for the whole flow, which is `scenario-onboarding.html`'s own
+ * React Native note: "the answers in one reducer, so back always works and
+ * nothing is written to the server until the last step". Every field is null
+ * until it is answered, and null is genuinely "not said" rather than a default
+ * standing in for one. Step 5 in particular has no default and no skip,
+ * because a shortlist assembled without it "would be the agent guessing at the
+ * one thing it was told never to guess at".
+ */
+
+/** Where the gardener is, and what that place's climate turned out to be. */
+export interface FoundPlace {
+  /** The place, in the shape `garden_spaces.location` holds. */
+  readonly location: Location;
+  /** The cell derived for the rounded coordinate, before the terrain guard. */
+  readonly climate: ClimateCell;
+}
+
+/** What is beside the space, which is question three of the four. */
+export const BESIDE_ANSWERS = ['open', 'one_side', 'two_or_more', 'not_sure'] as const;
+export type BesideAnswer = (typeof BESIDE_ANSWERS)[number];
+
+/** What is above it, which is question four. */
+export const ABOVE_ANSWERS = ['open_sky', 'tree', 'roof', 'one_end'] as const;
+export type AboveAnswer = (typeof ABOVE_ANSWERS)[number];
+
+/** Which way it faces, which is step four. `not_sure` is a first-class answer. */
+export const ASPECT_ANSWERS = ['east', 'south', 'west', 'not_sure'] as const;
+export type AspectAnswer = (typeof ASPECT_ANSWERS)[number];
+
+/** Everything the flow has been told. */
+export interface OnboardingAnswers {
+  readonly place: FoundPlace | null;
+  readonly exposure: Exposure | null;
+  /**
+   * What kind of greenhouse it is, asked at step 2 and only of a greenhouse.
+   *
+   * Null everywhere else, and the one profile field onboarding gathers. See
+   * `copy.ts` for why it is asked there rather than as a fifth question.
+   */
+  readonly greenhouseStructure: GreenhouseStructure | null;
+  readonly containerKind: ContainerKind | null;
+  /** How many of them, which is the container's own `quantity`. */
+  readonly count: number | null;
+  /** The identity of the band picked for each dimension. See `bands.ts`. */
+  readonly lengthBandId: string | null;
+  readonly widthBandId: string | null;
+  readonly depthBandId: string | null;
+  readonly beside: BesideAnswer | null;
+  readonly above: AboveAnswer | null;
+  readonly aspect: AspectAnswer | null;
+  readonly purpose: SpacePurpose | null;
+  readonly timeBudget: WeeklyTimeBudget | null;
+  /** The slugs the gardener ticked on the shortlist. Nothing is pre-ticked. */
+  readonly picks: readonly string[];
+}
+
+/** Nothing said yet, which is where every run of the flow starts. */
+export const NO_ANSWERS: OnboardingAnswers = {
+  place: null,
+  exposure: null,
+  greenhouseStructure: null,
+  containerKind: null,
+  count: null,
+  lengthBandId: null,
+  widthBandId: null,
+  depthBandId: null,
+  beside: null,
+  above: null,
+  aspect: null,
+  purpose: null,
+  timeBudget: null,
+  picks: [],
+};
+
+/** The named answers, with their nulls taken off. */
+export type Given<K extends keyof OnboardingAnswers> = {
+  readonly [P in K]: NonNullable<OnboardingAnswers[P]>;
+};
+
+/**
+ * The named answers, or null where any one of them has not been given.
+ *
+ * Several screens need three or four answers at once and can draw nothing
+ * without all of them. Written out, that is a guard of four `=== null` arms per
+ * screen, which is four ways to forget one. This is the same guard once, and it
+ * narrows, so what comes back cannot still be null.
+ *
+ * `picks` is the one field this never helps with, because an empty list is a
+ * real answer and not an absent one.
+ *
+ * @param answers - Everything said so far.
+ * @param keys - Which of them the caller needs.
+ * @returns Those answers with their nulls removed, or null.
+ */
+export function answered<K extends keyof OnboardingAnswers>(
+  answers: OnboardingAnswers,
+  keys: readonly K[],
+): Given<K> | null {
+  const given: Partial<Record<K, unknown>> = {};
+  for (const key of keys) {
+    const value = answers[key];
+    if (value === null) return null;
+    given[key] = value;
+  }
+  return given as Given<K>;
+}
+
+/**
+ * The shade one answer implies, on the enumeration's own ladder.
+ *
+ * `data/enums/shade_level.yaml` is ordered, and each value carries what it
+ * means: `none` is nothing blocking the sun through the day, `light` is dappled
+ * or brief shade that does not change crop suitability, `partial` is a
+ * meaningful part of the day, and `heavy` is most of it.
+ *
+ * `not_sure` is `none` because the four-questions card says so outright: "Not
+ * sure is a real answer here and is treated as open. Sun is measured again by
+ * what actually grows, so a wrong guess corrects itself within a season."
+ */
+const SHADE_BESIDE: Readonly<Record<BesideAnswer, ShadeLevel>> = {
+  open: 'none',
+  one_side: 'light',
+  two_or_more: 'partial',
+  not_sure: 'none',
+};
+
+/**
+ * The shade the thing overhead implies, on the same ladder.
+ *
+ * A roof is the only answer that reaches `heavy`, because it is the only one
+ * that removes the sky rather than filtering it. A tree is `partial` because a
+ * canopy is dappled for part of the day and open for the rest, and one end of a
+ * bed being covered is `light` for the bed as a whole.
+ */
+const SHADE_ABOVE: Readonly<Record<AboveAnswer, ShadeLevel>> = {
+  open_sky: 'none',
+  one_end: 'light',
+  tree: 'partial',
+  roof: 'heavy',
+};
+
+/** The ladder itself, low to high, so two answers can be compared. */
+const SHADE_ORDER: readonly ShadeLevel[] = ['none', 'light', 'partial', 'heavy'];
+
+/**
+ * How shaded the space is, from what is beside it and what is over it.
+ *
+ * The heavier of the two rather than a sum, because the field states one
+ * condition and a bed under a roof is shaded whatever stands next to it. The
+ * enumeration is ordered, which is what makes "heavier" a fact about the
+ * vocabulary rather than a judgement made here.
+ *
+ * Under cover there is nothing over it to ask about, so `above` is null and the
+ * answer is whatever stands beside it. That is not a default standing in for an
+ * observation: the roof of a greenhouse is the greenhouse, and `exposure`
+ * already says so.
+ *
+ * @param beside - What is next to the space.
+ * @param above - What is over it, or null where the question was not asked.
+ * @returns The value `garden_spaces.shade_level` takes.
+ */
+export function shadeLevelFrom(beside: BesideAnswer, above: AboveAnswer | null): ShadeLevel {
+  const fromBeside = SHADE_BESIDE[beside];
+  if (above === null) return fromBeside;
+  const fromAbove = SHADE_ABOVE[above];
+  return SHADE_ORDER.indexOf(fromAbove) > SHADE_ORDER.indexOf(fromBeside) ? fromAbove : fromBeside;
+}
+
+/** Degrees clockwise from north for each bearing the compass offers. */
+const BEARING_DEGREES: Readonly<Record<Exclude<AspectAnswer, 'not_sure'>, number>> = {
+  east: 90,
+  south: 180,
+  west: 270,
+};
+
+/**
+ * The bearing the space faces, or null where the gardener said they did not know.
+ *
+ * Null rather than a guess, and `aspect_degrees` is optional in the schema for
+ * exactly this: "I am not sure" is a first-class answer and writing a bearing
+ * for it would be the product inventing an observation.
+ *
+ * @param aspect - What the gardener picked on the compass.
+ * @returns The bearing in degrees, or null.
+ */
+export function aspectDegreesFrom(aspect: AspectAnswer): number | null {
+  return aspect === 'not_sure' ? null : BEARING_DEGREES[aspect];
+}
+
+/**
+ * How many hours of sun a day the space is reckoned to get.
+ *
+ * Six, which is the one figure the design system states for this question and
+ * it states it twice: `scenario-onboarding.html` draws "I will assume six hours
+ * of sun and correct it as things grow" against the south bearing, and its own
+ * table says "I am not sure" "assumes six hours and corrects itself from how
+ * things actually grow".
+ *
+ * It does not vary by bearing, and that is the enumeration's own division of
+ * labour rather than an omission: `shade_level` is defined as "how much the
+ * space is shaded by things the sun-hours estimate does not already capture",
+ * so what is beside and above the bed carries the rest and this figure carries
+ * the open-sky case. What corrects it is the same thing the card names, which
+ * is how the plants actually grow.
+ */
+export const ASSUMED_SUN_HOURS = 6;

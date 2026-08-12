@@ -4,8 +4,10 @@ import { Text } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ThemeProvider } from '../theme';
+import { loadSeason } from '../day/season';
+import { SeededSeasonProvider } from '../use-season.test-helper';
 import { Pressable } from '../ui/pressable';
-import { loadGarden } from './garden';
+import { gardenOf } from './garden';
 import { MARKS_KEY, type SupplyMarks } from './marks';
 import { useGarden } from './use-garden';
 
@@ -31,7 +33,7 @@ const READY = 'ready';
 const UNITS: UnitPreferences = { length: 'metric', temperature: 'celsius' };
 
 /** Two plantings out of the seeded garden, which is what a card would be marking. */
-const [FIRST_PLANTING, SECOND_PLANTING] = loadGarden().spaces.flatMap((space) =>
+const [FIRST_PLANTING, SECOND_PLANTING] = gardenOf(loadSeason()).spaces.flatMap((space) =>
   space.plantings.map((planting) => planting.id),
 );
 
@@ -116,7 +118,9 @@ describe('the gardener marking two plants in one tick', () => {
 
     await render(
       <ThemeProvider>
-        <Probe />
+        <SeededSeasonProvider>
+          <Probe />
+        </SeededSeasonProvider>
       </ThemeProvider>,
     );
     await waitFor(() => {
@@ -136,7 +140,9 @@ describe('the gardener marking two plants in one tick', () => {
   it('writes nothing until a plant is marked', async () => {
     await render(
       <ThemeProvider>
-        <Probe />
+        <SeededSeasonProvider>
+          <Probe />
+        </SeededSeasonProvider>
       </ThemeProvider>,
     );
     await waitFor(() => {

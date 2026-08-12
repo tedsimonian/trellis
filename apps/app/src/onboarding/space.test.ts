@@ -1,0 +1,185 @@
+import { defaultUnitPreferences } from '@trellis/domain';
+import { describe, expect, it } from 'vitest';
+
+import { CROP_CATALOGUE } from '../generated/crop-catalogue';
+import { loadSeason } from '../day/season';
+import { NO_ANSWERS, shadeLevelFrom, type OnboardingAnswers } from './answers';
+import { depthBands, lengthBands } from './bands';
+import { isComplete, spaceFrom, type CompletedAnswers } from './space';
+
+/**
+ * The one durable thing onboarding produces, and every field it fills in
+ * without being told.
+ *
+ * `spaceFrom` ends on the real schema, so a space this module could not legally
+ * build fails here rather than three screens later. That is most of what these
+ * tests are: the schema is the assertion and this proves the answers reach it.
+ */
+
+const METRIC = defaultUnitPreferences('DE');
+const IMPERIAL = defaultUnitPreferences('US');
+
+/** The place a test garden is in, taken from the seeded season's own cell. */
+const PLACE = { location: loadSeason().space.location, climate: loadSeason().climate };
+
+/** The day the plantings were planned on. */
+const PLANNED_ON = '2027-04-15';
+
+/** Everything the outdoor branch asks for, answered. */
+const OUTDOOR: CompletedAnswers = {
+  ...NO_ANSWERS,
+  place: PLACE,
+  exposure: 'outdoor',
+  containerKind: 'raised_bed',
+  count: 2,
+  lengthBandId: lengthBands('metric')[1]?.id ?? '',
+  widthBandId: lengthBands('metric')[0]?.id ?? '',
+  depthBandId: depthBands('metric')[2]?.id ?? '',
+  beside: 'one_side',
+  above: 'open_sky',
+  aspect: 'south',
+  purpose: 'food',
+  timeBudget: 'thirty_minutes',
+  picks: ['radish'],
+};
+
+/** The space those answers build. */
+function build(answers: CompletedAnswers, units = METRIC) {
+  return spaceFrom({
+    id: 'space-under-test',
+    answers,
+    units,
+    plannedOn: PLANNED_ON,
+    catalogue: CROP_CATALOGUE,
+  });
+}
+
+describe('what the gardener said, in the shape the schema holds', () => {
+  it('takes the purpose through, because the shortlist is its reader', () => {
+    expect(build(OUTDOOR).purpose).toBe('food');
+  });
+
+  it('names the space the phrase the gardener just confirmed', () => {
+    expect(build(OUTDOOR).name).toBe('Two raised beds');
+    expect(build({ ...OUTDOOR, count: 1 }).name).toBe('One raised bed');
+  });
+
+  it('counts the containers rather than making one of each', () => {
+    const space = build(OUTDOOR);
+    expect(space.containers).toHaveLength(1);
+    expect(space.containers[0]?.quantity).toBe(2);
+  });
+
+  it('turns a band into the figure at its middle', () => {
+    // The third metric depth band is 20 cm to 30 cm, so its figure is 25.
+    expect(build(OUTDOOR).containers[0]?.depth_cm).toBe(25);
+  });
+
+  it('takes a band that is open at the top at its boundary', () => {
+    const deepest = depthBands('metric')[3]?.id ?? '';
+    expect(build({ ...OUTDOOR, depthBandId: deepest }).containers[0]?.depth_cm).toBe(30);
+  });
+
+  it('gives a bed a volume and gives a pot none', () => {
+    expect(build(OUTDOOR).containers[0]?.volume_l).toBeGreaterThan(0);
+    const pot = build({ ...OUTDOOR, containerKind: 'pot', lengthBandId: null, widthBandId: null });
+    expect(pot.containers[0]?.volume_l).toBeUndefined();
+  });
+
+  it('reads the band table for the gardener own units', () => {
+    const imperial: CompletedAnswers = {
+      ...OUTDOOR,
+      lengthBandId: lengthBands('imperial')[1]?.id ?? '',
+      widthBandId: lengthBands('imperial')[0]?.id ?? '',
+      depthBandId: depthBands('imperial')[2]?.id ?? '',
+    };
+    // The same three answers, one place along each table. Metric reads 1.5 m by
+    // 1 m by 25 cm, and imperial reads 4 ft 6 in by 3 ft by 10 in, because the
+    // two tables are chosen per unit system rather than converted.
+    expect(build(OUTDOOR).containers[0]?.volume_l).toBe(375);
+    expect(build(imperial, IMPERIAL).containers[0]?.volume_l).toBeCloseTo(318.56, 1);
+  });
+});
+
+describe('what it never invents', () => {
+  it('writes no bearing where the gardener said they did not know', () => {
+    expect(build({ ...OUTDOOR, aspect: 'not_sure' }).aspect_degrees).toBeUndefined();
+    expect(build(OUTDOOR).aspect_degrees).toBe(180);
+  });
+
+  it('leaves the fill unsaid, because nobody asked what is in it', () => {
+    expect(build(OUTDOOR).containers[0]?.growing_medium).toBeUndefined();
+  });
+
+  it('claims no grow light', () => {
+    expect(build(OUTDOOR).grow_light).toBe('none');
+  });
+
+  it('starts every planting planned rather than in the ground', () => {
+    const [planting] = build(OUTDOOR).plantings;
+    expect(planting?.status).toBe('planned');
+    expect(planting?.started_on).toBeUndefined();
+    expect(planting?.stage_entered_on).toBe(PLANNED_ON);
+  });
+
+  it('reads how a crop begins off its own record', () => {
+    expect(build(OUTDOOR).plantings[0]?.source).toBe('seed');
+  });
+});
+
+describe('the greenhouse, which the schema will not let through without a profile', () => {
+  const GREENHOUSE: CompletedAnswers = {
+    ...OUTDOOR,
+    exposure: 'greenhouse',
+    greenhouseStructure: 'polytunnel',
+    above: null,
+  };
+
+  it('carries the structure the gardener chose', () => {
+    expect(build(GREENHOUSE).greenhouse?.structure).toBe('polytunnel');
+  });
+
+  it('claims no heat, which is the direction that never promises protection', () => {
+    const profile = build(GREENHOUSE).greenhouse;
+    expect(profile?.heating).toBe('none');
+    expect(profile?.heater_set_point_c).toBeUndefined();
+    expect(profile?.thermometer).toBe('none');
+  });
+
+  it('sits its space inside a greenhouse', () => {
+    expect(build(GREENHOUSE).placement).toBe('greenhouse_interior');
+  });
+
+  it('takes its shade from what is beside it, because nothing was asked overhead', () => {
+    expect(build(GREENHOUSE).shade_level).toBe(shadeLevelFrom('one_side', null));
+  });
+});
+
+describe('whether the flow has been told enough', () => {
+  it('refuses a bed with no length', () => {
+    expect(isComplete({ ...OUTDOOR, lengthBandId: null })).toBe(false);
+  });
+
+  it('accepts a pot with no length, because it was never asked for one', () => {
+    const pot: OnboardingAnswers = {
+      ...OUTDOOR,
+      containerKind: 'pot',
+      lengthBandId: null,
+      widthBandId: null,
+    };
+    expect(isComplete(pot)).toBe(true);
+  });
+
+  it('refuses a greenhouse with no structure', () => {
+    const greenhouse: OnboardingAnswers = { ...OUTDOOR, exposure: 'greenhouse', above: null };
+    expect(isComplete(greenhouse)).toBe(false);
+  });
+
+  it('refuses an outdoor space that was never asked what is overhead', () => {
+    expect(isComplete({ ...OUTDOOR, above: null })).toBe(false);
+  });
+
+  it('refuses a flow that has said nothing at all', () => {
+    expect(isComplete(NO_ANSWERS)).toBe(false);
+  });
+});

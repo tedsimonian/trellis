@@ -1,0 +1,135 @@
+import type { UnitPreferences } from '@trellis/domain';
+
+import { loadSeason } from '../day/season';
+import { NO_ANSWERS, type OnboardingAnswers } from './answers';
+import { depthBands, lengthBands } from './bands';
+import { ONBOARDING_ROUTES, type OnboardingRoute } from './steps';
+import {
+  START,
+  useOnboarding as useRealOnboarding,
+  type OnboardingHandle,
+  type OnboardingState,
+} from './use-onboarding';
+
+/**
+ * Onboarding, opened on any one of its screens, so the harness can photograph
+ * them.
+ *
+ * `metro.config.js` resolves this file in place of `use-onboarding.ts` when the
+ * visual harness asks it to, and never otherwise. Without it only the first
+ * screen has a picture: every screen after it is behind a device location fix
+ * and two network lookups, and a browser has neither.
+ *
+ * **It delegates unless it is asked not to.** Off the flag this is the real
+ * hook with the real starting state, so a build without this file walks exactly
+ * what a gardener walks.
+ *
+ * What it does not stand in for is the flow itself. The reducer, the route
+ * table and every screen are the real ones: this changes only where the flow is
+ * standing when the shutter opens.
+ */
+
+/** Where the harness names the screen it wants. Device storage, as the others are. */
+export const HARNESS_ONBOARDING_KEY = 'trellis.harness.onboarding.v1';
+
+/** What sits between a route and the question index in the flag's value. */
+const FLAG_SEPARATOR = ':';
+
+/** How many parts a flag has when it names a question of step three. */
+const FLAG_PARTS_WITH_QUESTION = 2;
+
+/**
+ * The place the seeded season was derived for, which is a real derived cell.
+ *
+ * The same Minneapolis garden every other harness fixture stands on, so a
+ * photograph of step 1c shows a zone and two frost dates that were derived from
+ * the ERA5-Land archive rather than typed here.
+ */
+const SEEDED_PLACE = { location: loadSeason().space.location, climate: loadSeason().climate };
+
+/**
+ * Everything a gardener would have said by the last screen.
+ *
+ * Two raised beds, open on one side and under open sky, facing south, for food,
+ * with half an hour a week. The bands are the metric table's because the seeded
+ * garden is stated in metres; a run in imperial reads the same positions out of
+ * the other table, which is `bandById` falling back to the first band rather
+ * than carrying an index across.
+ */
+const SEEDED_ANSWERS: OnboardingAnswers = {
+  ...NO_ANSWERS,
+  place: SEEDED_PLACE,
+  exposure: 'outdoor',
+  containerKind: 'raised_bed',
+  count: 2,
+  lengthBandId: lengthBands('metric')[1]?.id ?? '',
+  widthBandId: lengthBands('metric')[0]?.id ?? '',
+  depthBandId: depthBands('metric')[2]?.id ?? '',
+  beside: 'one_side',
+  above: 'open_sky',
+  aspect: 'south',
+  purpose: 'food',
+  timeBudget: 'thirty_minutes',
+};
+
+/** Whether this is a route the flow has, so a mistyped flag draws nothing odd. */
+function isRoute(name: string | undefined): name is OnboardingRoute {
+  return name !== undefined && (ONBOARDING_ROUTES as readonly string[]).includes(name);
+}
+
+/**
+ * What the harness wrote, or null where it wrote nothing.
+ *
+ * `localStorage` and not `AsyncStorage`, because this is answered while the
+ * first state is being built and an asynchronous read would draw the first
+ * screen for a frame first.
+ */
+function flagRead(): string | null {
+  try {
+    return globalThis.localStorage.getItem(HARNESS_ONBOARDING_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** Which question of step three a flag names, which is the first unless it says. */
+function questionIn(parts: readonly string[]): number {
+  const asked = parts.length === FLAG_PARTS_WITH_QUESTION ? Number(parts[1]) : 0;
+  return Number.isNaN(asked) ? 0 : asked;
+}
+
+/**
+ * The screen the harness asked for, or null where it asked for none.
+ *
+ * @returns The state to open on, or null.
+ */
+function askedFor(): OnboardingState | null {
+  const flag = flagRead();
+  if (flag === null) return null;
+  const parts = flag.split(FLAG_SEPARATOR);
+  const [name] = parts;
+  if (!isRoute(name)) return null;
+  // The plant list is drawn over the shortlist rather than being a screen of
+  // its own, which is what `onboarding-screen.tsx` reads `plantsOpen` for. So
+  // asking for it stands the flow on the shortlist with the list open, which is
+  // exactly where a gardener who pressed the escape route would be.
+  const open = name === 'Plants';
+  return {
+    ...START,
+    cursor: { route: open ? 'Shortlist' : name, question: questionIn(parts) },
+    answers: SEEDED_ANSWERS,
+    plantsOpen: open,
+  };
+}
+
+/**
+ * The flow, opened where the harness asked for.
+ *
+ * @param units - The gardener's own units.
+ * @returns The real handle.
+ */
+export function useOnboarding(units: UnitPreferences): OnboardingHandle {
+  return useRealOnboarding(units, askedFor() ?? START);
+}
+
+export type { OnboardingHandle };

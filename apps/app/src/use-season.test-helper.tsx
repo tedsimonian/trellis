@@ -1,0 +1,25 @@
+import { loadSeason } from './day/season';
+import { SeasonContextForTests } from './use-season';
+
+/**
+ * The seeded season, for a test that renders something behind the gate.
+ *
+ * A test about the garden store or a screen is not a test about onboarding, and
+ * every one of them needs a season to be under. This is the seeded one, which is
+ * the same garden every other test in this app reads.
+ *
+ * @param props.children - Whatever is under test.
+ */
+export function SeededSeasonProvider({
+  children,
+}: {
+  readonly children: React.ReactNode;
+}): React.JSX.Element {
+  return (
+    <SeasonContextForTests.Provider
+      value={{ season: loadSeason(), reading: false, plant: () => undefined, saveFailed: false }}
+    >
+      {children}
+    </SeasonContextForTests.Provider>
+  );
+}

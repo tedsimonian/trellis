@@ -2,8 +2,8 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { Children } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { textStyle, useThemed } from '../theme';
-import { ArrowIcon } from './icons';
+import { textStyle, useScheme, useThemed } from '../theme';
+import { ArrowIcon, CheckIcon } from './icons';
 import { Pressable } from './pressable';
 
 /**
@@ -51,6 +51,25 @@ const DISCLOSURE_RULE_GAP = 1;
  * rounded onto a step the system did not use. The caller draws the glyph, so
  * the size the control expects is stated here rather than assumed there.
  */
+/**
+ * How thick the outline of a chosen answer is, in dp.
+ *
+ * `scenario-onboarding.html` draws `border-width:3px` on the chosen time band.
+ * Three is not a step of the border scale, whose neighbours are the meaningful
+ * two and the heavy four, and it is taken as the card draws it rather than
+ * rounded onto a step the system did not use. It is the same three the focus
+ * ring is drawn at, which is the weight this system reaches for when a control
+ * has to announce a state without changing size.
+ */
+const SELECTED_OUTLINE_WIDTH = 3;
+
+/**
+ * How big the tick beside a chosen answer is, in dp.
+ *
+ * The card draws it at 20, which is the first step of the icon scale.
+ */
+const CHOICE_TICK_SIZE = tokens.icon.size.sm;
+
 export const PRIMARY_ICON_SIZE = 22;
 
 /**
@@ -84,12 +103,34 @@ function createStyles(scheme: ColorScheme) {
       minHeight: tokens.touch.control,
       paddingHorizontal: tokens.space.md,
     },
+    // A choice that carries a glyph puts it before the label and lets the pair
+    // start at the leading edge, which is what `justify-content:flex-start` and
+    // the 12px gap do on every choice in `scenario-onboarding.html`. A choice
+    // with no glyph stays centred, because a lone word centred is the shape the
+    // system draws everywhere else.
+    choiceBody: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      gap: tokens.space.sm,
+    },
     choiceLabel: {
       ...textStyle('titleMedium'),
       color: color('action.secondaryLabel', scheme),
     },
+    choiceLeading: {
+      alignSelf: 'stretch',
+      justifyContent: 'flex-start',
+    },
     choicePressed: {
       backgroundColor: color('bg.sunken', scheme),
+    },
+    // The answer already chosen. The outline takes the primary fill and thickens,
+    // and a tick joins the label. Both, because colour alone is not a state:
+    // the same card's own rule, and the reason every selected thing in this app
+    // carries a mark as well as a hue.
+    choiceSelected: {
+      borderColor: color('action.primaryFill', scheme),
+      borderWidth: SELECTED_OUTLINE_WIDTH,
     },
     // Two answers of equal weight, side by side. The gap is the system's own
     // floor for two independent targets, so neither can be hit by mistake.
@@ -307,16 +348,44 @@ export function PrimaryButton({
  *
  * @param props.label - The answer, in the gardener's own words.
  * @param props.onPress - What choosing it does.
+ * @param props.icon - A glyph before the label, or null. The system puts one on
+ *        a choice that names a kind of thing, such as where a gardener will
+ *        grow, and none on a choice that names a quantity. The caller draws it,
+ *        so the size and the role are its own to pick.
+ * @param props.selected - Whether this is the answer already chosen. A choice
+ *        that is never chosen and only ever pressed leaves it alone.
  */
-export function ChoiceButton({ label, onPress }: ControlProps): React.JSX.Element {
+export function ChoiceButton({
+  label,
+  onPress,
+  icon = null,
+  selected = false,
+}: ControlProps & {
+  readonly icon?: React.ReactNode;
+  readonly selected?: boolean;
+}): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const scheme = useScheme();
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ selected }}
       onPress={onPress}
-      style={({ pressed }) => [styles.choice, pressed && styles.choicePressed]}
+      style={({ pressed }) => [
+        styles.choice,
+        icon !== null && styles.choiceLeading,
+        selected && styles.choiceSelected,
+        pressed && styles.choicePressed,
+      ]}
     >
-      <Text style={styles.choiceLabel}>{label}</Text>
+      <View style={styles.choiceBody}>
+        {selected ? (
+          <CheckIcon color={color('action.primaryFill', scheme)} size={CHOICE_TICK_SIZE} />
+        ) : (
+          icon
+        )}
+        <Text style={styles.choiceLabel}>{label}</Text>
+      </View>
     </Pressable>
   );
 }

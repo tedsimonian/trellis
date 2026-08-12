@@ -5,8 +5,9 @@ import { answersOn, type AnswerDraft } from '../record/answers';
 import { useRecord } from '../record/provider';
 import { seasonSheet, type SeasonSheet } from '../season/sheet';
 import { useClock } from '../use-clock';
+import { useSeason } from '../use-season';
 import { deviceDateOf } from './calendar';
-import { loadSeason, type Season } from './season';
+import type { Season } from './season';
 import { dayScreen, type DayScreen } from './state';
 
 /**
@@ -61,9 +62,6 @@ export interface DayHandle {
   readonly retry: () => void;
 }
 
-/** The season, read once for the life of the app. It is a bundled module. */
-const SEASON = loadSeason();
-
 /**
  * Follows the day the gardener is working through.
  *
@@ -71,6 +69,7 @@ const SEASON = loadSeason();
  * @returns The screen and the two ways to change it.
  */
 export function useDay(units: UnitPreferences): DayHandle {
+  const SEASON = useSeason();
   const clock = useClock();
   const today = deviceDateOf(clock);
   const reachability = useReachability();

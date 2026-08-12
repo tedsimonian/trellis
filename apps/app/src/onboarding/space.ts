@@ -1,0 +1,317 @@
+import type { CropRecord } from '@trellis/crop-schema/pure';
+import {
+  gardenSpaceSchema,
+  type Exposure,
+  type GardenSpace,
+  type GreenhouseProfile,
+  type GreenhouseStructure,
+  type SpacePlacement,
+  type UnitPreferences,
+} from '@trellis/domain';
+
+import {
+  ASSUMED_SUN_HOURS,
+  aspectDegreesFrom,
+  shadeLevelFrom,
+  type AboveAnswer,
+  type BesideAnswer,
+  type FoundPlace,
+  type OnboardingAnswers,
+} from './answers';
+import { bandById, bedVolumeLitres, depthBands, figureOf, lengthBands } from './bands';
+import { CONTAINER_PLURAL, CONTAINER_SINGULAR, containerPhrase } from './copy';
+import { isBed } from './questions';
+
+/**
+ * The garden space onboarding writes, built from what the gardener said.
+ *
+ * The last step of the flow and the only one that produces anything durable:
+ * "nothing is written to the server until the last step", which is
+ * `scenario-onboarding.html`'s own note. Everything here is a rearrangement of
+ * an answer or a figure computed from one, and every field the gardener was
+ * never asked about is named below with what it is set to and why that claims
+ * nothing.
+ *
+ * It ends on `gardenSpaceSchema.parse`, so a space that onboarding could not
+ * legally build fails here rather than three screens later. That is the same
+ * schema the simulator, the seeded fixture and the migrations all agree on.
+ */
+
+/**
+ * The answers with nothing left unsaid, which is the only shape a space can be
+ * built from.
+ *
+ * A type rather than a pile of checks inside the builder: the flow cannot reach
+ * step 7 without answering everything, so the builder should not be written as
+ * though it might.
+ */
+export interface CompletedAnswers extends OnboardingAnswers {
+  readonly place: FoundPlace;
+  readonly exposure: Exposure;
+  readonly containerKind: NonNullable<OnboardingAnswers['containerKind']>;
+  readonly count: number;
+  readonly depthBandId: string;
+  readonly beside: BesideAnswer;
+  readonly aspect: NonNullable<OnboardingAnswers['aspect']>;
+  readonly purpose: NonNullable<OnboardingAnswers['purpose']>;
+  readonly timeBudget: NonNullable<OnboardingAnswers['timeBudget']>;
+}
+
+/** The answers every branch of the flow asks for, whatever was said earlier. */
+const ALWAYS_ASKED = [
+  'place',
+  'exposure',
+  'containerKind',
+  'count',
+  'depthBandId',
+  'beside',
+  'aspect',
+  'purpose',
+  'timeBudget',
+] as const;
+
+/**
+ * Whether the flow has been told everything it needs.
+ *
+ * Three of the answers are conditional, and each condition is the same one the
+ * question table used to decide whether to ask: a bed has a length and a width,
+ * a greenhouse structure belongs to a greenhouse, and what is overhead is only
+ * asked outdoors. Asking the same question twice in two places is how the two
+ * drift apart, so both read `isBed` and both read `exposure`.
+ *
+ * @param answers - Everything said so far.
+ * @returns True where a space can be built.
+ */
+export function isComplete(answers: OnboardingAnswers): answers is CompletedAnswers {
+  if (ALWAYS_ASKED.some((key) => answers[key] === null)) return false;
+  if (answers.exposure === 'greenhouse' && answers.greenhouseStructure === null) return false;
+  if (answers.exposure === 'outdoor' && answers.above === null) return false;
+  return (
+    answers.containerKind === null ||
+    !isBed(answers.containerKind) ||
+    (answers.lengthBandId !== null && answers.widthBandId !== null)
+  );
+}
+
+/**
+ * Where the space physically sits, which onboarding never asks.
+ *
+ * The count is the contract at step 3 and step 2 asks where they will grow, so
+ * the exposure is the whole of what the gardener said about place. Each value
+ * here is the one `data/enums/space_placement.yaml` pairs with that exposure:
+ * `greenhouse_interior` is "only valid where `exposure` is `greenhouse`" in the
+ * enumeration's own words, and `windowsill` rather than `room` because `room`
+ * is defined as "away from a window, which implies a grow light" and a space
+ * built here carries no grow light.
+ *
+ * `backyard` is the coarse one, and it is the only field on this space that is
+ * coarser than what the gardener could have told us. Nothing reads `placement`:
+ * not the engine, not the app, not a migration beyond the column itself. It is
+ * a NOT NULL column with no reader, which is why it is filled rather than
+ * asked, and the honest fix is above this code. `purpose` next to it is
+ * optional for exactly this reason and `placement` should be too.
+ *
+ * `garden.test-helper.ts` already holds this same map, which is what a fixture
+ * has always done with the field.
+ */
+const PLACEMENT_BY_EXPOSURE: Readonly<Record<Exposure, SpacePlacement>> = {
+  outdoor: 'backyard',
+  indoor: 'windowsill',
+  greenhouse: 'greenhouse_interior',
+};
+
+/**
+ * The greenhouse profile a space starts with, given the one thing that was asked.
+ *
+ * Four of the five fields are not asked, and each takes the value that claims
+ * nothing rather than a likely one. `heating: none` means the frost rule
+ * applies no offset at all, so the plan is the outdoor plan and a gardener with
+ * a heater is told to protect something that was already safe; the other way
+ * round is the failure the schema's own message names, "guessing is the failure
+ * that kills plants". `thermometer: none` means the engine knows it cannot know
+ * the interior temperature, which is what `data/enums/greenhouse_thermometer.yaml`
+ * calls the field's whole job. `ventilation: manual_vents_only` means a hot day
+ * is a job for the gardener rather than something that happens on its own, and
+ * `shading: none` means the glass is taken as unshaded, which is the earlier of
+ * the two dates a shading question would move.
+ *
+ * Every one of the four is the cautious direction. They belong to a later step,
+ * which is the card's own third exception to never asking a fifth question, and
+ * a gardener who wants the plan to know about their heater is a gardener with a
+ * greenhouse screen to fill in. This is the value the fixtures already use.
+ *
+ * @param structure - What kind of greenhouse the gardener said it is.
+ * @returns The profile.
+ */
+function greenhouseProfileOf(structure: GreenhouseStructure): GreenhouseProfile {
+  return {
+    structure,
+    heating: 'none',
+    ventilation: 'manual_vents_only',
+    shading: 'none',
+    thermometer: 'none',
+  };
+}
+
+/**
+ * How many plants of one crop a first planting holds.
+ *
+ * One, because the gardener ticked a crop and not a number of plants. What
+ * `spacing_in_row_cm` would give is the number that fits, which is a different
+ * question from the number they mean to grow, and the sowing task states the
+ * spacing when the day comes. It becomes a real count when the gardener records
+ * what they actually sowed.
+ */
+const PLANTS_PER_FIRST_PLANTING = 1;
+
+/** What the space is made of, and the day its plantings were planned. */
+export interface SpaceInput {
+  /** The space's identity, which the caller mints. */
+  readonly id: string;
+  readonly answers: CompletedAnswers;
+  /** The gardener's own units, which decide which band table an answer indexes. */
+  readonly units: UnitPreferences;
+  /** The calendar date the gardener finished onboarding, as `YYYY-MM-DD`. */
+  readonly plannedOn: string;
+  /** Every curated crop by slug, read for how each ticked one is started. */
+  readonly catalogue: Readonly<Record<string, CropRecord>>;
+}
+
+/** The three figures the container is described by, in centimetres. */
+interface ContainerSize {
+  readonly depthCm: number;
+  /** Null where the container is not a bed, so neither was asked. */
+  readonly lengthCm: number | null;
+  readonly widthCm: number | null;
+}
+
+/**
+ * The figures behind the bands the gardener picked.
+ *
+ * @param answers - The completed answers.
+ * @param units - The gardener's own units, which pick the table.
+ * @returns The three figures, two of which are null for a container.
+ */
+function sizeOf(answers: CompletedAnswers, units: UnitPreferences): ContainerSize {
+  const lengths = lengthBands(units.length);
+  const depthCm = figureOf(bandById(depthBands(units.length), answers.depthBandId));
+  if (
+    !isBed(answers.containerKind) ||
+    answers.lengthBandId === null ||
+    answers.widthBandId === null
+  ) {
+    return { depthCm, lengthCm: null, widthCm: null };
+  }
+  return {
+    depthCm,
+    lengthCm: figureOf(bandById(lengths, answers.lengthBandId)),
+    widthCm: figureOf(bandById(lengths, answers.widthBandId)),
+  };
+}
+
+/**
+ * What the space is called, which is the phrase the gardener just confirmed.
+ *
+ * @param answers - The completed answers.
+ * @returns The name, such as "Two raised beds".
+ */
+function spaceName(answers: CompletedAnswers): string {
+  const kind = answers.containerKind;
+  const noun = answers.count === 1 ? CONTAINER_SINGULAR[kind] : CONTAINER_PLURAL[kind];
+  return containerPhrase(answers.count, noun);
+}
+
+/**
+ * The two propagation methods that begin at a seed the gardener sows.
+ *
+ * `planting_source` has two values and `propagation_method` has twelve, so the
+ * mapping is by which of the twelve start in a seed packet. The other ten begin
+ * at something already alive: a set, a bulb, a tuber, a bought seedling, a
+ * division, a cutting, a crown, a bare root, a runner or a grafted plant.
+ */
+const SOWN_FROM_SEED: readonly string[] = ['direct_sow', 'sow_indoor_transplant'];
+
+/**
+ * How a planting of this crop begins.
+ *
+ * Read off the record's own `propagation_methods` rather than assumed. Picking
+ * the wrong one would put a gardener through a sowing they cannot do, for a
+ * crop that only ever arrives as a plant.
+ *
+ * @param crop - The curated record, or undefined where the catalogue has none.
+ * @returns The planting's source.
+ */
+function sourceOf(crop: CropRecord | undefined): 'seed' | 'seedling' {
+  const methods: readonly string[] = crop?.sowing.propagation_methods ?? [];
+  return methods.some((method) => SOWN_FROM_SEED.includes(method)) ? 'seed' : 'seedling';
+}
+
+/**
+ * The garden space, validated.
+ *
+ * @param input - The answers, the units, the day and the catalogue.
+ * @returns The space, exactly as the schema accepts it.
+ * @throws {ZodError} When the answers cannot make a legal space, which is a
+ *         defect in this module rather than something a gardener can cause.
+ */
+export function spaceFrom(input: SpaceInput): GardenSpace {
+  const { id, answers, units, plannedOn, catalogue } = input;
+  const { depthCm, lengthCm, widthCm } = sizeOf(answers, units);
+  const containerId = `${id}-container`;
+  const name = spaceName(answers);
+  return gardenSpaceSchema.parse({
+    id,
+    name,
+    exposure: answers.exposure,
+    placement: PLACEMENT_BY_EXPOSURE[answers.exposure],
+    purpose: answers.purpose,
+    location: answers.place.location,
+    aspect_degrees: aspectDegreesFrom(answers.aspect) ?? undefined,
+    sun_hours_estimate: ASSUMED_SUN_HOURS,
+    shade_level: shadeLevelFrom(answers.beside, aboveOf(answers)),
+    // Not asked, and `none` is what the gardener has told us. A light is a
+    // thing somebody buys and knows they bought, so its absence is the only
+    // honest starting state.
+    grow_light: 'none',
+    greenhouse:
+      answers.greenhouseStructure === null
+        ? undefined
+        : greenhouseProfileOf(answers.greenhouseStructure),
+    containers: [
+      {
+        id: containerId,
+        kind: answers.containerKind,
+        // The space's own name, lowered, because one container is the whole of
+        // this space and two names for one thing is how a garden stops being
+        // legible. A second container gets its own name when the Garden tab can
+        // add one.
+        label: name.toLowerCase(),
+        depth_cm: depthCm,
+        // Only a bed, and only because its volume is a box the product can
+        // multiply out. See `bedVolumeLitres`.
+        volume_l:
+          lengthCm === null || widthCm === null
+            ? undefined
+            : bedVolumeLitres(lengthCm, widthCm, depthCm),
+        quantity: answers.count,
+      },
+    ],
+    plantings: answers.picks.map((slug) => ({
+      id: `${id}-${slug}`,
+      container_id: containerId,
+      crop_slug: slug,
+      quantity: PLANTS_PER_FIRST_PLANTING,
+      source: sourceOf(catalogue[slug]),
+      // Chosen, not yet in the ground, which is exactly what the seeded
+      // fixture's next batch of radish carries.
+      status: 'planned',
+      current_stage_key: 'sown',
+      stage_entered_on: plannedOn,
+    })),
+  });
+}
+
+/** What is over the space, or null where the branch never asked. */
+function aboveOf(answers: CompletedAnswers): AboveAnswer | null {
+  return answers.exposure === 'outdoor' ? answers.above : null;
+}
