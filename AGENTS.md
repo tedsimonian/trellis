@@ -203,7 +203,15 @@ It was not until 2026-08-11, and `app.tsx` said so in a comment; the captain ove
 `screens-sign-in.html` states the screen in full and `apps/app/src/screens/sign-in-screen.tsx` is that card, in all four of its drawings: a first run and a returning phone, both at rest, then the same screen while the sign-in runs and when it did not happen.
 Which variant is drawn is `hasSignedInBefore` reading Play Services rather than a guess.
 One departure from the card is deliberate and written where it is made: the returning variant drops the card's line about how long the gardener has been away, because it is a claim about a garden and nothing signed out has read one.
-`apps/app/src/ui/logo-placeholder.tsx` is a **placeholder** mark and says so: the design system has no logo, the real icon and splash are their own queued work, and replacing it is one deletion.
+`apps/app/src/ui/app-mark.tsx` is the mark at the top of it, and it is the leaf alone with no trellis behind it.
+The captain settled that slot on 2026-08-12: a sign-in screen is already drawn on the product's paper, so a trellis behind the leaf would be wallpaper rather than a ground, which is the argument the splash had already won.
+It supersedes `logo-placeholder.tsx`, which was temporary and is gone.
+
+**The app mark has one source, and two things draw from it.**
+`packages/app-mark` holds the geometry: the leaf's two paths, the transform that stands it up, the crop to Android's safe circle, and the three token colours.
+`tools/brand` writes the launcher icon, the three adaptive layers and the two splash marks from it at build time, into `apps/app/assets/brand`, and `pnpm brand:check` refuses a file the source would not produce today.
+`apps/app/src/ui/app-mark.tsx` draws the leaf on the device from those same paths, so the sign-in screen and `splash-mark.svg` are one drawing rather than two.
+It is a package rather than part of the tool because nothing under `tools/` may be a runtime dependency of the app, and because Metro has to bundle it.
 
 **A control that is mid-act draws its working state and is never greyed out.**
 `working` on `PrimaryButton` and `OutlineButton` in `apps/app/src/ui/controls.tsx`: the label becomes a verb the caller supplies, the surface steps one place along its own ramp, and three static pips stand after the label.
@@ -460,6 +468,7 @@ The SQL side agrees: `trellis_task_window_state(status, start, end, at)` holds t
 Change the YAML and run `pnpm enums:generate`.
 `packages/design-tokens/src/generated/` comes from the design system instead; see "The design system".
 `apps/app/src/generated/seeded-season.ts` comes from the curated data run through the engine; see "The season the app opens on".
+`apps/app/assets/brand/` and its README come from `packages/app-mark`; run `pnpm brand:generate`, and never retouch a raster.
 `tools/artefacts` is what all three generators write and check through, and `runArtefactCommand` is the command every one of them is: the same two words, the same formatting, and one implementation of the drift report.
 
 **Reading the curated world is `@trellis/garden-loader`, and every tool reads through it.**

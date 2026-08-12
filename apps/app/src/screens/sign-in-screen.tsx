@@ -15,9 +15,9 @@ import {
   SIGNING_YOU_IN,
 } from '../sign-in/copy';
 import { textStyle, useScheme, useThemed } from '../theme';
+import { AppMark } from '../ui/app-mark';
 import { PRIMARY_ICON_SIZE, PrimaryButton } from '../ui/controls';
 import { CheckIcon } from '../ui/icons';
-import { PlaceholderLogo } from '../ui/logo-placeholder';
 import { FailureCard } from '../ui/statements';
 import { RestBand } from '../ui/weather-band';
 
@@ -35,7 +35,7 @@ import { RestBand } from '../ui/weather-band';
  * in a foot pinned to the bottom. That is what keeps the button under a thumb on
  * a tall phone and off the bottom edge on a short one. The stage scrolls and the
  * foot does not, which is the card's own container: at the largest font setting
- * Android offers, a three-line promise under a 28dp title would otherwise push
+ * Android offers, a three-line promise under a 32dp title would otherwise push
  * the mark off the top of a short phone with nothing to scroll back to.
  *
  * **Two variants, and which one is drawn is a fact rather than a guess.** A
@@ -177,7 +177,7 @@ export function SignInScreen({
   return (
     <View style={styles.page}>
       <ScrollView contentContainerStyle={styles.stage} style={styles.scroll}>
-        <PlaceholderLogo />
+        <AppMark />
         <Text style={styles.title}>{returning ? RETURNING_TITLE : FIRST_RUN_TITLE}</Text>
         {returning ? null : <Text style={styles.promise}>{FIRST_RUN_PROMISE}</Text>}
       </ScrollView>

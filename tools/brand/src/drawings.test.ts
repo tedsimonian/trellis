@@ -15,7 +15,7 @@ import {
   MARK_COLOURS,
   SAFE_DIAMETER_UNITS,
   SAFE_RADIUS_UNITS,
-} from './geometry.js';
+} from '@trellis/app-mark';
 import { rasterise } from './raster.js';
 
 /**

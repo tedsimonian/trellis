@@ -6,21 +6,25 @@ import {
   LEAF_MIDRIB_PATH,
   LEAF_MIDRIB_STROKE_GLYPH_UNITS,
   leafTransform,
+  MASK_HIDES,
+  MASK_SHOWS,
   MARK_COLOURS,
   round,
+  SAFE_CROP_ORIGIN_UNITS,
   SAFE_DIAMETER_UNITS,
   TRELLIS_PITCH_UNITS,
   TRELLIS_STROKE_UNITS,
   VIEWPORT_UNITS,
-} from './geometry.js';
+} from '@trellis/app-mark';
 
 /**
  * The six drawings the app icon and the splash are made of.
  *
  * Each one is a whole SVG document, because that is what a rasteriser takes and
  * what a person can open in a browser. They share their geometry rather than
- * their bytes: everything positional comes from `geometry.ts`, so a change to
- * the safe zone or the pitch moves all six at once.
+ * their bytes: everything positional comes from `@trellis/app-mark`, so a change
+ * to the safe zone or the pitch moves all six at once, and the sign-in screen's
+ * own drawing of the leaf moves with them.
  */
 
 /**
@@ -118,8 +122,8 @@ function leafCutMidrib(fill: string): string {
   return [
     `<defs><mask id="${MIDRIB_MASK_ID}" maskUnits="userSpaceOnUse"`,
     ` x="0" y="0" width="${String(GLYPH_BOX_UNITS)}" height="${String(GLYPH_BOX_UNITS)}">`,
-    `<rect x="0" y="0" width="${String(GLYPH_BOX_UNITS)}" height="${String(GLYPH_BOX_UNITS)}" fill="#FFFFFF"/>`,
-    `<path d="${LEAF_MIDRIB_PATH}" fill="none" stroke="#000000"`,
+    `<rect x="0" y="0" width="${String(GLYPH_BOX_UNITS)}" height="${String(GLYPH_BOX_UNITS)}" fill="${MASK_SHOWS}"/>`,
+    `<path d="${LEAF_MIDRIB_PATH}" fill="none" stroke="${MASK_HIDES}"`,
     ` stroke-width="${round(LEAF_MIDRIB_STROKE_GLYPH_UNITS)}" stroke-linecap="round"/>`,
     `</mask></defs>`,
     `<g transform="${leafTransform()}">`,
@@ -233,5 +237,5 @@ export function adaptiveMonochrome(): string {
 export function splashMark(scheme: 'light' | 'dark'): string {
   const leaf = leafCutMidrib(MARK_COLOURS.leaf);
   const dimmed = scheme === 'dark' ? `<g opacity="${round(DARK_SCENE_OPACITY)}">${leaf}</g>` : leaf;
-  return svgDocument(SAFE_DIAMETER_UNITS, (BOX_UNITS - SAFE_DIAMETER_UNITS) / 2, dimmed);
+  return svgDocument(SAFE_DIAMETER_UNITS, SAFE_CROP_ORIGIN_UNITS, dimmed);
 }

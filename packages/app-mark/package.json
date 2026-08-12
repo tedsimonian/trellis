@@ -1,0 +1,15 @@
+{
+  "name": "@trellis/app-mark",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint src"
+  },
+  "dependencies": {
+    "@trellis/design-tokens": "workspace:*"
+  }
+}
