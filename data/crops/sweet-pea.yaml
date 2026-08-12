@@ -1,0 +1,562 @@
+# Sweet pea. Added for the same reason as nasturtium and from the same source.
+#
+# The pass that took the catalogue to thirty three left sweet pea out because
+# the schema requires `days_to_maturity` and nothing consulted published a
+# days-to-bloom figure for it. The University of Arizona's Flower Planting Guide
+# for the Low Desert publishes one, in the Days from Seed to Bloom column of its
+# chart, and it reads 120. That bulletin was recorded as a scan with no
+# extractable text; it is not a scan, and its chart reads perfectly once the
+# page is drawn rather than copied.
+#
+# Two things about this crop are unlike every other flower in the set. It climbs
+# and has to be given something to climb, which is the first `trellis` value in
+# the catalogue. And its pods are poisonous: Oregon State says the peas are
+# "inedible and toxic if eaten in quantity" and NC State says the fruits are
+# "inedible and poisonous to humans". The schema has nowhere to record that a
+# crop is toxic, so it is said in `harvest.overripe_cost`, which is the one
+# piece of gardener-facing prose on this record that is about the pod. A field
+# for it is worth adding and is not this record's to invent.
+
+slug: sweet-pea
+version: 1
+common_name: Sweet pea
+scientific_name: Lathyrus odoratus
+crop_family: fabaceae
+crop_category: flowering_annual
+lifecycle: annual
+# Arizona's chart grades it E for easy and NC State rates its maintenance
+# Medium. Against the nasturtium beside it, this one wants its seed scarified
+# and soaked, a trench dug for it, something to climb and protection from slugs
+# as it comes up, and NC State says outright that it "can be a challenge to grow
+# in hot and humid summers". Second step of the scale rather than the first.
+difficulty: 2
+# A pea flower carries both halves under its own keel, so every flower the plant
+# opens can set its own pod and there is nothing about pollination to tell the
+# gardener.
+flower_sexes: [perfect]
+
+# How it is drawn in the garden plot. Uncited: no extension source publishes
+# what a plant looks like from above.
+appearance:
+  # A bloom on a long stem above the foliage, which is what the flower
+  # silhouette draws. The plant climbs, but the vine silhouette draws a fruit
+  # hanging clear of the leaves and this crop is grown for the flower.
+  archetype: flower
+  # Sweet pea leaflets are a soft grey-green, the palest foliage the ramp has,
+  # which is the same step the cosmos beside it takes.
+  leaf: leaf1
+  # The flower, in the rose-mauve the old fragrant varieties open in. Distinct
+  # from the cosmos pink, which is the other crop drawn as a flower on this leaf
+  # tone.
+  crop_part: '#9B6FB5'
+
+suitability:
+  sun_requirement: full_sun
+  # No consulted source publishes an hour count for sweet pea. NC State's
+  # toolbox marks it full sun and defines that as six or more hours of direct
+  # sunlight a day, which is also the bottom of the band the enumeration
+  # defines.
+  sun_hours_min: 6
+  # Georgia's quick reference marks it Half-hardy, Clemson carries it on its
+  # hardy and half-hardy annuals list with the note that it can be sown as seed
+  # in the autumn, Iowa State files it among its cool-season annuals, and
+  # Cornell says the seedlings are cold tolerant and only need covering below
+  # 25 F. Four tier 1 sources and no dissent.
+  frost_tolerance: half_hardy
+  container_suitable: true
+  # See the conflict note. Oregon State prepares a sweet pea bed by digging a
+  # trench about 10 inches deep, and 10 inches is 25.4 cm.
+  container_depth_min_cm: 25.4
+  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  indoor_viable: 'no'
+  daylength_sensitivity: day_neutral
+  # NC State: plants "may be grown in bushy mounds or as climbers, but climbers
+  # will need a support structure". Cornell is blunter: "Plants must be provided
+  # with a trellis to support them as they grow." Missouri says to provide the
+  # trellis at planting time rather than later.
+  support_required: trellis
+  confidence: medium
+  field_confidence:
+    container_depth_min_cm: low
+  sources:
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Plant Toolbox: Lathyrus odoratus'
+      url: https://plants.ces.ncsu.edu/plants/lathyrus-odoratus/
+      read_on: 2026-08-13
+      curator: ted
+      locator: Description, Cultural Conditions light and soil drainage, Dimensions, and the support structure for climbers
+    - tier: 1
+      publisher: University of Georgia Extension
+      title: 'Flowering Annuals for Georgia Gardens, Bulletin 954'
+      url: https://fieldreport.caes.uga.edu/publications/B954/flowering-annuals-for-georgia-gardens/
+      read_on: 2026-08-13
+      curator: ted
+      locator: Quick Reference to Common Annuals, sweetpea row, height 12 to 96 inches, spacing 12 inches, hardiness Half-hardy, exposure Sun
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Growing Annuals
+      url: https://hgic.clemson.edu/factsheet/growing-annuals/
+      read_on: 2026-08-13
+      curator: ted
+      locator: Hardy & Half-Hardy Annuals, the Sweet Peas entry and the note that a starred entry can be sown as seed in the fall
+    - tier: 1
+      publisher: Oregon State University Extension Service
+      title: Sweet peas add color and fragrance to Oregon gardens
+      url: https://extension.oregonstate.edu/news/old-fashioned-sweet-peas-fill-garden-fragrance
+      read_on: 2026-08-13
+      curator: ted
+      locator: Planting and care, Location and Soil prep, the sunny well-drained site and the trench about 10 inches deep
+    - tier: 1
+      publisher: Cornell University High Tunnel Production
+      title: 'Cut flower crops: Sweet peas'
+      url: https://blogs.cornell.edu/hightunnels/flowers/cut-flowers/cut-flower-crops/sweet-pea/
+      read_on: 2026-08-13
+      curator: ted
+      locator: Growing, the trellis requirement, and Propagation, the seedlings being cold tolerant down to 25 F
+  conflicts:
+    - field: container_depth_min_cm
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a container depth for sweet pea. Oregon
+        State's own bed preparation digs a trench about ten inches deep and
+        fills the bottom half with rotted manure or compost, which is the only
+        rooting depth any of them states for this crop, so the record takes it
+        and marks the field low. It is a bed figure read as a container one,
+        which is why it cannot be trusted the way a published container table
+        could be.
+
+medium:
+  # The fill, not the container. Which of the three a given planting gets is
+  # decided by the container it sits in rather than by the crop: see
+  # MEDIA_BY_CONTAINER_KIND in packages/domain/src/garden.ts.
+  media: [garden_soil, raised_bed_mix, soilless_potting_mix]
+  # Missouri: sweet peas "need moist, well-drained soil with a neutral pH of
+  # 7.0-7.5". The only band any consulted source publishes for this crop, and
+  # the only one in the catalogue that sits above neutral.
+  ph: { min: 7.0, max: 7.5 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: University of Missouri Extension
+      title: Planting wonderful sweet peas
+      url: https://extension.missouri.edu/news/planting-wonderful-sweet-peas
+      read_on: 2026-08-13
+      curator: ted
+      locator: The moist well-drained soil with a neutral pH of 7.0 to 7.5, and amending heavy clay with organic matter
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Plant Toolbox: Lathyrus odoratus'
+      url: https://plants.ces.ncsu.edu/plants/lathyrus-odoratus/
+      read_on: 2026-08-13
+      curator: ted
+      locator: Cultural Conditions, soil texture High Organic Matter and soil drainage Good Drainage and Moist
+    - tier: 1
+      publisher: Oregon State University Extension Service
+      title: Sweet peas add color and fragrance to Oregon gardens
+      url: https://extension.oregonstate.edu/news/old-fashioned-sweet-peas-fill-garden-fragrance
+      read_on: 2026-08-13
+      curator: ted
+      locator: Soil prep, filling the trench with well-rotted manure or compost
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-13
+      curator: ted
+      locator: Potting mixes, substrates, or growing media, and why field soil does not go in a container
+  conflicts:
+    - field: ph
+      resolution: unresolved
+      note: >-
+        Missouri is the only consulted source that publishes a pH band for sweet
+        pea. NC State asks for high organic matter and good drainage without a
+        figure, and Oregon State prescribes a manure and compost trench without
+        one. A single figure is why this group is medium rather than high.
+
+sowing:
+  # Direct sowing only. Iowa State lists sweet pea among the annuals that can be
+  # direct-seeded into the garden, Oregon State and Missouri both sow the seed
+  # where it is to grow, and Cornell sows either into the tunnel or into
+  # containers. Missouri also describes raising it indoors, and the record does
+  # not claim that method: no consulted source publishes how many weeks before
+  # planting out to start it or when to set it out, and a method the scheduler
+  # cannot date is a method the product could never offer.
+  propagation_methods: [direct_sow]
+  # One sowing a season. No consulted source publishes an interval between sweet
+  # pea sowings, and every one of them describes a single early sowing that
+  # flowers until the heat ends it.
+  succession_habit: single_sowing
+  # See the conflict note. Iowa State's rule for cool-season annuals, applied to
+  # a crop Iowa State's own cool-season annual list names.
+  sow_outdoor_weeks_relative_to_last_frost: { min: -4, max: -3 }
+  # Oregon State: "Sow seeds 3/4-1 inch deep and 2 inches apart." Three quarters
+  # of an inch is 19.1 mm and an inch is 25.4 mm. The deepest sowing in the
+  # catalogue, which is what a seed this size wants.
+  sow_depth_mm: { min: 19.1, max: 25.4 }
+  # Cornell: "Seeds germinate in 10 to 21 days at 60 F." The only figure any
+  # consulted source publishes for this crop.
+  germination_days: { min: 10, max: 21 }
+  # Cornell measures its germination figure at 60 F and Missouri keeps sown pots
+  # in a warm location at 60 to 75 F. 60 F is 15.6 C and 75 F is 23.9 C, so the
+  # band covers both rather than picking one. No consulted source publishes a
+  # minimum below which nothing happens, so that field is absent.
+  soil_temp_germination_optimal_c: { min: 15.6, max: 23.9 }
+  # Days to the first bloom rather than to a first pick, which is what maturity
+  # means on a crop grown for flowers. See the conflict note: one source, one
+  # figure, and the field is marked low.
+  days_to_maturity: { min: 120, max: 120 }
+  days_to_maturity_basis: sowing
+  # Oregon State sows the seed two inches apart, which is 5.1 cm. The closest
+  # sowing gap in the catalogue, and it is deliberate: the row is thinned.
+  sow_spacing_cm: { min: 5.1, max: 5.1 }
+  # What the plants stand at. Oregon State thins to five to six inches, which is
+  # 12.7 to 15.2 cm, and Georgia's quick reference gives 12 inches, which is
+  # 30.5 cm. The range covers both. See the conflict note.
+  spacing_in_row_cm: { min: 12.7, max: 30.5 }
+  confidence: medium
+  field_confidence:
+    days_to_maturity: low
+  sources:
+    - tier: 1
+      publisher: Oregon State University Extension Service
+      title: Sweet peas add color and fragrance to Oregon gardens
+      url: https://extension.oregonstate.edu/news/old-fashioned-sweet-peas-fill-garden-fragrance
+      read_on: 2026-08-13
+      curator: ted
+      locator: Planting, the three quarter to one inch depth, the two inch sowing gap and thinning to five to six inches
+    - tier: 1
+      publisher: Cornell University High Tunnel Production
+      title: 'Cut flower crops: Sweet peas'
+      url: https://blogs.cornell.edu/hightunnels/flowers/cut-flowers/cut-flower-crops/sweet-pea/
+      read_on: 2026-08-13
+      curator: ted
+      locator: Propagation, the 24 hour soak and germination in 10 to 21 days at 60 F
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Direct Seeding Vegetables and Annuals - Preparation and Care
+      url: https://yardandgarden.extension.iastate.edu/how-to/direct-seeding-vegetables-and-annuals
+      read_on: 2026-08-13
+      curator: ted
+      locator: Direct Seeding Annuals, the three to four weeks before the last frost for cool-season annuals, the scarification note for sweet pea seed, and the direct-seeded annuals list
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Growing Cool Season Annuals
+      url: https://yardandgarden.extension.iastate.edu/how-to/growing-cool-season-annuals
+      read_on: 2026-08-13
+      curator: ted
+      locator: Cool-Season Annuals for Iowa, the sweet pea entry, and the light frost tolerance of the group
+    - tier: 1
+      publisher: University of Missouri Extension
+      title: Planting wonderful sweet peas
+      url: https://extension.missouri.edu/news/planting-wonderful-sweet-peas
+      read_on: 2026-08-13
+      curator: ted
+      locator: Planting seeds outdoors as soon as the ground is workable in very early spring, and the 60 to 75 degree location for sown pots
+    - tier: 1
+      publisher: University of Georgia Extension
+      title: 'Flowering Annuals for Georgia Gardens, Bulletin 954'
+      url: https://fieldreport.caes.uga.edu/publications/B954/flowering-annuals-for-georgia-gardens/
+      read_on: 2026-08-13
+      curator: ted
+      locator: Quick Reference to Common Annuals, sweetpea row, spacing 12 inches
+    - tier: 1
+      publisher: University of Arizona Cooperative Extension
+      title: 'Flower Planting Guide for the Low Desert, AZ1100'
+      url: https://extension.arizona.edu/sites/default/files/2024-08/az1100a.pdf
+      read_on: 2026-08-13
+      curator: ted
+      locator: The planting chart, Sweet Peas row, Days from Seed to Bloom column
+  conflicts:
+    - field: days_to_maturity
+      resolution: unresolved
+      note: >-
+        Arizona's chart is the only consulted source that publishes a
+        days-from-seed-to-bloom figure for sweet pea, and it gives 120. That
+        chart is written for the Arizona low desert, where the crop is sown in
+        autumn and flowers in spring, so its figure carries a whole cool season
+        that a temperate spring sowing does not have. Cornell describes a
+        sowing in the second half of March flowering in the second half of June
+        in zone 5, which is about three months rather than four, and states it
+        as months rather than as a count. The record carries the one published
+        number rather than a figure worked out from a pair of month names, and
+        marks the field low so that no task is ever built from it.
+    - field: sow_outdoor_weeks_relative_to_last_frost
+      resolution: unresolved
+      note: >-
+        No consulted source states a sweet pea sowing date as an offset from the
+        last frost. Missouri sows "as soon as the ground is workable in very
+        early spring", Oregon State plants "before mid-March" in western Oregon,
+        Cornell sows in the second half of March in zone 5 and Clemson allows an
+        autumn sowing in South Carolina, and every one of those is a calendar
+        date for a named place. The offset here is Iowa State's rule for
+        cool-season annuals, which is three to four weeks before the last frost,
+        applied to a crop Iowa State's own cool-season annuals list names. That
+        is a figure published for the class rather than for the species, in the
+        same way the marigold record's container depth is, and it is why this
+        group is medium.
+    - field: spacing_in_row_cm
+      resolution: widened_range
+      note: >-
+        Oregon State thins to five to six inches and Georgia's quick reference
+        gives twelve. Both are tier 1 and they are describing different things:
+        Oregon State is growing a row of stems up a trellis for cutting and
+        Georgia is placing a plant in a bed. The record covers both rather than
+        picking one, and states no midpoint because no source states one.
+
+water:
+  # NC State asks for soil kept evenly moist, Missouri says to water regularly
+  # to keep the plants blooming, and Arizona's high-elevation bulletin says the
+  # crop needs constant moisture. Oregon State irrigates as needed. None of them
+  # calls it either drought tolerant or thirsty.
+  water_need: moderate
+  # Clemson: "Most annuals need at least 1 to 1 1/2 inches of water per week
+  # from rain or irrigation." One inch is 25.4 mm and an inch and a half is
+  # 38.1 mm. No consulted source publishes a rate for sweet pea by name.
+  water_mm_per_week: { min: 25.4, max: 38.1 }
+  consistency_faults: []
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Growing Annuals
+      url: https://hgic.clemson.edu/factsheet/growing-annuals/
+      read_on: 2026-08-13
+      curator: ted
+      locator: Watering, one to one and a half inches per week from rain or irrigation
+    - tier: 1
+      publisher: University of Missouri Extension
+      title: Planting wonderful sweet peas
+      url: https://extension.missouri.edu/news/planting-wonderful-sweet-peas
+      read_on: 2026-08-13
+      curator: ted
+      locator: Watering regularly to keep plants thriving and blooming, and watering in the morning to avoid powdery mildew
+    - tier: 1
+      publisher: Oregon State University Extension Service
+      title: Sweet peas add color and fragrance to Oregon gardens
+      url: https://extension.oregonstate.edu/news/old-fashioned-sweet-peas-fill-garden-fragrance
+      read_on: 2026-08-13
+      curator: ted
+      locator: Ongoing care, Watering, irrigating as needed and especially in dry periods
+    - tier: 1
+      publisher: University of Arizona Cooperative Extension
+      title: 'Annual Flowers for Northern Arizona Above 6,000 Foot Elevations, AZ1255'
+      url: https://extension.arizona.edu/sites/extension.arizona.edu/files/pubs/az1255.pdf
+      read_on: 2026-08-13
+      curator: ted
+      locator: Table 1, Annual Sweet Pea row, the remark that it needs plenty of organic matter and constant moisture
+  conflicts:
+    - field: water_mm_per_week
+      resolution: unresolved
+      note: >-
+        The only figure any consulted source publishes is Clemson's rate for
+        annuals in general, so the number is a class figure rather than a sweet
+        pea one. The three sources that speak about this crop by name all ask
+        for even or constant moisture and none of them gives a rate.
+
+harvest:
+  # Cutting stems, not lifting a plant. A sweet pea cut before it can set a pod
+  # keeps flowering, which is the same mechanism as a cut-and-come-again leaf
+  # crop and is what this value means.
+  harvest_method: cut_and_come_again
+  harvest_window_days: { min: 60, max: 120 }
+  # What a stem ready to cut looks like. Cornell cuts flower stems of 10 to 14
+  # inches, either bare or as a leafy shoot with the flower stems attached, and
+  # gives the vase life as about five days, so a stem is cut with buds still to
+  # come rather than fully open.
+  ripeness_cues:
+    - The lowest two or three flowers on the stem are open and the ones above them are still in bud
+    - The stem is long and firm right down to where it joins the plant, so it will stand in water
+    - No pod has started to swell anywhere on that shoot
+  # Oregon State: "Remove spent flowers before pods form to keep plants blooming
+  # through summer." The second half of this sentence is the only place on the
+  # record that can say the pods are not food.
+  overripe_cost: A pod left to swell tells the plant its season is over and it stops making flowers, and the pods are never food, because every source that mentions them says they are poisonous
+  confidence: medium
+  field_confidence:
+    harvest_window_days: low
+  sources:
+    - tier: 1
+      publisher: Oregon State University Extension Service
+      title: Sweet peas add color and fragrance to Oregon gardens
+      url: https://extension.oregonstate.edu/news/old-fashioned-sweet-peas-fill-garden-fragrance
+      read_on: 2026-08-13
+      curator: ted
+      locator: Ongoing care, Deadheading, removing spent flowers before pods form, and the note that the peas are inedible and toxic
+    - tier: 1
+      publisher: Cornell University High Tunnel Production
+      title: 'Cut flower crops: Sweet peas'
+      url: https://blogs.cornell.edu/hightunnels/flowers/cut-flowers/cut-flower-crops/sweet-pea/
+      read_on: 2026-08-13
+      curator: ted
+      locator: Postharvest Handling, cutting flower stems or leafy shoots and the vase life of around five days
+    - tier: 1
+      publisher: University of Illinois Extension
+      title: 'Sweet Pea, Lathyrus odoratus'
+      url: https://extension.illinois.edu/flowers/sweet-pea
+      read_on: 2026-08-13
+      curator: ted
+      locator: Notes, keep cutting to promote flowering
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Plant Toolbox: Lathyrus odoratus'
+      url: https://plants.ces.ncsu.edu/plants/lathyrus-odoratus/
+      read_on: 2026-08-13
+      curator: ted
+      locator: Description, deadheading spent flowers to prolong bloom, flowering will decrease if seed pods develop, and Edibility
+  conflicts:
+    - field: harvest_window_days
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a picking period in days for a sweet pea.
+        Every one of them ends the season with the summer heat rather than after
+        a number of days: NC State says the crop is a challenge in hot humid
+        summers, Illinois says it grows poorly in high temperatures, and Cornell
+        says flower size and yield fall as temperatures rise. The number in this
+        field is the curator's reading of those sentences and is marked low, so
+        no deadline is ever stated from it.
+
+# Pinching the growing tip, not a side shoot. Oregon State pinches "the tips
+# above the top leaves" once the seedlings are a few inches tall and Missouri
+# pinches "the growing tip on young plants", both to make the plant branch.
+training:
+  pinch_style: growing_tip
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Oregon State University Extension Service
+      title: Sweet peas add color and fragrance to Oregon gardens
+      url: https://extension.oregonstate.edu/news/old-fashioned-sweet-peas-fill-garden-fragrance
+      read_on: 2026-08-13
+      curator: ted
+      locator: Planting and care, Training, pinching the tips above the top leaves to encourage bushier growth
+    - tier: 1
+      publisher: University of Missouri Extension
+      title: Planting wonderful sweet peas
+      url: https://extension.missouri.edu/news/planting-wonderful-sweet-peas
+      read_on: 2026-08-13
+      curator: ted
+      locator: Pinch the growing tip on young plants to encourage branching
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Growing Annuals
+      url: https://hgic.clemson.edu/factsheet/growing-annuals/
+      read_on: 2026-08-13
+      curator: ted
+      locator: Planting, pinching off buds and flowers at planting to promote better branching
+  conflicts: []
+
+# No heat group, and it is the one absence on this record worth explaining.
+# Five tier 1 sources say the crop fails in heat and not one of them publishes a
+# temperature for it: NC State calls it a challenge in hot humid summers,
+# Illinois says it grows poorly in high temperatures, Cornell says flower size
+# and yield fall as temperatures rise, Arizona says it fails under hot
+# conditions, and Oregon State ties one of its two diseases to hot weather. Iowa
+# State's 80 to 85 F is published for cool-season annuals as a class rather than
+# for this species. A threshold assembled from those would be an invented one,
+# and the group is absent rather than zeroed for exactly that reason.
+heat: null
+
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.direct }
+    typical_duration_days: { min: 10, max: 21 }
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 2
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Have the shoots come through, each one a stout pale stem with a pair of leaflets?
+    typical_duration_days: { min: 14, max: 21 }
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 2
+    actions: [water, thin]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition:
+      kind: user_observation
+      prompt: Are the young plants about {{10.2 cm}} tall, with three or four pairs of leaflets up the stem?
+    typical_duration_days: { min: 14, max: 21 }
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 3
+    actions: [water, pinch, support]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition: { kind: elapsed_days, days: 14 }
+    typical_duration_days: { min: 30, max: 50 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 4
+    actions: [water, support]
+    recurring: false
+    year_index: 1
+  - stage_key: flowering
+    entry_condition:
+      kind: user_observation
+      prompt: Are there buds showing colour on stems coming out of the climbing growth?
+    typical_duration_days: { min: 7, max: 14 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 4
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition:
+      kind: user_observation
+      prompt: Is at least one stem carrying open flowers at the bottom and buds above them?
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 4
+    actions: [water, harvest]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial: null
+
+problems:
+  - kind: pest
+    name: Slug
+    symptoms:
+      - Whole seedlings gone overnight, leaving a bare stump or nothing at all
+      - Silvery dried trails across the soil and up the lower stems in the morning
+    stages_affected: [germinated, seedling]
+    conditions_that_favour_it: A damp cool spring, which is exactly the weather this crop is sown into
+    severity: moderate
+  - kind: disease
+    name: Powdery mildew
+    symptoms:
+      - A dusty white bloom on the upper side of the leaves, spreading up the plant
+      - Leaves going yellow and dropping from the bottom of the plant first
+    stages_affected: [vegetative, flowering, harvest]
+    conditions_that_favour_it: Plants packed together where the air does not move, and watering late in the day so the leaves stay wet overnight
+    severity: moderate
+  - kind: pest
+    name: Aphid
+    symptoms:
+      - Clusters of small soft insects packed along the newest stems and under the flower buds
+      - A sticky shine on the leaves below them
+    stages_affected: [seedling, vegetative, flowering]
+    conditions_that_favour_it: Soft fast growth early in the season, before the weather warms
+    severity: moderate
+  - kind: disease
+    name: Pea enation virus
+    symptoms:
+      - New leaves come out puckered, with small raised blisters on the underside
+      - The plant stops growing and the flowers that open are small and few
+    stages_affected: [vegetative, flowering, harvest]
+    conditions_that_favour_it: Hot weather, and aphids moving through the planting, which is what carries it
+    severity: high
+
+regional_overrides: []
+last_reviewed: 2026-08-13

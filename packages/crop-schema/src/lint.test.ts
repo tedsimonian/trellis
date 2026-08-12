@@ -213,7 +213,7 @@ describe('the training group', () => {
       .map((record) => record.slug)
       .sort();
 
-    expect(trained).toEqual(['basil', 'celosia', 'cherry-tomato', 'marigold']);
+    expect(trained).toEqual(['basil', 'celosia', 'cherry-tomato', 'marigold', 'sweet-pea']);
   });
 
   it('states the opposite pinch on the two crops that are pinched', async () => {
@@ -758,8 +758,10 @@ describe('the consistency linter', () => {
 
   it('catches a value used in a record that the enumeration marks reserved', async () => {
     const radish = (await records()).find((row) => row.slug === 'radish');
+    // `rosaceae` is declared for the post-v1 fruit pass and no record carries it
+    // yet, which is what `reserved` means in `data/enums/crop_family.yaml`.
     const broken = mutate(radish!, (draft) => {
-      (draft as { crop_family: string }).crop_family = 'other';
+      (draft as { crop_family: string }).crop_family = 'rosaceae';
     });
     expect(lintCropSet([broken]).some((issue) => issue.rule === 'enum-reserved')).toBe(true);
   });
