@@ -4,6 +4,7 @@ import type {
   Forecast,
   ForecastDay,
   GardenSpace,
+  SpacePurpose,
   TaskCandidate,
 } from '@trellis/domain';
 
@@ -109,6 +110,34 @@ export function loadSeason(): Season {
  */
 export function seasonFromWire(wire: WireSeededSeason): Season {
   return reviveSeason(wire);
+}
+
+/**
+ * The stored season with one space's purpose changed.
+ *
+ * The wire and not the drawn season, because the wire is what is written back
+ * to the device and rebuilding one from the other would be a second shape of
+ * the same thing. Nothing else moves: `garden-plot.html` is explicit that
+ * changing this answer "changes what is offered next and nothing else", so a
+ * bed that was for food and is now for flowers keeps its radishes, its tasks
+ * and its diary, and every one of them is carried over untouched.
+ *
+ * A space the identifier does not name leaves the season exactly as it was, and
+ * returning the same object is what stops the write effect firing on a change
+ * that did not happen.
+ *
+ * @param wire - The season as it is stored.
+ * @param spaceId - Which space the gardener was looking at.
+ * @param purpose - What they just said it is for.
+ * @returns The season, with that answer on that space.
+ */
+export function withSpacePurpose(
+  wire: WireSeededSeason,
+  spaceId: string,
+  purpose: SpacePurpose,
+): WireSeededSeason {
+  if (wire.space.id !== spaceId) return wire;
+  return { ...wire, space: { ...wire.space, purpose } };
 }
 
 /**

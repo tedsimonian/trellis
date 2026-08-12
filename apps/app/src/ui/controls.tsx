@@ -165,7 +165,8 @@ function createStyles(scheme: ColorScheme) {
     // The label and whatever stands before it. The two marks that can take that
     // place are given different gaps by the design system, and both are drawn
     // in `scenario-onboarding.html`: a kind glyph sits 12 before the label and
-    // the tick that replaces it when the answer is chosen sits 8.
+    // a tick standing in its place sits 8. A choice that keeps its glyph keeps
+    // the 12 as well, because the glyph is still the thing before the label.
     choiceBody: {
       alignItems: 'center',
       flexDirection: 'row',
@@ -174,9 +175,24 @@ function createStyles(scheme: ColorScheme) {
     choiceBodyTicked: {
       gap: tokens.space.xs,
     },
+    // The body of a choice that keeps its glyph and takes its tick at the far
+    // end. It stretches so that the tick has somewhere to be pushed to, which
+    // is what `margin-left:auto` does on the card. The glyph and the label are
+    // where they were, so the row does not move as it is marked.
+    choiceBodyWide: {
+      alignSelf: 'stretch',
+    },
     choiceLabel: {
       ...textStyle('titleMedium'),
       color: color('action.secondaryLabel', scheme),
+    },
+    // The label of a marked row that keeps its glyph. It takes whatever is left
+    // over once the glyph and the words have had theirs, which puts the tick
+    // after it at the far end: the same geometry the card writes as
+    // `margin-left:auto` on the tick, expressed on the sibling that yields the
+    // room rather than as a size this file would have to name.
+    choiceLabelWide: {
+      flexGrow: 1,
     },
     // The label starting at the leading edge rather than in the middle of the
     // control. Which screens do that is the design system's call and not a rule
@@ -195,8 +211,9 @@ function createStyles(scheme: ColorScheme) {
     choicePressed: {
       backgroundColor: color('bg.sunken', scheme),
     },
-    // The answer already chosen. The outline takes the primary fill and thickens,
-    // and a tick joins the label. Both, because colour alone is not a state:
+    // The answer already chosen. The outline takes the primary fill and thickens
+    // to `border.heavy`, and a tick joins the label. Both, because colour alone
+    // is not a state:
     // the same card's own rule, and the reason every selected thing in this app
     // carries a mark as well as a hue.
     choiceSelected: {
@@ -506,12 +523,17 @@ export function PrimaryButton({
  *        grow, and none on a choice that names a quantity. The caller draws it
  *        at `CHOICE_GLYPH_SIZE`, and picks the role it is coloured by.
  * @param props.selected - Whether this is the answer already chosen. A choice
- *        that is never chosen and only ever pressed leaves it alone. The tick
- *        takes the glyph's place rather than joining it, which is the only
- *        reading `component-inputs.html` allows: it draws the tick leading, in
- *        the slot a kind glyph occupies, and calls selection an outline and a
- *        tick, so neither dropping the tick nor moving it elsewhere is open.
- *        Settled by the captain on 2026-08-12.
+ *        that is never chosen and only ever pressed leaves it alone. Where the
+ *        choice carries no glyph the tick sits leading, in the slot a glyph
+ *        would occupy, which is what `component-inputs.html` draws. Where it
+ *        does carry one the glyph is kept and the tick goes to the far end:
+ *        `garden-plot.html` states that as "the one departure from step 6's
+ *        marking", because "on a row that already opens with a glyph, a second
+ *        glyph before the words would read as two icons arguing". Both drawings
+ *        are an outline and a tick, which is the rule colour alone cannot meet.
+ *        The tick replaced the glyph until 2026-08-12, decided that way while
+ *        the system was silent on it; the card-corrections push answered the
+ *        question and this follows the card.
  * @param props.leading - Whether the label starts at the leading edge. The
  *        design system decides this per screen rather than from what the choice
  *        carries, so the caller says and names the card it read.
@@ -529,6 +551,12 @@ export function ChoiceButton({
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const scheme = useScheme();
+  const tick = <CheckIcon color={color('action.primaryFill', scheme)} size={CHOICE_TICK_SIZE} />;
+  // Where the tick goes. A choice carrying a glyph keeps it and takes the tick
+  // at the far end; a choice carrying none takes the tick in the glyph's own
+  // place. See the note on `selected` above.
+  const wide = selected && icon !== null;
+  const ticked = selected && icon === null;
   return (
     <Pressable
       accessibilityRole="button"
@@ -541,13 +569,16 @@ export function ChoiceButton({
         pressed && styles.choicePressed,
       ]}
     >
-      <View style={[styles.choiceBody, selected && styles.choiceBodyTicked]}>
-        {selected ? (
-          <CheckIcon color={color('action.primaryFill', scheme)} size={CHOICE_TICK_SIZE} />
-        ) : (
-          icon
-        )}
-        <Text style={styles.choiceLabel}>{label}</Text>
+      <View
+        style={[
+          styles.choiceBody,
+          ticked && styles.choiceBodyTicked,
+          wide && styles.choiceBodyWide,
+        ]}
+      >
+        {ticked ? tick : icon}
+        <Text style={[styles.choiceLabel, wide && styles.choiceLabelWide]}>{label}</Text>
+        {wide ? tick : null}
       </View>
     </Pressable>
   );

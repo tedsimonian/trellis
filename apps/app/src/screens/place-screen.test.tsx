@@ -71,7 +71,13 @@ async function draw(
   await render(
     <ThemeProvider>
       <SeasonContextForTests.Provider
-        value={{ season, reading: false, plant: () => undefined, saveFailed: false }}
+        value={{
+          season,
+          reading: false,
+          plant: () => undefined,
+          setPurpose: () => undefined,
+          saveFailed: false,
+        }}
       >
         {/* Metric, because the conversion itself is proved in `place.test.ts`
             against both settings and this file is about the drawing. */}

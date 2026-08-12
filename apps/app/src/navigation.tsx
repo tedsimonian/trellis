@@ -14,15 +14,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAccount } from './account';
 import { TAB_LABELS } from './day/copy';
+import { gardenOf } from './garden/garden';
 import { signOut } from './google-auth';
 import { AccountScreen } from './screens/account-screen';
 import { DiaryScreen } from './screens/diary-screen';
 import { GardenScreen } from './screens/garden-screen';
 import { PlaceScreen } from './screens/place-screen';
+import { SpacePurposeScreen } from './screens/space-purpose-screen';
 import { TaskDetailScreen } from './screens/task-detail-screen';
 import { TasksScreen } from './screens/tasks-screen';
 import { YouScreen } from './screens/you-screen';
 import { textStyle, useScheme, useThemed } from './theme';
+import { useSeason, useSeasonStore } from './use-season';
 import { DiaryIcon, GardenIcon, TasksIcon, YouIcon } from './ui/icons';
 import { Pressable } from './ui/pressable';
 
@@ -260,10 +263,93 @@ function TasksTab(): React.JSX.Element {
   );
 }
 
-/** The Garden tab, which draws the gardener's own spaces. */
-function GardenTab(): React.JSX.Element {
+/**
+ * What sits inside the Garden tab: the gardener's spaces, and the one answer on
+ * a space that is theirs to change.
+ *
+ * The first screen carries the tab's own name for the same reason the Tasks and
+ * You stacks' first screens do: the browser title on the web is the innermost
+ * focused route.
+ *
+ * Which space is open stays state inside `GardenScreen` rather than becoming a
+ * route, which is `useGarden`'s own rule: stepping into a space is not a new
+ * place in the product. The purpose screen is a route because it is: it is
+ * pushed over the tab, it takes the tab bar off the screen while it is up, and
+ * Android's own back control leaves it.
+ *
+ * It takes the space's identifier and not the space, for the reason the task
+ * detail route takes a task's: a navigation parameter has to survive being
+ * written down and read back.
+ */
+interface GardenStackParamList extends Record<string, object | undefined> {
+  Garden: undefined;
+  Purpose: { spaceId: string };
+}
+
+const GardenStack = createNativeStackNavigator<GardenStackParamList>();
+
+/** The gardener's own spaces, drawn. */
+function GardenScreenRoute({
+  navigation,
+}: NativeStackScreenProps<GardenStackParamList, 'Garden'>): React.JSX.Element {
   const { units } = useAccount();
-  return <GardenScreen units={units.preferences} />;
+  return (
+    <GardenScreen
+      onOpenPurpose={(spaceId) => {
+        navigation.navigate('Purpose', { spaceId });
+      }}
+      units={units.preferences}
+    />
+  );
+}
+
+/**
+ * What one space is for, over the space it belongs to.
+ *
+ * Choosing records the answer and leaves, which is the whole act: the row this
+ * was opened from already stated what stood, so there is nothing further to do
+ * here once a different answer has been pressed.
+ *
+ * A space the identifier no longer names draws nothing and is stepped out of.
+ * It is reachable only if the space went while the screen was up, which is a
+ * race rather than a fault, and the space behind it is the honest place to land.
+ */
+function SpacePurposeRoute({
+  navigation,
+  route,
+}: NativeStackScreenProps<GardenStackParamList, 'Purpose'>): React.JSX.Element | null {
+  const season = useSeason();
+  const store = useSeasonStore();
+  // Found by identifier and never by falling back to the first space. `spaceOf`
+  // does fall back, deliberately, because the tab always has a space open; a
+  // screen that changes one named space must not write to a different one.
+  const space = gardenOf(season).spaces.find((held) => held.id === route.params.spaceId);
+  const back = (): void => {
+    navigation.popTo('Garden');
+  };
+
+  if (space?.purpose === undefined) return null;
+  return (
+    <SpacePurposeScreen
+      chosen={space.purpose}
+      onBack={back}
+      onChoose={(purpose) => {
+        store.setPurpose(space.id, purpose);
+        back();
+      }}
+      spaceName={space.name}
+    />
+  );
+}
+
+/** The Garden tab: the gardener's spaces, with one answer's screen over them. */
+function GardenTab(): React.JSX.Element {
+  return (
+    <GardenStack.Navigator screenOptions={{ headerShown: false }}>
+      <GardenStack.Screen component={GardenScreenRoute} name="Garden" />
+      <GardenStack.Screen component={SpacePurposeRoute} name="Purpose" />
+    </GardenStack.Navigator>
+  );
 }
 
 /** The Diary tab: one book for the whole garden, filed by date. */

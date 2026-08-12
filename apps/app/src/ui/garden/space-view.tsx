@@ -6,14 +6,17 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { QuietContainer } from '../../garden/attention';
 import {
   ASKING_TODAY,
+  CHANGE_WHAT_THIS_BED_IS_FOR,
   NOTHING_DATED,
   NOTHING_PLANTED,
   NOTHING_PLANTED_SENTENCE,
+  THIS_SPACE,
 } from '../../garden/copy';
 import type { PlantChip } from '../../garden/planting';
 import type { SpaceView } from '../../garden/screen';
 import { textStyle, useScheme, useThemed } from '../../theme';
 import { LeafIcon, PotIcon, SeedIcon, type IconProps } from '../icons';
+import { PickRow } from '../pick-row';
 import { Pressable } from '../pressable';
 import { TaskCard } from '../task-card';
 import { ContainerSpecList } from './container-spec-card';
@@ -188,6 +191,18 @@ function createStyles(scheme: ColorScheme) {
     groupHeadingLabel: {
       ...textStyle('labelSmall'),
       color: color('text.muted', scheme),
+    },
+    // The heading over the purpose row, at the step this tab sets a group
+    // heading: `garden-plot.html` draws it 12 over 15 at 0.9 tracking, upper
+    // case and muted, which is `labelSmall` down to all three of its figures.
+    // The inset is the card's own `margin:0 8px 4px`, which is the xs step at
+    // the sides and the 2xs step under it, and it is the same inset the You
+    // tab's own group heading takes.
+    purposeHeading: {
+      ...textStyle('labelSmall'),
+      color: color('text.muted', scheme),
+      paddingBottom: tokens.space['2xs'],
+      paddingHorizontal: tokens.space.xs,
     },
     // The frame around a quiet row's drawing. A hairline, as the index row's is,
     // because the box is small enough that a heavier line would be most of what
@@ -392,23 +407,67 @@ function QuietView({ space }: { readonly space: SpaceView }): React.JSX.Element 
 }
 
 /**
+ * The one line on a space the gardener wrote rather than the agent worked out.
+ *
+ * Last on the screen and under a heading of its own, which is
+ * `garden-plot.html`'s own argument for where it goes: "everything above it is
+ * what the space is doing and this is the only line on the screen the gardener
+ * wrote". On a full space that puts it below the fold, and the card weighs that
+ * against the alternative and takes it, because a mark in the app bar would
+ * need an icon-only control the controls card permits for back, close and
+ * camera and nothing else.
+ *
+ * The row itself is the settings row from the You tab unchanged, chevron and
+ * all, "because the same shape has to mean the same thing in both places". The
+ * heading over it is this tab's own step rather than that tab's: the two
+ * headings already on this screen are `labelSmall`, which is what
+ * `garden-scale.html` draws a group heading on the garden at.
+ */
+function PurposeRowView({
+  space,
+  onOpenPurpose,
+}: {
+  readonly space: SpaceView;
+  readonly onOpenPurpose: (() => void) | null;
+}): React.JSX.Element | null {
+  const styles = useThemed(THEMES);
+  if (space.purpose === null) return null;
+  // The chevron and the hint both follow the destination rather than the shape,
+  // so a row nothing has wired yet is drawn as the statement it is. `PickRow`
+  // holds that rule; this is only how a row with no destination says so.
+  const destination =
+    onOpenPurpose === null ? {} : { hint: CHANGE_WHAT_THIS_BED_IS_FOR, onPress: onOpenPurpose };
+  return (
+    <View>
+      <Text style={styles.purposeHeading}>{THIS_SPACE}</Text>
+      <PickRow caption={space.purpose.caption} label={space.purpose.label} {...destination} />
+    </View>
+  );
+}
+
+/**
  * Draws one opened space.
  *
  * @param props.space - The space, as a value.
  * @param props.at - The instant every window state on it was derived at.
  * @param props.units - The gardener's two unit settings, which every figure is written in.
  * @param props.onMark - What tapping a have-or-need mark does.
+ * @param props.onOpenPurpose - What tapping the purpose row does, or null where
+ *        nothing has wired the screen behind it. The chevron follows the
+ *        handler, so a row that leads nowhere is drawn as the statement it is.
  */
 export function SpaceViewBody({
   space,
   at,
   units,
   onMark,
+  onOpenPurpose = null,
 }: {
   readonly space: SpaceView;
   readonly at: Date;
   readonly units: UnitPreferences;
   readonly onMark: (plantingId: string, current: ReadinessMark) => void;
+  readonly onOpenPurpose?: (() => void) | null;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const shortlisted = space.askingCount !== null;
@@ -425,6 +484,7 @@ export function SpaceViewBody({
         <QuietView space={space} />
         <TaskList at={at} tasks={space.tasks} units={units} />
         <ContainerSpecList onMark={onMark} outstanding={space.outstanding} specs={space.specs} />
+        <PurposeRowView onOpenPurpose={onOpenPurpose} space={space} />
       </View>
     </View>
   );

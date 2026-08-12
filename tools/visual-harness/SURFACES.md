@@ -55,7 +55,7 @@ The three fractional steps are named after the state machine's own transitions r
 
 ## The app side
 
-Thirty-four names.
+Thirty-six names.
 Three of the prototype's onboarding states still have no counterpart, and each is missing for a stated reason rather than by omission.
 `onboarding-1-allow` is the operating system's own permission sheet, which the app raises and does not draw, so there is nothing of the app's in that picture.
 `onboarding-3` and `onboarding-3-photo` are the camera route, which is not built: the app has no way to read a photograph, and the three facts that screen states back could only be invented.
@@ -90,6 +90,8 @@ The task detail view is pushed over the Tasks tab rather than being a fifth dest
 | `diary`                   | Stub session, then the Diary tab.                                                          | `diary`.                                                                                                               |
 | `diary-filed`             | Stub session, the control called Done on the day's job, then the Diary tab.                | `diary`, with an entry in it. The seeded garden files nothing until a job is answered, so the run answers one.         |
 | `diary-loading`           | Stub session with the answer log held unread, then the Diary tab.                          | None. `component-states.html` draws the lane's skeleton under Loading.                                                 |
+| `garden-foot`             | Stub session, the Garden tab, then the space scrolled to its foot.                         | None. `garden-plot.html` draws the purpose row and puts it below the fold on purpose.                                  |
+| `garden-purpose`          | The same, then the row that says what the bed is for.                                      | `onboarding-5`, which is the same question asked of a stranger rather than of a gardener changing an answer.           |
 | `place`                   | Stub session, the You tab, then the row that states the zone.                              | None. The prototype draws the chevron and no screen behind it, and no card draws it either.                            |
 | `place-source`            | The same, then the control called Where these numbers come from.                           | None, for the same reason.                                                                                             |
 | `account`                 | Stub session, the You tab, then the row that names the account.                            | No prototype counterpart. `component-sign-out.html` draws it.                                                          |
@@ -118,6 +120,11 @@ A card is one control with the kicker, the headline, the card body and the whole
 Nothing here is missing because it was hard.
 `lock` and the camera route are surfaces the app does not have.
 When one of them lands, it gets a row in `APP_SURFACES` naming the controls that reach it, and its counterpart is already here waiting.
+
+`garden-foot` is the one surface photographed scrolled rather than as it lands.
+The purpose row is the last thing on a space, and `garden-plot.html` argues for that position rather than apologising for it, so on a space as full as the app's own the row is below the fold.
+A harness that could only photograph the fold could never review it.
+`scrolledToFoot` on the surface is what asks for the scroll, and it happens after the resize to the phone's width, because a box scrolled to its foot at one width is not at its foot at another.
 
 A step that opens an animated surface is waited out rather than raced: `STEP_SETTLE_MS` in `src/app-web.ts` is the longest motion the design system states plus a margin, so a picture is never taken part way through one.
 

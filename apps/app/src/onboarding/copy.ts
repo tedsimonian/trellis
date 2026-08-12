@@ -376,9 +376,20 @@ export const FLOWERS_TO_LOOK_AT = 'Flowers to look at';
 export const BOTH = 'Both';
 export const JUST_WANT_TO_TRY_IT = 'I just want to try it';
 
+/**
+ * What answering it changes, which is the whole of the promise it makes.
+ *
+ * Its own constant because two surfaces say it and only one of them says the
+ * sentence after it. `garden-plot.html` drops *Change it whenever you like* on
+ * the screen that changes the answer, "because this surface **is** the change,
+ * and telling a gardener they may change something while they are changing it
+ * is the product not listening". Splitting the note is what keeps the sentence
+ * both surfaces share written once.
+ */
+export const PURPOSE_CHANGES_WHAT_IS_NEXT = 'It changes what I put in front of you next.';
+
 /** What it changes, and that it is never locked in. */
-export const PURPOSE_NOTE =
-  'It changes what I put in front of you next. Change it whenever you like.';
+export const PURPOSE_NOTE = `${PURPOSE_CHANGES_WHAT_IS_NEXT} Change it whenever you like.`;
 
 /* ---------------------------------------------------------------------------
  * Step 6: how much time

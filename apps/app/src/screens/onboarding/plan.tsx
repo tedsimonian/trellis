@@ -1,21 +1,17 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import type { SpacePurpose, WeeklyTimeBudget } from '@trellis/domain';
+import type { WeeklyTimeBudget } from '@trellis/domain';
 import { StyleSheet, View } from 'react-native';
 
 import {
   BEARING_LETTER,
   BEARING_MEANING,
   BEARING_NAME,
-  BOTH,
-  FLOWERS_TO_LOOK_AT,
   HOUR_PLUS,
   HOW_MUCH_TIME,
-  JUST_WANT_TO_TRY_IT,
   NEXT,
   NOT_SURE_WHICH_WAY,
   PURPOSE_BODY,
   PURPOSE_NOTE,
-  SOMETHING_TO_EAT,
   STAND_WITH_YOUR_BACK,
   TEN_MINUTES,
   THIRTY_MINUTES,
@@ -27,9 +23,10 @@ import {
 import type { AspectAnswer } from '../../onboarding/answers';
 import type { OnboardingHandle } from '../../onboarding/use-onboarding';
 import { useScheme, useThemed } from '../../theme';
-import { CHOICE_GLYPH_SIZE, ChoiceButton, PrimaryButton, QuietButton } from '../../ui/controls';
-import { ClockIcon, LeafIcon, PotIcon, QuestionIcon, SeedIcon } from '../../ui/icons';
+import { ChoiceButton, PrimaryButton, QuietButton } from '../../ui/controls';
+import { ClockIcon } from '../../ui/icons';
 import { Card, Compass, Note, Question, type Bearing } from '../../ui/onboarding';
+import { PurposeChoices } from '../../ui/purpose-choices';
 
 /**
  * Steps four, five and six: which way it faces, what it is for, and how much
@@ -60,14 +57,6 @@ function createStyles(scheme: ColorScheme) {
 
 /** Both palettes, built once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
-
-/** The four answers to what the bed is for, with the glyph the prototype gives each. */
-const PURPOSE_CHOICES = [
-  { value: 'food', label: SOMETHING_TO_EAT, glyph: SeedIcon },
-  { value: 'flowers', label: FLOWERS_TO_LOOK_AT, glyph: LeafIcon },
-  { value: 'both', label: BOTH, glyph: PotIcon },
-  { value: 'trying_it', label: JUST_WANT_TO_TRY_IT, glyph: QuestionIcon },
-] as const;
 
 /** The three bands, in the order the prototype draws them. */
 const TIME_CHOICES = [
@@ -134,24 +123,16 @@ export function FacingFoot({ flow }: { readonly flow: OnboardingHandle }): React
  */
 export function PurposeScreen({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const scheme = useScheme();
   return (
     <>
       <Question body={PURPOSE_BODY} title={WHAT_IS_THIS_BED_FOR} />
       <View style={styles.answers}>
-        {PURPOSE_CHOICES.map(({ value, label, glyph: Glyph }) => (
-          <ChoiceButton
-            icon={<Glyph color={color('text.primary', scheme)} size={CHOICE_GLYPH_SIZE} />}
-            key={value}
-            label={label}
-            onPress={() => {
-              flow.choose({ purpose: value satisfies SpacePurpose });
-            }}
-            // Leading, as `scenario-onboarding.html` draws step 5.
-            leading
-            selected={flow.state.answers.purpose === value}
-          />
-        ))}
+        <PurposeChoices
+          chosen={flow.state.answers.purpose}
+          onChoose={(purpose) => {
+            flow.choose({ purpose });
+          }}
+        />
       </View>
       <Note>{PURPOSE_NOTE}</Note>
     </>

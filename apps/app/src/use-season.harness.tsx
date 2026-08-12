@@ -57,6 +57,11 @@ const HARNESS_HANDLE: SeasonHandle = {
     // A harness run never finishes onboarding. Nothing to store and nowhere to
     // store it, and a stub that threw would fail a surface rather than skip it.
   },
+  setPurpose: () => {
+    // The same, for the one answer a space carries that a gardener can change.
+    // The screen behind the row is photographed on its own, so a run never has
+    // to see the row change.
+  },
   saveFailed: false,
 };
 
