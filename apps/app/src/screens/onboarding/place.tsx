@@ -105,23 +105,38 @@ function Aside({ flow, waiting }: { readonly flow: OnboardingHandle; readonly wa
 export function LiveScreen({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
   const scheme = useScheme();
   const styles = useThemed(THEMES);
-  const working = flow.state.phase.kind === 'working';
   return (
     <>
       <SunIcon color={color('status.cold.base', scheme)} size={tokens.icon.size.xl} />
       <Question body={WHY_LOCATION} title={WHERE_DO_YOU_LIVE} />
       <Text style={styles.promise}>{LOCATION_PROMISE}</Text>
       <Aside flow={flow} waiting={FINDING_YOU} />
-      <View style={styles.controls}>
-        <PrimaryButton disabled={working} label={USE_MY_LOCATION} onPress={flow.useMyLocation} />
-        <QuietButton
-          label={TYPE_A_POSTCODE}
-          onPress={() => {
-            flow.answer({});
-            flow.next();
-          }}
-        />
-      </View>
+    </>
+  );
+}
+
+/**
+ * The two ways out of step one, at the foot of the screen.
+ *
+ * In the foot rather than under the question, because the prototype pins them
+ * to the bottom of the phone and centres the question in what is left. The
+ * question is the screen and the controls are how you leave it, and a control
+ * two thirds of the way up a tall phone is neither.
+ *
+ * @param props.flow - The flow.
+ */
+export function LiveFoot({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
+  const working = flow.state.phase.kind === 'working';
+  return (
+    <>
+      <PrimaryButton disabled={working} label={USE_MY_LOCATION} onPress={flow.useMyLocation} />
+      <QuietButton
+        label={TYPE_A_POSTCODE}
+        onPress={() => {
+          flow.answer({});
+          flow.next();
+        }}
+      />
     </>
   );
 }
@@ -137,7 +152,7 @@ export function LiveScreen({ flow }: { readonly flow: OnboardingHandle }): React
  */
 export function TownScreen({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const { town, matches, phase } = flow.state;
+  const { town, matches } = flow.state;
   return (
     <>
       <Question body={WHICH_TOWN_BODY} title={WHICH_TOWN} />
@@ -158,13 +173,27 @@ export function TownScreen({ flow }: { readonly flow: OnboardingHandle }): React
             }}
           />
         ))}
-        <PrimaryButton
-          disabled={town.length === 0 || phase.kind === 'working'}
-          label={FIND_THIS_PLACE}
-          onPress={flow.findTown}
-        />
       </View>
     </>
+  );
+}
+
+/**
+ * The way on from the typed route, at the foot for the reason step one's is.
+ *
+ * The field and the places that matched it stay with the question, because both
+ * are the gardener answering it. This is the one control that leaves.
+ *
+ * @param props.flow - The flow.
+ */
+export function TownFoot({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
+  const { town, phase } = flow.state;
+  return (
+    <PrimaryButton
+      disabled={town.length === 0 || phase.kind === 'working'}
+      label={FIND_THIS_PLACE}
+      onPress={flow.findTown}
+    />
   );
 }
 

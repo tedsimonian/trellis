@@ -4,7 +4,14 @@ import { stepCount } from '../onboarding/copy';
 import { TOTAL_STEPS, progressOf, stepOf, type OnboardingRoute } from '../onboarding/steps';
 import { useOnboarding, type OnboardingHandle } from '../onboarding/use-onboarding';
 import { OnboardingFrame } from '../ui/onboarding';
-import { FoundFoot, FoundScreen, LiveScreen, TownScreen } from './onboarding/place';
+import {
+  FoundFoot,
+  FoundScreen,
+  LiveFoot,
+  LiveScreen,
+  TownFoot,
+  TownScreen,
+} from './onboarding/place';
 import { PlantsScreen, ShortlistFoot, ShortlistScreen } from './onboarding/crops';
 import { FacingFoot, FacingScreen, PurposeScreen, TimeScreen } from './onboarding/plan';
 import {
@@ -48,8 +55,16 @@ type Draw = (flow: OnboardingHandle, units: UnitPreferences) => Stage;
  * fails to typecheck instead of drawing the shortlist.
  */
 const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
-  Live: (flow) => ({ body: <LiveScreen flow={flow} />, foot: null, listed: false }),
-  Town: (flow) => ({ body: <TownScreen flow={flow} />, foot: null, listed: false }),
+  Live: (flow) => ({
+    body: <LiveScreen flow={flow} />,
+    foot: <LiveFoot flow={flow} />,
+    listed: false,
+  }),
+  Town: (flow) => ({
+    body: <TownScreen flow={flow} />,
+    foot: <TownFoot flow={flow} />,
+    listed: false,
+  }),
   Found: (flow) => ({
     body: <FoundScreen flow={flow} />,
     foot: <FoundFoot flow={flow} />,
