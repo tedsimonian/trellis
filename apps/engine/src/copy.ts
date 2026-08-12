@@ -1,0 +1,58 @@
+/**
+ * The diary lines the engine files in its own voice.
+ *
+ * Everything else a gardener reads comes from a task template, which is written
+ * once per template, held to the design system's caps and rendered in the
+ * gardener's own units. These two have no template because they are not about a
+ * job: one says a job stopped being worth doing and the other says we assumed a
+ * job did not happen.
+ *
+ * The shapes are plan section 4.5's own, which states the engine's diary voice
+ * as first person plural with the reason attached, and marks an assumption as
+ * an assumption with an invitation to correct it. That third row of its table
+ * is the one the typed actor exists for: "we cancelled" is a fact and "we
+ * assumed" is not, and a diary that wrote them the same way would be a log.
+ *
+ * Each is a pair, because `diary_entries` carries a headline and a body and the
+ * design system's diary draws both: a date in the margin, a sentence in the
+ * serif, and the note under it. `set_task_status` refuses a cancellation or an
+ * engine expiry with only one of the two, because nothing else says why.
+ *
+ * No figure appears in any of them, so none needs the unit conversion layer. A
+ * sentence here that wanted one would belong in a template instead.
+ */
+
+/** One entry, as the two lines the diary draws. */
+export interface DiaryLines {
+  /** The serif line, which names what happened. */
+  readonly headline: string;
+  /** The line under it, which says why. */
+  readonly note: string;
+}
+
+/**
+ * What the diary says when the engine cancelled a job whose reason went away.
+ *
+ * @param headline - The job's own headline, quoted so the entry names what went.
+ * @param reason - Why, in the generator's own words.
+ * @returns The two lines.
+ */
+export function cancelledLines(headline: string, reason: string): DiaryLines {
+  return { headline: `We cancelled "${headline}"`, note: `${reason}.` };
+}
+
+/**
+ * What the diary says when a window closed and nobody answered.
+ *
+ * Marked as an assumption and inviting a correction, because the gardener's own
+ * word is the source of truth and this is the engine guessing in its absence.
+ *
+ * @param headline - The job's own headline.
+ * @returns The two lines.
+ */
+export function assumedNotDoneLines(headline: string): DiaryLines {
+  return {
+    headline: `We assumed "${headline}" did not happen`,
+    note: 'The window closed with no answer. Tell us if we got that wrong.',
+  };
+}

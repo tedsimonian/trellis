@@ -4,13 +4,15 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./postgrest": "./src/postgrest.ts"
   },
   "scripts": {
     "lint": "eslint src"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.3.14",
+    "@supabase/supabase-js": "^2.112.2",
     "@trellis/config": "workspace:*",
     "@trellis/domain": "workspace:*"
   }

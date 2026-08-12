@@ -123,3 +123,25 @@ export function confirmationsDue(context: GenerationContext): readonly Confirmat
       windowDays: CONFIRMATION_WINDOW_DAYS,
     }));
 }
+
+/**
+ * How long a job is left alone after its window closes before the engine gives
+ * up on it, in days.
+ *
+ * The confirmation's whole opportunity, derived from the two figures the rule
+ * itself uses rather than chosen: the family's grace period, plus the last day
+ * of the band the question may be raised in, plus the span it then stands for.
+ * The band's ceiling is exclusive, which is where the minus one comes from.
+ *
+ * Expiring any sooner would expire a job the gardener is still being asked
+ * about, which is the product answering its own question.
+ *
+ * @param task - The job whose window closed.
+ * @returns The number of days, or zero for the two families never asked about.
+ */
+export function confirmationOpportunityDays(task: Task): number {
+  const grace = CONFIRMATION_GRACE_DAYS_BY_FAMILY[familyOf(task.template_id)];
+  if (grace === null) return 0;
+  const lastDayItCanBeRaised = grace + CONFIRMATION_WINDOW_DAYS - 1;
+  return lastDayItCanBeRaised + CONFIRMATION_WINDOW_DAYS;
+}

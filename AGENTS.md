@@ -100,6 +100,9 @@ Other commands:
 | `pnpm weather:record --lat .. --lon ..` | Records a forecast, or replays observed weather, into `data/fixtures/weather`.                          |
 | `pnpm simulate:season`                  | Replays a whole recorded season with a scripted gardener. See `tools/simulate-season/README.md`.        |
 | `pnpm db:verify`                        | The Appendix A immutability probes, against the real migrations.                                        |
+| `pnpm engine:dev`                       | Serves the scheduler on `http://127.0.0.1:3010/api/inngest`, for `inngest-cli dev`. See "The engine".   |
+| `pnpm engine:pass`                      | Runs one pass over one garden space by hand, against the live project. Writes.                          |
+| `pnpm dev:garden`                       | Loads a committed garden fixture into the development project, under one profile.                       |
 | `pnpm app:start`                        | The Expo dev server for the development build. The phone attaches over the network.                     |
 | `pnpm app:build:android`                | An installable Android APK on EAS, on the `development` profile. See "The phone app".                   |
 | `pnpm app:build:preview`                | The same, on the `preview` profile.                                                                     |
@@ -254,6 +257,47 @@ The two vocabulary gates read the same files the crop records and the template c
 **The diary is a prompt-injection surface and is fenced.**
 It is passed as delimited data, labelled as data in the instruction above it, placed last so nothing after it reads as a continuation, and it never goes in the system prompt.
 `prompt.test.ts` holds all four.
+
+## The engine
+
+`apps/engine` is the service that runs the pipeline on a schedule, and it is the only thing that writes a row into `tasks`.
+`apps/engine/README.md` is the whole of it: what the three jobs are, what one pass does in order, and what a deploy needs.
+It holds no second copy of any rule; it imports the packages that already exist and calls them.
+
+**Both of the engine's writes go through a `SECURITY DEFINER` function, not through a grant.**
+`promote_candidate` is the only door into `tasks` as of `0015`, which revoked the application role's INSERT; it reads the recorded candidate rather than trusting its caller, and it writes the release event itself.
+`set_task_status` holds the status lattice, answers whether anything changed, and files the diary entry in the same transaction as the event, so the engine never writes `diary_entries` directly.
+
+**The expiry sweep waits for the question before it gives up.**
+A closed window is when `observe.confirm` is about to ask the gardener what happened, so expiring the same morning would expire a job the product is still asking about, and it would make section 5.10's own metric count the product's silence rather than the gardener's.
+`confirmationOpportunityDays` in `packages/task-engine/src/confirm.ts` is that span, derived from the two figures the confirmation rule already uses, and the sweep and the season simulator read the one definition.
+
+**Two triggers, one pipeline.**
+An hourly Inngest cron runs the daily pass for every garden at five in its own morning, and the `trellis/forecast.changed` event runs the same `runSpacePass` without waiting for morning.
+There is no revalidation-only path, because plan section 5.7's Thursday is its own Monday with a different forecast in it.
+The timezone bucket keys on `locations.timezone`, not on `profiles.timezone`: a Minneapolis bed does not become a Seoul bed when its owner moves.
+
+**Revalidation is the generator run, not a second copy of the rules.**
+`generateCandidates` reads nothing about which tasks are open, so re-running it against today's forecast asks exactly "would this job be proposed now".
+A weather-dependent open task today's candidates no longer hold has lost the weather that justified it.
+Weather-independent families are never re-tested, per plan section 5.4.
+
+**The clock is read inside an Inngest step, not in the function body.**
+`apps/engine/src/clock.ts` is the third carve-out in the wall-clock ban, beside `tools/**` and `apps/app/src/clock.ts`.
+Each `step.run` is a separate invocation of the same handler, so a reading taken in the function body runs again on every step and a pass over twelve gardens would plan the last against a later instant than the first.
+`readClock` memoises it as a step of its own, which pins one instant to the whole pass.
+
+**Nothing writes a garden at run time yet, so a fresh project has nothing to plan for.**
+`pnpm dev:garden --space fixtures/<file>.yaml --profile <id>` loads a committed fixture into the development project.
+It derives `plantings.propagation_method` from the planting's own source and the crop record's curated `sowing.propagation_methods`, because a space fixture does not carry that column; `tools/dev-garden/src/rows.ts` says so where the derivation is made.
+The command needs a secret and writes to a live project, so it is not in CI, for the same reason `pnpm crops:publish` is not.
+
+**The hosted development project was three migrations behind, and `0001_enums.sql` was the reason.**
+Repaired 2026-08-13.
+That file is generated, and it had been regenerated after the hosted project applied it, so the project was missing the types `leaf_tone`, `space_purpose` and `weekly_time_budget` and the `plant_archetype` values `tuber` and `tree`.
+Every later migration that named one failed, which is why `tasks.success_criterion` did not exist and promotion could not have written.
+A regenerated `0001_enums.sql` does not re-apply itself: check the hosted `pg_type` against `data/enums/` before assuming a project has the schema this repository describes, and add what is missing with `CREATE TYPE` and `ALTER TYPE ... ADD VALUE IF NOT EXISTS` over the pooler before `supabase db push`.
+The CLI skips a migration whose filename is not `<timestamp>_name.sql`, so a repair cannot be smuggled in as a new migration file with a `0011a` prefix.
 
 ## The phone app
 

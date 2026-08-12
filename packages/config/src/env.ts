@@ -1,6 +1,11 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import process from 'node:process';
+import { parseEnv } from 'node:util';
 
 import { z } from 'zod';
+
+import { REPO_ROOT } from './paths.js';
 
 /**
  * Open-Meteo's free endpoint host.
@@ -81,4 +86,24 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): TrellisEnv {
     throw new Error(`Invalid environment:\n${z.prettifyError(parsed.error)}`);
   }
   return parsed.data;
+}
+
+/**
+ * Reads the repository's single `.env`, when there is one.
+ *
+ * Parsed rather than loaded into `process.env`, deliberately. The same file
+ * holds an Expo access token for a different organisation, and pushing it into
+ * the process would change which account `expo` and `eas` authenticate as.
+ *
+ * There is no file at all wherever the repository is not: a deployed function
+ * carries its own environment and this returns nothing rather than failing.
+ *
+ * @returns The file's variables, or nothing when there is no file.
+ */
+export function readRepositoryEnvFile(): Record<string, string | undefined> {
+  try {
+    return parseEnv(readFileSync(path.join(REPO_ROOT, '.env'), 'utf8'));
+  } catch {
+    return {};
+  }
 }

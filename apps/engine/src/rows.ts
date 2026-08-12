@@ -1,0 +1,194 @@
+import {
+  containerKindSchema,
+  exposureSchema,
+  greenhouseHeatingSchema,
+  greenhouseReadingKindSchema,
+  greenhouseReadingSourceSchema,
+  greenhouseShadingSchema,
+  greenhouseStructureSchema,
+  greenhouseThermometerSchema,
+  greenhouseVentilationSchema,
+  growLightSchema,
+  growingMediumSchema,
+  locationSourceSchema,
+  plantingSourceSchema,
+  plantingStatusSchema,
+  shadeLevelSchema,
+  spacePlacementSchema,
+  spacePurposeSchema,
+  stageKeySchema,
+  taskStatusSchema,
+  temperatureUnitSchema,
+  unitSystemSchema,
+  urgencySchema,
+  weeklyTimeBudgetSchema,
+  zoneSourceSchema,
+} from '@trellis/domain';
+import { z } from 'zod';
+
+/**
+ * Every row this engine reads, as the shape it must arrive in.
+ *
+ * One file rather than a schema beside each reader, because these are one
+ * description of one database and a reader that declared its own would be a
+ * second opinion about the same table. Each schema names only the columns its
+ * readers use: a column added to a table is not a reason to change a file that
+ * does not read it.
+ *
+ * Every enumeration is the generated one from `@trellis/domain`, so a value the
+ * catalogue no longer declares fails here rather than reaching the generator.
+ */
+
+/** A timestamp as PostgREST writes one, which is an ISO 8601 string. */
+const timestampSchema = z.string().min(1);
+
+/** The garden space itself, without the things that hang off it. */
+export const spaceRowSchema = z.object({
+  id: z.uuid(),
+  profile_id: z.uuid(),
+  name: z.string().min(1),
+  exposure: exposureSchema,
+  placement: spacePlacementSchema,
+  purpose: spacePurposeSchema.nullable(),
+  location_id: z.uuid(),
+  aspect_degrees: z.number().nullable(),
+  sun_hours_estimate: z.number(),
+  shade_level: shadeLevelSchema,
+  grow_light: growLightSchema,
+});
+export type SpaceRow = z.infer<typeof spaceRowSchema>;
+
+/** Where the space is, which is also where its weather and its climate cell come from. */
+export const locationRowSchema = z.object({
+  id: z.uuid(),
+  label: z.string().min(1),
+  latitude: z.number(),
+  longitude: z.number(),
+  timezone: z.string().min(1),
+  country: z.string().length(2),
+  admin1: z.string().nullable(),
+  source: locationSourceSchema,
+});
+export type LocationRow = z.infer<typeof locationRowSchema>;
+
+/** The profile that owns the space, for the two settings the pass reads off it. */
+export const profileRowSchema = z.object({
+  id: z.uuid(),
+  timezone: z.string().min(1),
+  length_unit_system: unitSystemSchema,
+  temperature_unit: temperatureUnitSchema,
+  weekly_time_budget: weeklyTimeBudgetSchema,
+});
+export type ProfileRow = z.infer<typeof profileRowSchema>;
+
+export const containerRowSchema = z.object({
+  id: z.uuid(),
+  kind: containerKindSchema,
+  label: z.string().min(1),
+  depth_cm: z.number(),
+  volume_l: z.number().nullable(),
+  growing_medium: growingMediumSchema.nullable(),
+  quantity: z.number().int(),
+});
+export type ContainerRow = z.infer<typeof containerRowSchema>;
+
+export const plantingRowSchema = z.object({
+  id: z.uuid(),
+  container_id: z.uuid(),
+  crop_id: z.uuid(),
+  cultivar: z.string().nullable(),
+  quantity: z.number().int(),
+  source: plantingSourceSchema,
+  status: plantingStatusSchema,
+  current_stage_key: stageKeySchema,
+  stage_entered_at: timestampSchema,
+  started_at: timestampSchema.nullable(),
+  planting_year_index: z.number().int(),
+});
+export type PlantingRow = z.infer<typeof plantingRowSchema>;
+
+export const greenhouseProfileRowSchema = z.object({
+  structure: greenhouseStructureSchema,
+  heating: greenhouseHeatingSchema,
+  heater_set_point_c: z.number().nullable(),
+  ventilation: greenhouseVentilationSchema,
+  shading: greenhouseShadingSchema,
+  thermometer: greenhouseThermometerSchema,
+  glazing_layers: z.number().int().nullable(),
+  floor_area_m2: z.number().nullable(),
+});
+
+export const greenhouseReadingRowSchema = z.object({
+  reading_kind: greenhouseReadingKindSchema,
+  value: z.number(),
+  observed_at: timestampSchema,
+  source: greenhouseReadingSourceSchema,
+});
+
+/**
+ * A published crop, carrying the whole validated record.
+ *
+ * `document` is the record `pnpm crops:publish` wrote, so the engine reads the
+ * same bytes the curator validated rather than reassembling a record out of the
+ * six `crop*` tables. The six tables exist so the database can be queried about
+ * a crop; the document is what the engine plans against.
+ */
+export const cropRowSchema = z.object({
+  id: z.uuid(),
+  slug: z.string().min(1),
+  published_version: z.number().int(),
+  document: z.unknown(),
+});
+export type CropRow = z.infer<typeof cropRowSchema>;
+
+export const climateCellRowSchema = z.object({
+  cell_key: z.string().min(1),
+  latitude: z.number(),
+  longitude: z.number(),
+  hardiness_zone: z.string().min(1),
+  zone_source: zoneSourceSchema,
+  derived_hardiness_zone: z.string().nullable(),
+  mean_annual_extreme_min_c: z.number(),
+  last_frost_doy_p10: z.number().int(),
+  last_frost_doy_p50: z.number().int(),
+  last_frost_doy_p90: z.number().int(),
+  first_frost_doy_p10: z.number().int(),
+  first_frost_doy_p50: z.number().int(),
+  first_frost_doy_p90: z.number().int(),
+  growing_season_days: z.number().int(),
+  soil_temp_10c_doy: z.number().int().nullable(),
+  source_note: z.string().min(1),
+  computed_at: timestampSchema,
+});
+export type ClimateCellRow = z.infer<typeof climateCellRowSchema>;
+
+/**
+ * A released task, in every column the domain's own `Task` carries.
+ *
+ * The whole row rather than the four fields duplicate suppression reads,
+ * because the generation context takes real tasks and a partial one would be a
+ * shape that says it is a task and is not.
+ */
+export const taskRowSchema = z.object({
+  id: z.uuid(),
+  garden_space_id: z.uuid(),
+  planting_id: z.uuid().nullable(),
+  subject_task_id: z.uuid().nullable(),
+  candidate_id: z.uuid(),
+  template_id: z.string().min(1),
+  slot_values: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])),
+  crop_version: z.number().int().nullable(),
+  headline: z.string().min(1),
+  card_body: z.string().min(1),
+  instructions: z.string().min(1),
+  diary_headline: z.string().min(1).nullable(),
+  diary_note: z.string().min(1).nullable(),
+  success_criterion: z.string().min(1),
+  urgency: urgencySchema,
+  weather_dependent: z.boolean(),
+  window_start: timestampSchema,
+  window_end: timestampSchema,
+  status: taskStatusSchema,
+  created_at: timestampSchema,
+});
+export type TaskRow = z.infer<typeof taskRowSchema>;

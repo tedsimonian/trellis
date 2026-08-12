@@ -451,12 +451,12 @@ export default tseslint.config(
     },
   },
   {
-    // The phone's edge, which is the one file in the app allowed to read the
-    // wall clock. Same carve-out `tools/**` gets and for the same reason: the
+    // The two edges allowed to read the wall clock: the phone's, and the
+    // scheduler's. Same carve-out `tools/**` gets and for the same reason: the
     // ban is on the engine reading a clock, never on the edge that has to hand
     // it one. Every other rule stays on, which is why this restates the
     // hardcoded-unit selectors rather than turning the whole rule off.
-    files: ['apps/app/src/clock.ts'],
+    files: ['apps/app/src/clock.ts', 'apps/engine/src/clock.ts'],
     rules: {
       'no-restricted-syntax': ['error', ...NO_HARDCODED_UNITS],
     },
