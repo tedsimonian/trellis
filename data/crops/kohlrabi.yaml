@@ -1,0 +1,352 @@
+# Kohlrabi. Curated from tier 1 extension sources only.
+#
+# The eaten part is a swollen stem sitting on top of the soil, which is neither
+# foliage nor a root, and `crop_category` has no value for it. The record uses
+# `vegetable_root` because that is how the crop behaves for everything the
+# category drives: it is thinned along a row, it is lifted whole, and its seed
+# goes in at a root crop's depth. The mismatch is written down here rather than
+# hidden, because the enumeration defines a root by where it sits and this one
+# sits above ground.
+
+slug: kohlrabi
+version: 1
+common_name: Kohlrabi
+scientific_name: Brassica oleracea var. gongylodes
+crop_family: brassica
+crop_category: vegetable_root
+lifecycle: biennial
+# Easy, and quicker than any other brassica in the set. The one trap is leaving
+# it in the ground past the published size, when it goes woody.
+difficulty: 2
+flower_sexes: [perfect]
+
+appearance:
+  archetype: root
+  leaf: leaf4
+  # The swollen stem, a pale apple green.
+  crop_part: '#9BC26B'
+
+suitability:
+  sun_requirement: full_sun
+  # Utah State: kohlrabi "prefers a sunny location". No source publishes an hour
+  # count, so the record takes six hours, the bottom of the band the enumeration
+  # defines for full sun.
+  sun_hours_min: 6
+  # Colorado State lists kohlrabi among its Hardy Vegetables, which "grow with
+  # daytime temperatures as low as 40°F and may survive a frosty nip". Utah
+  # State adds that young plants "may be damaged by hard frosts", which is what
+  # keeps this `hardy` rather than `very_hardy`.
+  frost_tolerance: hardy
+  container_suitable: true
+  # See the conflict note. No consulted source publishes a container for
+  # kohlrabi.
+  container_depth_min_cm: 20.3
+  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  indoor_viable: 'no'
+  daylength_sensitivity: day_neutral
+  support_required: none
+  confidence: medium
+  field_confidence:
+    container_depth_min_cm: low
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Kohlrabi in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/kohlrabi-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soil and site, the temperature range and the frost caution
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-08-12
+      curator: ted
+      locator: Cool Season Vegetables, Hardy Vegetables, which lists kohlrabi
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Table 18-1, Minimum container size needed for vegetables, which has no kohlrabi row
+  conflicts:
+    - field: container_depth_min_cm
+      resolution: unresolved
+      note: >-
+        NC State's container table has no kohlrabi row. The figure here is the
+        eight inches the same table gives kale, the nearest brassica in it, and
+        it is a floor rather than a published kohlrabi figure, so it is marked
+        low.
+    - field: container_volume_min_l
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a container volume for kohlrabi, so the
+        field is absent rather than carrying a number derived from the depth.
+
+medium:
+  media: [garden_soil, raised_bed_mix, soilless_potting_mix]
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Kohlrabi in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/kohlrabi-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soil, "fertile, well-drained soil" with organic matter
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Potting mixes, substrates, or growing media
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1257: Raised Beds'
+      url: https://hgic.clemson.edu/factsheet/raised-beds/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Preparation of beds with sides
+  conflicts:
+    - field: ph
+      resolution: unresolved
+      note: >-
+        Utah State publishes no pH band for kohlrabi and NC State's 6.0 to 6.5 is
+        a figure for most vegetables. The field is absent rather than carrying a
+        general band dressed up as a kohlrabi figure.
+
+sowing:
+  # Direct sown only. Iowa State's germination table lists kohlrabi without a
+  # weeks-from-sowing-to-planting figure, which is the column it fills in for
+  # every crop it expects to be raised under cover, so the record does not claim
+  # a transplant path it cannot schedule.
+  propagation_methods: [direct_sow]
+  succession_habit: single_sowing
+  # Utah State plants "1-2 weeks before the last frost in the spring" and
+  # Colorado State puts its Hardy vegetables in "as early as 2-4 weeks before"
+  # it. The range covers both.
+  sow_outdoor_weeks_relative_to_last_frost: { min: -4, max: -1 }
+  # Iowa State: 65 to 70 F, which is 18.3 to 21.1 C.
+  soil_temp_germination_optimal_c: { min: 18.3, max: 21.1 }
+  # Utah State: "Plant seeds ¼-½ inch deep." A quarter inch is 6.4 mm and a half
+  # inch is 12.7 mm.
+  sow_depth_mm: { min: 6.4, max: 12.7 }
+  # Iowa State: 4 to 7 days.
+  germination_days: { min: 4, max: 7 }
+  # Utah State's three recommended cultivars mature at 40, 50 and 60 days.
+  days_to_maturity: { min: 40, max: 60 }
+  days_to_maturity_basis: sowing
+  # Utah State: plants "spaced 6 inches between plants in the row". Six inches is
+  # 15.2 cm.
+  spacing_in_row_cm: { min: 15.2, max: 15.2 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Kohlrabi in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/kohlrabi-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Planting and spacing, seed depth, timing and cultivar days to maturity
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Germination Requirements for Annuals and Vegetables
+      url: https://yardandgarden.extension.iastate.edu/how-to/germination-requirements-annuals-and-vegetables
+      read_on: 2026-08-12
+      curator: ted
+      locator: Kohlrabi row, germination temperature and days to germination
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-08-12
+      curator: ted
+      locator: Cool Season Vegetables, Hardy Vegetables, when to plant
+  conflicts:
+    - field: sow_spacing_cm
+      resolution: unresolved
+      note: >-
+        Utah State's six inches is what the plants stand at once the row is
+        thinned. No consulted source publishes a distance between seeds at
+        sowing, so the field is absent rather than carrying the thinning figure
+        at sowing time.
+
+water:
+  water_need: moderate
+  # Utah State's kohlrabi page: "About 1-2 inches of water are required per
+  # week." One inch is 25.4 mm and two inches is 50.8 mm. Its irrigation table
+  # has no kohlrabi row, which is why this group is medium rather than high.
+  water_mm_per_week: { min: 25.4, max: 50.8 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Kohlrabi in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/kohlrabi-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Water, "About 1-2 inches of water are required per week"
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Water Recommendations for Vegetables
+      url: https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables
+      read_on: 2026-08-12
+      curator: ted
+      locator: A table with no kohlrabi row, and the general one to two inches for Utah vegetables
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-12
+      curator: ted
+      locator: Watering, "vegetable gardens need 1 inch of water per week"
+  conflicts: []
+
+harvest:
+  # The whole plant comes out and the planting ends.
+  harvest_method: lift_whole
+  # See the conflict note. No consulted source publishes a window in days.
+  harvest_window_days: { min: 7, max: 14 }
+  # Utah State: harvest "when the stem enlarges to 2-3 inches in diameter". Two
+  # inches is 5.1 cm and three inches is 7.6 cm.
+  ripeness_cues:
+    - The swollen stem sitting on the soil is {{5.1 cm}} to {{7.6 cm}} across
+    - Cut it while the skin still marks with a thumbnail, because it goes woody once it passes that size
+    - Cut the whole plant off at ground level rather than pulling it, and trim the leaves off afterwards
+  confidence: medium
+  field_confidence:
+    harvest_window_days: low
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Kohlrabi in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/kohlrabi-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Harvest and storage, the stem diameter to cut at
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-08-12
+      curator: ted
+      locator: Cool Season Vegetables, Hardy Vegetables
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-12
+      curator: ted
+      locator: Harvesting
+  conflicts:
+    - field: harvest_window_days
+      resolution: unresolved
+      note: >-
+        No consulted tier 1 source publishes a harvest window in days for
+        kohlrabi. Utah State states a diameter to cut at and nothing about how
+        long the row holds it. The number here is the curator's reading of a
+        crop that passes its published size quickly, so it is marked low and no
+        harvest task will state it until a source is found.
+    - field: overripe_cost
+      resolution: unresolved
+      note: >-
+        No consulted source states what a stem left past its size loses. Utah
+        State publishes the diameter and stops, so the record states no cost
+        rather than inventing one.
+
+training: null
+
+# No heat group, and the interesting part is why. The one temperature Utah State
+# ties to a change in the plant is a cold one: "Temperatures below 45ºF will
+# cause the plant to flower." That is a bolt, but the schema only has somewhere
+# to put a bolt caused by heat, so the record carries it as a comment rather
+# than in a field that would say the opposite of what the source says.
+heat: null
+
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.direct }
+    typical_duration_days: { min: 4, max: 7 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 2
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Can you see a line of small seed leaves along the row?
+    typical_duration_days: { min: 8, max: 12 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 3
+    actions: [water, thin]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition: { kind: elapsed_days, days: 10 }
+    typical_duration_days: { min: 12, max: 18 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 4
+    actions: [water, thin]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition: { kind: elapsed_days, days: 14 }
+    typical_duration_days: { min: 16, max: 23 }
+    water_mm_per_week: 38.1
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 5
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition:
+      kind: user_observation
+      prompt: Is the swollen stem on top of the soil {{5.1 cm}} or more across?
+    water_mm_per_week: 38.1
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 3
+    actions: [water, harvest]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial: null
+
+problems:
+  - kind: pest
+    name: Flea beetle
+    symptoms:
+      - A scatter of small round holes shot through the young leaves
+      - Tiny dark beetles that jump away the moment the leaf is disturbed
+    stages_affected: [germinated, seedling]
+    conditions_that_favour_it: Warm dry weather on a young row, worst in the two weeks after the seedlings come up
+    severity: moderate
+  - kind: pest
+    name: Cabbage aphid
+    symptoms:
+      - Grey-green insects under a dusty white bloom, packed into the crinkles of a leaf
+      - Colonies sitting deepest where the youngest leaves come off the swollen stem
+    stages_affected: [seedling, vegetative, harvest]
+    conditions_that_favour_it: Warm dry spells, and beds that carried a brassica the year before
+    severity: moderate
+  - kind: pest
+    name: Imported cabbageworm
+    symptoms:
+      - Ragged holes chewed through the middle of a leaf rather than at its edge
+      - Velvety green caterpillars lying along a leaf rib, and dark green pellets below them
+    stages_affected: [vegetative, harvest]
+    conditions_that_favour_it: White butterflies working the bed from early summer onwards
+    severity: moderate
+
+regional_overrides: []
+last_reviewed: 2026-08-12

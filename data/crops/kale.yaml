@@ -1,0 +1,371 @@
+# Kale. Curated from tier 1 extension sources only.
+#
+# The hardiest crop in the catalogue and the reason `very_hardy` stops being a
+# reserved value: Utah State takes young plants down to 25 F and calls mature
+# ones extremely hardy, which is a different claim from surviving a light frost.
+
+slug: kale
+version: 1
+common_name: Kale
+scientific_name: Brassica oleracea var. acephala
+crop_family: brassica
+crop_category: vegetable_leaf
+# Grown and pulled in one season, but the plant itself flowers in its second.
+lifecycle: biennial
+# Nothing about it is difficult. It is picked leaf by leaf over months and it
+# stands through frosts that finish everything else in the bed.
+difficulty: 1
+flower_sexes: [perfect]
+
+appearance:
+  archetype: brassica
+  # The darkest foliage of the four brassicas in the set.
+  leaf: leaf4
+  # The leaf, which is what is eaten: a deep blue-green.
+  crop_part: '#2C5F4A'
+
+suitability:
+  sun_requirement: full_sun
+  # Utah State: kale "prefers a sunny location". No source publishes an hour
+  # count, so the record takes six hours, the bottom of the band the enumeration
+  # defines for full sun.
+  sun_hours_min: 6
+  # Utah State: young plants withstand "temperatures down to 25°F" and mature
+  # plants are "extremely hardy". Twenty five Fahrenheit is a hard freeze rather
+  # than a frosty nip, which is what separates this value from `hardy`.
+  frost_tolerance: very_hardy
+  container_suitable: true
+  # NC State Table 18-1, kale row: minimum container depth 8 inches, which is
+  # 20.3 cm.
+  container_depth_min_cm: 20.3
+  # NC State Table 18-1, kale row: 3 gallons, which is 11.4 L.
+  container_volume_min_l: 11.4
+  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  indoor_viable: 'no'
+  daylength_sensitivity: day_neutral
+  support_required: none
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: How to Grow Kale in Your Garden
+      url: https://extension.usu.edu/yardandgarden/research/kale-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soil and site, and the cold tolerance of young and mature plants
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Table 18-1, Minimum container size needed for vegetables, kale row
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1256: Planning a Garden'
+      url: https://hgic.clemson.edu/factsheet/planning-a-garden/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Table 1, planting dates, kale row
+  conflicts: []
+
+medium:
+  media: [garden_soil, raised_bed_mix, soilless_potting_mix]
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: How to Grow Kale in Your Garden
+      url: https://extension.usu.edu/yardandgarden/research/kale-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soil, fertile well-drained soil with organic matter
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Potting mixes, substrates, or growing media
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1257: Raised Beds'
+      url: https://hgic.clemson.edu/factsheet/raised-beds/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Preparation of beds with sides
+  conflicts:
+    - field: ph
+      resolution: unresolved
+      note: >-
+        Utah State publishes no pH band for kale and NC State's 6.0 to 6.5 is a
+        figure for most vegetables. The field is absent rather than carrying a
+        general band dressed up as a kale figure.
+
+sowing:
+  # Started under cover and set out. Clemson's chart does give a seeding rate for
+  # a hundred-foot row, but its only sowing dates are South Carolina calendar
+  # dates that do not transfer, so the record does not claim a direct sowing it
+  # cannot schedule. See the conflict note.
+  propagation_methods: [sow_indoor_transplant]
+  succession_habit: single_sowing
+  # Iowa State gives 4 to 6 weeks from sowing to planting out and Utah State
+  # gives 5 to 6 weeks to grow a transplant. The range covers both.
+  sow_indoor_weeks_before_transplant: { min: 4, max: 6 }
+  # Utah State: "Transplants should be planted 4-5 weeks before the last frost
+  # free date."
+  transplant_weeks_relative_to_last_frost: { min: -5, max: -4 }
+  # NC State: start hardening off at least two weeks before planting out. A
+  # floor rather than a range, stated twice.
+  hardening_off_days: { min: 14, max: 14 }
+  # Iowa State: 65 to 70 F, which is 18.3 to 21.1 C.
+  soil_temp_germination_optimal_c: { min: 18.3, max: 21.1 }
+  # Utah State: "Seeds should be planted ¼-½ inch deep." Clemson's chart gives a
+  # half inch. A quarter inch is 6.4 mm and a half inch is 12.7 mm.
+  sow_depth_mm: { min: 6.4, max: 12.7 }
+  # Iowa State: 4 to 7 days.
+  germination_days: { min: 4, max: 7 }
+  # Utah State's three recommended cultivars mature at 50, 55 and 55 days, and
+  # Clemson's chart gives 50 to 55 days to harvest. See the conflict note on the
+  # basis the two are counted from.
+  days_to_maturity: { min: 50, max: 55 }
+  days_to_maturity_basis: transplant
+  # Utah State: plants "spaced 12 inches between plants in the row". Twelve
+  # inches is 30.5 cm.
+  spacing_in_row_cm: { min: 30.5, max: 30.5 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: How to Grow Kale in Your Garden
+      url: https://extension.usu.edu/yardandgarden/research/kale-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Planting and spacing, seed depth, transplant timing and cultivar days to maturity
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Germination Requirements for Annuals and Vegetables
+      url: https://yardandgarden.extension.iastate.edu/how-to/germination-requirements-annuals-and-vegetables
+      read_on: 2026-08-12
+      curator: ted
+      locator: Kale row, germination temperature, days to germination and weeks from sowing to planting
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1256: Planning a Garden'
+      url: https://hgic.clemson.edu/factsheet/planning-a-garden/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Table 2, Vegetables Planting Chart, kale row
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 13: Propagation'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/13-propagation
+      read_on: 2026-08-12
+      curator: ted
+      locator: Hardening off
+  conflicts:
+    - field: sow_outdoor_weeks_relative_to_last_frost
+      resolution: unresolved
+      note: >-
+        The field is absent. Kale is commonly direct sown and Clemson's chart
+        prices the seed by the hundred-foot row, but the only sowing dates any
+        consulted source publishes are South Carolina calendar dates, and
+        Colorado State's hardiness lists, which do state an offset from the last
+        frost, name no kale. Without an offset there is nothing to schedule a
+        sowing against, so the record carries the transplant path alone.
+    - field: days_to_maturity_basis
+      resolution: unresolved
+      note: >-
+        Clemson counts its 50 to 55 days from a direct sowing and Utah State's
+        cultivar figures belong to a crop it plants as transplants. The two
+        numbers agree and their bases do not. The record takes the transplant
+        basis because that is the only path it schedules, so the figure is
+        counted from the act the gardener is actually told to perform.
+    - field: sow_spacing_cm
+      resolution: unresolved
+      note: >-
+        The field is absent. The crop is never sown along a line in the ground on
+        this record, so there is no gap between seeds for any task to state.
+
+water:
+  water_need: moderate
+  # See the conflict note. Utah State's water table gives half an inch to an inch
+  # and a half a week and its own kale page gives one to two inches. Half an inch
+  # is 12.7 mm and two inches is 50.8 mm.
+  water_mm_per_week: { min: 12.7, max: 50.8 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Water Recommendations for Vegetables
+      url: https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables
+      read_on: 2026-08-12
+      curator: ted
+      locator: Minimum and maximum recommended weekly irrigation, kale row
+    - tier: 1
+      publisher: Utah State University Extension
+      title: How to Grow Kale in Your Garden
+      url: https://extension.usu.edu/yardandgarden/research/kale-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Water, "About 1-2 inches of water are required per week"
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-12
+      curator: ted
+      locator: Watering
+  conflicts:
+    - field: water_mm_per_week
+      resolution: widened_range
+      note: >-
+        The same publisher gives two different bands for the same crop: half an
+        inch to an inch and a half in its irrigation table, and one to two inches
+        on its kale page. Neither corrects the other and neither is the more
+        specific document, so the range covers both rather than picking one.
+
+harvest:
+  # Utah State: "Older leaves are generally stripped off", which is a plant
+  # picked over and left standing.
+  harvest_method: cut_and_come_again
+  # See the conflict note. No consulted source publishes a window in days.
+  harvest_window_days: { min: 30, max: 90 }
+  # Utah State: "Harvest kale when the leaves reach full size."
+  ripeness_cues:
+    - The outer leaves have reached full size and the middle of the plant is still small and tight
+    - Strip the older outer leaves off at the base and leave the growing point alone, and the plant carries on
+    - Take a few leaves from several plants rather than stripping one bare
+  confidence: medium
+  field_confidence:
+    harvest_window_days: low
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: How to Grow Kale in Your Garden
+      url: https://extension.usu.edu/yardandgarden/research/kale-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Harvest and storage
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1256: Planning a Garden'
+      url: https://hgic.clemson.edu/factsheet/planning-a-garden/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Table 2, Vegetables Planting Chart, kale row, approximate days to harvest
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-08-12
+      curator: ted
+      locator: Harvesting
+  conflicts:
+    - field: harvest_window_days
+      resolution: unresolved
+      note: >-
+        No consulted tier 1 source publishes a harvest window in days for kale.
+        Utah State describes a plant picked over repeatedly and stored for two to
+        three weeks after cutting, neither of which is a length of picking. The
+        number here is the curator's reading of a plant stripped from late summer
+        through the frosts, so it is marked low and no harvest task will state it
+        until a source is found.
+    - field: overripe_cost
+      resolution: unresolved
+      note: >-
+        No consulted source states what a leaf left on the plant costs. Utah
+        State's only quality warning is about storage after cutting, so the
+        record states no cost rather than inventing one.
+
+# Never staked and never pinched.
+training: null
+
+# No heat group. Utah State ties no temperature to bolting, flower drop or poor
+# fruit set in kale, and the only temperature it publishes is the freezing end.
+heat: null
+
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.indoor }
+    typical_duration_days: { min: 4, max: 7 }
+    water_mm_per_week: 12.7
+    frost_tolerance_at_stage: very_hardy
+    task_cadence_days: 2
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Can you see the first pair of seed leaves standing above the compost?
+    typical_duration_days: { min: 10, max: 14 }
+    water_mm_per_week: 12.7
+    frost_tolerance_at_stage: very_hardy
+    task_cadence_days: 3
+    actions: [water, pot_on]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition: { kind: elapsed_days, days: 12 }
+    typical_duration_days: { min: 14, max: 21 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: very_hardy
+    task_cadence_days: 4
+    actions: [water, pot_on, harden_off]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition: { kind: task_completed, family: transplant }
+    typical_duration_days: { min: 45, max: 58 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: very_hardy
+    task_cadence_days: 6
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition:
+      kind: user_observation
+      prompt: Have the outer leaves reached full size while the middle of the plant is still small and tight?
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: very_hardy
+    task_cadence_days: 6
+    actions: [water, harvest]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial: null
+
+problems:
+  - kind: pest
+    name: Cabbage aphid
+    symptoms:
+      - Grey-green insects under a dusty white bloom, packed into the crinkles of a leaf
+      - Colonies sitting deepest in the middle of the plant where the youngest leaves are
+    stages_affected: [vegetative, harvest]
+    conditions_that_favour_it: Warm dry spells, and beds that carried a brassica the year before
+    severity: moderate
+  - kind: pest
+    name: Imported cabbageworm
+    symptoms:
+      - Ragged holes chewed through the middle of a leaf rather than at its edge
+      - Velvety green caterpillars lying along a leaf rib, and dark green pellets below them
+    stages_affected: [vegetative, harvest]
+    conditions_that_favour_it: White butterflies working the bed from early summer onwards
+    severity: moderate
+  - kind: pest
+    name: Flea beetle
+    symptoms:
+      - A scatter of small round holes shot through the young leaves
+      - Tiny dark beetles that jump away the moment the leaf is disturbed
+    stages_affected: [seedling, vegetative]
+    conditions_that_favour_it: Warm dry weather on young plants, worst just after they are set out
+    severity: moderate
+regional_overrides: []
+last_reviewed: 2026-08-12

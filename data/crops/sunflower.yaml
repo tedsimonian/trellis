@@ -1,0 +1,478 @@
+# Sunflower. A flowering annual, curated from tier 1 extension sources only.
+#
+# The one flower in this set with a large seed, so it is the record that sets
+# the sowing-depth ceiling for its whole category: an inch to two inches down,
+# where a marigold goes a quarter of an inch.
+#
+# It is also the only flower here that is sown again and again. Three sources
+# publish an interval for it, because a single-stemmed sunflower gives one head
+# and then it is finished, and the way to have sunflowers all summer is to sow
+# more of them rather than to keep cutting one plant.
+
+slug: sunflower
+version: 1
+common_name: Sunflower
+scientific_name: Helianthus annuus
+crop_family: asteraceae
+crop_category: flowering_annual
+lifecycle: annual
+# Large seed, fast germination, tolerant of almost any soil. Iowa State: "as
+# long as you have a sunny location and your soils aren't consistently soggy,
+# you can grow sunflowers." The one thing that goes wrong is the birds.
+difficulty: 1
+# A composite. The ring of showy petals around the edge is a ring of sterile ray
+# florets, and the seed comes from the disc florets packed into the middle,
+# each of which carries both halves. So the head the gardener sees is one
+# flower to them and hundreds to the plant, and none of them waits on another.
+flower_sexes: [perfect]
+
+# Uncited: no extension source publishes what a plant looks like from above.
+appearance:
+  archetype: flower
+  # The darkest step. A sunflower leaf is large, coarse and deep green, heavier
+  # than anything else drawn on this silhouette.
+  leaf: leaf4
+  # The ray petals, which are the part the gardener grows it for and the part
+  # that is visible from above. A deep golden yellow rather than the paler
+  # lemon a sweetcorn cob is drawn in.
+  crop_part: '#E8B424'
+
+suitability:
+  sun_requirement: full_sun
+  # Missouri: "Select a location with more than 6 hours of sun." Minnesota and
+  # Iowa State both say full sun without giving hours.
+  sun_hours_min: 6
+  # Missouri: "Planting should be after the last expected frost." Illinois
+  # direct seeds "after the danger of frost has passed".
+  frost_tolerance: tender
+  container_suitable: true
+  # Maryland's container table puts a medium vegetable at a depth of 8 to 12
+  # inches, and Illinois names dwarf cultivars as pot plants. Eight inches is
+  # 20.3 cm. See the conflict note: no consulted source publishes a container
+  # depth for a sunflower, and a giant cultivar is not a container plant at all.
+  container_depth_min_cm: 20.3
+  # Maryland's medium class asks for a minimum of 4 to 6 gallons of growing
+  # media. Four US gallons is 15.1 L.
+  container_volume_min_l: 15.1
+  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  indoor_viable: 'no'
+  daylength_sensitivity: day_neutral
+  support_required: none
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: University of Missouri Extension
+      title: Growing Sunflowers
+      url: https://extension.missouri.edu/publications/ym102
+      read_on: 2026-08-12
+      curator: ted
+      locator: Site selection, more than six hours of sun, and planting after the last expected frost
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Sunflowers
+      url: https://extension.umn.edu/flowers/sunflowers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Growing conditions, and the height classes from dwarf to giant
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Growing Sunflowers and Their Varieties
+      url: https://yardandgarden.extension.iastate.edu/how-to/growing-sunflowers-and-their-varieties
+      read_on: 2026-08-12
+      curator: ted
+      locator: Sunflowers need full sun, and prefer fertile, well-drained soils
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Types of Containers for Growing Vegetables
+      url: https://extension.umd.edu/resource/types-containers-growing-vegetables
+      read_on: 2026-08-12
+      curator: ted
+      locator: Medium vegetables, a minimum of 4 to 6 gallons at a depth of 8 to 12 inches
+    - tier: 1
+      publisher: University of Illinois Extension
+      title: How to grow sunflowers at home
+      url: https://extension.illinois.edu/blogs/good-growing/2022-03-18-how-grow-sunflowers-home-great-addition-any-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Cultivar selection, the dwarf types that can be grown in pots
+  conflicts:
+    - field: container_depth_min_cm
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a container depth or volume for a
+        sunflower. Illinois says dwarf cultivars can be grown in pots and names
+        them, and Maryland's container table is for vegetables sorted by plant
+        size rather than for flowers. The record reads a dwarf sunflower as
+        Maryland's medium class, which is the same class a pepper falls in, and
+        takes the floor of that row. It is a reading of two published figures
+        rather than one figure about this crop, which is why the group is medium.
+        A giant cultivar at eight feet is not a container plant on any reading,
+        and the record cannot say so because the cultivar is the gardener's
+        choice and not the curator's.
+
+medium:
+  media: [garden_soil, raised_bed_mix, soilless_potting_mix]
+  # Minnesota: "Sunflowers do best when grown in slightly acidic soil with a pH
+  # from 6.0 to 6.8." Clemson's annuals sheet calls 6.0 to 6.5 ideal for most
+  # annuals, which sits inside it.
+  ph: { min: 6.0, max: 6.8 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Sunflowers
+      url: https://extension.umn.edu/flowers/sunflowers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soil, a pH from 6.0 to 6.8
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Growing Annuals
+      url: https://hgic.clemson.edu/factsheet/growing-annuals/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soil preparation, a pH of 6.0 to 6.5 is ideal for most annuals
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Growing Sunflowers and Their Varieties
+      url: https://yardandgarden.extension.iastate.edu/how-to/growing-sunflowers-and-their-varieties
+      read_on: 2026-08-12
+      curator: ted
+      locator: They also prefer fertile, well-drained soils
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Potting mixes, substrates, or growing media, and why field soil does not go in a container
+  conflicts: []
+
+sowing:
+  propagation_methods: [direct_sow, sow_indoor_transplant]
+  # The only flower in this set that three sources sow in succession. Minnesota
+  # plants "the same variety at one- to two-week intervals" and multiple
+  # varieties "at three- to four-week intervals", Illinois plants "every 1-3
+  # weeks", and Iowa State names three ways of doing it. One week is 7 days and
+  # four weeks is 28. The range covers all of them.
+  succession_habit: interval
+  succession_interval_days: { min: 7, max: 28 }
+  # Missouri: "Planting should be after the last expected frost." Illinois:
+  # "direct-seeded after the danger of frost has passed". Both put the opening
+  # at week zero. The far end is a derivation and the field is marked low
+  # because of it. See the conflict note.
+  sow_outdoor_weeks_relative_to_last_frost: { min: 0, max: 4 }
+  # Missouri starts seedlings indoors "4 to 6 weeks before last average frost
+  # date" and Illinois "typically 2-3 weeks before planting outdoors". Both
+  # count back to the same moment, because the plants go out at the frost date.
+  sow_indoor_weeks_before_transplant: { min: 2, max: 6 }
+  transplant_weeks_relative_to_last_frost: { min: 0, max: 0 }
+  # Minnesota: "Plant seeds one inch deep." Missouri: "Plant seeds no deeper
+  # than 1 inch." Iowa State direct seeds "1-2 inches deep". One inch is 25.4 mm
+  # and two inches is 50.8 mm.
+  sow_depth_mm: { min: 25.4, max: 50.8 }
+  # Minnesota and Missouri both give 7 to 10 days, Iowa State gives 1 to 2
+  # weeks. The range covers all three.
+  germination_days: { min: 7, max: 14 }
+  # NC State: start hardening off at least two weeks before planting out.
+  hardening_off_days: { min: 14, max: 14 }
+  # Days to the first bloom. Missouri: "It takes 70 to 120 days until bloom,
+  # depending on variety of sunflower." Iowa State gives 70 to 100 days to seed
+  # maturity, which is the later of the two events and sits inside this range.
+  days_to_maturity: { min: 70, max: 120 }
+  days_to_maturity_basis: sowing
+  # No sow_spacing_cm. Every published figure is what the plants stand at after
+  # thinning. See the conflict note.
+  #
+  # What the plants stand at. Missouri gives 6 inches for varieties 2 to 5 feet
+  # tall, 12 inches over 5 feet and 24 inches for giants, Minnesota gives the
+  # same three and 18 to 24 inches for branching cultivars, and Iowa State thins
+  # tall varieties to 24 to 30 inches. Six inches is 15.2 cm and 30 inches is
+  # 76.2 cm.
+  spacing_in_row_cm: { min: 15.2, max: 76.2 }
+  confidence: medium
+  field_confidence:
+    sow_outdoor_weeks_relative_to_last_frost: low
+  sources:
+    - tier: 1
+      publisher: University of Missouri Extension
+      title: Growing Sunflowers
+      url: https://extension.missouri.edu/publications/ym102
+      read_on: 2026-08-12
+      curator: ted
+      locator: Planting, the one inch depth, the three spacings, the 7 to 10 days and the 70 to 120 days to bloom
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Sunflowers
+      url: https://extension.umn.edu/flowers/sunflowers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Planting, the one inch depth, the spacings by height, and the succession intervals
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Growing Sunflowers and Their Varieties
+      url: https://yardandgarden.extension.iastate.edu/how-to/growing-sunflowers-and-their-varieties
+      read_on: 2026-08-12
+      curator: ted
+      locator: Direct seeding 1 to 2 inches deep, germination in 1 to 2 weeks, and thinning to 2 to 2 1/2 feet
+    - tier: 1
+      publisher: University of Illinois Extension
+      title: How to grow sunflowers at home
+      url: https://extension.illinois.edu/blogs/good-growing/2022-03-18-how-grow-sunflowers-home-great-addition-any-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Planting after the danger of frost, starting indoors 2 to 3 weeks ahead, and sowing every 1 to 3 weeks
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 13: Propagation'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/13-propagation
+      read_on: 2026-08-12
+      curator: ted
+      locator: Hardening off
+  conflicts:
+    - field: sow_outdoor_weeks_relative_to_last_frost
+      resolution: unresolved
+      note: >-
+        Missouri and Illinois both open the window at the last frost and neither
+        of them says when it closes. Illinois adds "early to mid-May", which is
+        a calendar date for central Illinois and does not transfer to another
+        latitude. The far end is a derivation rather than a published figure:
+        four weeks is the shortest window in which the longest published
+        succession interval can repeat once, which is the same reading the bush
+        bean record makes. The field is marked low, so no sowing task is
+        generated from it and the succession chain is not scheduled off an
+        unpublished number.
+    - field: sow_depth_mm
+      resolution: widened_range
+      note: >-
+        Minnesota and Missouri both say one inch, and Missouri says it as a
+        ceiling rather than a target. Iowa State goes to two inches. The range
+        covers both, and it is the reason the plausibility ceiling for a
+        flowering annual's sowing depth is set where it is.
+    - field: spacing_in_row_cm
+      resolution: widened_range
+      note: >-
+        The three sources agree on the shape and disagree on the numbers because
+        they are describing different plants. All of them tie the spacing to how
+        tall the cultivar grows, from six inches for a short one to two and a
+        half feet for a giant. The record is one species and the cultivar is the
+        gardener's choice, so the range covers the whole published span.
+    - field: sow_spacing_cm
+      resolution: unresolved
+      note: >-
+        The field is absent, because no consulted source publishes a distance
+        between sunflower seeds at sowing. Iowa State is explicit that its
+        figure is a thinning distance, and Missouri and Minnesota both give
+        theirs as what the plants stand at.
+
+water:
+  water_need: moderate
+  # No consulted source publishes a weekly depth for a sunflower. Clemson's
+  # annuals sheet gives one to one and a half inches a week for most annuals,
+  # which is 25.4 to 38.1 mm, and that is the figure this record carries. See
+  # the conflict note.
+  water_mm_per_week: { min: 25.4, max: 38.1 }
+  confidence: medium
+  field_confidence:
+    water_mm_per_week: low
+  sources:
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Growing Annuals
+      url: https://hgic.clemson.edu/factsheet/growing-annuals/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Watering, one to one and a half inches per week from rain or irrigation
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Sunflowers
+      url: https://extension.umn.edu/flowers/sunflowers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Watering, water them regularly 20 days before and after flowering
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Growing Sunflowers and Their Varieties
+      url: https://yardandgarden.extension.iastate.edu/how-to/growing-sunflowers-and-their-varieties
+      read_on: 2026-08-12
+      curator: ted
+      locator: Do not allow serious water stress during flowering
+  conflicts:
+    - field: water_mm_per_week
+      resolution: unresolved
+      note: >-
+        Neither sunflower source states a rate. Minnesota says to water
+        regularly for the twenty days either side of flowering and Iowa State
+        says not to let the plant go short during flowering, and both of those
+        are about when rather than how much. The only figure here is Clemson's
+        for annuals in general, so the field is marked low and the watering task
+        states the crop's need without citing a depth nobody published for it.
+
+harvest:
+  # One head to a stem, and the stem is finished once it is cut. A branching
+  # cultivar gives several, which is a cultivar difference this record does not
+  # carry, and the way this set has sunflowers all summer is the succession
+  # sowing above rather than cutting one plant again.
+  harvest_method: single_cut
+  harvest_window_days: { min: 14, max: 30 }
+  # Illinois: sunflowers grown as cut flowers "should be harvested as the
+  # flowers begin to open (as the ray flower petals start to rise)." Iowa State
+  # gives the later seed-head test instead, and both are worth stating because
+  # the same plant is grown for both.
+  ripeness_cues:
+    - The ring of petals around the outside is just starting to lift away from the flat centre. That is the moment to cut it for a vase
+    - For the seed instead, wait until the head has tipped over to face the ground and the back of it has gone pale yellow
+    - The small flowers packed into the centre rub off easily once the seed behind them is ripe
+  # Iowa State ties waiting to the seed and Illinois ties cutting early to the
+  # vase, so what is lost depends on which one the gardener wanted.
+  overripe_cost: Left standing, the petals drop and the head becomes a seed head, which is worth having but is no longer a flower
+  confidence: medium
+  field_confidence:
+    harvest_window_days: low
+  sources:
+    - tier: 1
+      publisher: University of Illinois Extension
+      title: How to grow sunflowers at home
+      url: https://extension.illinois.edu/blogs/good-growing/2022-03-18-how-grow-sunflowers-home-great-addition-any-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Harvesting, cut flowers harvested as the ray flower petals start to rise
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Growing Sunflowers and Their Varieties
+      url: https://yardandgarden.extension.iastate.edu/how-to/growing-sunflowers-and-their-varieties
+      read_on: 2026-08-12
+      curator: ted
+      locator: Harvest, heads facing downward, the inner flowers rubbing off and the lemon-yellow back
+    - tier: 1
+      publisher: University of Missouri Extension
+      title: Growing Sunflowers
+      url: https://extension.missouri.edu/publications/ym102
+      read_on: 2026-08-12
+      curator: ted
+      locator: The 70 to 120 days until bloom, which is what ends at this stage
+  conflicts:
+    - field: harvest_window_days
+      resolution: unresolved
+      note: >-
+        No consulted tier 1 source publishes how long a sunflower head stays
+        worth cutting. Illinois names the moment to cut and Iowa State names the
+        much later moment the seed is ripe, and neither states a period between
+        them. The number in this field is the curator's reading and is marked
+        low, so no deadline is ever stated from it.
+    - field: harvest_method
+      resolution: unresolved
+      note: >-
+        Whether this crop is cut once or repeatedly is a cultivar question
+        rather than a species one. Missouri and Minnesota both describe
+        branching cultivars, which carry several heads, alongside the
+        single-stemmed types that carry one. The record states the single cut,
+        because that is what the succession interval above is for and because a
+        record claiming a plant comes again would be wrong for most of what a
+        gardener buys.
+
+# Never staked and never pinched by any consulted source. Missouri and Iowa
+# State both space the giant cultivars for air circulation instead, which is a
+# spacing answer rather than a support one.
+training: null
+
+# No heat group. Not one consulted source publishes a temperature above which a
+# sunflower suffers, and all three grow it through the hottest part of the
+# summer. Silence is safe and a synthesised threshold is not.
+heat: null
+
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.direct }
+    typical_duration_days: { min: 7, max: 14 }
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Have the first two thick seed leaves pushed up through the soil?
+    typical_duration_days: { min: 10, max: 18 }
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water, thin]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition:
+      kind: user_observation
+      prompt: Does the plant have two or three pairs of rough heart-shaped leaves?
+    typical_duration_days: { min: 14, max: 25 }
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 4
+    actions: [water, pot_on, harden_off]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition: { kind: elapsed_days, days: 14 }
+    typical_duration_days: { min: 30, max: 55 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 5
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: flowering
+    entry_condition:
+      kind: user_observation
+      prompt: Is there a green bud at the top of the stem that has begun to swell and tilt?
+    typical_duration_days: { min: 7, max: 14 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 4
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition:
+      kind: user_observation
+      prompt: Are the outer petals starting to lift away from the flat centre of the head?
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 5
+    actions: [water, harvest]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial: null
+
+problems:
+  - kind: pest
+    name: Birds on the seed head
+    symptoms:
+      - Seeds pulled out of the face of the head, leaving pale empty sockets
+      - Birds sitting on the head itself rather than on the stem
+    stages_affected: [harvest]
+    conditions_that_favour_it: A ripening head left standing, which is exactly what the seed harvest asks for
+    severity: moderate
+  - kind: disease
+    name: Powdery mildew
+    symptoms:
+      - A white dusty film across the upper side of the older leaves
+      - The leaves under it yellow and drop away, from the bottom of the plant upward
+    stages_affected: [vegetative, flowering, harvest]
+    conditions_that_favour_it: Humid weather, still air, and plants standing too close for the leaves to dry
+    severity: moderate
+  - kind: pest
+    name: Aphid
+    symptoms:
+      - Clusters of small soft insects packed along the newest stems and under the buds
+      - A sticky shine on the leaves below them
+    stages_affected: [seedling, vegetative, flowering]
+    conditions_that_favour_it: Soft fast growth, which usually means too much feeding early on
+    severity: moderate
+
+regional_overrides: []
+last_reviewed: 2026-08-12

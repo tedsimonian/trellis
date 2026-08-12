@@ -1,0 +1,440 @@
+# Calendula, the pot marigold. A flowering annual, curated from tier 1
+# extension sources only.
+#
+# The cool-season flower of the seven, and the only one that survives a frost.
+# Utah State puts it at 25 F, which is why it is `hardy` where every other
+# flower in this set is `tender`, and why it is the one that goes in before the
+# last frost rather than after it.
+#
+# It carries no heat group and that is a real gap rather than an oversight. Both
+# Utah State and Wisconsin say what heat does to it: the plant stops flowering
+# and picks up again when the weather cools. That is none of `bolt`,
+# `flower_drop` or `poor_fruit_set`, so naming one of the three would describe a
+# different failure from the one in the bed.
+
+slug: calendula
+version: 1
+common_name: Calendula
+scientific_name: Calendula officinalis
+crop_family: asteraceae
+crop_category: flowering_annual
+lifecycle: annual
+# Germinates in cool ground, flowers in a month, self-sows and comes back.
+# Utah State grows it from seed sown straight into the garden and Wisconsin
+# calls it easy to grow in any well-drained soil.
+difficulty: 1
+# A composite. The disc florets at the centre carry both halves, and the ring of
+# petals around them is a ring of ray florets that set seed too, which is why
+# this plant sows itself so readily.
+flower_sexes: [perfect]
+
+# Uncited: no extension source publishes what a plant looks like from above.
+appearance:
+  archetype: flower
+  # A bright mid-green. Calendula foliage is broad, soft and slightly sticky,
+  # lighter than a marigold's and heavier than a cosmos's.
+  leaf: leaf2
+  # The deep orange the species is named for. Cultivars run from cream to
+  # apricot, and the wild plant is orange.
+  crop_part: '#E77A1C'
+
+suitability:
+  sun_requirement: full_sun
+  # Wisconsin and New Hampshire both say full sun and neither publishes hours,
+  # so the record states the floor of the band, which is the rule this field
+  # follows wherever no source gives a number.
+  sun_hours_min: 6
+  # Utah State: "Plants will survive temperature down to 25 F." Wisconsin sows
+  # the seed "just before last frost date" and New Hampshire once the danger of
+  # heavy frost has passed. 25 F is -3.9 C, which is a moderate freeze rather
+  # than a light one.
+  frost_tolerance: hardy
+  container_suitable: true
+  # NC State's minimum potting mix depth for shallow-rooted annual plants is 6
+  # to 8 inches and Clemson's annuals sheet spades a flower bed to 6 to 10
+  # inches. Six inches is 15.2 cm. See the conflict note: neither names a
+  # calendula.
+  container_depth_min_cm: 15.2
+  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  indoor_viable: 'no'
+  daylength_sensitivity: day_neutral
+  support_required: none
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: How to Grow Calendula in Your Garden
+      url: https://extension.usu.edu/yardandgarden/research/calendula-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: How to grow, the 25 F survival temperature and the preference for under 85 F
+    - tier: 1
+      publisher: University of Wisconsin-Madison Division of Extension
+      title: 'Calendula, Calendula officinalis'
+      url: https://hort.extension.wisc.edu/articles/calendula-calendula-officinalis/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Easy to grow in any well-drained soil in full sun, and sowing just before the last frost date
+    - tier: 1
+      publisher: University of New Hampshire Extension
+      title: How to grow calendula (Calendula officinalis)
+      url: https://extension.unh.edu/resource/how-grow-calendula-calendula-officinalis
+      read_on: 2026-08-12
+      curator: ted
+      locator: Full sun, well-drained and loose soil, and direct sowing once the soil reaches 60 F
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Selecting a container, the minimum potting mix depth for shallow-rooted annual plants
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Growing Annuals
+      url: https://hgic.clemson.edu/factsheet/growing-annuals/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soil preparation, and Planting
+  conflicts:
+    - field: container_depth_min_cm
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a container depth for calendula by name.
+        NC State states a minimum potting mix depth of six to eight inches for
+        shallow-rooted annual plants and Clemson's annuals sheet prepares a
+        flower bed to six to ten inches, and the record takes the six both name.
+        It is a figure published for the class rather than for this species.
+
+medium:
+  media: [garden_soil, raised_bed_mix, soilless_potting_mix]
+  # Utah State: "Calendula prefers well drained, moderately nutrient rich soils
+  # with a pH of 6-7." Clemson's annuals sheet calls 6.0 to 6.5 ideal for most
+  # annuals, which sits inside it.
+  ph: { min: 6.0, max: 7.0 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: How to Grow Calendula in Your Garden
+      url: https://extension.usu.edu/yardandgarden/research/calendula-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soil, well drained moderately nutrient rich soils with a pH of 6 to 7
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Growing Annuals
+      url: https://hgic.clemson.edu/factsheet/growing-annuals/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soil preparation, a pH of 6.0 to 6.5 is ideal for most annuals
+    - tier: 1
+      publisher: University of New Hampshire Extension
+      title: How to grow calendula (Calendula officinalis)
+      url: https://extension.unh.edu/resource/how-grow-calendula-calendula-officinalis
+      read_on: 2026-08-12
+      curator: ted
+      locator: Soil, well-drained and loose
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-08-12
+      curator: ted
+      locator: Potting mixes, substrates, or growing media, and why field soil does not go in a container
+  conflicts: []
+
+sowing:
+  propagation_methods: [direct_sow, sow_indoor_transplant]
+  # One sowing a season. No consulted source publishes an interval. Wisconsin
+  # says the plant blooms almost continuously until the first heavy frost off
+  # one sowing, and New Hampshire says it self-sows for the following year.
+  succession_habit: single_sowing
+  # Wisconsin: "Seeds can be sown directly in the garden just before last frost
+  # date." That is the opening. No consulted source says when the window closes.
+  # See the conflict note.
+  sow_outdoor_weeks_relative_to_last_frost: { min: -1, max: 4 }
+  # Wisconsin: "for earlier bloom start seeds indoors about 6 to 8 weeks before
+  # last frost." The plants go out around the frost date, so the two counts are
+  # the same.
+  sow_indoor_weeks_before_transplant: { min: 6, max: 8 }
+  # A hardy plant, so it goes out at the frost date rather than after it. The
+  # negative half of the outdoor window above is what carries the earlier sowing.
+  transplant_weeks_relative_to_last_frost: { min: 0, max: 0 }
+  # Utah State and New Hampshire both sow when soil temperatures reach 60 F,
+  # which is 15.6 C.
+  soil_temp_germination_min_c: 15.6
+  # Utah State and New Hampshire both say a quarter of an inch, Wisconsin says a
+  # quarter to a half. A quarter inch is 6.4 mm and a half is 12.7 mm.
+  sow_depth_mm: { min: 6.4, max: 12.7 }
+  # Wisconsin gives 5 to 15 days, Utah State 1 to 2 weeks and New Hampshire 10
+  # to 15. The range covers all three.
+  germination_days: { min: 5, max: 15 }
+  # NC State: start hardening off at least two weeks before planting out.
+  hardening_off_days: { min: 14, max: 14 }
+  # Days to the first bloom. New Hampshire: "Maturity: 30-50 days". See the
+  # conflict note; it is one source rather than three.
+  days_to_maturity: { min: 30, max: 50 }
+  days_to_maturity_basis: sowing
+  # No sow_spacing_cm. Utah State's figure is explicitly what the seedlings are
+  # thinned to. See the conflict note.
+  #
+  # What the plants stand at. Utah State thins to 8 to 12 inches and New
+  # Hampshire spaces at 16. Eight inches is 20.3 cm and 16 inches is 40.6 cm.
+  spacing_in_row_cm: { min: 20.3, max: 40.6 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: How to Grow Calendula in Your Garden
+      url: https://extension.usu.edu/yardandgarden/research/calendula-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Planting, the quarter inch depth at 60 F, germination in 1 to 2 weeks, and thinning to 8 to 12 inches
+    - tier: 1
+      publisher: University of Wisconsin-Madison Division of Extension
+      title: 'Calendula, Calendula officinalis'
+      url: https://hort.extension.wisc.edu/articles/calendula-calendula-officinalis/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Sow a quarter to a half inch deep, germination in 5 to 15 days, and starting indoors 6 to 8 weeks before last frost
+    - tier: 1
+      publisher: University of New Hampshire Extension
+      title: How to grow calendula (Calendula officinalis)
+      url: https://extension.unh.edu/resource/how-grow-calendula-calendula-officinalis
+      read_on: 2026-08-12
+      curator: ted
+      locator: The quick facts, planting depth, germination in 10 to 15 days, 16 inch spacing and maturity in 30 to 50 days
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 13: Propagation'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/13-propagation
+      read_on: 2026-08-12
+      curator: ted
+      locator: Hardening off
+  conflicts:
+    - field: sow_outdoor_weeks_relative_to_last_frost
+      resolution: unresolved
+      note: >-
+        The opening is Wisconsin's, which sows just before the last frost date,
+        and the record can carry a negative offset here because the plant
+        survives to 25 F. No consulted source states when the spring window
+        closes. All three say the plant wants cool weather and Utah State puts
+        its preference under 85 F, so the closing is the curator's reading that
+        sowing stops as the season warms, which is the same reading and the same
+        honesty the radish record applies to the same field.
+    - field: days_to_maturity
+      resolution: unresolved
+      note: >-
+        New Hampshire is the only consulted source that publishes a figure, and
+        it gives 30 to 50 days without naming an anchor. Its neighbouring rows
+        are a sowing depth and a soil temperature, so the record reads it as
+        counted from sowing. Utah State and Wisconsin both describe a plant that
+        blooms until frost and neither says when it starts. One source rather
+        than three is part of why this group is medium.
+    - field: sow_spacing_cm
+      resolution: unresolved
+      note: >-
+        The field is absent, because no consulted source publishes a distance
+        between calendula seeds at sowing. Utah State thins seedlings to its
+        figure and New Hampshire gives a plant and row spacing, and neither is a
+        distance between one seed and the next.
+
+water:
+  water_need: moderate
+  # Utah State: "Supply 1 to 1½ inches of water per week in mid-summer for
+  # optimal growth." One inch is 25.4 mm and an inch and a half is 38.1 mm. The
+  # one flower in this set whose own source publishes a rate.
+  water_mm_per_week: { min: 25.4, max: 38.1 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: How to Grow Calendula in Your Garden
+      url: https://extension.usu.edu/yardandgarden/research/calendula-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Water, one to one and a half inches per week in mid-summer
+    - tier: 1
+      publisher: University of Wisconsin-Madison Division of Extension
+      title: 'Calendula, Calendula officinalis'
+      url: https://hort.extension.wisc.edu/articles/calendula-calendula-officinalis/
+      read_on: 2026-08-12
+      curator: ted
+      locator: They prefer moderate watering
+    - tier: 1
+      publisher: University of New Hampshire Extension
+      title: How to grow calendula (Calendula officinalis)
+      url: https://extension.unh.edu/resource/how-grow-calendula-calendula-officinalis
+      read_on: 2026-08-12
+      curator: ted
+      locator: Calendula grows best in evenly moist soil
+  conflicts: []
+
+harvest:
+  # Cutting blooms. Wisconsin: "Deadhead regularly to encourage blooming." Utah
+  # State: deadheading brings the plant back into bloom in about two weeks.
+  harvest_method: cut_and_come_again
+  harvest_window_days: { min: 60, max: 120 }
+  # Two published cues, and which one applies depends on what the flower is for.
+  # New Hampshire: "Cut flowers can be picked at any time, but will last longer
+  # if harvested when half open." Utah State, for drying: "pick the complete
+  # flower at full bloom."
+  ripeness_cues:
+    - For a vase, cut it while the head is only half open. It goes on opening in water and lasts longer for it
+    - For drying, wait until the head is fully open and pick the whole flower rather than the petals
+    - Either way there should be more buds coming behind it, which there almost always are
+  # Wisconsin and Utah State both tie the next flush to taking the old heads
+  # off, and New Hampshire notes that a plant left to seed sows itself instead.
+  overripe_cost: A head left to fade sets seed, and the plant slows down and starts sowing next year instead of flowering this one
+  confidence: medium
+  field_confidence:
+    harvest_window_days: low
+  sources:
+    - tier: 1
+      publisher: University of New Hampshire Extension
+      title: How to grow calendula (Calendula officinalis)
+      url: https://extension.unh.edu/resource/how-grow-calendula-calendula-officinalis
+      read_on: 2026-08-12
+      curator: ted
+      locator: Harvesting, cut flowers last longer if harvested when half open, and the note on self-sowing
+    - tier: 1
+      publisher: Utah State University Extension
+      title: How to Grow Calendula in Your Garden
+      url: https://extension.usu.edu/yardandgarden/research/calendula-in-the-garden
+      read_on: 2026-08-12
+      curator: ted
+      locator: Harvest, pick the complete flower at full bloom, and re-bloom about two weeks after deadheading
+    - tier: 1
+      publisher: University of Wisconsin-Madison Division of Extension
+      title: 'Calendula, Calendula officinalis'
+      url: https://hort.extension.wisc.edu/articles/calendula-calendula-officinalis/
+      read_on: 2026-08-12
+      curator: ted
+      locator: Deadhead regularly to encourage blooming, and blooming almost continuously until the first heavy frost
+  conflicts:
+    - field: ripeness_cues
+      resolution: unresolved
+      note: >-
+        The two sources that publish a cue publish different ones, and they do
+        not disagree: they are answering different questions. New Hampshire is
+        talking about a flower for a vase and picks it half open, and Utah State
+        is talking about a flower for drying and picks it fully open. The record
+        states both and says which is which, rather than choosing one and
+        leaving the other gardener wrong.
+    - field: harvest_window_days
+      resolution: unresolved
+      note: >-
+        No consulted tier 1 source publishes a picking period in days. Wisconsin
+        says the plant blooms almost continuously until the first heavy frost,
+        which ends the season on a date rather than after a number of days. The
+        number in this field is the curator's reading and is marked low, so no
+        deadline is ever stated from it.
+
+# Never staked and never pinched by any consulted source.
+training: null
+
+# No heat group, and the reason is the vocabulary rather than the sources. Both
+# Utah State and Wisconsin publish what heat does: Utah State puts the plant's
+# preference under 85 F and Wisconsin says plants "may languish in prolonged hot
+# summer weather but typically recover when cooler weather returns". A plant
+# that stops and picks up again is none of `bolt`, `flower_drop` or
+# `poor_fruit_set`, and naming the nearest of the three would describe a
+# different failure and would tell the gardener the crop is lost when it is not.
+heat: null
+
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.direct }
+    typical_duration_days: { min: 5, max: 15 }
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Have the first two long seed leaves opened above the soil?
+    typical_duration_days: { min: 7, max: 10 }
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 3
+    actions: [water, thin]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition:
+      kind: user_observation
+      prompt: Does the plant have several proper leaves, broader and softer than the seed leaves?
+    typical_duration_days: { min: 7, max: 14 }
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 4
+    actions: [water, pot_on, harden_off]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition: { kind: elapsed_days, days: 7 }
+    typical_duration_days: { min: 7, max: 14 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 4
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: flowering
+    entry_condition:
+      kind: user_observation
+      prompt: Are there buds on the stem tips with orange showing between the green points?
+    typical_duration_days: { min: 3, max: 7 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 4
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition:
+      kind: user_observation
+      prompt: Is at least one head half open or more, with the petals starting to spread?
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 4
+    actions: [water, harvest]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial: null
+
+problems:
+  - kind: pest
+    name: Aphid
+    symptoms:
+      - Clusters of small soft insects packed along the newest stems and under the buds
+      - A sticky shine on the leaves below them
+    stages_affected: [seedling, vegetative, flowering]
+    conditions_that_favour_it: Soft fast growth, which usually means too much feeding early on
+    severity: moderate
+  - kind: disease
+    name: Powdery mildew
+    symptoms:
+      - A white dusty film across the upper side of the older leaves
+      - The leaves under it yellow and drop away, from the bottom of the plant upward
+    stages_affected: [vegetative, flowering, harvest]
+    conditions_that_favour_it: Humid weather, still air, and plants standing too close for the leaves to dry
+    severity: moderate
+  - kind: pest
+    name: Whitefly
+    symptoms:
+      - Tiny white insects that rise in a cloud when the plant is disturbed
+      - A sticky shine on the leaves, and later a sooty black film growing on it
+    stages_affected: [vegetative, flowering, harvest]
+    conditions_that_favour_it: Warm still weather, and plants grown close together or against a wall
+    severity: moderate
+
+regional_overrides: []
+last_reviewed: 2026-08-12

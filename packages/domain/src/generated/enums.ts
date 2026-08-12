@@ -1327,8 +1327,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         value: 'flowering_annual',
         rationale:
           'Grown for flowers and raised from seed on a frost-anchored calendar. The seven flowers plan section 7.5 admits to v1.',
-        reserved:
-          'Declared for the companion-flower pass. Extension services publish sowing depths, spacings and days to maturity for vegetables and not for bedding flowers, so no flower yet clears the three-source citation gate.',
+        reserved: null,
       },
       {
         value: 'soft_fruit',
@@ -1479,8 +1478,8 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       },
       {
         value: 'short_day',
-        rationale: 'Bulbs or flowers as days shorten. Southern bulb onion types.',
-        reserved: 'Declared for crop tier 3.',
+        rationale: 'Bulbs or flowers as days shorten. Southern bulb onion types, and celosia.',
+        reserved: null,
       },
       {
         value: 'intermediate',
@@ -1758,8 +1757,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'very_hardy',
         rationale: 'Survives a hard freeze in the open and often overwinters. Kale, garlic.',
-        reserved:
-          'Declared for the overwintered brassicas and alliums. Nothing in this set is sourced as surviving a hard frost, and the two crops that would be, kale and leek, are blocked on a missing germination figure.',
+        reserved: null,
       },
       {
         value: 'hardy',
@@ -2434,8 +2432,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         value: 'flower',
         rationale:
           'A slim stem with small leaves and an open bloom at the top, which is the part the gardener is growing it for. Marigold, nasturtium, calendula.',
-        reserved:
-          'Declared with the silhouette, for the companion-flower pass. Nothing in this set is a flower, because no flower yet clears the three-source citation gate.',
+        reserved: null,
       },
       {
         value: 'tree',

@@ -11,10 +11,6 @@ summary: >-
 values:
   - value: very_hardy
     rationale: Survives a hard freeze in the open and often overwinters. Kale, garlic.
-    reserved: >-
-      Declared for the overwintered brassicas and alliums. Nothing in this set is sourced as
-      surviving a hard frost, and the two crops that would be, kale and leek, are blocked on a
-      missing germination figure.
   - value: hardy
     rationale: Survives light to moderate frost undamaged. Radish, spring onion, chives.
   - value: half_hardy

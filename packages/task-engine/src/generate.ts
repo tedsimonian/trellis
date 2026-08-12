@@ -56,7 +56,12 @@ import {
   type HardeningStep,
 } from './hardening.js';
 import { firstHeatRun, type HeatRun } from './heat-run.js';
-import { HEAT_TEMPLATE_BY_RESPONSE, heatReliefSteps } from './templates.js';
+import {
+  DEFAULT_HARVEST_TEMPLATE,
+  HARVEST_TEMPLATE_BY_CATEGORY,
+  HEAT_TEMPLATE_BY_RESPONSE,
+  heatReliefSteps,
+} from './templates.js';
 
 /** Hours in one day, for turning a window bound in hours into a date. */
 const HOURS_PER_DAY = 24;
@@ -1695,11 +1700,15 @@ function ruleHarvest(builder: Builder, item: ResolvedPlanting): void {
 
   const window = harvestWindow(crop);
   const bounds = windowFor('harvest', context.at, window.days);
+  // A flowering annual is cut rather than picked, and the two are different
+  // jobs in different words. Everything else about the rule is the same, which
+  // is why the template varies and the rule does not fork.
+  const template = HARVEST_TEMPLATE_BY_CATEGORY[crop.crop_category] ?? DEFAULT_HARVEST_TEMPLATE;
   push(builder, {
     planting_id: planting.id,
     family: 'harvest',
-    rule_id: 'harvest.pick',
-    template_id: 'harvest.pick',
+    rule_id: template,
+    template_id: template,
     slot_values: {
       plant_name: crop.common_name.toLowerCase(),
       container_label: containerLabel(context, planting.container_id),
