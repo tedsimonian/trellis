@@ -49,8 +49,9 @@ describe('what the read-back has to say', () => {
     expect(readBackRows({ ...TWO_BEDS, beside: null }, METRIC, CATALOGUE)).toBeNull();
   });
 
-  it('heads the screen with the phrase the space will be named', () => {
-    expect(readBackRows(TWO_BEDS, METRIC, CATALOGUE)?.subject).toBe('Two raised beds');
+  it('states the space itself first, in the phrase it will be named', () => {
+    const read = readBackRows(TWO_BEDS, METRIC, CATALOGUE);
+    expect(read?.rows[0]?.name).toBe('Two raised beds');
   });
 
   it('shows the figure rather than the band the gardener picked', () => {
@@ -62,7 +63,7 @@ describe('what the read-back has to say', () => {
     const read = readBackRows(TWO_BEDS, METRIC, CATALOGUE);
     // Each, because the area is one bed's and the gardener described two.
     expect(valueOf(read, GROWING_AREA)).toBe('1.5 m² each');
-    expect(read?.size).toBe('1.5 m by 1 m');
+    expect(read?.rows[0]?.value).toBe('1.5 m by 1 m');
   });
 
   it('leaves each off where there is only one of them to be each of', () => {
@@ -78,13 +79,18 @@ describe('what the read-back has to say', () => {
       widthBandId: null,
     };
     const read = readBackRows(pot, METRIC, CATALOGUE);
-    expect(read?.size).toBeNull();
+    expect(read?.rows[0]?.value).toBe('');
     expect(read?.rows.map((row) => row.name)).not.toContain(GROWING_AREA);
   });
 
   it('leaves the overhead row off where the question was never asked', () => {
     const under = readBackRows({ ...TWO_BEDS, above: null }, METRIC, CATALOGUE);
-    expect(under?.rows.map((row) => row.name)).toEqual([SOIL_DEPTH, GROWING_AREA, SHADED_FROM]);
+    expect(under?.rows.map((row) => row.name)).toEqual([
+      'Two raised beds',
+      SOIL_DEPTH,
+      GROWING_AREA,
+      SHADED_FROM,
+    ]);
     expect(readBackRows(TWO_BEDS, METRIC, CATALOGUE)?.rows.map((row) => row.name)).toContain(
       OVERHEAD,
     );
@@ -100,7 +106,7 @@ describe('what the read-back has to say', () => {
     const read = readBackRows(imperial, IMPERIAL, CATALOGUE);
     // Feet for the bed and inches for the soil, because that is the unit each
     // band table is stated in and it is what the gardener answered in.
-    expect(read?.size).toBe('4.5 ft by 3 ft');
+    expect(read?.rows[0]?.value).toBe('4.5 ft by 3 ft');
     expect(valueOf(read, SOIL_DEPTH)).toBe('10 in');
     expect(valueOf(read, GROWING_AREA)).toContain('yd²');
   });
@@ -128,7 +134,7 @@ describe('the line under the rows', () => {
     const read = readBackRows(shallow, METRIC, CATALOGUE);
     expect(read?.depthLine).toContain('shallow');
     // The rows are unchanged, because nothing here narrows the shortlist early.
-    expect(read?.rows).toHaveLength(4);
+    expect(read?.rows).toHaveLength(5);
   });
 
   it('says so plainly when everything fits', () => {

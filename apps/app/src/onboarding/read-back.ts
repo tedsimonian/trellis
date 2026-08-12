@@ -52,12 +52,17 @@ export interface ReadBackRow {
   readonly value: string;
 }
 
-/** Everything the read-back screen draws. */
+/**
+ * Everything the read-back screen draws.
+ *
+ * Rows and nothing else above the verdict, because the card draws it that way:
+ * `scenario-four-questions.html` states the space itself as the first pair of
+ * the same list, "Two raised beds" against "1.5 m by 0.6 m", rather than as a
+ * heading with the figures under it. The card's own heading is the sentence
+ * "Here is what I have", which is a constant and not a figure, so it is the
+ * screen's to write rather than this module's to return.
+ */
 export interface ReadBack {
-  /** The phrase the whole screen is about, which is also the space's name. */
-  readonly subject: string;
-  /** The two lengths, or null where the container has none to state. */
-  readonly size: string | null;
   readonly rows: readonly ReadBackRow[];
   /** Whether the deepest curated crop fits, with both figures in it. */
   readonly depthLine: string;
@@ -124,7 +129,20 @@ export function readBackRows(
         }
       : null;
 
+  // The space itself is the first pair, and its figure is empty on a container:
+  // the card asks a container only for its depth, so there is no size to state.
   const rows: ReadBackRow[] = [
+    {
+      name: containerPhrase(count, containerNoun(containerKind, count)),
+      value:
+        bed === null
+          ? ''
+          : [
+              formatMeasurement(figureMeasurementOf(bed.length), units),
+              SIZE_JOINER,
+              formatMeasurement(figureMeasurementOf(bed.width), units),
+            ].join(' '),
+    },
     { name: SOIL_DEPTH, value: formatMeasurement(figureMeasurementOf(depthBand), units) },
   ];
   if (bed !== null) {
@@ -134,19 +152,7 @@ export function readBackRows(
   rows.push({ name: SHADED_FROM, value: SHADED_FROM_VALUE[beside] });
   if (answers.above !== null) rows.push({ name: OVERHEAD, value: OVERHEAD_VALUE[answers.above] });
 
-  return {
-    subject: containerPhrase(count, containerNoun(containerKind, count)),
-    size:
-      bed === null
-        ? null
-        : [
-            formatMeasurement(figureMeasurementOf(bed.length), units),
-            SIZE_JOINER,
-            formatMeasurement(figureMeasurementOf(bed.width), units),
-          ].join(' '),
-    rows,
-    depthLine: depthVerdict(catalogue, depthCm, units),
-  };
+  return { rows, depthLine: depthVerdict(catalogue, depthCm, units) };
 }
 
 /**

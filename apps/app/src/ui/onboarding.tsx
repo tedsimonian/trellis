@@ -1,10 +1,11 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Path, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 import type { SeasonSpan } from '../onboarding/span';
 import { textStyle, useScheme, useThemed } from '../theme';
+import { elevation } from './elevation';
 import { BACK } from '../onboarding/copy';
 import { CheckIcon } from './icons';
 import { Pressable } from './pressable';
@@ -24,16 +25,14 @@ import { Pressable } from './pressable';
  */
 
 /**
- * How tall the progress track is, and how round, in dp.
+ * How tall the step counter's own track is, in dp.
  *
- * `.steps .track` is `height: 6px; border-radius: 3px`. Six is between the
- * spacing scale's 4 and 8 and three is between the radius scale's nothing and
- * six, so both are the card's own numbers rather than a step the system did not
- * draw. The day pip beside them on the season screen is 4, which is the same
- * family of hairline-thin horizontal marks.
+ * `.steps .track` in the design system's shared stylesheet is `height: 8px;
+ * border-radius: var(--radius-pill)`, which is the spacing scale's 8 and the
+ * radius scale's own pill. This had been drawn at 6 on 3, from a card's
+ * literals, and neither figure is a step of either scale.
  */
-const TRACK_HEIGHT = 6;
-const TRACK_RADIUS = 3;
+const STEP_TRACK_HEIGHT = tokens.space.xs;
 
 /**
  * The compass, in the box the prototype draws it in.
@@ -55,21 +54,44 @@ const BEARING_PLACES = {
 } as const;
 
 /**
- * How a bearing is drawn, chosen and not.
+ * How big a bearing is drawn, chosen and not.
  *
- * The chosen one is the prototype's `r="24"`, `font-size="19"` and a baseline
- * eight below the middle; the other two are `r="19"`, `font-size="17"` and six.
- * One table rather than three, because the three numbers move together and a
- * bearing that took its radius from one state and its letter from the other
- * would be a drawing nobody drew.
+ * The chosen one is the prototype's `r="24"` and the other two are `r="19"`,
+ * which is a drawing's own coordinate rather than a step of any scale. One
+ * table rather than two constants, because a bearing that took its radius from
+ * one state and its letter from the other would be a drawing nobody drew.
+ *
+ * The letter is not here. The card sets it at 19 and 17 inside the drawing, so
+ * it would scale with the column and honour neither the type scale nor the
+ * phone's own text size; it is drawn as real text on the target instead, at the
+ * two adjacent steps, which keeps the chosen one exactly one step above its
+ * neighbours the way the card draws it.
  */
 const BEARING_LOOK = {
-  chosen: { radius: 24, font: 19, baseline: 8 },
-  rest: { radius: 19, font: 17, baseline: 6 },
+  chosen: { radius: 24 },
+  rest: { radius: 19 },
 } as const;
 
 /** How thick the arc and an unchosen bearing are drawn, in dp. */
 const COMPASS_STROKE = 3;
+
+/**
+ * The corner of a bearing's target, which is half of whatever it measures.
+ *
+ * A share and not a step of the radius scale: the target is a circle whose size
+ * is a share of the drawing, so no fixed corner would round it on every phone.
+ */
+const BEARING_TARGET_CORNER = '50%';
+
+/**
+ * How far a bearing's target reaches past the circle it is drawn on, in dp.
+ *
+ * The unchosen circles are 38 units across in a drawing 300 wide, so on a phone
+ * narrower than about 380dp of column they fall under the system's 48dp touch
+ * floor. This is what puts them back over it, and it is the touch scale's own
+ * gap because that is the smallest distance the system separates two targets by.
+ */
+const BEARING_TARGET_REACH = tokens.touch.gap;
 
 /**
  * The tick and the empty box on a shortlist row, in dp.
@@ -93,8 +115,16 @@ const PICK_CHOSEN_BORDER = tokens.border.meaningful;
  */
 const PICK_CHOSEN_PADDING = tokens.space.sm - (tokens.border.meaningful - tokens.border.hairline);
 
-/** How tall a crop's season bar is, in dp. The window bar's own track height. */
-const SPAN_HEIGHT = tokens.layout.dayPipHeight;
+/**
+ * How tall a crop's season bar is, in dp.
+ *
+ * It is the window bar, drawn on a shortlist row rather than on a task: the
+ * design system states one `.window .track` and the task detail view already
+ * draws it. This had said the same sentence and named `dayPipHeight`, which is
+ * 4, so the season a crop takes was a hairline rather than the capsule every
+ * card draws.
+ */
+const SPAN_HEIGHT = tokens.layout.windowBarTrack;
 
 /** A share of one, as the percentage a flex width takes. */
 const AS_PERCENT = 100;
@@ -125,13 +155,19 @@ function createStyles(scheme: ColorScheme) {
       color: color('text.secondary', scheme),
       marginTop: tokens.space.sm,
     },
-    // The card: a raised surface, hairline all round. `.card` in the system.
+    // The card: a raised surface, hairline all round, and it is raised by a
+    // shadow as well as by its ground. `.card` in the system, down to the
+    // padding, which is shorter above the heading than below the last thing in
+    // it: `padding: 12px 16px 16px`.
     card: {
+      ...elevation('raised'),
       backgroundColor: color('bg.raised', scheme),
       borderColor: color('border.hairline', scheme),
       borderRadius: tokens.radius.md,
       borderWidth: tokens.border.hairline,
-      padding: tokens.space.md,
+      paddingBottom: tokens.space.md,
+      paddingHorizontal: tokens.space.md,
+      paddingTop: tokens.space.sm,
     },
     // The rule down its leading edge, which `.card.ruled` draws at the heavy
     // border step and colours by what the card is carrying: growth for a fact
@@ -153,9 +189,48 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('titleMedium'),
       color: color('text.primary', scheme),
     },
+    // The heading of a card that is the whole answer a screen exists to give,
+    // rather than one card among several. `.card h5` is `titleMedium` and every
+    // card in the system takes it, except the read-back, which writes
+    // `t-titleLarge` over the top. That is the step's own usage string: "the
+    // answer a screen exists to give, when that answer is a judgement rather
+    // than a name".
+    cardAnswer: {
+      ...textStyle('titleLarge'),
+      color: color('text.primary', scheme),
+    },
+    // The drawing fills the column it sits in, at its own aspect ratio, which
+    // is what `style="width:100%"` on the card's own SVG does. It carried a
+    // fixed 150 height before, so on a 412dp phone the drawing was letterboxed
+    // inside a box a quarter wider than itself and came out smaller than the
+    // card draws it.
     compass: {
       alignSelf: 'stretch',
+      aspectRatio: COMPASS_BOX.width / COMPASS_BOX.height,
       marginTop: tokens.space.md,
+    },
+    // A bearing's target, over the circle the drawing already painted. It draws
+    // nothing of its own: the ring is what appears when it takes focus, and it
+    // follows the corner, which is why that corner is the control's own half
+    // rather than a step of the radius scale.
+    bearingTarget: {
+      alignItems: 'center',
+      borderRadius: BEARING_TARGET_CORNER,
+      justifyContent: 'center',
+      position: 'absolute',
+    },
+    // The letter inside a bearing, in real text rather than inside the drawing.
+    // The card draws 17 on the two that are not chosen and 19 on the one that
+    // is, and the scale has no 19, so the chosen one takes the step above:
+    // that keeps the one-step difference the card draws and takes a whole step
+    // rather than assembling one out of a drawing's coordinates.
+    bearingLetter: {
+      ...textStyle('titleMedium'),
+      color: color('text.secondary', scheme),
+    },
+    bearingLetterChosen: {
+      ...textStyle('titleLarge'),
+      color: color('action.primaryLabel', scheme),
     },
     count: {
       ...textStyle('labelSmall'),
@@ -175,10 +250,15 @@ function createStyles(scheme: ColorScheme) {
       minHeight: tokens.touch.control,
       paddingHorizontal: tokens.space.md,
     },
+    // The label above the one free-text field. `component-inputs.html` draws it
+    // in sentence case, semibold, in the secondary ink, 8 above the field, and
+    // it had been drawn at the `label` step, which is upper case by definition
+    // and whose usage names dates, kickers and status words rather than a
+    // control. `titleMedium` is the step whose usage says "control labels".
     fieldLabel: {
-      ...textStyle('label'),
-      color: color('text.muted', scheme),
-      marginBottom: tokens.space['2xs'],
+      ...textStyle('titleMedium'),
+      color: color('text.secondary', scheme),
+      marginBottom: tokens.space.xs,
     },
     foot: {
       gap: tokens.space.xs,
@@ -233,10 +313,20 @@ function createStyles(scheme: ColorScheme) {
     pickPressed: {
       backgroundColor: color('bg.sunken', scheme),
     },
+    // Why this crop is on the list. `bodyMedium` and not `counted`, though the
+    // card writes `13.5px/19px`, which is `counted`'s own size: the card leaves
+    // the weight inherited at 400 and `counted` is 600, so no step is that pair
+    // and the app had been drawing a sentence at the weight of a count. A type
+    // step is five coupled values, so a surface takes a whole one rather than
+    // assembling one, and the step's own usage string is what picks it:
+    // `bodyMedium` says "Secondary prose and card bodies", and a shortlist row
+    // is a card whose body this is. `counted` says the counted line, which this
+    // is not. Four cards write the same 13.5 on 400 and no step carries it, so
+    // the gap goes back to the system rather than being invented here.
     pickWhy: {
-      ...textStyle('counted'),
+      ...textStyle('bodyMedium'),
       color: color('text.secondary', scheme),
-      marginTop: tokens.space['2xs'],
+      marginTop: tokens.space.xs,
     },
     scroll: {
       flex: 1,
@@ -263,15 +353,19 @@ function createStyles(scheme: ColorScheme) {
       paddingBottom: tokens.space.xs,
       paddingHorizontal: tokens.layout.screenGutter,
     },
-    // How much of the season this crop takes, drawn where it takes it.
+    // How much of the season this crop takes, drawn where it takes it. It
+    // stretches rather than carrying a height, because the track's own border
+    // eats into the height it may fill.
     span: {
+      alignSelf: 'stretch',
       backgroundColor: color('status.growth.base', scheme),
-      borderRadius: TRACK_RADIUS,
-      height: SPAN_HEIGHT,
+      borderRadius: tokens.radius.pill,
     },
     spanTrack: {
       backgroundColor: color('bg.sunken', scheme),
-      borderRadius: TRACK_RADIUS,
+      borderColor: color('border.hairline', scheme),
+      borderRadius: tokens.radius.pill,
+      borderWidth: tokens.border.hairline,
       flexDirection: 'row',
       height: SPAN_HEIGHT,
       marginTop: tokens.space['2xs'],
@@ -284,14 +378,14 @@ function createStyles(scheme: ColorScheme) {
     },
     track: {
       backgroundColor: color('bg.sunken', scheme),
-      borderRadius: TRACK_RADIUS,
+      borderRadius: tokens.radius.pill,
       flexGrow: 1,
-      height: TRACK_HEIGHT,
+      height: STEP_TRACK_HEIGHT,
       overflow: 'hidden',
     },
     trackFill: {
       backgroundColor: color('text.primary', scheme),
-      borderRadius: TRACK_RADIUS,
+      borderRadius: tokens.radius.pill,
       height: '100%',
     },
   });
@@ -440,6 +534,12 @@ export function Note({ children }: { readonly children: string }): React.JSX.Ele
 /** Which rule a card carries down its leading edge, or none. */
 export type CardRule = 'growth' | 'late';
 
+/** Which style each rule is drawn with, so the lookup is a table and not a chain. */
+const RULE_STYLE: Readonly<Record<CardRule, 'cardGrowth' | 'cardLate'>> = {
+  growth: 'cardGrowth',
+  late: 'cardLate',
+};
+
 /**
  * The card: a heading, a line under it, and whatever it is asked to hold.
  *
@@ -448,36 +548,87 @@ export type CardRule = 'growth' | 'late';
  * at all is a crop that simply was not picked, which is the system's own
  * three-way division on the plant list.
  *
+ * **A card with no line under its heading is a screen's whole answer**, and the
+ * system draws its heading a step larger for that. Four cards in the system
+ * carry a heading and a line and take `.card h5`; the one that carries a table
+ * instead writes `t-titleLarge` over it. So the step follows the line rather
+ * than being chosen at the call site, and a card cannot end up with the answer
+ * step and an explanation under it.
+ *
  * @param props.heading - What it is, in as few words as it takes.
- * @param props.body - What that means, in the gardener's own terms.
+ * @param props.body - What that means, in the gardener's own terms, or nothing
+ *        where the card carries its own content instead.
  * @param props.rule - The status the rule carries, or null for a plain card.
  * @param props.children - Anything under the line, such as the one control a
  *        struggling crop offers.
  */
 export function Card({
   heading,
-  body,
+  body = null,
   rule = null,
   children = null,
 }: {
   readonly heading: string;
-  readonly body: string;
+  readonly body?: string | null;
   readonly rule?: CardRule | null;
   readonly children?: React.ReactNode;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const ruled = rule === 'growth' ? styles.cardGrowth : rule === 'late' ? styles.cardLate : null;
   return (
-    <View style={[styles.card, ruled]}>
-      <Text style={styles.cardHeading}>{heading}</Text>
-      <Text style={styles.cardBody}>{body}</Text>
+    <View style={[styles.card, rule === null ? null : styles[RULE_STYLE[rule]]]}>
+      <CardTitle body={body} heading={heading} />
       {children}
     </View>
   );
 }
 
+/**
+ * The heading of a card, and the line under it where it has one.
+ *
+ * Its own component rather than two conditionals inside `Card`, because the
+ * step and the line move together: a card that took the answer step and then
+ * drew an explanation under it would be a card the system does not have.
+ *
+ * @param props.heading - What the card is.
+ * @param props.body - The line under it, or null where the card carries content
+ *        of its own instead.
+ */
+function CardTitle({
+  heading,
+  body,
+}: {
+  readonly heading: string;
+  readonly body: string | null;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  if (body === null) return <Text style={styles.cardAnswer}>{heading}</Text>;
+  return (
+    <>
+      <Text style={styles.cardHeading}>{heading}</Text>
+      <Text style={styles.cardBody}>{body}</Text>
+    </>
+  );
+}
+
 /** Which way the space faces, on the arc the prototype draws. */
 export type Bearing = keyof typeof BEARING_PLACES;
+
+/**
+ * A length in the drawing's own units, as a share of the box it is drawn in.
+ *
+ * The overlay below is positioned in percentages rather than in dp because the
+ * drawing scales with the column and a dp offset would only be right on one
+ * phone. The box's own aspect ratio is fixed to the drawing's, so a share of
+ * the width and a share of the height are the same distance and a circle stays
+ * a circle.
+ *
+ * @param units - The length, in the drawing's coordinates.
+ * @param of - The side of the drawing it is a share of.
+ * @returns That length as a percentage.
+ */
+function shareOfBox(units: number, of: number): `${number}%` {
+  return `${(units / of) * AS_PERCENT}%`;
+}
 
 /**
  * The compass: three bearings on an arc, one of them chosen.
@@ -486,6 +637,20 @@ export type Bearing = keyof typeof BEARING_PLACES;
  * screen reader reads three answers and a finger hits the one it is over. The
  * letter inside is not the accessible name: the name is the word, which is what
  * the icon rule requires of a glyph that stands alone.
+ *
+ * **The drawing paints and the overlay is pressed, and they are two layers on
+ * purpose.** `scenario-onboarding.html` says the compass is "`react-native-svg`
+ * with one pressable per bearing", and a pressable is what carries the focus
+ * ring: a control drawn as an SVG shape with `onPress` on it never reaches
+ * `ui/pressable.tsx`, so it has no ring and the import ban cannot see it. The
+ * drawing therefore takes no touch prop at all and three targets sit over it.
+ *
+ * It was also drawing nothing at all in a browser, which is how this was found:
+ * `react-native-web` swaps the element it was asked for when a view carries
+ * `accessibilityRole`, so every bearing came out as an HTML `<button>` inside
+ * the `<svg>` and painted nothing. A phone drew all three, so the app was right
+ * and only the harness picture was wrong; putting the role on a real control
+ * fixes both.
  *
  * @param props.chosen - The bearing already picked, or null.
  * @param props.nameOf - What each bearing is called, for a screen reader.
@@ -509,7 +674,8 @@ export function Compass({
   return (
     <View style={styles.compass}>
       <Svg
-        height={COMPASS_BOX.height}
+        height="100%"
+        pointerEvents="none"
         viewBox={`0 0 ${String(COMPASS_BOX.width)} ${String(COMPASS_BOX.height)}`}
         width="100%"
       >
@@ -521,22 +687,46 @@ export function Compass({
         />
         <Circle {...COMPASS_PIVOT} fill={color('text.primary', scheme)} />
         {bearings.map((bearing) => (
-          <BearingMark
-            bearing={bearing}
-            chosen={bearing === chosen}
-            key={bearing}
-            letter={letterOf(bearing)}
-            name={nameOf(bearing)}
-            onChoose={onChoose}
-          />
+          <BearingMark bearing={bearing} chosen={bearing === chosen} key={bearing} />
         ))}
       </Svg>
+      {bearings.map((bearing) => (
+        <BearingTarget
+          bearing={bearing}
+          chosen={bearing === chosen}
+          key={bearing}
+          letter={letterOf(bearing)}
+          name={nameOf(bearing)}
+          onChoose={onChoose}
+        />
+      ))}
     </View>
   );
 }
 
-/** One bearing on the arc, chosen or not. */
+/** One bearing as the drawing paints it, chosen or not. Its letter is on the target. */
 function BearingMark({
+  bearing,
+  chosen,
+}: {
+  readonly bearing: Bearing;
+  readonly chosen: boolean;
+}): React.JSX.Element {
+  const scheme = useScheme();
+  const paint = bearingPaint(chosen, scheme);
+  return (
+    <Circle
+      {...BEARING_PLACES[bearing]}
+      fill={paint.fill}
+      r={(chosen ? BEARING_LOOK.chosen : BEARING_LOOK.rest).radius}
+      stroke={paint.stroke}
+      strokeWidth={COMPASS_STROKE}
+    />
+  );
+}
+
+/** One bearing as a control, over the circle the drawing painted for it. */
+function BearingTarget({
   bearing,
   chosen,
   letter,
@@ -549,68 +739,53 @@ function BearingMark({
   readonly name: string;
   readonly onChoose: (bearing: Bearing) => void;
 }): React.JSX.Element {
-  const scheme = useScheme();
+  const styles = useThemed(THEMES);
   const place = BEARING_PLACES[bearing];
   const look = chosen ? BEARING_LOOK.chosen : BEARING_LOOK.rest;
-  const paint = bearingPaint(chosen, scheme);
-  const press = {
-    accessibilityLabel: name,
-    accessibilityRole: 'button' as const,
-    accessibilityState: { selected: chosen },
-    onPress: () => {
-      onChoose(bearing);
-    },
-  };
+  const across = look.radius + look.radius;
   return (
-    <>
-      <Circle
-        {...place}
-        {...press}
-        fill={paint.fill}
-        r={look.radius}
-        stroke={paint.stroke}
-        strokeWidth={COMPASS_STROKE}
-      />
-      <SvgText
-        {...press}
-        fill={paint.ink}
-        fontSize={look.font}
-        fontWeight="700"
-        textAnchor="middle"
-        transform={[{ translateX: place.cx }, { translateY: place.cy + look.baseline }]}
-      >
-        {letter}
-      </SvgText>
-    </>
+    <Pressable
+      accessibilityLabel={name}
+      accessibilityRole="button"
+      accessibilityState={{ selected: chosen }}
+      hitSlop={BEARING_TARGET_REACH}
+      onPress={() => {
+        onChoose(bearing);
+      }}
+      style={[
+        styles.bearingTarget,
+        {
+          height: shareOfBox(across, COMPASS_BOX.height),
+          left: shareOfBox(place.cx - look.radius, COMPASS_BOX.width),
+          top: shareOfBox(place.cy - look.radius, COMPASS_BOX.height),
+          width: shareOfBox(across, COMPASS_BOX.width),
+        },
+      ]}
+    >
+      <Text style={chosen ? styles.bearingLetterChosen : styles.bearingLetter}>{letter}</Text>
+    </Pressable>
   );
 }
 
 /**
- * The three colours a bearing is drawn in, chosen and not.
+ * The two colours a bearing's circle is drawn in, chosen and not.
  *
- * The chosen one is filled and its letter reads on that fill; the other two are
- * outlined with nothing behind them, which is the prototype's own `fill="none"`
- * and the outline colour the action tokens name.
+ * The chosen one is filled; the other two are outlined with nothing behind
+ * them, which is the prototype's own `fill="none"` and the outline colour the
+ * action tokens name. The letter's own colour is not here: it is drawn as real
+ * text, so it takes it from the stylesheet like every other piece of type.
  *
  * @param chosen - Whether this is the bearing the gardener picked.
  * @param scheme - Which palette is being drawn.
- * @returns The fill, the stroke and the letter's own colour.
+ * @returns The fill and the stroke.
  */
 function bearingPaint(
   chosen: boolean,
   scheme: ColorScheme,
-): { readonly fill: string; readonly stroke: string; readonly ink: string } {
+): { readonly fill: string; readonly stroke: string } {
   return chosen
-    ? {
-        fill: color('action.primaryFill', scheme),
-        stroke: 'none',
-        ink: color('action.primaryLabel', scheme),
-      }
-    : {
-        fill: 'none',
-        stroke: color('action.outline', scheme),
-        ink: color('text.secondary', scheme),
-      };
+    ? { fill: color('action.primaryFill', scheme), stroke: 'none' }
+    : { fill: 'none', stroke: color('action.outline', scheme) };
 }
 
 /** Where a crop sits in the season, drawn on the season's own track. */

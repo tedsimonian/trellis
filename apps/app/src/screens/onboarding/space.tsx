@@ -33,7 +33,7 @@ import type { OnboardingHandle } from '../../onboarding/use-onboarding';
 import { textStyle, useScheme, useThemed } from '../../theme';
 import { CHOICE_GLYPH_SIZE, ChoiceButton, OutlineButton, PrimaryButton } from '../../ui/controls';
 import { BedIcon, PotIcon, WindowIcon } from '../../ui/icons';
-import { Question } from '../../ui/onboarding';
+import { Card, Question } from '../../ui/onboarding';
 import type { UnitPreferences } from '@trellis/domain';
 
 /**
@@ -69,7 +69,7 @@ function createStyles(scheme: ColorScheme) {
       color: color('text.muted', scheme),
     },
     rows: {
-      marginTop: tokens.space.md,
+      marginTop: tokens.space.xs,
     },
     rowValue: {
       ...textStyle('bodyLarge'),
@@ -77,23 +77,12 @@ function createStyles(scheme: ColorScheme) {
       flexShrink: 1,
       textAlign: 'right',
     },
-    // The two lengths, under the phrase they belong to. A container has none:
-    // the card asks only for its depth, so there is nothing to state here.
-    size: {
-      ...textStyle('bodyLarge'),
-      color: color('text.secondary', scheme),
-      marginTop: tokens.space['2xs'],
-    },
-    // The phrase the whole read-back is about, which is also the space's name.
-    subject: {
-      ...textStyle('displayMedium'),
-      color: color('text.primary', scheme),
-      marginTop: tokens.space.xs,
-    },
+    // The line under the rows. `.caption` in the system, which the card puts 12
+    // under the last row of figures.
     verdict: {
       ...textStyle('bodyMedium'),
       color: color('text.secondary', scheme),
-      marginTop: tokens.space.md,
+      marginTop: tokens.space.sm,
     },
   });
 }
@@ -265,10 +254,7 @@ export function ReadBackScreen({
   const read = readBackRows(answers, units, flow.catalogue);
   if (read === null) return <></>;
   return (
-    <>
-      <Text style={styles.kicker}>{HERE_IS_WHAT_I_HAVE}</Text>
-      <Text style={styles.subject}>{read.subject}</Text>
-      {read.size === null ? null : <Text style={styles.size}>{read.size}</Text>}
+    <Card heading={HERE_IS_WHAT_I_HAVE} rule="growth">
       <View style={styles.rows}>
         {read.rows.map((row) => (
           <View key={row.name} style={styles.row}>
@@ -278,7 +264,7 @@ export function ReadBackScreen({
         ))}
       </View>
       <Text style={styles.verdict}>{read.depthLine}</Text>
-    </>
+    </Card>
   );
 }
 
