@@ -328,6 +328,18 @@ const CONTINUE_WITH_GOOGLE = 'Continue with Google';
 /** The account row on the You tab, which is what opens the account screen. */
 const ACCOUNT_ROW = 'Account';
 
+/**
+ * The zone row on the You tab, which is what opens the place screen.
+ *
+ * The row's own heading is the zone the seeded season carries, so this names
+ * the word in front of it and `clickByName` matches the rest. Naming the zone
+ * itself would tie the harness to the garden the app happens to ship with.
+ */
+const ZONE_ROW = 'Zone';
+
+/** The kicker over the place, which only the place screen draws. */
+const YOUR_GARDEN_IS_IN = 'Your garden is in';
+
 /** The legend over the address, which only the account screen draws. */
 const SIGNED_IN_AS = 'Signed in as';
 
@@ -480,6 +492,25 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'You',
     drawnWhen: 'The app',
     steps: ['You'],
+  },
+  {
+    name: 'place',
+    summary: 'Where the garden is and what its climate record says, one step behind the You tab.',
+    signedIn: true,
+    // The place is a screen pushed over the You tab rather than a fifth
+    // destination, and the browser title is the innermost focused route, so this
+    // is what tells a picture of it from a picture of the list beneath.
+    titledWhen: 'Place',
+    drawnWhen: YOUR_GARDEN_IS_IN,
+    steps: ['You', ZONE_ROW],
+  },
+  {
+    name: 'place-source',
+    summary: 'The same screen with the note behind the figures open.',
+    signedIn: true,
+    titledWhen: 'Place',
+    drawnWhen: 'Hide where they come from',
+    steps: ['You', ZONE_ROW, 'Where these numbers come from'],
   },
   {
     name: 'account',

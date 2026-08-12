@@ -51,14 +51,15 @@ import { loadReach } from '../you/reach';
  * is the last row of the third rather than a group of its own, which is how both
  * the card and the prototype draw it.
  *
- * **Two rows carry no chevron, and their destinations are filed as their own
- * work.** The chevron says a row is a way through, and the surfaces the zone row
- * and the digest row would lead to are not built. A mark promising a destination
- * the app does not have is the failure the design system's own rule for the
- * counted line already names: a target that answers nothing is worse than a line
- * that simply states it. Each of the two carries a comment saying so, and each
- * gains its handler and its chevron with no other change on the day its
- * destination lands.
+ * **One row carries no chevron, and its destination is filed as its own work.**
+ * The chevron says a row is a way through, and the surface the digest row would
+ * lead to belongs to the slice that builds the daily message itself. A mark
+ * promising a destination the app does not have is the failure the design
+ * system's own rule for the counted line already names: a target that answers
+ * nothing is worse than a line that simply states it. That row carries a comment
+ * saying so, and it gains its handler and its chevron with no other change on
+ * the day its destination lands. The zone row had the same comment until the
+ * place screen was built.
  *
  * **Signing out is not on this screen.** It was, under the list, until
  * 2026-08-12. `component-sign-out.html` puts it on the Account screen the
@@ -123,12 +124,14 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  *
  * @param season - The gardener's own season, which carries their climate cell.
  * @param today - The date the phone thinks it is, in `YYYY-MM-DD` form.
+ * @param onOpenPlace - Where the first row leads.
  * @param onOpenGarden - Where the second row leads.
  * @returns The two rows, in the order the design system draws them.
  */
 function gardenRows(
   season: Season,
   today: string,
+  onOpenPlace: () => void,
   onOpenGarden: () => void,
 ): readonly PickRowProps[] {
   const SEASON = season;
@@ -139,15 +142,18 @@ function gardenRows(
   // leaving the row out. There is no path to it from a climate cell the schema
   // accepted; it is here because the alternative is a row that says "around"
   // and then nothing.
+  //
+  // Both shapes carry the chevron, because the surface it promises exists: the
+  // place screen, which states where the garden is, which map named the zone,
+  // and the whole of both frost bands rather than the one median this row has
+  // room for. It was a statement with no mark until that screen was built.
   const zone: PickRowProps =
     frostDate === null
-      ? // No handler, and therefore no chevron: the surface that would state
-        // where the garden is and let it be corrected is not built yet.
-        { label: zoneLine(SEASON.climate.hardiness_zone) }
-      : // The same, for the same reason.
-        {
+      ? { label: zoneLine(SEASON.climate.hardiness_zone), onPress: onOpenPlace }
+      : {
           label: zoneLine(SEASON.climate.hardiness_zone),
           caption: lastFrostLine(dayAndMonth(frostDate)),
+          onPress: onOpenPlace,
         };
 
   return [
@@ -161,6 +167,13 @@ function gardenRows(
  *
  * Both halves are read off the account rather than written down here, so the row
  * is true the day the delivery hour becomes something a gardener can move.
+ *
+ * It is the one row left on this screen with no chevron. The surface behind it
+ * would switch the daily message off and move its hour, and both of those are
+ * the stored preference the slice that builds the digest and its scheduler
+ * owns. Building a second copy of that screen here would settle a preference
+ * twice. See `you/reach.ts`, which says what the design system has yet to draw
+ * for it.
  */
 const REACH_ROWS: readonly PickRowProps[] = [
   {
@@ -248,17 +261,20 @@ function appRows(
  *
  * @param props.session - The live session.
  * @param props.units - The account's two unit settings, and their setters.
+ * @param props.onOpenPlace - Where the row stating the zone leads.
  * @param props.onOpenGarden - Where the row counting the spaces leads.
  * @param props.onOpenAccount - Where the account row leads.
  */
 export function YouScreen({
   session,
   units,
+  onOpenPlace,
   onOpenGarden,
   onOpenAccount,
 }: {
   readonly session: Session;
   readonly units: UnitPreferencesHandle;
+  readonly onOpenPlace: () => void;
   readonly onOpenGarden: () => void;
   readonly onOpenAccount: () => void;
 }): React.JSX.Element {
@@ -279,7 +295,10 @@ export function YouScreen({
         <Text style={styles.title}>{YOU_TITLE}</Text>
       </View>
       <ScrollView contentContainerStyle={styles.list}>
-        <PickGroup label={YOUR_GARDEN} rows={gardenRows(season, today, onOpenGarden)} />
+        <PickGroup
+          label={YOUR_GARDEN}
+          rows={gardenRows(season, today, onOpenPlace, onOpenGarden)}
+        />
         <PickGroup label={HOW_I_REACH_YOU} rows={REACH_ROWS} />
         {settingsAreKnown ? (
           <PickGroup label={THE_APP} rows={appRows(units, theme, session, onOpenAccount)} />

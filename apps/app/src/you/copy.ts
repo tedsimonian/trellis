@@ -1,3 +1,5 @@
+import type { ZoneSource } from '@trellis/domain';
+
 import { countWordCapitalised } from '../day/copy';
 import type { Reach } from './reach';
 
@@ -118,6 +120,117 @@ const ON_THE_HOUR = '00';
 export function digestCaption(reach: Reach): string {
   const hour = `${String(reach.digestHourLocal)}:${ON_THE_HOUR}`;
   return `At ${hour}, and frost warnings whenever they come`;
+}
+
+/* ---------------------------------------------------------------------------
+ * The place screen, which the zone row opens
+ * ------------------------------------------------------------------------ */
+
+/** The title of the screen the zone row opens. */
+export const PLACE_TITLE = 'Your place';
+
+/** The kicker over the place the garden is in, in the shape onboarding's give-back uses. */
+export const YOUR_GARDEN_IS_IN = 'Your garden is in';
+
+/** The heading over the table of figures. */
+export const WHAT_THE_RECORD_SAYS = 'What the record says';
+
+/**
+ * Which map or record named the zone.
+ *
+ * One sentence for each value of `zone_source`, written from that enumeration's
+ * own rationale rather than from anything decided here: an official map beats a
+ * derived value wherever one exists, and where none exists the figure is worked
+ * out from the temperature record itself. A `Record` over the three, so a fourth
+ * source cannot reach a gardener with no sentence for it.
+ */
+export const ZONE_FROM: Readonly<Record<ZoneSource, string>> = {
+  usda_phzm: 'From the USDA plant hardiness zone map.',
+  nrcan: 'From the Natural Resources Canada hardiness map.',
+  derived: 'Worked out from the temperature record here, because no official map covers it.',
+};
+
+/**
+ * The temperature the zone is read off.
+ *
+ * `mean_annual_extreme_min_c` is the mean of the yearly minimum temperatures
+ * over the record, which is the quantity the USDA map divides into zones. It is
+ * the first row because it is the reason the zone above it says what it says.
+ */
+export const COLDEST_NIGHT = 'Coldest night, on average';
+
+/** The median of the spring band, which is the figure the You tab already states. */
+export const LAST_FROST = 'Last frost, most years';
+
+/**
+ * The late end of the spring band.
+ *
+ * Odds rather than a hedge, which is voice rule 4: the ninetieth percentile is
+ * a frost later than this in one year in ten, and that is the end a gardener
+ * planning a tender crop is actually deciding against.
+ */
+export const LATER_THAN_THAT = 'Later than that, one year in ten';
+
+/** The median of the autumn band. */
+export const FIRST_FROST = 'First frost, most years';
+
+/** The early end of the autumn band, stated as the same odds for the same reason. */
+export const EARLIER_THAN_THAT = 'Earlier than that, one year in ten';
+
+/** How long the season between the two medians is. */
+export const GROWING_SEASON = 'Growing season';
+
+/** The word after the count of days, which is not a unit the gardener chooses. */
+const DAYS = 'days';
+
+/**
+ * The length of the season, as a figure in a table rather than in a sentence.
+ *
+ * `seasonLengthLine` in `onboarding/copy.ts` is the same number inside the
+ * give-back's own sentence. This is the table's cell, and neither restates the
+ * other's words.
+ *
+ * @param days - `growing_season_days` from the cell.
+ * @returns The count and the word after it.
+ */
+export function seasonDaysFigure(days: number): string {
+  return `${String(days)} ${DAYS}`;
+}
+
+/**
+ * When the soil first reaches the temperature a warm-soil crop waits for.
+ *
+ * The temperature is a slot rather than a number typed into the sentence, which
+ * is design system amendment A6: the gardener reads Celsius or Fahrenheit and
+ * the figure arrives already written in whichever they chose.
+ *
+ * @param temperature - The gate, already formatted in the gardener's own scale.
+ * @returns The row's own question.
+ */
+export function soilWarmEnoughLine(temperature: string): string {
+  return `Soil reaches ${temperature}`;
+}
+
+/** The disclosure over the provenance, closed. */
+export const WHERE_THESE_COME_FROM = 'Where these numbers come from';
+
+/** The same control once the region under it is showing. */
+export const HIDE_WHERE_THESE_COME_FROM = 'Hide where they come from';
+
+/**
+ * The lead sentence of that region, over the derivation's own note.
+ *
+ * The count of years is read from the constant the archive window is built with
+ * rather than typed here, so the sentence cannot outlive the period it
+ * describes. Everything after it is the note the derivation wrote down, which is
+ * the one field the schema keeps for a person to check the figures against.
+ *
+ * @param years - `CLIMATE_NORMAL_PERIOD_YEARS`.
+ * @param note - `source_note` from the cell.
+ * @returns The whole of what the disclosure opens.
+ */
+export function recordSourceText(years: number, note: string): string {
+  return `Counted from ${String(years)} years of daily records for this place. ${note}`;
 }
 
 /** The way out, which is the design system's outlined control. */

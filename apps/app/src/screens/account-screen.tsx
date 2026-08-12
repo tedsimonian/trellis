@@ -4,10 +4,9 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { SignOutOutcome } from '../sign-out';
-import { textStyle, useScheme, useThemed } from '../theme';
+import { textStyle, useThemed } from '../theme';
+import { BackBar } from '../ui/app-bar';
 import { OutlineButton } from '../ui/controls';
-import { BackIcon } from '../ui/icons';
-import { Pressable } from '../ui/pressable';
 import { FailureCard } from '../ui/statements';
 import {
   ACCOUNT_TITLE,
@@ -54,39 +53,8 @@ import {
  * and the control stays at the foot of it.
  */
 
-/**
- * How far the back control is pulled towards the screen's edge, in dp.
- *
- * `.btn-icon` is a 48 by 48 target carrying a 24 glyph, set at `margin: -12px`
- * so that the glyph rather than the target sits on the gutter. Half the
- * difference between the two, which is what centres the glyph in the target.
- * The task detail view states the same figure for the same control.
- */
-const BACK_TARGET_INSET = (tokens.touch.min - tokens.icon.size.md) / 2;
-
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
-    back: {
-      alignItems: 'center',
-      height: tokens.touch.min,
-      justifyContent: 'center',
-      marginLeft: -BACK_TARGET_INSET,
-      width: tokens.touch.min,
-    },
-    backPressed: {
-      backgroundColor: color('bg.sunken', scheme),
-      borderRadius: tokens.radius.sm,
-    },
-    // The bar. `.appbar` is `padding: 4px var(--gutter) 8px` with a 12px gap,
-    // which is the 2xs step over the gutter over the xs step.
-    bar: {
-      alignItems: 'center',
-      flexDirection: 'row',
-      gap: tokens.space.sm,
-      paddingBottom: tokens.space.xs,
-      paddingHorizontal: tokens.layout.screenGutter,
-      paddingTop: tokens.space['2xs'],
-    },
     // The foot, which does not scroll. The control and whatever has to be said
     // above it, at the same 12dp the sign-in screen gives its own foot.
     foot: {
@@ -122,10 +90,6 @@ function createStyles(scheme: ColorScheme) {
       gap: tokens.space['2xs'],
       paddingHorizontal: tokens.space.xs,
       paddingTop: tokens.space.xs,
-    },
-    title: {
-      ...textStyle('displayMedium'),
-      color: color('text.primary', scheme),
     },
     // The address itself, at `titleMedium`, which is the step the card sets it
     // at. It is the one fact on the screen, so it is the loudest thing on it
@@ -168,7 +132,6 @@ export interface AccountScreenProps {
  * @returns The screen.
  */
 export function AccountScreen({ email, onSignOut, onBack }: AccountScreenProps): React.JSX.Element {
-  const scheme = useScheme();
   const styles = useThemed(THEMES);
   const insets = useSafeAreaInsets();
   const [signingOut, setSigningOut] = useState(false);
@@ -192,17 +155,7 @@ export function AccountScreen({ email, onSignOut, onBack }: AccountScreenProps):
 
   return (
     <View style={styles.page}>
-      <View style={styles.bar}>
-        <Pressable
-          accessibilityLabel={BACK_TO_YOU}
-          accessibilityRole="button"
-          onPress={onBack}
-          style={({ pressed }) => [styles.back, pressed && styles.backPressed]}
-        >
-          <BackIcon color={color('text.primary', scheme)} size={tokens.icon.size.md} />
-        </Pressable>
-        <Text style={styles.title}>{ACCOUNT_TITLE}</Text>
-      </View>
+      <BackBar backLabel={BACK_TO_YOU} onBack={onBack} title={ACCOUNT_TITLE} />
       <ScrollView contentContainerStyle={styles.list}>
         <View style={styles.signedInAs}>
           <Text style={styles.legend}>{SIGNED_IN_AS}</Text>

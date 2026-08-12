@@ -1,6 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { Task, UnitPreferences } from '@trellis/domain';
-import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -19,12 +18,11 @@ import type { DayScreen } from '../day/state';
 import { useAnswering, type Answering } from '../day/use-answering';
 import { useDay } from '../day/use-day';
 import { HIDE_THE_REASON } from '../garden/copy';
-import { textStyle, useScheme, useThemed } from '../theme';
-import { DisclosedRegion, DisclosureButton, PrimaryButton } from '../ui/controls';
+import { textStyle, useThemed } from '../theme';
+import { BackControl } from '../ui/app-bar';
+import { Disclosure, DisclosureButton, PrimaryButton } from '../ui/controls';
 import { DayPickerSheet } from '../ui/day-picker';
-import { BackIcon } from '../ui/icons';
-import { Pressable } from '../ui/pressable';
-import { TaskFigures } from '../ui/task-figures';
+import { FiguresTable } from '../ui/figures-table';
 import { WhenQuestion } from '../ui/when-question';
 import { WindowBar } from '../ui/window-bar';
 
@@ -63,16 +61,6 @@ import { WindowBar } from '../ui/window-bar';
  * content would end under it.
  */
 
-/**
- * How far the back control is pulled towards the screen's edge, in dp.
- *
- * `.btn-icon` is a 48 by 48 target carrying a 24 glyph, set at `margin: -12px`
- * so that the glyph rather than the target sits on the gutter. Half the
- * difference between the two, which is what centres the glyph in the target,
- * and it is stated rather than typed as a number for that reason.
- */
-const BACK_TARGET_INSET = (tokens.touch.min - tokens.icon.size.md) / 2;
-
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     // The bar over the surface. `.appbar` on the detail card carries nothing but
@@ -84,17 +72,6 @@ function createStyles(scheme: ColorScheme) {
       paddingBottom: tokens.space.xs,
       paddingHorizontal: tokens.layout.screenGutter,
       paddingTop: tokens.space['2xs'],
-    },
-    back: {
-      alignItems: 'center',
-      height: tokens.touch.min,
-      justifyContent: 'center',
-      marginLeft: -BACK_TARGET_INSET,
-      width: tokens.touch.min,
-    },
-    backPressed: {
-      backgroundColor: color('bg.sunken', scheme),
-      borderRadius: tokens.radius.sm,
     },
     // The escape at the foot of the screen, which is the same answer the card's
     // quiet control gives. It stands clear of the primary above it rather than
@@ -152,58 +129,6 @@ function createStyles(scheme: ColorScheme) {
 /** Both palettes, built once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-/** The way back to the day, which is one of the three glyphs allowed to stand alone. */
-function BackControl({ onPress }: { readonly onPress: () => void }): React.JSX.Element {
-  const scheme = useScheme();
-  const styles = useThemed(THEMES);
-  return (
-    <Pressable
-      accessibilityLabel={BACK}
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [styles.back, pressed && styles.backPressed]}
-    >
-      <BackIcon color={color('text.primary', scheme)} size={tokens.icon.size.md} />
-    </Pressable>
-  );
-}
-
-/**
- * One disclosure and whatever it opens.
- *
- * Closed by default, always. A gardener who already knows how to thin must
- * never scroll past an explanation of it, and an expanded-by-default control is
- * that failure with extra steps.
- *
- * @param props.closed - What the control says while the region is shut.
- * @param props.open - What it says once the region is showing, which is what the
- *        next press will do.
- * @param props.text - The explanation.
- */
-function Disclosure({
-  closed,
-  open,
-  text,
-}: {
-  readonly closed: string;
-  readonly open: string;
-  readonly text: string;
-}): React.JSX.Element {
-  const [showing, setShowing] = useState(false);
-  return (
-    <View>
-      <DisclosureButton
-        expanded={showing}
-        label={showing ? open : closed}
-        onPress={() => {
-          setShowing((was) => !was);
-        }}
-      />
-      {showing ? <DisclosedRegion text={text} /> : null}
-    </View>
-  );
-}
-
 /**
  * The figures, under their own legend, or nothing at all.
  *
@@ -217,7 +142,7 @@ function Figures({ rows }: { readonly rows: TaskDetail['figures'] }): React.JSX.
   return (
     <>
       <Text style={styles.panelTitle}>{THE_FIGURES}</Text>
-      <TaskFigures rows={rows} />
+      <FiguresTable columns="figureLed" rows={rows} />
     </>
   );
 }
@@ -379,7 +304,7 @@ function TaskInFull({
   return (
     <View style={styles.page}>
       <View style={styles.bar}>
-        <BackControl onPress={onClose} />
+        <BackControl label={BACK} onPress={onClose} />
       </View>
       <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: footPadding }]}>
         <DetailBody detail={taskDetail(season, task, at, units)} />

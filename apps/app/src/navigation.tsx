@@ -18,6 +18,7 @@ import { signOut } from './google-auth';
 import { AccountScreen } from './screens/account-screen';
 import { DiaryScreen } from './screens/diary-screen';
 import { GardenScreen } from './screens/garden-screen';
+import { PlaceScreen } from './screens/place-screen';
 import { TaskDetailScreen } from './screens/task-detail-screen';
 import { TasksScreen } from './screens/tasks-screen';
 import { YouScreen } from './screens/you-screen';
@@ -40,10 +41,12 @@ import { Pressable } from './ui/pressable';
  * icon, a full-contrast label, and nothing else. Chrome carries no hue in this
  * system, so the tab bar cannot be the one place it does.
  *
- * **The Account screen is a screen pushed over You, for the same reason.** The
- * You tab's last row names the account and carries a chevron, and a chevron row
- * means the screen changes. `component-sign-out.html` puts the one control that
- * ends the session on that screen rather than at the foot of the list.
+ * **Two screens are pushed over You, for the same reason.** A You row that
+ * carries a chevron means the screen changes, so each chevron on that tab is a
+ * screen in this stack: the zone row opens the place the garden is in, and the
+ * account row opens the account. `component-sign-out.html` puts the one control
+ * that ends the session on the second of those rather than at the foot of the
+ * list.
  *
  * **The task detail view is a screen pushed over Tasks, not a fifth
  * destination.** It is one job in full, reached by tapping the card that job is
@@ -93,13 +96,16 @@ interface TasksStackParamList extends Record<string, object | undefined> {
 const TasksStack = createNativeStackNavigator<TasksStackParamList>();
 
 /**
- * What sits inside the You tab: the list, and the account over it.
+ * What sits inside the You tab: the list, and the two screens over it.
  *
  * The first screen carries the tab's own name for the same reason the Tasks
  * stack's does: the browser title on the web is the innermost focused route.
+ * Neither of the other two takes a parameter, because each one is about the one
+ * account the tab is already showing.
  */
 interface YouStackParamList extends Record<string, object | undefined> {
   You: undefined;
+  Place: undefined;
   Account: undefined;
 }
 
@@ -280,8 +286,26 @@ function YouScreenRoute({
       onOpenGarden={() => {
         tabs.navigate('Garden');
       }}
+      onOpenPlace={() => {
+        navigation.navigate('Place');
+      }}
       session={session}
       units={units}
+    />
+  );
+}
+
+/** Where the garden is and what its climate record says, over the list it came off. */
+function PlaceRoute({
+  navigation,
+}: NativeStackScreenProps<YouStackParamList, 'Place'>): React.JSX.Element {
+  const { units } = useAccount();
+  return (
+    <PlaceScreen
+      onBack={() => {
+        navigation.popTo('You');
+      }}
+      units={units.preferences}
     />
   );
 }
@@ -310,6 +334,7 @@ function YouTab(): React.JSX.Element {
   return (
     <YouStack.Navigator screenOptions={{ headerShown: false }}>
       <YouStack.Screen component={YouScreenRoute} name="You" />
+      <YouStack.Screen component={PlaceRoute} name="Place" />
       <YouStack.Screen component={AccountRoute} name="Account" />
     </YouStack.Navigator>
   );
