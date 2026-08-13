@@ -684,9 +684,10 @@ The SQL side agrees: `trellis_task_window_state(status, start, end, at)` holds t
 
 **The engine's serverless entry is bundled, and it is the only bundle Node ever runs.**
 Every workspace package exports `./src/index.ts`, which is what lets Metro and `tsx` read the source and is why there is no build step; Vercel's Node builder does not compile TypeScript reached through `node_modules`, so the deployed function could not load its own imports.
-`apps/engine/build.ts` is one esbuild invocation over `apps/engine/src/handler.ts`, and `apps/engine/api/inngest.js` is what it writes and what Vercel serves.
+`apps/engine/build.ts` is one esbuild invocation over `apps/engine/src/handler.ts` into `apps/engine/dist/inngest.js`, and `apps/engine/api/inngest.js` is two committed lines re-exporting it.
+That last part is load bearing: Vercel matches `api/` against the tree it cloned, before any build command runs, so a generated entry there is a function the deployment never finds.
 Nothing else grows a build step for it.
-`apps/engine/README.md` holds the whole of it, including why `includeFiles` is empty and why `.vercelignore` exists.
+`apps/engine/README.md` holds the whole of it, including why `includeFiles` is empty, why `public/` exists and why `.vercelignore` does.
 
 **Never hand-edit a generated file.**
 `packages/domain/src/generated/`, `apps/curator/src/generated/` and `supabase/migrations/0001_enums.sql` all come from `data/enums/*.yaml`.
