@@ -54,13 +54,10 @@ import { SpaceThumbnail } from './space-thumbnail';
  * here with the rule they came from, and they belong with the window bar's track
  * height in the set of numbers the system draws and carries no token for.
  *
- * **Its height follows what it is, which is the system's own rule stated twice.**
- * `component-inputs.html`: "A chip you tick is a control: 48dp tall with 8dp
- * between them, which is the touch floor and not a smaller number dressed up as
- * one. A chip that only states a fact, as under a garden plot, is a label at
- * `layout.labelChipHeight`, 32dp." So a chip with a handler on it takes the
- * floor and a chip without one stays a label, which is the same rule the purpose
- * row keeps: the mark follows the destination rather than the shape.
+ * **Its height is the label height whether it is a control or not**, which is
+ * what `garden-plot.html` draws under a plot and what `CHIP_REACH` below exists
+ * to leave alone. `component-inputs.html` reads like it says otherwise, and the
+ * two are reconciled where the reach is defined.
  */
 const CHIP_ICON_GAP = 6;
 const CHIP_ICON_SIZE = 16;

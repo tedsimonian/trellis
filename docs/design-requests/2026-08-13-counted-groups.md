@@ -84,9 +84,20 @@ The cap was worse: a group past the second had no way to be reached at all, whic
 So the chips are now one per planting, uncapped, and the seeded garden really does hold two radish sowings in one bed.
 The drawing already tells the two apart by how far along they are, and the chip does not.
 
-**Two groups of one crop, at the same stage and the same count, therefore draw two identical chips.**
-That is a real reading problem and the app cannot solve it from published vocabulary: nothing in the system distinguishes one sowing from another in words.
-A sowing date on the chip, an ordinal, or a rule that says merge the label and split the target would each answer it.
+**Groups of one crop at the same stage and the same count therefore draw identical chips, and the magnitude is worse than a pair.**
+The seeded garden draws two.
+The visual harness's own allotment fixture, which is the garden `garden-scale.html` describes, holds fourteen plantings across fourteen containers at four plants each: six of them read `Radish 4`, four read `Basil 4` and four read `Tomato 4`.
+Fourteen chips under one picture, ten of them repeats, is not a row a gardener can read.
+
+The app cannot solve it from published vocabulary, because nothing in the system distinguishes one sowing from another in words.
+Four ways it could go, and this is the item most worth an answer after item 1.
+
+1. Name the container on the chip, so a chip reads the bed it is in as well as the crop.
+   The container's own label is already user-owned text and already drawn under the picture.
+2. Put the sowing date on the chip, which is what actually separates two successions.
+3. Merge the label and split the target, so one chip states the crop and opens a list of its groups.
+   That is a second surface the system does not draw.
+4. Leave the repeats, and accept the row as a list rather than a summary.
 
 ## 5. Three strings the system does not write
 

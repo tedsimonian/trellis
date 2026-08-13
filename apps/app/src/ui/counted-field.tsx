@@ -134,10 +134,15 @@ function StepTarget({
 /**
  * The counted field.
  *
- * The value is announced on the field itself rather than on either target, so a
- * screen reader hears the count change rather than hearing which button was
- * pressed. `accessibilityValue` carries the number and the two targets carry
- * only what pressing them does.
+ * **Two targets and a spoken value, rather than one adjustable element.** The
+ * field carried `accessibilityRole="adjustable"` until it was measured: on
+ * Android a role is only announced on a node that is itself an accessibility
+ * element, and marking this row as one would swallow both targets into it, so
+ * the role advertised a swipe that nothing could answer and cost the gardener
+ * the two buttons in exchange. Android's own shape is what is drawn instead:
+ * each target is its own control, the number and its noun are one node rather
+ * than two, and that node is a polite live region, so pressing either target
+ * makes the reader say the count it became.
  *
  * @param props.value - What the count stands at.
  * @param props.noun - What is being counted, in the gardener's own words.
@@ -166,13 +171,14 @@ export function CountedField({
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
-    <View
-      accessibilityRole="adjustable"
-      accessibilityValue={{ now: value, text: `${String(value)} ${noun}` }}
-      style={styles.field}
-    >
+    <View style={styles.field}>
       <StepTarget disabled={fewerDisabled} glyph={CloseIcon} label={fewerLabel} onPress={onFewer} />
-      <View style={styles.value}>
+      <View
+        accessibilityLabel={`${String(value)} ${noun}`}
+        accessibilityLiveRegion="polite"
+        accessible
+        style={styles.value}
+      >
         <Text style={styles.valueNumber}>{String(value)}</Text>
         <Text style={styles.noun}>{noun}</Text>
       </View>
