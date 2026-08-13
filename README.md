@@ -64,6 +64,9 @@ Bringing it in here, so the app can read its tokens directly instead of retyping
 
 [AGENTS.md](AGENTS.md) carries the working notes: the commands, where the data lives, and the handful of rules that everything else rests on.
 
+Work lands on `develop` and `main` is production, so a pull request goes to `develop` unless you are cutting a release.
+The release itself has a procedure with a step that is easy to skip and awkward to undo, and it is written down in [Cutting a release](AGENTS.md#cutting-a-release).
+
 Two of those rules are worth knowing before you touch anything.
 The free plan of the weather service, [Open-Meteo](https://open-meteo.com/), is for non-commercial use only, which is a gate on releasing rather than a preference; the [licensing note](docs/licensing.md) has the detail.
 The closed vocabularies the whole system shares are declared in one place and generated from there, so a new value follows [its own short procedure](docs/enum-extension.md) rather than being typed in by hand.
