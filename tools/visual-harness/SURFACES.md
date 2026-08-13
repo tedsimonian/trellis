@@ -62,6 +62,11 @@ Three of the prototype's onboarding states still have no counterpart, and each i
 The lock screen is a later slice.
 The gap is what the instrument is for.
 
+Two of the three surfaces that state what a plan holds have no picture either, and for the same kind of reason.
+`onboarding-how-many` is photographed and is the container ceiling, drawn with the card the other two use.
+The planting ceiling needs ten crops ticked and the harness seeds three, and the screen the add card opens needs an add card, which a garden of one space does not draw.
+Both are the same card with different words in it, and both words are gated by `apps/app/src/entitlement/copy.test.ts`.
+
 An onboarding surface is reached by naming the screen rather than by walking to it.
 Every screen after the first sits behind a device location fix and two network lookups, and a browser has neither, so `use-onboarding.harness.ts` opens the real flow on the named screen with the seeded Minneapolis garden already answered.
 The reducer, the route table and every screen in the picture are the real ones.
@@ -104,6 +109,7 @@ The task detail view is pushed over the Tasks tab rather than being a fifth dest
 | `onboarding-grow`         | Onboarding opened on `Grow`.                                                               | `onboarding-2`.                                                                                                        |
 | `onboarding-greenhouse`   | Onboarding opened on `Greenhouse`.                                                         | None. Only a greenhouse is asked it, and the prototype never chooses one.                                              |
 | `onboarding-question-1`   | Onboarding opened on `Question:0`.                                                         | None drawn. `scenario-four-questions.html` states all four.                                                            |
+| `onboarding-how-many`     | Onboarding opened on `Question:1`.                                                         | None drawn. It is the one surface the free tier's container ceiling changes.                                           |
 | `onboarding-question-2`   | Onboarding opened on `Question:2`.                                                         | None drawn. The prototype takes the photo route through step three.                                                    |
 | `onboarding-question-3`   | Onboarding opened on `Question:5`.                                                         | None drawn.                                                                                                            |
 | `onboarding-question-4`   | Onboarding opened on `Question:6`.                                                         | None drawn.                                                                                                            |

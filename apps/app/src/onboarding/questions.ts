@@ -127,6 +127,16 @@ const COUNT_OPTIONS: readonly ChoiceOption[] = COUNT_LABEL.map((label, index) =>
   label,
 }));
 
+/**
+ * How many of the count answers name an exact number.
+ *
+ * The last one does not: `Four or more` is open ended, and it is stored as the
+ * number it opens at. That matters to the ceiling below, because an open ended
+ * answer claims more than any finite ceiling can hold, so it is the first one
+ * to go the moment a plan sets one.
+ */
+const EXACT_COUNT_ANSWERS = COUNT_LABEL.length - 1;
+
 /** The four answers to what is beside it, in the card's order. */
 const BESIDE_OPTIONS: readonly ChoiceOption[] = BESIDE_ANSWERS.map((value) => ({
   value,
@@ -237,6 +247,39 @@ export function questionsFor(
         },
       ];
   return [...opening, ...sizeQuestions(containerKind), ...closing];
+}
+
+/**
+ * The answers one question offers, once the plan's own ceiling has had its say.
+ *
+ * Only the count question is ever narrowed, because it is the only one that
+ * asks for a quantity: every other answer here describes the place rather than
+ * how much of it there is, and a plan has nothing to say about which way a bed
+ * faces. It is applied where the answers are drawn rather than inside
+ * `questionsFor`, so the number of questions the gardener was promised does not
+ * move when a ceiling does.
+ *
+ * An answer is offered when the plan holds what it claims. `Four or more`
+ * claims an unbounded number, so it stands only where the plan sets no ceiling
+ * at all. That leaves three as the largest exact answer this question can give,
+ * which is exactly what the free tier holds today; a ceiling above three would
+ * need the question itself to offer more answers, and that is the design
+ * system's to write rather than this file's to invent.
+ *
+ * @param question - The question being drawn.
+ * @param options - The answers it would offer with no ceiling on it.
+ * @param containersLeft - How many more containers the plan holds, or null
+ *        where it sets no ceiling.
+ * @returns The answers to draw.
+ */
+export function offeredWithin(
+  question: Question,
+  options: readonly ChoiceOption[],
+  containersLeft: number | null,
+): readonly ChoiceOption[] {
+  if (question.id !== 'count' || containersLeft === null) return options;
+  const highest = Math.min(containersLeft, EXACT_COUNT_ANSWERS);
+  return options.filter((option) => Number(option.value) <= highest);
 }
 
 /**

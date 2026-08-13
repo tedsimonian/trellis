@@ -11,6 +11,7 @@ import { useReducer } from 'react';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import type { WireSeededSeason } from '../generated/seeded-season';
 import { deviceDateOf } from '../day/calendar';
+import { refusesPick, type FlowRoom } from '../entitlement/caps';
 import { useClock } from '../use-clock';
 import { useSeasonStore } from '../use-season';
 import { NO_ANSWERS, answersAfter, type OnboardingAnswers } from './answers';
@@ -259,7 +260,20 @@ export interface OnboardingHandle {
   readonly findTown: () => void;
   /** Takes one of several matches, and derives the climate for it. */
   readonly takeMatch: (place: GardenLocation) => void;
-  /** Ticks or unticks a crop. */
+  /**
+   * How much room the plan leaves this flow, which the screens state.
+   *
+   * On the shortlist it is what decides whether one more crop can be ticked,
+   * and on the count question it is what decides how many answers are offered.
+   */
+  readonly room: FlowRoom;
+  /**
+   * Ticks or unticks a crop.
+   *
+   * Ticking past what the plan holds does nothing at all, which is why the
+   * shortlist says what the ceiling is before the gardener presses a tick that
+   * will not take. Unticking is never refused.
+   */
   readonly toggle: (slug: string) => void;
   /** Opens or closes the escape route behind the shortlist. */
   readonly openPlants: (open: boolean) => void;
@@ -337,6 +351,16 @@ export interface FlowOptions {
   /** What the account already answers, or null for a first garden. */
   readonly carried: CarriedAnswers | null;
   /**
+   * How much room the gardener's plan leaves this flow.
+   *
+   * The flow is told what it may describe and never which plan the gardener is
+   * on, so nothing in `onboarding/` knows a tier exists. `entitlement/caps.ts`
+   * works it out and `navigation.tsx` and `app.tsx` hand it over: a first garden
+   * gets the whole of what the plan allows, and one more space gets whatever
+   * the garden has not already spent.
+   */
+  readonly room: FlowRoom;
+  /**
    * Where the flow opens, for the visual harness alone.
    *
    * It needs to photograph a screen without walking a device fix and two
@@ -362,7 +386,7 @@ export interface FlowOptions {
  * @returns Everything the screens read and every handler they call.
  */
 export function useOnboarding(options: FlowOptions): OnboardingHandle {
-  const { units, kind, carried, start, onLeave, onFinished } = options;
+  const { units, kind, carried, room, start, onLeave, onFinished } = options;
   const [state, dispatch] = useReducer(reduce, start ?? startFor(kind, carried));
   const clock = useClock();
   const store = useSeasonStore();
@@ -521,13 +545,16 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     takeMatch: (place) => {
       void settle(place);
     },
+    room,
     toggle: (slug) => {
+      if (refusesPick(state.answers.picks, slug, room.plantings)) return;
       dispatch({ type: 'toggle', slug });
     },
     openPlants: (open) => {
       dispatch({ type: 'plants', open });
     },
     growAnyway: (slug) => {
+      if (refusesPick(state.answers.picks, slug, room.plantings)) return;
       dispatch({ type: 'grow', slug });
     },
     finish: () => {

@@ -647,6 +647,20 @@ Take the words from the family's own templates in `packages/task-engine/src/temp
 It is counted per profile over a trailing week, because it is the gardener's time and a bed does not have any.
 Retuning the promise is retuning that one table and nothing else.
 
+**What a plan holds is configuration, and it is never schema.**
+`packages/domain/src/entitlements.ts` is the whole of it: one space, three containers and ten plantings on the free tier, four AI review cycles per rolling 30 days, eight photo diagnoses a calendar month on the paid one, a 14-day trial, one lifetime free diagnosis and one free healthy verdict, all settled by the captain on 10 August 2026.
+Every check takes the allowance table as an argument rather than looking it up, so moving a figure is moving that table and nothing else; `entitlements.test.ts` proves it by putting a different table through the same functions, and `packages/db/src/entitlements-are-not-schema.test.ts` proves the migrations have no name for a plan, a tier, a ceiling or a trial.
+Adding one would be the moment to decide whether an entitlement has become a fact about a person.
+
+**The entitlement and the drawing count different things, and they must not be collapsed.**
+`gardenScale` counts plantings as records, because one sowing, one bed of radishes or one row is one planting whether it holds three seedlings or thirty; `plantCount` in `apps/app/src/garden/planting.ts` counts the plants, because drawing asks how crowded the picture is.
+Containers are the case where both answers agree, deliberately: `containerCount` sums a record's `quantity` and lives in `@trellis/domain` so the ladder in `garden/scale.ts` and the ceiling read one definition, which is what the captain's reasoning for three rests on.
+
+**A cap is enforced where a flow starts, never after six questions.**
+`apps/app/src/entitlement/` is the app's half: `plan.ts` is the one place a tier is decided and it is free, because no store, no receipt and no column can put a gardener on another one; `caps.ts` turns a garden and an allowance into what may be added next; `copy.ts` is what the gardener is told.
+`AddSpaceRoute` in `navigation.tsx` asks all three ceilings before it builds a flow, the count question offers only the answers the plan holds, and a tick past the planting ceiling does nothing.
+The design system writes no tier voice at all, so every sentence is an extension marked as one and staged in `docs/design-requests/2026-08-13-reaching-a-cap.md`, and `entitlement/copy.test.ts` holds them to the voice rules, including rule 7, which bans a price, a currency mark, a total and a shop.
+
 **A garden space's purpose is storage, and the crop shortlist is its reader.**
 `garden_spaces.purpose` records what onboarding step 5 asks, and nothing in `packages/task-engine` reads it or should.
 The design system is explicit that "Purpose changes what, time changes how many": purpose decides which crops go on the shortlist at onboarding step 7, alongside `crop_category`, and every generator rule is gated on a crop record's own curated fields and the space's physical facts, none of which a stated purpose can honestly change.

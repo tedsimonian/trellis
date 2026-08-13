@@ -1,4 +1,5 @@
 import {
+  containerCount,
   containersNamed,
   uniformContainerKind,
   type GardenSpace,
@@ -27,7 +28,7 @@ import { spaceOf } from './garden';
 import { plantChips, plantCount, plantsByContainer, type PlantChip } from './planting';
 import { plotScene, type PlotScene } from './plot';
 import { gardenIndex, type GardenIndex, type SpaceTasks } from './rows';
-import { containerCount, containerRung, spaceRung, type SpaceRung } from './scale';
+import { containerRung, spaceRung, type SpaceRung } from './scale';
 import { containerSpecs, outstandingCount, type ContainerSpec } from './spec';
 import { nextDayByPlanting, nextDayBySpace } from './upcoming';
 

@@ -1,14 +1,9 @@
 import { tokens } from '@trellis/design-tokens';
+import { containerCount } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { gardenSpaceOf } from './garden.test-helper';
-import {
-  carouselCardWidth,
-  carouselThumbWidth,
-  containerCount,
-  containerRung,
-  spaceRung,
-} from './scale';
+import { carouselCardWidth, carouselThumbWidth, containerRung, spaceRung } from './scale';
 
 /**
  * The ladder, at the exact counts the design system states.
@@ -57,7 +52,10 @@ describe('containerRung', () => {
   });
 });
 
-describe('containerCount', () => {
+describe('the count the ladder rungs are read against', () => {
+  // `containerCount` lives in `@trellis/domain` because the free tier's own
+  // ceiling reads it too, and the captain's reasoning for that figure is that
+  // the ladder and the ceiling count the same things.
   it('counts containers and not container records', () => {
     const space = gardenSpaceOf({
       id: 'space',
