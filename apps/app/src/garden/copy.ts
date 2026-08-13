@@ -54,6 +54,29 @@ export const WHAT_THIS_BED_IS_FOR = 'What this bed is for';
 /** What a screen reader says of the row, which states no destination of its own. */
 export const CHANGE_WHAT_THIS_BED_IS_FOR = 'Change what this bed is for';
 
+/**
+ * What a screen reader says of a group chip, which states no destination itself.
+ *
+ * **An extension to the design system, marked as one.** It is the same shape as
+ * the purpose row's hint above, which is the only other chevron-less control in
+ * this tab that opens something: the verb, then the answer being changed. The
+ * system writes no hint for a chip because no card draws a chip that is a
+ * control on a garden. See `docs/design-requests/2026-08-13-counted-groups.md`.
+ */
+export const CHANGE_HOW_MANY_THERE_ARE = 'Change how many there are';
+
+/**
+ * What each target of the counted field does, for a screen reader.
+ *
+ * **Two extensions to the design system, marked as such.** The counting panel on
+ * `component-inputs.html` draws two glyphs and writes no words for them, and
+ * `component-controls.html` requires a label on every icon-only control. Both
+ * are built from the words the system already counts in: `One` is the first of
+ * the four answers step 3 offers to a count.
+ */
+export const ONE_FEWER = 'One fewer';
+export const ONE_MORE = 'One more';
+
 /** The way back off the screen that row opens. The glyph carries no word of its own. */
 export const BACK_FROM_PURPOSE = 'Back';
 

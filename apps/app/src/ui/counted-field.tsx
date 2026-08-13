@@ -1,0 +1,182 @@
+import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { textStyle, useScheme, useThemed } from '../theme';
+import { CloseIcon, PlusIcon } from './icons';
+import { Pressable } from './pressable';
+
+/**
+ * The counted field: a stepper, not a number pad.
+ *
+ * `component-inputs.html` draws it once and states the whole of it. "A stepper,
+ * not a number pad. Two 56dp targets with the value between them, which works
+ * with gloves on." Each target is the choice control's own shape at the touch
+ * scale's control size, square rather than full width, and the value stands
+ * between them with the thing being counted named underneath.
+ *
+ * It is the product's answer to every count a gardener owns, which is why it is
+ * a control and never a drawn number: a number a gardener cannot change is the
+ * product telling them what they have.
+ *
+ * **The decrement draws the set's own `close` glyph, because the set publishes
+ * no minus.** That is exactly what the card draws, and it is the card the
+ * screenshot is judged against. The gap is raised in
+ * `docs/design-requests/2026-08-13-counted-groups.md` rather than closed here by
+ * inventing a glyph.
+ */
+
+/**
+ * The size of the two targets, in dp.
+ *
+ * `tokens.touch.control`, which the card draws as `width:56px;min-height:56px`.
+ * Square, so the width is the same token rather than a second figure: the panel
+ * sets both to the same number and the touch scale has one name for it.
+ */
+const TARGET_SIZE = tokens.touch.control;
+
+/** How big the glyph inside each target is drawn. The card's own 24. */
+const TARGET_GLYPH_SIZE = tokens.icon.size.md;
+
+function createStyles(scheme: ColorScheme) {
+  return StyleSheet.create({
+    // The row: two targets with the value between them, 12 apart, which is the
+    // card's own `gap:12px` and the small step of the spacing scale.
+    field: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      gap: tokens.space.sm,
+    },
+    // The thing being counted, named under the number. The card writes
+    // `font-size:14px` with the weight left inherited, and 14 is not a step of
+    // this scale: `bodyMedium` at 15 over 22 at weight 400 is the step the
+    // figure was reaching for, and where a card's literal and the scale
+    // disagree the scale wins.
+    noun: {
+      ...textStyle('bodyMedium'),
+      color: color('text.secondary', scheme),
+      textAlign: 'center',
+    },
+    // The choice control's own shape, at the control size in both directions.
+    // The same 2dp outline, radius and raised ground, because the card draws
+    // both targets as `btn-choice`.
+    target: {
+      alignItems: 'center',
+      backgroundColor: color('bg.raised', scheme),
+      borderColor: color('action.outline', scheme),
+      borderRadius: tokens.radius.md,
+      borderWidth: tokens.border.meaningful,
+      height: TARGET_SIZE,
+      justifyContent: 'center',
+      width: TARGET_SIZE,
+    },
+    // Shut, which `component-controls.html` draws as the paper ramp's sunken
+    // step under the disabled ink. A shut target still occupies its place, so
+    // the value never moves as a count reaches its floor.
+    targetDisabled: {
+      backgroundColor: color('bg.sunken', scheme),
+    },
+    targetPressed: {
+      backgroundColor: color('bg.sunken', scheme),
+    },
+    // The value takes whatever is left between the two targets and centres in
+    // it, which is the card's own `flex:1 1 auto;text-align:center`.
+    value: {
+      flexBasis: 0,
+      flexGrow: 1,
+      flexShrink: 1,
+    },
+    // The number itself, at the step the card names: `t-actionTitle`, the one
+    // thing being asked for.
+    valueNumber: {
+      ...textStyle('actionTitle'),
+      color: color('text.primary', scheme),
+      textAlign: 'center',
+    },
+  });
+}
+
+/** Both palettes, built once at module load. */
+const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+
+/** One of the two targets, with its glyph and whether it is shut. */
+function StepTarget({
+  glyph: Glyph,
+  label,
+  disabled,
+  onPress,
+}: {
+  readonly glyph: typeof PlusIcon;
+  readonly label: string;
+  readonly disabled: boolean;
+  readonly onPress: () => void;
+}): React.JSX.Element {
+  const scheme = useScheme();
+  const styles = useThemed(THEMES);
+  const ink = color(disabled ? 'text.disabled' : 'action.secondaryLabel', scheme);
+  return (
+    <Pressable
+      accessibilityLabel={label}
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.target,
+        pressed && styles.targetPressed,
+        disabled && styles.targetDisabled,
+      ]}
+    >
+      <Glyph color={ink} size={TARGET_GLYPH_SIZE} />
+    </Pressable>
+  );
+}
+
+/**
+ * The counted field.
+ *
+ * The value is announced on the field itself rather than on either target, so a
+ * screen reader hears the count change rather than hearing which button was
+ * pressed. `accessibilityValue` carries the number and the two targets carry
+ * only what pressing them does.
+ *
+ * @param props.value - What the count stands at.
+ * @param props.noun - What is being counted, in the gardener's own words.
+ * @param props.fewerLabel - What pressing the decrement does, for a screen reader.
+ * @param props.moreLabel - What pressing the increment does.
+ * @param props.fewerDisabled - True where the count is already at its floor.
+ * @param props.onFewer - One fewer.
+ * @param props.onMore - One more.
+ */
+export function CountedField({
+  value,
+  noun,
+  fewerLabel,
+  moreLabel,
+  fewerDisabled,
+  onFewer,
+  onMore,
+}: {
+  readonly value: number;
+  readonly noun: string;
+  readonly fewerLabel: string;
+  readonly moreLabel: string;
+  readonly fewerDisabled: boolean;
+  readonly onFewer: () => void;
+  readonly onMore: () => void;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <View
+      accessibilityRole="adjustable"
+      accessibilityValue={{ now: value, text: `${String(value)} ${noun}` }}
+      style={styles.field}
+    >
+      <StepTarget disabled={fewerDisabled} glyph={CloseIcon} label={fewerLabel} onPress={onFewer} />
+      <View style={styles.value}>
+        <Text style={styles.valueNumber}>{String(value)}</Text>
+        <Text style={styles.noun}>{noun}</Text>
+      </View>
+      <StepTarget disabled={false} glyph={PlusIcon} label={moreLabel} onPress={onMore} />
+    </View>
+  );
+}

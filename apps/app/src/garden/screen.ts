@@ -25,7 +25,8 @@ import type { SupplyMarks } from './marks';
 import { purposeRow, type PurposeRow } from './purpose';
 import type { Garden } from './garden';
 import { spaceOf } from './garden';
-import { plantChips, plantCount, plantsByContainer, type PlantChip } from './planting';
+import { plantGroups, type PlantGroup } from './group';
+import { plantCount, plantsByContainer } from './planting';
 import { plotScene, type PlotScene } from './plot';
 import { gardenIndex, type GardenIndex, type SpaceTasks } from './rows';
 import { containerRung, spaceRung, type SpaceRung } from './scale';
@@ -82,8 +83,14 @@ export interface SpaceView {
   readonly scene: PlotScene;
   /** What each container is asking for, which is what a ring on the scene means. */
   readonly needs: ReadonlyMap<string, Need>;
-  /** At most two, and they say what is growing rather than what is wanted. */
-  readonly chips: readonly PlantChip[];
+  /**
+   * Every group in the space, in the order the gardener planted them.
+   *
+   * All of them and never a shortlist. A group is what a tap acts on, so a cap
+   * would leave one with no way to be reached, which is the one thing the
+   * captain's decision of 9 August 2026 rules out. See `group.ts`.
+   */
+  readonly groups: readonly PlantGroup[];
   /** One line under the picture, or null for a space with nothing in it. */
   readonly summary: string | null;
   /** The jobs open in this space today, in the order the day would hand them over. */
@@ -223,7 +230,7 @@ function spaceView(
     askingCount: shortlisted ? askingOfAll(asking.size, containers) : null,
     scene: plotScene({ space, plants, asking }),
     needs,
-    chips: plantChips(space, garden.crops),
+    groups: plantGroups(space, garden.crops),
     summary: planted === 0 ? null : spaceSummary(planted, containers),
     tasks,
     quiet,

@@ -67,6 +67,7 @@ function useFixtureGarden(units: UnitPreferences): GardenHandle {
   const [openSpaceId, setOpenSpaceId] = useState<string | null>(null);
   const [atIndex, setAtIndex] = useState(false);
   const [marks, setMarks] = useState<SupplyMarks>({});
+  const [counting, setCounting] = useState<string | null>(null);
 
   const plantings = HARNESS_GARDEN.spaces.reduce(
     (total, space) => total + space.plantings.length,
@@ -94,6 +95,18 @@ function useFixtureGarden(units: UnitPreferences): GardenHandle {
     },
     mark: (plantingId: string, current: ReadinessMark) => {
       setMarks(withMark(marks, plantingId, nextMark(current)));
+    },
+    counting,
+    openCount: (plantingId: string) => {
+      setCounting(plantingId);
+    },
+    closeCount: () => {
+      setCounting(null);
+    },
+    count: () => {
+      // The fixture garden is a constant, so a press moves nothing. The counted
+      // field is photographed by opening it, and a run never has to see the
+      // number move; the same stub the season store's own stand-in carries.
     },
   };
 }

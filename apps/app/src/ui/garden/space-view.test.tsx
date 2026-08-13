@@ -6,7 +6,7 @@ import { METRIC } from '../../day/season.test-helper';
 import type { QuietContainer } from '../../garden/attention';
 import { ASKING_TODAY } from '../../garden/copy';
 import { gardenSpaceOf } from '../../garden/garden.test-helper';
-import type { PlantChip } from '../../garden/planting';
+import type { PlantGroup } from '../../garden/group';
 import { plotScene } from '../../garden/plot';
 import type { SpaceView } from '../../garden/screen';
 import { ThemeProvider } from '../../theme';
@@ -54,15 +54,39 @@ const QUIET_HEADING = '2 more containers';
 const QUIET_SENTENCE = 'The soonest wants something on 20 Aug.';
 
 /**
- * Three chips, one per glyph the system distinguishes.
+ * Three groups, one per glyph the system distinguishes.
  *
  * A crop still under the ground, a crop in a bed and a crop in a pot: the same
  * three the plot card draws, and the whole of what `glyphFor` decides between.
  */
-const CHIPS: readonly PlantChip[] = [
-  { key: 'sown', label: '6 carrots', sown: true, form: 'bed' },
-  { key: 'bed', label: '4 lettuce', sown: false, form: 'bed' },
-  { key: 'pot', label: '2 tomatoes', sown: false, form: 'pot' },
+const GROUPS: readonly PlantGroup[] = [
+  {
+    plantingId: 'sown',
+    containerId: 'bed-one',
+    cropName: 'Carrot',
+    count: 6,
+    label: '6 carrots',
+    sown: true,
+    form: 'bed',
+  },
+  {
+    plantingId: 'bed',
+    containerId: 'bed-one',
+    cropName: 'Lettuce',
+    count: 4,
+    label: '4 lettuce',
+    sown: false,
+    form: 'bed',
+  },
+  {
+    plantingId: 'pot',
+    containerId: 'bed-two',
+    cropName: 'Tomato',
+    count: 2,
+    label: '2 tomatoes',
+    sown: false,
+    form: 'pot',
+  },
 ];
 
 const SPACE = gardenSpaceOf({
@@ -80,7 +104,7 @@ const VIEW: SpaceView = {
   askingCount: null,
   scene: plotScene({ space: SPACE, plants: new Map(), asking: new Set() }),
   needs: new Map(),
-  chips: CHIPS,
+  groups: GROUPS,
   summary: 'Three crops growing.',
   tasks: [],
   quiet: [],
@@ -136,13 +160,18 @@ const SHORTLISTED: SpaceView = {
  *
  * @param scheme - The palette to draw it in.
  */
-async function drawTheSpace(scheme: ColorScheme, space: SpaceView = VIEW): Promise<void> {
+async function drawTheSpace(
+  scheme: ColorScheme,
+  space: SpaceView = VIEW,
+  onOpenGroup: ((plantingId: string) => void) | null = null,
+): Promise<void> {
   palette.scheme = scheme;
   await render(
     <ThemeProvider>
       <SpaceViewBody
         at={new Date('2027-04-15T09:00:00Z')}
         onMark={() => undefined}
+        onOpenGroup={onOpenGroup}
         space={space}
         units={METRIC}
       />
@@ -170,9 +199,9 @@ function holdsShape(root: Drawn, type: string): boolean {
  * @returns The element carrying the chip's own style.
  * @throws {Error} When the chip drew a word with nothing around it.
  */
-function chipElementOf(chip: PlantChip): Drawn {
-  const pill = screen.getByText(chip.label).parent;
-  if (pill === null) throw new Error(`The ${chip.label} chip drew no pill around its word.`);
+function chipElementOf(group: PlantGroup): Drawn {
+  const pill = screen.getByText(group.label).parent;
+  if (pill === null) throw new Error(`The ${group.label} chip drew no pill around its word.`);
   return pill;
 }
 
@@ -197,9 +226,9 @@ function pathsUnder(element: Drawn): readonly string[] {
  * @returns Its paths, which is what separates one glyph from another.
  * @throws {Error} When the chip carries no glyph, which the system's chip always does.
  */
-function glyphOf(chip: PlantChip): readonly string[] {
-  const paths = pathsUnder(chipElementOf(chip));
-  if (paths.length === 0) throw new Error(`The ${chip.label} chip carries no glyph.`);
+function glyphOf(group: PlantGroup): readonly string[] {
+  const paths = pathsUnder(chipElementOf(group));
+  if (paths.length === 0) throw new Error(`The ${group.label} chip carries no glyph.`);
   return paths;
 }
 
@@ -219,8 +248,8 @@ describe.each(SCHEMES)('the opened space as it draws itself in %s', (scheme) => 
   it('draws every chip filled, in the one shape the system gives a chip', async () => {
     await drawTheSpace(scheme);
 
-    for (const chip of CHIPS) {
-      const style = styleOf(chipElementOf(chip));
+    for (const group of GROUPS) {
+      const style = styleOf(chipElementOf(group));
 
       expect(style).toMatchObject({
         backgroundColor: color('bg.sunken', scheme),
@@ -238,9 +267,9 @@ describe.each(SCHEMES)('the opened space as it draws itself in %s', (scheme) => 
     // both, so all three chips can stay the same shape.
     await drawTheSpace(scheme);
 
-    const glyphs = CHIPS.map((chip) => JSON.stringify(glyphOf(chip)));
+    const glyphs = GROUPS.map((group) => JSON.stringify(glyphOf(group)));
 
-    expect(new Set(glyphs).size).toBe(CHIPS.length);
+    expect(new Set(glyphs).size).toBe(GROUPS.length);
   });
 
   it('draws the panel of folded containers dashed, on no surface of its own', async () => {
@@ -283,5 +312,53 @@ describe('the space whose drawing has become a shortlist', () => {
       const row = drawn(screen.getByText(container.label).parent, `${container.label} row`);
       expect(holdsShape(row, 'Svg')).toBe(true);
     }
+  });
+});
+
+describe.each(SCHEMES)('a group chip as the control on its group, in %s', (scheme) => {
+  it('is drawn at the label height, and carries no reach, while it opens nothing', async () => {
+    // The mark follows the destination rather than the shape, which is the rule
+    // the purpose row already keeps: a chip nothing has wired is a statement,
+    // and a statement is not a target at all.
+    await drawTheSpace(scheme);
+
+    for (const group of GROUPS) {
+      const chip = chipElementOf(group);
+
+      expect(styleOf(chip)['minHeight']).toBe(tokens.layout.labelChipHeight);
+      expect(chip.props['hitSlop']).toBeUndefined();
+    }
+  });
+
+  it('reaches the touch floor once it opens the counted field, without drawing to it', async () => {
+    // `garden-plot.html` draws one chip under a plot, at
+    // `layout.labelChipHeight`, and `foundations-space-shape.html` settles what
+    // happens when that becomes a control: "every size in a screen drawing is
+    // the drawn size and the target is 48 regardless". So the ink does not
+    // move and the finger gets the difference, shared between top and bottom.
+    // A chip grown to 48 would be a picture that disagreed with the card over
+    // an area with no ink in it.
+    await drawTheSpace(scheme, VIEW, () => undefined);
+
+    for (const group of GROUPS) {
+      const chip = chipElementOf(group);
+      const slop = chip.props['hitSlop'] as { readonly top: number; readonly bottom: number };
+      const drawnHeight = Number(styleOf(chip)['minHeight']);
+
+      expect(drawnHeight).toBe(tokens.layout.labelChipHeight);
+      expect(drawnHeight).toBeLessThan(tokens.touch.min);
+      expect(drawnHeight + slop.top + slop.bottom).toBe(tokens.touch.min);
+    }
+  });
+
+  it('acts on the group it names, and never on one plant of it', async () => {
+    const opened: string[] = [];
+    await drawTheSpace(scheme, VIEW, (plantingId) => {
+      opened.push(plantingId);
+    });
+
+    await userEvent.press(screen.getByText('2 tomatoes'));
+
+    expect(opened).toStrictEqual(['pot']);
   });
 });

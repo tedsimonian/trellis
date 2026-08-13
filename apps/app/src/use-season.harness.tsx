@@ -90,6 +90,10 @@ const HARNESS_HANDLE: SeasonHandle = {
     // The screen behind the row is photographed on its own, so a run never has
     // to see the row change.
   },
+  setCount: () => {
+    // The same, for the count on a group. The counted field is photographed by
+    // opening it, and a run never has to see the number move.
+  },
   addSpace: () => {
     // The same again. Every screen of adding a space is photographed by naming
     // it, so a run reaches all six without ever finishing the flow.

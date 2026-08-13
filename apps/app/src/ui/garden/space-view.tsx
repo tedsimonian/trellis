@@ -6,16 +6,17 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { QuietContainer } from '../../garden/attention';
 import {
   ASKING_TODAY,
+  CHANGE_HOW_MANY_THERE_ARE,
   CHANGE_WHAT_THIS_BED_IS_FOR,
   NOTHING_DATED,
   NOTHING_PLANTED,
   NOTHING_PLANTED_SENTENCE,
   THIS_SPACE,
 } from '../../garden/copy';
-import type { PlantChip } from '../../garden/planting';
+import type { PlantGroup } from '../../garden/group';
 import type { SpaceView } from '../../garden/screen';
 import { textStyle, useScheme, useThemed } from '../../theme';
-import { LeafIcon, PotIcon, SeedIcon, type IconProps } from '../icons';
+import { LeafIcon, PotIcon, SeedIcon } from '../icons';
 import { PickRow } from '../pick-row';
 import { Pressable } from '../pressable';
 import { TaskCard } from '../task-card';
@@ -29,14 +30,18 @@ import { SpaceThumbnail } from './space-thumbnail';
  * The order is the design system's own and it is an argument rather than a
  * layout. The drawing comes first because the question this tab answers is what
  * have I got, and a picture answers it in less time than a list. What is growing
- * follows it in at most two chips. The jobs open here come next, drawn with the
+ * follows it, one chip per group. The jobs open here come next, drawn with the
  * same card the Tasks screen uses, because two drawings of one job would be two
  * claims about it. What each plant needs to grow in is last, because it is the
  * only part of the screen that is a job rather than a fact.
  *
  * Nothing on this screen opens a per-plant history. The diary is one book for
  * the whole garden and is never filed by plant, so a plant glyph is not a target
- * and tapping one does nothing.
+ * and tapping one does nothing. What is a target is the group: the captain
+ * settled on 9 August 2026 that "the whole tomato group is interactive, and same
+ * with other groups", and the chip under the picture is where that lives. It is
+ * outside the drawing on purpose, because a shape inside an SVG cannot carry the
+ * focus ring and a glyph in a full bed is drawn far under the touch floor.
  */
 
 /**
@@ -49,10 +54,13 @@ import { SpaceThumbnail } from './space-thumbnail';
  * here with the rule they came from, and they belong with the window bar's track
  * height in the set of numbers the system draws and carries no token for.
  *
- * The height is `layout.labelChipHeight` and not a touch floor: the system's own
- * rule is that a chip you tick is a control and carries the floor, while a chip
- * that only states a fact is a label at that height and is not a target. This
- * chip states what is growing, unlike the 48dp choice chips on the inputs card.
+ * **Its height follows what it is, which is the system's own rule stated twice.**
+ * `component-inputs.html`: "A chip you tick is a control: 48dp tall with 8dp
+ * between them, which is the touch floor and not a smaller number dressed up as
+ * one. A chip that only states a fact, as under a garden plot, is a label at
+ * `layout.labelChipHeight`, 32dp." So a chip with a handler on it takes the
+ * floor and a chip without one stays a label, which is the same rule the purpose
+ * row keeps: the mark follows the destination rather than the shape.
  */
 const CHIP_ICON_GAP = 6;
 const CHIP_ICON_SIZE = 16;
@@ -79,7 +87,30 @@ const MINI_WIDTH = 34;
 const MINI_HEIGHT = MINI_WIDTH / tokens.layout.drawnBoxAspect;
 
 /**
- * Which glyph a chip carries, which is what the design system distinguishes its
+ * What brings a chip that is a control up to the touch floor, in dp.
+ *
+ * `foundations-space-shape.html` settles this for the whole product: "48 is the
+ * pressable area, not the drawn control", and "every size in a screen drawing is
+ * the drawn size and the target is 48 regardless". It names four controls in
+ * this app already drawn under the floor and pressed at it, the season ring at
+ * 36 among them.
+ *
+ * So a chip that opens the counted field is drawn at `layout.labelChipHeight`,
+ * exactly as `garden-plot.html` draws it, and reaches eight dp past its own ink
+ * above and below. Growing the chip instead would have made the picture of a
+ * space disagree with the card over a target nobody can see.
+ *
+ * Top and bottom only. A chip's width is already far past the floor, and reach
+ * at the sides would put two chips' targets closer than the eight dp the same
+ * card puts between any two independent targets.
+ */
+const CHIP_REACH = (tokens.touch.min - tokens.layout.labelChipHeight) / 2;
+
+/** That reach, as the prop takes it. Built once, because it never varies. */
+const CHIP_HIT_SLOP = { bottom: CHIP_REACH, top: CHIP_REACH } as const;
+
+/**
+ * The glyph a chip carries, which is what the design system distinguishes its
  * chips by.
  *
  * A seed for a crop with nothing above ground yet, and otherwise the shape of
@@ -90,12 +121,23 @@ const MINI_HEIGHT = MINI_WIDTH / tokens.layout.drawnBoxAspect;
  * quiet containers, and spending it here left that meaning shared between two
  * different things.
  *
- * @param chip - The chip.
- * @returns The component that draws its glyph.
+ * It draws the glyph rather than answering which component draws it, because a
+ * component chosen inside a render is a component built inside a render, and its
+ * state would be thrown away on every pass.
+ *
+ * @param props.group - The group the chip states.
+ * @param props.ink - The colour to draw it in, which steps when the chip is held.
  */
-function glyphFor(chip: PlantChip): (props: IconProps) => React.JSX.Element {
-  if (chip.sown) return SeedIcon;
-  return chip.form === 'pot' ? PotIcon : LeafIcon;
+function GroupGlyph({
+  group,
+  ink,
+}: {
+  readonly group: PlantGroup;
+  readonly ink: string;
+}): React.JSX.Element {
+  if (group.sown) return <SeedIcon color={ink} size={CHIP_ICON_SIZE} />;
+  if (group.form === 'pot') return <PotIcon color={ink} size={CHIP_ICON_SIZE} />;
+  return <LeafIcon color={ink} size={CHIP_ICON_SIZE} />;
 }
 
 function createStyles(scheme: ColorScheme) {
@@ -135,8 +177,9 @@ function createStyles(scheme: ColorScheme) {
       paddingHorizontal: tokens.layout.screenGutter,
     },
     // A chip: a filled pill with a glyph and a word. Filled and never outlined,
-    // because an outline in this system is a control and a chip is a statement,
-    // and it never counts anything the gardener could be blamed for.
+    // because an outline in this system belongs to the choice control, and it
+    // never counts anything the gardener could be blamed for. One height whether
+    // it is pressed or not, which is `CHIP_REACH`'s own argument.
     chip: {
       alignItems: 'center',
       backgroundColor: color('bg.sunken', scheme),
@@ -151,10 +194,23 @@ function createStyles(scheme: ColorScheme) {
       fontSize: CHIP_LABEL_SIZE,
       fontWeight: CHIP_LABEL_WEIGHT,
     },
+    // Pressed. The ink steps and the ground stays, which is what the counted
+    // line already does for a control the system draws with no fill of its own:
+    // a chip already sits on the sunken step, so a second step of the paper ramp
+    // would have to go the wrong way up it.
+    chipLabelPressed: {
+      color: color('text.primary', scheme),
+    },
+    // The row of them. Eight apart across, which is the system's own gap between
+    // two targets, and 24 apart down, because a chip reaches `CHIP_REACH` past
+    // its own ink at the top and the bottom: 8 of gap plus two reaches of 8 is
+    // exactly `space.lg`, so two wrapped rows still stand 8 apart where it
+    // counts, which is under the finger rather than in the picture.
     chips: {
+      columnGap: tokens.touch.gap,
       flexDirection: 'row',
       flexWrap: 'wrap',
-      gap: tokens.touch.gap,
+      rowGap: tokens.space.lg,
     },
     empty: {
       gap: tokens.space['2xs'],
@@ -261,22 +317,81 @@ function createStyles(scheme: ColorScheme) {
 /** Both palettes, built once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-/** What is growing here, in at most two chips. */
-function ChipsView({ chips }: { readonly chips: readonly PlantChip[] }): React.JSX.Element | null {
+/**
+ * One group, as the chip that states it and opens the counted field.
+ *
+ * A statement where nothing has wired the sheet behind it, which is the rule the
+ * purpose row keeps and for the same reason: a control that does not behave is
+ * worse than a line that simply states the fact. Both are drawn identically,
+ * because the system draws one chip under a garden plot and the difference
+ * between them is a press rather than a shape: the control answers a finger over
+ * a taller area than it paints, it holds the focus ring the statement cannot,
+ * and it steps its ink when it is held.
+ */
+function GroupChip({
+  group,
+  onOpen,
+}: {
+  readonly group: PlantGroup;
+  readonly onOpen: ((plantingId: string) => void) | null;
+}): React.JSX.Element {
   const scheme = useScheme();
   const styles = useThemed(THEMES);
-  if (chips.length === 0) return null;
+
+  if (onOpen === null) {
+    return (
+      <View style={styles.chip}>
+        <GroupGlyph group={group} ink={color('text.secondary', scheme)} />
+        <Text style={styles.chipLabel}>{group.label}</Text>
+      </View>
+    );
+  }
+
+  return (
+    <Pressable
+      accessibilityHint={CHANGE_HOW_MANY_THERE_ARE}
+      accessibilityRole="button"
+      hitSlop={CHIP_HIT_SLOP}
+      onPress={() => {
+        onOpen(group.plantingId);
+      }}
+      style={styles.chip}
+    >
+      {({ pressed }: { readonly pressed: boolean }) => (
+        <>
+          <GroupGlyph
+            group={group}
+            ink={color(pressed ? 'text.primary' : 'text.secondary', scheme)}
+          />
+          <Text style={[styles.chipLabel, pressed && styles.chipLabelPressed]}>{group.label}</Text>
+        </>
+      )}
+    </Pressable>
+  );
+}
+
+/**
+ * What is growing here, one chip per group.
+ *
+ * Every group and never a shortlist. The chips were capped at two and merged by
+ * crop while they were statements; a group is what a tap acts on, so a cap would
+ * leave a group with no way to be reached and a merge would leave a control that
+ * could not say which sowing it was changing. See `garden/group.ts`.
+ */
+function GroupsView({
+  groups,
+  onOpenGroup,
+}: {
+  readonly groups: readonly PlantGroup[];
+  readonly onOpenGroup: ((plantingId: string) => void) | null;
+}): React.JSX.Element | null {
+  const styles = useThemed(THEMES);
+  if (groups.length === 0) return null;
   return (
     <View style={styles.chips}>
-      {chips.map((chip) => {
-        const Glyph = glyphFor(chip);
-        return (
-          <View key={chip.key} style={styles.chip}>
-            <Glyph color={color('text.secondary', scheme)} size={CHIP_ICON_SIZE} />
-            <Text style={styles.chipLabel}>{chip.label}</Text>
-          </View>
-        );
-      })}
+      {groups.map((group) => (
+        <GroupChip group={group} key={group.plantingId} onOpen={onOpenGroup} />
+      ))}
     </View>
   );
 }
@@ -452,6 +567,9 @@ function PurposeRowView({
  * @param props.at - The instant every window state on it was derived at.
  * @param props.units - The gardener's two unit settings, which every figure is written in.
  * @param props.onMark - What tapping a have-or-need mark does.
+ * @param props.onOpenGroup - What tapping a group's chip does, or null where
+ *        nothing has wired the counted field behind it. The chip follows the
+ *        handler, so a chip that leads nowhere is drawn as the statement it is.
  * @param props.onOpenPurpose - What tapping the purpose row does, or null where
  *        nothing has wired the screen behind it. The chevron follows the
  *        handler, so a row that leads nowhere is drawn as the statement it is.
@@ -461,12 +579,14 @@ export function SpaceViewBody({
   at,
   units,
   onMark,
+  onOpenGroup = null,
   onOpenPurpose = null,
 }: {
   readonly space: SpaceView;
   readonly at: Date;
   readonly units: UnitPreferences;
   readonly onMark: (plantingId: string, current: ReadinessMark) => void;
+  readonly onOpenGroup?: ((plantingId: string) => void) | null;
   readonly onOpenPurpose?: (() => void) | null;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
@@ -479,7 +599,7 @@ export function SpaceViewBody({
         <PlotSceneView label={space.meta} needs={space.needs} scene={space.scene} />
       </View>
       <View style={[styles.column, styles.stack]}>
-        <ChipsView chips={space.chips} />
+        <GroupsView groups={space.groups} onOpenGroup={onOpenGroup} />
         <HoldingView space={space} />
         <QuietView space={space} />
         <TaskList at={at} tasks={space.tasks} units={units} />
