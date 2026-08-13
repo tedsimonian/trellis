@@ -110,6 +110,29 @@ That order costs a message when the push itself fails, and the alternative costs
 **A token the push service reports dead is deleted.**
 `DeviceNotRegistered` is the only ticket error acted on, and it removes that row from `push_devices`.
 
+## How it deploys
+
+The Vercel project is `trellis-engine`, with `apps/engine` as its root directory.
+It has no Git connection yet, so a deploy is `vercel deploy` from a checkout.
+
+**The deployed function is bundled, and it is the only thing in this repository that is.**
+Every workspace package here declares `"exports": { ".": "./src/index.ts" }`, which is what lets Metro and `tsx` read the source directly and is the reason the repository has no build step.
+Vercel's Node builder compiles the entry it is given and rewrites that file's relative imports, but it does not compile TypeScript reached through `node_modules`, so a deployed function was left importing `@trellis/agent/src/index.ts` and exited before the handler ran.
+`build.ts` is one esbuild invocation that resolves that at the one Node consumer, and nothing else in the repository changes shape for it: the phone still bundles through Metro, and `pnpm engine:dev` and `pnpm engine:pass` still run this source through `tsx`.
+
+`src/handler.ts` is the source and `api/inngest.js` is the bundle, which is what Vercel serves and what `pnpm vercel-build` writes.
+The output path is not free: `@trellis/config` resolves the repository root by counting directories up from its own file, bundling inlines that count, and the deployed function reads `data/models` off that root.
+`build.ts` refuses to emit anywhere that would move it.
+
+**Nothing is listed in `includeFiles` and nothing should be.**
+Measured on 2026-08-13 against the real builder: a glob reaching outside the project root, which `../../data/models/**` does, is recorded in the function's `filePathMap` and the files are never copied in, so the registry the review pass needs was absent.
+Without it the tracer follows the path constants out of the bundle and copies the registry in correctly, along with the other directories `@trellis/config` names.
+Check the function's own file list rather than the build log if that ever needs proving again: `vercel build` writes it to `.vercel/output/functions/api/inngest.func`.
+
+**`.vercelignore` is what keeps the repository's `.env` out of a deployment.**
+The Vercel CLI does not read `.gitignore`, so before that file existed a deploy from a checkout uploaded the working tree as it stood, and the tracer then found `readRepositoryEnvFile`'s own `path.join(REPO_ROOT, '.env')` and copied the file into the function.
+Any deployment made before 2026-08-13 still holds it.
+
 ## What it needs
 
 | Name                  | What it is                                                                       |

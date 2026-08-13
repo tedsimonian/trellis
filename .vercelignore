@@ -1,0 +1,27 @@
+# What `vercel deploy` may not upload.
+#
+# The CLI does not read `.gitignore`, so without this file a deploy from a
+# checkout uploads the working tree as it stands. On 2026-08-13 that put the
+# repository's own `.env`, with every credential this product holds, into a
+# deployment's stored source. Nothing in the build needs it: the deployed
+# function reads its environment from the Vercel project, and `.env` exists so a
+# local run can read one file. See `apps/engine/README.md`.
+
+.git
+node_modules
+.vercel
+
+# Credentials. `.env.example` is the shape and holds no real value.
+.env
+.env.*
+!.env.example
+
+# Agent-local and tool-local state, none of which the build reads.
+.claude
+.fallow
+coverage
+.turbo
+*.tsbuildinfo
+/shots
+supabase/.temp
+.DS_Store

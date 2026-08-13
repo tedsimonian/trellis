@@ -102,6 +102,7 @@ Other commands:
 | `pnpm db:verify`                        | The Appendix A immutability probes, against the real migrations.                                        |
 | `pnpm engine:dev`                       | Serves the scheduler on `http://127.0.0.1:3010/api/inngest`, for `inngest-cli dev`. See "The engine".   |
 | `pnpm engine:pass`                      | Runs one pass over one garden space by hand, against the live project. Writes.                          |
+| `pnpm engine:build`                     | Bundles the engine's serverless entry the way Vercel does. See "How it deploys" in its README.          |
 | `pnpm dev:garden`                       | Loads a committed garden fixture into the development project, under one profile.                       |
 | `pnpm app:start`                        | The Expo dev server for the development build. The phone attaches over the network.                     |
 | `pnpm app:build:android`                | An installable Android APK on EAS, on the `development` profile. See "The phone app".                   |
@@ -680,6 +681,12 @@ A phone does not end, so it holds one clock for the whole app, in `createClock`,
 `use-clock.ts` wires that to the real `AppState` and the real timer, and `useDay`, `useGarden` and `useDiary` all take their instant from it, which is what stops two tabs disagreeing about what day it is.
 A screen that reads the clock for itself is the defect that hook exists to prevent.
 The SQL side agrees: `trellis_task_window_state(status, start, end, at)` holds the rule and `task_view` passes `now()` into it.
+
+**The engine's serverless entry is bundled, and it is the only bundle Node ever runs.**
+Every workspace package exports `./src/index.ts`, which is what lets Metro and `tsx` read the source and is why there is no build step; Vercel's Node builder does not compile TypeScript reached through `node_modules`, so the deployed function could not load its own imports.
+`apps/engine/build.ts` is one esbuild invocation over `apps/engine/src/handler.ts`, and `apps/engine/api/inngest.js` is what it writes and what Vercel serves.
+Nothing else grows a build step for it.
+`apps/engine/README.md` holds the whole of it, including why `includeFiles` is empty and why `.vercelignore` exists.
 
 **Never hand-edit a generated file.**
 `packages/domain/src/generated/`, `apps/curator/src/generated/` and `supabase/migrations/0001_enums.sql` all come from `data/enums/*.yaml`.

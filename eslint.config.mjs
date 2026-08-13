@@ -292,6 +292,13 @@ export default tseslint.config(
       '**/coverage/**',
       '**/.turbo/**',
       'apps/curator/dist/**',
+      // The engine's serverless entry, bundled at deploy time by
+      // `apps/engine/build.ts`. Its source is `apps/engine/src/handler.ts` and
+      // that is what these rules are for.
+      'apps/engine/api/**',
+      // Build output and machine state from the Vercel CLI, which includes a
+      // copy of that same bundle. See `.gitignore`.
+      '**/.vercel/**',
     ],
   },
   js.configs.recommended,
@@ -409,6 +416,16 @@ export default tseslint.config(
     rules: {
       'no-console': 'off',
       'no-restricted-syntax': 'off',
+    },
+  },
+  {
+    // The engine's deploy-time bundler. It reports what it packaged into the
+    // build log, which is the only place the two open questions about that
+    // deployment get answered, so it prints. Every other rule stays on, which
+    // is why this turns off one and not the block above's pair.
+    files: ['apps/engine/build.ts'],
+    rules: {
+      'no-console': 'off',
     },
   },
   {

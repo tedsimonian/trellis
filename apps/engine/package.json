@@ -7,7 +7,8 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "lint": "eslint src api"
+    "lint": "eslint src build.ts",
+    "vercel-build": "tsx build.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.112.2",
@@ -25,6 +26,8 @@
     "zod": "^4.1.12"
   },
   "devDependencies": {
-    "@trellis/command-line": "workspace:*"
+    "@trellis/command-line": "workspace:*",
+    "esbuild": "^0.27.0",
+    "tsx": "^4.20.6"
   }
 }
