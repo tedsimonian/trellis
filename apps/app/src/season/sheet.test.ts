@@ -4,7 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { addDays } from '../day/calendar';
 import { loadSeason, type Season, type SeededDay } from '../day/season';
 import { candidateOf, METRIC, seasonOf, type CandidateSpec } from '../day/season.test-helper';
+import { SEEDED_SPACE } from '../garden/garden.test-helper';
 import type { AnswerLog } from '../record/answers';
+import { secondBed, SECOND_BED } from './season.test-helper';
 import { seasonSheet, type SeasonSheet, type SeasonSheetRow } from './sheet';
 
 /**
@@ -295,6 +297,105 @@ describe('the head', () => {
 
   it('always states the same title, because the app holds one season', () => {
     expect(sheetOf(seasonOfDays([MONDAY])).title).toBe('Your first season');
+  });
+});
+
+describe('where each job is', () => {
+  /**
+   * The two beds, both of them the seeded one under its own identities.
+   *
+   * A copy rather than something hand-built, because the case worth proving is
+   * two spaces asking for the same work: that is when the headline stops telling
+   * one row from another and the place line is the only thing that does. The two
+   * carry the same container labels, which is what a real garden of two beds
+   * does as well, so this is also what fixes the line on the space's own name.
+   */
+  function twoBeds(days: readonly SeededDay[]): Season {
+    const season = seasonOf(days);
+    return { ...season, spaces: [season.spaces[0], secondBed()] };
+  }
+
+  /** A job in one of the two beds, on the design system's own Monday. */
+  function inBed(id: string, space: string, planting: string): CandidateSpec {
+    return { id, from: MONDAY, to: nextDay(MONDAY), planting, space };
+  }
+
+  it("says the gardener's own name for the space", () => {
+    const season = twoBeds([day(MONDAY, [inBed('job', SEEDED_SPACE.id, 'planting-radish-july')])]);
+
+    expect(allRows(sheetOf(season))[0]?.place).toBe(SEEDED_SPACE.name);
+  });
+
+  it('tells two beds apart where the headline and the container label cannot', () => {
+    const season = twoBeds([
+      day(MONDAY, [
+        inBed('here', SEEDED_SPACE.id, 'planting-radish-july'),
+        inBed('there', SECOND_BED, `${SECOND_BED}-planting-radish-july`),
+      ]),
+    ]);
+    const rows = allRows(sheetOf(season));
+
+    // Both beds run the same crops in containers carrying the same labels, so
+    // the headline is the same sentence twice and only the place separates them.
+    expect(rows.map((row) => row.sentence)).toEqual([rows[0]?.sentence, rows[0]?.sentence]);
+    expect(rows.map((row) => row.place)).toEqual([SEEDED_SPACE.name, 'The second bed']);
+  });
+
+  it('says the space where the job belongs to no planting at all', () => {
+    const spaceJob = { ...candidateOf(inBed('job', SECOND_BED, 'unused')), planting_id: null };
+    const season: Season = {
+      ...twoBeds([]),
+      days: [{ date: MONDAY, released: [spaceJob] }],
+    };
+
+    expect(allRows(sheetOf(season))[0]?.place).toBe('The second bed');
+  });
+
+  it('says the space where its planting has since gone', () => {
+    const season = twoBeds([day(MONDAY, [inBed('job', SEEDED_SPACE.id, 'planting-that-went')])]);
+
+    expect(allRows(sheetOf(season))[0]?.place).toBe(SEEDED_SPACE.name);
+  });
+
+  it('says nothing where the season no longer holds the space', () => {
+    const season = twoBeds([day(MONDAY, [inBed('job', 'space-somebody-else', 'planting-x')])]);
+
+    expect(allRows(sheetOf(season))[0]?.place).toBeNull();
+  });
+
+  it('says nothing at all in a garden of one space, where the space is the garden', () => {
+    const season = seasonOf([day(MONDAY, [inBed('job', SEEDED_SPACE.id, 'planting-radish-july')])]);
+
+    expect(season.spaces).toHaveLength(1);
+    expect(allRows(sheetOf(season))[0]?.place).toBeNull();
+  });
+
+  it('keeps one chronology across both beds rather than one list each', () => {
+    const season = twoBeds([
+      day(MONDAY, [
+        {
+          id: 'late-here',
+          from: '2026-05-04',
+          to: '2026-05-05',
+          planting: 'p1',
+          space: SEEDED_SPACE.id,
+        },
+        { id: 'early-there', from: MONDAY, to: nextDay(MONDAY), planting: 'p2', space: SECOND_BED },
+        {
+          id: 'mid-here',
+          from: '2026-04-20',
+          to: '2026-04-21',
+          planting: 'p3',
+          space: SEEDED_SPACE.id,
+        },
+      ]),
+    ]);
+
+    expect(allRows(sheetOf(season)).map((row) => row.id)).toEqual([
+      'support.stake|p2',
+      'support.stake|p3',
+      'support.stake|p1',
+    ]);
   });
 });
 

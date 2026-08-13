@@ -1,4 +1,6 @@
 import { loadSeason, type Season } from './day/season';
+import { HARNESS_GARDEN_KEY } from './garden/use-garden.harness.ts';
+import { HARNESS_SEASON } from './garden/harness-garden';
 import {
   SEASON_KEY,
   SeasonProvider as RealProvider,
@@ -49,9 +51,35 @@ function seededAsked(): boolean {
 /** The seeded season, revived once. */
 const SEEDED = loadSeason();
 
+/**
+ * Whether the harness also asked for the fixture garden.
+ *
+ * A surface that draws eight spaces on the Garden tab and one behind it is a
+ * garden disagreeing with itself, and the season sheet is where that shows: the
+ * place line under a row is drawn only where a garden holds more than one space,
+ * so the seeded season can never photograph it. Both flags are read the same
+ * way and for the same reason; see `seededAsked` above.
+ *
+ * @returns True where the fixture garden's own season is the one to draw.
+ */
+function fixtureGardenAsked(): boolean {
+  try {
+    return globalThis.localStorage.getItem(HARNESS_GARDEN_KEY) === 'on';
+  } catch {
+    return false;
+  }
+}
+
+/** Whichever season the flags name, resolved once. */
+function harnessSeason(): Season {
+  return fixtureGardenAsked() ? HARNESS_SEASON : SEEDED;
+}
+
 /** The handle a harness run gets: a season already planted, and nothing to write. */
 const HARNESS_HANDLE: SeasonHandle = {
-  season: SEEDED,
+  get season(): Season {
+    return harnessSeason();
+  },
   reading: false,
   plant: () => {
     // A harness run never finishes onboarding. Nothing to store and nowhere to
@@ -94,7 +122,7 @@ export function useSeason(): Season {
   // clears it while it runs. See `use-garden.harness.ts`, which is the same
   // shape for the same reason.
   // eslint-disable-next-line react-hooks/rules-of-hooks
-  return seededAsked() ? SEEDED : useRealSeason();
+  return seededAsked() ? harnessSeason() : useRealSeason();
 }
 
 /**

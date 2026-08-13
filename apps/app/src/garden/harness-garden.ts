@@ -1,5 +1,5 @@
 import { candidateOf, type CandidateSpec } from '../day/season.test-helper';
-import { loadSeason, type Season, type SeededDay } from '../day/season';
+import { loadSeason, type Season, type SeededDay, type Spaces } from '../day/season';
 import {
   gardenSpaceOf,
   type ContainerFixture,
@@ -313,8 +313,19 @@ function nextDay(date: string): string {
     .slice(0, date.length);
 }
 
-/** The eight spaces, through the real schema. */
-const GARDEN_SPACES = SPACES.map((space) => gardenSpaceOf(space));
+/**
+ * The eight spaces, through the real schema.
+ *
+ * A tuple, because a season is typed as holding at least one space and this is
+ * the fixture a season now stands on as well as a garden. `SPACES` is a literal
+ * in this file, so the first element is there by construction; the throw is what
+ * says so to the type system rather than a case that can happen.
+ */
+const GARDEN_SPACES = ((): Spaces => {
+  const [first, ...rest] = SPACES.map((space) => gardenSpaceOf(space));
+  if (first === undefined) throw new Error('The harness garden names no space.');
+  return [first, ...rest];
+})();
 
 /**
  * The garden the harness draws.
@@ -327,9 +338,19 @@ export const HARNESS_GARDEN: Garden = {
   crops: loadSeason().crops,
 };
 
-/** The season those spaces are drawn against: today's jobs, then the season ahead. */
+/**
+ * The season those spaces are drawn against: today's jobs, then the season ahead.
+ *
+ * It carries the fixture's own spaces rather than the seeded one's. Every job
+ * below names a space out of `SPACES`, so a season claiming the seeded garden's
+ * single bed was a season whose jobs belonged to a garden it did not hold, and
+ * every surface that resolves a job's space by identifier correctly said nothing
+ * about all of them. It is also what makes the sheet's place line drawable: a
+ * garden of one space names no space on any row, by design.
+ */
 export const HARNESS_SEASON: Season = {
   ...loadSeason(),
+  spaces: GARDEN_SPACES,
   days: [
     { date: HARNESS_TODAY, released: OPEN_TODAY.map((spec) => candidateOf(spec)) },
     ...Object.entries(AHEAD).map(([date, plantings]) => dayAhead(date, plantings)),

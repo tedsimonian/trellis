@@ -338,3 +338,45 @@ export function weatherOf(season: Season, date: string): ForecastDay | null {
 export function lastDate(season: Season): string | null {
   return season.days.at(-1)?.date ?? null;
 }
+
+/**
+ * The one field on a job that says where it is.
+ *
+ * A job names its space by identifier, which is what a `tasks` row carries and
+ * what the wire carries with it. Both a written task and a candidate answer it,
+ * so both readers pass what they already hold rather than resolving a candidate
+ * they do not need.
+ */
+export type JobPlace = Pick<TaskCandidate, 'garden_space_id'>;
+
+/**
+ * Where a job is, in the gardener's own name for the place.
+ *
+ * **The space, not the container it stands in.** `garden-plot.html` settles it
+ * where it says why the second space is asked for a name at all: "With one space
+ * a name is a label; with two it is how the gardener tells their spaces apart in
+ * the carousel and how tasks say where to go." The design system's own diary
+ * draws the same three names its carousel does, `Back beds`, `Kitchen sill` and
+ * `Porch step`, under the notes.
+ *
+ * It said the container until 13 August 2026, on the reasoning that a container
+ * is the thing a person walks up to. That was true of a garden of one space and
+ * stopped being true the day a garden could hold two: onboarding labels a
+ * container by what it is, lowered, so two spaces of two raised beds each carry
+ * a container labelled `two raised beds` and the line identified neither. The
+ * gardener's own name for the space is the only part of the answer they chose.
+ *
+ * **One definition, because two timelines read it.** The diary files an entry
+ * under the place it happened and the season sheet says where each row's job is,
+ * and `timeline-diary-entry.html` states those two surfaces are one lane drawn
+ * in two directions. Two resolutions of one question would let the book and the
+ * plan name the same job's place differently, which is a disagreement a gardener
+ * would see and could not explain.
+ *
+ * @param season - The season the job belongs to.
+ * @param job - The job, or the candidate behind it.
+ * @returns The place, or null where the season no longer holds the space.
+ */
+export function placeOf(season: Season, job: JobPlace): string | null {
+  return spaceIn(season, job.garden_space_id)?.name ?? null;
+}

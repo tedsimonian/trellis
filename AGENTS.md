@@ -388,6 +388,18 @@ A watering job re-issued every morning is one row, not seven, and the occurrence
 Yesterday's closed window says nothing about where the job stands today, and reading the earliest outstanding one instead painted every ongoing job rust on the day the app was opened.
 `day/day.ts` exports the `jobKey` both the sheet and the counted line fold on, because two definitions of one job would make the two numbers disagree for a reason nobody could see.
 
+**The one timeline spans every space, and where a job is is a line under its headline.**
+The captain settled both halves on 13 August 2026, and the losing options are kept in `docs/design-requests/2026-08-13-cross-space-timeline.md`.
+The sheet gets no filter and keeps exactly one control, which is the scrim, so narrowing to one space stays the Garden tab's job.
+The place is drawn in the diary's own shape, `labelSmall` in `text.muted` under the headline, and only where the garden holds more than one space: at one space the space is the garden, so the line would put its name under every row of the season.
+The sheet needs it and the day does not, because a task card carries the place in its body and the sheet draws headlines alone; a headline never carries one, so two beds both growing radish gave two rows reading `Sow radish outdoors`.
+`SPACES_WORTH_NAMING` in `apps/app/src/season/sheet.ts` is the threshold and `season-sheet-garden` is the surface that photographs it.
+
+**`placeOf` in `apps/app/src/day/season.ts` is the one answer to where a job is, and it names the space.**
+The gardener's own name for it, never the container's label: onboarding writes that out of what the container is, so two spaces of two raised beds each carry a container labelled `two raised beds`.
+`garden-plot.html` says the space name is "how tasks say where to go", and the design system's own diary draws the same three names its carousel does.
+Both timelines read that one function, because `timeline-diary-entry.html` states they are one lane drawn in two directions and two resolutions would let the book and the plan disagree about the same job.
+
 **The week of the season is counted off the climate cell, never off the compiled season.**
 The artefact the app carries is a window onto a season rather than the season itself, so counting its own first and last day would say `week 1 of 1` about a garden in the middle of August.
 `Zone 5a · week 17 of 26` comes from the median last spring frost and `growing_season_days`, which are the same two numbers, so the position and the length cannot disagree.
@@ -441,6 +453,7 @@ When a planting is first written at run time this becomes a write to `supply_mar
 
 **The diary is one book for the whole garden, filed by date and never by bed or pot.**
 A plant that moves from a sill to a porch to a bed over one season would break a per-place diary into three, so the place is a line under each note and there is no per-plant view, no per-bed filter and nothing else that would turn one book into several.
+It draws that line on every entry, unlike the season sheet, because the diary card makes the place one of the four parts an entry is built from.
 `apps/app/src/diary/book.ts` holds that rule, and the month strip across the top is an indicator rather than a filter.
 It is also why tapping a plant in the Garden tab opens nothing: a per-plant log is the same book broken up again.
 

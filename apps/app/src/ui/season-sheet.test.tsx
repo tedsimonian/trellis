@@ -67,6 +67,7 @@ const SHEET: SeasonSheet = {
         {
           id: 'water.outdoor|planting-basil',
           sentence: 'Water the basil',
+          place: 'Back beds',
           when: 'Today',
           status: 'cold',
           today: true,

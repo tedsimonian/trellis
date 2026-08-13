@@ -67,6 +67,11 @@ export interface AppSurface {
    * drawing. Two of the three garden surfaces the design system draws are
    * unreachable without this, and a surface with no picture cannot be reviewed.
    * `apps/app/src/garden/harness-garden.ts` is the fixture and says the rest.
+   *
+   * It stands the whole app on that garden's season, not only the Garden tab.
+   * A season sheet behind an eight-space garden that named the seeded single bed
+   * would be the app disagreeing with itself, and the sheet's place line is
+   * drawn only above one space, so this is the only way to photograph it.
    */
   readonly fixtureGarden?: boolean;
 
@@ -305,9 +310,10 @@ export const PROTOTYPE_SURFACES: readonly PrototypeSurface[] = [
  * not draw, and `onboarding-3` and `onboarding-3-photo` are the camera route,
  * which is not built. The lock screen is a later slice.
  *
- * The four garden surfaces after the first are drawn on the fixture garden, for
- * the reason `fixtureGarden` gives, and every onboarding surface is opened on
- * its own screen for the reason `onboardingAt` gives.
+ * The four garden surfaces after the first and the second season sheet are drawn
+ * on the fixture garden, for the reason `fixtureGarden` gives, and every
+ * onboarding surface is opened on its own screen for the reason `onboardingAt`
+ * gives.
  */
 /**
  * The two spaces the harness opens from the index.
@@ -489,6 +495,18 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Tasks',
     drawnWhen: 'Your first season',
     steps: ['The whole season'],
+  },
+  {
+    name: 'season-sheet-garden',
+    summary: 'The same sheet over a garden of eight spaces, where each row says which one.',
+    signedIn: true,
+    titledWhen: 'Tasks',
+    drawnWhen: 'Your first season',
+    steps: ['The whole season'],
+    // The place line under a row is drawn only where a garden holds more than
+    // one space, because at one space the space is the garden. The seeded season
+    // has one, so this is the only surface that can photograph it.
+    fixtureGarden: true,
   },
   {
     name: 'task-detail',
