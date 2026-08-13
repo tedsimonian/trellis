@@ -3,6 +3,8 @@ import {
   WEEKLY_RELEASE_WINDOW_DAYS,
   addDays,
   defaultUnitPreferences,
+  formatIsoDate,
+  fromDayOfYear,
   parseIsoDate,
   type ClimateCell,
   type Forecast,
@@ -37,9 +39,23 @@ import { validateCandidates } from './validate.js';
  * duplicate, is read per space out of that same ledger. Splitting the two is the
  * whole of what makes several spaces share one promise.
  *
- * Nothing here reads a clock. The day being generated for comes from the
- * forecast, which is the same rule the generator itself is built on and the
- * reason a season can be replayed at all.
+ * Nothing here reads a clock. The first day being generated for comes from the
+ * forecast and the last from the climate cell, which is the same rule the
+ * generator itself is built on and the reason a season can be replayed at all.
+ *
+ * **A plan reaches as far as the words on it.** It used to walk the forecast and
+ * nothing else, which is about a week, while the sign-in screen promised "one
+ * thing at a time, all season" and the sheet was headed "Your first season". So
+ * the pass now walks every day from the first of the forecast to the end of the
+ * growing season, and the end of the growing season is the median first autumn
+ * frost, which is one of the two figures `growing_season_days` is counted
+ * between and therefore the same day the season sheet counts its own weeks to.
+ * Inside the forecast nothing changes at all: each day still takes the slice of
+ * it that a forecast issued that morning would have held. Past it the days carry
+ * no weather, so a rule that needs weather holds and a rule that needs only the
+ * calendar and the crop record goes ahead. Those later days are estimates and
+ * they move as the forecast catches up with them, which the captain accepted on
+ * 13 August 2026 as the cost of the plan meaning what it says.
  *
  * The climate cell arrives already guarded. `guardFrostDates` lives in
  * `@trellis/climate`, which this package may not depend on, and the guard is a
@@ -174,6 +190,42 @@ function forecastFrom(forecast: Forecast, date: string): Forecast {
 }
 
 /**
+ * Every day the plan covers, as `YYYY-MM-DD`, in order.
+ *
+ * From the first day of the forecast to the end of the growing season, and never
+ * shorter than the forecast itself. The floor is what keeps the seven day case
+ * exactly as it was: a garden set up after the season has already ended still
+ * gets its week, because a week of real weather is the one thing the product can
+ * always say something true about.
+ *
+ * The end of the growing season is the median first autumn frost. It is not a
+ * choice: `growing_season_days` is counted between the median last spring frost
+ * and this date, so the sheet's own "week 17 of 26" and the last day this plan
+ * reaches are two readings of one pair of numbers and cannot disagree.
+ *
+ * @param climate - The cell being planned against, guard already applied.
+ * @param forecast - The forecast this plan starts from.
+ * @returns The dates, in order, or nothing when the forecast holds no days.
+ */
+function planningDays(climate: ClimateCell, forecast: Forecast): readonly string[] {
+  const first = forecast.days[0]?.date;
+  if (first === undefined) return [];
+  const start = parseIsoDate(first);
+  const seasonEnd = fromDayOfYear(
+    start.getUTCFullYear(),
+    climate.first_autumn_frost.p50_day_of_year,
+  );
+  const forecastEnd = parseIsoDate(forecast.days[forecast.days.length - 1]?.date ?? first);
+  const end = seasonEnd.getTime() > forecastEnd.getTime() ? seasonEnd : forecastEnd;
+
+  const dates: string[] = [];
+  for (let at = start; at.getTime() <= end.getTime(); at = addDays(at, 1)) {
+    dates.push(formatIsoDate(at));
+  }
+  return dates;
+}
+
+/**
  * The days behind this replay, as the tasks they released.
  *
  * The wire a season is stored in holds candidates rather than tasks, because a
@@ -214,7 +266,7 @@ function unitsFor(spaces: readonly GardenSpace[]): UnitPreferences {
 }
 
 /**
- * Runs the engine forward over every day the forecast covers, in every space.
+ * Runs the engine forward over every day of the season, in every space.
  *
  * @param input - The spaces, the crops, the guarded cell, the forecast, the band
  *        and whatever the garden was already carrying.
@@ -226,8 +278,8 @@ export function replaySeason(input: SeasonInput): ReplayedSeason {
   const ledger: Task[] = [...carriedTasks(input.carried ?? [], units)];
   const days: SeededDay[] = [];
 
-  for (const day of input.forecast.days) {
-    const at = parseIsoDate(day.date);
+  for (const date of planningDays(input.climate, input.forecast)) {
+    const at = parseIsoDate(date);
     const released: TaskCandidate[] = [];
     for (const space of input.spaces) {
       const outcome = runDay({
@@ -236,7 +288,7 @@ export function replaySeason(input: SeasonInput): ReplayedSeason {
         space,
         crops: input.crops,
         climate: input.climate,
-        forecast: forecastFrom(input.forecast, day.date),
+        forecast: forecastFrom(input.forecast, date),
         timeBudget: input.timeBudget ?? null,
         openTasks: openIn(ledger, space.id, at),
         // Empty, and it is a statement rather than a stub. This replay has nobody
@@ -256,7 +308,7 @@ export function replaySeason(input: SeasonInput): ReplayedSeason {
       ledger.push(...outcome.tasks);
       released.push(...outcome.released);
     }
-    days.push({ date: day.date, released });
+    days.push({ date, released });
   }
 
   return { days, units };

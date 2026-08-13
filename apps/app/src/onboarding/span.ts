@@ -1,6 +1,6 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { addDays, differenceInDays, fromDayOfYear, type ClimateCell } from '@trellis/domain';
-import { dateFromLastFrost } from '@trellis/task-engine';
+import { dateFromLastFrost, nextSowWindow } from '@trellis/task-engine';
 
 /**
  * Where a crop sits inside the gardener's own season.
@@ -53,6 +53,72 @@ export function goesInOn(crop: CropRecord, climate: ClimateCell, year: number): 
 }
 
 /**
+ * The day this crop can next go into the ground, on or after a date.
+ *
+ * Not `goesInOn`, which answers when the season opens for a crop and therefore
+ * answers with a spring date all year round. This answers the question the
+ * shortlist's own sentence asks: what month does the work on this list start in.
+ * A crop whose window is already open answers with the day being asked about,
+ * because that is when it can go in.
+ *
+ * @param crop - The curated record.
+ * @param climate - The cell for this place, after the terrain guard.
+ * @param at - The day being asked about.
+ * @returns The day, or null where the record does not date this crop or the year
+ *          has run out for it.
+ */
+function nextGoesInOn(crop: CropRecord, climate: ClimateCell, at: Date): Date | null {
+  const opens = nextOpeningFor(crop, climate, at);
+  if (opens === null) return null;
+  return opens.getTime() > at.getTime() ? opens : at;
+}
+
+/**
+ * The opening of the next chance this crop has, whichever way it is started.
+ *
+ * A direct-sown crop takes the opening of the window a sowing would now fall in,
+ * which is the engine's own answer and therefore the same day the sowing task
+ * will carry. A crop that is only ever transplanted has no such window, so it
+ * takes the day it is set out.
+ *
+ * @param crop - The curated record.
+ * @param climate - The cell for this place, after the terrain guard.
+ * @param at - The day being asked about.
+ * @returns The opening, or null.
+ */
+function nextOpeningFor(crop: CropRecord, climate: ClimateCell, at: Date): Date | null {
+  const outdoor = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
+  if (outdoor === undefined) return goesInOn(crop, climate, at.getUTCFullYear());
+  return nextSowWindow(crop, climate, at, outdoor)?.opens ?? null;
+}
+
+/**
+ * The day the work on a shortlist starts, which is the earliest of its crops.
+ *
+ * The sentence under the shortlist's heading names the month it opens in, and it
+ * used to take that month from the median last spring frost: a gardener setting
+ * a garden up in August read "starting in April". The list is now narrowed to
+ * what can still be sown, so the month it opens in is the month of its own
+ * earliest crop.
+ *
+ * @param crops - The curated records the shortlist offers.
+ * @param climate - The cell for this place, after the terrain guard.
+ * @param at - The day being asked about.
+ * @returns The day, or null where none of them can be dated.
+ */
+export function shortlistOpensOn(
+  crops: readonly CropRecord[],
+  climate: ClimateCell,
+  at: Date,
+): Date | null {
+  const days = crops
+    .map((crop) => nextGoesInOn(crop, climate, at))
+    .filter((day): day is Date => day !== null);
+  const earliest = Math.min(...days.map((day) => day.getTime()));
+  return days.length === 0 ? null : new Date(earliest);
+}
+
+/**
  * Where this crop's bar sits on the season track.
  *
  * A crop that starts before the track opens is clamped to its start, because a
@@ -60,18 +126,21 @@ export function goesInOn(crop: CropRecord, climate: ClimateCell, year: number): 
  * already stated in words beside it. A crop that runs past the end keeps its
  * bar inside the track and says so, which is what the plant list hatches.
  *
+ * The bar begins where the crop can next go in rather than where its season
+ * opens, which are the same day for most of the year and are not in August. The
+ * sentence over the list names the month the list starts in, so a bar drawn at
+ * the left of the track under the word August would argue against it, and the
+ * bar is the argument.
+ *
  * @param crop - The curated record.
  * @param climate - The cell for this place, after the terrain guard.
- * @param year - The season being drawn.
+ * @param at - The day the list is being drawn on.
  * @returns The span, or null where the record does not date this crop.
  */
-export function seasonSpanFor(
-  crop: CropRecord,
-  climate: ClimateCell,
-  year: number,
-): SeasonSpan | null {
-  const goesIn = goesInOn(crop, climate, year);
+export function seasonSpanFor(crop: CropRecord, climate: ClimateCell, at: Date): SeasonSpan | null {
+  const goesIn = nextGoesInOn(crop, climate, at);
   if (goesIn === null) return null;
+  const year = at.getUTCFullYear();
   const opens = fromDayOfYear(year, climate.last_spring_frost.p50_day_of_year);
   const season = climate.growing_season_days;
   const ready = addDays(goesIn, crop.sowing.days_to_maturity.max);

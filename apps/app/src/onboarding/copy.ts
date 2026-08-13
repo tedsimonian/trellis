@@ -464,11 +464,17 @@ export const TIME_NOTE = 'Ten minutes a week still grows radishes. It grows fewe
 /**
  * The heading over the shortlist, which names how many are on it.
  *
+ * `scenario-onboarding.html` draws it at four, "Four that suit this bed", and
+ * the same card puts the count as low as one. The verb agrees with the count,
+ * because a list of one headed "One that suit this bed" is the agent writing
+ * badly, and a shortlist narrowed to what can still be sown today reaches one
+ * late in the year.
+ *
  * @param count - How many crops the shortlist holds.
  * @returns The heading.
  */
 export function shortlistTitle(count: number): string {
-  return `${countWordCapitalised(count)} that suit this bed`;
+  return `${countWordCapitalised(count)} that ${count === 1 ? 'suits' : 'suit'} this bed`;
 }
 
 /**
@@ -519,6 +525,31 @@ export const NOTHING_SUITS_YET = 'Nothing I have curated suits this bed yet.';
 /** What it offers instead, which is the same escape route the shortlist carries. */
 export const NOTHING_SUITS_BODY =
   'I only put a crop in front of you once I have read three sources on it. Look at everything that does grow here and pick for yourself.';
+
+/**
+ * What the shortlist says when the year has run out rather than the catalogue.
+ *
+ * An extension to the system rather than a card it draws, and
+ * `docs/design-requests/2026-08-13-a-first-season-out-of-season.md` is the
+ * request it is staged in. It is built out of vocabulary the system publishes:
+ * voice rule 1, the action first and the reason behind it; voice rule 4, which
+ * is why the frost date is named rather than the season being called over; and
+ * voice rule 5, which is why it points at the full list rather than stopping.
+ *
+ * The shortlist offers only what can still be sown, so in late autumn it offers
+ * nothing. That is the state the captain accepted knowingly on 13 August 2026.
+ */
+export const NOTHING_LEFT_TO_SOW = 'Nothing left to sow this year.';
+
+/**
+ * The line under it, which names the frost that closed the year.
+ *
+ * @param frost - The first autumn frost for this place, already written as a date.
+ * @returns The line.
+ */
+export function nothingLeftToSowBody(frost: string): string {
+  return `Sown today, nothing that suits this bed would be ready before your first frost around ${frost}. Everything that grows here is still open to you.`;
+}
 
 /* ---------------------------------------------------------------------------
  * The escape route: everything that grows here
@@ -713,6 +744,27 @@ export function runsPastSeasonLine(needs: number, has: number): string {
 
 /** The short form of the same fact, which sits beside the crop's name. */
 export const RUNS_PAST_YOUR_SEASON = 'Runs past your season';
+
+/**
+ * A crop this place suits, whose year has run out.
+ *
+ * The same shape as the sentence above it and for the same reason: the
+ * plant-list card requires "the constraint it breaks, with both numbers". The
+ * two are different facts, though, and the difference is the whole of the
+ * captain's decision of 13 August 2026. Running past the season is about the
+ * place and reads the same in March. This is about today, and in March the same
+ * crop is on the shortlist.
+ *
+ * @param needs - The crop's own span from sowing to picking, in days.
+ * @param left - Days from today to the first frost this crop is planned against.
+ * @returns The row's reason.
+ */
+export function tooLateThisYearLine(needs: number, left: number): string {
+  return `Too late to start this year. It needs ${String(needs)} days from sowing and you have ${String(left)} before the first frost.`;
+}
+
+/** The short form of the same fact. */
+export const TOO_LATE_THIS_YEAR = 'Too late this year';
 
 /**
  * A crop that wants deeper soil than the space has.

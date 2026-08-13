@@ -1,11 +1,28 @@
-import { addDays } from '@trellis/domain';
+import { WINDOW_BOUNDS_BY_FAMILY, addDays, type ClimateCell } from '@trellis/domain';
 import type { CropRecord, CuratedRange } from '@trellis/crop-schema/pure';
 
 import type { GenerationContext } from './context.js';
-import { dateFromLastFrost, usedLateFrostAnchor } from './frost-anchor.js';
+import { dateFromLastFrost, dateOfFirstAutumnFrost, usedLateFrostAnchor } from './frost-anchor.js';
 
 /** Days per week, for turning a week-shaped crop field into a date offset. */
 const DAYS_PER_WEEK = 7;
+
+/** Hours in a day, for reading a family's window bound as a number of days. */
+const HOURS_PER_DAY = 24;
+
+/**
+ * How long the late sowing window runs, in days.
+ *
+ * The longest a sowing task's own window may ever be, which is what
+ * `WINDOW_BOUNDS_BY_FAMILY['sow.direct']` already states and which that entry
+ * reasons from the width of the frost band itself. A late sowing has no
+ * published band behind it: it is dated by counting a crop's own days to
+ * maturity back from the frost, which gives one day rather than a window. So
+ * the only length this can honestly take is the longest the product ever says
+ * "any time in the next" about a sowing at all. Naming a longer run would be a
+ * claim no source and no arithmetic supports.
+ */
+const LATE_SOW_WINDOW_DAYS = WINDOW_BOUNDS_BY_FAMILY['sow.direct'].maxHours / HOURS_PER_DAY;
 
 /*
  * The dates a crop's own record implies in this climate.
@@ -39,13 +56,198 @@ export function sowDirectWindow(
   crop: CropRecord,
   weeks: CuratedRange,
 ): SowWindow {
-  const year = context.at.getUTCFullYear();
+  return frostAnchoredWindow(crop, context.climate, context.at.getUTCFullYear(), weeks);
+}
+
+/**
+ * The same window, for the callers that hold a cell rather than a context.
+ *
+ * Onboarding narrows a shortlist against these dates before any generation
+ * context exists, so the arithmetic takes the cell and the year directly and
+ * the context-shaped call above is one line on top of it.
+ *
+ * @param crop - The curated record.
+ * @param climate - The cell being planned against, guard already applied.
+ * @param year - The season being planned.
+ * @param weeks - The record's own offset from the last frost, in weeks.
+ * @returns The window, and whether the safety anchor moved its opening date.
+ */
+function frostAnchoredWindow(
+  crop: CropRecord,
+  climate: ClimateCell,
+  year: number,
+  weeks: CuratedRange,
+): SowWindow {
   const tolerance = crop.suitability.frost_tolerance;
   return {
-    opens: dateFromLastFrost(context.climate, year, weeks.min, tolerance),
-    closes: dateFromLastFrost(context.climate, year, weeks.max, tolerance),
-    lateAnchored: usedLateFrostAnchor(context.climate, year, weeks.min, tolerance),
+    opens: dateFromLastFrost(climate, year, weeks.min, tolerance),
+    closes: dateFromLastFrost(climate, year, weeks.max, tolerance),
+    lateAnchored: usedLateFrostAnchor(climate, year, weeks.min, tolerance),
   };
+}
+
+/**
+ * Days from putting a seed in to taking the first harvest off it.
+ *
+ * Derived from the record rather than assumed, because `days_to_maturity` is not
+ * always counted from the same event. A `sowing` basis states the span outright.
+ * A `transplant` basis states the second half of it, and the first half is the
+ * lead time under cover the same group carries, so the two add up. Any other
+ * basis is anchored to a calendar date or to a whole year and gives no span at
+ * all; the crop linter refuses to let a succession crop use one.
+ *
+ * @param crop - The curated record.
+ * @returns The longest span the record supports, or null when it supports none.
+ */
+export function daysFromSowingToHarvest(crop: CropRecord): number | null {
+  const maturity = crop.sowing.days_to_maturity.max;
+  if (crop.sowing.days_to_maturity_basis === 'sowing') return maturity;
+  if (crop.sowing.days_to_maturity_basis !== 'transplant') return null;
+  const lead = crop.sowing.sow_indoor_weeks_before_transplant;
+  return lead === undefined ? null : maturity + Math.round(lead.max * DAYS_PER_WEEK);
+}
+
+/**
+ * The last day a sowing of this crop can go in and still be picked.
+ *
+ * Two curated figures and nothing else: the record's own days to maturity and
+ * the climate cell's own first autumn frost, taken at the percentile the crop's
+ * frost tolerance selects. A sowing after it is seed spent for nothing, which is
+ * the failure the whole calculation exists to prevent.
+ *
+ * The cell passed in is whatever the caller planned against, which for every
+ * caller in the product is the cell the terrain guard returned, so a mountain
+ * garden stops sowing sooner without this function knowing anything about
+ * terrain.
+ *
+ * @param crop - The curated record.
+ * @param climate - The cell being planned against, guard already applied.
+ * @param year - The season being planned.
+ * @returns The day, or null where the record supports no span.
+ */
+export function lastSowingThatMatures(
+  crop: CropRecord,
+  climate: ClimateCell,
+  year: number,
+): Date | null {
+  const span = daysFromSowingToHarvest(crop);
+  if (span === null) return null;
+  return addDays(dateOfFirstAutumnFrost(climate, year, crop.suitability.frost_tolerance), -span);
+}
+
+/**
+ * Every outdoor sowing window this crop has this year, earliest first.
+ *
+ * **A sowing window has two ends and they come from different places.** It opens
+ * on the curated offset from the last spring frost, which is the end the sources
+ * publish and the end this product has always trusted. Its far end is a
+ * different matter: thirteen records carry a conflict note about this field and
+ * ten of them say the closing is the curator's own bound rather than a figure
+ * any source states. The radish note puts it plainest, and nine others say the
+ * same of their own crop: "No consulted source states when the spring window
+ * closes ... That half of the field is unsupported by a number ... The soil
+ * temperature gate in the same group is the check that actually protects the
+ * sowing."
+ *
+ * Read as a refusal, that unsupported bound is what left a gardener who set a
+ * garden up in August with nothing they could sow, and it is what stopped this
+ * repository's own seeded garden from ever sowing the radish it has sitting
+ * waiting. So the curated band stays exactly what it is, the spring sowing, and
+ * a second window is derived for the end of the year: the run of days ending on
+ * the last day a sowing still reaches picking before the frost. Both figures
+ * behind it are curated, and it is the same arithmetic the succession chain has
+ * always used to decide when to stop.
+ *
+ * There is one window rather than two wherever the frost arithmetic runs out
+ * before the curated band does, because a second window inside the first would
+ * say nothing.
+ *
+ * @param crop - The curated record.
+ * @param climate - The cell being planned against, guard already applied.
+ * @param year - The season being planned.
+ * @param weeks - The record's own offset from the last frost, in weeks.
+ * @returns The windows, earliest first.
+ */
+function outdoorSowWindows(
+  crop: CropRecord,
+  climate: ClimateCell,
+  year: number,
+  weeks: CuratedRange,
+): readonly SowWindow[] {
+  const spring = frostAnchoredWindow(crop, climate, year, weeks);
+  const last = lastSowingThatMatures(crop, climate, year);
+  if (last === null || last.getTime() <= spring.closes.getTime()) return [spring];
+  return [spring, lateWindowEndingOn(spring, last)];
+}
+
+/**
+ * The late window, held off the front so it can never open the season early.
+ *
+ * Its opening is floored at the day the curated band closed. The opening date is
+ * the end of this field the sources do publish, and widening it would be the one
+ * change that could put a seed in the ground before any source says it may go
+ * there.
+ *
+ * @param spring - The curated band for the same crop and year.
+ * @param last - The last day a sowing still reaches picking.
+ * @returns The late window.
+ */
+function lateWindowEndingOn(spring: SowWindow, last: Date): SowWindow {
+  const run = addDays(last, -LATE_SOW_WINDOW_DAYS);
+  return {
+    opens: run.getTime() > spring.closes.getTime() ? run : spring.closes,
+    closes: last,
+    // The safety asymmetry is a spring anchor. Nothing about a date counted back
+    // from the autumn frost was moved by it.
+    lateAnchored: false,
+  };
+}
+
+/**
+ * The sowing window a sowing made now would fall in, or null when the year is out.
+ *
+ * The earliest window that has not already closed, which is the spring band for
+ * most of the year and the late one after it. A crop past both has no sowing
+ * left this season.
+ *
+ * @param crop - The curated record.
+ * @param climate - The cell being planned against, guard already applied.
+ * @param at - The instant the pass is running at.
+ * @param weeks - The record's own offset from the last frost, in weeks.
+ * @returns The window, or null.
+ */
+export function nextSowWindow(
+  crop: CropRecord,
+  climate: ClimateCell,
+  at: Date,
+  weeks: CuratedRange,
+): SowWindow | null {
+  const windows = outdoorSowWindows(crop, climate, at.getUTCFullYear(), weeks);
+  return windows.find((window) => window.closes.getTime() >= at.getTime()) ?? null;
+}
+
+/**
+ * The last day this crop can be sown outdoors at all this year.
+ *
+ * What the generator says when it has run out of window, so the reason a
+ * gardener's crop is not being offered names a date rather than a season.
+ *
+ * @param crop - The curated record.
+ * @param climate - The cell being planned against, guard already applied.
+ * @param year - The season being planned.
+ * @param weeks - The record's own offset from the last frost, in weeks.
+ * @returns The day the last window closed.
+ */
+export function lastOutdoorSowingDay(
+  crop: CropRecord,
+  climate: ClimateCell,
+  year: number,
+  weeks: CuratedRange,
+): Date {
+  const windows = outdoorSowWindows(crop, climate, year, weeks);
+  return (
+    windows[windows.length - 1]?.closes ?? frostAnchoredWindow(crop, climate, year, weeks).closes
+  );
 }
 
 /**

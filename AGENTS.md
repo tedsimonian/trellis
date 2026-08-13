@@ -849,6 +849,25 @@ A forecast that does not say how much sun is coming holds the task and says so; 
 Nothing in the product needs to state a difference today: where one nearly appeared, in a held reason about a greenhouse, the fix was to state both absolute figures and leave the gain as a bound in words, which is what the honest-phrasing rules want anyway.
 Adding an interval unit is the alternative, and it is a change to `packages/domain/src/units.ts` rather than a cast at a call site.
 
+**A crop has two outdoor sowing windows, and only the first of them is curated.**
+`outdoorSowWindows` in `packages/task-engine/src/dates.ts` is the whole rule, and `nextSowWindow` is what every caller asks.
+The spring band is `sow_outdoor_weeks_relative_to_last_frost` exactly as curated, and the late window is derived: it ends on the last day a sowing still reaches picking before the cell's own first autumn frost, and runs back `WINDOW_BOUNDS_BY_FAMILY['sow.direct']`, which is the longest window the product ever gives a sowing.
+The two never join up, so nothing tells a Minneapolis gardener to sow radish in high summer.
+The reason the curated close does not refuse a late sowing is written on the records themselves: ten of the thirteen conflict notes on that field say the closing is the curator's own bound and that the soil temperature gate is the check that actually protects the sowing.
+Read as a refusal it left a garden started in August with nothing to sow at all, which the captain settled on 13 August 2026.
+`packages/task-engine/src/late-sowing.test.ts` pins every date in it.
+
+**A plan reaches as far as the words on it, which is the season and not the forecast.**
+`planningDays` in `packages/task-engine/src/replay.ts` walks from the first day of the forecast to the median first autumn frost, and never stops short of the forecast.
+That last day is not a choice: `growing_season_days` is counted between the two median frost dates, so the sheet's "week 17 of 26" and the last day a plan reaches are two readings of one pair of numbers.
+Inside the forecast horizon nothing changed: each day still takes the slice a forecast issued that morning would have held, and `forecastFrom` hands a day past the recording an empty forecast rather than stale weather, so a rule that needs weather holds and a rule that needs only the calendar goes ahead.
+Those later days are estimates and they move; the design system has not drawn a mark for where the estimate begins, and `docs/design-requests/2026-08-13-a-first-season-out-of-season.md` stages it.
+
+**The crop shortlist offers only what can still be sown today, and the bar agrees with it.**
+`outOfYearFor` in `apps/app/src/onboarding/shortlist.ts` is the last check `struggleFor` makes, deliberately: every check above it is a fact about the place and stays true tomorrow, and this one is a fact about today.
+`shortlistOpensOn` and `seasonSpanFor` in `apps/app/src/onboarding/span.ts` both take the day rather than the year, so the month the sentence names and the place each bar sits are the same answer.
+A shortlist emptied by the calendar says a different sentence from one emptied by the catalogue: `offeredNothingBecause` is what tells them apart, and both sentences are extensions staged in the design request above.
+
 **Succession follows the confirmations, and stops before the frost.**
 Every crop record answers `sowing.succession_habit`, and `single_sowing` is a curated claim rather than a field left blank.
 The chain is counted from the day the gardener actually sowed, read off the plantings, so a late sowing moves every sowing after it and an unconfirmed one is never followed.
