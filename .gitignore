@@ -25,10 +25,6 @@ supabase/.temp/
 # tools/visual-harness/README.md.
 /shots/
 
-# The engine's serverless entry, bundled by `apps/engine/build.ts` at deploy
-# time. `api/` holds nothing else and holds nothing by hand: the source is
-# `apps/engine/src/handler.ts`.
-/apps/engine/api/
 
 # Everything the Vercel CLI writes: the link to the `trellis-engine` project
 # at the root, holding a project id and a short-lived OIDC token, and the

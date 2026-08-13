@@ -295,9 +295,8 @@ export default tseslint.config(
       // The engine's serverless entry, bundled at deploy time by
       // `apps/engine/build.ts`. Its source is `apps/engine/src/handler.ts` and
       // that is what these rules are for.
-      'apps/engine/api/**',
       // Build output and machine state from the Vercel CLI, which includes a
-      // copy of that same bundle. See `.gitignore`.
+      // copy of the engine's bundle. See `.gitignore`.
       '**/.vercel/**',
     ],
   },

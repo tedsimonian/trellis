@@ -16,6 +16,10 @@ node_modules
 .env.*
 !.env.example
 
+# Build output. The build writes its own, and uploading a stale copy would put a
+# bundle in the deployment that no build in it produced.
+dist
+
 # Agent-local and tool-local state, none of which the build reads.
 .claude
 .fallow

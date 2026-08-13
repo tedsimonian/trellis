@@ -1,6 +1,11 @@
 {
   "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
-  "entry": ["src/index.{ts,tsx}", "src/cli.{ts,tsx}", "**/api/*.{ts,tsx}", "**/*.harness.{ts,tsx}"],
+  "entry": [
+    "src/index.{ts,tsx}",
+    "src/cli.{ts,tsx}",
+    "**/api/*.{ts,tsx,js}",
+    "**/*.harness.{ts,tsx}"
+  ],
   "workspaces": {
     "patterns": ["apps/*", "packages/*", "tools/*"]
   },
