@@ -857,6 +857,11 @@ Feeding and composting are deliberately not in that group: they are things a gar
 It agrees at every lowland location and fails in mountain terrain, so a derived cell in complex terrain is not trustworthy.
 Changing a frost constant fails that test: read the comparison before deciding the new value is the right one.
 
+**The weather line states the temperature and the rain, and no sky.**
+Not an omission: every card draws a second half in the `.wx` span and no two agree on what it is, across bright, clear, cloudy, overcast, dry, damp, still and "rain Wed".
+That is four claims about the sky, two about moisture, one about wind and one about a later day, with no vocabulary and no threshold stated behind any of them, and the forecast row carries no wind and no humidity at all.
+The captain deferred it to the design system on 13 August 2026; `docs/design-requests/2026-08-13-weather-line-sky.md` stages what the system has to answer, and `weatherLine` in `apps/app/src/day/copy.ts` is where it lands when it does.
+
 **Never state a folk measure.**
 Design system amendment A5: every dimension the product states to a gardener is a number with a unit, because a coin, a mug and a hand span are different sizes in different countries.
 Where the product must ask for a dimension, offer banded choices or a photograph and state the precise number back, and never ask for one it can infer.

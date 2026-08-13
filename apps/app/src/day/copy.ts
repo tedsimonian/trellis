@@ -195,6 +195,18 @@ export interface WeatherLine {
  * Every figure goes through the conversion layer like every other measurement in
  * the product, which is why this function needs the gardener's settings.
  *
+ * **It states no sky, and that is a deferral rather than an omission.** Every
+ * card draws a second half here and no two agree on what it is: across ten cards
+ * the `.wx` span reads bright, clear, cloudy, overcast, dry, damp, still and
+ * "rain Wed", which is four claims about the sky, two about moisture, one about
+ * wind and one about a later day. The system states no vocabulary and no
+ * threshold behind any of them, and the forecast row carries no wind and no
+ * humidity at all, so three of the eight could only be fabricated. The captain
+ * settled it on 13 August 2026: the line stays as it is until the system says
+ * which words the product uses and where one becomes another. The whole of it,
+ * including what the app can and cannot derive, is staged in
+ * `docs/design-requests/2026-08-13-weather-line-sky.md`.
+ *
  * @param day - The forecast row for the day being shown.
  * @param units - The gardener's two unit settings.
  * @returns The weather in a few words, and whether it is a frost.
