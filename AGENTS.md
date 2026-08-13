@@ -689,6 +689,12 @@ That last part is load bearing: Vercel matches `api/` against the tree it cloned
 Nothing else grows a build step for it.
 `apps/engine/README.md` holds the whole of it, including why `includeFiles` is empty, why `public/` exists and why `.vercelignore` does.
 
+**An answer the whole app follows is one module-scope store, never a mount effect.**
+The clock and the reachability watch are the same shape and share both halves of it: `apps/app/src/signals.ts` holds the listener bookkeeping that starts a source on the first subscriber and stops it on the last, and `device-signals.ts` holds the two platform calls they both refresh from, which are `AppState` and one timer.
+`clock.ts` and `reachability.ts` are the pure rules over that, `use-clock.ts` and `use-reachability.ts` are the edges, and every screen reads through `useSyncExternalStore`.
+A `useEffect` with an empty dependency list is the defect this shape exists to prevent: the offline line was decided once per process until 2026-08-13, so a gardener who opened the app in a dead spot carried "No signal here" on every tab for the rest of the session.
+The retry is deliberately one-sided and `reachability.ts` says why.
+
 **Never hand-edit a generated file.**
 `packages/domain/src/generated/`, `apps/curator/src/generated/` and `supabase/migrations/0001_enums.sql` all come from `data/enums/*.yaml`.
 Change the YAML and run `pnpm enums:generate`.
@@ -850,6 +856,11 @@ Feeding and composting are deliberately not in that group: they are things a gar
 `docs/climate-validation.md` is the comparison against the NOAA 1991-2020 freeze normals and the USDA 2023 hardiness map, and `packages/climate/src/validation.test.ts` reproduces it offline for seven locations.
 It agrees at every lowland location and fails in mountain terrain, so a derived cell in complex terrain is not trustworthy.
 Changing a frost constant fails that test: read the comparison before deciding the new value is the right one.
+
+**The weather line states the temperature and the rain, and no sky.**
+Not an omission: every card draws a second half in the `.wx` span and no two agree on what it is, across bright, clear, cloudy, overcast, dry, damp, still and "rain Wed".
+That is four claims about the sky, two about moisture, one about wind and one about a later day, with no vocabulary and no threshold stated behind any of them, and the forecast row carries no wind and no humidity at all.
+The captain deferred it to the design system on 13 August 2026; `docs/design-requests/2026-08-13-weather-line-sky.md` stages what the system has to answer, and `weatherLine` in `apps/app/src/day/copy.ts` is where it lands when it does.
 
 **Never state a folk measure.**
 Design system amendment A5: every dimension the product states to a gardener is a number with a unit, because a coin, a mug and a hand span are different sizes in different countries.

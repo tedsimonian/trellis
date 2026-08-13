@@ -64,6 +64,11 @@ function createStyles(scheme: ColorScheme) {
       flex: 1,
     },
     // The strip of months the season spans. An indicator, never a filter.
+    //
+    // `.months` in `ds-shared.css` is `padding: 4px var(--gutter) 8px`, so the
+    // three sides are not one step: the strip sits closer to the bar above it
+    // than to the book below it. The top step was missing until 2026-08-13,
+    // which pushed the strip up against the line the bar ends on.
     strip: {
       borderBottomColor: color('border.hairline', scheme),
       borderBottomWidth: tokens.border.hairline,
@@ -71,6 +76,7 @@ function createStyles(scheme: ColorScheme) {
       gap: tokens.space['2xs'],
       paddingBottom: tokens.space.xs,
       paddingHorizontal: tokens.layout.screenGutter,
+      paddingTop: tokens.space['2xs'],
     },
     stripMonth: {
       ...textStyle('labelSmall'),

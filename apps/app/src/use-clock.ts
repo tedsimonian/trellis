@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
-import { AppState } from 'react-native';
 
-import { createClock, now, type Clock, type ClockSource, type Unwatch } from './clock';
+import { createClock, now, type Clock, type ClockSource } from './clock';
+import { schedule, watchForeground } from './device-signals';
 
 /**
  * The phone half of the clock: the real foreground signal and the real timer.
@@ -10,26 +10,7 @@ import { createClock, now, type Clock, type ClockSource, type Unwatch } from './
  * edge, in the same shape `ambient-light.ts` is the edge for the light sensor:
  * platform calls, no decisions.
  */
-const deviceSource: ClockSource = {
-  read: now,
-  watchForeground: (onForeground: () => void): Unwatch => {
-    // Same subscription `use-session.ts` uses for the token refresh. `active` is
-    // the only status that means the app is back in front of somebody; the
-    // others are it leaving.
-    const subscription = AppState.addEventListener('change', (status) => {
-      if (status === 'active') onForeground();
-    });
-    return () => {
-      subscription.remove();
-    };
-  },
-  schedule: (onDue: () => void, delayMs: number): Unwatch => {
-    const timer = setTimeout(onDue, delayMs);
-    return () => {
-      clearTimeout(timer);
-    };
-  },
-};
+const deviceSource: ClockSource = { read: now, watchForeground, schedule };
 
 /**
  * The app's one clock.

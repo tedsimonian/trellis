@@ -1,4 +1,5 @@
 import { millisecondsUntilNextDeviceDay } from './day/calendar';
+import { createBroadcast, type Unwatch } from './signals';
 
 /**
  * The one place this app reads the wall clock, and the thing that keeps the
@@ -52,9 +53,6 @@ export function now(): Date {
   return new Date();
 }
 
-/** What a caller does to stop listening, or to cancel a call that has not come yet. */
-export type Unwatch = () => void;
-
 /** What the clock needs from the platform underneath it. */
 export interface ClockSource {
   /** Reads the wall clock. */
@@ -107,15 +105,15 @@ export interface Clock {
  * @returns The clock.
  */
 export function createClock(source: ClockSource): Clock {
-  const listeners = new Set<() => void>();
   let instant = source.read();
   let unwatchForeground: Unwatch | null = null;
   let cancelDayTurn: Unwatch | null = null;
+  const followers = createBroadcast(start, stop);
 
   /** Reads the clock again and tells everybody listening. */
   function refresh(): void {
     instant = source.read();
-    for (const listener of [...listeners]) listener();
+    followers.tell();
   }
 
   /** Points one timer, and only ever one, at the next turn of the calendar. */
@@ -159,17 +157,5 @@ export function createClock(source: ClockSource): Clock {
     cancelDayTurn = null;
   }
 
-  return {
-    subscribe(onChange: () => void): Unwatch {
-      // Started before the listener joins, so that the fresh read is never a
-      // notification to somebody who has not finished subscribing.
-      if (listeners.size === 0) start();
-      listeners.add(onChange);
-      return () => {
-        listeners.delete(onChange);
-        if (listeners.size === 0) stop();
-      };
-    },
-    read: () => instant,
-  };
+  return { subscribe: followers.subscribe, read: () => instant };
 }

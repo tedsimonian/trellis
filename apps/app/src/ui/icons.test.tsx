@@ -73,12 +73,14 @@ describe.each(SCHEMES)('the season control, in %s', (scheme) => {
     expect(style['borderRadius']).toBe(tokens.radius.pill);
   });
 
-  it('draws its boundary in the strong border colour, finer than a meaningful rule', async () => {
+  it('draws its boundary in the strong border colour, at the meaningful weight', async () => {
+    // `.day .bar .season` in `screens-season-today.html` draws 2, and the weight
+    // scale has nothing between the hairline and the meaningful rule. The app
+    // drew 1.5 until 2026-08-13, which is a step the system does not publish.
     const style = styleOf(await drawSeason(scheme));
 
     expect(style['borderColor']).toBe(color('border.strong', scheme));
-    expect(style['borderWidth']).toBeLessThan(tokens.border.meaningful);
-    expect(style['borderWidth']).toBeGreaterThan(tokens.border.hairline);
+    expect(style['borderWidth']).toBe(tokens.border.meaningful);
   });
 
   it('reaches the system’s target floor without drawing to it', async () => {

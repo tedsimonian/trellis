@@ -1,7 +1,7 @@
 import { tokens } from '@trellis/design-tokens';
 import { describe, expect, it } from 'vitest';
 
-import { THIS_MONTH, countedLine } from './copy';
+import { REST_REASON_NOTHING_CLOSING, THIS_MONTH, countedLine } from './copy';
 import { buildDay } from './day';
 import type { SeededDay } from './season';
 import { METRIC, candidateOf, seasonOf, type CandidateSpec } from './season.test-helper';
@@ -354,5 +354,75 @@ describe('the next dated thing', () => {
     const day = buildDay(oneDay('2026-08-09', MIXED), '2026-08-09', at('2026-08-09'), METRIC);
 
     expect(day?.next).toBeNull();
+  });
+});
+
+describe('why a quiet day is quiet', () => {
+  it('says nothing has a window closing this week when nothing has', () => {
+    const season = seasonOf([
+      { date: '2026-08-09', released: [] },
+      {
+        date: '2026-08-20',
+        released: [candidateOf({ id: 'job-stake', from: '2026-08-20', to: '2026-08-27' })],
+      },
+    ]);
+
+    const day = buildDay(season, '2026-08-09', at('2026-08-09'), METRIC);
+
+    expect(day?.tasks).toHaveLength(0);
+    expect(day?.restReason).toBe(REST_REASON_NOTHING_CLOSING);
+  });
+
+  it('says nothing at all when a window does close inside the week', () => {
+    const season = seasonOf([
+      { date: '2026-08-09', released: [] },
+      {
+        date: '2026-08-11',
+        released: [candidateOf({ id: 'job-stake', from: '2026-08-11', to: '2026-08-14' })],
+      },
+    ]);
+
+    const day = buildDay(season, '2026-08-09', at('2026-08-09'), METRIC);
+
+    expect(day?.restReason).toBeNull();
+  });
+
+  it('reads the same week the day orders its jobs by, to the day', () => {
+    const closesOnTheEdge = seasonOf([
+      { date: '2026-08-09', released: [] },
+      {
+        date: '2026-08-15',
+        released: [candidateOf({ id: 'job-edge', from: '2026-08-15', to: '2026-08-16' })],
+      },
+    ]);
+    const closesTheDayAfter = seasonOf([
+      { date: '2026-08-09', released: [] },
+      {
+        date: '2026-08-16',
+        released: [candidateOf({ id: 'job-past', from: '2026-08-16', to: '2026-08-17' })],
+      },
+    ]);
+
+    expect(
+      buildDay(closesOnTheEdge, '2026-08-09', at('2026-08-09'), METRIC)?.restReason,
+    ).toBeNull();
+    expect(buildDay(closesTheDayAfter, '2026-08-09', at('2026-08-09'), METRIC)?.restReason).toBe(
+      REST_REASON_NOTHING_CLOSING,
+    );
+  });
+
+  it('ignores a window that has already closed, which says nothing about today', () => {
+    const season = seasonOf([
+      {
+        date: '2026-08-01',
+        released: [candidateOf({ id: 'job-gone', from: '2026-08-01', to: '2026-08-05' })],
+      },
+      { date: '2026-08-09', released: [] },
+    ]);
+
+    const day = buildDay(season, '2026-08-09', at('2026-08-09'), METRIC);
+
+    expect(day?.tasks).toHaveLength(0);
+    expect(day?.restReason).toBe(REST_REASON_NOTHING_CLOSING);
   });
 });

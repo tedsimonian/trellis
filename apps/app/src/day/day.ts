@@ -8,7 +8,7 @@ import {
 import { synthesise } from '@trellis/task-engine';
 
 import { dayBounds, daysBetween, monthAfter, monthKey, windowDateOf } from './calendar';
-import { THIS_MONTH, beforeMonth } from './copy';
+import { REST_REASON_NOTHING_CLOSING, THIS_MONTH, beforeMonth } from './copy';
 import { dayOf, lastDate, type Season, type SeededDay } from './season';
 
 /**
@@ -20,7 +20,13 @@ import { dayOf, lastDate, type Season, type SeededDay } from './season';
  * and everything it holds back is counted rather than hinted at.
  */
 
-/** The longest window that still counts as closing this week. */
+/**
+ * The longest window that still counts as closing this week.
+ *
+ * Read twice: it ranks a job on the day, and it is what the quiet day's reason
+ * means by "this week". Two definitions of that phrase would let the order and
+ * the sentence disagree about the same job for a reason nobody could see.
+ */
 const CLOSING_WITHIN_DAYS = 7;
 
 /**
@@ -203,6 +209,44 @@ function nextThing(season: Season, date: string, units: UnitPreferences): NextTh
   return null;
 }
 
+/**
+ * Whether any window the season holds closes between a day and the end of its
+ * week.
+ *
+ * Every candidate the season carries, answered or not. A job the gardener has
+ * already dealt with still has a window, and counting it can only hold the
+ * sentence back rather than let it say something untrue, which is the right way
+ * round for a line whose whole job is to justify a screen with nothing on it.
+ */
+function anythingClosingThisWeek(season: Season, date: string): boolean {
+  const from = windowDateOf(dayBounds(date)?.from ?? new Date(0));
+  return season.days.some((day) =>
+    day.released.some((candidate) => {
+      const left = daysBetween(from, windowDateOf(candidate.window_end));
+      return left !== null && left >= 0 && left <= CLOSING_WITHIN_DAYS;
+    }),
+  );
+}
+
+/**
+ * Why nothing is needed, for a day with nothing on it.
+ *
+ * `scenario-quiet-day.html` puts three things under the ringed check and this is
+ * the middle one: the sentence, the reason, and the next dated thing. A quiet day
+ * that does not justify itself is the failure the card is written against.
+ *
+ * Null where the season has a window closing inside the week, because the
+ * sentence would then be false. That is exactly the case the next dated thing
+ * already names, so the screen still says which day the season is waiting on.
+ *
+ * @param season - The season the day is read out of.
+ * @param date - The day being shown, in `YYYY-MM-DD` form.
+ * @returns The reason, or null where the app holds none it can state.
+ */
+function restReasonFor(season: Season, date: string): string | null {
+  return anythingClosingThisWeek(season, date) ? null : REST_REASON_NOTHING_CLOSING;
+}
+
 /** A day of the season, ready for the screen to draw. */
 export interface DayStack {
   /** The calendar date this stack belongs to. */
@@ -218,6 +262,11 @@ export interface DayStack {
   readonly heldBackHorizon: string;
   /** The next dated thing, for the finished and the quiet day. */
   readonly next: NextThing | null;
+  /**
+   * Why nothing is needed, which only the quiet day states. Null where the app
+   * holds no reason it can stand behind.
+   */
+  readonly restReason: string | null;
 }
 
 /**
@@ -248,5 +297,6 @@ export function buildDay(
     heldBack: heldBackCount(season, date, tasks, ordered.slice(tokens.renderRule.dayMaxCards)),
     heldBackHorizon: heldBackHorizon(season, date),
     next: nextThing(season, date, units),
+    restReason: restReasonFor(season, date),
   };
 }

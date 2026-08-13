@@ -271,6 +271,23 @@ function ContainerView({
   );
 }
 
+/**
+ * How far a scene that stands for the whole space sits inside the screen, in dp.
+ *
+ * Narrower than the reading column, because a scene is looked at rather than
+ * read. `garden-plot.html` and `garden-scale.html` both wrap the scene in
+ * `padding:0 12px` while the cards and chips under it stay at the gutter, so
+ * the picture of the place is the widest thing on the screen. It is a step of
+ * the spacing scale rather than a figure of the drawing's own, and it is the
+ * same step `SCENE_GUTTER` spaces the containers inside the picture by.
+ *
+ * The captions under it are real type and stay in the reading column at
+ * `layout.screenGutter`, which is why the two insets are stated apart here
+ * rather than inherited from one wrapper. A caption at the drawing's own inset
+ * lines up with nothing else on the screen.
+ */
+const SCENE_INSET = tokens.space.sm;
+
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     caption: {
@@ -279,13 +296,34 @@ function createStyles(scheme: ColorScheme) {
     },
     captions: {
       gap: tokens.space['2xs'],
+      paddingHorizontal: tokens.layout.screenGutter,
       paddingTop: tokens.space.xs,
+    },
+    // The whole space: the drawing takes the wider inset of its own.
+    drawingSpace: {
+      paddingHorizontal: SCENE_INSET,
+    },
+    // Part of something else: the drawing stays in the reading column, so both
+    // halves take the same inset.
+    drawingColumn: {
+      paddingHorizontal: tokens.layout.screenGutter,
     },
     frame: {
       alignSelf: 'stretch',
     },
   });
 }
+
+/**
+ * How wide a scene is allowed to be drawn.
+ *
+ * `space` is the whole space, which is the drawing's own surface and runs wider
+ * than the prose. `column` is a drawing that has become part of something else,
+ * such as a shortlist under a heading that names what it is a shortlist of: it
+ * is no longer the whole space, and a picture indented differently from its own
+ * heading reads as a different thing.
+ */
+export type SceneWidth = 'space' | 'column';
 
 /** Both palettes, built once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
@@ -346,15 +384,18 @@ export function SceneDrawing({
  * @param props.scene - The geometry, already worked out.
  * @param props.needs - What each container is asking for, which is what a ring means.
  * @param props.label - One sentence naming the place, for a gardener who cannot see it.
+ * @param props.width - How wide the drawing may be. Defaults to the whole space.
  */
 export function PlotSceneView({
   scene,
   needs,
   label,
+  width = 'space',
 }: {
   readonly scene: PlotScene;
   readonly needs: ReadonlyMap<string, Need>;
   readonly label: string;
+  readonly width?: SceneWidth;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const captions = scene.containers.flatMap((container) => {
@@ -364,12 +405,14 @@ export function PlotSceneView({
 
   return (
     <View style={styles.frame}>
-      <View
-        accessibilityLabel={label}
-        accessibilityRole="image"
-        style={{ aspectRatio: scene.width / scene.height }}
-      >
-        <SceneDrawing needs={needs} scene={scene} />
+      <View style={width === 'column' ? styles.drawingColumn : styles.drawingSpace}>
+        <View
+          accessibilityLabel={label}
+          accessibilityRole="image"
+          style={{ aspectRatio: scene.width / scene.height }}
+        >
+          <SceneDrawing needs={needs} scene={scene} />
+        </View>
       </View>
       {captions.length === 0 ? null : (
         <View style={styles.captions}>

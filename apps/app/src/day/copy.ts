@@ -195,6 +195,18 @@ export interface WeatherLine {
  * Every figure goes through the conversion layer like every other measurement in
  * the product, which is why this function needs the gardener's settings.
  *
+ * **It states no sky, and that is a deferral rather than an omission.** Every
+ * card draws a second half here and no two agree on what it is: across ten cards
+ * the `.wx` span reads bright, clear, cloudy, overcast, dry, damp, still and
+ * "rain Wed", which is four claims about the sky, two about moisture, one about
+ * wind and one about a later day. The system states no vocabulary and no
+ * threshold behind any of them, and the forecast row carries no wind and no
+ * humidity at all, so three of the eight could only be fabricated. The captain
+ * settled it on 13 August 2026: the line stays as it is until the system says
+ * which words the product uses and where one becomes another. The whole of it,
+ * including what the app can and cannot derive, is staged in
+ * `docs/design-requests/2026-08-13-weather-line-sky.md`.
+ *
  * @param day - The forecast row for the day being shown.
  * @param units - The gardener's two unit settings.
  * @returns The weather in a few words, and whether it is a frost.
@@ -295,6 +307,29 @@ const NOTHING_TODAY = 'Nothing today';
 
 /** The sentence on the stage of that day, which states the position rather than apologising. */
 export const REST_SENTENCE = 'Nothing needs you today.';
+
+/**
+ * The line under it, which is the half of the card's reason the app can stand
+ * behind.
+ *
+ * `scenario-quiet-day.html` calls this "the whole load-bearing sentence" and
+ * writes it in two halves: "Monday's rain covered the watering, and nothing has
+ * a window closing this week." The card is explicit that both halves are facts
+ * the engine holds and that neither is generated, so the app states the half it
+ * holds and says nothing where it holds nothing.
+ *
+ * **The rain half is not reachable today and must not be approximated.** It is a
+ * measured rainfall behind a job the engine decided not to raise, and neither of
+ * those survives into the app: `replaySeason` in `packages/task-engine` drops
+ * `DayOutcome.held`, so the season the phone carries holds released candidates
+ * and nothing about what was withheld or why, and the forecast it carries starts
+ * on the day the season was built and so holds no weather that has already
+ * happened. Inferring the sentence from the crop records instead would be a
+ * second copy of the watering rule on the device, drifting away from the first.
+ * Carrying the holds onto the wire is what would answer it, and that is a slice
+ * rather than a line.
+ */
+export const REST_REASON_NOTHING_CLOSING = 'Nothing has a window closing this week.';
 
 /** The count line once a one-job day has been answered. */
 const NOTHING_LEFT_TODAY = 'Nothing left today';

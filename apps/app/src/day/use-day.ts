@@ -2,7 +2,7 @@ import type { TaskStatus, UnitPreferences } from '@trellis/domain';
 import { synthesise } from '@trellis/task-engine';
 
 import type { Reachability } from '../notice';
-import { useReachability } from '../reachability';
+import { useReachability } from '../use-reachability';
 import { answersOn, type Answer, type AnswerDraft, type AnswerLog } from '../record/answers';
 import { useRecord } from '../record/provider';
 import { useOutbox } from '../record/use-outbox';

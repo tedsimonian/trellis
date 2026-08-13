@@ -3,7 +3,7 @@ import type { UnitPreferences } from '@trellis/domain';
 import { deviceDateOf } from '../day/calendar';
 import { lastDate } from '../day/season';
 import { noticeFor, type Notice } from '../notice';
-import { useReachability } from '../reachability';
+import { useReachability } from '../use-reachability';
 import { useRecord } from '../record/provider';
 import { useClock } from '../use-clock';
 import { useSeason } from '../use-season';
