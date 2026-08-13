@@ -1,10 +1,9 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { FlatList, Modal, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, Text } from 'react-native';
 
 import type { CompletionPicker, PickerRow } from '../day/completion';
 import { textStyle, useThemed } from '../theme';
-import { elevation } from './elevation';
-import { SheetGrab } from './sheet';
+import { SheetSurface } from './sheet';
 import { Pressable } from './pressable';
 
 /**
@@ -48,23 +47,6 @@ function createStyles(scheme: ColorScheme) {
     list: {
       flexShrink: 1,
     },
-    // The surface behind the sheet, which is also how the sheet is dismissed
-    // without a control that competes with the answers. It is a target and
-    // draws nothing itself, so its focus ring is drawn at full strength.
-    scrim: {
-      flexGrow: 1,
-      flexShrink: 1,
-    },
-    // The dimming, on its own view inside that target rather than on the target.
-    // `opacity` fades everything a view draws, the focus ring included, and a
-    // ring at the scrim's own opacity is not an indicator. The values are the
-    // system's own scrim token: ink in both themes, so it darkens rather than
-    // washes out.
-    scrimFill: {
-      backgroundColor: tokens.scrim.color,
-      flexGrow: 1,
-      opacity: tokens.scrim.opacity,
-    },
     row: {
       alignItems: 'baseline',
       borderBottomColor: color('border.hairline', scheme),
@@ -87,25 +69,6 @@ function createStyles(scheme: ColorScheme) {
     },
     rowPressed: {
       backgroundColor: color('bg.sunken', scheme),
-    },
-    // The only upward shadow in the product, which is what the system says a
-    // bottom sheet carries.
-    sheet: {
-      backgroundColor: color('bg.raised', scheme),
-      borderTopColor: color('border.hairline', scheme),
-      borderTopLeftRadius: tokens.radius.xl,
-      borderTopRightRadius: tokens.radius.xl,
-      borderTopWidth: tokens.border.hairline,
-      flexShrink: 1,
-      paddingBottom: tokens.space.md,
-      paddingHorizontal: tokens.space.md,
-      paddingTop: tokens.space.xs,
-      // The half of the sheet token this platform reads. See `elevation`.
-      ...elevation('sheet'),
-    },
-    surface: {
-      flex: 1,
-      justifyContent: 'flex-end',
     },
   });
 }
@@ -154,23 +117,15 @@ export function DayPickerSheet({
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
-    <Modal animationType="slide" onRequestClose={onDismiss} transparent visible>
-      <View style={styles.surface}>
-        <Pressable accessibilityRole="button" onPress={onDismiss} style={styles.scrim}>
-          <View style={styles.scrimFill} />
-        </Pressable>
-        <View style={styles.sheet}>
-          <SheetGrab />
-          <Text style={styles.heading}>{picker.question}</Text>
-          <Text style={styles.boundary}>{picker.boundary}</Text>
-          <FlatList
-            data={picker.rows}
-            keyExtractor={(row) => row.date}
-            renderItem={({ item }) => <DayRow onPick={onPick} row={item} />}
-            style={styles.list}
-          />
-        </View>
-      </View>
-    </Modal>
+    <SheetSurface onDismiss={onDismiss}>
+      <Text style={styles.heading}>{picker.question}</Text>
+      <Text style={styles.boundary}>{picker.boundary}</Text>
+      <FlatList
+        data={picker.rows}
+        keyExtractor={(row) => row.date}
+        renderItem={({ item }) => <DayRow onPick={onPick} row={item} />}
+        style={styles.list}
+      />
+    </SheetSurface>
   );
 }

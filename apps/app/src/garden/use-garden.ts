@@ -5,8 +5,9 @@ import { useEffect, useRef, useState } from 'react';
 import { deviceDateOf } from '../day/calendar';
 
 import { useClock } from '../use-clock';
-import { useSeason } from '../use-season';
+import { useSeason, useSeasonStore } from '../use-season';
 import { gardenOf } from './garden';
+import { countAfterStep } from './group';
 import { MARKS_KEY, marksFrom, nextMark, withMark, type SupplyMarks } from './marks';
 import { gardenScreen, type GardenScreen } from './screen';
 
@@ -37,6 +38,21 @@ export interface GardenHandle {
   readonly openIndex: () => void;
   /** Moves one plant's supply mark on to the gardener's other answer. */
   readonly mark: (plantingId: string, current: ReadinessMark) => void;
+  /** The group whose counted field is open, or null while none is. */
+  readonly counting: string | null;
+  /** Opens the counted field on one group. */
+  readonly openCount: (plantingId: string) => void;
+  /** Closes it, which changes nothing further. */
+  readonly closeCount: () => void;
+  /**
+   * Moves one group's count by one press of the counted field.
+   *
+   * The step and not the new total, because the count it is moving from is the
+   * season's rather than the sheet's: a second press landing in the same tick
+   * would otherwise be worked out from the number the first press was drawn
+   * with, and the two presses would count as one.
+   */
+  readonly count: (spaceId: string, plantingId: string, step: number) => void;
 }
 
 /**
@@ -52,7 +68,9 @@ export function useGarden(units: UnitPreferences): GardenHandle {
   const clock = useClock();
   const today = deviceDateOf(clock);
 
+  const store = useSeasonStore();
   const [openSpaceId, setOpenSpaceId] = useState<string | null>(null);
+  const [counting, setCounting] = useState<string | null>(null);
   const [atIndex, setAtIndex] = useState(false);
   const [marks, setMarks] = useState<SupplyMarks>({});
   const [ready, setReady] = useState(false);
@@ -114,6 +132,20 @@ export function useGarden(units: UnitPreferences): GardenHandle {
     // `current` is; the set it belongs to is React's to supply.
     mark: (plantingId: string, current: ReadinessMark) => {
       setMarks((existing) => withMark(existing, plantingId, nextMark(current)));
+    },
+    counting,
+    openCount: (plantingId: string) => {
+      setCounting(plantingId);
+    },
+    closeCount: () => {
+      setCounting(null);
+    },
+    // The step is handed on rather than a total, so the fold happens where the
+    // current count is. Two presses inside one tick are two plants; working the
+    // total out here would work both of them out from the number this render was
+    // drawn with and keep only the second.
+    count: (spaceId: string, plantingId: string, step: number) => {
+      store.setCount(spaceId, plantingId, (held) => countAfterStep(held, step));
     },
   };
 }

@@ -434,6 +434,32 @@ export function PlusIcon({ size, color }: IconProps): React.JSX.Element {
 }
 
 /**
+ * The set's own `close`, which the counted field draws for one fewer.
+ *
+ * `foundations-iconography.html` publishes `close` and publishes no `minus`, and
+ * the counting panel on `component-inputs.html` therefore draws this glyph on
+ * its decrement target beside `plus` on its increment. The card is drawn exactly
+ * as it stands; that the set has no minus is raised in
+ * `docs/design-requests/2026-08-13-counted-groups.md` rather than answered here
+ * by drawing a glyph the system does not publish.
+ *
+ * The heavier stroke, which is the weight the set gives both this and the plus.
+ */
+export function CloseIcon({ size, color }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      <Path
+        d="M6 6l12 12M18 6L6 18"
+        fill="none"
+        stroke={color}
+        strokeLinecap="round"
+        strokeWidth={tokens.icon.strokeHeavy}
+      />
+    </Svg>
+  );
+}
+
+/**
  * The sun, which stands over the question about where a gardener lives.
  *
  * Where they live is a question about light before it is a question about

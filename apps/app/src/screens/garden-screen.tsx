@@ -3,6 +3,7 @@ import type { UnitPreferences } from '@trellis/domain';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { UP_TO_GARDEN } from '../garden/copy';
+import { groupNamed } from '../garden/group';
 import type { SpaceRung } from '../garden/scale';
 import type { GardenScreen as GardenScreenValue, SpaceView } from '../garden/screen';
 import { useGarden, type GardenHandle } from '../garden/use-garden';
@@ -11,6 +12,7 @@ import { AppBar, UpPill } from '../ui/app-bar';
 import { BackIcon } from '../ui/icons';
 import { SpaceCarousel } from '../ui/garden/space-carousel';
 import { SpaceIndex } from '../ui/garden/space-index';
+import { GroupCountSheet } from '../ui/garden/group-count-sheet';
 import { SpaceViewBody } from '../ui/garden/space-view';
 
 /**
@@ -50,6 +52,41 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  */
 function steppable(rung: SpaceRung): boolean {
   return rung === 'index' || rung === 'searchableIndex';
+}
+
+/**
+ * The counted field over one space, or nothing while none is open.
+ *
+ * Its own component rather than two more branches on the space, because what it
+ * is deciding is a different question: the space asks which shape of the ladder
+ * it is on, and this asks whether a group is being counted. Naming the second
+ * question keeps each one legible on its own.
+ *
+ * The group is looked up again on every render rather than held, so a sheet left
+ * open across a rebuilt garden closes itself instead of standing over a planting
+ * the season no longer holds.
+ *
+ * @param props.space - The space the sheet is over, which is where the group is found.
+ * @param props.garden - Which group is open, and what a press of the field does.
+ */
+function CountedFieldSheet({
+  space,
+  garden,
+}: {
+  readonly space: SpaceView;
+  readonly garden: GardenHandle;
+}): React.JSX.Element | null {
+  const counted = garden.counting === null ? null : groupNamed(space.groups, garden.counting);
+  if (counted === null) return null;
+  return (
+    <GroupCountSheet
+      group={counted}
+      onCount={(plantingId, step) => {
+        garden.count(space.spaceId, plantingId, step);
+      }}
+      onDismiss={garden.closeCount}
+    />
+  );
 }
 
 /**
@@ -94,6 +131,7 @@ function OpenSpace({
         <SpaceViewBody
           at={screen.at}
           onMark={garden.mark}
+          onOpenGroup={garden.openCount}
           onOpenPurpose={() => {
             onOpenPurpose(space.spaceId);
           }}
@@ -101,6 +139,7 @@ function OpenSpace({
           units={units}
         />
       </ScrollView>
+      <CountedFieldSheet garden={garden} space={space} />
       {screen.carousel === null ? null : (
         <View style={styles.carousel}>
           <SpaceCarousel cards={screen.carousel} onAdd={onAddSpace} onOpen={garden.open} />

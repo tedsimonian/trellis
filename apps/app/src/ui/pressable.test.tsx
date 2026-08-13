@@ -361,7 +361,7 @@ const VIEW: SpaceView = {
   askingCount: null,
   scene: SCENE,
   needs: new Map(),
-  chips: [],
+  groups: [],
   summary: null,
   tasks: [],
   quiet: [],

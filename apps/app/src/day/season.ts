@@ -273,6 +273,72 @@ export function withSpacePurpose(
 }
 
 /**
+ * The stored season with one group's count changed.
+ *
+ * The same shape `withSpacePurpose` above is in, and for the same reasons: the
+ * wire and not the drawn season, and the same object back where the identifiers
+ * name nothing, so the write effect does not fire on a change that did not
+ * happen.
+ *
+ * **The new count is a function of the old one rather than a number.** Two
+ * presses of the counted field inside one tick are two plants, and a caller that
+ * worked the total out from the season its own render was drawn with would land
+ * the second press on the first one's starting number. That is the rule
+ * `useUnitPreferences`, `useGarden` and `RecordProvider` are each built on, and
+ * this is the same rule reaching one field deeper: the fold has to happen where
+ * the current value is, which is here.
+ *
+ * **The planting's own quantity and nothing else.** A count is what the gardener
+ * knows and the product does not: onboarding writes one plant per crop ticked,
+ * "because the gardener ticked a crop and not a number of plants", and this is
+ * where it becomes a real count. The plan on the device is left exactly as it
+ * stands, which is a stated limit rather than an oversight: rebuilding it needs
+ * a forecast reaching forward from today, that is a network fetch, and a bed in
+ * a garden with no signal is precisely where this is answered. The next flow
+ * that fetches one rebuilds the plan around the counts by then standing.
+ *
+ * **One family states a count, so one family can be seen to lag.** `acquire`
+ * sums each planting's quantity into the figure it asks the gardener to buy,
+ * and a task already released holds the figure it was released with. So a
+ * gardener who steps a group from four to forty sees `Radish 40` on the chip
+ * and the old number on the acquisition card underneath it until the plan is
+ * next rebuilt. That is the honest reading of what happened rather than a
+ * defect to paper over: the shopping list was written when it was written, and
+ * a task that silently restated itself would be the product pretending it had
+ * asked for forty all along. Nothing else on the day quotes a plant count.
+ *
+ * @param wire - The season as it is stored.
+ * @param spaceId - The space the gardener was looking at.
+ * @param plantingId - The group they pressed.
+ * @param next - What the count becomes, given what it is now.
+ * @returns The season, with that count on that planting.
+ */
+export function withPlantingCount(
+  wire: WireSeededSeason,
+  spaceId: string,
+  plantingId: string,
+  next: (count: number) => number,
+): WireSeededSeason {
+  const space = wire.spaces.find((held) => held.id === spaceId);
+  if (space?.plantings.some((planting) => planting.id === plantingId) !== true) return wire;
+  return {
+    ...wire,
+    spaces: wire.spaces.map((held) =>
+      held.id === spaceId
+        ? {
+            ...held,
+            plantings: held.plantings.map((planting) =>
+              planting.id === plantingId
+                ? { ...planting, quantity: next(planting.quantity) }
+                : planting,
+            ),
+          }
+        : held,
+    ),
+  };
+}
+
+/**
  * A season read off the device, lifted into the shape this version speaks.
  *
  * Storage is versioned by its key, so anything found under it was written by a

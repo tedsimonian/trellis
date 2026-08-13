@@ -1,8 +1,6 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { GardenSpace, LeafTone, PlantArchetype, Planting } from '@trellis/domain';
 
-import { FORM_BY_KIND, type ContainerForm } from './container-form';
-import { plantChip } from './copy';
 import { growthStageOf, isFullGrown, type GrowthStage } from './stage';
 
 /**
@@ -84,101 +82,6 @@ export function plantsByContainer(
     byContainer.set(planting.container_id, held);
   }
   return byContainer;
-}
-
-/**
- * How many chips a space carries under its picture.
- *
- * At most two, and one ring. A garden that annotates every container is a to-do
- * list wearing a picture, which is the failure the drawn garden exists to avoid.
- * The rest of what is in the space is in the picture, where it can be seen.
- */
-const CHIPS_UNDER_THE_PICTURE = 2;
-
-/** One thing the space says about itself under the drawing. */
-export interface PlantChip {
-  readonly key: string;
-  readonly label: string;
-  /** True while nothing of it is above ground, which the chip draws differently. */
-  readonly sown: boolean;
-  /** What it is standing in, which is the glyph the chip carries. */
-  readonly form: ContainerForm;
-}
-
-/** What is growing here, gathered before it is written into chips. */
-interface CropTotal {
-  count: number;
-  /** True only while every plant of this crop is still seed in the ground. */
-  sown: boolean;
-  /** Taken from the container the gardener first planted it in. */
-  form: ContainerForm;
-}
-
-/**
- * How each container in a space is looked at, keyed by its identifier.
- *
- * Every planting names a container the space really holds, because the schema's
- * own cross-field check refuses a space where it does not, so a lookup that
- * missed would be a garden that could not exist.
- */
-function formsByContainer(space: GardenSpace): ReadonlyMap<string, ContainerForm> {
-  return new Map(space.containers.map((container) => [container.id, FORM_BY_KIND[container.kind]]));
-}
-
-/**
- * What is growing in a space, by crop.
- *
- * By crop and not by planting, because two successions of radish are two rows in
- * the data and one answer to the question "what is growing here". A chip per
- * planting would say "40 radish · 40 radish", which reads as a fault rather than
- * as a fact. What separates the two sowings is how far along they are, and the
- * drawing already shows that.
- */
-function totalsByCrop(
-  space: GardenSpace,
-  crops: ReadonlyMap<string, CropRecord>,
-): ReadonlyMap<string, CropTotal> {
-  const forms = formsByContainer(space);
-  const totals = new Map<string, CropTotal>();
-  for (const planting of space.plantings) {
-    const crop = crops.get(planting.crop_slug);
-    const stage = growthStageOf(planting);
-    if (crop === undefined || stage === null) continue;
-    const sown = stage === 'sown';
-    const held = totals.get(crop.common_name);
-    if (held === undefined) {
-      const form = forms.get(planting.container_id) ?? 'bed';
-      totals.set(crop.common_name, { count: planting.quantity, sown, form });
-    } else {
-      held.count += planting.quantity;
-      held.sown = held.sown && sown;
-    }
-  }
-  return totals;
-}
-
-/**
- * What the space says about itself under the picture.
- *
- * One chip per crop, in the order the gardener first planted it, capped. A crop
- * with nothing above ground yet says it is sown rather than stating a count,
- * because a count of seed in the ground is a claim about germination that nobody
- * can make yet.
- *
- * @param space - The space.
- * @param crops - The curated records, keyed by slug.
- * @returns The chips, in order.
- */
-export function plantChips(
-  space: GardenSpace,
-  crops: ReadonlyMap<string, CropRecord>,
-): readonly PlantChip[] {
-  return [...totalsByCrop(space, crops)].slice(0, CHIPS_UNDER_THE_PICTURE).map(([name, total]) => ({
-    key: name,
-    label: plantChip(name, total.count, total.sown),
-    sown: total.sown,
-    form: total.form,
-  }));
 }
 
 /**

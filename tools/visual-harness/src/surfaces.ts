@@ -415,6 +415,19 @@ const FROST_WARNINGS_ONLY = DAILY_MESSAGE_OFF_ROW;
 const THIS_SPACE = 'This space';
 
 /**
+ * The group chip under the picture on the fixture garden's own back beds.
+ *
+ * The chip states the crop and how many of it there are, which is the whole of
+ * its label, so naming it here is naming the target rather than describing it.
+ * It is the fixture's radish sowing of eight, and it is a control because it
+ * opens the counted field; the same space's other chip opens the same sheet.
+ */
+const GROUP_CHIP = 'Radish 8';
+
+/** The question the counted field asks, which nothing under it on the space draws. */
+const HOW_MANY_OF_THEM = 'How many of them?';
+
+/**
  * The purpose row at the foot of a space, which is what opens the screen behind it.
  *
  * The row's own heading is the standing answer, so this names the line under it
@@ -558,6 +571,17 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Garden',
     drawnWhen: GARDEN_ROW.backBeds,
     steps: ['Garden', GARDEN_ROW.backBeds],
+    fixtureGarden: true,
+  },
+  {
+    name: 'garden-count',
+    summary: 'The counted field on one group, over the space it is in.',
+    signedIn: true,
+    // A sheet rather than a pushed screen, so the route beneath it is still the
+    // Garden tab and the title is still the tab's.
+    titledWhen: 'Garden',
+    drawnWhen: HOW_MANY_OF_THEM,
+    steps: ['Garden', GARDEN_ROW.backBeds, GROUP_CHIP],
     fixtureGarden: true,
   },
   {

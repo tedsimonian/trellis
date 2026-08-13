@@ -3,7 +3,13 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { Forecast, GardenSpace, SpacePurpose } from '@trellis/domain';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 
-import { seasonFromWire, storedSeasonFrom, withSpacePurpose, type Season } from './day/season';
+import {
+  seasonFromWire,
+  storedSeasonFrom,
+  withPlantingCount,
+  withSpacePurpose,
+  type Season,
+} from './day/season';
 import type { WireSeededSeason } from './generated/seeded-season';
 import { replannedSeason } from './season/replan';
 
@@ -66,6 +72,15 @@ export interface SeasonHandle {
    * for flowers keeps all three. See `withSpacePurpose`.
    */
   readonly setPurpose: (spaceId: string, purpose: SpacePurpose) => void;
+  /**
+   * Records how many plants the gardener says one group holds.
+   *
+   * The group, meaning one planting, is the unit a count is changed on. See
+   * `garden/group.ts` for why it is that and not a crop or a plant, and
+   * `withPlantingCount` for what the change touches, what it leaves, and why the
+   * new count arrives as a function of the old one.
+   */
+  readonly setCount: (spaceId: string, plantingId: string, next: (count: number) => number) => void;
   /**
    * Adds a space the gardener just described, and rebuilds the plan around it.
    *
@@ -195,6 +210,15 @@ export function SeasonProvider({
     );
   };
 
+  // Folded the same way. Two presses of the counted field inside one tick are
+  // two plants, and building the next season from the one this render was drawn
+  // with would keep only the second of them.
+  const setCount = (spaceId: string, plantingId: string, next: (count: number) => number): void => {
+    setWire((current) =>
+      current === null ? current : withPlantingCount(current, spaceId, plantingId, next),
+    );
+  };
+
   // Folded in the same way, and for a harder reason than the answer above: the
   // rebuild is a function of the whole season, so building it from the season
   // this render was drawn with would plan against a garden that had already
@@ -206,7 +230,9 @@ export function SeasonProvider({
   const season = wire === null ? null : seasonFromWire(wire);
 
   return (
-    <SeasonContext.Provider value={{ season, reading, plant, setPurpose, addSpace, saveFailed }}>
+    <SeasonContext.Provider
+      value={{ season, reading, plant, setPurpose, setCount, addSpace, saveFailed }}
+    >
       {children}
     </SeasonContext.Provider>
   );

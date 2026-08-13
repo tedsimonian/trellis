@@ -446,6 +446,22 @@ Open ground is never counted, because it has no units anybody owns.
 `shortDate` writes `Tue 20` for the window bar, which is at most a fortnight long.
 Anything that says when something will next want attention reaches as far ahead as the season does, so it takes `dayAndShortMonth`: the garden index writes `Next 20 Apr`, and a quiet container's row inside a space writes a bare `20 Apr`, because the panel's own sentence above the list has already said these are the next dates.
 
+**A group is one planting, and it is what every tap on the garden acts on.**
+The captain settled it on 2026-08-09: "Make groups interactive, so if you have 12 tomatoes, then the whole tomato group is interactive, and same with other groups."
+`apps/app/src/garden/group.ts` is that unit, and the reason it is the planting is that the planting is the record the count lives on: a control acting on two records at once would have to decide which of them lost a plant, and no source says.
+**Three questions about a garden count three different things and none of them is the same number.**
+The drawing counts individual plants, because it asks how crowded the picture is.
+The plan counts plantings as records, because it asks how much garden there is, so growing a group from 1 to 40 moves no ceiling at all.
+This asks what a tap acts on, and the answer is the group.
+`group.test.ts` holds all three apart.
+The chips under the picture used to merge by crop and stop at two; a merge cannot say which sowing it is changing and a cap leaves a group unreachable, so they are now one per planting and uncapped.
+
+**A count is changed through the season store, and the store is handed a function rather than a total.**
+`setCount` on `useSeasonStore` folds `withPlantingCount` into whatever React holds, so two presses in one tick are two plants; working the total out in the render would work both out from the number that render was drawn with and keep only the second.
+That is the same rule `useUnitPreferences`, `useGarden` and `RecordProvider` each keep, and the same reason.
+`countAfterStep` is the clamp, and it has a floor and deliberately no ceiling.
+**Changing a count does not re-plan, and that is a stated limit rather than an oversight**: `replaySeason` walks `forecast.days` forward, so replanning against the recording already on the device would shorten the season every time somebody pressed the stepper. The seam is `withPlantingCount` in `apps/app/src/day/season.ts` and it says so.
+
 **What the gardener has said about owning a pot lives on the device, like the day's answers.**
 `apps/app/src/garden/marks.ts` is the pure half and `use-garden.ts` is the storage, under one key for the whole season rather than one per day: owning a pot is a fact about a shed, not about today.
 Three states, and `not_said` counts as outstanding rather than as fine, because assuming otherwise would be the product inventing what it was told.
@@ -1010,6 +1026,13 @@ The captain settled it on 2026-08-11, decision `job-headline-family`: on the day
 `TaskCard` takes a `surface` prop for exactly that and reads it nowhere else, and it defaults to `elsewhere` because a list is the common case.
 Version 3.0.0 answered the rest of that question in the two steps' own `usage` strings: `titleLarge` is the answer a screen exists to give when that answer is a judgement, such as a diagnosis verdict, and `titleMedium` is a heading inside something else, which it names down to "a task card in a list".
 The app still draws the card headline at `titleLarge`, so that is an open difference between the system and the code rather than an open question, and moving it is a visible change to the day and to every list of cards.
+
+**A control drawn under the touch floor reaches past its own ink; it is never grown to meet it.**
+`foundations-space-shape.html` is explicit: "48 is the pressable area, not the drawn control", and "every size in a screen drawing is the drawn size and the target is 48 regardless".
+It names four this app already draws under the floor, the season ring at 36 among them, and `hitSlop` is how every one of them gets there.
+So the plant chip under a garden plot stays at `layout.labelChipHeight` when it becomes the way into the counted field, because growing it to 48 would make the picture of a space disagree with `garden-plot.html` over an area with no ink in it.
+Reach is spent only where it does not collide: the chip takes it top and bottom and none at the sides, and its row gap becomes `space.lg` so two wrapped rows of targets still clear each other by the 8dp the same card puts between any two independent targets.
+`component-inputs.html` reads like a rebuttal of this and is not; the difference is raised in `docs/design-requests/2026-08-13-counted-groups.md`.
 
 **A mark that promises a destination is drawn only where the destination exists.**
 The captain settled it on 2026-08-12, drawing the You screen: a chevron on a row, or an arrow after a counted line, says the thing is a way through, and a mark on a row that leads nowhere is a control that does not behave.
