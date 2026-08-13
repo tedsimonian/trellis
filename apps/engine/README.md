@@ -110,6 +110,38 @@ That order costs a message when the push itself fails, and the alternative costs
 **A token the push service reports dead is deleted.**
 `DeviceNotRegistered` is the only ticket error acted on, and it removes that row from `push_devices`.
 
+## How it deploys
+
+The Vercel project is `trellis-engine`, with `apps/engine` as its root directory.
+
+**The deployed function is bundled, and it is the only thing in this repository that is.**
+Every workspace package here declares `"exports": { ".": "./src/index.ts" }`, which is what lets Metro and `tsx` read the source directly and is the reason the repository has no build step.
+Vercel's Node builder compiles the entry it is given and rewrites that file's relative imports, but it does not compile TypeScript reached through `node_modules`, so a deployed function was left importing `@trellis/agent/src/index.ts` and exited before the handler ran.
+`build.ts` is one esbuild invocation that resolves that at the one Node consumer, and nothing else in the repository changes shape for it: the phone still bundles through Metro, and `pnpm engine:dev` and `pnpm engine:pass` still run this source through `tsx`.
+
+Three files, and which is committed matters.
+`src/handler.ts` is the source, `dist/inngest.js` is the bundle, and `api/inngest.js` is two lines re-exporting it.
+**The last of those is committed and the bundle is not**, because Vercel matches `api/` against the tree it cloned before any build command runs: a generated entry there is a function the deployment never finds, and a build from a clean checkout produced a service with no route at all.
+
+`dist/inngest.js` does not exist in a fresh checkout, so that re-export is the one import in this repository nothing can resolve statically.
+`ignoreUnresolvedImports` in `.fallowrc.json` names it, which is the setting fallow documents for a generated specifier; nothing else is exempt.
+
+The bundle's own path is not free either.
+`@trellis/config` resolves the repository root by counting directories up from its own file, bundling inlines that count, and the deployed function reads `data/models` off that root.
+`build.ts` refuses to emit at a depth that would move it.
+
+**Nothing is listed in `includeFiles` and nothing should be.**
+Measured on 2026-08-13 against the real builder: a glob reaching outside the project root, which `../../data/models/**` did, is recorded in the function's `filePathMap` and the files are never copied in, so the registry the review pass needs was absent.
+Without it the tracer follows the path constants out of the bundle and copies the registry in.
+Check the function itself rather than the build log if that ever needs proving again: `vercel build` writes it to `.vercel/output/functions/api/inngest.func`.
+
+**`public/` is what this deployment publishes, and it holds one page on purpose.**
+A project with no framework publishes its root directory when no `public` exists, which had this service serving its own TypeScript at `/src/*.ts`.
+
+**`.vercelignore` is what keeps the repository's `.env` out of a deployment.**
+The Vercel CLI does not read `.gitignore`, so before that file existed a deploy from a checkout uploaded the working tree as it stood, and the tracer then found `readRepositoryEnvFile`'s own `path.join(REPO_ROOT, '.env')` and copied the file into the function.
+Any deployment made before 2026-08-13 still holds it.
+
 ## What it needs
 
 | Name                  | What it is                                                                       |
