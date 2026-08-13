@@ -11,7 +11,7 @@ import {
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import type { GenerationContext, ResolvedPlanting } from './context.js';
-import { hardeningOffOpens, indoorSowingOpens, plantOutDate, sowDirectWindow } from './dates.js';
+import { hardeningOffOpens, indoorSowingOpens, nextSowWindow, plantOutDate } from './dates.js';
 
 /** Hours in one day, for reading a window bound stated in hours back as days. */
 const HOURS_PER_DAY = 24;
@@ -121,13 +121,21 @@ interface SowingStart {
  *
  * A record naming both propagation methods has two, and they can be weeks
  * apart: basil is started under cover in March and sown outdoors in May.
+ *
+ * The outdoor date is the opening of the window a sowing would now fall in
+ * rather than of the spring band, so a crop with a late sowing left in the year
+ * has its seed dated against the sowing that can still happen. Dating it against
+ * a window that shut in June would tell a gardener in July that the seed had to
+ * be here in March, about a job the same pass is about to offer them.
  */
 function sowingStarts(context: GenerationContext, crop: CropRecord): readonly SowingStart[] {
   const starts: SowingStart[] = [];
   const outdoor = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
-  if (crop.sowing.propagation_methods.includes('direct_sow') && outdoor !== undefined) {
+  const outdoorWindow =
+    outdoor === undefined ? null : nextSowWindow(crop, context.climate, context.at, outdoor);
+  if (crop.sowing.propagation_methods.includes('direct_sow') && outdoorWindow !== null) {
     starts.push({
-      on: sowDirectWindow(context, crop, outdoor).opens,
+      on: outdoorWindow.opens,
       field: 'sowing.sow_outdoor_weeks_relative_to_last_frost',
     });
   }
@@ -275,10 +283,9 @@ function finalPositionFor(context: GenerationContext, crop: CropRecord): SowingS
   }
   const outdoor = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
   if (outdoor === undefined) return null;
-  return {
-    on: sowDirectWindow(context, crop, outdoor).opens,
-    field: 'sowing.sow_outdoor_weeks_relative_to_last_frost',
-  };
+  const window = nextSowWindow(crop, context.climate, context.at, outdoor);
+  if (window === null) return null;
+  return { on: window.opens, field: 'sowing.sow_outdoor_weeks_relative_to_last_frost' };
 }
 
 /**

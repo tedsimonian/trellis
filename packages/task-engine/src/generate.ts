@@ -30,6 +30,7 @@ import {
   type CropHeat,
   type CropRecord,
   type CropStage,
+  type CuratedRange,
   type GreenhouseTarget,
 } from '@trellis/crop-schema/pure';
 
@@ -45,6 +46,9 @@ import { resolvePlantings, type GenerationContext, type ResolvedPlanting } from 
 import {
   hardeningOffOpens,
   indoorSowingOpens,
+  lastOutdoorSowingDay,
+  lastSowingThatMatures,
+  nextSowWindow,
   plantOutDate,
   sowDirectWindow,
   type SowWindow,
@@ -273,10 +277,11 @@ function hold(builder: Builder, family: TaskFamily, item: ResolvedPlanting, reas
 /**
  * Why direct sowing cannot happen today, or null when nothing is in the way.
  *
- * Kept apart from the rule that emits the task so that each of the three gates
- * reads as one sentence. The order matters: a closed window is a fact about the
- * season, a not-yet-open window is a fact about the date, and a cold soil is a
- * fact about this particular year, and the most general answer is the useful one.
+ * Kept apart from the rule that emits the task so that each gate reads as one
+ * sentence. The order matters: a not-yet-open window is a fact about the date
+ * and a cold soil is a fact about this particular year, and the most general
+ * answer is the useful one. The third gate, having no window left at all, is the
+ * caller's, because `nextSowWindow` answers it by returning nothing.
  *
  * @param context - The generation context, which carries the clock and the climate.
  * @param window - The frost-anchored window computed by the caller.
@@ -290,10 +295,6 @@ function sowDirectHold(
   soil: number | null,
   minimum: number | undefined,
 ): string | null {
-  if (context.at.getTime() > window.closes.getTime()) {
-    const span = differenceInDays(window.opens, window.closes);
-    return `the outdoor sowing window closed on ${formatIsoDate(window.closes)}, ${String(span)} days after it opened`;
-  }
   if (differenceInDays(context.at, window.opens) > SOWING_LOOKAHEAD_DAYS) {
     const anchor = window.lateAnchored
       ? ', which is the date nine years in ten have finished frosting rather than the average'
@@ -307,6 +308,28 @@ function sowDirectHold(
 }
 
 /**
+ * Whether a direct sowing could ever be offered for this planting.
+ *
+ * Four facts about the planting and the space rather than about the season:
+ * nothing is in the ground yet, it began as a seed, the space is outdoors, and
+ * the record says the crop can be sown where it grows. None of them moves as
+ * the year does, so they are settled before any date is read.
+ *
+ * @param context - The generation context, for the space.
+ * @param item - The planting and the curated record behind it.
+ * @returns Whether to go on and read the calendar.
+ */
+function wantsDirectSowing(context: GenerationContext, item: ResolvedPlanting): boolean {
+  const { crop, planting } = item;
+  return (
+    planting.status === 'planned' &&
+    planting.source === 'seed' &&
+    context.space.exposure === 'outdoor' &&
+    crop.sowing.propagation_methods.includes('direct_sow')
+  );
+}
+
+/**
  * Direct sowing, gated on both the frost-anchored window and the soil.
  *
  * Two gates rather than one, because a calendar date says when the season has
@@ -316,18 +339,21 @@ function sowDirectHold(
  */
 function ruleSowDirect(builder: Builder, item: ResolvedPlanting): void {
   const { context } = builder;
-  const { crop, planting } = item;
-  if (planting.status !== 'planned') return;
-  if (planting.source !== 'seed') return;
-  if (context.space.exposure !== 'outdoor') return;
-  if (!crop.sowing.propagation_methods.includes('direct_sow')) return;
+  const { crop } = item;
+  if (!wantsDirectSowing(context, item)) return;
 
   const weeks = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
   if (weeks === undefined) return;
 
+  const window = nextSowWindow(crop, context.climate, context.at, weeks);
+  if (window === null) {
+    hold(builder, 'sow.direct', item, sowingIsOverReason(context, crop, weeks));
+    return;
+  }
+
   const today = forecastFor(context, context.at);
   const facts: SowDirectFacts = {
-    window: sowDirectWindow(context, crop, weeks),
+    window,
     today,
     soil: today?.soil_temperature_c ?? null,
     minimum: crop.sowing.soil_temp_germination_min_c,
@@ -339,6 +365,30 @@ function ruleSowDirect(builder: Builder, item: ResolvedPlanting): void {
     return;
   }
   pushSowDirect(builder, item, facts);
+}
+
+/**
+ * Why there is no sowing left for this crop this year.
+ *
+ * Two dates rather than one, because the gardener's next question is when it
+ * would have had to go in, and the season's own last sowing day answers it. The
+ * frost date is named beside it so the sentence says what the deadline was
+ * about.
+ *
+ * @param context - The generation context, which carries the clock and the climate.
+ * @param crop - The curated record.
+ * @param weeks - The record's own offset from the last frost, in weeks.
+ * @returns The reason, in the shape every other held reason takes.
+ */
+function sowingIsOverReason(
+  context: GenerationContext,
+  crop: CropRecord,
+  weeks: CuratedRange,
+): string {
+  const year = context.at.getUTCFullYear();
+  const last = lastOutdoorSowingDay(crop, context.climate, year, weeks);
+  const frost = dateOfFirstAutumnFrost(context.climate, year, crop.suitability.frost_tolerance);
+  return `the last outdoor sowing of this crop that could still be picked before the frost on ${formatIsoDate(frost)} had to go in by ${formatIsoDate(last)}`;
 }
 
 /** Everything the direct sowing task is built from, once the gates have passed. */
@@ -509,27 +559,6 @@ function successionChain(context: GenerationContext, cropSlug: string): Successi
   };
 }
 
-/**
- * Days from sowing a seed to taking the first harvest off it.
- *
- * Derived from the record rather than assumed, because `days_to_maturity` is not
- * always counted from the same event. A `sowing` basis states the span outright.
- * A `transplant` basis states the second half of it, and the first half is the
- * lead time under cover the same group carries, so the two add up. Any other
- * basis is anchored to a calendar date or to a whole year and gives no span at
- * all; the crop linter refuses to let a succession crop use one.
- *
- * @param crop - The curated record.
- * @returns The longest span the record supports, or null when it supports none.
- */
-function daysFromSowingToHarvest(crop: CropRecord): number | null {
-  const maturity = crop.sowing.days_to_maturity.max;
-  if (crop.sowing.days_to_maturity_basis === 'sowing') return maturity;
-  if (crop.sowing.days_to_maturity_basis !== 'transplant') return null;
-  const lead = crop.sowing.sow_indoor_weeks_before_transplant;
-  return lead === undefined ? null : maturity + Math.round(lead.max * DAYS_PER_WEEK);
-}
-
 /** Everything the succession decision is made from, once the chain has an anchor. */
 interface SuccessionFacts {
   /** When the last batch actually went in. */
@@ -570,16 +599,17 @@ function successionFacts(
 ): SuccessionFacts | null {
   const weeks = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
   const interval = crop.sowing.succession_interval_days;
-  const span = daysFromSowingToHarvest(crop);
-  if (weeks === undefined || interval === undefined || span === null) return null;
+  const year = context.at.getUTCFullYear();
+  const maturesInTime = lastSowingThatMatures(crop, context.climate, year);
+  if (weeks === undefined || interval === undefined || maturesInTime === null) return null;
 
+  // The curated band, deliberately, and not the window a first sowing would now
+  // fall in. A chain is a run of sowings at one crop's own interval through one
+  // stretch of season, so bounding it by a window it is not running inside would
+  // let it carry straight over a gap the sources put there. A late sowing is a
+  // sowing rather than a chain, and `sow.direct` is what offers it.
   const windowCloses = sowDirectWindow(context, crop, weeks).closes;
-  const frost = dateOfFirstAutumnFrost(
-    context.climate,
-    context.at.getUTCFullYear(),
-    crop.suitability.frost_tolerance,
-  );
-  const maturesInTime = addDays(frost, -span);
+  const frost = dateOfFirstAutumnFrost(context.climate, year, crop.suitability.frost_tolerance);
   return {
     sownOn,
     due: addDays(sownOn, interval.max),

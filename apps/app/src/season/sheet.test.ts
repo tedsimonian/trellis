@@ -399,18 +399,40 @@ describe('where each job is', () => {
   });
 });
 
+/** The sheet the app itself draws, on a day inside the seeded season. */
+function seededSheet(): SeasonSheet {
+  return seasonSheet({
+    season: loadSeason(),
+    date: '2026-08-11',
+    at: new Date('2026-08-11T07:42:00.000Z'),
+    units: METRIC,
+    log: NOTHING_ANSWERED,
+  });
+}
+
 describe('the seeded season', () => {
   it('draws every job it holds, grouped under the month it is in', () => {
-    const sheet = seasonSheet({
-      season: loadSeason(),
-      date: '2026-08-11',
-      at: new Date('2026-08-11T07:42:00.000Z'),
-      units: METRIC,
-      log: NOTHING_ANSWERED,
-    });
-    expect(sheet.groups).toHaveLength(1);
+    const sheet = seededSheet();
+
     expect(sheet.groups[0]?.heading).toBe('August');
     expect(sheet.groups[0]?.now).toBe(true);
-    expect(sheet.groups[0]?.count).toBe(allRows(sheet).length);
+    // Every row sits under exactly one heading, and each heading counts its own.
+    expect(sheet.groups.map((group) => group.count)).toStrictEqual(
+      sheet.groups.map((group) => group.rows.length),
+    );
+    expect(sheet.groups.reduce((total, group) => total + group.count, 0)).toBe(
+      allRows(sheet).length,
+    );
+  });
+
+  it('draws a season rather than the week of weather it opens on', () => {
+    // The captain settled it on 13 August 2026: a plan reaches as far as the
+    // words on it. The recording behind the seeded season covers seven days and
+    // this sheet is headed "The whole season", so while the plan stopped where
+    // the weather did every row fell under one month and the heading was wrong.
+    const sheet = seededSheet();
+
+    expect(sheet.groups.length).toBeGreaterThan(1);
+    expect(sheet.groups.some((group) => !group.now)).toBe(true);
   });
 });

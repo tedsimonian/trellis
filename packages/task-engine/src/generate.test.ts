@@ -95,15 +95,20 @@ describe('sow.direct', () => {
     expect(reason).toContain('nine years in ten');
   });
 
-  it('holds once the window has closed', async () => {
-    // Radish closes six weeks after the average last frost, which is 2 June.
-    const context = await contextAt('2027-06-10', [planting({ id: 'p1', crop_slug: 'radish' })], {
-      forecast: forecastFrom(['2027-06-10']),
+  it('holds once the year has no sowing left in it', async () => {
+    // Radish's curated band closes six weeks after the average last frost, which
+    // is 2 June, and the last sowing that still ripens before the frost has to
+    // go in by 30 August. Both dates, and which window a given day falls in,
+    // belong to `late-sowing.test.ts`; this asserts only that a pass past every
+    // one of them offers nothing.
+    const context = await contextAt('2027-09-15', [planting({ id: 'p1', crop_slug: 'radish' })], {
+      forecast: forecastFrom(['2027-09-15']),
     });
-    const { held } = generateCandidates(context);
+    const { candidates, held } = generateCandidates(context);
 
+    expect(candidates.some((candidate) => candidate.family === 'sow.direct')).toBe(false);
     expect(held.find((item) => item.family === 'sow.direct')?.reason).toContain(
-      'closed on 2027-06-02',
+      'had to go in by 2027-08-30',
     );
   });
 

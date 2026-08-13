@@ -1,5 +1,7 @@
 import { defaultUnitPreferences } from '@trellis/domain';
 
+import { now } from '../clock';
+import { deviceDateOf } from '../day/calendar';
 import { loadSeason } from '../day/season';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { NO_ANSWERS, type OnboardingAnswers } from './answers';
@@ -147,9 +149,20 @@ const SEEDED_PICKS = 3;
  * @returns The slugs of the first few crops it offers.
  */
 function pickedFrom(answers: OnboardingAnswers): readonly string[] {
-  const shortlist = shortlistFrom(answers, SEEDED_UNITS, Object.values(CROP_CATALOGUE));
+  const shortlist = shortlistFrom(answers, SEEDED_UNITS, Object.values(CROP_CATALOGUE), TODAY);
   return (shortlist?.offered ?? []).slice(0, SEEDED_PICKS).map((row) => row.crop.slug);
 }
+
+/**
+ * The day the seeded answers are picked against, which is the device's own.
+ *
+ * The shortlist narrows to what can still be sown, so which crops it offers is a
+ * question about today as well as about the bed. Ticking three crops chosen
+ * against any other day would photograph three ticks against four different
+ * rows. Read through `clock.ts`, which is the app's one reader of the wall
+ * clock, so this is the same instant the screen itself draws with.
+ */
+const TODAY = new Date(`${deviceDateOf(now())}T00:00:00.000Z`);
 
 /** Everything a gardener would have said by the last screen. */
 const SEEDED_ANSWERS: OnboardingAnswers = { ...ANSWERED, picks: pickedFrom(ANSWERED) };

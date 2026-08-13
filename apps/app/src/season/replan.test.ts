@@ -1,4 +1,8 @@
-import { WEEKLY_RELEASE_CAP_BY_TIME_BUDGET, type GardenSpace } from '@trellis/domain';
+import {
+  WEEKLY_RELEASE_CAP_BY_TIME_BUDGET,
+  WEEKLY_RELEASE_WINDOW_DAYS,
+  type GardenSpace,
+} from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { SEEDED_SPACE } from '../garden/garden.test-helper';
@@ -75,6 +79,21 @@ function releasedIn(season: WireSeededSeason, spaceId: string): number {
   );
 }
 
+/**
+ * How many jobs the first week of a plan released, across every space.
+ *
+ * Exactly `WEEKLY_RELEASE_WINDOW_DAYS`, because that is the trailing window the
+ * cap is counted across, so one week of the plan is one whole spend of it.
+ *
+ * @param season - The plan.
+ * @returns The count.
+ */
+function releasedInFirstWeek(season: WireSeededSeason): number {
+  return season.days
+    .slice(0, WEEKLY_RELEASE_WINDOW_DAYS)
+    .reduce((total, day) => total + day.released.length, 0);
+}
+
 /** Every job a plan released from a day onward, keyed by the day it landed on. */
 function fromDay(season: WireSeededSeason, date: string): readonly number[] {
   return season.days.filter((day) => day.date >= date).map((day) => day.released.length);
@@ -106,10 +125,13 @@ describe('adding a space to a plan already under way', () => {
     const after = planned(before, [...before.spaces, secondBed()], ADDED_ON);
     const cap = WEEKLY_RELEASE_CAP_BY_TIME_BUDGET[REPLAN_BUDGET];
 
-    // The season is seven days, which is exactly the trailing window the budget
-    // is counted over, so the whole run is one week and the cap is its ceiling.
-    // Two beds under one cap release no more than one bed did.
-    expect(after.days.reduce((total, day) => total + day.released.length, 0)).toBe(cap);
+    // Measured over the first week of the plan, which is exactly the trailing
+    // window the budget is counted over, so one week of it is one whole spend.
+    // The plan itself now runs to the end of the season, which is what the
+    // captain settled on 13 August 2026, so counting the whole run would be
+    // measuring every week at once. Two beds under one cap release no more than
+    // one bed did.
+    expect(releasedInFirstWeek(after)).toBe(cap);
     expect(fromDay(after, ADDED_ON)).not.toStrictEqual(fromDay(before, ADDED_ON));
   });
 

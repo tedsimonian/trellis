@@ -1,5 +1,10 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { defaultUnitPreferences, type SpacePurpose, type WeeklyTimeBudget } from '@trellis/domain';
+import {
+  defaultUnitPreferences,
+  type ClimateCell,
+  type SpacePurpose,
+  type WeeklyTimeBudget,
+} from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
@@ -20,6 +25,52 @@ const METRIC = defaultUnitPreferences('DE');
 const CATALOGUE: readonly CropRecord[] = Object.values(CROP_CATALOGUE);
 
 /**
+ * A cell with a season of a stated length, and nothing else worth reading.
+ *
+ * The frost bands are what make the length real: the growing season is counted
+ * between the median last spring frost and the median first autumn one, so a
+ * cell stating a length its own bands contradict would let a test pass against
+ * arithmetic the product never does.
+ *
+ * @param days - How long the growing season is.
+ * @returns The cell.
+ */
+function seasonOf(days: number): ClimateCell {
+  const spring = 60;
+  return {
+    cell_key: `test,${String(days)}`,
+    latitude: 45,
+    longitude: -93,
+    hardiness_zone: '5a',
+    zone_source: 'derived',
+    mean_annual_extreme_min_c: -28.8,
+    last_spring_frost: {
+      p10_day_of_year: spring - 5,
+      p50_day_of_year: spring,
+      p90_day_of_year: spring + 5,
+    },
+    first_autumn_frost: {
+      p10_day_of_year: spring + days - 5,
+      p50_day_of_year: spring + days,
+      p90_day_of_year: spring + days + 5,
+    },
+    growing_season_days: days,
+    soil_temp_10c_day_of_year: spring,
+    source_note: 'Inline test fixture.',
+    computed_at: '2026-08-13T00:00:00.000Z',
+  };
+}
+
+/**
+ * A season long enough that no crop runs past it and none runs out of year.
+ *
+ * Three hundred days from the first of March, which puts the first autumn frost
+ * at the end of December: every curated crop fits inside it and every one of
+ * them can still be started on the second of January.
+ */
+const LONG_SEASON = seasonOf(300);
+
+/**
  * A bed that rules nothing out.
  *
  * Deep, sunny and long-seasoned on purpose: the point of these tests is what
@@ -31,7 +82,11 @@ const GENEROUS: SpaceFacts = {
   containerKind: 'raised_bed',
   depthCm: 60,
   sunHours: 8,
-  growingSeasonDays: 300,
+  climate: LONG_SEASON,
+  // Two days into the year, so nothing is ever narrowed out by the date here.
+  // What the date narrows out is `out-of-season.test.ts`, which is about that
+  // and holds this one still.
+  today: new Date('2027-01-02T00:00:00.000Z'),
 };
 
 /**
@@ -134,7 +189,7 @@ describe('purpose changes what, and only what', () => {
 
 describe('what the bed itself rules out, which neither answer can change', () => {
   it('keeps a crop that needs more season than the place has off every list', () => {
-    const short = { ...GENEROUS, growingSeasonDays: 30 };
+    const short = { ...GENEROUS, climate: seasonOf(30) };
     const list = listFor('trying_it', 'hour_plus', short);
     expect(list.offered).toStrictEqual([]);
     expect(list.struggles.length).toBe(CATALOGUE.length);
@@ -145,7 +200,7 @@ describe('what the bed itself rules out, which neither answer can change', () =>
     if (crop === undefined) throw new Error('No curated crop takes longer than 30 days.');
     const struggle = struggleFor(
       crop,
-      { ...GENEROUS, growingSeasonDays: 30 },
+      { ...GENEROUS, climate: seasonOf(30) },
       (centimetres) => `${String(centimetres)} cm`,
       'a raised bed',
     );

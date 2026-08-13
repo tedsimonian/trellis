@@ -2,7 +2,13 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { ClimateCell, UnitPreferences } from '@trellis/domain';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { dateOfDayOfYear, deviceDateOf, monthName } from '../../day/calendar';
+import {
+  dateOfDayOfYear,
+  dayAndMonth,
+  deviceDateOf,
+  monthName,
+  windowDateOf,
+} from '../../day/calendar';
 import { plantingRoomIsSpent } from '../../entitlement/caps';
 import { PLANTING_ROOM_NOTE, roomHeading } from '../../entitlement/copy';
 import {
@@ -12,6 +18,7 @@ import {
   FITS_YOUR_SEASON,
   GROW_IT_ANYWAY,
   INCLUDING_THE_ONES_I_LEFT_OFF,
+  NOTHING_LEFT_TO_SOW,
   NOTHING_SUITS_BODY,
   NOTHING_SUITS_YET,
   NOT_ENOUGH_YET_HEADING,
@@ -26,14 +33,15 @@ import {
   CHANGE_SOMETHING,
   everythingBody,
   groupHeading,
+  nothingLeftToSowBody,
   plantLabel,
   shortlistBody,
   shortlistTitle,
 } from '../../onboarding/copy';
 import type { OnboardingAnswers } from '../../onboarding/answers';
 import { shortlistFrom } from '../../onboarding/facts';
-import type { ShortlistRow } from '../../onboarding/shortlist';
-import { seasonSpanFor } from '../../onboarding/span';
+import type { Shortlist, ShortlistRow } from '../../onboarding/shortlist';
+import { seasonSpanFor, shortlistOpensOn } from '../../onboarding/span';
 import type { OnboardingHandle } from '../../onboarding/use-onboarding';
 import { textStyle, useThemed } from '../../theme';
 import { useClock } from '../../use-clock';
@@ -99,14 +107,6 @@ function createStyles(scheme: ColorScheme) {
 /** Both palettes, built once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-/** How many characters of a calendar date are its year. */
-const YEAR_LENGTH = 4;
-
-/** The season being drawn, which is the year the phone thinks it is. */
-function yearOf(date: string): number {
-  return Number(date.slice(0, YEAR_LENGTH));
-}
-
 /**
  * What step 7 draws when it cannot narrow anything.
  *
@@ -155,37 +155,105 @@ export function ShortlistScreen({
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const today = deviceDateOf(useClock());
-  const year = yearOf(today);
-  const shortlist = shortlistFrom(flow.state.answers, units, flow.catalogue);
+  const shortlist = shortlistFrom(flow.state.answers, units, flow.catalogue, dayOf(today));
   const place = flow.state.answers.place;
   if (shortlist === null || place === null) return <NothingToNarrow flow={flow} />;
   const { offered } = shortlist;
   if (offered.length === 0) {
-    return <Question body={NOTHING_SUITS_BODY} title={NOTHING_SUITS_YET} />;
+    return (
+      <NothingOffered climate={place.climate} flow={flow} shortlist={shortlist} today={today} />
+    );
   }
   return (
     <>
       <Question
-        body={shortlistLine(flow.state.answers, place.climate, today)}
+        body={shortlistLine(flow.state.answers, offered, place.climate, today)}
         title={shortlistTitle(offered.length)}
       />
       <PlantingRoom flow={flow} />
       <View style={styles.list}>
         {offered.map((row) => (
-          <Pick climateYear={year} flow={flow} key={row.crop.slug} row={row} />
+          <Pick at={dayOf(today)} flow={flow} key={row.crop.slug} row={row} />
         ))}
       </View>
-      <View style={styles.escape}>
-        <QuietButton
-          label={SEE_EVERYTHING_ELSE}
-          onPress={() => {
-            flow.openPlants(true);
-          }}
-        />
-        <Text style={styles.escapeNote}>{INCLUDING_THE_ONES_I_LEFT_OFF}</Text>
-      </View>
+      <EscapeRoute flow={flow} />
     </>
   );
+}
+
+/**
+ * The way through to the full curated set, which every narrowing screen carries.
+ *
+ * `voice-rules.html` states it as a rule of the product rather than of this
+ * screen: "A shortlist that cannot be escaped is a decision in disguise. Every
+ * narrowing screen carries a way through to the full curated set." So it is
+ * drawn under an empty shortlist as well as under a full one, where until now it
+ * was not: the sentence there says "Look at everything that does grow here" and
+ * there was no control to do it with.
+ *
+ * @param props.flow - The flow.
+ */
+function EscapeRoute({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <View style={styles.escape}>
+      <QuietButton
+        label={SEE_EVERYTHING_ELSE}
+        onPress={() => {
+          flow.openPlants(true);
+        }}
+      />
+      <Text style={styles.escapeNote}>{INCLUDING_THE_ONES_I_LEFT_OFF}</Text>
+    </View>
+  );
+}
+
+/**
+ * What step 7 says when it has nothing to offer, which is two different facts.
+ *
+ * `nothing_curated` is the honest failure the plant-list card names: no curated
+ * record suits this place. `nothing_left_to_sow` is the year having run out,
+ * which is the state the captain accepted on 13 August 2026 as the cost of a
+ * shortlist that only offers what can still be sown.
+ *
+ * Both carry the escape route, because both are a narrowing.
+ *
+ * @param props.shortlist - The narrowing, which says which silence this is.
+ * @param props.climate - The cell for this place.
+ * @param props.today - The day the phone thinks it is.
+ * @param props.flow - The flow.
+ */
+function NothingOffered({
+  shortlist,
+  climate,
+  today,
+  flow,
+}: {
+  readonly shortlist: Shortlist;
+  readonly climate: ClimateCell;
+  readonly today: string;
+  readonly flow: OnboardingHandle;
+}): React.JSX.Element {
+  const outOfYear = shortlist.offeredNothingBecause === 'nothing_left_to_sow';
+  const frost = dateOfDayOfYear(today, climate.first_autumn_frost.p50_day_of_year);
+  return (
+    <>
+      <Question
+        body={
+          outOfYear && frost !== null
+            ? nothingLeftToSowBody(dayAndMonth(frost))
+            : NOTHING_SUITS_BODY
+        }
+        title={outOfYear ? NOTHING_LEFT_TO_SOW : NOTHING_SUITS_YET}
+      />
+      <EscapeRoute flow={flow} />
+    </>
+  );
+}
+
+/** The day the phone thinks it is, as the instant every date rule takes. */
+function dayOf(today: string): Date {
+  return new Date(`${today}T00:00:00.000Z`);
 }
 
 /**
@@ -219,18 +287,33 @@ function PlantingRoom({ flow }: { readonly flow: OnboardingHandle }): React.JSX.
  * answers that stand for having no preference, and both are real answers rather
  * than defaults filling a gap.
  *
+ * The month is the month this list's own earliest crop can go in. It used to be
+ * the median last spring frost, which is a fact about the place rather than
+ * about the list, so a gardener setting a garden up in August read "starting in
+ * April" under four crops they could not sow.
+ *
  * @param answers - Everything said so far.
+ * @param offered - The crops the shortlist offers, which decide the month.
  * @param climate - The cell for this place.
  * @param today - The day the phone thinks it is.
  * @returns The line.
  */
-function shortlistLine(answers: OnboardingAnswers, climate: ClimateCell, today: string): string {
-  const opens = dateOfDayOfYear(today, climate.last_spring_frost.p50_day_of_year);
+function shortlistLine(
+  answers: OnboardingAnswers,
+  offered: readonly ShortlistRow[],
+  climate: ClimateCell,
+  today: string,
+): string {
+  const opens = shortlistOpensOn(
+    offered.map((row) => row.crop),
+    climate,
+    dayOf(today),
+  );
   return shortlistBody(
     BEARING_CLAUSE[answers.aspect ?? 'not_sure'],
     climate.hardiness_zone,
     PURPOSE_CLAUSE[answers.purpose ?? 'trying_it'],
-    opens === null ? '' : monthName(opens),
+    opens === null ? '' : monthName(windowDateOf(opens)),
   );
 }
 
@@ -243,11 +326,11 @@ function reasonOf(row: ShortlistRow): string {
 function Pick({
   row,
   flow,
-  climateYear,
+  at,
 }: {
   readonly row: ShortlistRow;
   readonly flow: OnboardingHandle;
-  readonly climateYear: number;
+  readonly at: Date;
 }): React.JSX.Element {
   const place = flow.state.answers.place;
   return (
@@ -258,7 +341,7 @@ function Pick({
         flow.toggle(row.crop.slug);
       }}
       reason={reasonOf(row)}
-      span={place === null ? null : seasonSpanFor(row.crop, place.climate, climateYear)}
+      span={place === null ? null : seasonSpanFor(row.crop, place.climate, at)}
     />
   );
 }
@@ -329,7 +412,12 @@ export function PlantsScreen({
   readonly units: UnitPreferences;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const shortlist = shortlistFrom(flow.state.answers, units, flow.catalogue);
+  const shortlist = shortlistFrom(
+    flow.state.answers,
+    units,
+    flow.catalogue,
+    dayOf(deviceDateOf(useClock())),
+  );
   const place = flow.state.answers.place;
   if (shortlist === null || place === null) return <></>;
   const { picks } = flow.state.answers;
