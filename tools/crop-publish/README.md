@@ -29,9 +29,8 @@ See `NOT_CURATED` in `src/rows.ts`.
 
 The development project, and only that one.
 
-It reads `SUPABASE_PROJECT_REF`, `SUPABASE_URL` and `SUPABASE_SECRET_KEY` from the repository's single `.env` at the root.
-Those three unprefixed names are the development half of that file.
-The production copies live under `PROD_` names, and this command never looks one up, so there is no path by which it can reach the production project.
+It reads `SUPABASE_PROJECT_REF`, `SUPABASE_URL` and `SUPABASE_SECRET_KEY` from the repository's `.env` at the root, which is the development file.
+The production values carry the same names in a separate file, `.env.production`, and this command never opens that file, so there is no path by which it can reach the production project.
 
 It prints the project reference before it writes anything.
 Pass `--expect-project-ref <ref>` to refuse the run unless the environment names the project you meant.

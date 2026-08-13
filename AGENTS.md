@@ -108,7 +108,7 @@ Other commands:
 | `pnpm app:build:android`                | An installable Android APK on EAS, on the `development` profile. See "The phone app".                   |
 | `pnpm app:build:preview`                | The same, on the `preview` profile.                                                                     |
 | `pnpm app:update`                       | Publishes a JavaScript-only update to the `preview` branch.                                             |
-| `pnpm app:env:push`                     | Copies the public half of the root `.env` up to all three EAS environments.                             |
+| `pnpm app:env:push`                     | Copies the public half of `.env` and `.env.production` up to the three EAS environments.                |
 | `pnpm eas <command>`                    | Any EAS command, run inside `apps/app`. See "Expo commands run inside the app".                         |
 | `pnpm shots:proto`                      | Photographs every prototype surface, light and dark. See "The visual harness".                          |
 | `pnpm shots:app`                        | Photographs every app surface the app has, light and dark.                                              |
@@ -143,7 +143,7 @@ The third EAS environment, `development`, holds the same values as `preview`, be
 It is what the `development` profile on the phone reads.
 
 **Nothing from development may reach production data, and nothing from production may reach a development build.**
-Production values live in the repository `.env` under a `PROD_` prefix and reach EAS only through `pnpm app:env:push`, which reads the prefixed names alone and skips a production value that is missing rather than falling back.
+Production values live in their own file at the repository root, `.env.production`, under the same names the development `.env` uses, and reach EAS only through `pnpm app:env:push`, which reads that file alone and skips a production value that is missing rather than falling back.
 A build takes updates only from the channel its build profile names, and each channel is linked to the update branch of its own name, so a `preview` build cannot receive a `production` update or the reverse.
 
 ## Cutting a release
@@ -605,18 +605,25 @@ Without Firebase its only job is the iOS URL scheme, which needs an iOS OAuth cl
 
 ## The app's environment
 
-The repository has one environment file, `.env` at the root, and it is not in git.
-`.env.example` is its shape, is in git, and holds no real value.
+The repository has two environment files at its root and neither is in git: `.env` holds the development values and `.env.production` holds the production ones.
+`.env.example` and `.env.production.example` are their shapes, are in git, and hold no real value.
 
-Expo reads `.env` from the project directory rather than the workspace root, so `apps/app/build-env.ts` reads the root file explicitly and `app.config.ts` publishes the result into the Expo manifest's `extra`.
-`apps/app/src/env-contract.ts` is the Zod schema both halves use, and it is the allow list: it strips everything it does not declare, so a secret in the same file cannot reach the app.
+**Both files carry the same names, so the file is what says which environment a value belongs to.**
+That is the whole of the guarantee that a production build cannot silently point at the development database, and it replaced a `PROD_` prefix on 2026-08-13.
+`resolveProductionEnv` in `apps/app/build-env.ts` reads `.env.production` and nothing else: `.env` is not merged under it and neither is `process.env`, so a developer with `EXPO_PUBLIC_SUPABASE_URL` exported in their shell cannot poison a push to production.
+Where there is no `.env.production` there is no repository either, which is the EAS worker, and `process.env` is read on its own instead.
+`resolveBuildEnv` keeps the ordinary shape for development: `.env` parsed, then `process.env` over the top, because a shell export beating a local file is what a developer expects.
+A production value that has not been recorded yet is commented out rather than left empty, because an empty value is present-but-malformed to the schema and would fail the push instead of being skipped.
+
+Expo reads `.env` from the project directory rather than the workspace root, so `apps/app/build-env.ts` reads the root files explicitly and `app.config.ts` publishes the result into the Expo manifest's `extra`.
+`apps/app/src/env-contract.ts` is the Zod schema every reader uses, and it is the allow list: it strips everything it does not declare, so a secret in the same file cannot reach the app.
 Adding a value to the app means adding it there and nowhere else.
 
-The file is parsed rather than loaded into `process.env`, deliberately.
-The root `.env` also holds an `EXPO_TOKEN` for a robot account on a different Expo organisation, and pushing it into the process changes which account `expo` and `eas` authenticate as.
+A file is parsed rather than loaded into `process.env`, deliberately.
+`.env` also holds an `EXPO_TOKEN` for a robot account on a different Expo organisation, and pushing it into the process changes which account `expo` and `eas` authenticate as.
 
-An EAS worker cannot read the file, so `pnpm app:env:push` copies the declared values up to the EAS `development`, `preview` and `production` environments, which the build profiles name.
-It is the only thing that writes them, and it is where the two environments part: the unprefixed names fill `development` and `preview`, and the `PROD_` names fill `production`.
+An EAS worker cannot read either file, so `pnpm app:env:push` copies the declared values up to the EAS `development`, `preview` and `production` environments, which the build profiles name.
+It is the only thing that writes them: `.env` fills `development` and `preview`, and `.env.production` fills `production`.
 Every value goes up as `plaintext` in every environment, because each one ships inside the installed app, and hiding it from the maintainer would not hide it from anybody holding the app.
 Run it after changing any of them, and run it before the first `preview` or `production` build, because `app.config.ts` refuses to return a config when a required value is missing.
 

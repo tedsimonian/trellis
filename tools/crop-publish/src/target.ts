@@ -5,13 +5,13 @@ import { readRepositoryEnvFile } from '@trellis/config';
 /**
  * The three names this tool reads, and the only three it will ever read.
  *
- * All three are unprefixed, which is what makes them the development half of
- * the repository's single `.env`. The production copies live under `PROD_`
- * names and are never looked up here, so there is nothing for a missing
- * development value to fall back to and no path by which this command can
- * reach the production project. That is the same shape `apps/app/build-env.ts`
- * uses to keep the two environments apart, and it is structural rather than a
- * check that could be forgotten.
+ * All three are read from the repository's `.env`, which is the development
+ * file. The production values carry these same three names and live in a
+ * separate file, `.env.production`, which this command never opens, so there is
+ * no path by which it can reach the production project. The two environments
+ * are kept apart by the file rather than by the name, which is the same shape
+ * `apps/app/build-env.ts` uses, and it is structural rather than a check that
+ * could be forgotten.
  */
 const PROJECT_REF_NAME = 'SUPABASE_PROJECT_REF';
 const URL_NAME = 'SUPABASE_URL';
