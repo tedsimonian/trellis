@@ -29,6 +29,18 @@ export interface Cursor {
 }
 
 /**
+ * The screen that takes a typed town.
+ *
+ * Named here rather than written out at each of its three uses, because
+ * `flow.ts` is the only module that knows what a route is called and the quiet
+ * control on step one has to reach this one by name. See `use-onboarding.ts`.
+ */
+export const TOWN_CURSOR: Cursor = { route: 'Town', question: 0 };
+
+/** The screen that states what was found, which both ways into step one end on. */
+const FOUND_CURSOR: Cursor = { route: 'Found', question: 0 };
+
+/**
  * The first screen of a flow.
  *
  * @param kind - Which flow.
@@ -82,7 +94,13 @@ export function nextAfter(
   switch (cursor.route) {
     case 'Live':
     case 'Town':
-      return { route: 'Found', question: 0 };
+      // Step one has two ways on and the answer decides which, not the screen
+      // the gardener is standing on. A place that was found leads to what was
+      // found; no place at all leads to the screen that takes a typed town.
+      // Sending both straight to `Found` is what made the town route
+      // unreachable from anywhere in the product, and left a gardener who
+      // refused the location permission on a screen that drew nothing.
+      return answers.place === null ? TOWN_CURSOR : FOUND_CURSOR;
     case 'Found':
       return { route: 'Grow', question: 0 };
     case 'Grow':
@@ -142,7 +160,7 @@ export function backFrom(
       return { route: 'Live', question: 0 };
     case 'Found':
       return answers.place?.location.source === 'manual'
-        ? { route: 'Town', question: 0 }
+        ? TOWN_CURSOR
         : { route: 'Live', question: 0 };
     case 'Grow':
       return kind === 'another-space' ? null : { route: 'Found', question: 0 };

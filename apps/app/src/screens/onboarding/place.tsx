@@ -9,6 +9,9 @@ import {
   LOCATION_PROMISE,
   LOOKING,
   NEXT,
+  NO_PLACE_HEADING,
+  NO_PLACE_SENTENCE,
+  TELL_ME_THE_TOWN,
   TOWN_FIELD_LABEL,
   TYPE_A_POSTCODE,
   USE_MY_LOCATION,
@@ -26,7 +29,7 @@ import { useClock } from '../../use-clock';
 import { zoneLine } from '../../you/copy';
 import { ChoiceButton, PrimaryButton, QuietButton } from '../../ui/controls';
 import { SunIcon } from '../../ui/icons';
-import { Card, Question, TextField } from '../../ui/onboarding';
+import { Card, MissingAnswer, Question, TextField } from '../../ui/onboarding';
 
 /**
  * Step one, in its three states: the ask, the town, and what came back.
@@ -123,6 +126,13 @@ export function LiveScreen({ flow }: { readonly flow: OnboardingHandle }): React
  * question is the screen and the controls are how you leave it, and a control
  * two thirds of the way up a tall phone is neither.
  *
+ * The quiet one names its destination. It used to clear the answers and step
+ * forward, which reached the screen that states what was found rather than the
+ * screen that takes a typed town, so the whole typed route was unreachable and a
+ * gardener who refused the permission walked the rest of the flow with no place
+ * at all. `data/enums/location_source.yaml` calls that route "a first-class
+ * path, never a fallback", and a path nobody can walk is neither.
+ *
  * @param props.flow - The flow.
  */
 export function LiveFoot({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
@@ -130,13 +140,7 @@ export function LiveFoot({ flow }: { readonly flow: OnboardingHandle }): React.J
   return (
     <>
       <PrimaryButton disabled={working} label={USE_MY_LOCATION} onPress={flow.useMyLocation} />
-      <QuietButton
-        label={TYPE_A_POSTCODE}
-        onPress={() => {
-          flow.answer({});
-          flow.next();
-        }}
-      />
+      <QuietButton label={TYPE_A_POSTCODE} onPress={flow.typeATown} />
     </>
   );
 }
@@ -210,7 +214,16 @@ export function FoundScreen({ flow }: { readonly flow: OnboardingHandle }): Reac
   const styles = useThemed(THEMES);
   const today = deviceDateOf(useClock());
   const place = flow.state.answers.place;
-  if (place === null) return <></>;
+  if (place === null) {
+    return (
+      <MissingAnswer
+        action={TELL_ME_THE_TOWN}
+        heading={NO_PLACE_HEADING}
+        onAction={flow.typeATown}
+        sentence={NO_PLACE_SENTENCE}
+      />
+    );
+  }
   const { climate } = place;
   const lastFrost = dateOfDayOfYear(today, climate.last_spring_frost.p50_day_of_year);
   const firstFrost = dateOfDayOfYear(today, climate.first_autumn_frost.p50_day_of_year);

@@ -632,6 +632,12 @@ The flow is a line with two branches on it, and both are read off the answers ra
 That is what makes back land on the screen that asked the last question.
 Backing off the second flow's first screen is the way out of adding a space, which is `backFrom` answering null and the screen calling `onLeave`.
 
+**Which way out of step one a gardener takes is decided by whether they have a place, not by which screen they are standing on.**
+No place means the screen that takes a typed town, and that route is a first-class path rather than a fallback: `data/enums/location_source.yaml` says so and the refusal message names it out loud.
+Sending both ways to `Found` made the whole typed route unreachable until 2026-08-13, and a gardener who refused the permission walked to the end of the flow with no place at all.
+`onboarding-walkthrough.test.tsx` is what holds it; see "The two test suites".
+A step that finds it has no place draws `MissingAnswer`, which is the ruled late card, rather than an empty fragment: a screen that renders nothing under a working progress bar and a working Next is how that route stayed invisible through nine slices.
+
 **Adding a space re-plans from today across every space, under the one shared weekly budget.**
 The captain settled it on 12 August 2026, decision `add-space-replan`: a gardener has one hour a week, not one hour per space, so planning the new bed forward on its own would let two plans together exceed the promise the product printed.
 Work already promised can move, and the accepted cost comes with a condition: the gardener is told rather than having their plan quietly rewritten.
@@ -1037,6 +1043,8 @@ Reach is spent only where it does not collide: the chip takes it top and bottom 
 **A mark that promises a destination is drawn only where the destination exists.**
 The captain settled it on 2026-08-12, drawing the You screen: a chevron on a row, or an arrow after a counted line, says the thing is a way through, and a mark on a row that leads nowhere is a control that does not behave.
 So the mark follows the handler rather than the shape, and a row or a line with no handler is drawn as a statement in the same box, with the same type and the same hairline, and is not a control at all.
+The same rule reaches the words on a row, not only the mark: the row counting the spaces on the You tab and the one control on a quiet day both promised a surface that does not exist, and both now say what they actually do, which is open the garden.
+`scenario-quiet-day.html` is where that wording comes from; it draws the same control as "Look at the back beds" and calls it "one quiet way in to the garden".
 `CountedLine` in `apps/app/src/ui/controls.tsx` and `PickRow` in `apps/app/src/ui/pick-row.tsx` are both built that way, and each row that is waiting on a surface carries a one-line comment saying which one.
 The mark comes back with the destination and nothing else about the row changes.
 
@@ -1091,6 +1099,12 @@ So the components under test render the same JavaScript that ships in the app, t
 The first two exist because a live defect got past the pure suite on 2026-08-10: `use-clock.test.tsx` for the day rollover, and `ui/garden/container-spec-card.test.tsx` for the have-or-need mark.
 The other three cover motion and the platform split, which are the same kind of thing: `theme.test.tsx`, `ui/skeleton.test.tsx` and `ui/elevation.test.tsx`.
 Three more cover the three stores, because a lost write only happens when two changes land in one tick and no pure module can hold a tick: `use-unit-preferences.test.tsx`, `garden/use-garden.test.tsx` and `record/provider.test.tsx`.
+
+**`screens/onboarding-walkthrough.test.tsx` is the one test that walks the app the way a person does, and it is the only guard against a surface nobody can reach.**
+It presses controls from a fresh install to a planted garden, on the branch where the gardener refuses the location permission, and it seeds no answer and names no route.
+Everything else about onboarding either calls the reducer or opens a screen by name, and the visual harness opens every surface by name, which is exactly why a completely unreachable route survived nine slices.
+The four things it stands in for are all outside the app: the device's own location, the geocoder, the climate archive and the forecast.
+Extend this file rather than adding a second walk.
 **Do not sweep the app adding component tests.** A drawn test earns its place by covering something no pure module can express: platform wiring, or a shape the design system says two states must not share.
 
 Five things a drawn test needs to know:

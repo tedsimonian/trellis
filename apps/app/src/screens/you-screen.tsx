@@ -20,9 +20,9 @@ import {
 import {
   ACCOUNT,
   HOW_I_REACH_YOU,
-  MANAGE_SPACES,
   MEASUREMENTS,
   NO_ADDRESS,
+  SEE_THE_GARDEN,
   TEMPERATURE,
   THEME,
   THE_APP,
@@ -156,7 +156,7 @@ function gardenRows(
 
   return [
     zone,
-    { label: spacesLine(GARDEN.spaces.length), caption: MANAGE_SPACES, onPress: onOpenGarden },
+    { label: spacesLine(GARDEN.spaces.length), caption: SEE_THE_GARDEN, onPress: onOpenGarden },
   ];
 }
 

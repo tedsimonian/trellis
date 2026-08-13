@@ -17,7 +17,7 @@ import { useSeasonStore } from '../use-season';
 import { NO_ANSWERS, answersAfter, type OnboardingAnswers } from './answers';
 import { COULD_NOT_LOOK, LOCATION_FAILED, LOCATION_REFUSED, NO_SUCH_PLACE } from './copy';
 import type { CarriedAnswers } from './carry-over';
-import { backFrom, firstCursor, nextAfter, type Cursor } from './flow';
+import { backFrom, firstCursor, nextAfter, TOWN_CURSOR, type Cursor } from './flow';
 import { placeFromDevice, searchPlaces, type DeviceFix } from './geocode';
 import { climateFor, forecastFor, plannedSeason, type PlannedSeason } from './season-for';
 import { isComplete, spaceFrom, type CompletedAnswers } from './space';
@@ -98,6 +98,8 @@ type Action =
   | { readonly type: 'back' }
   | { readonly type: 'answer'; readonly patch: Partial<OnboardingAnswers> }
   | { readonly type: 'next' }
+  /** Opens the screen that takes a typed town, which is step one's other way on. */
+  | { readonly type: 'ask-town' }
   | { readonly type: 'working' }
   | { readonly type: 'failed'; readonly message: string }
   | { readonly type: 'matches'; readonly matches: readonly GardenLocation[] }
@@ -181,6 +183,8 @@ function reduceMoving(state: OnboardingState, action: Exclude<Action, Answering>
       return moved(state, backFrom(state.cursor, state.answers, state.kind));
     case 'next':
       return moved(state, nextAfter(state.cursor, state.answers, state.kind));
+    case 'ask-town':
+      return moved(state, TOWN_CURSOR);
     case 'plants':
       return { ...state, plantsOpen: action.open };
     default:
@@ -189,7 +193,7 @@ function reduceMoving(state: OnboardingState, action: Exclude<Action, Answering>
 }
 
 /** Moving from one screen to another, as opposed to waiting on a lookup. */
-type Moving = Extract<Action, { type: 'back' | 'next' | 'plants' }>;
+type Moving = Extract<Action, { type: 'back' | 'next' | 'ask-town' | 'plants' }>;
 
 /** The same, for what the flow is doing while the gardener waits on a lookup. */
 function reducePhase(
@@ -246,6 +250,19 @@ export interface OnboardingHandle {
   readonly catalogue: readonly CropRecord[];
   /** Steps back, where there is anywhere to step back to. */
   readonly back: () => void;
+  /**
+   * Whether this screen has anywhere to step back to.
+   *
+   * The frame draws no back control at all where this is false, which is what
+   * `OnboardingFrame` documents a null handler as meaning: "a screen with no way
+   * back". The first screen of a first garden is the one that answers false, and
+   * it had been drawing a chevron that moved focus and nothing else.
+   *
+   * The way out of adding a space counts as somewhere, because the second flow
+   * is a screen pushed over the Garden tab and backing off its first question
+   * leaves it. See `onLeave`.
+   */
+  readonly hasWayBack: boolean;
   /** Records an answer without moving. */
   readonly answer: (patch: Partial<OnboardingAnswers>) => void;
   /** Records an answer and moves on, which is what a choice does. */
@@ -254,6 +271,14 @@ export interface OnboardingHandle {
   readonly next: () => void;
   /** Reads the device's location, once, and derives the climate for it. */
   readonly useMyLocation: () => void;
+  /**
+   * Opens the screen that takes a typed town.
+   *
+   * A destination rather than a step, because two screens reach it and neither
+   * is the one in front of it: step one's quiet control, and the card a step
+   * draws when it finds it has no place to draw from.
+   */
+  readonly typeATown: () => void;
   /** Types into the town field. */
   readonly setTown: (town: string) => void;
   /** Looks up the typed town, and derives the climate for what it finds. */
@@ -516,6 +541,10 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
   return {
     state,
     catalogue: CATALOGUE,
+    // Somewhere to go, or a way out of the flow. Asked of `flow.ts` rather than
+    // of the cursor, so the one module that knows the order is the one that
+    // answers whether this screen has anything behind it.
+    hasWayBack: backFrom(state.cursor, state.answers, state.kind) !== null || onLeave !== undefined,
     back: () => {
       // The way out of the second flow is the way back off its first question,
       // which `flow.ts` answers null for. The reducer holds still on a null, so
@@ -535,6 +564,9 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     },
     useMyLocation: () => {
       void useMyLocation();
+    },
+    typeATown: () => {
+      dispatch({ type: 'ask-town' });
     },
     setTown: (town) => {
       dispatch({ type: 'town', town });

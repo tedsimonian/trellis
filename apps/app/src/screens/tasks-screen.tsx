@@ -6,7 +6,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { weekdayName } from '../day/calendar';
 import type { CompletionDay } from '../day/completion';
 import {
-  ADD_A_NOTE,
+  LOOK_AT_THE_GARDEN,
   NOT_TODAY,
   REST_SENTENCE,
   countedLine,
@@ -204,8 +204,9 @@ function StageView({
  * The footer, which is a different pair of controls in each state.
  *
  * Working hands over one job with two ways to answer it, and both advance the
- * stack. A quiet day offers the diary at the weight of an invitation, because
- * there is no job on the screen and nothing on it may look like one.
+ * stack. A quiet day offers the garden at the weight of an invitation, because
+ * there is no job on the screen and nothing on it may look like one, and the
+ * garden is what `scenario-quiet-day.html` says the one control on it is for.
  */
 function FooterView({
   stage,
@@ -216,7 +217,7 @@ function FooterView({
   onDefer,
   onAnswerWhen,
   onPickADay,
-  onOpenDiary,
+  onOpenGarden,
 }: {
   readonly stage: Stage;
   readonly asking: boolean;
@@ -238,7 +239,7 @@ function FooterView({
   readonly onDefer: () => void;
   readonly onAnswerWhen: (answer: CompletionDay) => void;
   readonly onPickADay: () => void;
-  readonly onOpenDiary: () => void;
+  readonly onOpenGarden: () => void;
 }): React.JSX.Element | null {
   if (stage.kind === 'working') {
     return (
@@ -253,7 +254,8 @@ function FooterView({
       />
     );
   }
-  if (stage.kind === 'rest') return <ChoiceButton label={ADD_A_NOTE} onPress={onOpenDiary} />;
+  if (stage.kind === 'rest')
+    return <ChoiceButton label={LOOK_AT_THE_GARDEN} onPress={onOpenGarden} />;
   return null;
 }
 
@@ -332,7 +334,7 @@ interface DayViewProps {
   readonly screen: DayScreen;
   readonly day: DayHandle;
   readonly units: UnitPreferences;
-  readonly onOpenDiary: () => void;
+  readonly onOpenGarden: () => void;
   readonly onOpenTask: (taskId: string) => void;
 }
 
@@ -366,7 +368,13 @@ function confirmationOn(stage: Stage, season: Season, units: UnitPreferences): C
  * own, and a layer that had to cope with there being no day yet would have to
  * invent one.
  */
-function DayView({ screen, day, units, onOpenDiary, onOpenTask }: DayViewProps): React.JSX.Element {
+function DayView({
+  screen,
+  day,
+  units,
+  onOpenGarden,
+  onOpenTask,
+}: DayViewProps): React.JSX.Element {
   const styles = useThemed(THEMES);
   const [seasonOpen, setSeasonOpen] = useState(false);
   const onStage = taskOn(screen.stage);
@@ -409,7 +417,7 @@ function DayView({ screen, day, units, onOpenDiary, onOpenTask }: DayViewProps):
           onAnswerWhen={answering.answerWhen}
           onDefer={answering.defer}
           onDone={answering.done}
-          onOpenDiary={onOpenDiary}
+          onOpenGarden={onOpenGarden}
           onPickADay={answering.pickADay}
           stage={screen.stage}
           windowClosed={answering.windowClosed}
@@ -432,16 +440,16 @@ function DayView({ screen, day, units, onOpenDiary, onOpenTask }: DayViewProps):
  * The Tasks tab.
  *
  * @param props.units - The gardener's two unit settings.
- * @param props.onOpenDiary - Moves to the Diary tab, which the quiet day offers.
+ * @param props.onOpenGarden - Moves to the Garden tab, which the quiet day offers.
  * @param props.onOpenTask - Pushes the task detail view over this screen.
  */
 export function TasksScreen({
   units,
-  onOpenDiary,
+  onOpenGarden,
   onOpenTask,
 }: {
   readonly units: UnitPreferences;
-  readonly onOpenDiary: () => void;
+  readonly onOpenGarden: () => void;
   readonly onOpenTask: (taskId: string) => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
@@ -456,7 +464,7 @@ export function TasksScreen({
   return (
     <DayView
       day={day}
-      onOpenDiary={onOpenDiary}
+      onOpenGarden={onOpenGarden}
       onOpenTask={onOpenTask}
       screen={screen}
       units={units}

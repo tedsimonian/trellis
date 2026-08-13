@@ -359,8 +359,21 @@ export function nextThingLine(day: string, headline: string): string {
   return `${day} - ${headline}`;
 }
 
-/** What the quiet day offers instead of work. An invitation, at the weight of one. */
-export const ADD_A_NOTE = 'Add a note about the garden';
+/**
+ * What the quiet day offers instead of work. An invitation, at the weight of one.
+ *
+ * `scenario-quiet-day.html` draws this control twice and labels it two different
+ * ways: "Add a note about the garden" on one quiet day, and "Look at the back
+ * beds" on the other. What the card says the control is, it says once: "One
+ * quiet way in to the garden. It is the answer to 'then why did I open this'."
+ *
+ * The first of those two labels promises the note composer, which is decided and
+ * routed and is not built, and pressing it opened a diary with nothing on it to
+ * write with. So the control takes the label the card gives it for the
+ * destination that does exist, and goes there. The note wording comes back with
+ * the composer.
+ */
+export const LOOK_AT_THE_GARDEN = 'Look at the garden';
 
 /** The primary action on a card inside its window. A verb the gardener would say. */
 const DONE = 'Done';

@@ -136,6 +136,46 @@ export const LOCATION_REFUSED =
 export const LOCATION_FAILED = 'I could not read your location just now. Tell me the town instead.';
 
 /* ---------------------------------------------------------------------------
+ * What a step says when it finds it has nothing to draw from
+ * ------------------------------------------------------------------------ */
+
+/**
+ * The heading over a step that needs a place and has not got one.
+ *
+ * Two steps of this flow can only be drawn from the place: step 1c states what
+ * was found, and step 7 narrows a shortlist against the season it opens. Both
+ * used to answer an empty fragment, which is a blank stage under a working
+ * progress bar and a working Next, and it is how a route nobody could reach
+ * stayed invisible through nine slices. `component-states.html`'s ruled late
+ * card is what a failure the app has to say is drawn in, and this is one: the
+ * agent's own heading, the reason under it, and one action that helps.
+ *
+ * It never uses the word error and never blames the gardener, which is the same
+ * rule the two step-one failures above are written to.
+ */
+export const NO_PLACE_HEADING = 'I do not know where you are yet';
+
+/** What it says under that heading, which is the fact and nothing else. */
+export const NO_PLACE_SENTENCE =
+  'Your frost dates come from where you live, and I have not got a place to read them off. Tell me the town and nothing else changes.';
+
+/** The one action under it, which opens the screen that takes a typed town. */
+export const TELL_ME_THE_TOWN = 'Tell me the town';
+
+/**
+ * The heading over step 7 when an answer behind the shortlist is missing.
+ *
+ * A different fact from the one above and it needs a different action, so it is
+ * a different card: the place is there and one of the answers about the space
+ * is not, and the way to give it is the way back rather than the town.
+ */
+export const NOT_ENOUGH_YET_HEADING = 'I cannot narrow this down yet';
+
+/** What it says under that heading. */
+export const NOT_ENOUGH_YET_SENTENCE =
+  'I am missing something about the bed itself, so anything I offered would be a guess. Go back a step and I will ask again.';
+
+/* ---------------------------------------------------------------------------
  * Step 1c: found you
  * ------------------------------------------------------------------------ */
 

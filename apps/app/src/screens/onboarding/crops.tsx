@@ -14,10 +14,16 @@ import {
   INCLUDING_THE_ONES_I_LEFT_OFF,
   NOTHING_SUITS_BODY,
   NOTHING_SUITS_YET,
+  NOT_ENOUGH_YET_HEADING,
+  NOT_ENOUGH_YET_SENTENCE,
+  NO_PLACE_HEADING,
+  NO_PLACE_SENTENCE,
+  TELL_ME_THE_TOWN,
   PLANT_NOTHING_YET,
   SEE_EVERYTHING_ELSE,
   WILL_STRUGGLE_HERE,
   PURPOSE_CLAUSE,
+  CHANGE_SOMETHING,
   everythingBody,
   groupHeading,
   plantLabel,
@@ -32,7 +38,7 @@ import type { OnboardingHandle } from '../../onboarding/use-onboarding';
 import { textStyle, useThemed } from '../../theme';
 import { useClock } from '../../use-clock';
 import { ChoiceButton, PrimaryButton, QuietButton } from '../../ui/controls';
-import { Card, CropPick, Question, type CardRule } from '../../ui/onboarding';
+import { Card, CropPick, MissingAnswer, Question, type CardRule } from '../../ui/onboarding';
 
 /**
  * Step seven, and the screen behind it.
@@ -102,6 +108,39 @@ function yearOf(date: string): number {
 }
 
 /**
+ * What step 7 draws when it cannot narrow anything.
+ *
+ * Two different facts, and they need two different actions. No place at all
+ * means the frost dates behind every bar are missing and the way to give them is
+ * the town; a place with an answer about the bed missing means the way is back a
+ * step. Neither is a state the flow can reach now that step one routes properly,
+ * and both used to be an empty fragment: a shortlist of nothing under a
+ * permanently disabled button reading "Tick at least one to carry on".
+ *
+ * @param props.flow - The flow.
+ */
+function NothingToNarrow({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
+  if (flow.state.answers.place === null) {
+    return (
+      <MissingAnswer
+        action={TELL_ME_THE_TOWN}
+        heading={NO_PLACE_HEADING}
+        onAction={flow.typeATown}
+        sentence={NO_PLACE_SENTENCE}
+      />
+    );
+  }
+  return (
+    <MissingAnswer
+      action={CHANGE_SOMETHING}
+      heading={NOT_ENOUGH_YET_HEADING}
+      onAction={flow.back}
+      sentence={NOT_ENOUGH_YET_SENTENCE}
+    />
+  );
+}
+
+/**
  * Step 7: the crops that suit this bed.
  *
  * @param props.flow - The flow.
@@ -119,7 +158,7 @@ export function ShortlistScreen({
   const year = yearOf(today);
   const shortlist = shortlistFrom(flow.state.answers, units, flow.catalogue);
   const place = flow.state.answers.place;
-  if (shortlist === null || place === null) return <></>;
+  if (shortlist === null || place === null) return <NothingToNarrow flow={flow} />;
   const { offered } = shortlist;
   if (offered.length === 0) {
     return <Question body={NOTHING_SUITS_BODY} title={NOTHING_SUITS_YET} />;
