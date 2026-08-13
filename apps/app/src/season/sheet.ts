@@ -21,7 +21,7 @@ import {
   shortWeekdayName,
 } from '../day/calendar';
 import { jobKey } from '../day/day';
-import type { Season } from '../day/season';
+import { placeOf, type Season } from '../day/season';
 import { lastUsableDate } from '../day/window';
 import { completions, type AnswerLog } from '../record/answers';
 import {
@@ -108,12 +108,48 @@ const MONTH_STANDS_ALONE_FROM = 3;
 /** Days in one week, for counting a growing season off its frost bands. */
 const DAYS_PER_WEEK = 7;
 
+/**
+ * How many spaces a garden has to hold before a row says which one it is in.
+ *
+ * `garden-scale.html`'s ladder gives a garden of one space no switcher at all,
+ * because "the space. It is the garden". So at one space the place line would
+ * put the garden's own name under every row of the whole season, which states
+ * nothing and is the crowding that card's own rule against per-space badges is
+ * written to prevent. From two upward it is the only thing on the row that tells
+ * one bed's radish from another's.
+ *
+ * The diary does not take this condition, and the difference is the two cards.
+ * `timeline-diary-entry.html` makes the place one of the four parts an entry is
+ * built from and draws it on every specimen, repeats included; the sheet has no
+ * card and takes the shape of the line from the diary rather than its
+ * unconditional presence.
+ */
+const SPACES_WORTH_NAMING = 2;
+
 /** One job of the season, as one row of the sheet. */
 export interface SeasonSheetRow {
   /** What identifies the work itself, which is what makes a row stable across days. */
   readonly id: string;
   /** The job's own headline, as the engine wrote it. */
   readonly sentence: string;
+  /**
+   * Which space the job is in, or null where the row does not say.
+   *
+   * A line under the headline and never a way to file, which is the shape the
+   * diary already draws and the captain's decision of 13 August 2026. Both
+   * timelines resolve it through `placeOf`, because the design system's own
+   * diary card states they are one lane drawn in two directions.
+   *
+   * The sheet needs it more than the day does. A task card carries the place in
+   * its body, which the engine writes out of the container the planting sits in;
+   * the sheet draws headlines alone, and a headline never carries a place,
+   * because `renderRule.taskHeadlineMaxChars` is 48 and no headline carries a
+   * slot the gardener typed. Two beds both growing radish therefore gave two
+   * rows reading `Sow radish outdoors` with nothing to tell them apart.
+   *
+   * Null on every row of a garden of one space; see `SPACES_WORTH_NAMING`.
+   */
+  readonly place: string | null;
   /** When it is wanted, in the sheet's own closed vocabulary. */
   readonly when: string;
   /**
@@ -321,12 +357,18 @@ function dimmed(job: Job, date: string): boolean {
   return (daysBetween(job.due, date) ?? 0) > tokens.renderRule.seasonSheetUndimmedPastDays;
 }
 
-/** One job, as the row that stands for it. */
-function rowOf(job: Job, date: string, at: Date): SeasonSheetRow {
+/**
+ * One job, as the row that stands for it.
+ *
+ * The place is handed in rather than resolved here, because resolving it needs
+ * the whole season and everything else on the row is a fact about the job alone.
+ */
+function rowOf(job: Job, date: string, at: Date, place: string | null): SeasonSheetRow {
   const when = whenLabel(job, date);
   return {
     id: job.key,
     sentence: job.governing.headline,
+    place,
     when,
     status: job.done ? null : statusRole(job.governing, at),
     // Read off the label rather than worked out again, so the row the day
@@ -417,7 +459,11 @@ export function seasonSheet(input: SeasonSheetInput): SeasonSheet {
     .map(([key, occurrences]) => jobFrom(key, occurrences, done, input.at))
     .filter((job): job is Job => job !== null)
     .sort(compareJobs);
-  const dated = jobs.map((job) => ({ due: job.due, row: rowOf(job, input.date, input.at) }));
+  const naming = input.season.spaces.length >= SPACES_WORTH_NAMING;
+  const dated = jobs.map((job) => ({
+    due: job.due,
+    row: rowOf(job, input.date, input.at, naming ? placeOf(input.season, job.governing) : null),
+  }));
   const { week, weeks } = seasonWeek(input.season.climate, input.date);
   const left = jobs.filter((job) => !job.done).length;
   return {

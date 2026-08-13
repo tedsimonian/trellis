@@ -81,6 +81,15 @@ const MONTH_HEADING_TOP = 14;
 const MARK_TOP = 6;
 
 /**
+ * How far the place line is inset from the left of a row, in dp.
+ *
+ * Derived rather than measured, because it has one job: to start the place
+ * under the first letter of the headline above it. That is the status mark's own
+ * width plus the gap after it, so the two can never drift apart if either moves.
+ */
+const PLACE_INSET = tokens.space.xs + SHEET_ROW_GAP;
+
+/**
  * How much clear space the body keeps under its last row, in dp.
  *
  * `.sbody` draws `padding: 4px var(--gutter) 22px`. Twenty-two sits between the
@@ -170,16 +179,37 @@ function createStyles(scheme: ColorScheme) {
       backgroundColor: color('text.primary', scheme),
       height: tokens.border.meaningful,
     },
+    // A row is a stack of two: the job on one baseline, and where it is under
+    // it. The place is drawn outside the baseline line rather than beside the
+    // headline inside it, so the mark and the when-label keep sitting on the
+    // headline's own first line however many lines the headline wraps to.
     row: {
-      alignItems: 'baseline',
       borderBottomColor: color('border.hairline', scheme),
       borderBottomWidth: tokens.border.hairline,
-      flexDirection: 'row',
-      gap: SHEET_ROW_GAP,
       // The card draws seven. Seven is under the smallest step the spacing
       // scale declares, so the step wins, which is the standing rule wherever a
       // hand-lifted card and the scale disagree.
       paddingVertical: tokens.space.xs,
+    },
+    rowLine: {
+      alignItems: 'baseline',
+      flexDirection: 'row',
+      gap: SHEET_ROW_GAP,
+    },
+    // Where the job is. The diary's own place line, at the same step and the
+    // same ink: `labelSmall` in `text.muted`, `space.2xs` clear of the line
+    // above it. It is the quietest thing on the row on purpose, because it says
+    // where and never how the season is filed.
+    place: {
+      ...textStyle('labelSmall'),
+      color: color('text.muted', scheme),
+      marginLeft: PLACE_INSET,
+      paddingTop: tokens.space['2xs'],
+    },
+    // Drawn back with the sentence above it, so a finished row fades whole
+    // rather than leaving its place line standing at full strength.
+    placeDim: {
+      color: color('text.disabled', scheme),
     },
     // The tap target that takes the sheet away. It draws nothing itself, so its
     // focus ring is drawn at full strength rather than through the dimming.
@@ -242,7 +272,14 @@ function createStyles(scheme: ColorScheme) {
 /** Both palettes, built once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-/** One job: a status mark, the job's own sentence, and when it is wanted. */
+/**
+ * One job: a status mark, the job's own sentence, when it is wanted, and where.
+ *
+ * The place is a line under the headline rather than a fourth thing on it, which
+ * is the shape `timeline-diary-entry.html` draws and the captain's decision of
+ * 13 August 2026. It is the label and it does not read at a glance; that cost
+ * was weighed and taken, so nothing here adds a second signal to recover it.
+ */
 function JobRow({ row }: { readonly row: SeasonSheetRow }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const hues = useThemed(STATUS_COLOURS);
@@ -251,13 +288,22 @@ function JobRow({ row }: { readonly row: SeasonSheetRow }): React.JSX.Element {
 
   return (
     <View style={styles.row}>
-      <View style={mark} />
-      <Text
-        style={[styles.sentence, row.today && styles.sentenceToday, row.dim && styles.sentenceDim]}
-      >
-        {row.sentence}
-      </Text>
-      <Text style={styles.when}>{row.when}</Text>
+      <View style={styles.rowLine}>
+        <View style={mark} />
+        <Text
+          style={[
+            styles.sentence,
+            row.today && styles.sentenceToday,
+            row.dim && styles.sentenceDim,
+          ]}
+        >
+          {row.sentence}
+        </Text>
+        <Text style={styles.when}>{row.when}</Text>
+      </View>
+      {row.place === null ? null : (
+        <Text style={[styles.place, row.dim && styles.placeDim]}>{row.place}</Text>
+      )}
     </View>
   );
 }

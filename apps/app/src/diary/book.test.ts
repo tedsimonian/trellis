@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { METRIC, candidateOf, seasonOf } from '../day/season.test-helper';
+import { SEEDED_SPACE } from '../garden/garden.test-helper';
+import { SECOND_BED, secondBed } from '../season/season.test-helper';
 import { stamp, type AnswerLog } from '../record/answers';
 import { bookChrome, bookRows, type DiaryEntry, type DiaryRow } from './book';
 
@@ -43,6 +45,43 @@ const SEASON = seasonOf([
   },
 ]);
 
+/**
+ * The same two days, one job in each of two beds.
+ *
+ * The place line is the one thing in the book that names a space, so proving it
+ * needs a garden that holds two. Both beds run the same crops in containers
+ * carrying the same labels, which is what a real garden of two beds does, so the
+ * space's own name is all that separates the two entries.
+ */
+const TWO_BEDS = {
+  ...seasonOf([
+    {
+      date: '2026-07-30',
+      released: [
+        candidateOf({
+          id: 'job-basil',
+          from: '2026-07-30',
+          to: '2026-08-02',
+          planting: 'planting-basil',
+        }),
+      ],
+    },
+    {
+      date: '2026-08-11',
+      released: [
+        candidateOf({
+          id: 'job-tomato',
+          from: '2026-08-11',
+          to: '2026-08-14',
+          planting: `${SECOND_BED}-planting-cherry-tomato`,
+          space: SECOND_BED,
+        }),
+      ],
+    },
+  ]),
+  spaces: [SEEDED_SPACE, secondBed()] as const,
+};
+
 /** One completion, filed on whichever day the test says the work happened. */
 function done(taskId: string, effectiveOn: string): AnswerLog[number] {
   return stamp(
@@ -71,16 +110,17 @@ describe('the book', () => {
 
   it('states the place as a line under the note and never as a way to file', () => {
     const rows = bookRows(
-      SEASON,
+      TWO_BEDS,
       [done('job-basil', '2026-07-31'), done('job-tomato', '2026-08-11')],
       '2026-08-12',
       METRIC,
     );
     const entries = entriesOf(rows);
-    expect(entries.map((entry) => entry.place)).toEqual([
-      'back raised bed',
-      'grow bags by the fence',
-    ]);
+    // The gardener's own name for the space, which is what the design system's
+    // own book draws under its notes and what `garden-plot.html` says a task
+    // uses to say where to go. Never the container's label: onboarding writes
+    // that out of what the container is, so two beds carry the same one.
+    expect(entries.map((entry) => entry.place)).toEqual([SEEDED_SPACE.name, 'The second bed']);
     // Two places, one book: the two entries sit in date order in the same lane
     // rather than under a heading each.
     expect(entries.map((entry) => entry.date)).toEqual(['2026-07-31', '2026-08-11']);
