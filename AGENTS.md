@@ -1114,6 +1114,11 @@ The captain settled it on 2026-08-11, decision `job-headline-family`: on the day
 Version 3.0.0 answered the rest of that question in the two steps' own `usage` strings: `titleLarge` is the answer a screen exists to give when that answer is a judgement, such as a diagnosis verdict, and `titleMedium` is a heading inside something else, which it names down to "a task card in a list".
 The app still draws the card headline at `titleLarge`, so that is an open difference between the system and the code rather than an open question, and moving it is a visible change to the day and to every list of cards.
 
+**A control label is `titleMedium` only where the control is a primary or a choice.**
+Version 3.3.0 narrowed that step's `usage` from "control labels" to "the primary and choice controls' labels", and it did it without moving the version number, which is the drift the content check above was written to catch.
+The outlined button was already `titleSmall`, the step whose own sentence names it.
+The one heading the broad reading had carried was the label over the free-text field at onboarding step 1, which is now `titleSmall` as well: `component-inputs.html` draws it at 14 over the field's own 17, the scale has no 14, and `titleSmall` is the nearest whole step at the weight the card draws.
+
 **A control drawn under the touch floor reaches past its own ink; it is never grown to meet it.**
 `foundations-space-shape.html` is explicit: "48 is the pressable area, not the drawn control", and "every size in a screen drawing is the drawn size and the target is 48 regardless".
 It names four this app already draws under the floor, the season ring at 36 among them, and `hitSlop` is how every one of them gets there.

@@ -271,9 +271,17 @@ function createStyles(scheme: ColorScheme) {
     // in sentence case, semibold, in the secondary ink, 8 above the field, and
     // it had been drawn at the `label` step, which is upper case by definition
     // and whose usage names dates, kickers and status words rather than a
-    // control. `titleMedium` is the step whose usage says "control labels".
+    // control.
+    //
+    // It then took `titleMedium` on the reading that that step's usage said
+    // "control labels". Version 3.3.0 narrowed the sentence to "the primary and
+    // choice controls' labels", and a field label is neither, so the broad
+    // reading is gone. The card draws this label at 14 over the field's own 17,
+    // and the scale has no 14, so it takes `titleSmall`: the nearest whole step
+    // at the semibold weight the card draws, and the only one that keeps the
+    // label under the words the gardener types.
     fieldLabel: {
-      ...textStyle('titleMedium'),
+      ...textStyle('titleSmall'),
       color: color('text.secondary', scheme),
       marginBottom: tokens.space.xs,
     },

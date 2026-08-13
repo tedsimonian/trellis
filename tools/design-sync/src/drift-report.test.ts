@@ -15,21 +15,34 @@ const COMMITTED_TOKENS = path.join(REPO_ROOT, TOKENS_JSON_PATH);
 const DRIFTED_KEY = 'type.scale.titleMedium.usage';
 
 /**
- * The committed token file with one `usage` sentence rewritten and nothing else.
+ * The sentence the design system replaced on 2026-08-13.
  *
- * This is the real case, not an invented one: on 2026-08-13 the committed copy
- * and the live design project both declared version 3.3.0 and differed at
- * exactly this key. A `usage` string decides which type step a heading takes, so
- * a repository reading a stale one is reading a stale rule.
+ * This is the real case, not an invented one: that day the committed copy and
+ * the live design project both declared version 3.3.0 and differed at exactly
+ * this key. The repository has since taken the design system's own wording, so
+ * the disagreement is reproduced from the other side: the superseded sentence
+ * now stands in for the pull, and the committed file holds the current one.
+ * Which side is stale does not change what the report has to do, which is name
+ * the key and quote the words that moved.
+ */
+const SUPERSEDED_USAGE =
+  'A heading inside something else, and control labels: a task card in a list, a section within a card, a row name, a button.';
+
+/**
+ * The committed token file with that one `usage` sentence put back and nothing
+ * else changed.
  *
- * @returns The bytes a fresh pull would have produced that day.
+ * A `usage` string decides which type step a heading takes, so a repository
+ * reading a stale one is reading a stale rule.
+ *
+ * @returns The bytes a pull carrying the superseded sentence would produce.
  */
 async function tokensWithMovedUsage(): Promise<string> {
   const raw = await readFile(COMMITTED_TOKENS, 'utf8');
   const document: Record<string, unknown> = JSON.parse(raw) as Record<string, unknown>;
   const scale = (document['type'] as { scale: Record<string, Record<string, unknown>> }).scale;
   const step = scale['titleMedium'] ?? {};
-  step['usage'] = "A heading inside something else, and the primary and choice controls' labels.";
+  step['usage'] = SUPERSEDED_USAGE;
   return JSON.stringify(document, null, 2);
 }
 
@@ -106,8 +119,8 @@ describe('the drift report', () => {
     // start would show the reader nothing but agreement.
     expect(quoted).toHaveLength(2);
     for (const line of quoted) expect(line).not.toContain('A heading inside something else');
-    expect(quoted[0]).toContain('and control labels');
-    expect(quoted[1]).toContain("and the primary and choice controls' labels");
+    expect(quoted[0]).toContain("and the primary and choice controls' labels");
+    expect(quoted[1]).toContain('and control labels');
   });
 
   it('says nothing about a document the check did not name', async () => {
