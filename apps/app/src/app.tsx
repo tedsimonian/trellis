@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { AccountProvider } from './account';
-import { DisplayFontGate } from './display-font';
+import { BundledFontGate } from './bundled-fonts';
 import { hasSignedInBefore, signInWithGoogle } from './google-auth';
 import { TabShell } from './navigation';
 import { usePushRegistration } from './notify/use-push';
@@ -154,9 +154,9 @@ function Shell(): React.JSX.Element {
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <SafeAreaView edges={['top']} style={styles.shell}>
-        <DisplayFontGate>
+        <BundledFontGate>
           <Root />
-        </DisplayFontGate>
+        </BundledFontGate>
       </SafeAreaView>
     </>
   );

@@ -3,7 +3,7 @@ import { color } from '@trellis/design-tokens';
 import { Text } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DISPLAY_FONT_WAIT_ID, DisplayFontGate } from './display-font';
+import { BUNDLED_FONT_WAIT_ID, BundledFontGate, GOOGLE_SANS_FAMILY } from './bundled-fonts';
 import { DISPLAY_FONT_FAMILY, textStyle, ThemeProvider } from './theme';
 import { styleOf } from './ui/drawn.test-helper';
 
@@ -71,11 +71,11 @@ beforeEach(() => {
 function tree(): React.JSX.Element {
   return (
     <ThemeProvider>
-      <DisplayFontGate>
+      <BundledFontGate>
         <Text style={textStyle('displaySmall')} testID={APP_ID}>
           {NARRATIVE_LINE}
         </Text>
-      </DisplayFontGate>
+      </BundledFontGate>
     </ThemeProvider>
   );
 }
@@ -90,7 +90,7 @@ describe('the app, before the face is registered', () => {
   it('draws the canvas, so the first paint is already the right colour', async () => {
     await render(tree());
 
-    const waiting = screen.getByTestId(DISPLAY_FONT_WAIT_ID);
+    const waiting = screen.getByTestId(BUNDLED_FONT_WAIT_ID);
     expect(styleOf(waiting)['backgroundColor']).toBe(color('bg.canvas', 'light'));
   });
 });
@@ -102,31 +102,33 @@ describe('the app, once the face is registered', () => {
     await render(tree());
 
     expect(screen.getByTestId(APP_ID)).toBeTruthy();
-    expect(screen.queryByTestId(DISPLAY_FONT_WAIT_ID)).toBeNull();
+    expect(screen.queryByTestId(BUNDLED_FONT_WAIT_ID)).toBeNull();
   });
 });
 
 describe('what the gate registers', () => {
-  it('registers the face under the name the display steps ask for', async () => {
+  it('registers both faces, under the names the things that draw them ask for', async () => {
     await render(tree());
 
     expect(font.registered[0]).not.toBeUndefined();
-    expect(Object.keys(font.registered[0] ?? {})).toStrictEqual([DISPLAY_FONT_FAMILY]);
+    expect(Object.keys(font.registered[0] ?? {})).toStrictEqual([
+      DISPLAY_FONT_FAMILY,
+      GOOGLE_SANS_FAMILY,
+    ]);
   });
 
   it('asks for exactly the name a display step carries, so the two cannot drift', async () => {
     await render(tree());
 
-    expect(Object.keys(font.registered[0] ?? {})).toStrictEqual([
-      textStyle('displaySmall').fontFamily,
-    ]);
+    expect(Object.keys(font.registered[0] ?? {})).toContain(textStyle('displaySmall').fontFamily);
   });
 
-  it('registers one bundled file rather than a path or nothing', async () => {
+  it('registers a bundled file for each rather than a path or nothing', async () => {
     await render(tree());
 
-    expect(Object.values(font.registered[0] ?? {})).toHaveLength(1);
+    expect(Object.values(font.registered[0] ?? {})).toHaveLength(2);
     expect(font.registered[0]?.[DISPLAY_FONT_FAMILY]).toBeTruthy();
+    expect(font.registered[0]?.[GOOGLE_SANS_FAMILY]).toBeTruthy();
   });
 });
 
