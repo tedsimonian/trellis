@@ -235,8 +235,8 @@ function DayScreenRoute({
   const tabs = useNavigation<BottomTabNavigationProp<TabParamList>>();
   return (
     <TasksScreen
-      onOpenDiary={() => {
-        tabs.navigate('Diary');
+      onOpenGarden={() => {
+        tabs.navigate('Garden');
       }}
       onOpenTask={(taskId) => {
         navigation.navigate('Task', { taskId });

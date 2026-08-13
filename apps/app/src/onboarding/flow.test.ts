@@ -25,9 +25,36 @@ const ANOTHER_SPACE: FlowKind = 'another-space';
 /** The screen either flow opens on. */
 const FIRST = firstCursor(FIRST_GARDEN);
 
-/** A gardener who has said they will grow outdoors, in two raised beds. */
+/** Where a gardener ends up, whichever of the two ways they got there. */
+const MINNEAPOLIS = {
+  latitude: 44.98,
+  longitude: -93.27,
+  label: 'Minneapolis',
+  country: 'US',
+  timezone: 'America/Chicago',
+} as const;
+
+/**
+ * The place the phone's own fix answered with.
+ *
+ * No branch reads the climate, so the seeded cell stands in for it rather than a
+ * hand-written one that would have to be kept true.
+ */
+const FOUND_PLACE = {
+  location: { ...MINNEAPOLIS, source: 'gps' },
+  climate: loadSeason().climate,
+} as const;
+
+/**
+ * A gardener who has said they will grow outdoors, in two raised beds.
+ *
+ * They hold a place, because every screen after step one is reached by giving
+ * one: the two ways through step one both end in an answer, and a gardener who
+ * gives neither never leaves it. See the refusal branch below.
+ */
 const OUTDOOR_BED: OnboardingAnswers = {
   ...NO_ANSWERS,
+  place: FOUND_PLACE,
   exposure: 'outdoor',
   containerKind: 'raised_bed',
 };
@@ -38,19 +65,7 @@ const GREENHOUSE_BED: OnboardingAnswers = { ...OUTDOOR_BED, exposure: 'greenhous
 /** A gardener who typed their town rather than letting the phone answer. */
 const TYPED_TOWN: OnboardingAnswers = {
   ...OUTDOOR_BED,
-  place: {
-    location: {
-      latitude: 44.98,
-      longitude: -93.27,
-      label: 'Minneapolis',
-      country: 'US',
-      timezone: 'America/Chicago',
-      source: 'manual',
-    },
-    // No branch reads the climate, so the seeded cell stands in for it rather
-    // than a hand-written one that would have to be kept true.
-    climate: loadSeason().climate,
-  },
+  place: { ...FOUND_PLACE, location: { ...MINNEAPOLIS, source: 'manual' } },
 };
 
 /** Walks a whole flow forward and returns every screen it passed through. */
@@ -121,9 +136,24 @@ describe('the line, forward', () => {
   });
 
   it('lands on the same screen whether the place was found or typed', () => {
-    expect(nextAfter(FIRST, NO_ANSWERS, FIRST_GARDEN)).toEqual({ route: 'Found', question: 0 });
+    expect(nextAfter(FIRST, OUTDOOR_BED, FIRST_GARDEN)).toEqual({ route: 'Found', question: 0 });
     expect(nextAfter({ route: 'Town', question: 0 }, TYPED_TOWN, FIRST_GARDEN)).toEqual({
       route: 'Found',
+      question: 0,
+    });
+  });
+
+  it('sends a gardener with no place to the town, not to a screen that has nothing to say', () => {
+    // The whole typed route was unreachable until 2026-08-13, because both ways
+    // out of step one led to the screen that states what was found. A gardener
+    // who refused the permission walked from there to the end of the flow with
+    // no place at all, past two screens that could draw nothing without one.
+    expect(nextAfter(FIRST, NO_ANSWERS, FIRST_GARDEN)).toEqual({ route: 'Town', question: 0 });
+  });
+
+  it('holds still on the town until a place has been found', () => {
+    expect(nextAfter({ route: 'Town', question: 0 }, NO_ANSWERS, FIRST_GARDEN)).toEqual({
+      route: 'Town',
       question: 0,
     });
   });
@@ -142,7 +172,7 @@ describe('the way back', () => {
   });
 
   it('goes back to the button when the phone was the one that answered', () => {
-    expect(backFrom({ route: 'Found', question: 0 }, NO_ANSWERS, FIRST_GARDEN)).toEqual(FIRST);
+    expect(backFrom({ route: 'Found', question: 0 }, OUTDOOR_BED, FIRST_GARDEN)).toEqual(FIRST);
   });
 
   it('leaves the town screen for the button that offered the alternative', () => {

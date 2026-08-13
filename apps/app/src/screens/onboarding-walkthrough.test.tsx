@@ -1,0 +1,280 @@
+import { render, screen, userEvent, waitFor } from '@testing-library/react-native';
+import type { ColorScheme } from '@trellis/design-tokens';
+import { defaultUnitPreferences, type Location } from '@trellis/domain';
+import type { EdgeInsets } from 'react-native-safe-area-context';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { BACK } from '../day/copy';
+import { SEEDED_SEASON, type WireSeededSeason } from '../generated/seeded-season';
+import {
+  FIND_THIS_PLACE,
+  FOUND_YOU,
+  LOCATION_REFUSED,
+  NEXT,
+  OUTDOORS,
+  THAT_IS_RIGHT,
+  TOWN_FIELD_LABEL,
+  TYPE_A_POSTCODE,
+  USE_MY_LOCATION,
+  WHERE_DO_YOU_LIVE,
+  WHICH_TOWN,
+  plantLabel,
+} from '../onboarding/copy';
+import type * as SeasonForModule from '../onboarding/season-for';
+import { ThemeProvider } from '../theme';
+import { SeasonContextForTests, type SeasonHandle } from '../use-season';
+import { OnboardingScreen } from './onboarding-screen';
+
+/**
+ * Setting up a garden, walked the way a person walks it.
+ *
+ * Every other test of this flow either calls the reducer directly or opens a
+ * screen by name, and both are shortcuts a gardener does not have. That is how
+ * a completely unreachable route survived nine slices: the visual harness could
+ * reach the screen that takes a typed town, `flow.test.ts` could reach it by
+ * handing `backFrom` a state only that screen produces, and no gardener could
+ * reach it at all, because both ways out of step one led somewhere else.
+ *
+ * So this file presses controls. It seeds no answer, it names no route, and it
+ * starts where a gardener starts, which is a fresh install on the first screen.
+ * The branch it walks is the one a Play Store reviewer walks, because reviewers
+ * deny a location permission as a matter of course: refuse, type a town, and
+ * come out the other end with a garden.
+ *
+ * Four things are stood in for and all four are outside the app: the device's
+ * own location, the geocoder, the climate archive and the forecast. Everything
+ * between them is the real reducer, the real route table and the real screens.
+ */
+
+/** The module the two network reads below stand in for, keeping the rest of it. */
+type SeasonFor = typeof SeasonForModule;
+
+/** The palette, fixed rather than read off a sensor and device storage. */
+const palette = vi.hoisted<{ scheme: ColorScheme }>(() => ({ scheme: 'light' }));
+
+/**
+ * The day this walk happens on.
+ *
+ * The first day of the committed forecast, so the plan the flow builds at the
+ * end of it is built against weather that reaches forward from today rather
+ * than weather that has already happened. A walk that read the real clock would
+ * pass or fail on the date the suite happened to run.
+ */
+const TODAY = new Date('2026-08-09T09:00:00.000Z');
+
+/** The place the geocoder answers with, which is the garden the seed was built for. */
+const MINNEAPOLIS: Location = {
+  latitude: 44.98,
+  longitude: -93.27,
+  label: 'Minneapolis, Minnesota',
+  country: 'US',
+  timezone: 'America/Chicago',
+  source: 'manual',
+};
+
+/** A phone that reserves nothing for itself, so nothing is drawn off screen. */
+const NO_INSETS: EdgeInsets = { top: 0, left: 0, right: 0, bottom: 0 };
+
+vi.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => NO_INSETS,
+}));
+
+vi.mock('../use-theme', () => ({
+  useTheme: () => ({
+    choice: 'system',
+    scheme: palette.scheme,
+    ready: true,
+    setChoice: () => undefined,
+  }),
+}));
+
+vi.mock('../use-clock', () => ({ useClock: () => TODAY }));
+
+/**
+ * A phone whose owner said no.
+ *
+ * `requestForegroundPermissionsAsync` is the only one of these the walk reaches:
+ * a refusal is answered before a fix is asked for, and the other two are here so
+ * that a change which started asking anyway fails loudly rather than quietly.
+ */
+vi.mock('expo-location', () => ({
+  Accuracy: { Low: 1 },
+  requestForegroundPermissionsAsync: () => Promise.resolve({ granted: false }),
+  getCurrentPositionAsync: () => Promise.reject(new Error('The phone was never asked.')),
+  reverseGeocodeAsync: () => Promise.reject(new Error('The phone was never asked.')),
+}));
+
+vi.mock('../onboarding/geocode', () => ({
+  searchPlaces: () => Promise.resolve([MINNEAPOLIS]),
+  placeFromDevice: () => Promise.reject(new Error('The phone was never asked.')),
+}));
+
+/**
+ * The archive and the forecast, answered from the committed recording.
+ *
+ * `plannedSeason` is deliberately left alone: the season this walk ends on is
+ * built by the real engine over a real derived cell and a real recorded
+ * forecast, so what lands in the store is what a phone would have written.
+ */
+vi.mock('../onboarding/season-for', async (importOriginal) => ({
+  ...(await importOriginal<SeasonFor>()),
+  climateFor: () => Promise.resolve(SEEDED_SEASON.climate),
+  forecastFor: () => Promise.resolve(SEEDED_SEASON.forecast),
+}));
+
+/** The gardener's units, which is what a United States place defaults to. */
+const UNITS = defaultUnitPreferences(MINNEAPOLIS.country);
+
+/**
+ * How many screens a walk may pass through before it is a loop rather than a flow.
+ *
+ * The first flow is seven steps and step 3 takes seven screens of its own, so
+ * twenty is well clear of any honest walk and well short of running forever.
+ */
+const WALK_CEILING = 20;
+
+/** Whatever onboarding wrote, or nothing, which is what the walk ends by reading. */
+let planted: WireSeededSeason | null = null;
+
+/** A store that records the one write onboarding makes and holds no season of its own. */
+function emptyStore(): SeasonHandle {
+  return {
+    season: null,
+    reading: false,
+    plant: (season) => {
+      planted = season;
+    },
+    setPurpose: () => undefined,
+    setCount: () => undefined,
+    addSpace: () => undefined,
+    saveFailed: false,
+  };
+}
+
+/** Opens the app on the first screen of setting up, with no garden behind it. */
+async function firstLaunch(): Promise<void> {
+  await render(
+    <ThemeProvider>
+      <SeasonContextForTests.Provider value={emptyStore()}>
+        <OnboardingScreen units={UNITS} />
+      </SeasonContextForTests.Provider>
+    </ThemeProvider>,
+  );
+}
+
+/** Presses the control with these words on it, wherever on the screen it is. */
+async function press(label: string): Promise<void> {
+  await userEvent.press(screen.getByRole('button', { name: label }));
+}
+
+/**
+ * Presses the last answer on the screen in front of the gardener.
+ *
+ * The last rather than the first, and rather than one named per screen: naming
+ * one per screen would be this test carrying its own copy of tables that
+ * `questions.ts` already owns, and the first answer is the smallest and
+ * shallowest one every question offers. A gardener who takes every smallest
+ * answer describes a bed almost nothing grows in and lands on "Nothing I have
+ * curated suits this bed yet", which is a real screen and a true one, but it is
+ * not the walk this file is about.
+ */
+async function answerTheQuestion(): Promise<void> {
+  const offered = screen
+    .queryAllByRole('button')
+    .filter((control) => control.props['accessibilityLabel'] !== BACK);
+  const last = offered.at(-1);
+  if (last === undefined) throw new Error('The screen offered nothing to press.');
+  await userEvent.press(last);
+}
+
+/** Answers whatever is asked until the read-back offers to confirm it all. */
+async function answerUntilTheReadBack(): Promise<void> {
+  for (let screensPassed = 0; screensPassed < WALK_CEILING; screensPassed += 1) {
+    if (screen.queryByText(THAT_IS_RIGHT) !== null) return;
+    await answerTheQuestion();
+  }
+  throw new Error('The flow never reached the read-back.');
+}
+
+/** Types a town into the one field this flow has, and asks it to be looked up. */
+async function findTheTown(): Promise<void> {
+  await userEvent.type(screen.getByLabelText(TOWN_FIELD_LABEL), 'Minneapolis');
+  await press(FIND_THIS_PLACE);
+  await waitFor(() => {
+    expect(screen.getByText(FOUND_YOU)).toBeTruthy();
+  });
+}
+
+beforeEach(() => {
+  planted = null;
+});
+
+describe('a gardener who will not hand over their location', () => {
+  it('is offered the town, and the town is a screen rather than a promise', async () => {
+    await firstLaunch();
+    await press(USE_MY_LOCATION);
+    await waitFor(() => {
+      expect(screen.getByText(LOCATION_REFUSED)).toBeTruthy();
+    });
+
+    // The refusal names this route in as many words: "Tell me the town
+    // instead." Until 2026-08-13 the control under it cleared the answers and
+    // stepped forward, which landed on the screen that states what was found,
+    // with nothing found and nothing drawn.
+    await press(TYPE_A_POSTCODE);
+    expect(screen.getByText(WHICH_TOWN)).toBeTruthy();
+    expect(screen.getByLabelText(TOWN_FIELD_LABEL)).toBeTruthy();
+  });
+
+  it('gets from first launch to a planted garden without ever giving one', async () => {
+    await firstLaunch();
+    await press(USE_MY_LOCATION);
+    await waitFor(() => {
+      expect(screen.getByText(LOCATION_REFUSED)).toBeTruthy();
+    });
+    await press(TYPE_A_POSTCODE);
+    await findTheTown();
+
+    expect(screen.getByText(MINNEAPOLIS.label)).toBeTruthy();
+    await press(NEXT);
+    await press(OUTDOORS);
+    await answerUntilTheReadBack();
+    await press(THAT_IS_RIGHT);
+    // Step 4 agrees with the bearing the compass is already showing, and steps
+    // 5 and 6 are one press each.
+    await press(NEXT);
+    await answerTheQuestion();
+    await answerTheQuestion();
+
+    const [firstCrop] = screen.getAllByRole('checkbox');
+    if (firstCrop === undefined) throw new Error('The shortlist offered nothing to plant.');
+    await userEvent.press(firstCrop);
+    await press(plantLabel(1));
+
+    await waitFor(() => {
+      expect(planted).not.toBeNull();
+    });
+    const space = planted?.spaces[0];
+    expect(space?.location.label).toBe(MINNEAPOLIS.label);
+    expect(space?.location.source).toBe('manual');
+    expect(space?.plantings).toHaveLength(1);
+  });
+});
+
+describe('the first screen of all', () => {
+  it('draws no way back, because there is nowhere behind it', async () => {
+    await firstLaunch();
+    expect(screen.getByText(WHERE_DO_YOU_LIVE)).toBeTruthy();
+    expect(screen.queryByLabelText(BACK)).toBeNull();
+  });
+
+  it('draws one the moment there is somewhere to go back to', async () => {
+    await firstLaunch();
+    await press(USE_MY_LOCATION);
+    await waitFor(() => {
+      expect(screen.getByText(LOCATION_REFUSED)).toBeTruthy();
+    });
+    await press(TYPE_A_POSTCODE);
+    expect(screen.getByLabelText(BACK)).toBeTruthy();
+  });
+});

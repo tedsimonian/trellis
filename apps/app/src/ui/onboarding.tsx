@@ -7,8 +7,10 @@ import type { SeasonSpan } from '../onboarding/span';
 import { textStyle, useScheme, useThemed } from '../theme';
 import { elevation } from './elevation';
 import { BACK } from '../day/copy';
+import { ChoiceButton } from './controls';
 import { CheckIcon } from './icons';
 import { Pressable } from './pressable';
+import { FailureCard } from './statements';
 
 /**
  * The frame every onboarding screen is drawn in, and the four pieces only this
@@ -33,6 +35,18 @@ import { Pressable } from './pressable';
  * literals, and neither figure is a step of either scale.
  */
 const STEP_TRACK_HEIGHT = tokens.space.xs;
+
+/**
+ * How tall the bar over every step is, in dp.
+ *
+ * The back control's own touch floor and the padding the bar sets around it.
+ * The row holds one 48dp target and nothing else, so on the one screen with no
+ * way back it would otherwise collapse to its padding and pull the progress
+ * track 12dp up the phone between step one and step two. Worked out here rather
+ * than inside the style, because a size written as arithmetic inside one lands
+ * on the scale by accident.
+ */
+const BAR_MIN_HEIGHT = tokens.touch.min + tokens.space['2xs'] + tokens.space.xs;
 
 /**
  * The compass, in the box the prototype draws it in.
@@ -134,8 +148,11 @@ function createStyles(scheme: ColorScheme) {
     // The bar with nothing in it but the way out. The prototype's `.appbar`
     // with a single icon button, which is the one place in this product an icon
     // stands without a word: back is one of the three the icon rule allows.
+    // The bar holds its height whether or not there is a way back in it, so the
+    // track under it sits in the same place on every screen of the flow.
     bar: {
       alignItems: 'flex-start',
+      minHeight: BAR_MIN_HEIGHT,
       paddingBottom: tokens.space.xs,
       paddingHorizontal: tokens.layout.screenGutter,
       paddingTop: tokens.space['2xs'],
@@ -513,6 +530,41 @@ export function Question({
       <Text style={styles.title}>{title}</Text>
       {body === null ? null : <Text style={styles.body}>{body}</Text>}
     </>
+  );
+}
+
+/**
+ * What a step draws when an answer it cannot do without is missing.
+ *
+ * `component-states.html`'s ruled late card, which is what a failure the app has
+ * to say is drawn in: the agent's own heading, the reason under it, and at most
+ * one action. Two steps of this flow can be reached with the answer they draw
+ * from absent, and both used to answer an empty fragment, which draws a blank
+ * stage under a progress bar and a Next that both still work.
+ *
+ * Drawing only. Every sentence arrives as a prop from `onboarding/copy.ts`, and
+ * what the action does is the caller's.
+ *
+ * @param props.heading - The agent's own heading.
+ * @param props.sentence - The reason under it.
+ * @param props.action - What the one control says.
+ * @param props.onAction - What it does.
+ */
+export function MissingAnswer({
+  heading,
+  sentence,
+  action,
+  onAction,
+}: {
+  readonly heading: string;
+  readonly sentence: string;
+  readonly action: string;
+  readonly onAction: () => void;
+}): React.JSX.Element {
+  return (
+    <FailureCard heading={heading} sentence={sentence}>
+      <ChoiceButton label={action} onPress={onAction} />
+    </FailureCard>
   );
 }
 

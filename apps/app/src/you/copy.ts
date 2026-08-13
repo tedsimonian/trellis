@@ -1,6 +1,6 @@
 import type { ZoneSource } from '@trellis/domain';
 
-import { countWordCapitalised } from '../day/copy';
+import { LOOK_AT_THE_GARDEN, countWordCapitalised } from '../day/copy';
 import { MESSAGES_PER_DAY, type Reach } from './reach';
 
 /**
@@ -89,8 +89,22 @@ export function spacesLine(count: number): string {
   return `${String(count)} ${count === 1 ? 'space' : 'spaces'}`;
 }
 
-/** What that row leads to, which is the Garden tab. */
-export const MANAGE_SPACES = 'Add, rename or archive a space';
+/**
+ * What that row leads to, which is the Garden tab and nothing else.
+ *
+ * It said "Add, rename or archive a space" until 2026-08-13 and did none of the
+ * three: the row switches to the Garden tab, adding a space is entered
+ * elsewhere, and renaming and archiving a space are not built anywhere in the
+ * product. That is the captain's rule of 2026-08-12 broken twice over, because a
+ * mark promising a destination is drawn only where the destination exists, and
+ * here the mark was right and the words were wrong.
+ *
+ * So the row says what it does, in the words the day's own way in to the garden
+ * already uses, from the one place they are written: two surfaces naming one
+ * destination must not drift apart. The old words come back when rename and
+ * archive do.
+ */
+export const SEE_THE_GARDEN = LOOK_AT_THE_GARDEN;
 
 /**
  * How many messages a day the product sends, in words.

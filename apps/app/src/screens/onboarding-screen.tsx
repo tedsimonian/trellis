@@ -135,6 +135,31 @@ function stage(flow: OnboardingHandle, units: UnitPreferences): Stage {
 }
 
 /**
+ * What the frame's back control does, or null where this screen has no way back.
+ *
+ * The captain's rule of 2026-08-12: a mark that promises a destination is drawn
+ * only where the destination exists, and `OnboardingFrame` already documents a
+ * null handler as "a screen with no way back". The first screen of a first
+ * garden is that screen, and it had been drawing a chevron wired to `back`,
+ * which moves focus and nothing else.
+ *
+ * The plant list is the one case where the control means something other than
+ * the flow's own way back: it is drawn over whichever step is up, so its way
+ * back is closing it.
+ *
+ * @param flow - The flow.
+ * @returns What the control does, or null where there is no control.
+ */
+function backControl(flow: OnboardingHandle): (() => void) | null {
+  if (flow.state.plantsOpen) {
+    return () => {
+      flow.openPlants(false);
+    };
+  }
+  return flow.hasWayBack ? flow.back : null;
+}
+
+/**
  * The frame both flows are drawn in.
  *
  * @param props.flow - The flow, whichever one it is.
@@ -148,20 +173,14 @@ function FlowScreen({
   readonly flow: OnboardingHandle;
   readonly units: UnitPreferences;
 }): React.JSX.Element {
-  const { kind, cursor, plantsOpen } = flow.state;
+  const { kind, cursor } = flow.state;
   const { body, foot, listed } = stage(flow, units);
   return (
     <OnboardingFrame
       count={stepCount(stepOf(kind, cursor.route), totalSteps(kind))}
       foot={foot}
       listed={listed}
-      onBack={
-        plantsOpen
-          ? () => {
-              flow.openPlants(false);
-            }
-          : flow.back
-      }
+      onBack={backControl(flow)}
       progress={progressOf(kind, cursor.route)}
     >
       {body}

@@ -11,8 +11,8 @@ import type { UnitPreferencesHandle } from '../use-unit-preferences';
 import {
   ACCOUNT,
   HOW_I_REACH_YOU,
-  MANAGE_SPACES,
   MEASUREMENTS,
+  SEE_THE_GARDEN,
   SIGN_OUT,
   TEMPERATURE,
   THEME,
@@ -210,7 +210,7 @@ describe('what leads somewhere, and what does not', () => {
     const opened = vi.fn();
     await draw('light', unitsHandle().handle, { garden: opened });
 
-    await userEvent.press(screen.getByRole('button', { name: new RegExp(MANAGE_SPACES, 'u') }));
+    await userEvent.press(screen.getByRole('button', { name: new RegExp(SEE_THE_GARDEN, 'u') }));
 
     expect(opened).toHaveBeenCalledTimes(1);
   });

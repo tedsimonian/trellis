@@ -83,9 +83,15 @@ function createStyles(scheme: ColorScheme) {
       flexGrow: 1,
       flexShrink: 1,
     },
+    // `text.secondary`, not `text.muted`. The design system's own sunlight
+    // measurements certify `muted` on canvas for the `large` role alone, at 5.33
+    // WCAG and 2.56 in bright overcast, and the floors for body text are 7 and
+    // 2.6; this is 15px regular, which is body by any reading, and it is the
+    // weather figure read outdoors, which is the exact case those measurements
+    // exist for. `secondary` on canvas is certified for body and clears both.
     weatherText: {
       ...textStyle('bodyMedium'),
-      color: color('text.muted', scheme),
+      color: color('text.secondary', scheme),
       textAlign: 'right',
     },
   });
