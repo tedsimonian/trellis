@@ -6,10 +6,10 @@ import type { SpaceRung } from './scale';
 /**
  * The row under the plot, which is the one way into adding a space.
  *
- * The rung that draws it is with the captain, so nothing here pins which rungs
- * answer true. What is pinned is the pair of rules that has to hold whichever
- * way that goes, because a wrong answer to either draws a row with nothing in it
- * or a card with no row to sit on.
+ * The count it starts at was settled on 13 August 2026 and both cards now say
+ * the same thing, so the rungs are pinned here rather than left open. What each
+ * case protects is a shape a wrong answer would draw: a row with nothing in it,
+ * a card with no row to sit on, or a garden nobody can add a second space to.
  */
 
 /** Every rung of the ladder, so no case is left unasked. */
@@ -20,9 +20,17 @@ describe('the row that adds a space', () => {
     if (drawsSpaceCards(rung)) expect(drawsSpaceRow(rung)).toBe(true);
   });
 
+  it('draws the row at one space, holding the add card by itself', () => {
+    // `garden-plot.html`: the row is drawn from one space, and it is the whole
+    // of the way in. No card is drawn for the space itself, because it is
+    // already the whole screen above the row.
+    expect(drawsSpaceRow('single')).toBe(true);
+    expect(drawsSpaceCards('single')).toBe(false);
+  });
+
   it('draws the row on the rung the design system puts the switcher on', () => {
-    // Two or three spaces. `garden-plot.html` says the add card is the last card
-    // in the carousel, so wherever the carousel is drawn the way in exists.
+    // Two or three spaces. The add card is the last card in the carousel, so
+    // wherever the carousel is drawn the way in exists.
     expect(drawsSpaceRow('carousel')).toBe(true);
     expect(drawsSpaceCards('carousel')).toBe(true);
   });

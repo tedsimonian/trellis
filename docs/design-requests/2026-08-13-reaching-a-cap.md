@@ -70,9 +70,8 @@ When the plan holds no more garden, the app draws the card as the system draws i
 The alternative is to stop drawing the card, which the repository's own rule of 12 August 2026 argues for: a mark that promises a destination is drawn only where the destination exists.
 That was not taken, because a card that quietly disappears tells the gardener nothing, and being told is the whole point of a cap.
 
-There is a second reason it matters little today.
-The free plan holds one space, and `garden-scale.html`'s ladder gives a garden of one space no carousel and therefore no add card, so a free gardener never sees it.
-The guard is still enforced, because it becomes reachable the moment `ADD_CARD_AT_ONE_SPACE` is turned on, which is item 1 of the add-a-space request raised the same day.
+This is the path a free gardener actually takes, as of 13 August 2026.
+The captain settled the add card at one space that day, so the row under the plot draws it from the first space up and the free plan's ceiling of one space is met on the screen the card opens rather than at question one.
 
 ## 5. The count question cannot express a ceiling above three
 

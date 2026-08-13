@@ -1,44 +1,34 @@
 import type { SpaceRung } from './scale';
 
 /**
- * Where a gardener starts adding a space, which is the one part of this flow
- * the design system does not settle.
+ * Where a gardener starts adding a space, which is the row under the plot.
  *
- * `garden-plot.html` puts the way in on the carousel and says so twice: "'Add a
- * space' is the last card in the carousel, and it opens the same flow
- * onboarding runs", and "the carousel is where this starts, so it is where the
- * count is set". `garden-scale.html`'s ladder then gives a garden of one space
- * no carousel at all: "Nothing. There is no switcher."
+ * The two cards that describe this row once disagreed about the count it starts
+ * at, and the captain settled it on 13 August 2026: the row is drawn from one
+ * space up, holding the add card by itself until there is a second space to
+ * switch to. Both cards now say so in the same words.
  *
- * Both are right about what they are about. The ladder's column is about
- * switching between spaces, and at one space there is nothing to switch
- * between; adding one is a different job that happens to live on the same row.
- * The result is that a gardener who has just finished setting up, and therefore
- * has exactly one space, can never reach the flow. That gap is with the captain
- * rather than closed here, and this is the one place it is decided.
+ * `garden-plot.html` draws the specimen and states the rule: "The row is drawn
+ * from one space, and it is the whole of the way in ... A gardener who has just
+ * finished setting up has exactly one space, so a way in that begins at two is
+ * no way in at all." `garden-scale.html`'s ladder answers for one space with
+ * "The space. It is the garden, with the add card alone in the row under it",
+ * and keeps "Nothing. There is no switcher." beside it, because switching and
+ * adding are two jobs sharing one row and only switching needs a second space.
  *
- * Four ways it can go, and only the first is a change to this file:
- *
- * - Draw the add card on its own under the plot at one space, with no space
- *   card beside it, and let the carousel take over at two. The system's own
- *   card in the system's own slot, and no new component. Flip the constant.
- * - Run the carousel from one space upward, which draws a card for the space
- *   already on screen. `garden/screen.ts` would build a carousel at the single
- *   rung, and the ladder rules that furniture out in as many words.
- * - Point the You screen's "Add, rename or archive a space" row at the flow
- *   rather than at the Garden tab. `navigation.tsx` and `you-screen.tsx`, and
- *   it contradicts the sentence about where the count is set.
- * - Leave it as it is and accept that the flow is unreachable at one space.
+ * That is why this file holds two rules rather than one: whether the row is
+ * drawn, and whether it carries a card per space. They part at exactly one
+ * count.
  */
 
 /**
  * Whether the add card is drawn for a garden that holds one space.
  *
- * False until the captain answers, which is the state the design system is
- * actually in rather than a guess dressed as a default: at one space the system
- * draws no row under the plot at all.
+ * True, which is what the design system now draws. It stays a named constant
+ * rather than being folded into the rule below, because it is the one figure
+ * either card could move and this is where a reader looks for it.
  */
-const ADD_CARD_AT_ONE_SPACE = false;
+const ADD_CARD_AT_ONE_SPACE = true;
 
 /**
  * Whether the row under the plot is drawn, and therefore whether the way into

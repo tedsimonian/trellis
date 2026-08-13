@@ -432,11 +432,10 @@ Containers run 1 to 6 at full size, 7 to 12 scaled, and 13 upward become a short
 The carousel's 73dp card and 57dp thumbnail are derived from the row width rather than fixed, so "exactly four cards fit the row" stays true on every phone instead of only on the one the system drew.
 **The seeded garden has one space, so the app itself only ever draws the bottom rung today.** Every rung above it is covered by `screen.test.ts` and `scale.test.ts` against hand-built gardens.
 
-**Whether a garden of one space draws the row that adds a second is `apps/app/src/garden/add-entry.ts`, and it is the one open decision in this flow.**
-`garden-plot.html` puts the way in on the carousel and says the carousel is where the count is set; `garden-scale.html`'s ladder gives a garden of one space no switcher at all.
-Both are right about what they are about, and together they leave a gardener who has just finished setting up unable to reach the flow.
-The file states all four ways it can go and holds the switch, currently off, so wiring the captain's answer in is one constant rather than a rewrite.
-`garden/screen.ts` reads it and nothing else does: `carousel: null` means no row, and `carousel: []` means the add card alone.
+**The row under the plot is drawn from one space up, and `apps/app/src/garden/add-entry.ts` is where that is decided.**
+The captain settled it on 13 August 2026, after the two cards were found to disagree, and both now say the same thing: `garden-plot.html` draws the row at one space holding the add card by itself, and `garden-scale.html`'s ladder answers for one space with "the add card alone in the row under it" while keeping "There is no switcher" beside it.
+Switching and adding are two jobs sharing one row, and only switching needs a second space to exist.
+`garden/screen.ts` reads the two rules and nothing else does: `carousel: null` means no row, and `carousel: []` means the add card alone.
 
 **A space's containers are named by their kind, and the category word is what a mixture is called.**
 `containersNamed` and `uniformContainerKind` in `packages/domain/src/garden.ts` are the whole rule, and the words come from the same enumeration `CONTAINER_KIND_NAMES` reads.
@@ -743,10 +742,10 @@ The row is the last thing on the Garden tab's space, under a heading of its own,
 `apps/app/src/garden/purpose.ts` holds the four answers, their order and the row; `ui/purpose-choices.tsx` is the one drawing of that question, which both step 5 and the space read, because two copies of a closed question is how two surfaces come to disagree about what a bed can be for.
 Changing it moves nothing else: `garden-plot.html` says the answer "changes what is offered next and nothing else", so `withSpacePurpose` in `day/season.ts` carries the plantings, the tasks and the diary over untouched.
 
-**There is no add-a-space flow, and the carousel's Add card is a card rather than a control because of it.**
-The captain settled on 2026-08-12 that adding a second space asks what that bed is for rather than inheriting the first bed's answer, and the flow that would ask it does not exist yet.
-Building it needs `replaySeason` to take several spaces in one pass under one shared weekly cap, since `weeklyBudgetReason` counts per replay and a second replay would hand the gardener a second week's worth of jobs, and it needs a call on whether adding a space re-plans the season the gardener has been answering against.
-Neither is settled, so the row above is what shipped and the flow is its own task.
+**Adding a space is the same six screens setting up runs, pushed over the Garden tab from the add card.**
+`AddSpaceScreen` in `screens/onboarding-screen.tsx` is `useOnboarding` on `another-space`, so where the gardener lives and how much time they have are carried over and never asked twice, and finishing re-plans from today across every space under the one shared weekly budget.
+The card that opens it is a control at every count, because the row is drawn from one space up; see the entry above.
+`AddSpaceRoute` in `navigation.tsx` asks the plan before it builds a flow at all, so the free tier's one space is met on the screen the card opens rather than at question one.
 
 **Never invent a number.**
 Every figure a task states comes from a curated crop record with three citations behind it.

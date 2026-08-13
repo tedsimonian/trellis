@@ -42,6 +42,10 @@ const DRAWN_SOURCES = [
   'apps/app/src/you/copy.ts',
   'apps/app/src/sign-out.ts',
   'apps/app/src/season/copy.ts',
+  // What a gardener is told when their plan holds no more garden. Its own file
+  // for the reason the six above have one: `eslint.config.mjs` names it in the
+  // folk-measure and hardcoded-unit gates.
+  'apps/app/src/entitlement/copy.ts',
   'apps/app/src/generated/seeded-season.ts',
   'apps/app/src/garden/harness-garden.ts',
   // The task engine's own templates. The diary's headlines and notes are
