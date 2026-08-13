@@ -17,7 +17,7 @@ import { SeasonButton } from './icons';
  * what the weather is doing in it.
  *
  * The system sets this surface in its serif, because it narrates rather than
- * asking for anything, and the serif is bundled now: see `display-font.tsx`. The
+ * asking for anything, and the serif is bundled now: see `bundled-fonts.tsx`. The
  * step is `displayHeader`, read whole from the token document, whose stated use
  * is the header of a surface inside a screen and names this date in the words
  * that define it.

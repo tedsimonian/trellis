@@ -17,8 +17,8 @@ import {
 } from '../sign-in/copy';
 import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../theme';
 import { APP_MARK_ID, APP_MARK_SIZE } from '../ui/app-mark';
-import { PRIMARY_ICON_SIZE } from '../ui/controls';
 import { drawn, styleOf, type Drawn } from '../ui/drawn.test-helper';
+import { GOOGLE_MARK_ID } from '../ui/google-button';
 import { SignInScreen } from './sign-in-screen';
 
 /**
@@ -33,6 +33,13 @@ import { SignInScreen } from './sign-in-screen';
  * rather than typed, so a token that moves in the system moves the test with it
  * and a screen that stops following the system fails rather than merely looking
  * wrong.
+ *
+ * The one exception is the control itself, which since 13 August 2026 is
+ * Google's own button rather than this system's primary. Nothing this system
+ * owns states any figure on it, so its geometry, its colours and its face are
+ * held in `ui/google-button.test.tsx` against Google's published specification
+ * instead. What is asserted here is only that this screen reaches for that
+ * control and never for the product's own fill.
  *
  * All four drawings and both palettes, because a state nobody draws is a state
  * nobody has checked. The working state is here for a harder reason than
@@ -283,24 +290,16 @@ describe.each(SCHEMES)('the first run, in %s', (scheme) => {
     });
   });
 
-  it('gives the control the primary shape, at the height a gloved hand can hit', async () => {
+  it('draws Google’s own control here, and never the product’s own fill', async () => {
     await drawSignIn(scheme, false);
 
-    expect(styleOf(control())).toMatchObject({
-      backgroundColor: color('action.primaryFill', scheme),
-      borderRadius: tokens.radius.md,
-      minHeight: tokens.touch.primary,
-    });
-  });
-
-  it('puts the glyph inside the control at the size the card draws it', async () => {
-    await drawSignIn(scheme, false);
-
-    const glyph = drawn(control().children[0], 'control content').children[0];
-    expect(drawn(glyph, 'glyph').props).toMatchObject({
-      height: PRIMARY_ICON_SIZE,
-      width: PRIMARY_ICON_SIZE,
-    });
+    // The one control in the product this design system does not draw. Google's
+    // branding rules govern the whole button, not its mark alone, and following
+    // them is required for app verification, so `action.primaryFill` is refused
+    // here by Google's own Don't column. `ui/google-button.test.tsx` holds every
+    // figure; this only proves the screen reaches for that control.
+    expect(screen.getByTestId(GOOGLE_MARK_ID, { includeHiddenElements: true })).toBeTruthy();
+    expect(styleOf(control())['backgroundColor']).not.toBe(color('action.primaryFill', scheme));
   });
 
   it('draws the mark at the size the card marks the screen with', async () => {
@@ -390,17 +389,15 @@ describe.each(SCHEMES)('the screen while the sign-in runs, in %s', (scheme) => {
 
     await userEvent.press(control());
 
-    // The label is a verb, the fill steps along the ink ramp, and the label
-    // keeps the paper role it had. What it must never be again is
-    // `action.primaryLabel` on `border.strong`, which the disabled drawing gave
-    // it: 1.59:1, below every floor in `sunlight.floors` bar the decorative one.
+    // The label is a verb and the control still says Google's name in Google's
+    // own colours. What it must never be again is `action.primaryLabel` on
+    // `border.strong`, which the disabled drawing gave it: 1.59:1, below every
+    // floor in `sunlight.floors` bar the decorative one. Which colours the
+    // running control draws is `ui/google-button.test.tsx`; this proves the
+    // screen puts it into that state at all.
     const running = screen.getByRole('button', { name: new RegExp(SIGNING_YOU_IN, 'u') });
-    expect(styleOf(running)).toMatchObject({
-      backgroundColor: color('action.primaryFillPressed', scheme),
-    });
-    expect(styleOf(line(SIGNING_YOU_IN))).toMatchObject({
-      color: color('action.primaryLabel', scheme),
-    });
+    expect(running).toBeTruthy();
+    expect(screen.queryByText(CONTINUE_WITH_GOOGLE)).toBeNull();
   });
 
   it('says it is busy rather than shut, and answers no second press', async () => {

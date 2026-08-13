@@ -20,7 +20,7 @@ import { LeafIcon } from './icons';
  * garden is the decision this surface exists to hold.
  *
  * The system sets all three headings in its serif, because the diary narrates,
- * and the serif is bundled now: see `display-font.tsx`. All three take
+ * and the serif is bundled now: see `bundled-fonts.tsx`. All three take
  * `displaySmall`, read whole from the token document, whose stated use is the
  * diary itself: its month, its dates and an entry heading. Version 2.2.0 named
  * the three of them in that one line and brought the cards onto the step, so the

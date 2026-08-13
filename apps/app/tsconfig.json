@@ -42,6 +42,9 @@
     // What a bundled font file is. Declared by hand because Expo's own types do
     // not cover an asset, and the generated `expo-env.d.ts` is not in git.
     "fonts.d.ts",
+    // The same, for the one picture file the app draws: Google's own mark on
+    // Google's own button.
+    "images.d.ts",
     // The drawn suite's own setup, which runs in Node under Vitest rather than
     // on the device. Named for the same reason: type-aware lint rules need it in
     // a program.

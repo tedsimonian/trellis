@@ -47,7 +47,7 @@ The data itself is licensed CC BY 4.0 by the national weather services behind it
 
 ## Source Serif 4, bundled in the phone app
 
-The app carries one typeface, because the design system sets every narrative surface in a serif and Android ships no serif to fall back to.
+The design system sets every narrative surface in a serif and Android ships no serif to fall back to, so the app carries one.
 It is Source Serif 4 Semibold, version 4.005, under the [SIL Open Font Licence 1.1](https://openfontlicense.org).
 The file and the licence are committed together in `apps/app/assets/fonts`, and the README beside them records the release it came from and its checksum.
 
@@ -55,12 +55,35 @@ The licence allows bundling the font inside an application, including a paid one
 
 **The notice travels with the font.**
 Wherever the font goes, the copyright notice and the licence go with it.
-In this repository that is `apps/app/assets/fonts/LICENSE.md`.
+In this repository that is `apps/app/assets/fonts/SourceSerif4-LICENSE.md`.
 **The app itself has no screen that lists third-party notices**, so an installed build carries the font without carrying the notice, and adding that screen is a gate on any public release rather than a nice-to-have.
 
 **The Reserved Font Name is `Source`.**
 A modified version of the font may not use it.
 Nothing modifies the font: the file is the released one, byte for byte, and the checksum in the README is how that stays checkable.
+
+## Google Sans, bundled for one control
+
+Google names Google Sans Medium for the Sign in with Google button, and following its branding rules is required for app verification, so the app carries that face too.
+It is Google Sans Medium, version 13.002, under the same [SIL Open Font Licence 1.1](https://openfontlicense.org), taken from the family download Google Fonts publishes.
+The file and the licence sit beside the serif in `apps/app/assets/fonts`, and the README there records where it came from and its checksum.
+
+The licence asks for the same two things the serif's does.
+The copyright notice travels with the font: Google's own licence file carries none, so the notice is the one inside the font, and the README quotes it.
+The Reserved Font Name is `Google Sans`, and nothing here modifies the file.
+
+**Google's branding rules are separate from the licence and are the stricter of the two.**
+The licence would let this face be set anywhere.
+The branding rules govern one control, so that is the only place in the product it is drawn.
+
+## Google's own mark, on that same control
+
+`apps/app/assets/google/google-g.png` is Google's published mark, byte for byte, and the README beside it records the address it was downloaded from and its checksum.
+The terms are [Sign in with Google Branding Guidelines](https://developers.google.com/identity/branding-guidelines) rather than a software licence, and they are a release gate: following them is required for app verification.
+
+They fix the whole control rather than the mark alone, which is why the app draws Google's own button on the sign-in screen and not its own.
+The mark's size and colours may not be changed, it may not be stretched, and it may not sit on a fill that is not one of Google's three.
+`apps/app/src/ui/google-button.tsx` states every figure and where Google states it.
 
 ## PGlite, used only for the immutability probes
 

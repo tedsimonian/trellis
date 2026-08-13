@@ -472,6 +472,37 @@ export default tseslint.config(
     },
   },
   {
+    // The one control in the product that this design system does not draw, and
+    // therefore the one file where a colour off the palette and a size off the
+    // scale are correct rather than a defect.
+    //
+    // Google's branding rules fix the fill, the stroke, the ink, the radius, the
+    // padding and the label metrics of the Sign in with Google button, and
+    // following them is required for app verification. Three of Google's figures
+    // happen to land on a token of ours at the scale the captain chose and the
+    // other four land on nothing, so the file states every one of them as
+    // Google's own number rather than reading any of them from
+    // `@trellis/design-tokens`: a token that moved would otherwise silently move
+    // a figure Google fixes. `apps/app/src/ui/google-button.tsx` carries the
+    // whole of the reasoning, and the design system states it in a section of
+    // `screens-sign-in.html` called "The one control this system does not own".
+    //
+    // Only the design-value selectors come off, and only here. The wall-clock
+    // ban and the hardcoded-unit ban are restated, because
+    // `no-restricted-syntax` replaces its options per file rather than merging
+    // them.
+    //
+    // The control's own drawn test is named beside it, because its fixture is
+    // Google's published specification rather than a token: writing those
+    // figures out is what makes the test fail when somebody moves one.
+    // `**/*.test.ts` already lifts these rules for the pure suite and does not
+    // match a `.tsx`.
+    files: ['apps/app/src/ui/google-button.tsx', 'apps/app/src/ui/google-button.test.tsx'],
+    rules: {
+      'no-restricted-syntax': ['error', ...NO_WALL_CLOCK, ...NO_HARDCODED_UNITS],
+    },
+  },
+  {
     // The two edges allowed to read the wall clock: the phone's, and the
     // scheduler's. Same carve-out `tools/**` gets and for the same reason: the
     // ban is on the engine reading a clock, never on the edge that has to hand

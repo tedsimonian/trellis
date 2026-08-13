@@ -23,7 +23,7 @@ import { useThemeCrossFade } from './use-theme-cross-fade';
  * steps ask for.
  *
  * Read from the token document rather than typed, because it has to be the same
- * string in two places: here, where a style asks for it, and `display-font.tsx`,
+ * string in two places: here, where a style asks for it, and `bundled-fonts.tsx`,
  * where the file is registered. Two spellings of it would draw the platform's own
  * serif and say nothing about it.
  */
@@ -43,8 +43,8 @@ export const DISPLAY_FONT_FAMILY = tokens.type.fontFamily.display.token;
  * **A display step is only safe because nothing is drawn until the face is
  * registered.** An unregistered family does not fail, it substitutes: iOS finds
  * Georgia and Android finds its sans, so the surface looks close enough on the
- * phone it was checked on and wrong on the other. `DisplayFontGate` in
- * `display-font.tsx` is what closes that path, by holding the first frame until
+ * phone it was checked on and wrong on the other. `BundledFontGate` in
+ * `bundled-fonts.tsx` is what closes that path, by holding the first frame until
  * `expo-font` has the file.
  *
  * The case transform is part of the step where the system declares one, so it is

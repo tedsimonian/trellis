@@ -14,10 +14,9 @@ import {
   RETURNING_TITLE,
   SIGNING_YOU_IN,
 } from '../sign-in/copy';
-import { textStyle, useScheme, useThemed } from '../theme';
+import { textStyle, useThemed } from '../theme';
 import { AppMark } from '../ui/app-mark';
-import { PRIMARY_ICON_SIZE, PrimaryButton } from '../ui/controls';
-import { CheckIcon } from '../ui/icons';
+import { GoogleButton } from '../ui/google-button';
 import { FailureCard } from '../ui/statements';
 import { RestBand } from '../ui/weather-band';
 
@@ -53,16 +52,26 @@ import { RestBand } from '../ui/weather-band';
  * after the only thing that can act on it is a reason read too late. The note
  * keeps its own place under the control, because the two no longer share a slot.
  *
+ * **The one control is Google's own, and it is the only control in the product
+ * that this design system does not draw.** Google's branding rules govern the
+ * whole button rather than its mark alone, and following them is required for
+ * app verification, so a white slab on a screen of dark ones is correct here and
+ * is not a mistake to be corrected back. `ui/google-button.tsx` carries the
+ * whole of the reasoning, and `screens-sign-in.html` has a section of its own
+ * called "The one control this system does not own".
+ *
  * **While the sign-in runs the control draws its working state.** It is not
- * greyed out: the label becomes a verb, the fill steps along the ink ramp and
- * three pips stand after it, which is `component-controls.html`'s own drawing.
- * The control it replaced drew `action.primaryLabel` on `border.strong`, which
- * measures 1.59:1 and sat below every floor in `sunlight.floors` except the
- * decorative one, and it was the whole of what a gardener saw for as long as a
- * sign-in takes.
+ * greyed out: the label becomes a verb and three pips stand after it, which is
+ * `component-controls.html`'s own drawing. What does not happen on this one
+ * control is the other half of that rule, because the fill is Google's and a
+ * fourth fill is refused by its rules by name. The control this replaced greyed
+ * itself out, drawing `action.primaryLabel` on `border.strong`, which measures
+ * 1.59:1 and sat below every floor in `sunlight.floors` except the decorative
+ * one, and it was the whole of what a gardener saw for as long as a sign-in
+ * takes.
  *
  * The title takes `displayLarge`, which is the step the card sets it at and a
- * serif step. That is only safe because `DisplayFontGate` holds the first frame
+ * serif step. That is only safe because `BundledFontGate` holds the first frame
  * until Source Serif 4 is registered: an unregistered family substitutes rather
  * than failing, and this is the first screen anybody sees.
  */
@@ -152,7 +161,6 @@ export function SignInScreen({
   onSignIn,
   landingNote = null,
 }: SignInScreenProps): React.JSX.Element {
-  const scheme = useScheme();
   const styles = useThemed(THEMES);
   const insets = useSafeAreaInsets();
   const [signingIn, setSigningIn] = useState(false);
@@ -188,13 +196,13 @@ export function SignInScreen({
         {problem === null ? null : (
           <FailureCard heading={COULD_NOT_SIGN_YOU_IN} sentence={problem} />
         )}
-        <PrimaryButton
-          icon={<CheckIcon color={color('action.primaryLabel', scheme)} size={PRIMARY_ICON_SIZE} />}
-          label={signingIn ? SIGNING_YOU_IN : CONTINUE_WITH_GOOGLE}
+        <GoogleButton
+          label={CONTINUE_WITH_GOOGLE}
           onPress={() => {
             void handleSignIn();
           }}
           working={signingIn}
+          workingLabel={SIGNING_YOU_IN}
         />
         {/* The promise, which stays where it is whatever else is on the screen.
             It shared a slot with the failure until 2026-08-12, when the failure

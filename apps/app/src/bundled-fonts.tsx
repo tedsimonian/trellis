@@ -2,17 +2,26 @@ import { color, type ColorScheme } from '@trellis/design-tokens';
 import { useFonts } from 'expo-font';
 import { StyleSheet, View } from 'react-native';
 
+import GOOGLE_SANS_MEDIUM from '../assets/fonts/GoogleSans-Medium.ttf';
 import SOURCE_SERIF_4_SEMIBOLD from '../assets/fonts/SourceSerif4-Semibold.ttf';
 import { DISPLAY_FONT_FAMILY, useThemed } from './theme';
 
 /**
- * The one thing that has to be true before a narrative surface may be drawn: the
- * system's serif is registered with the platform.
+ * The two faces that have to be registered with the platform before the app may
+ * be drawn: the design system's serif, and Google's own face on Google's own
+ * button.
  *
  * The design system sets everything that narrates in Source Serif 4 and
  * everything that asks for an action in the platform sans. Only half of that is
  * free: the sans is already on the phone, and the serif is a file this app
  * carries. `assets/fonts` holds it, with the licence it ships under.
+ *
+ * The second face is not the design system's at all. Google names Google Sans
+ * Medium for the sign-in button, and following Google's branding rules is
+ * required for app verification, so the face it names is bundled and drawn for
+ * real rather than approximated with Roboto. It went to the Open Font Licence
+ * this year, which it was not under when that screen was first drawn. It is used
+ * on that one control and nowhere else: see `ui/google-button.tsx`.
  *
  * **A missing face is invisible, which is why this gate exists.** React Native
  * does not fail on a family it cannot find, it substitutes: iOS answers with
@@ -20,25 +29,41 @@ import { DISPLAY_FONT_FAMILY, useThemed } from './theme';
  * file is registered looks nearly right on one platform and plainly wrong on the
  * other, and nobody notices until somebody holds the two phones side by side.
  * Bundling the serif is exactly the change that used to be deferred for this
- * reason, and a gate is what stops the deferral coming back as a defect.
+ * reason, and a gate is what stops the deferral coming back as a defect. The
+ * same argument covers Google's face, and it covers it harder: a substituted
+ * label there is a rule broken rather than a surface looking off.
  */
 
 /**
- * The face, under the name the type scale asks for.
+ * The name Google's face is registered under, and the name its one control asks
+ * for.
  *
- * One file, and it is the semi-bold cut rather than the regular one, because
- * every display step in the scale asks for weight 600. Bundling the regular and
- * letting the renderer thicken it is how a serif ends up looking like a different
- * typeface on Android, where the synthesis is a smear rather than a face.
+ * Not read from the token document, because it is not a token: the design system
+ * owns nothing about that control. See `ui/google-button.tsx`.
+ */
+export const GOOGLE_SANS_FAMILY = 'GoogleSans-Medium';
+
+/**
+ * The faces, under the names the things that draw them ask for.
+ *
+ * One file each, and each is the cut that is wanted rather than a lighter one
+ * the renderer is asked to thicken. Every display step in the scale asks for
+ * weight 600, and Google names the Medium cut, which is 500. Bundling a regular
+ * and letting the renderer synthesise the weight is how a face ends up looking
+ * like a different typeface on Android, where the synthesis is a smear rather
+ * than a face.
  *
  * Built once at module load. `useFonts` reads its map on the first render and
  * never again, so a fresh object per render would be a lie about what can
  * change.
  */
-const FACES = { [DISPLAY_FONT_FAMILY]: SOURCE_SERIF_4_SEMIBOLD } as const;
+const FACES = {
+  [DISPLAY_FONT_FAMILY]: SOURCE_SERIF_4_SEMIBOLD,
+  [GOOGLE_SANS_FAMILY]: GOOGLE_SANS_MEDIUM,
+} as const;
 
-/** How a test finds the frame drawn while the face is still being registered. */
-export const DISPLAY_FONT_WAIT_ID = 'display-font-wait';
+/** How a test finds the frame drawn while the faces are still being registered. */
+export const BUNDLED_FONT_WAIT_ID = 'bundled-font-wait';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -53,7 +78,7 @@ function createStyles(scheme: ColorScheme) {
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
 /**
- * Holds the app until the serif can be drawn in.
+ * Holds the app until both bundled faces can be drawn in.
  *
  * **What the first frame is: the canvas, in the palette the app resolved to, and
  * nothing on it.** Registering a face is a read of a file the binary already
@@ -76,11 +101,11 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  * on iOS. A crash in a development build says what happened; a substitution says
  * nothing.
  *
- * @param props.children - Everything that may be drawn once the face is there.
- * @returns The children, or the canvas while the face is being registered.
- * @throws {Error} When the bundled face cannot be registered.
+ * @param props.children - Everything that may be drawn once the faces are there.
+ * @returns The children, or the canvas while the faces are being registered.
+ * @throws {Error} When a bundled face cannot be registered.
  */
-export function DisplayFontGate({
+export function BundledFontGate({
   children,
 }: {
   readonly children: React.ReactNode;
@@ -90,10 +115,10 @@ export function DisplayFontGate({
 
   if (error !== null) {
     throw new Error(
-      `The bundled display face ${DISPLAY_FONT_FAMILY} could not be registered, so no narrative surface can be drawn: ${error.message}`,
+      `A bundled face of ${Object.keys(FACES).join(' and ')} could not be registered, so no surface can be drawn: ${error.message}`,
     );
   }
 
-  if (!loaded) return <View style={styles.canvas} testID={DISPLAY_FONT_WAIT_ID} />;
+  if (!loaded) return <View style={styles.canvas} testID={BUNDLED_FONT_WAIT_ID} />;
   return <>{children}</>;
 }

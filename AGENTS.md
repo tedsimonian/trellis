@@ -1104,11 +1104,22 @@ Ask for the card's intent rather than eyedropping its SVG, and where the palette
 The status palette predates the heat family, so a heat task takes the blue the task card defines as "weather you cannot argue with", which is the closest true statement the system currently makes.
 The window-bar track height was the other one, and it is now `layout.windowBarTrack`.
 
-**The display family is bundled, and a display step is only safe because of a gate.**
-Source Serif 4 Semibold is committed in `apps/app/assets/fonts` with its Open Font Licence, registered by `apps/app/src/display-font.tsx`, and asked for by the `family` each step of the scale carries: `textStyle` reads the family off the step, so the serif narrates and the platform sans instructs without a caller choosing either.
-A family React Native cannot find is not an error, it substitutes, and iOS finds Georgia while Android finds a sans, so `DisplayFontGate` holds the first frame at the canvas colour until the face is registered and throws if it cannot be.
+**Two faces are bundled, and a step that names one is only safe because of a gate.**
+Both are committed in `apps/app/assets/fonts` with their Open Font Licences and registered by `apps/app/src/bundled-fonts.tsx`.
+Source Serif 4 Semibold is the design system's, asked for by the `family` each step of the scale carries: `textStyle` reads the family off the step, so the serif narrates and the platform sans instructs without a caller choosing either.
+Google Sans Medium is not the design system's at all and is drawn on one control; see "The one control this product does not own".
+A family React Native cannot find is not an error, it substitutes, and iOS finds Georgia while Android finds a sans, so `BundledFontGate` holds the first frame at the canvas colour until both faces are registered and throws if either cannot be.
 Never draw a text step with a family, and never name `System`: the absence is what leaves San Francisco and Roboto to the platform.
-The licence is recorded in `docs/licensing.md`; the app has no third-party notice screen, and that is a gate on any public release.
+Both licences are recorded in `docs/licensing.md`; the app has no third-party notice screen, and that is a gate on any public release.
+
+**The one control this product does not own is the Sign in with Google button.**
+Captain's decision, 2026-08-13.
+Google's branding rules govern the whole control rather than its mark alone, and following them is required for app verification, so this is a submission gate rather than a taste question: the standard colour G may not sit on a fill that is not Google's light, dark or neutral, and `action.primaryFill` is neither.
+`apps/app/src/ui/google-button.tsx` is that control and carries the whole of the reasoning, the design system states it in a section of `screens-sign-in.html` called "The one control this system does not own", and `eslint.config.mjs` exempts that one file from the hardcoded-colour gate by name.
+**Nothing on it is a token and nothing on it may be made one**: every figure is Google's own at the scale of 1.2 the captain chose, written out rather than read from `@trellis/design-tokens`, because three of them land on a token of ours by arithmetic and a token that moved must not move a figure Google fixes.
+The mark is Google's own PNG in `apps/app/assets/google`, never redrawn, because `react-native-svg` renders neither the `foreignObject` nor the conic gradient the official SVG is built from.
+Google's light theme goes in the light palette and its neutral theme in the dark one, because its own dark fill separates from our dark canvas by 1.02:1.
+Every state past the resting one is ours, since Google publishes only the resting one, so the focus ring and the working state are the system's; the pressed state is deliberately undrawn and left to the platform, and `ui/google-button.test.tsx` holds every figure against Google's published specification.
 
 **Which display step a heading takes is decided by the step's own `usage` string, never by measuring the card.**
 Version 2.2.0 consolidated the display scale onto five steps and gave each one a sentence naming the surfaces it is for, which is what settled the drift where the cards drew narrative headings at 19, 21, 22, 27 and 28 and the scale had three steps none of them landed on.

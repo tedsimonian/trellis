@@ -93,22 +93,19 @@ const CHOICE_TICK_SIZE = tokens.icon.size.sm;
 export const CHOICE_GLYPH_SIZE = tokens.icon.size.md;
 
 /**
- * How big a glyph standing inside the primary control is, in dp.
+ * How far a glyph standing inside the primary control stands from the label it
+ * introduces, in dp.
  *
- * `screens-sign-in.html` draws it at 24 and names the token: `icon.size.md`.
- * This was 22 until 2026-08-12, taken off `scenario-onboarding.html`, which drew
- * 22 before the rhythm push moved that card onto the icon scale. The caller
- * draws the glyph, so the size the control expects is stated here rather than
- * assumed there.
- */
-export const PRIMARY_ICON_SIZE = tokens.icon.size.md;
-
-/**
- * How far that glyph stands from the label it introduces, in dp.
+ * `scenario-onboarding.html` draws `margin-right:12px` and names the token:
+ * `space.sm`. This was 10 until 2026-08-12, taken off the same card before the
+ * rhythm push moved it onto the spacing scale.
  *
- * `screens-sign-in.html` draws `margin-right:12px` and names the token:
- * `space.sm`. This was 10 until 2026-08-12, for the same reason
- * `PRIMARY_ICON_SIZE` was 22.
+ * The size that glyph is drawn at was a constant beside this one until
+ * 2026-08-13, when the sign-in screen's control became Google's own and left it
+ * with no caller at all. The one primary in the system that still carries a
+ * glyph is the photo route at onboarding step 3, which is undrawn, so the size
+ * is named in the `icon` prop's own documentation rather than kept as a constant
+ * nothing reads.
  */
 const PRIMARY_ICON_GAP = tokens.space.sm;
 
@@ -148,6 +145,24 @@ const WORKING_PIP_OPACITIES = [0.9, 0.55, 0.25] as const;
  * outweigh the words it follows.
  */
 const COUNTED_ARROW_SIZE = 12;
+
+/**
+ * The label and its three pips as one line, so the pips read as punctuation on
+ * the verb rather than as a mark of their own beside it.
+ *
+ * Outside the per-palette stylesheets because it carries no colour, and exported
+ * because a fourth control has a working state and is not drawn by this system:
+ * `./google-button` draws Google's own button and takes the working state from
+ * here, which is where it belongs, since Google publishes the resting state and
+ * nothing else. A second copy of this row is how the two would drift apart.
+ */
+export const WORKING_LABEL_ROW = StyleSheet.create({
+  row: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: WORKING_PIP_GAP,
+  },
+}).row;
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -391,13 +406,6 @@ function createStyles(scheme: ColorScheme) {
     outlineWorking: {
       backgroundColor: color('bg.sunken', scheme),
     },
-    // The label and its three pips as one line, so the pips read as punctuation
-    // on the verb rather than as a mark of their own beside it.
-    workingBody: {
-      alignItems: 'center',
-      flexDirection: 'row',
-      gap: WORKING_PIP_GAP,
-    },
     workingPip: {
       borderRadius: tokens.radius.pill,
       height: WORKING_PIP_SIZE,
@@ -438,9 +446,13 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  * says on each of the three. React Native has no `currentColor`, so the caller
  * resolves the role its own label is drawn in and hands it over.
  *
+ * Exported for `./google-button`, which is Google's own control and therefore
+ * has none of this system's fills to step along, but still has a working state,
+ * because Google publishes the resting state and nothing else.
+ *
  * @param props.ink - The colour the label beside them is drawn in.
  */
-function WorkingPips({ ink }: { readonly ink: string }): React.JSX.Element {
+export function WorkingPips({ ink }: { readonly ink: string }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
     <>
@@ -466,10 +478,13 @@ function WorkingPips({ ink }: { readonly ink: string }): React.JSX.Element {
  *        drawing says the control is shut, and a control mid-act is the opposite
  *        of shut. The caller supplies the verb, because only the caller knows
  *        what was pressed.
- * @param props.icon - A glyph before the label, drawn at `PRIMARY_ICON_SIZE` in
- *        the `action.primaryLabel` role. The system puts one here only where the
- *        control hands off to something outside the product, so it is the
- *        caller's to supply and never a decoration this control adds.
+ * @param props.icon - A glyph before the label, drawn at `tokens.icon.size.md`
+ *        in the `action.primaryLabel` role. The system puts one here only where
+ *        the control hands off to something outside the product, so it is the
+ *        caller's to supply and never a decoration this control adds. Nothing in
+ *        the app passes one today: the screen that did now draws Google's own
+ *        control instead, and the only other one the system draws is the
+ *        undrawn photo route at onboarding step 3.
  */
 export function PrimaryButton({
   label,
@@ -504,7 +519,7 @@ export function PrimaryButton({
     >
       <View style={styles.primaryContent}>
         {icon}
-        <View style={styles.workingBody}>
+        <View style={WORKING_LABEL_ROW}>
           <Text style={[styles.primaryLabel, shut && styles.primaryDisabledLabel]}>{label}</Text>
           {working ? <WorkingPips ink={color('action.primaryLabel', scheme)} /> : null}
         </View>
@@ -830,7 +845,7 @@ export function OutlineButton({
         working && styles.outlineWorking,
       ]}
     >
-      <View style={styles.workingBody}>
+      <View style={WORKING_LABEL_ROW}>
         <Text style={styles.outlineLabel}>{label}</Text>
         {working ? <WorkingPips ink={color('action.secondaryLabel', scheme)} /> : null}
       </View>
