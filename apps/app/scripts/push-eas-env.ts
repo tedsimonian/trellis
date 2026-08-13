@@ -1,9 +1,14 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 
-import { resolveBuildEnv, resolveProductionEnv } from '../build-env';
-import { PRODUCTION_ENV_KEYS, PUBLIC_ENV_KEYS } from '../src/env-contract';
-import type { PartialPublicEnv, PublicEnv } from '../src/env-contract';
+import {
+  DEVELOPMENT_ENV_FILE,
+  PRODUCTION_ENV_FILE,
+  resolveBuildEnv,
+  resolveProductionEnv,
+} from '../build-env';
+import { PUBLIC_ENV_KEYS } from '../src/env-contract';
+import type { PartialPublicEnv } from '../src/env-contract';
 
 /**
  * The EAS environments that take the development values.
@@ -24,7 +29,7 @@ const DEVELOPMENT_EAS_ENVIRONMENTS = ['development', 'preview'] as const;
  *
  * What a push to `main` builds and updates, against the production Supabase
  * project. Nothing from the development half reaches it: its values come from
- * the `PROD_` names and from nowhere else.
+ * `.env.production` and from nowhere else.
  */
 const PRODUCTION_EAS_ENVIRONMENT = 'production';
 
@@ -91,19 +96,21 @@ function setVariable(appDir: string, environment: string, name: string, value: s
  * @param appDir - The `apps/app` directory.
  * @param environment - The EAS environment to write into.
  * @param values - The validated values for that environment.
- * @param sourceKeyFor - Names the `.env` key a value comes from, so a skip
- *   message names the line the reader has to go and add.
+ * @param sourceFile - The repository file those values were read from, so a
+ *   skip message names the file the reader has to go and add the line to. Both
+ *   files carry the same names, so the file is the only thing that tells a
+ *   reader which of the two is short.
  */
 function fillEnvironment(
   appDir: string,
   environment: string,
   values: PartialPublicEnv,
-  sourceKeyFor: (key: keyof PublicEnv) => string,
+  sourceFile: string,
 ): void {
   for (const key of PUBLIC_ENV_KEYS) {
     const value = values[key];
     if (value === undefined) {
-      console.log(`skipped ${environment}: ${sourceKeyFor(key)} is not set yet`);
+      console.log(`skipped ${environment}: ${key} is not in ${sourceFile} yet`);
       continue;
     }
     setVariable(appDir, environment, key, value);
@@ -111,20 +118,20 @@ function fillEnvironment(
 }
 
 /**
- * Copies the public half of the repository's `.env` up to EAS, into every
- * environment a build profile can name.
+ * Copies the public half of the repository's environment files up to EAS, into
+ * every environment a build profile can name.
  *
- * The repository keeps one `.env` and it is not in git, so an EAS worker has no
- * way to read it. This is the sync that closes that gap, and it sends exactly
- * what `src/env-contract.ts` declares: the schema strips everything else, so a
- * secret sitting in the same file cannot travel with them.
+ * Neither file is in git, so an EAS worker has no way to read one. This is the
+ * sync that closes that gap, and it sends exactly what `src/env-contract.ts`
+ * declares: the schema strips everything else, so a secret sitting in the same
+ * file cannot travel with them.
  *
- * One `.env` describes both environments. The unprefixed names are development
- * and fill `development` and `preview`; the `PROD_` names are production and
- * fill `production` alone. A production value that is missing is skipped, never
- * filled in from its development counterpart, because that would point a
- * production build at the development database and nothing downstream would
- * say so.
+ * Two files, one per environment, carrying the same names. `.env` fills
+ * `development` and `preview`; `.env.production` fills `production` alone, and
+ * is read on its own so that neither `.env` nor a shell export can reach it. A
+ * production value that is missing is skipped, never filled in from its
+ * development counterpart, because that would point a production build at the
+ * development database and nothing downstream would say so.
  *
  * Run it after any change to those values. `eas env:set` is create-or-update,
  * so running it twice is harmless.
@@ -135,25 +142,15 @@ function main(): void {
   // `apps/app`.
   const appDir = path.resolve(__dirname, APP_DIR_FROM_SCRIPT);
 
-  const developmentEnv = resolveBuildEnv(appDir, 'the repository .env');
+  const developmentEnv = resolveBuildEnv(appDir, `the repository ${DEVELOPMENT_ENV_FILE}`);
   for (const environment of DEVELOPMENT_EAS_ENVIRONMENTS) {
-    fillEnvironment(appDir, environment, developmentEnv, (key) => key);
+    fillEnvironment(appDir, environment, developmentEnv, DEVELOPMENT_ENV_FILE);
   }
 
   // Second, so a production half that is not ready yet cannot stop the
   // development half being pushed.
-  // The failure message names the contract key, because that is what the schema
-  // sees. The origin says how to get back to the line in the file.
-  const productionEnv = resolveProductionEnv(
-    appDir,
-    'the repository .env, where EXPO_PUBLIC_X below is the PROD_X line',
-  );
-  fillEnvironment(
-    appDir,
-    PRODUCTION_EAS_ENVIRONMENT,
-    productionEnv,
-    (key) => PRODUCTION_ENV_KEYS[key],
-  );
+  const productionEnv = resolveProductionEnv(appDir, `the repository ${PRODUCTION_ENV_FILE}`);
+  fillEnvironment(appDir, PRODUCTION_EAS_ENVIRONMENT, productionEnv, PRODUCTION_ENV_FILE);
 }
 
 main();

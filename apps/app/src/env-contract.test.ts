@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  PRODUCTION_ENV_KEYS,
   PUBLIC_ENV_EXTRA_KEY,
   PUBLIC_ENV_KEYS,
   readPartialPublicEnv,
@@ -103,21 +102,6 @@ describe('the shared constants', () => {
       'EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID',
       'EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID',
     ]);
-  });
-
-  it('gives every declared variable a distinct production name', () => {
-    expect(PRODUCTION_ENV_KEYS).toStrictEqual({
-      EXPO_PUBLIC_SUPABASE_URL: 'PROD_SUPABASE_URL',
-      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'PROD_SUPABASE_PUBLISHABLE_KEY',
-      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: 'PROD_GOOGLE_WEB_CLIENT_ID',
-      EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID: 'PROD_GOOGLE_ANDROID_CLIENT_ID',
-    });
-  });
-
-  it('never names a production value the same as a development one', () => {
-    for (const key of PUBLIC_ENV_KEYS) {
-      expect(PRODUCTION_ENV_KEYS[key]).not.toBe(key);
-    }
   });
 
   it('names the manifest key both halves agree on', () => {

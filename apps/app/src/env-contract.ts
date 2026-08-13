@@ -66,10 +66,10 @@ const publicEnvSchema = z.object({
  * The same schema with every field optional.
  *
  * Derived from `publicEnvSchema` rather than written again, so a field rule
- * cannot differ between the two. It exists for the production half of the
- * repository's `.env`, which the captain fills in over several sittings: a
- * production value that has not been recorded yet is absent rather than wrong,
- * and the sync to EAS should skip it and say so instead of refusing to run.
+ * cannot differ between the two. It exists for `.env.production`, which the
+ * captain fills in over several sittings: a production value that has not been
+ * recorded yet is absent rather than wrong, and the sync to EAS should skip it
+ * and say so instead of refusing to run.
  *
  * This is not a way around the contract. A production build still resolves its
  * environment through `readPublicEnv`, so an environment that is still missing
@@ -92,40 +92,6 @@ export type PartialPublicEnv = z.infer<typeof partialPublicEnvSchema>;
 export const PUBLIC_ENV_KEYS: readonly (keyof PublicEnv)[] = Object.keys(
   publicEnvSchema.shape,
 ) as (keyof PublicEnv)[];
-
-/**
- * The prefix every name in this contract carries.
- *
- * Expo's own convention: a variable named this way is inlined into the bundle,
- * which is the same statement the schema makes.
- */
-const PUBLIC_KEY_PREFIX = 'EXPO_PUBLIC_';
-
-/**
- * The prefix the repository's `.env` puts on the production copy of a value.
- *
- * The repository keeps one environment file and it now describes two
- * environments. The unprefixed names are development, which is what a local
- * build and the phone's development client read. The prefixed names are
- * production, which nothing reads locally and which exist only to be pushed to
- * the EAS `production` environment.
- */
-const PRODUCTION_KEY_PREFIX = 'PROD_';
-
-/**
- * Each contract name, against the name its production copy has in the `.env`.
- *
- * `EXPO_PUBLIC_SUPABASE_URL` becomes `PROD_SUPABASE_URL`, and so on. Derived
- * from the schema by the same rule for every field, so adding a value to the
- * contract gives it a production name at once and there is no second list to
- * keep in step.
- */
-export const PRODUCTION_ENV_KEYS: Readonly<Record<keyof PublicEnv, string>> = Object.fromEntries(
-  PUBLIC_ENV_KEYS.map((key) => [
-    key,
-    `${PRODUCTION_KEY_PREFIX}${key.slice(PUBLIC_KEY_PREFIX.length)}`,
-  ]),
-) as Record<keyof PublicEnv, string>;
 
 /**
  * The key under which `app.config.ts` publishes the validated environment into

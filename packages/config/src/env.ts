@@ -89,20 +89,45 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): TrellisEnv {
 }
 
 /**
- * Reads the repository's single `.env`, when there is one.
+ * Which of the repository's two environment files to read.
  *
- * Parsed rather than loaded into `process.env`, deliberately. The same file
- * holds an Expo access token for a different organisation, and pushing it into
- * the process would change which account `expo` and `eas` authenticate as.
+ * The two files hold the same names and describe different environments, so
+ * the file is the whole of the separation between them. Naming one of these
+ * rather than passing a filename means a caller cannot reach a third file, and
+ * cannot reach the production one by a typo.
+ */
+export type RepositoryEnvFile = 'development' | 'production';
+
+/**
+ * Each environment against the file at the repository root that holds it.
+ *
+ * One table, so the two readers and the sync to EAS name the same files.
+ */
+const ENV_FILE_NAMES: Readonly<Record<RepositoryEnvFile, string>> = {
+  development: '.env',
+  production: '.env.production',
+};
+
+/**
+ * Reads one of the repository's environment files, when there is one.
+ *
+ * Parsed rather than loaded into `process.env`, deliberately. The development
+ * file holds an Expo access token for a different organisation, and pushing it
+ * into the process would change which account `expo` and `eas` authenticate as.
  *
  * There is no file at all wherever the repository is not: a deployed function
  * carries its own environment and this returns nothing rather than failing.
  *
+ * @param which - The environment whose file to read. The development one by
+ *   default, because that is the only file anything in this workspace reads
+ *   outside the sync to EAS.
  * @returns The file's variables, or nothing when there is no file.
  */
-export function readRepositoryEnvFile(): Record<string, string | undefined> {
+export function readRepositoryEnvFile(
+  which: RepositoryEnvFile = 'development',
+): Record<string, string | undefined> {
   try {
-    return parseEnv(readFileSync(path.join(REPO_ROOT, '.env'), 'utf8'));
+    return parseEnv(readFileSync(path.join(REPO_ROOT, ENV_FILE_NAMES[which]), 'utf8'));
   } catch {
     return {};
   }

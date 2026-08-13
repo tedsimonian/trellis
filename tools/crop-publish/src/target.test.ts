@@ -1,6 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { checkPublishTarget } from './target.js';
+import { readRepositoryEnvFile } from '@trellis/config';
+
+import { checkPublishTarget, resolvePublishTarget } from './target.js';
+
+vi.mock('@trellis/config', () => ({ readRepositoryEnvFile: vi.fn(() => ({})) }));
 
 /** A well-formed development environment, which each case below breaks one way. */
 const GOOD = {
@@ -40,13 +44,27 @@ describe('checkPublishTarget', () => {
     expect(() => checkPublishTarget(GOOD, 'zzzzzzzzzzzzzzzzzzzz')).toThrow(/Refusing to publish/);
   });
 
-  it('reads no production value, whatever the production half of the file holds', () => {
-    const withProduction = {
+  it('reads its three names and ignores everything else in the file', () => {
+    const withNeighbours = {
       ...GOOD,
-      PROD_SUPABASE_PROJECT_REF: 'zzzzzzzzzzzzzzzzzzzz',
-      PROD_SUPABASE_URL: 'https://zzzzzzzzzzzzzzzzzzzz.supabase.co',
-      PROD_SUPABASE_SECRET_KEY: 'sb_secret_productionkey',
+      SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_notarealkey',
+      EXPO_PUBLIC_SUPABASE_URL: 'https://abcdefghijklmnopqrst.supabase.co',
+      AI_GATEWAY_API_KEY: 'notarealkey',
     };
-    expect(checkPublishTarget(withProduction).projectRef).toBe('abcdefghijklmnopqrst');
+    expect(checkPublishTarget(withNeighbours).projectRef).toBe('abcdefghijklmnopqrst');
+  });
+});
+
+describe('resolvePublishTarget', () => {
+  it('asks for the development file and never the production one', () => {
+    vi.mocked(readRepositoryEnvFile).mockReturnValue(GOOD);
+
+    expect(resolvePublishTarget().projectRef).toBe('abcdefghijklmnopqrst');
+
+    // Both files carry the same three names now, so which file is asked for is
+    // the whole of the guarantee that this command cannot reach the production
+    // project. The default is the development file, and nothing here overrides
+    // it.
+    expect(vi.mocked(readRepositoryEnvFile).mock.calls).toStrictEqual([[]]);
   });
 });
