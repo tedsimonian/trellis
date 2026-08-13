@@ -87,7 +87,7 @@ Other commands:
 | `pnpm enums:generate`                   | Rewrites the four generated artefacts from `data/enums/*.yaml`.                                         |
 | `pnpm enums:check`                      | Fails when a generated artefact and the catalogue disagree.                                             |
 | `pnpm design:pull`                      | Rewrites `packages/design-tokens` from a design-system token file. Firstmate runs the fresh pull.       |
-| `pnpm design:check`                     | Offline drift check: fails when the three design-token artefacts disagree.                              |
+| `pnpm design:check`                     | Drift check: fails when the five design-token artefacts disagree, naming the keys.                      |
 | `pnpm seed:generate`                    | Replays the engine over the seeded garden into the artefact the app opens on.                           |
 | `pnpm seed:check`                       | Fails when that artefact and the curated data disagree.                                                 |
 | `pnpm gate`                             | The whole branch gate, in CI's own order. See "Gate policy".                                            |
@@ -1052,11 +1052,19 @@ The package has no hand-written source, which is why its `exports` point straigh
 
 `pnpm design:pull --from <path to tokens.json> --sunlight <path to sunlight-results.json>` regenerates all five from freshly pulled files, and `pnpm design:pull` on its own regenerates them from the committed copies, which is what a change to the generator needs.
 **Only firstmate pulls from the live design project**, because it is the only party that touches it; the pull itself is one `DesignSync.get_file` written to a path, and this command takes it from there.
-`pnpm design:check` is the offline half of the drift check: it fails when the five artefacts no longer agree, which is what a hand edit produces. It runs in CI beside `pnpm enums:check` and needs no network and no credential. Comparing against the live project is firstmate's scheduled job, where the credential already lives.
+`pnpm design:check` is the offline half of the drift check: it fails when the five artefacts no longer agree, which is what a hand edit produces. It runs in CI beside `pnpm enums:check` and needs no network and no credential. Comparing against the live project is firstmate's scheduled job, where the credential already lives, and it is the same command with `--from` naming a freshly pulled file.
 
-**The token version moves whenever a key is added, removed or renamed**, under ordinary semantic versioning, so a removal is a major bump.
+**The drift check compares content, and never the version.**
+When it refuses, it names the exact key paths that moved and quotes both sides around the change, so nobody has to diff two thousand-line documents by hand to find one sentence.
+`tools/design-sync/src/document-diff.ts` is the comparison and `drift-report.ts` is what it prints.
+The reason is measured rather than assumed: on 2026-08-13 the committed token file and the live project both said version 3.3.0 and differed at `type.scale.titleMedium.usage`.
+A version moves when a key is added, removed or renamed, and an edited value is none of those, so a `usage` string can move on either side without the number ever changing.
+`usage` is not decoration, because it is what decides which type step a heading takes.
+The report says so in as many words when the two copies declare the same version, because that is the case a reader would otherwise call a false alarm.
+
+**The token version still moves whenever a key is added, removed or renamed**, under ordinary semantic versioning, so a removal is a major bump.
 It is a field inside `tokens.json`, which is generated, so bump it in the token file the pull reads and regenerate rather than editing the generated copy.
-Both sides have to carry the same version or the online drift check disagrees with the repository, and only firstmate can move the design project's half.
+It is how a person reads what changed between two pulls; nothing gates on it, for the reason above.
 
 **The lint rules are what hold the policy up.**
 `tools/design-sync/eslint-design-rules.json` bans a hex colour, an off-scale size and a size worked out by arithmetic in `apps/app/**/*.tsx`, and `eslint.config.mjs` loads it. The same file is what `tools/design-sync` tests, so the selectors under test are the selectors that run.
