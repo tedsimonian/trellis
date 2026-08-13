@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { REST_REASON_NOTHING_CLOSING } from './copy';
 import { METRIC, candidateOf, seasonOf, type CandidateSpec } from './season.test-helper';
 import type { Answers } from '../record/answers';
 import { dayScreen, type DayInput } from './state';
@@ -178,5 +179,40 @@ describe('the day counting itself out loud', () => {
 
     expect(screen.countLine).toBe('Nothing today');
     expect(screen.afterLine).toBeNull();
+  });
+});
+
+describe('the reason a quiet day gives for itself', () => {
+  it('states it on the day with nothing on it', () => {
+    const screen = dayScreen(inputOf({ season: oneDay('2026-08-09', []) }));
+
+    expect(screen.stage.kind).toBe('rest');
+    expect(screen.restReason).toBe(REST_REASON_NOTHING_CLOSING);
+  });
+
+  it('says nothing on a day with a job on it, which does not have to justify itself', () => {
+    const screen = dayScreen(inputOf());
+
+    expect(screen.stage.kind).toBe('working');
+    expect(screen.restReason).toBeNull();
+  });
+
+  it('says nothing once the day is finished, which is a different sentence', () => {
+    const answers: Answers = { 'job-heat': 'done', 'job-stake': 'done' };
+
+    const screen = dayScreen(inputOf({ answers }));
+
+    expect(screen.stage.kind).toBe('finished');
+    expect(screen.restReason).toBeNull();
+  });
+
+  it('says nothing when there is no season behind the day at all', () => {
+    // Not a quiet day: a day outside the season. The notice under the header is
+    // what says so, and a reason here would be the screen justifying a garden it
+    // knows nothing about.
+    const screen = dayScreen(inputOf({ season: seasonOf([]) }));
+
+    expect(screen.stage.kind).toBe('rest');
+    expect(screen.restReason).toBeNull();
   });
 });

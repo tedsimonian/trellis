@@ -689,6 +689,12 @@ That last part is load bearing: Vercel matches `api/` against the tree it cloned
 Nothing else grows a build step for it.
 `apps/engine/README.md` holds the whole of it, including why `includeFiles` is empty, why `public/` exists and why `.vercelignore` does.
 
+**An answer the whole app follows is one module-scope store, never a mount effect.**
+The clock and the reachability watch are the same shape and share both halves of it: `apps/app/src/signals.ts` holds the listener bookkeeping that starts a source on the first subscriber and stops it on the last, and `device-signals.ts` holds the two platform calls they both refresh from, which are `AppState` and one timer.
+`clock.ts` and `reachability.ts` are the pure rules over that, `use-clock.ts` and `use-reachability.ts` are the edges, and every screen reads through `useSyncExternalStore`.
+A `useEffect` with an empty dependency list is the defect this shape exists to prevent: the offline line was decided once per process until 2026-08-13, so a gardener who opened the app in a dead spot carried "No signal here" on every tab for the rest of the session.
+The retry is deliberately one-sided and `reachability.ts` says why.
+
 **Never hand-edit a generated file.**
 `packages/domain/src/generated/`, `apps/curator/src/generated/` and `supabase/migrations/0001_enums.sql` all come from `data/enums/*.yaml`.
 Change the YAML and run `pnpm enums:generate`.

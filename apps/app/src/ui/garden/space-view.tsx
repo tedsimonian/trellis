@@ -156,23 +156,6 @@ function createStyles(scheme: ColorScheme) {
     stack: {
       gap: tokens.space.lg,
     },
-    // The whole plot, and only the plot, is inset by the small spacing step
-    // instead. `garden-plot.html` and `garden-scale.html` both wrap the scene in
-    // `padding:0 12px` while the cards and chips under it stay at the gutter, so
-    // the picture of the place is the widest thing on the screen. It is a step of
-    // the spacing scale rather than a figure of the drawing's own, and it is the
-    // same step `SCENE_GUTTER` spaces the containers inside the picture by.
-    scene: {
-      paddingHorizontal: tokens.space.sm,
-    },
-    // A drawing that has become a shortlist stays in the column, because it is no
-    // longer the whole space: it sits under a heading that names what it is a
-    // shortlist of, and the same two cards keep both inside one group at the
-    // gutter. A picture indented differently from its own heading reads as a
-    // different thing.
-    sceneShortlisted: {
-      paddingHorizontal: tokens.layout.screenGutter,
-    },
     // A chip: a filled pill with a glyph and a word. Filled and never outlined,
     // because an outline in this system belongs to the choice control, and it
     // never counts anything the gardener could be blamed for. One height whether
@@ -592,9 +575,12 @@ export function SpaceViewBody({
   return (
     <View style={styles.body}>
       <AskingHeading count={space.askingCount} />
-      <View style={shortlisted ? styles.sceneShortlisted : styles.scene}>
-        <PlotSceneView label={space.meta} needs={space.needs} scene={space.scene} />
-      </View>
+      <PlotSceneView
+        label={space.meta}
+        needs={space.needs}
+        scene={space.scene}
+        width={shortlisted ? 'column' : 'space'}
+      />
       <View style={[styles.column, styles.stack]}>
         <GroupsView groups={space.groups} onOpenGroup={onOpenGroup} />
         <HoldingView space={space} />

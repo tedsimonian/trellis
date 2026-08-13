@@ -8,7 +8,6 @@ import { AccountProvider } from './account';
 import { DisplayFontGate } from './display-font';
 import { hasSignedInBefore, signInWithGoogle } from './google-auth';
 import { TabShell } from './navigation';
-import { ReachabilityProvider } from './reachability';
 import { usePushRegistration } from './notify/use-push';
 import { RecordProvider } from './record/provider';
 import { OnboardingScreen } from './screens/onboarding-screen';
@@ -122,14 +121,12 @@ function Root(): React.JSX.Element {
   if (state.status === 'signed-in') {
     return (
       <AccountProvider session={state.session}>
-        <ReachabilityProvider>
-          <RecordProvider>
-            <PushRegistration />
-            <SeasonProvider>
-              <Garden />
-            </SeasonProvider>
-          </RecordProvider>
-        </ReachabilityProvider>
+        <RecordProvider>
+          <PushRegistration />
+          <SeasonProvider>
+            <Garden />
+          </SeasonProvider>
+        </RecordProvider>
       </AccountProvider>
     );
   }

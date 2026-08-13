@@ -296,6 +296,29 @@ const NOTHING_TODAY = 'Nothing today';
 /** The sentence on the stage of that day, which states the position rather than apologising. */
 export const REST_SENTENCE = 'Nothing needs you today.';
 
+/**
+ * The line under it, which is the half of the card's reason the app can stand
+ * behind.
+ *
+ * `scenario-quiet-day.html` calls this "the whole load-bearing sentence" and
+ * writes it in two halves: "Monday's rain covered the watering, and nothing has
+ * a window closing this week." The card is explicit that both halves are facts
+ * the engine holds and that neither is generated, so the app states the half it
+ * holds and says nothing where it holds nothing.
+ *
+ * **The rain half is not reachable today and must not be approximated.** It is a
+ * measured rainfall behind a job the engine decided not to raise, and neither of
+ * those survives into the app: `replaySeason` in `packages/task-engine` drops
+ * `DayOutcome.held`, so the season the phone carries holds released candidates
+ * and nothing about what was withheld or why, and the forecast it carries starts
+ * on the day the season was built and so holds no weather that has already
+ * happened. Inferring the sentence from the crop records instead would be a
+ * second copy of the watering rule on the device, drifting away from the first.
+ * Carrying the holds onto the wire is what would answer it, and that is a slice
+ * rather than a line.
+ */
+export const REST_REASON_NOTHING_CLOSING = 'Nothing has a window closing this week.';
+
 /** The count line once a one-job day has been answered. */
 const NOTHING_LEFT_TODAY = 'Nothing left today';
 

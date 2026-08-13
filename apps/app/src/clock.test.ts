@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { createClock, type ClockSource, type Unwatch } from './clock';
+import { createClock, type ClockSource } from './clock';
+import type { Unwatch } from './signals';
 import { deviceDateOf, millisecondsUntilNextDeviceDay } from './day/calendar';
 
 /**

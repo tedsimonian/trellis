@@ -77,12 +77,17 @@ const TIME_CHOICES = [
 export function FacingScreen({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const chosen = flow.state.answers.aspect;
+  // South until the gardener says otherwise, and the drawing says so too.
+  // `scenario-onboarding.html` draws this screen as it lands with south already
+  // filled, labelled "A compass with south selected", over a card reading South
+  // facing, and Next commits exactly this value. Drawing nothing selected while
+  // the card underneath named a bearing was one screen stating two answers.
   const shown: AspectAnswer = chosen ?? 'south';
   return (
     <>
       <Question body={STAND_WITH_YOUR_BACK} title={WHICH_WAY_DOES_IT_FACE} />
       <Compass
-        chosen={chosen === null || chosen === 'not_sure' ? null : chosen}
+        chosen={shown === 'not_sure' ? null : shown}
         letterOf={(bearing: Bearing) => BEARING_LETTER[bearing]}
         nameOf={(bearing: Bearing) => BEARING_NAME[bearing]}
         onChoose={(bearing) => {

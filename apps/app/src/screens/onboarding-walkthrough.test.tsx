@@ -7,6 +7,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BACK } from '../day/copy';
 import { SEEDED_SEASON, type WireSeededSeason } from '../generated/seeded-season';
 import {
+  BEARING_MEANING,
+  BEARING_NAME,
   FIND_THIS_PLACE,
   FOUND_YOU,
   LOCATION_REFUSED,
@@ -18,6 +20,7 @@ import {
   USE_MY_LOCATION,
   WHERE_DO_YOU_LIVE,
   WHICH_TOWN,
+  WHICH_WAY_DOES_IT_FACE,
   plantLabel,
 } from '../onboarding/copy';
 import type * as SeasonForModule from '../onboarding/season-for';
@@ -258,6 +261,34 @@ describe('a gardener who will not hand over their location', () => {
     expect(space?.location.label).toBe(MINNEAPOLIS.label);
     expect(space?.location.source).toBe('manual');
     expect(space?.plantings).toHaveLength(1);
+  });
+});
+
+describe('the compass, as it lands', () => {
+  it('shows the bearing the card under it names, before anything is pressed', async () => {
+    await firstLaunch();
+    await press(USE_MY_LOCATION);
+    await waitFor(() => {
+      expect(screen.getByText(LOCATION_REFUSED)).toBeTruthy();
+    });
+    await press(TYPE_A_POSTCODE);
+    await findTheTown();
+    await press(NEXT);
+    await press(OUTDOORS);
+    await answerUntilTheReadBack();
+    await press(THAT_IS_RIGHT);
+
+    // `scenario-onboarding.html` draws this screen with south already filled,
+    // over a card reading South facing, and Next commits south. The compass drew
+    // nothing selected until 2026-08-13, so the screen stated two answers.
+    expect(screen.getByText(WHICH_WAY_DOES_IT_FACE)).toBeTruthy();
+    expect(screen.getByText(BEARING_MEANING.south)).toBeTruthy();
+    expect(screen.getByLabelText(BEARING_NAME.south).props['accessibilityState']).toMatchObject({
+      selected: true,
+    });
+    expect(screen.getByLabelText(BEARING_NAME.east).props['accessibilityState']).toMatchObject({
+      selected: false,
+    });
   });
 });
 

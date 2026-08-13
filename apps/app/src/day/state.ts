@@ -69,6 +69,14 @@ export interface DayScreen {
   readonly heldBackHorizon: string;
   /** The next dated thing, which the finished and quiet days end on. */
   readonly next: NextThing | null;
+  /**
+   * Why nothing is needed, which the quiet day states under its sentence.
+   *
+   * Null in every other state, because a day with a job on it does not have to
+   * justify itself, and null on a quiet day the app holds no statable reason
+   * for. See `restReasonFor` in `day.ts`.
+   */
+  readonly restReason: string | null;
   readonly notice: Notice | null;
 }
 
@@ -143,7 +151,16 @@ function stageOf(stack: DayStack, answers: Answers): Stage {
 function emptyStack(date: string): DayStack {
   // Nothing is held back, so the horizon is never drawn; it is still the
   // tightest true one rather than a placeholder.
-  return { date, tasks: [], heldBack: 0, heldBackHorizon: THIS_MONTH, next: null };
+  return {
+    date,
+    tasks: [],
+    heldBack: 0,
+    heldBackHorizon: THIS_MONTH,
+    next: null,
+    // A day the season has never heard of is not a quiet day, it is a day
+    // outside the season, and the notice under the header is what says so.
+    restReason: null,
+  };
 }
 
 /**
@@ -169,6 +186,7 @@ export function dayScreen(input: DayInput): DayScreen {
     heldBack: stack.heldBack,
     heldBackHorizon: stack.heldBackHorizon,
     next: stack.next,
+    restReason: stage.kind === 'rest' ? stack.restReason : null,
     notice: noticeFor({
       today: input.today,
       lastKnown: shown,

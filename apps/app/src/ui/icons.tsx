@@ -671,15 +671,6 @@ export function QuestionIcon({ size, color }: IconProps): React.JSX.Element {
 const SEASON_RING_SIZE = 36;
 
 /**
- * How wide that ring is, in dp.
- *
- * The same rule draws 1.5, which falls between the hairline at 1 and the
- * meaningful rule at 2. A ring around a control is neither of those two things,
- * so the card's own weight stands.
- */
-const SEASON_RING_WIDTH = 1.5;
-
-/**
  * What brings the ring up to the system's own target floor, in dp.
  *
  * The ring is drawn at 36 and `touch.min` is 48, so the target is extended by
@@ -782,11 +773,17 @@ function createSeasonStyles(scheme: ColorScheme) {
     // icon box, because the ring and the glyph are different colours: the ring
     // is a boundary and takes the border role, the glyph is a mark and takes a
     // text role. One SVG could not say both.
+    //
+    // It is the meaningful weight. `.day .bar .season` in
+    // `screens-season-today.html` draws 2, and the weight scale settled in token
+    // version 3.0.0 has nothing between the hairline at 1 and the meaningful
+    // rule at 2. The ring around this control is the one thing that says it is
+    // a control, which is what the meaningful weight is for.
     ring: {
       alignItems: 'center',
       borderColor: colorRole('border.strong', scheme),
       borderRadius: tokens.radius.pill,
-      borderWidth: SEASON_RING_WIDTH,
+      borderWidth: tokens.border.meaningful,
       height: SEASON_RING_SIZE,
       justifyContent: 'center',
       width: SEASON_RING_SIZE,

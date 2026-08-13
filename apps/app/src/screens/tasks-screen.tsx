@@ -161,6 +161,7 @@ function StageView({
   at,
   next,
   filed,
+  restReason,
   units,
   onOpenTask,
   confirmation,
@@ -170,6 +171,8 @@ function StageView({
   readonly at: Date;
   readonly next: NextThing | null;
   readonly filed: string | null;
+  /** Why nothing is needed, on a quiet day the app holds a reason for. */
+  readonly restReason: string | null;
   readonly units: UnitPreferences;
   readonly onOpenTask: (taskId: string) => void;
   /** The question this job is, or null on ordinary work. */
@@ -197,7 +200,7 @@ function StageView({
       />
     );
   }
-  return <Statement next={next} sentence={REST_SENTENCE} />;
+  return <Statement detail={restReason} next={next} sentence={REST_SENTENCE} />;
 }
 
 /**
@@ -405,6 +408,7 @@ function DayView({
           next={screen.next}
           onAnswerDegree={answering.answerDegree}
           onOpenTask={onOpenTask}
+          restReason={screen.restReason}
           stage={screen.stage}
           units={units}
         />
