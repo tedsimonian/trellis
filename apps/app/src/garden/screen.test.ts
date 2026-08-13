@@ -60,10 +60,13 @@ function screenOf(
 }
 
 describe('gardenScreen', () => {
-  it('gives one space no switcher at all, because the space is the garden', () => {
+  it('gives one space no switcher, and the row under it holds the add card alone', () => {
     const screen = screenOf([planted('one')], CROPS);
     expect(screen.rung).toBe('single');
-    expect(screen.carousel).toBeNull();
+    // An empty list is the row with nothing on it but the card that adds a
+    // space, which is what a garden of one space draws. Null would be no row at
+    // all, and a way in that begins at two spaces is no way in at all.
+    expect(screen.carousel).toStrictEqual([]);
     expect(screen.index).toBeNull();
     expect(screen.space?.name).toBe('one');
   });

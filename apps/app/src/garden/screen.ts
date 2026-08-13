@@ -131,7 +131,7 @@ export interface GardenScreen {
    * The row of cards under the plot, or null where the ladder draws no row.
    *
    * An empty list is not the same as null: it is the row with nothing on it but
-   * the card that adds a space, which is what a garden of one space would draw.
+   * the card that adds a space, which is what a garden of one space draws.
    * See `add-entry.ts`.
    */
   readonly carousel: readonly SpaceCard[] | null;
@@ -319,8 +319,8 @@ export function gardenScreen(input: GardenInput): GardenScreen {
       nextByPlanting: nextDayByPlanting(input.season, shown),
     }),
     // Null means no row at all, and an empty list means the row with the add
-    // card alone on it. `add-entry.ts` is the one place that is decided, and it
-    // is where the open question about a garden of one space is written down.
+    // card alone on it, which is what a garden of one space draws.
+    // `add-entry.ts` is the one place either of those is decided.
     carousel: drawsSpaceRow(rung)
       ? drawsSpaceCards(rung)
         ? carouselOf(input.garden, open.id)

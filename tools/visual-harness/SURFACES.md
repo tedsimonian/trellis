@@ -55,17 +55,17 @@ The three fractional steps are named after the state machine's own transitions r
 
 ## The app side
 
-Thirty-nine names.
+Forty-eight names, which is what `pnpm shots:app --list` prints.
 Three of the prototype's onboarding states still have no counterpart, and each is missing for a stated reason rather than by omission.
 `onboarding-1-allow` is the operating system's own permission sheet, which the app raises and does not draw, so there is nothing of the app's in that picture.
 `onboarding-3` and `onboarding-3-photo` are the camera route, which is not built: the app has no way to read a photograph, and the three facts that screen states back could only be invented.
 The lock screen is a later slice.
 The gap is what the instrument is for.
 
-Two of the three surfaces that state what a plan holds have no picture either, and for the same kind of reason.
-`onboarding-how-many` is photographed and is the container ceiling, drawn with the card the other two use.
-The planting ceiling needs ten crops ticked and the harness seeds three, and the screen the add card opens needs an add card, which a garden of one space does not draw.
-Both are the same card with different words in it, and both words are gated by `apps/app/src/entitlement/copy.test.ts`.
+One of the three surfaces that states what a plan holds has no picture, and for the same kind of reason.
+`onboarding-how-many` is the container ceiling and `garden-plan-held` is the space one, both photographed, and both are the same card with different words in it.
+The planting ceiling needs ten crops ticked and the harness seeds three.
+All three sets of words are gated by `apps/app/src/entitlement/copy.test.ts`.
 
 An onboarding surface is reached by naming the screen rather than by walking to it.
 Every screen after the first sits behind a device location fix and two network lookups, and a browser has neither, so `use-onboarding.harness.ts` opens the real flow on the named screen with the seeded Minneapolis garden already answered.
@@ -107,6 +107,7 @@ The task detail view is pushed over the Tasks tab rather than being a fifth dest
 | `diary-loading`           | Stub session with the answer log held unread, then the Diary tab.                          | None. `component-states.html` draws the lane's skeleton under Loading.                                                                      |
 | `garden-foot`             | Stub session, the Garden tab, then the space scrolled to its foot.                         | None. `garden-plot.html` draws the purpose row and puts it below the fold on purpose.                                                       |
 | `garden-purpose`          | The same, then the row that says what the bed is for.                                      | `onboarding-5`, which is the same question asked of a stranger rather than of a gardener changing an answer.                                |
+| `garden-plan-held`        | Stub session, the Garden tab, then the add card at the foot of the row under the plot.     | None. The design system writes no tier voice, so the words are an extension staged in `docs/design-requests/2026-08-13-reaching-a-cap.md`.  |
 | `place`                   | Stub session, the You tab, then the row that states the zone.                              | None. The prototype draws the chevron and no screen behind it, and no card draws it either.                                                 |
 | `place-source`            | The same, then the control called Where these numbers come from.                           | None, for the same reason.                                                                                                                  |
 | `daily-message`           | Stub session, the You tab, then the row that states the daily message.                     | None, and no card either: the design system draws neither control this screen carries.                                                      |
