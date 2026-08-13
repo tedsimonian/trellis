@@ -123,6 +123,9 @@ Three files, and which is committed matters.
 `src/handler.ts` is the source, `dist/inngest.js` is the bundle, and `api/inngest.js` is two lines re-exporting it.
 **The last of those is committed and the bundle is not**, because Vercel matches `api/` against the tree it cloned before any build command runs: a generated entry there is a function the deployment never finds, and a build from a clean checkout produced a service with no route at all.
 
+`dist/inngest.js` does not exist in a fresh checkout, so that re-export is the one import in this repository nothing can resolve statically.
+`ignoreUnresolvedImports` in `.fallowrc.json` names it, which is the setting fallow documents for a generated specifier; nothing else is exempt.
+
 The bundle's own path is not free either.
 `@trellis/config` resolves the repository root by counting directories up from its own file, bundling inlines that count, and the deployed function reads `data/models` off that root.
 `build.ts` refuses to emit at a depth that would move it.
