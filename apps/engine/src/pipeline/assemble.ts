@@ -5,16 +5,15 @@ import { frostProviderFor, fetchForecast } from '@trellis/weather/pure';
 import type { Forecast, UnitPreferences } from '@trellis/domain';
 
 import { readClimateCell } from '../read/climate.js';
-import { readSpaceState, type SpaceState } from '../read/space.js';
+import { readOwnedSpaceIds, readSpaceState, type SpaceState } from '../read/space.js';
 import {
   countReleasedThisWeek,
   countReleasedToday,
   readOpenTasks,
   readUnansweredTasks,
 } from '../read/tasks.js';
-import { readRows, type EngineClient } from '../supabase.js';
+import type { EngineClient } from '../supabase.js';
 import { zonedDayBounds } from '../timezone.js';
-import { spaceRowSchema } from '../rows.js';
 
 /**
  * Context assembly: the pure read that everything downstream is a function of.
@@ -37,20 +36,6 @@ export interface AssembledPass {
 /** The gardener's own units, from the two independent settings their profile holds. */
 function unitsFrom(state: SpaceState): UnitPreferences {
   return { length: state.profile.length_unit_system, temperature: state.profile.temperature_unit };
-}
-
-/** Every live space this gardener owns, which is the scope the weekly budget has. */
-async function readOwnedSpaceIds(
-  client: EngineClient,
-  profileId: string,
-): Promise<readonly string[]> {
-  const rows = await readRows(
-    'garden_spaces',
-    () =>
-      client.from('garden_spaces').select('id').eq('profile_id', profileId).is('archived_at', null),
-    spaceRowSchema.pick({ id: true }),
-  );
-  return rows.map((row) => row.id);
 }
 
 /**

@@ -278,6 +278,32 @@ function counted(name: string, expected: ProbeExpectation, rows: number): ProbeR
 }
 
 /**
+ * Turns a function's own boolean answer into a probe result.
+ *
+ * `record_notification` refuses by returning false rather than by raising,
+ * because a spent budget and a task already told about are the system working
+ * rather than a failure, and a caller that had to catch an exception to learn
+ * "no message today" would treat both as errors. So the probe reads the answer
+ * instead of reading whether the statement survived.
+ *
+ * @param name - What the probe is about.
+ * @param expected - Whether the claim should have been granted.
+ * @param granted - What the function answered.
+ * @returns The result.
+ */
+function sent(name: string, expected: boolean, granted: boolean | undefined): ProbeResult {
+  const expectation: ProbeExpectation = expected ? 'allowed' : 'rejected';
+  const actual: ProbeExpectation = granted === true ? 'allowed' : 'rejected';
+  return {
+    name,
+    expected: expectation,
+    actual,
+    message: `claim granted: ${String(granted ?? false)}`,
+    passed: actual === expectation,
+  };
+}
+
+/**
  * Runs a `count(*)` query and returns the number.
  *
  * @param db - The probe database.
@@ -1081,6 +1107,198 @@ async function probePushDevices(db: PGlite): Promise<ProbeResult[]> {
 }
 
 /**
+ * The two notification tables, which had a schema and no writer until 0016.
+ *
+ * `record_notification` is a claim rather than a receipt: it is called before
+ * the push leaves, so a crash between the two costs a message rather than
+ * producing a second one. Everything below is that claim being refused for one
+ * of the two reasons it can be, plus the privileges around it.
+ *
+ * The daily budget is the load-bearing one, because it is the whole anti-fatigue
+ * design in a single count: one digest a day per gardener, and the frost
+ * interrupt not counted at all. It is checked under an advisory lock on the
+ * profile, so the probe that asks for a second digest in the same day is asking
+ * the same question two concurrent passes would.
+ */
+async function probeNotifications(db: PGlite): Promise<ProbeResult[]> {
+  await asOwner(db);
+  const notified = await taskFor(db, CANDIDATE_QUESTION);
+
+  await asEngine(db);
+  const first = await probe(
+    db,
+    'record_notification: the day the first digest',
+    'allowed',
+    `SELECT record_notification('${PROFILE_A}', 'digest.active', 'Thin the radishes',
+       ARRAY['${notified}']::uuid[], now() - interval '3 hours', 1);`,
+  );
+  const budgetSpent = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM notification_sends
+       WHERE profile_id = '${PROFILE_A}' AND kind = 'digest.active';`,
+  );
+  const claimed = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM task_notifications
+       WHERE task_id = '${notified}' AND kind = 'digest.active';`,
+  );
+
+  // A second digest inside the same day, naming a task nothing has claimed yet.
+  // The budget is what refuses it, and it refuses without raising, because a
+  // spent budget is the system working rather than a failure.
+  const secondToday = await db.query<{ sent: boolean }>(
+    `SELECT record_notification('${PROFILE_A}', 'digest.quiet', 'Nothing to do today',
+       ARRAY[]::uuid[], now() - interval '3 hours', 1) AS sent;`,
+  );
+  const sameTaskAgain = await db.query<{ sent: boolean }>(
+    `SELECT record_notification('${PROFILE_A}', 'digest.active', 'Thin the radishes',
+       ARRAY['${notified}']::uuid[], now() + interval '1 day', 1) AS sent;`,
+  );
+  // The interrupt spends no budget at all, which is what "bypasses the daily
+  // cap" has to mean on the day the cap is already spent.
+  const interrupt = await db.query<{ sent: boolean }>(
+    `SELECT record_notification('${PROFILE_A}', 'frost.interrupt', 'Frost tonight',
+       ARRAY['${notified}']::uuid[], NULL, NULL) AS sent;`,
+  );
+  const halfBudgeted = await probe(
+    db,
+    'record_notification: a day with no cap beside it',
+    'rejected',
+    `SELECT record_notification('${PROFILE_A}', 'frost.interrupt', 'Frost tonight',
+       ARRAY['${notified}']::uuid[], now(), NULL);`,
+  );
+  const wordless = await probe(
+    db,
+    'record_notification: a send with nothing recorded of what it said',
+    'rejected',
+    `SELECT record_notification('${PROFILE_A}', 'digest.quiet', '  ', ARRAY[]::uuid[], NULL, NULL);`,
+  );
+  const byHand = await probe(
+    db,
+    'notification_sends: the engine inserts a send directly',
+    'rejected',
+    `INSERT INTO notification_sends (profile_id, kind, payload_summary)
+       VALUES ('${PROFILE_A}', 'digest.quiet', 'by hand');`,
+  );
+  const claimByHand = await probe(
+    db,
+    'task_notifications: the engine claims a task directly',
+    'rejected',
+    `INSERT INTO task_notifications (task_id, kind) VALUES ('${notified}', 'digest.quiet');`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const asTheGardener = await probe(
+    db,
+    'record_notification: the signed-in gardener records a send',
+    'rejected',
+    `SELECT record_notification('${PROFILE_A}', 'digest.quiet', 'mine now', ARRAY[]::uuid[], NULL, NULL);`,
+  );
+  const readsWhatWasSent = await probe(
+    db,
+    'notification_sends: the signed-in gardener reads what was sent',
+    'rejected',
+    `SELECT count(*) FROM notification_sends;`,
+  );
+
+  await asOwner(db);
+  return [
+    first,
+    counted('record_notification: the send is on the ledger', 'allowed', budgetSpent),
+    counted('record_notification: the task it named is claimed', 'allowed', claimed),
+    sent('record_notification: a second digest the same day', false, secondToday.rows[0]?.sent),
+    sent(
+      'record_notification: tomorrow, naming a task already told',
+      false,
+      sameTaskAgain.rows[0]?.sent,
+    ),
+    sent('record_notification: the interrupt on a spent budget', true, interrupt.rows[0]?.sent),
+    halfBudgeted,
+    wordless,
+    byHand,
+    claimByHand,
+    asTheGardener,
+    readsWhatWasSent,
+  ];
+}
+
+/**
+ * The one write path for the two things the You screen states about reaching a
+ * gardener.
+ *
+ * 0012 left both columns readable and unwritable and said the write "belongs
+ * with the slice that first reads and writes these at run time". It also said
+ * why it is not `ensure_profile`: that function creates a row and never amends
+ * one, so a gardener who has changed a setting must not have it rewritten by
+ * their next sign-in.
+ */
+async function probeDigestPreference(db: PGlite): Promise<ProbeResult[]> {
+  await signedOut(db);
+  const anonymous = await probe(
+    db,
+    'set_digest_preference: a caller with no session',
+    'rejected',
+    `SELECT set_digest_preference(false, 9::smallint);`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const moved = await probe(
+    db,
+    'set_digest_preference: the gardener moves their own hour',
+    'allowed',
+    `SELECT set_digest_preference(false, 9::smallint);`,
+  );
+  const outOfRange = await probe(
+    db,
+    'set_digest_preference: an hour of 24',
+    'rejected',
+    `SELECT set_digest_preference(true, 24::smallint);`,
+  );
+  const stored = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM profiles
+       WHERE id = '${PROFILE_A}' AND NOT daily_digest_enabled AND digest_hour_local = 9;`,
+  );
+  const direct = await probe(
+    db,
+    'profiles: the gardener writes the column directly',
+    'rejected',
+    `UPDATE profiles SET digest_hour_local = 11 WHERE id = '${PROFILE_A}';`,
+  );
+
+  // Somebody else's account, through the one call that could reach it. The
+  // profile comes from the session and the function takes no profile at all,
+  // so there is nothing to aim at another row.
+  await signIn(db, PROFILE_B);
+  await db.exec(`SELECT set_digest_preference(true, 8::smallint);`);
+
+  // Read back as the owning role, because row level security would hide the
+  // first gardener's row from the second and an empty count would then look
+  // like proof of something it does not prove.
+  await asOwner(db);
+  const unmoved = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM profiles
+       WHERE id = '${PROFILE_A}' AND digest_hour_local = 9;`,
+  );
+
+  // Put it back, because the notification stage after this reads the seeded
+  // answers and a stage that leaves the seed changed is a stage the next one
+  // has to know about.
+  await db.exec(
+    `UPDATE profiles SET daily_digest_enabled = true, digest_hour_local = 7 WHERE id = '${PROFILE_A}';`,
+  );
+  return [
+    anonymous,
+    moved,
+    outOfRange,
+    counted('set_digest_preference: the answer is stored', 'allowed', stored),
+    direct,
+    counted('set_digest_preference: a stranger call left the row alone', 'allowed', unmoved),
+  ];
+}
+
+/**
  * The metering table: the engine writes it, the gardener reads their own rows
  * and nothing else, and nobody amends it.
  *
@@ -1270,6 +1488,8 @@ export async function runProbes(): Promise<ProbeReport> {
       ...(await probeProfileCreation(db)),
       ...(await probeOnboardingAnswers(db)),
       ...(await probePushDevices(db)),
+      ...(await probeDigestPreference(db)),
+      ...(await probeNotifications(db)),
       ...(await probeAgentRuns(db)),
       ...(await probePurgeWithAgentRuns(db)),
     ];

@@ -1,8 +1,18 @@
 import { NOTIFICATION_POLICY } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
-import { digestCaption, digestLine, lastFrostLine, spacesLine, zoneLine } from './copy';
-import { loadReach, type Reach } from './reach';
+import {
+  FROST_WARNINGS_ONLY,
+  WHENEVER_THEY_COME,
+  digestCaption,
+  digestLine,
+  hourLabel,
+  lastFrostLine,
+  messagesPerDayLine,
+  spacesLine,
+  zoneLine,
+} from './copy';
+import { ACCOUNT_DEFAULT_REACH, CHOOSABLE_HOURS, MESSAGES_PER_DAY, type Reach } from './reach';
 
 /**
  * What the You screen says, against the words `component-surfaces.html` draws.
@@ -15,7 +25,10 @@ import { loadReach, type Reach } from './reach';
  */
 
 /** An account reached once a day at seven, which is what a new profile carries. */
-const AT_SEVEN: Reach = { messagesPerDay: 1, digestHourLocal: 7 };
+const AT_SEVEN: Reach = { enabled: true, hourLocal: 7 };
+
+/** The same account with the daily message switched off. */
+const SWITCHED_OFF: Reach = { enabled: false, hourLocal: 7 };
 
 describe('what the screen says about the garden’s own place', () => {
   it('names the zone and nothing else, because a zone is a name and not a measurement', () => {
@@ -48,7 +61,7 @@ describe('what the screen says about being reached', () => {
   it('follows the account when the hour is not seven', () => {
     // The whole point of reading the column: a gardener who has moved their
     // digest to the evening must not be told it arrives in the morning.
-    expect(digestCaption({ messagesPerDay: 1, digestHourLocal: 19 })).toBe(
+    expect(digestCaption({ enabled: true, hourLocal: 19 })).toBe(
       'At 19:00, and frost warnings whenever they come',
     );
   });
@@ -61,24 +74,60 @@ describe('what the screen says about being reached', () => {
   });
 
   it('says messages rather than message if the budget ever rises', () => {
-    expect(digestLine({ messagesPerDay: 2, digestHourLocal: 7 })).toBe('Two messages a day');
+    expect(messagesPerDayLine(2)).toBe('Two messages a day');
+  });
+
+  it('changes both halves of the row when the daily message is off', () => {
+    // `profiles.daily_digest_enabled` gates the digest and nothing else, so the
+    // frost warning survives it. Both halves have to move together: a heading
+    // that still counted messages under a caption promising only frost would
+    // state two different products.
+    expect(digestLine(SWITCHED_OFF)).toBe(FROST_WARNINGS_ONLY);
+    expect(digestCaption(SWITCHED_OFF)).toBe(WHENEVER_THEY_COME);
+  });
+
+  it('names no hour at all with the daily message off, because there is not one', () => {
+    expect(digestCaption(SWITCHED_OFF)).not.toContain(':');
   });
 });
 
 describe('where those two figures come from', () => {
   it('reads both off the policy the migration wrote its own defaults against', () => {
     // `0012_purpose_time_budget_and_reach.sql` defaults `digest_hour_local` to 7
-    // because that is the hour quiet hours end on, and caps the digest at the
-    // design system's own `digestPerDay`. Typing either number here is how the
-    // screen and the schema come to disagree without anything failing.
-    expect(loadReach()).toStrictEqual({
-      messagesPerDay: NOTIFICATION_POLICY.maxDigestsPerDay,
-      digestHourLocal: NOTIFICATION_POLICY.quietHoursEndLocal,
+    // because that is the hour quiet hours end on, and `daily_digest_enabled` to
+    // true. Typing either into the app is how the screen and the schema come to
+    // disagree without anything failing.
+    expect(ACCOUNT_DEFAULT_REACH).toStrictEqual({
+      enabled: true,
+      hourLocal: NOTIFICATION_POLICY.quietHoursEndLocal,
     });
+    expect(MESSAGES_PER_DAY).toBe(NOTIFICATION_POLICY.maxDigestsPerDay);
   });
 
   it('is the row the design system draws', () => {
-    expect(digestLine(loadReach())).toBe('One message a day');
-    expect(digestCaption(loadReach())).toBe('At 7:00, and frost warnings whenever they come');
+    expect(digestLine(ACCOUNT_DEFAULT_REACH)).toBe('One message a day');
+    expect(digestCaption(ACCOUNT_DEFAULT_REACH)).toBe(
+      'At 7:00, and frost warnings whenever they come',
+    );
+  });
+});
+
+describe('the hours the daily message may be moved to', () => {
+  it('offers every hour outside quiet hours, and no other', () => {
+    // The same list the sweep sends against, so the screen cannot offer an hour
+    // the server would then refuse to speak on.
+    expect(CHOOSABLE_HOURS).toStrictEqual([7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
+  });
+
+  it('includes the hour a new account opens on', () => {
+    expect(CHOOSABLE_HOURS).toContain(ACCOUNT_DEFAULT_REACH.hourLocal);
+  });
+
+  it('writes an hour the same way the row does', () => {
+    // One helper, so the answer a gardener presses and the sentence the row
+    // states afterwards cannot be written two different ways.
+    expect(hourLabel(7)).toBe('7:00');
+    expect(hourLabel(20)).toBe('20:00');
+    expect(digestCaption({ enabled: true, hourLocal: 20 })).toContain(hourLabel(20));
   });
 });

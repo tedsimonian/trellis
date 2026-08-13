@@ -95,7 +95,7 @@ const DAYS_PER_WEEK = 7;
  * engine narrows or holds a sowing window silently and says nothing, because a
  * task the user cannot act usefully on is noise.
  */
-const PROTECTIVE_FROST_BANDS: readonly FrostBand[] = ['elevated', 'high'];
+export const PROTECTIVE_FROST_BANDS: readonly FrostBand[] = ['elevated', 'high'];
 
 /** Urgency for a frost protection task, by band. Plan section 5.6. */
 const FROST_URGENCY_BY_BAND: Readonly<Record<'elevated' | 'high', Urgency>> = {

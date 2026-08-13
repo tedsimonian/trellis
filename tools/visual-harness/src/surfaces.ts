@@ -102,6 +102,21 @@ export interface AppSurface {
   readonly scrolledToFoot?: boolean;
 
   /**
+   * What the daily message is doing, where this surface is about it.
+   *
+   * `on` or `off`, and naming either one does two things, because they are one
+   * request. `apps/app/src/you/reach-account.harness.ts` answers the two columns
+   * `profiles` holds, and `you/message-entry.harness.ts` opens the row, which
+   * the shipped app does not: the screen behind it is held back by
+   * `you/message-entry.ts` until the design system draws its two controls, so
+   * without this it has no picture at all in either palette.
+   *
+   * A surface that leaves it off gets the row exactly as the app draws it, which
+   * is a statement with no chevron, and an account reached once a day at seven.
+   */
+  readonly reachAt?: 'on' | 'off';
+
+  /**
    * Whether the diary's answer log is held unread, which is its loading state.
    *
    * The book is null for exactly one frame while device storage is read, so the
@@ -374,6 +389,22 @@ const ACCOUNT_ROW = 'Account';
  */
 const ZONE_ROW = 'Zone';
 
+/**
+ * The daily-message row on the You tab, in each of the two states it can be in.
+ *
+ * The row states the answer rather than naming a setting, which is the whole of
+ * the tab's rule, so what it is called depends on what the account says. Both
+ * are the row's own heading, and `clickByName` matches the caption after it.
+ */
+const DAILY_MESSAGE_ROW = 'One message a day';
+const DAILY_MESSAGE_OFF_ROW = 'Frost warnings only';
+
+/** The heading over the hours, which only that screen draws and only while it is on. */
+const WHEN_IT_ARRIVES = 'When it arrives';
+
+/** The answer that stands when it is off, which is the same words the row carries. */
+const FROST_WARNINGS_ONLY = DAILY_MESSAGE_OFF_ROW;
+
 /** The heading over that row, which nothing else on a space draws. */
 const THIS_SPACE = 'This space';
 
@@ -616,6 +647,28 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Place',
     drawnWhen: 'Hide where they come from',
     steps: ['You', ZONE_ROW, 'Where these numbers come from'],
+  },
+  {
+    name: 'daily-message',
+    summary: 'What the product sends and when, one step behind the You tab.',
+    signedIn: true,
+    reachAt: 'on',
+    // The screen is registered as `Message` in the You stack, and the browser
+    // title is the innermost focused route.
+    titledWhen: 'Message',
+    drawnWhen: WHEN_IT_ARRIVES,
+    steps: ['You', DAILY_MESSAGE_ROW],
+  },
+  {
+    name: 'daily-message-off',
+    summary: 'The same screen with the daily message switched off, so no hour is offered.',
+    signedIn: true,
+    reachAt: 'off',
+    titledWhen: 'Message',
+    // The heading over the hours is what goes when the message is off, so the
+    // check is the answer that stands instead. There is no hour to name.
+    drawnWhen: FROST_WARNINGS_ONLY,
+    steps: ['You', DAILY_MESSAGE_OFF_ROW],
   },
   {
     name: 'account',

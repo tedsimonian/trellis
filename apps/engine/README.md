@@ -7,7 +7,7 @@ Everything it decides _what_ with is a package that already exists: it imports `
 
 ## What it does
 
-Three things, and the first two are the same pipeline behind two different triggers.
+Four things, and the first two are the same pipeline behind two different triggers.
 
 **The daily pass, per timezone bucket.**
 `src/functions/daily-pass.ts`.
@@ -19,6 +19,12 @@ One hourly cron rather than one cron per timezone, because forty crons have to b
 `src/functions/forecast-changed.ts`.
 The same pass, on the `trellis/forecast.changed` event, without waiting for morning.
 There is no revalidation-only path, because plan section 5.7's Thursday is its own Monday with a different forecast in it.
+
+**The daily digest, per timezone bucket.**
+`src/functions/daily-digest.ts`.
+A second hourly cron that asks which gardeners are at their own chosen hour and sends each of them one message.
+This bucket keys on `profiles.timezone`, which is deliberately the opposite of the pass: the pass is about a garden's morning and the digest is about a person's.
+A gardener with no live space is sent nothing rather than a message about a garden they do not have.
 
 **The expiry sweep.**
 `runExpirySweep` in `src/pipeline/pass.ts`.
@@ -39,6 +45,9 @@ A closed window is when the gardener is about to be asked, and `observe.confirm`
 6. **Synthesise and promote.** `src/write/promote.ts`.
    Every judged candidate is recorded, then each approved one is synthesised and handed to `promote_candidate`, which reads the candidate row back and builds the task from it.
    Migration `0015` revoked the application role's INSERT on `tasks`, so that function is the only door and it refuses a candidate that is not approved.
+7. **Interrupt.** `raiseFrostInterrupt` in `src/pipeline/pass.ts`.
+   The one send that is not on a timer.
+   It runs after promotion, over the tasks the pass has just released together with the ones it left open, so a frost task written this minute can warn tonight.
 
 **Revalidation re-implements nothing.**
 The generator is a pure function of the assembled context and reads nothing about which tasks are open, so running it against today's forecast asks exactly "would this job be proposed now".
@@ -73,6 +82,34 @@ pnpm engine:pass --space <garden space id>
 Nothing writes a garden at run time yet, so a fresh project has no garden for a pass to plan for.
 `pnpm dev:garden --space fixtures/minneapolis-app-seed.yaml --profile <profile id>` loads a committed fixture into one, which is the same garden the simulator prints a season for.
 
+## Sending
+
+Two channels reach a gardener and both are sent from here, over Expo's push service.
+`src/notify/` is the whole of it, and it is split the way every other decision in this repository is: `digest.ts`, `interrupt.ts`, `copy.ts` and `order.ts` decide, and `push.ts` and `deliver.ts` are the wiring.
+
+**The digest is one message a morning and it always says something.**
+A day with work names the job with the nearer window end, because the design system's first copy rule is never to count.
+A day with none says so, because a silent morning is indistinguishable from a broken sync.
+Which of the two channels carries it is decided by whether there is work, never by how much attention the product would like.
+
+**The interrupt is not scheduled at all.**
+It fires on a frost task that is open and urgent, from the same forecast the pass already read, and it names the temperature because a beginner acts on a number rather than on the words _frost warning_.
+One message per space per frost, not one per plant: every breaking task in the space is claimed together.
+
+**A send is claimed before it goes out, never after.**
+`record_notification` in migration `0016` takes an advisory lock on the profile, counts the day's sends against the cap, claims each task through the `task_notifications` primary key, and answers whether the send may go.
+The push only follows a claim that was granted, so two passes racing on one frost send one message.
+That order costs a message when the push itself fails, and the alternative costs a duplicate; a missed message is followed by tomorrow's, and a duplicate is the failure the whole budget exists to prevent.
+
+**The digest claims nothing and is capped by the day instead.**
+`task_notifications` is exactly once per task per threshold, so a digest that claimed the job it names would go silent on the second morning that job was still open.
+
+**Quiet hours hold the digest and never the interrupt.**
+`NOTIFICATION_CHANNELS` in `@trellis/domain` is the one table both ends read: the engine sends against it and the phone creates its Android channels from it, because Android reads a channel's importance off the channel rather than off the payload.
+
+**A token the push service reports dead is deleted.**
+`DeviceNotRegistered` is the only ticket error acted on, and it removes that row from `push_devices`.
+
 ## What it needs
 
 | Name                  | What it is                                                                       |
@@ -93,9 +130,18 @@ Every cancellation is filed as `precondition_false` with the generator's own pro
 `status_reason` also declares `hard_freeze_in_window` and `rain_satisfied`, and choosing between them would mean the task engine emitting a typed reason beside its sentence, which it does not do yet.
 Classifying the prose here would be this service inventing a classification the engine did not make.
 
-**A notification.**
-`task_notifications` and `notification_sends` are still ungranted and nothing here writes them.
-Promotion is where a send would be queued from when that slice lands.
+**A delivery receipt.**
+Expo answers a send with a ticket, and a ticket is an acceptance rather than a delivery: the receipt arrives later, on a second call, and is where a token that has quietly stopped working is reported.
+`notification_sends` records what was accepted and has no column for what happened afterwards, so the only failure acted on today is the one the ticket itself carries.
+The row a receipt would amend is written before the push, which is why that column would have to be an update rather than an insert, and nothing else in this schema is amended after the fact.
+
+**A deep link.**
+The push payload carries the space the message is about, which is what a link to that space's task list would be built from.
+Nothing reads it: the app opens on the Tasks tab, which is that list for a garden of one space, and a router for a garden that does not exist yet would be furniture.
+
+**Four tables are still ungranted.**
+`task_notifications` and `notification_sends` are granted as of migration `0016`.
+`crop_corrections`, `planting_stage_events` and `enum_extensions` are not, and each needs a reader before its privilege model can be chosen.
 
 **Three planting columns.**
 `last_watered_on`, `hardening_off_days_done` and `last_hardened_off_on` have no column yet.

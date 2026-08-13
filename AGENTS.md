@@ -209,7 +209,19 @@ An answer to a question is filed against the subject and never against the quest
 
 **`agent_runs` is append-only and it is the whole cost model.**
 One row per completed model call, written by the engine from the provider's own usage block, never amended.
-`0006_grants_and_rls.sql` granted nothing on five other tables either: `task_notifications`, `notification_sends`, `crop_corrections`, `planting_stage_events` and `enum_extensions` are still unwritable, and each needs a reader before its privilege model can be chosen.
+`0006_grants_and_rls.sql` granted nothing on five other tables either; `0016_notifications.sql` granted the first two of them, and `crop_corrections`, `planting_stage_events` and `enum_extensions` are still unwritable, each needing a reader before its privilege model can be chosen.
+
+**Two channels reach a gardener, and both are sent by `apps/engine` over Expo's push service.**
+`packages/domain/src/notifications.ts` is the one table both ends read: the engine sends against it and the phone creates its three Android channels from it, because Android reads a channel's importance off the channel rather than off the payload and cannot raise one after it exists.
+`apps/engine/src/notify/` is the sending, `apps/engine/README.md` states the whole of it, and `docs/design-requests/2026-08-13-notifications.md` stages what the design system has not drawn.
+Three rules are worth knowing before touching any of it.
+A send is claimed through `record_notification` before the push goes out and never after, because a duplicate is the failure the daily cap exists to prevent and a missed message is followed by tomorrow's.
+The digest claims nothing and is capped by the day, because `task_notifications` is exactly once per task per threshold and a digest that claimed the job it names would go silent on the second morning that job was still open.
+The digest names one job and never a count: the plan says "counts not tasks" and the design system's first copy rule says the opposite, and the design system wins because it is the source of truth for anything a gardener sees.
+
+**The gardener's answer about being reached lives on the account, in one place.**
+`profiles.daily_digest_enabled` and `profiles.digest_hour_local` are what the server reads to decide who to send to and when, so the phone cannot keep a copy: a preference held on the device would be a switch that turned nothing off.
+`set_digest_preference` in `0016` is the only write path, `apps/app/src/you/reach.ts` and `use-reach.ts` are the only readers, and both defaults come from `NOTIFICATION_POLICY` rather than being typed in, because that is the constant the migration wrote its own column defaults against.
 
 ## The AI layer
 
@@ -464,6 +476,17 @@ Neither is reachable in the app today, because the seeded season is a replay wit
 **A job answered after its window has closed is asked when it happened.**
 `apps/app/src/day/completion.ts` is that rule: one tap for the common case, three targets in all, and the picker is a bounded list rather than a calendar.
 It never asks inside the window, because asking would make being on time cost more than being late.
+
+**The app asks to be allowed to send after the first job is finished, never at launch.**
+`apps/app/src/notify/asking.ts` is the whole of that rule and it is pure; `register.ts` holds the order and the failure handling with the platform passed in, and `platform.ts` is the wiring.
+Nothing draws anything: the platform raises its own dialog, the reason in front of it is the completed job, and a gardener who declines has simply declined.
+A phone with no permission, no network or no project id all end the same way, which is no address on file and nothing sent, and there is no screen anywhere that reports it.
+
+**The screen that switches the daily message off is built and held back by one constant.**
+`DAILY_MESSAGE_SCREEN` in `apps/app/src/you/message-entry.ts` is false, because `component-surfaces.html` draws that row as a statement and no card draws either control behind it.
+The chevron follows the same constant, since a mark promising a destination the app will not open is a control that does not behave.
+The visual harness opens it through a stand-in so both of its states can be photographed; a picture of the You tab still shows the row as a gardener sees it.
+This is the same shape as `garden/add-entry.ts`, and both are staged in `docs/design-requests/`.
 
 **Expo commands run inside the app, never at the repository root.**
 `expo` resolves from `apps/app` and does not resolve from the root, so a bare `npx expo` or `eas` command at the root fails with `ConfigError: Cannot determine the project's Expo SDK version because the module 'expo' is not installed`, or with `eas.json could not be found at <repo root>/eas.json`.

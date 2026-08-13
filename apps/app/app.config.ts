@@ -171,6 +171,15 @@ export default ({ projectRoot }: ConfigContext): ExpoConfig => {
     plugins: [
       'expo-status-bar',
       ['expo-secure-store', { faceIDPermission: false }],
+      // No configuration at all, deliberately. The plugin's options are an
+      // Android notification icon, a colour and a sound, and the design system
+      // publishes none of the three: it draws the notification as the platform
+      // draws it and settles only the channel, the words and the importance.
+      // The three channels are created by the app at first launch rather than
+      // declared here, because the phone and the server read one table for
+      // them, `NOTIFICATION_CHANNELS` in `@trellis/domain`, and a second copy
+      // in a build config could disagree with it silently.
+      'expo-notifications',
       [
         'expo-splash-screen',
         {

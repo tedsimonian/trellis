@@ -20,6 +20,7 @@ import { gardenOf } from './garden/garden';
 import { signOut } from './google-auth';
 import { carriedFrom } from './onboarding/carry-over';
 import { AccountScreen } from './screens/account-screen';
+import { DailyMessageScreen } from './screens/daily-message-screen';
 import { DiaryScreen } from './screens/diary-screen';
 import { GardenScreen } from './screens/garden-screen';
 import { AddSpaceScreen } from './screens/onboarding-screen';
@@ -49,12 +50,15 @@ import { Pressable } from './ui/pressable';
  * icon, a full-contrast label, and nothing else. Chrome carries no hue in this
  * system, so the tab bar cannot be the one place it does.
  *
- * **Two screens are pushed over You, for the same reason.** A You row that
+ * **Three screens are pushed over You, for the same reason.** A You row that
  * carries a chevron means the screen changes, so each chevron on that tab is a
- * screen in this stack: the zone row opens the place the garden is in, and the
- * account row opens the account. `component-sign-out.html` puts the one control
- * that ends the session on the second of those rather than at the foot of the
- * list.
+ * screen in this stack: the zone row opens the place the garden is in, the
+ * account row opens the account, and the daily-message row opens what the
+ * product sends. `component-sign-out.html` puts the one control that ends the
+ * session on the second of those rather than at the foot of the list. The third
+ * is registered and unreachable, because the row that would open it carries no
+ * handler until the design system draws its two controls: see
+ * `you/message-entry.ts`.
  *
  * **The task detail view is a screen pushed over Tasks, not a fifth
  * destination.** It is one job in full, reached by tapping the card that job is
@@ -104,16 +108,17 @@ interface TasksStackParamList extends Record<string, object | undefined> {
 const TasksStack = createNativeStackNavigator<TasksStackParamList>();
 
 /**
- * What sits inside the You tab: the list, and the two screens over it.
+ * What sits inside the You tab: the list, and the three screens over it.
  *
  * The first screen carries the tab's own name for the same reason the Tasks
  * stack's does: the browser title on the web is the innermost focused route.
- * Neither of the other two takes a parameter, because each one is about the one
+ * None of the other three takes a parameter, because each one is about the one
  * account the tab is already showing.
  */
 interface YouStackParamList extends Record<string, object | undefined> {
   You: undefined;
   Place: undefined;
+  Message: undefined;
   Account: undefined;
 }
 
@@ -419,7 +424,7 @@ function DiaryTab(): React.JSX.Element {
 function YouScreenRoute({
   navigation,
 }: NativeStackScreenProps<YouStackParamList, 'You'>): React.JSX.Element {
-  const { session, units } = useAccount();
+  const { session, units, reach } = useAccount();
   const tabs = useNavigation<BottomTabNavigationProp<TabParamList>>();
   return (
     <YouScreen
@@ -429,9 +434,13 @@ function YouScreenRoute({
       onOpenGarden={() => {
         tabs.navigate('Garden');
       }}
+      onOpenMessage={() => {
+        navigation.navigate('Message');
+      }}
       onOpenPlace={() => {
         navigation.navigate('Place');
       }}
+      reach={reach}
       session={session}
       units={units}
     />
@@ -449,6 +458,28 @@ function PlaceRoute({
         navigation.popTo('You');
       }}
       units={units.preferences}
+    />
+  );
+}
+
+/**
+ * What the product sends and when, over the list it was opened from.
+ *
+ * The setting is read from the account rather than from this screen, so the row
+ * behind it and the answers on it are one copy: see `account.tsx`. Nothing is
+ * confirmed and there is no way out but back, because each press is the whole
+ * change and the row already states what stands.
+ */
+function DailyMessageRoute({
+  navigation,
+}: NativeStackScreenProps<YouStackParamList, 'Message'>): React.JSX.Element {
+  const { reach } = useAccount();
+  return (
+    <DailyMessageScreen
+      onBack={() => {
+        navigation.popTo('You');
+      }}
+      reach={reach}
     />
   );
 }
@@ -478,6 +509,7 @@ function YouTab(): React.JSX.Element {
     <YouStack.Navigator screenOptions={{ headerShown: false }}>
       <YouStack.Screen component={YouScreenRoute} name="You" />
       <YouStack.Screen component={PlaceRoute} name="Place" />
+      <YouStack.Screen component={DailyMessageRoute} name="Message" />
       <YouStack.Screen component={AccountRoute} name="Account" />
     </YouStack.Navigator>
   );

@@ -55,7 +55,7 @@ The three fractional steps are named after the state machine's own transitions r
 
 ## The app side
 
-Thirty-six names.
+Thirty-eight names.
 Three of the prototype's onboarding states still have no counterpart, and each is missing for a stated reason rather than by omission.
 `onboarding-1-allow` is the operating system's own permission sheet, which the app raises and does not draw, so there is nothing of the app's in that picture.
 `onboarding-3` and `onboarding-3-photo` are the camera route, which is not built: the app has no way to read a photograph, and the three facts that screen states back could only be invented.
@@ -71,6 +71,11 @@ An onboarding surface is reached by naming the screen rather than by walking to 
 Every screen after the first sits behind a device location fix and two network lookups, and a browser has neither, so `use-onboarding.harness.ts` opens the real flow on the named screen with the seeded Minneapolis garden already answered.
 The reducer, the route table and every screen in the picture are the real ones.
 A season on the device is what tells the app onboarding is done, so an onboarding surface is deliberately seeded without one.
+
+The two daily-message surfaces are reached by pressing the row, but the shipped app does not let that row be pressed.
+`apps/app/src/you/message-entry.ts` holds the screen back behind one constant until the design system draws its two controls, so `you/message-entry.harness.ts` opens it for the harness and for nothing else.
+A picture of the You tab still shows the row exactly as a gardener sees it, which is a statement with no chevron, because only a surface that names `reachAt` asks for the row to open.
+`you/reach-account.harness.ts` answers the two account columns behind it, on every signed-in surface: the session the harness seeds is a stub the real project would refuse, so a live read would leave the row off every picture of the tab.
 
 Every row also names the page title it sits under and one sentence only it draws, and both are checked in the moment before the shutter.
 The tab bar draws `TASKS` on every signed-in screen and the Garden screen embeds the day's own card, so a run that watched for either photographed whichever screen happened to be up and filed it under the name it meant to capture.
@@ -99,6 +104,8 @@ The task detail view is pushed over the Tasks tab rather than being a fifth dest
 | `garden-purpose`          | The same, then the row that says what the bed is for.                                      | `onboarding-5`, which is the same question asked of a stranger rather than of a gardener changing an answer.           |
 | `place`                   | Stub session, the You tab, then the row that states the zone.                              | None. The prototype draws the chevron and no screen behind it, and no card draws it either.                            |
 | `place-source`            | The same, then the control called Where these numbers come from.                           | None, for the same reason.                                                                                             |
+| `daily-message`           | Stub session, the You tab, then the row that states the daily message.                     | None, and no card either: the design system draws neither control this screen carries.                                 |
+| `daily-message-off`       | The same, with the account saying the daily message is off, so no hour is offered.         | None, for the same reason. It is the state the scenario writes no copy at all for.                                     |
 | `account`                 | Stub session, the You tab, then the row that names the account.                            | No prototype counterpart. `component-sign-out.html` draws it.                                                          |
 | `account-working`         | The same, then the control called Sign out, with a sign-out that never answers.            | No prototype counterpart. `component-sign-out.html` draws it.                                                          |
 | `account-failed`          | The same, with a sign-out that refuses.                                                    | No prototype counterpart. `component-sign-out.html` draws it.                                                          |

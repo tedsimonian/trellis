@@ -69,8 +69,11 @@ const NO_WALL_CLOCK = [
  * is the task catalogue, `packages/task-engine/src/verbs.ts` is the verb each
  * kind of job is finished with, and `packages/climate/src/frost-confidence.ts`
  * carries the one warning the product writes about a place rather than about a
- * task. Between them and the app's own copy modules below they are every string
- * in TypeScript that a gardener reads. A repository-wide word ban would fire on
+ * task. The engine writes prose twice more, and both are gated here as well:
+ * `apps/engine/src/copy.ts` is the two diary lines it files in its own voice,
+ * and `apps/engine/src/notify/copy.ts` is every sentence a notification carries.
+ * Between them and the app's own copy modules below they are every string in
+ * TypeScript that a gardener reads. A repository-wide word ban would fire on
  * `prune.pinch`, which is an enum value, and on every identifier that happens to
  * contain `hand` or `can`.
  *
@@ -387,6 +390,8 @@ export default tseslint.config(
       'packages/task-engine/src/templates.ts',
       'packages/task-engine/src/verbs.ts',
       'packages/climate/src/frost-confidence.ts',
+      'apps/engine/src/copy.ts',
+      'apps/engine/src/notify/copy.ts',
     ],
     rules: {
       'no-restricted-syntax': [

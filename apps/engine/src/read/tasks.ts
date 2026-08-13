@@ -183,3 +183,34 @@ export async function countReleasedThisWeek(
   );
   return rows.length;
 }
+
+/**
+ * Every task still released across a whole garden, meaning every space one
+ * gardener owns.
+ *
+ * The daily message is one message about one garden and not one per bed, so the
+ * digest reads across the lot and names the single nearest thing. Plan section
+ * 2.4: one push per user per day.
+ *
+ * @param client - The database client.
+ * @param spaceIds - Every live space the gardener owns.
+ * @returns The open tasks, oldest first.
+ */
+export async function readOpenTasksAcross(
+  client: EngineClient,
+  spaceIds: readonly string[],
+): Promise<readonly Task[]> {
+  if (spaceIds.length === 0) return [];
+  const rows = await readRows(
+    'tasks',
+    () =>
+      client
+        .from('tasks')
+        .select(TASK_COLUMNS)
+        .in('garden_space_id', [...spaceIds])
+        .eq('status', 'released')
+        .order('created_at'),
+    taskRowSchema,
+  );
+  return rows.map(taskFrom);
+}

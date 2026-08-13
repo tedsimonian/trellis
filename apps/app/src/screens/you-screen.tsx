@@ -34,7 +34,8 @@ import {
   spacesLine,
   zoneLine,
 } from '../you/copy';
-import { loadReach } from '../you/reach';
+import { opensDailyMessage } from '../you/message-entry';
+import type { ReachHandle } from '../you/use-reach';
 
 /**
  * The You tab: a scrolling list of the things a gardener changes about
@@ -51,15 +52,15 @@ import { loadReach } from '../you/reach';
  * is the last row of the third rather than a group of its own, which is how both
  * the card and the prototype draw it.
  *
- * **One row carries no chevron, and its destination is filed as its own work.**
- * The chevron says a row is a way through, and the surface the digest row would
- * lead to belongs to the slice that builds the daily message itself. A mark
- * promising a destination the app does not have is the failure the design
- * system's own rule for the counted line already names: a target that answers
- * nothing is worse than a line that simply states it. That row carries a comment
- * saying so, and it gains its handler and its chevron with no other change on
- * the day its destination lands. The zone row had the same comment until the
- * place screen was built.
+ * **Every row that carries a chevron opens something.** The chevron says a row
+ * is a way through, and a mark promising a destination the app does not have is
+ * the failure the design system's own rule for the counted line already names: a
+ * target that answers nothing is worse than a line that simply states it. So the
+ * mark follows the handler rather than the shape, which is what `PickRow` draws
+ * from. The daily-message row is the one row whose destination is built and held
+ * back: the design system draws neither control on it, so `you/message-entry.ts`
+ * decides whether it leads anywhere and currently says no. Flipping that one
+ * constant gives the row its handler and its chevron together.
  *
  * **Signing out is not on this screen.** It was, under the list, until
  * 2026-08-12. `component-sign-out.html` puts it on the Account screen the
@@ -67,9 +68,6 @@ import { loadReach } from '../you/reach';
  * that undoes everything at once, and a control with that reach does not belong
  * in a list a gardener scrolls past on the way to the theme.
  */
-
-/** What the account says about reaching the gardener. */
-const REACH = loadReach();
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -166,23 +164,34 @@ function gardenRows(
  * The one row about how the product speaks.
  *
  * Both halves are read off the account rather than written down here, so the row
- * is true the day the delivery hour becomes something a gardener can move.
+ * states what the server will actually do: the same two columns the sweep reads
+ * when it decides who to send to, through `you/use-reach.ts`, which is the one
+ * place the app reads or writes either. Switching the message off changes both
+ * halves of the row, because the promise underneath it is what is left.
  *
- * It is the one row left on this screen with no chevron. The surface behind it
- * would switch the daily message off and move its hour, and both of those are
- * the stored preference the slice that builds the digest and its scheduler
- * owns. Building a second copy of that screen here would settle a preference
- * twice. See `you/reach.ts`, which says what the design system has yet to draw
- * for it.
+ * The chevron follows the handler, and the handler is `opensDailyMessage()`.
+ * The screen behind it is built; what is missing is a design card that draws
+ * either of its two controls, which is why the answer is a constant and not a
+ * guess. See `you/message-entry.ts`.
+ *
+ * @param reach - What the account says, and whether it has been read.
+ * @param onOpenMessage - Where the row leads, once it leads anywhere.
+ * @returns The row, or nothing at all until the account has been read.
  */
-const REACH_ROWS: readonly PickRowProps[] = [
-  {
-    label: digestLine(REACH),
-    // No handler, and therefore no chevron: the surface that would let the
-    // digest be switched off or moved to another hour is not built yet.
-    caption: digestCaption(REACH),
-  },
-];
+function reachRows(reach: ReachHandle, onOpenMessage: () => void): readonly PickRowProps[] {
+  // Nothing is stated until the account has answered. Drawing the row from the
+  // account default would tell a gardener who had switched the daily message off
+  // that it was still on, for as long as the read took.
+  if (!reach.ready) return [];
+  const row: PickRowProps = {
+    label: digestLine(reach.reach),
+    caption: digestCaption(reach.reach),
+  };
+  // The handler is added rather than passed as undefined, because `PickRow`
+  // draws the chevron from whether it has one at all: a row carrying an absent
+  // handler is a statement, and that is the state the design system is in.
+  return [opensDailyMessage() ? { ...row, onPress: onOpenMessage } : row];
+}
 
 /**
  * The settings that are about the app rather than about the garden, and the
@@ -261,21 +270,27 @@ function appRows(
  *
  * @param props.session - The live session.
  * @param props.units - The account's two unit settings, and their setters.
+ * @param props.reach - What the account says about being reached.
  * @param props.onOpenPlace - Where the row stating the zone leads.
  * @param props.onOpenGarden - Where the row counting the spaces leads.
+ * @param props.onOpenMessage - Where the row stating the daily message leads.
  * @param props.onOpenAccount - Where the account row leads.
  */
 export function YouScreen({
   session,
   units,
+  reach,
   onOpenPlace,
   onOpenGarden,
+  onOpenMessage,
   onOpenAccount,
 }: {
   readonly session: Session;
   readonly units: UnitPreferencesHandle;
+  readonly reach: ReachHandle;
   readonly onOpenPlace: () => void;
   readonly onOpenGarden: () => void;
+  readonly onOpenMessage: () => void;
   readonly onOpenAccount: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
@@ -299,7 +314,7 @@ export function YouScreen({
           label={YOUR_GARDEN}
           rows={gardenRows(season, today, onOpenPlace, onOpenGarden)}
         />
-        <PickGroup label={HOW_I_REACH_YOU} rows={REACH_ROWS} />
+        <PickGroup label={HOW_I_REACH_YOU} rows={reachRows(reach, onOpenMessage)} />
         {settingsAreKnown ? (
           <PickGroup label={THE_APP} rows={appRows(units, theme, session, onOpenAccount)} />
         ) : null}

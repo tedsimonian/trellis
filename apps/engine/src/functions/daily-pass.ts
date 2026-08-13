@@ -1,5 +1,8 @@
 import { createAgentLayer } from '@trellis/agent';
 
+import { loadEngineEnv } from '../env.js';
+import { createPushSender } from '../notify/push.js';
+
 import { readClock } from '../clock.js';
 import { inngest } from '../inngest.js';
 import { DAILY_PASS_LOCAL_HOUR, readLiveSpaces, spacesDueAt } from '../read/due.js';
@@ -33,6 +36,7 @@ export const dailyPass = inngest.createFunction(
     if (due.length === 0) return { at: at.toISOString(), spaces: 0 };
 
     const agent = await createAgentLayer({ now: () => at });
+    const push = createPushSender(loadEngineEnv().EXPO_ACCESS_TOKEN);
     const passes = [];
     for (const spaceId of due) {
       // The sweep first, so a window that closed overnight is settled before the
@@ -43,13 +47,16 @@ export const dailyPass = inngest.createFunction(
       });
       passes.push(
         await step.run(`pass-${spaceId}`, async () => {
-          const result = await runSpacePass(client, agent, spaceId, at);
-          if (result === null) return { spaceId, released: 0, cancelled: 0, degraded: null };
+          const result = await runSpacePass(client, agent, push, spaceId, at);
+          if (result === null) {
+            return { spaceId, released: 0, cancelled: 0, degraded: null, interrupt: null };
+          }
           return {
             spaceId,
             released: result.released.length,
             cancelled: result.cancelled.length,
             degraded: result.degradedReason,
+            interrupt: result.interrupt?.kind ?? null,
           };
         }),
       );

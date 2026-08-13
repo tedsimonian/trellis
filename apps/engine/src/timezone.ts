@@ -114,3 +114,45 @@ export function zonedDayBounds(timeZone: string, at: Date): DayBounds {
   }
   return { start, end: new Date(start.getTime() + MILLISECONDS_PER_DAY) };
 }
+
+/**
+ * The locale whose weekday names the product writes.
+ *
+ * British English rather than the ISO-shaped one above, because this one is
+ * read as a word by a gardener and not parsed. The two are the same seven
+ * strings today; naming them apart is what stops a change to the date format
+ * silently renaming Tuesday.
+ */
+const WEEKDAY_LOCALE = 'en-GB';
+
+/**
+ * Which day of the week an instant falls on, in a garden's own timezone.
+ *
+ * The notification voice names a day rather than a date: "The next thing is on
+ * Tuesday" is read at a glance and "2027-04-20" is not.
+ *
+ * @param timeZone - The IANA timezone.
+ * @param at - The instant.
+ * @returns The weekday, in full.
+ */
+export function weekdayIn(timeZone: string, at: Date): string {
+  return new Intl.DateTimeFormat(WEEKDAY_LOCALE, { timeZone, weekday: 'long' }).format(at);
+}
+
+/**
+ * Which day of the week a plain calendar date falls on.
+ *
+ * A forecast day carries its date already expressed in the location's own
+ * timezone, so there is no instant to convert and converting one would move the
+ * day at either end of the world. It is read at noon UTC and formatted in UTC,
+ * which is far enough from both midnights that no offset can shift it.
+ *
+ * @param isoDate - The date, as `YYYY-MM-DD`.
+ * @returns The weekday, in full.
+ */
+export function weekdayOfDate(isoDate: string): string {
+  return new Intl.DateTimeFormat(WEEKDAY_LOCALE, {
+    timeZone: 'UTC',
+    weekday: 'long',
+  }).format(new Date(`${isoDate}T12:00:00Z`));
+}
