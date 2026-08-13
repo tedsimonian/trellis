@@ -146,6 +146,42 @@ It is what the `development` profile on the phone reads.
 Production values live in the repository `.env` under a `PROD_` prefix and reach EAS only through `pnpm app:env:push`, which reads the prefixed names alone and skips a production value that is missing rather than falling back.
 A build takes updates only from the channel its build profile names, and each channel is linked to the update branch of its own name, so a `preview` build cannot receive a `production` update or the reverse.
 
+## Cutting a release
+
+**A release is a pull request from `develop` into `main`, squashed, and then `main` merged back into `develop` with no file changes.**
+`main` is always the default branch and it is production.
+`develop` is the development release, and it is what gets tested.
+Only a release touches `main`; everything else is cut from `develop` and merged into `develop`.
+
+1. Open a pull request from `develop` into `main` and merge it with **Squash and merge**, so `main` keeps one commit per release.
+2. Merge `main` back into `develop` with a **real merge commit**, which brings no file changes.
+3. Delete the feature branches whose work the release carried, once the squash commit that carries each one is on `develop`.
+
+**Step 2 is the one that is easy to skip and impossible to skip twice.**
+The squash in step 1 writes a brand new commit on `main` that has no ancestry link to `develop` at all.
+Until something restores that link, every comparison of the two branches reports `develop` as behind `main` by one commit, forever, and the next release starts from the same broken footing.
+The merge back is what restores it, and it is the second parent of that merge commit doing the whole job.
+
+**So the merge back cannot itself be squashed.**
+A squash throws the second parent away, which is the only thing being merged for.
+It would land an empty commit on `develop` and leave the gap exactly where it was.
+Use **Create a merge commit**, or merge locally with `--no-ff`.
+
+**Merge it with `-s ours`.**
+
+```
+git checkout develop && git merge -s ours --no-ff origin/main
+```
+
+`main`'s tree is byte-identical to a commit that is already an ancestor of `develop`, so `main` carries nothing `develop` does not already have and the correct result is `develop`'s tree untouched.
+A default three-way merge does not know that: the two histories share no recent base, so it tries to reconcile them file by file and conflicts in around 150 files for no gain.
+`-s ours` keeps `develop`'s tree and records the ancestry, which is the whole point.
+Prove it afterwards with `git merge-base --is-ancestor origin/main origin/develop`, which should exit 0 and say nothing.
+
+**Between step 1 and step 2, `develop` really is one commit behind `main`, and that is the expected state rather than a defect.**
+A fleet check or a status tool reporting it there is correct and is not to be chased.
+It becomes a defect only if it is still true after step 2.
+
 ## The database
 
 The migrations in `supabase/migrations` are the schema, in filename order.
