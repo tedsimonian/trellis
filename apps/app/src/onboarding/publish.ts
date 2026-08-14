@@ -1,0 +1,118 @@
+import type { CropRecord } from '@trellis/crop-schema/pure';
+import { newGarden, type NewGarden } from '@trellis/db/garden';
+import type { ClimateCell, GardenSpace } from '@trellis/domain';
+
+/**
+ * Writing the garden the gardener just built into the database, and the order
+ * the two writes happen in.
+ *
+ * The device is where the app reads its season from and the database is where
+ * the engine reads gardens from, and until this module existed neither half of
+ * the product knew about the other: the reminder lane had no gardener to reach
+ * and nothing on a phone survived a reinstall. See the captain's decision of
+ * 14 August 2026.
+ *
+ * **The device copy is written first and it is what the flow depends on.** A
+ * gardener has just answered seven screens, and losing that because a hosted
+ * database was unreachable would be the worst failure this flow has. So the
+ * database write happens after the garden is already safe on the phone, it
+ * cannot fail the flow, and it says nothing to the gardener: there is nothing
+ * they could do about it and nothing has been lost.
+ *
+ * Nothing here retries, and that is the deliberate half. `create_garden` mints
+ * a new garden every time it is called, because a garden carries no identity of
+ * its own before the call, so a request that timed out may well have landed and
+ * asking again is how one garden becomes two. A garden that did not reach the
+ * database is a garden still on the device, which is the case the carry-over
+ * slice exists for.
+ *
+ * The rules are here and the Supabase call is passed in, which is the split
+ * `profile.ts`, `sign-out.ts` and `record/send.ts` already keep in this app.
+ */
+
+/** What one attempt at writing the garden produced. */
+export type GardenWriteOutcome =
+  | { readonly kind: 'written' }
+  /** Nothing was written, and the reason is for a log rather than for a screen. */
+  | { readonly kind: 'not-written'; readonly reason: string };
+
+/**
+ * The one call this module makes, supplied by the caller.
+ *
+ * Narrowed to a single call rather than taking the Supabase client, so the
+ * behaviour can be driven in a test without a React Native runtime behind it.
+ */
+export type CreateGardenCall = (
+  garden: NewGarden,
+) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
+
+/** Everything the database needs to know about a garden that has just been built. */
+export interface GardenToWrite {
+  readonly space: GardenSpace;
+  /** The measured cell the phone derived, before the terrain guard. */
+  readonly cell: ClimateCell;
+  /** The curated record behind every crop the space plants, keyed by slug. */
+  readonly crops: ReadonlyMap<string, CropRecord>;
+}
+
+/**
+ * Writes one garden, and never throws whatever happens.
+ *
+ * A phone in a garden with no signal is the ordinary case, and so is a hosted
+ * database that is briefly not there. Both have to leave the gardener with the
+ * garden they just built and a flow that finished.
+ *
+ * @param call - How to reach `create_garden`.
+ * @param garden - The garden, its cell and the crops it plants.
+ * @returns Whether the database now holds it.
+ */
+export async function writeGarden(
+  call: CreateGardenCall,
+  garden: GardenToWrite,
+): Promise<GardenWriteOutcome> {
+  try {
+    const { error } = await call(newGarden(garden));
+    return error === null ? { kind: 'written' } : { kind: 'not-written', reason: error.message };
+  } catch (thrown) {
+    return { kind: 'not-written', reason: reasonFrom(thrown) };
+  }
+}
+
+/** Whatever was thrown, as one line worth keeping. */
+function reasonFrom(thrown: unknown): string {
+  return thrown instanceof Error ? thrown.message : String(thrown);
+}
+
+/** The two acts finishing a flow performs, in the order they happen. */
+export interface FinishSteps {
+  /** Writes the garden to the device, which is what ends the flow. */
+  readonly plant: () => Promise<void>;
+  /** Writes it to the database, which cannot fail the flow. */
+  readonly publish: () => Promise<GardenWriteOutcome>;
+}
+
+/** What finishing a flow did. */
+export type FinishOutcome =
+  | { readonly kind: 'finished'; readonly write: GardenWriteOutcome }
+  /** The garden could not be built at all, which is the only failure a screen states. */
+  | { readonly kind: 'failed'; readonly reason: string };
+
+/**
+ * Finishes a flow: the device first, then the database.
+ *
+ * The order is the whole of this function and it is the boundary the slice was
+ * built around. The gardener's answers become a garden on the phone, and only
+ * once that has happened does anything reach for the network. A database that
+ * is not there therefore costs the gardener nothing at all.
+ *
+ * @param steps - The two acts.
+ * @returns What happened, with the database write's own answer carried along.
+ */
+export async function finishGarden(steps: FinishSteps): Promise<FinishOutcome> {
+  try {
+    await steps.plant();
+  } catch (thrown) {
+    return { kind: 'failed', reason: reasonFrom(thrown) };
+  }
+  return { kind: 'finished', write: await steps.publish() };
+}

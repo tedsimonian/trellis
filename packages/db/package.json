@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./garden": "./src/garden.ts",
     "./postgrest": "./src/postgrest.ts"
   },
   "scripts": {
@@ -14,6 +15,7 @@
     "@electric-sql/pglite": "^0.3.14",
     "@supabase/supabase-js": "^2.112.2",
     "@trellis/config": "workspace:*",
+    "@trellis/crop-schema": "workspace:*",
     "@trellis/domain": "workspace:*"
   }
 }

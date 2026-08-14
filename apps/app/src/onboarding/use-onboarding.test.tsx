@@ -21,6 +21,17 @@ import { useOnboarding } from './use-onboarding';
  */
 
 /**
+ * The one call setting up makes to the database, stood down.
+ *
+ * `post-garden.ts` holds the Supabase client, which reads its address out of
+ * the build's own manifest and cannot be loaded without one. Nothing here
+ * presses the control that ends the flow, so the module is stood down rather
+ * than stood in for. `onboarding/finish.test.tsx` is the test that does press
+ * it, and it stands in for this same call.
+ */
+vi.mock('./post-garden', () => ({ postGarden: () => Promise.resolve({ error: null }) }));
+
+/**
  * The device's own location, replaced with nothing.
  *
  * `expo-location` is the flow's one native import and loading it for real drags

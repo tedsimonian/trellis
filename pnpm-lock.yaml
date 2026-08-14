@@ -95,6 +95,9 @@ importers:
       '@trellis/crop-schema':
         specifier: workspace:*
         version: link:../../packages/crop-schema
+      '@trellis/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       '@trellis/design-tokens':
         specifier: workspace:*
         version: link:../../packages/design-tokens
@@ -259,9 +262,18 @@ importers:
         specifier: ^4.1.12
         version: 4.4.3
     devDependencies:
+      '@electric-sql/pglite':
+        specifier: ^0.3.14
+        version: 0.3.16
       '@trellis/command-line':
         specifier: workspace:*
         version: link:../../tools/command-line
+      '@trellis/crop-publish':
+        specifier: workspace:*
+        version: link:../../tools/crop-publish
+      '@trellis/garden-loader':
+        specifier: workspace:*
+        version: link:../../tools/garden-loader
       esbuild:
         specifier: ^0.27.0
         version: 0.27.7
@@ -350,6 +362,9 @@ importers:
       '@trellis/config':
         specifier: workspace:*
         version: link:../config
+      '@trellis/crop-schema':
+        specifier: workspace:*
+        version: link:../crop-schema
       '@trellis/domain':
         specifier: workspace:*
         version: link:../domain
