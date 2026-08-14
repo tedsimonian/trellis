@@ -1,16 +1,17 @@
 /**
  * What a comparison says on the terminal.
  *
- * One line a pair, then the account of what was not judged, then the counts. The
- * counts are last because they are the thing a reader takes away, and they are
- * printed on every run whether or not anything failed: a green run that never
- * said how much it looked at reads as "everything was checked", which is the
- * failure this instrument was built to end rather than to repeat.
+ * One line a pair, then the account of what was not judged, then the counts, then
+ * one sentence saying what the run did about what it found. The counts and that
+ * sentence are printed on every run whether or not anything failed: a green run
+ * that never said how much it looked at reads as "everything was checked", which
+ * is the failure this instrument was built to end rather than to repeat, and a
+ * run that found drift and did not fail on it has to say so in as many words.
  */
 
 import process from 'node:process';
 
-import { coverageOf, type Comparison, type PairOutcome } from './compare.js';
+import { coverageOf, runCouldNotDoItsJob, type Comparison, type PairOutcome } from './compare.js';
 import type { PairMeasurement } from './measure.js';
 import { authorityOf } from './register.js';
 import { worstFirst } from './report.js';
@@ -135,12 +136,50 @@ function printCoverage(comparison: Comparison): void {
 }
 
 /**
+ * The one sentence that says what the run did about the drift it found.
+ *
+ * Written every time, including when nothing drifted, because a run whose
+ * finding is "everything matched" and a run whose finding is "everything
+ * drifted and that did not fail me" must not look alike in a log.
+ *
+ * @param drifted - How many pairs fell short.
+ * @param gating - Whether drift fails the command on this run.
+ * @returns The sentence.
+ */
+function verdictLine(drifted: number, gating: boolean): string {
+  if (drifted === 0) return 'Nothing drifted.';
+  const found = `${counted(drifted, 'pair', 'pairs')} drifted`;
+  if (gating) return `${found}, and --gate was passed, so this run fails.`;
+  return `${found}. This is a report rather than a gate, so that did not fail the run: pass --gate to make drift fail.`;
+}
+
+/**
+ * What the run did about what it found.
+ *
+ * @param comparison - The run.
+ * @param gating - Whether drift fails the command on this run.
+ */
+function printVerdict(comparison: Comparison, gating: boolean): void {
+  const drifted = comparison.pairs.filter((pair) => pair.outcome === 'drifted').length;
+  const said = [verdictLine(drifted, gating)];
+  if (runCouldNotDoItsJob(comparison)) {
+    said.push('This run could not do its job, which fails it whatever --gate says.');
+  }
+  process.stdout.write(`\n${said.join('\n')}\n`);
+}
+
+/**
  * Prints a whole run.
  *
  * @param comparison - The run.
  * @param written - The files the report wrote.
+ * @param gating - Whether drift fails the command on this run.
  */
-export function printComparison(comparison: Comparison, written: readonly string[]): void {
+export function printComparison(
+  comparison: Comparison,
+  written: readonly string[],
+  gating: boolean,
+): void {
   const nameWidth = Math.max(
     ...comparison.pairs.map((pair) => `${pair.surface}.${pair.theme}`.length),
     1,
@@ -156,4 +195,5 @@ export function printComparison(comparison: Comparison, written: readonly string
       `${counted(written.length, 'file', 'files')} written, index.html among them.\n`,
     );
   }
+  printVerdict(comparison, gating);
 }

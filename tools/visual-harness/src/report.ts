@@ -296,13 +296,35 @@ details summary { cursor:pointer; color:var(--muted); }
 `.trim();
 
 /**
+ * What the page says about whether anything failed because of it.
+ *
+ * A reader who finds a green check beside this page has to be told, on the page
+ * itself, that the check is not a claim these surfaces matched. That is the one
+ * way a report of every difference can still mislead.
+ *
+ * @param gating - Whether drift failed the run that wrote this.
+ * @returns One sentence.
+ */
+function gatingNote(gating: boolean): string {
+  if (gating) {
+    return 'This run gated: a pair below either threshold failed the command that wrote this page.';
+  }
+  return 'This run reported and did not gate, so a drifted pair below did not fail the command that wrote this page. A green check beside this report is not a claim that these surfaces match their drawings; it says the comparison ran and wrote what it found. Passing --gate turns drift back into a failure.';
+}
+
+/**
  * The whole page.
  *
  * @param comparison - The run.
  * @param drifted - The pairs a contact sheet was written for.
+ * @param gating - Whether drift failed the run that wrote this.
  * @returns The markup.
  */
-function indexPage(comparison: Comparison, drifted: readonly PairOutcome[]): string {
+function indexPage(
+  comparison: Comparison,
+  drifted: readonly PairOutcome[],
+  gating: boolean,
+): string {
   const counts = coverageOf(comparison);
   const exclusions = comparison.pairs.flatMap((pair) =>
     pair.exclusions.map((applied) => exclusionFor(applied, pair)),
@@ -321,6 +343,7 @@ function indexPage(comparison: Comparison, drifted: readonly PairOutcome[]): str
 <p class="lede">Every app surface with a counterpart on the prototype, judged against it in both palettes.
 A pair matches when its shape scores ${STRUCTURE_FLOOR.toFixed(2)} or better and, over the parts both sides draw the same, its colours score ${COLOUR_FLOOR.toFixed(2)} or better.
 The share is how much of the picture fell through ${CELL_FLOOR.toFixed(2)} cell by cell, which is what the third panel of a contact sheet paints.</p>
+<p class="lede">${gatingNote(gating)}</p>
 
 <div class="tiles">${countsFor(counts, comparison)}</div>
 
@@ -399,17 +422,19 @@ function faultList(comparison: Comparison): string {
  *
  * @param directory - Where the pictures are and everything goes.
  * @param comparison - The run.
+ * @param gating - Whether drift failed the run, which the page states.
  * @returns Every file that was written.
  */
 export async function writeReport(
   directory: string,
   comparison: Comparison,
+  gating: boolean,
 ): Promise<readonly string[]> {
   const drifted = worstFirst(comparison.pairs).filter((pair) => pair.outcome === 'drifted');
   const written: string[] = [];
   for (const pair of drifted) written.push(await writeSheet(directory, pair));
   const page = 'index.html';
-  await writeFile(join(directory, page), indexPage(comparison, drifted), 'utf8');
+  await writeFile(join(directory, page), indexPage(comparison, drifted, gating), 'utf8');
   written.push(page);
   return written;
 }

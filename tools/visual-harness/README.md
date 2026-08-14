@@ -194,9 +194,21 @@ It needs no server: open the file.
 
 `.github/workflows/visual-comparison.yml`, which is its own workflow rather than a step in `ci.yml`.
 
-Two reasons for the separate file.
-`ci.yml` is deliberately a workflow that needs no service and no credential, and this one starts a dev server and a browser.
-And every pair drifts today, so this workflow fails on every run until the app and the drawing are brought together; folding it into the gate would make the gate meaningless straight away.
+It is its own file because `ci.yml` is deliberately a workflow that needs no service and no credential, and this one starts a dev server and a browser.
+
+**It reports and it does not gate, and that is a decision about the state of the product rather than about the measure.**
+Every pair drifts today, so a job that failed on drift would be red on every pull request in this repository, and a check nobody can turn green blocks work that has nothing to do with it.
+So the whole report is written either way, every pair is scored, every contact sheet is drawn, the counts and the exclusions are printed, and the artefact is uploaded.
+The exit code is the only thing that changes, and the run's last line says which it did in as many words.
+
+**Turning it back into a gate is one word.**
+`--gate` on `pnpm shots compare`, which the workflow leaves off with a comment saying where to add it.
+That is meant to happen rather than being a way out: the moment a surface is brought up to its drawing, gating is what stops it drifting away again.
+Doing it per surface would need the register to carry a fourth kind of entry, which is a design this branch deliberately does not invent ahead of a reason.
+
+**A run that could not do its job fails whether or not it is gating.**
+Three things count as that, and none of them is a finding about the app: a register entry that cannot be read, one whose region the two sides now agree about, and a pair whose picture is missing.
+Each is the instrument being broken or the work having silently skipped, and a run that reported one while exiting 0 would be a check that passes by not having run.
 
 **The prototype side is a checked-in baseline and the app side is captured in the run.**
 That is not a convenience.
@@ -207,7 +219,7 @@ The app is this repository's own code, so capturing it is the whole point: a com
 It photographs the counterpart surfaces and no others, because those are the ones a comparison reads.
 
 The workflow captures the app side with `--capture app`, which takes the app pictures that are absent and never reaches for the prototype, because the prototype is not there to reach for.
-It does not skip when something is missing: a missing picture is a pair with the outcome `missing`, it is counted, and it fails the run.
+It does not skip when something is missing: a missing picture is a pair with the outcome `missing`, it is counted, and it fails the run whether or not the run is gating.
 A job that passed because it quietly captured nothing would be worse than no job at all.
 
 ## The device route

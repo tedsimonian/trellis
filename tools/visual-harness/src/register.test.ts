@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { compare, comparisonFailed, coverageOf } from './compare.js';
+import { anythingDrifted, compare, coverageOf, runCouldNotDoItsJob } from './compare.js';
 import { captureFileName, DEVICE_HEIGHT, DEVICE_WIDTH } from './device.js';
 import { canvasOf, fill, writeRaster } from './raster.js';
 import {
@@ -192,7 +192,13 @@ describe('a register read against real pictures', () => {
   it('sees the difference when nothing excuses it', async () => {
     const comparison = await run([]);
     expect(comparison.pairs[0]?.outcome).toBe('drifted');
-    expect(comparisonFailed(comparison)).toBe(true);
+    expect(anythingDrifted(comparison)).toBe(true);
+  });
+
+  it('does not let drift alone make the run untrustworthy', async () => {
+    const comparison = await run([]);
+    expect(anythingDrifted(comparison)).toBe(true);
+    expect(runCouldNotDoItsJob(comparison)).toBe(false);
   });
 
   it('excuses exactly the region an entry names, and says it did', async () => {
@@ -208,13 +214,14 @@ describe('a register read against real pictures', () => {
   it('reports an entry whose region the two sides now agree about', async () => {
     const comparison = await run([REAL, ROTTEN]);
     expect(comparison.stale).toEqual([ROTTEN]);
-    expect(comparisonFailed(comparison)).toBe(true);
+    expect(runCouldNotDoItsJob(comparison)).toBe(true);
   });
 
   it('fails the run on a stale entry even though every pair matched', async () => {
     const comparison = await run([REAL, ROTTEN]);
     expect(comparison.pairs.every((pair) => pair.outcome === 'matches')).toBe(true);
-    expect(comparisonFailed(comparison)).toBe(true);
+    expect(anythingDrifted(comparison)).toBe(false);
+    expect(runCouldNotDoItsJob(comparison)).toBe(true);
   });
 
   it('counts what it judged, what it excused whole and what it never saw', async () => {
@@ -260,6 +267,19 @@ describe('a register read against real pictures', () => {
     });
     expect(comparison.pairs[0]?.outcome).toBe('missing');
     expect(comparison.pairs[0]?.absent).toEqual(['diary.light.proto.png', 'diary.light.app.png']);
-    expect(comparisonFailed(comparison)).toBe(true);
+    expect(runCouldNotDoItsJob(comparison)).toBe(true);
+  });
+
+  it('fails a run whose picture is missing whether or not it is gating', async () => {
+    const comparison = await compare({
+      directory,
+      baseline: directory,
+      surfaces: ['diary'],
+      themes: ['light'],
+      widths: [DEVICE_WIDTH],
+      register: [],
+    });
+    expect(anythingDrifted(comparison)).toBe(false);
+    expect(runCouldNotDoItsJob(comparison)).toBe(true);
   });
 });

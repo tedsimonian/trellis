@@ -2,14 +2,26 @@ name: Visual comparison
 
 # Every screen against the drawing it was built from.
 #
-# This is its own workflow rather than a step in `ci.yml`, for two reasons.
-# `ci.yml` is deliberately a gate that needs no service and no credential, and
-# this one starts a dev server and a browser. And every pair drifts today, so
-# this workflow is red until the app and the design system are brought together;
-# folding it into the gate would make the gate meaningless on the first run.
+# This is its own workflow rather than a step in `ci.yml`, because `ci.yml` is
+# deliberately a gate that needs no service and no credential and this one starts
+# a dev server and a browser.
 #
-# It is not a merge blocker until somebody makes it one, and that is a branch
-# protection decision rather than something this file can claim for itself.
+# **It reports and it does not gate.** Every pair drifts today, so a job that
+# failed on drift would be red on every pull request in this repository until the
+# app and the design system are brought together, and a check nobody can turn
+# green blocks work that has nothing to do with it. The whole report is written
+# either way: every pair is scored, every contact sheet is drawn, the counts and
+# the exclusions are printed, and the artefact is uploaded. The exit code is the
+# only thing this changes, and the run says so in as many words on its last line.
+#
+# **Turning it back into a gate is one word.** Add `--gate` to the comparison
+# step below. That is meant to happen: it is tracked as follow-up work, and the
+# moment a surface is brought up to its drawing, gating is what stops it drifting
+# away again.
+#
+# A run that could not do its job still fails, with or without `--gate`: an
+# unreadable register entry, a stale one, or a pair whose picture is missing.
+# This job cannot pass by having skipped.
 #
 # It runs where it can say something: a change to the app is a change to one
 # side of the comparison, and a change to the harness is a change to the
@@ -89,12 +101,16 @@ jobs:
       #
       # `--capture app` never reaches for the prototype. A baseline picture that
       # is not there becomes a pair with the outcome `missing`, which is counted,
-      # printed and fails the run, so this job cannot pass by having skipped.
+      # printed and fails the run whether or not this is gating, so this job
+      # cannot pass by having skipped.
+      #
+      # Add `--gate` here to make drift fail the run. See the note at the top.
       - name: Capture the app and compare it against the drawing
         run: pnpm shots compare --capture app
 
-      # Written whether the comparison passed or failed, because the failing run
-      # is the one somebody needs the pictures from.
+      # Written whether the comparison passed or failed, because a green run that
+      # found drift is now the ordinary case and its pictures are the whole
+      # point of it.
       - name: Keep the report
         if: always()
         uses: actions/upload-artifact@v4

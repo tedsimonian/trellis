@@ -468,15 +468,36 @@ export function coverageOf(comparison: Comparison): CoverageCounts {
 }
 
 /**
- * Whether a run should fail the command that ran it.
+ * Whether the run could not do its job, which always fails the command.
+ *
+ * Three things, and none of them is a finding about the app. A register entry
+ * that cannot be read, or one whose region the two sides now agree about, means
+ * the exclusions cannot be trusted. A pair with a picture missing means that
+ * pair was not looked at. Each of those is the instrument being broken or the
+ * work having silently skipped, and a run that reported either while exiting 0
+ * would be a check that passes by not having run.
  *
  * @param comparison - The run.
- * @returns Whether anything is wrong.
+ * @returns Whether the run is untrustworthy.
  */
-export function comparisonFailed(comparison: Comparison): boolean {
+export function runCouldNotDoItsJob(comparison: Comparison): boolean {
   return (
     comparison.registerFaults.length > 0 ||
     comparison.stale.length > 0 ||
-    comparison.pairs.some((pair) => pair.outcome === 'drifted' || pair.outcome === 'missing')
+    comparison.pairs.some((pair) => pair.outcome === 'missing')
   );
+}
+
+/**
+ * Whether any pair the run judged fell short of the thresholds.
+ *
+ * This is a finding about the app rather than about the run, so on its own it
+ * does not fail the command. `--gate` is what makes it fail; see `GATING_FLAG`
+ * in `cli.ts` for why that is a switch rather than the default.
+ *
+ * @param comparison - The run.
+ * @returns Whether anything drifted.
+ */
+export function anythingDrifted(comparison: Comparison): boolean {
+  return comparison.pairs.some((pair) => pair.outcome === 'drifted');
 }

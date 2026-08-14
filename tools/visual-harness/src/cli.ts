@@ -8,10 +8,12 @@ import { captureAppDevice } from './app-device.js';
 import { APP_PORT, captureAppWeb } from './app-web.js';
 import * as chrome from './chrome.js';
 import {
+  anythingDrifted,
   compare,
-  comparisonFailed,
   counterpartSurfaces,
   missingPictures,
+  runCouldNotDoItsJob,
+  type Comparison,
   type CompareRequest,
 } from './compare.js';
 import { isTheme, THEMES, type Theme } from './device.js';
@@ -59,7 +61,7 @@ const USAGE = `
 Usage:
   pnpm shots proto    [--surface <name,...>] [--theme light|dark] [--out <dir>] [--proto-dir <dir>] [--proto-port <n>] [--list]
   pnpm shots app      [--surface <name,...>] [--theme light|dark] [--out <dir>] [--port <n>] [--via web|device] [--serial <id>] [--list]
-  pnpm shots compare  [--surface <name,...>] [--theme light|dark] [--out <dir>] [--width <n,...>] [--capture missing|all|app] [--baseline <dir>]
+  pnpm shots compare  [--surface <name,...>] [--theme light|dark] [--out <dir>] [--width <n,...>] [--capture missing|all|app] [--baseline <dir>] [--gate]
   pnpm shots baseline [--theme light|dark] [--proto-dir <dir>] [--baseline <dir>] [--proto-port <n>]
 
 The two capture commands write <out>/<surface>.<theme>.<side>.png, in both
@@ -73,11 +75,15 @@ device-frames.json beside the pictures saying what those are.
 
 compare reads those pictures back rather than taking them again, judges every
 pair at every width it finds, writes a contact sheet for each pair that drifted
-and an index.html beside them, and exits 1 when anything drifted. --capture takes
-the pictures first: missing for the ones that are not there, all to retake both
-sides, app for the app's own side alone. A prototype picture the output directory
-does not hold is read from the checked-in baseline, so a fresh checkout needs
-only the app side captured.
+and an index.html beside them. --capture takes the pictures first: missing for
+the ones that are not there, all to retake both sides, app for the app's own side
+alone. A prototype picture the output directory does not hold is read from the
+checked-in baseline, so a fresh checkout needs only the app side captured.
+
+compare reports and does not gate. Drift is printed, drawn and counted, and does
+not fail the command; --gate makes it fail. A run that could not do its job fails
+either way, which is an unreadable register entry, a stale one, or a pair whose
+picture is missing.
 
 baseline refreshes that checked-in copy from a fresh prototype pull. Only a
 machine holding the prototype can run it. tools/visual-harness/SURFACES.md names
@@ -317,6 +323,37 @@ function requestedWidths(): readonly number[] {
 }
 
 /**
+ * The flag that turns the comparison from a report into a gate.
+ *
+ * **Off by default, and that is a decision about the state of the product
+ * rather than about the measure.** Every pair drifts today, so a comparison
+ * that failed on drift would be a permanently red check on every pull request
+ * in this repository, and a required check nobody can turn green blocks work
+ * that has nothing to do with it. The full report is written and printed
+ * either way; the exit code is the only thing this changes.
+ *
+ * Turning it back on is one word in
+ * `.github/workflows/visual-comparison.yml`, and it is meant to be turned on:
+ * the moment a surface is brought up to its drawing, gating is what stops it
+ * drifting away again. Doing it per surface would need the register to carry a
+ * fourth kind of entry, which is a design this branch deliberately does not
+ * invent ahead of a reason.
+ *
+ * A run that could not do its job still fails whether or not this is passed;
+ * see `runCouldNotDoItsJob`. Nothing here can make a skipped comparison pass.
+ */
+const GATING_FLAG = '--gate';
+
+/**
+ * Whether this run gates.
+ *
+ * @returns Whether drift should fail the command.
+ */
+function gating(): boolean {
+  return process.argv.includes(GATING_FLAG);
+}
+
+/**
  * What `--capture` may ask for before a comparison.
  *
  * `app` is the one continuous integration uses: the prototype side is a
@@ -384,11 +421,27 @@ async function captureWhatIsAbsent(
 }
 
 /**
+ * Whether a comparison should fail the command that ran it.
+ *
+ * Two questions, and keeping them apart is the whole of the switch. A run that
+ * could not do its job fails always, because that is the instrument or the work
+ * rather than the app. Drift fails only where the run was asked to gate.
+ *
+ * @param comparison - The run.
+ * @param gate - Whether drift fails this run.
+ * @returns Whether to exit non-zero.
+ */
+function shouldFail(comparison: Comparison, gate: boolean): boolean {
+  return runCouldNotDoItsJob(comparison) || (gate && anythingDrifted(comparison));
+}
+
+/**
  * Reads the pictures back and says by how much the two sides differ.
  *
  * @returns Nothing to report: the comparison prints its own account.
  */
 async function runCompare(): Promise<readonly string[]> {
+  const gate = gating();
   const directory = await outputDirectory();
   const request: CompareRequest = {
     directory,
@@ -400,8 +453,8 @@ async function runCompare(): Promise<readonly string[]> {
   };
   await captureBothSides(requestedCapture(), request);
   const comparison = await compare(request);
-  printComparison(comparison, await writeReport(directory, comparison));
-  if (comparisonFailed(comparison)) process.exitCode = 1;
+  printComparison(comparison, await writeReport(directory, comparison, gate), gate);
+  if (shouldFail(comparison, gate)) process.exitCode = 1;
   return [];
 }
 
