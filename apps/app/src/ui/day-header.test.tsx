@@ -112,7 +112,7 @@ describe('the count line under the progress row', () => {
     // card was too small. It is a named step rather than the prototype's ten.
     await render(
       <ThemeProvider>
-        <DayProgress segments={[{ filled: false, weather: false }]} />
+        <DayProgress segments={[{ kind: 'waiting' }]} />
         <DayCount label="The first of three" />
       </ThemeProvider>,
     );
