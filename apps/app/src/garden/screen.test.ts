@@ -109,11 +109,10 @@ describe('gardenScreen', () => {
     expect(back.index).not.toBeNull();
   });
 
-  it('says a space with nothing in it is empty, and states no summary for it', () => {
+  it('says a space with nothing in it is empty', () => {
     const bare = gardenSpaceOf({ id: 'bare', containers: [{ id: 'bed' }] });
     const screen = screenOf([bare], CROPS);
     expect(screen.space?.empty).toBe(true);
-    expect(screen.space?.summary).toBeNull();
   });
 
   it('lists only the jobs open in the space being looked at', () => {

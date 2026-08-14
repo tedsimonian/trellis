@@ -427,16 +427,21 @@ function QuietPanel({
 }
 
 /**
- * What the space holds, in one line under the picture.
+ * What a space with nothing in it says, and nothing at all where it holds something.
  *
  * A space with nothing in it says so and never apologises. The space itself is
  * the empty state: it is already the gardener's, already the right shape, and
  * the only thing missing is a plant, which is why there is no illustration of a
  * place drawn above a place.
+ *
+ * A planted space said `Eleven plants in two containers.` here until 2026-08-14.
+ * No card in the bundle draws that line, and the chips above it already state
+ * the same two counts, so the captain's decision of that date dropped it and put
+ * nothing in its place. See `data/decisions/2026-08-14-space-summary-line.md`.
  */
-function HoldingView({ space }: { readonly space: SpaceView }): React.JSX.Element {
+function HoldingView({ space }: { readonly space: SpaceView }): React.JSX.Element | null {
   const styles = useThemed(THEMES);
-  if (!space.empty) return <Text style={styles.sentence}>{space.summary}</Text>;
+  if (!space.empty) return null;
   return (
     <View style={styles.empty}>
       <Text style={styles.emptyHeading}>{NOTHING_PLANTED}</Text>
