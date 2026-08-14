@@ -1180,9 +1180,15 @@ The rest of the system, meaning the cards, the components and the voice, is stil
 Ask for a card rather than approximating what it says.
 
 **Drawing the Garden tab found the design cards looser than the token document, and the tokens won every time.**
-The cards' own SVGs carry a handful of colours the palette does not define: a ground tone, a grow-bag grey, an allium bulb, a flower centre and the scene's own label greys.
+The cards' own SVGs carry a handful of colours the palette does not define: a grow-bag grey, an allium bulb, a flower centre and the scene's own label greys.
 Each one is drawn from the nearest real token instead, and `apps/app/src/ui/garden/plot-scene.tsx` and `plant-glyph.tsx` name which.
 Ask for the card's intent rather than eyedropping its SVG, and where the palette genuinely has no answer, take the gap back to the system.
+Three of that list came back named rather than substituted: the captain's decision of 2026-08-14 put the ground, the bed fill and the sun path arc into the palette as `earth.ground`, `earth.soilBed` and `earth.sunPath` at token version 3.4.0, which is what taking a gap back looks like when it lands.
+
+**No earth tone has a dark counterpart, and minting one would be a defect rather than filling a gap.**
+The family is one flat map of twenty tones with no second half, because a garden is a picture: it is dimmed rather than repainted, by `theme.sceneOpacity.dark` on the scene's own `Svg` and by nothing else.
+So the app draws the same hex in both palettes, and what a dark capture measures is the declared value at 0.88 over the canvas.
+The band under an indoor window is the one part of the picture the palette still has no answer for: `earth.ground` is the earth a space stands on and measures 1.088 from `earth.wall`, so the system keeps the two out of one drawing and that band stays `paper-200`, with the reason written where it is drawn.
 
 **One gap found drawing the Tasks screen is still waiting on the system rather than settled locally.**
 The status palette predates the heat family, so a heat task takes the blue the task card defines as "weather you cannot argue with", which is the closest true statement the system currently makes.

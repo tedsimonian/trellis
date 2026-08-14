@@ -8,7 +8,7 @@
 export const tokens = {
   $schema: 'https://trellis.app/schemas/design-tokens-1.json',
   name: 'trellis-design-system',
-  version: '3.3.0',
+  version: '3.4.0',
   description:
     'Design tokens for Trellis. Values are React Native ready: colours are hex strings and every size is a density-independent pixel.',
   referenceTheme: 'light',
@@ -62,10 +62,13 @@ export const tokens = {
       soilDry: '#8A6746',
       soilWet: '#4B3626',
       soilRim: '#A07C55',
+      soilBed: '#5E4630',
+      ground: '#E7E0D0',
       terracotta: '#B4744A',
       stone: '#CFC7B8',
       timber: '#9A7A54',
       sky: '#CBDFEA',
+      sunPath: '#A9BCC8',
       wall: '#EFE9DE',
       glass: '#DAE7EE',
       leaf1: '#93C46E',
