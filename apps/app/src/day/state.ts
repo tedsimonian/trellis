@@ -5,7 +5,7 @@ import type { Answers } from '../record/answers';
 import { dayBounds, instantWithinDay } from './calendar';
 import { THIS_MONTH, afterLine, dayCountLine } from './copy';
 import { buildDay, type DayStack, type NextThing } from './day';
-import { dayOf, lastDate, weatherOf, type Season } from './season';
+import { dayOf, lastDate, lastForecastDate, weatherOf, type Season } from './season';
 
 /**
  * The Tasks screen, as a value.
@@ -107,6 +107,24 @@ function shownDate(season: Season, today: string): string | null {
   return dayOf(season, today) === null ? lastDate(season) : today;
 }
 
+/**
+ * The most recent day the app actually knows the weather for.
+ *
+ * The stale notice is a sentence about the weather, so it is measured against
+ * the forecast rather than against the plan. The plan runs to the autumn frost
+ * and the forecast runs about a week, so measuring against the plan meant the
+ * notice could not fire inside the plan's own horizon. Never later than the day
+ * being shown, because a day the plan has not reached is not one the app knows.
+ *
+ * @param season - The season.
+ * @param shown - The day the screen is showing.
+ * @returns The date in `YYYY-MM-DD` form.
+ */
+function weatherReach(season: Season, shown: string): string {
+  const forecast = lastForecastDate(season);
+  return forecast !== null && forecast < shown ? forecast : shown;
+}
+
 /** One segment per job, filled as each is answered. */
 function progressOf(stack: DayStack, answers: Answers): readonly ProgressSegment[] {
   return stack.tasks.map((task) => ({
@@ -189,7 +207,7 @@ export function dayScreen(input: DayInput): DayScreen {
     restReason: stage.kind === 'rest' ? stack.restReason : null,
     notice: noticeFor({
       today: input.today,
-      lastKnown: shown,
+      lastKnown: weatherReach(input.season, shown),
       reachability: input.reachability,
       saveFailed: input.saveFailed,
       refusedJob: input.refusedJob,

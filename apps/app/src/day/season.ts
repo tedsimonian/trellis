@@ -446,3 +446,17 @@ export type JobPlace = Pick<TaskCandidate, 'garden_space_id'>;
 export function placeOf(season: Season, job: JobPlace): string | null {
   return spaceIn(season, job.garden_space_id)?.name ?? null;
 }
+
+/**
+ * The last calendar date the forecast covers.
+ *
+ * Separate from `lastDate` because the two stopped being the same thing: the
+ * plan now runs to the median first autumn frost while the forecast runs about
+ * a week, so how far the weather reaches is its own question.
+ *
+ * @param season - The season.
+ * @returns The date in `YYYY-MM-DD` form, or null for a forecast with no days.
+ */
+export function lastForecastDate(season: Season): string | null {
+  return season.forecast.days.at(-1)?.date ?? null;
+}

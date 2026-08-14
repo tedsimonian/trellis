@@ -2,8 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import { REST_REASON_NOTHING_CLOSING } from './copy';
 import { METRIC, candidateOf, seasonOf, type CandidateSpec } from './season.test-helper';
+import { lastForecastDate, loadSeason } from './season';
 import type { Answers } from '../record/answers';
 import { dayScreen, type DayInput } from './state';
+
+/** The last day the seeded forecast covers, which every hand-built season carries. */
+const SEEDED_FORECAST_END = lastForecastDate(loadSeason());
 
 /** A season of one day, holding the jobs the test hands it. */
 function oneDay(date: string, specs: readonly CandidateSpec[]) {
@@ -111,6 +115,22 @@ describe('what the app says it could not check', () => {
     const screen = dayScreen(inputOf({ reachability: 'unreachable' }));
 
     expect(screen.notice).toStrictEqual({ kind: 'offline', lastKnown: '2026-08-09' });
+  });
+
+  it('says the weather is old once the forecast stops short of the day being shown', () => {
+    // The plan reaches this day and the forecast does not, which is every day
+    // after the first week of a season that runs to the autumn frost.
+    const season = seasonOf([{ date: '2026-09-01', released: [] }]);
+    const screen = dayScreen(
+      inputOf({
+        season,
+        today: '2026-09-01',
+        clock: new Date(2026, 8, 1, 9, 30, 0),
+      }),
+    );
+
+    expect(screen.date).toBe('2026-09-01');
+    expect(screen.notice).toStrictEqual({ kind: 'stale', lastKnown: SEEDED_FORECAST_END });
   });
 
   it('says nothing while it has not yet found out, rather than guessing', () => {
