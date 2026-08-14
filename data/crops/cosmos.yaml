@@ -10,7 +10,7 @@
 # three sources say so and none of them says how much.
 
 slug: cosmos
-version: 1
+version: 2
 common_name: Cosmos
 scientific_name: Cosmos bipinnatus
 crop_family: asteraceae
@@ -168,9 +168,10 @@ sowing:
   # danger of frost has passed." The soil temperature gate below is what
   # actually protects it, and both Utah State and Illinois put that at 65 F.
   sow_outdoor_weeks_relative_to_last_frost: { min: 0, max: 0 }
-  # Nobody has read a source about a late sowing for an ornamental annual,
-  # so the engine's own derivation still answers here. See the conflict note
-  # below.
+  # Three publications that enumerate a fall sowing for annual flowers were
+  # read and every one of them enumerates the cool season display, which a
+  # tender annual is no part of, so their silence still says nothing about this
+  # crop. See the conflict note below.
   late_sowing_habit: not_curated
   # Clemson's annuals sheet: "Most summer annuals can be seeded indoors 6 to 8
   # weeks before the last frost." The plants go out at the frost date, so the
@@ -242,6 +243,20 @@ sowing:
       read_on: 2026-08-12
       curator: ted
       locator: Hardening off
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Growing Cool Season Annuals
+      url: https://yardandgarden.extension.iastate.edu/how-to/growing-cool-season-annuals
+      read_on: 2026-08-14
+      curator: ted
+      locator: Cool-Season Annuals for Iowa, which does not list cosmos, and When to Plant
+    - tier: 1
+      publisher: University of Georgia Extension
+      title: 'Flowering Annuals for Georgia Gardens, Bulletin 954'
+      url: https://fieldreport.caes.uga.edu/publications/B954/flowering-annuals-for-georgia-gardens/
+      read_on: 2026-08-14
+      curator: ted
+      locator: Annuals to Sow in Fall, which does not list cosmos
   conflicts:
     - field: sow_indoor_weeks_before_transplant
       resolution: unresolved
@@ -271,14 +286,22 @@ sowing:
     - field: late_sowing_habit
       resolution: unresolved
       note: >-
-        No consulted source says whether this crop has a sowing left late in
-        the year. The three fall gardening publications read for this field
-        name vegetables only, so absence from them carries no information about
-        an ornamental annual, and refusing a late sowing on that basis would be
-        inventing a bound nobody published. The engine's own derivation still
-        dates one here, counting this record's days to maturity back from the
-        first autumn frost, and not_curated is what says so out loud rather
-        than leaving the field looking answered.
+        The three fall gardening publications read when this field was added
+        name vegetables only. Three more that enumerate a fall sowing for
+        annual flowers were read this time and they do not settle it either,
+        because every one of them enumerates the cool season display: Iowa
+        State's cool season annuals, the marked entries on Clemson's annuals
+        sheet and Georgia's Annuals to Sow in Fall are hardy and half hardy
+        annuals sown to hold the shoulder season or to overwinter. This crop is
+        tender and is on none of the three. Iowa State's late summer planting
+        article says what happens to a tender annual instead, naming
+        "marigolds, coleus, and impatiens" as the summer annuals pulled out and
+        replaced at that point, which is a statement about a bedding display
+        and not about seed. So the absence still carries no information about
+        whether a sowing made late enough would flower before the frost, and
+        refusing one on that basis would be inventing a bound nobody published.
+        The field stays not_curated, and the engine's own derivation still
+        dates a late window here in the meantime.
 
 water:
   # Utah State: cosmos "once established needs little water". Georgia: "Water
