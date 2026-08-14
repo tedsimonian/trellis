@@ -73,12 +73,34 @@ describe('what fills the stage', () => {
 });
 
 describe('the day progress row', () => {
-  it('has one segment per job, filled as each is answered', () => {
-    const screen = dayScreen(inputOf({ answers: { 'job-heat': 'done' } }));
+  it('has one segment per job: answered, on the stage, and still to come', () => {
+    const screen = dayScreen(
+      inputOf({
+        season: oneDay('2026-08-09', [
+          ...TWO_JOBS,
+          { id: 'job-water', from: '2026-08-09', to: '2026-08-16' },
+        ]),
+        answers: { 'job-heat': 'done' },
+      }),
+    );
 
     expect(screen.progress).toStrictEqual([
-      { filled: true, weather: true },
-      { filled: false, weather: false },
+      { kind: 'answered' },
+      { kind: 'current', status: 'growth' },
+      { kind: 'waiting' },
+    ]);
+  });
+
+  it('carries the status hue of the job on the stage, so an interrupt shows in the row', () => {
+    expect(dayScreen(inputOf()).progress[0]).toStrictEqual({ kind: 'current', status: 'cold' });
+  });
+
+  it('draws every segment answered once the day is done', () => {
+    const answers: Answers = { 'job-heat': 'done', 'job-stake': 'not-today' };
+
+    expect(dayScreen(inputOf({ answers })).progress).toStrictEqual([
+      { kind: 'answered' },
+      { kind: 'answered' },
     ]);
   });
 

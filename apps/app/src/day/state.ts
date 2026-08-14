@@ -3,6 +3,7 @@ import type { ForecastDay, Task, UnitPreferences } from '@trellis/domain';
 import { noticeFor, type Notice, type Reachability } from '../notice';
 import type { Answers } from '../record/answers';
 import { dayBounds, instantWithinDay } from './calendar';
+import { statusRole, type StatusRole } from './card';
 import { THIS_MONTH, afterLine, dayCountLine } from './copy';
 import { buildDay, type DayStack, type NextThing } from './day';
 import { dayOf, lastDate, lastForecastDate, weatherOf, type Season } from './season';
@@ -21,13 +22,19 @@ import { dayOf, lastDate, lastForecastDate, weatherOf, type Season } from './sea
  * whichever one it was handed.
  */
 
-/** One segment of the day progress row. */
-export interface ProgressSegment {
-  /** True once the job it stands for has been answered. */
-  readonly filled: boolean;
-  /** True for a weather-forced job, which is the only time the row carries a hue. */
-  readonly weather: boolean;
-}
+/**
+ * One segment of the day progress row.
+ *
+ * Three states, which is what `.pips i`, `.pips i.done` and the job on the stage
+ * draw on `screens-season-today.html`: a job still to come, a job already
+ * answered, and the one job the stage is showing. The current one is the only
+ * segment that carries a hue, and the hue is the job's own status rather than a
+ * mark of its own, so the row and the card's rule cannot disagree about it.
+ */
+export type ProgressSegment =
+  | { readonly kind: 'answered' }
+  | { readonly kind: 'current'; readonly status: StatusRole }
+  | { readonly kind: 'waiting' };
 
 /** What fills the stage. */
 export type Stage =
@@ -125,12 +132,25 @@ function weatherReach(season: Season, shown: string): string {
   return forecast !== null && forecast < shown ? forecast : shown;
 }
 
+/**
+ * One segment per job: answered, on the stage, or still to come.
+ *
+ * @param task - The job the segment stands for.
+ * @param current - The job the stage is showing, or null once the day is done.
+ * @param answers - What the gardener has answered so far.
+ * @param at - The instant the day is being drawn at, which the status hue reads.
+ * @returns The segment.
+ */
+function segmentFor(task: Task, current: Task | null, answers: Answers, at: Date): ProgressSegment {
+  if (answers[task.id] !== undefined) return { kind: 'answered' };
+  if (task === current) return { kind: 'current', status: statusRole(task, at) };
+  return { kind: 'waiting' };
+}
+
 /** One segment per job, filled as each is answered. */
-function progressOf(stack: DayStack, answers: Answers): readonly ProgressSegment[] {
-  return stack.tasks.map((task) => ({
-    filled: answers[task.id] !== undefined,
-    weather: task.weather_dependent,
-  }));
+function progressOf(stack: DayStack, answers: Answers, at: Date): readonly ProgressSegment[] {
+  const current = currentTask(stack, answers);
+  return stack.tasks.map((task) => segmentFor(task, current, answers, at));
 }
 
 /** The first job the gardener has not answered yet. */
@@ -198,7 +218,7 @@ export function dayScreen(input: DayInput): DayScreen {
     at,
     weather: weatherOf(input.season, shown),
     stage,
-    progress: progressOf(stack, input.answers),
+    progress: progressOf(stack, input.answers, at),
     countLine: dayCountLine(position, stack.tasks.length),
     afterLine: stage.kind === 'working' ? afterLine(stack.tasks.length - position - 1) : null,
     heldBack: stack.heldBack,
