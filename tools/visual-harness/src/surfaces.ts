@@ -29,6 +29,16 @@ export interface PrototypeSurface {
   readonly state: PrototypeState;
 }
 
+/**
+ * Which garden the harness stands the app on.
+ *
+ * `prototype` is the eight-space garden the design system's own garden cards are
+ * drawn on. `crowded` is one space of twelve beds, which exists because no space
+ * of the first one can show the picture re-packing: `harness-garden.ts` says why
+ * for both. The names are the values `use-garden.harness.ts` reads.
+ */
+export type HarnessGarden = 'prototype' | 'crowded';
+
 /** One surface of the app, as it exists on `develop` today. */
 export interface AppSurface {
   /** What the harness calls it. The prototype surface of the same name is its counterpart. */
@@ -97,7 +107,7 @@ export interface AppSurface {
   readonly coversTheTabBar?: boolean;
 
   /**
-   * Whether the app draws the fixture garden instead of its own.
+   * Which fixture garden the app draws instead of its own.
    *
    * The garden the app opens on is generated at build time from one curated
    * space, so the ladder never reaches the index and never shortlists a
@@ -110,7 +120,7 @@ export interface AppSurface {
    * would be the app disagreeing with itself, and the sheet's place line is
    * drawn only above one space, so this is the only way to photograph it.
    */
-  readonly fixtureGarden?: boolean;
+  readonly fixtureGarden?: HarnessGarden;
 
   /**
    * Which state to drive sign-in or sign-out to, where this is one of theirs.
@@ -362,10 +372,9 @@ export const PROTOTYPE_SURFACES: readonly PrototypeSurface[] = [
  * not draw, and `onboarding-3` and `onboarding-3-photo` are the camera route,
  * which is not built. The lock screen is a later slice.
  *
- * The four garden surfaces after the first and the second season sheet are drawn
- * on the fixture garden, for the reason `fixtureGarden` gives, and every
- * onboarding surface is opened on its own screen for the reason `onboardingAt`
- * gives.
+ * The garden surfaces after the first and the second season sheet are drawn on a
+ * fixture garden, for the reason `fixtureGarden` gives, and every onboarding
+ * surface is opened on its own screen for the reason `onboardingAt` gives.
  */
 /**
  * The two spaces the harness opens from the index.
@@ -375,6 +384,9 @@ export const PROTOTYPE_SURFACES: readonly PrototypeSurface[] = [
  * row, and `clickByName` matches the rest.
  */
 const GARDEN_ROW = { backBeds: 'Back beds', allotment: 'Allotment' } as const;
+
+/** The one space of the crowded garden, which no other surface names. */
+const CROWDED_SPACE = 'Twelve beds';
 
 /** The heading over the quiet group of the index, which only the index draws. */
 const GROWING_QUIETLY = 'Growing quietly';
@@ -592,7 +604,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // The place line under a row is drawn only where a garden holds more than
     // one space, because at one space the space is the garden. The seeded season
     // has one, so this is the only surface that can photograph it.
-    fixtureGarden: true,
+    fixtureGarden: 'prototype',
   },
   {
     name: 'task-detail',
@@ -642,7 +654,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Garden',
     drawnWhen: GROWING_QUIETLY,
     steps: ['Garden'],
-    fixtureGarden: true,
+    fixtureGarden: 'prototype',
   },
   {
     name: 'garden-space',
@@ -651,7 +663,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Garden',
     drawnWhen: GARDEN_ROW.backBeds,
     steps: ['Garden', GARDEN_ROW.backBeds],
-    fixtureGarden: true,
+    fixtureGarden: 'prototype',
   },
   {
     name: 'garden-count',
@@ -662,7 +674,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Garden',
     drawnWhen: HOW_MANY_OF_THEM,
     steps: ['Garden', GARDEN_ROW.backBeds, GROUP_CHIP],
-    fixtureGarden: true,
+    fixtureGarden: 'prototype',
   },
   {
     name: 'garden-allotment',
@@ -671,7 +683,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Garden',
     drawnWhen: QUIET_PANEL_HEADING,
     steps: ['Garden', GARDEN_ROW.allotment],
-    fixtureGarden: true,
+    fixtureGarden: 'prototype',
   },
   {
     name: 'garden-allotment-quiets',
@@ -680,7 +692,18 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Garden',
     drawnWhen: QUIET_ROW,
     steps: ['Garden', GARDEN_ROW.allotment, QUIET_PANEL_HEADING],
-    fixtureGarden: true,
+    fixtureGarden: 'prototype',
+  },
+  {
+    name: 'garden-crowded',
+    summary: 'Garden, twelve beds in one space: the picture re-packed to hold them.',
+    signedIn: true,
+    titledWhen: 'Garden',
+    // The crowded garden's only space, which the tab opens straight onto
+    // because a garden of one space has no switcher over it.
+    drawnWhen: CROWDED_SPACE,
+    steps: ['Garden'],
+    fixtureGarden: 'crowded',
   },
   {
     name: 'diary',

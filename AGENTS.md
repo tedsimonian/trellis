@@ -464,6 +464,13 @@ The artefact the app carries is a window onto a season rather than the season it
 `apps/app/src/garden/plot.ts` works the whole scene out as numbers, `apps/app/src/ui/garden/` fills each shape with a token, and nothing in between decides anything.
 A word inside an SVG scene would be drawn at the scene's own scale rather than at a step of the type scale, so it could honour neither the outdoor floor of 15 nor the phone's text size; anything the picture cannot carry is stated underneath it in real type, which is what the captions are.
 The frame never grows and there is no pan or zoom: a July scene is drawn in the same box as an April one and the plants get smaller inside it.
+
+**That box is a fixed 348 by 230, always, and the picture is drawn no taller than 250dp.**
+The captain settled all three parts on 2026-08-14, and they are one answer rather than three behaviours.
+`garden-plot.html`'s own `viewBox` is the shape, so `plotScene` returns the card's height and never the sum of its rows; a small garden gets more ground under it rather than a shorter picture.
+A garden too big for the box re-packs into more, smaller columns rather than growing the box, which is what `packToFit` in `apps/app/src/garden/plot.ts` does: the column count is the only lever, because a container's height is scaled from its column's width.
+The 250dp ceiling is `PLOT_MAX_HEIGHT` in `apps/app/src/ui/garden/plot-scene.tsx`, and it binds above about 408dp of drawn width, so at the 412dp the design system draws it holds a picture that wants 256dp to 250.
+Measured before the change: 388 by 167dp in the app against 388 by 256dp in the design, on the same garden.
 One scene serves both sizes and `drawnAs` is the only thing that changes between them: a thumbnail stands a couple of plants per container instead of the whole bed, because the same geometry shrunk to 57dp drew a plant five pixels across and said nothing was growing there at all.
 The ground and the containers are identical at both sizes, since a thumbnail that simplified those would be a different place.
 
@@ -1173,9 +1180,15 @@ The rest of the system, meaning the cards, the components and the voice, is stil
 Ask for a card rather than approximating what it says.
 
 **Drawing the Garden tab found the design cards looser than the token document, and the tokens won every time.**
-The cards' own SVGs carry a handful of colours the palette does not define: a ground tone, a grow-bag grey, an allium bulb, a flower centre and the scene's own label greys.
+The cards' own SVGs carry a handful of colours the palette does not define: a grow-bag grey, an allium bulb, a flower centre and the scene's own label greys.
 Each one is drawn from the nearest real token instead, and `apps/app/src/ui/garden/plot-scene.tsx` and `plant-glyph.tsx` name which.
 Ask for the card's intent rather than eyedropping its SVG, and where the palette genuinely has no answer, take the gap back to the system.
+Three of that list came back named rather than substituted: the captain's decision of 2026-08-14 put the ground, the bed fill and the sun path arc into the palette as `earth.ground`, `earth.soilBed` and `earth.sunPath` at token version 3.4.0, which is what taking a gap back looks like when it lands.
+
+**No earth tone has a dark counterpart, and minting one would be a defect rather than filling a gap.**
+The family is one flat map of twenty tones with no second half, because a garden is a picture: it is dimmed rather than repainted, by `theme.sceneOpacity.dark` on the scene's own `Svg` and by nothing else.
+So the app draws the same hex in both palettes, and what a dark capture measures is the declared value at 0.88 over the canvas.
+The band under an indoor window is the one part of the picture the palette still has no answer for: `earth.ground` is the earth a space stands on and measures 1.088 from `earth.wall`, so the system keeps the two out of one drawing and that band stays `paper-200`, with the reason written where it is drawn.
 
 **One gap found drawing the Tasks screen is still waiting on the system rather than settled locally.**
 The status palette predates the heat family, so a heat task takes the blue the task card defines as "weather you cannot argue with", which is the closest true statement the system currently makes.
@@ -1335,6 +1348,10 @@ Both changes move the EAS fingerprint, so the first merge after they landed buil
 **Adding a space is photographed by naming the flow in front of the screen.**
 `another-space/Grow` and `another-space/Name` are the two of its six screens with a picture: the one screen the two flows draw differently, and the one screen only this flow has.
 Only the Garden tab reaches that flow, and only from a garden a browser has never had.
+
+**There are two fixture gardens, and a surface names which one it wants.**
+`prototype` is the eight-space garden the design system's garden cards are drawn on.
+`crowded` is one space of twelve beds and `garden-crowded` is its only surface: the prototype's largest space holds fourteen containers of which three ask, so its drawing shortlists rather than re-packs and no other picture shows what the drawing does when everything a space holds has to fit one fixed box.
 
 **Onboarding is photographed by naming the screen, not by walking to it.**
 Every screen after the first sits behind a device location fix and two network lookups that a browser does not have, so `apps/app/src/onboarding/use-onboarding.harness.ts` opens the real flow on a named screen with the seeded garden already answered.

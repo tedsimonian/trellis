@@ -32,6 +32,26 @@ import type { GlyphPlant } from './planting';
 const SCENE_WIDTH = 348;
 
 /**
+ * The height of that coordinate space.
+ *
+ * The captain settled the shape on 14 August 2026: the picture is a fixed 348 by
+ * 230, which is `garden-plot.html`'s own `viewBox`, and it is the same object on
+ * every screen and in every garden. So the height is the card's and never the
+ * sum of whatever rows a garden happens to have; a small garden gets more ground
+ * around it rather than a shorter picture. Measured before that call, the design
+ * drew 256dp and the app drew 167dp on the same garden.
+ */
+const SCENE_HEIGHT = 230;
+
+/**
+ * The shape of the picture, which is what the box holding it is given.
+ *
+ * Derived from the two figures above rather than stated again, so the drawn box
+ * and the coordinate space can never disagree.
+ */
+export const SCENE_ASPECT = SCENE_WIDTH / SCENE_HEIGHT;
+
+/**
  * The gap between containers, and between a container and the edge of the scene.
  *
  * The design system's own small step rather than a figure of the drawing's own,
@@ -93,6 +113,16 @@ const BED_RIM = 7;
 
 /** How deep a pot's rim strip is, which is also the line its plants stand on. */
 const POT_RIM = 7;
+
+/**
+ * The narrowest a column may be drawn, in the scene's own units.
+ *
+ * A container is a rim around soil, so a column narrower than two rims has no
+ * soil left in it at all and the drawing stops being a drawing of a place.
+ * Derived from the rim rather than chosen, so it moves the day the rim does. It
+ * is where the re-packing below runs out of room and nothing else reads it.
+ */
+const MIN_COLUMN_WIDTH = BED_RIM * 2;
 
 /** What fills the space behind the containers. */
 export type GroundLayer =
@@ -202,6 +232,67 @@ function sunShareOf(aspect: number | undefined): number {
   if (aspect === undefined) return HALF;
   const share = (aspect - SUNRISE_BEARING) / (SUNSET_BEARING - SUNRISE_BEARING);
   return Math.min(1, Math.max(0, share));
+}
+
+/**
+ * How far inside the scene's own edges the sun path stands, in scene units.
+ *
+ * `garden-plot.html` draws the arc as `M18 30a156 22 0 01312 0` in the same
+ * 348 by 230 viewBox this scene uses, so the inset is the card's own 18. It is
+ * off the spacing scale, so it is named here as the card's figure rather than
+ * rounded onto a step the card did not use.
+ */
+const SUN_PATH_INSET = 18;
+
+/**
+ * How far the arc stands above the horizon at its peak, in scene units.
+ *
+ * The `22` of that same arc, which puts the top of the path eight units under
+ * the top of a thirty unit sky band. Off the scale like the inset, and named
+ * for the same reason.
+ */
+const SUN_PATH_RISE = 22;
+
+/**
+ * The track the sun crosses the sky band on.
+ *
+ * Half an ellipse standing on the horizon: it leaves the ground at `startX`,
+ * stands `radiusY` over it at its peak, and comes back down at `endX`.
+ */
+export interface SunPathArc {
+  /** Where the arc leaves the horizon. */
+  readonly startX: number;
+  /** Where it meets the horizon again. */
+  readonly endX: number;
+  /** The horizon itself, which is the bottom of the sky band. */
+  readonly y: number;
+  /** Half the distance between the two ends. */
+  readonly radiusX: number;
+  /** How high the arc stands over the horizon at its peak. */
+  readonly radiusY: number;
+}
+
+/**
+ * Where the sun path runs, given the scene it is drawn in.
+ *
+ * The path is the sun's whole day rather than where the sun is in it, so it is
+ * the same arc whichever way the space faces: the card draws one track and
+ * moves the disc along the band under it, which is what `sunShareOf` above
+ * already decides. That is why this reads the sky band and nothing else.
+ *
+ * @param width - The scene's width, in its own coordinate space.
+ * @param skyHeight - How tall the sky band is, which is where the horizon sits.
+ * @returns The arc, as numbers.
+ */
+export function sunPathOf(width: number, skyHeight: number): SunPathArc {
+  const endX = width - SUN_PATH_INSET;
+  return {
+    startX: SUN_PATH_INSET,
+    endX,
+    y: skyHeight,
+    radiusX: (endX - SUN_PATH_INSET) / 2,
+    radiusY: SUN_PATH_RISE,
+  };
 }
 
 /**
@@ -351,6 +442,30 @@ function packRows(
 /** How wide one column is, once the gutters have been taken out of the scene. */
 function columnWidth(columns: number): number {
   return (SCENE_WIDTH - SCENE_GUTTER * (columns + 1)) / columns;
+}
+
+/**
+ * How much shorter than full size a container is drawn, at a column count.
+ *
+ * One figure and not two: a container keeps its own proportions, so a row packed
+ * into narrower columns is a shorter row as well as a narrower one. That is what
+ * makes the column count the only lever the re-packing below needs.
+ *
+ * @param columns - How many columns a row holds.
+ * @returns The scale, 1 at full size.
+ */
+function heightScaleOf(columns: number): number {
+  return columnWidth(columns) / columnWidth(COLUMNS_AT_FULL_SIZE);
+}
+
+/**
+ * How tall a stack of packed rows stands, gutters included.
+ *
+ * @param rows - The rows, in order.
+ * @returns The height they take under the ground layer.
+ */
+function stackHeight(rows: readonly PackedRow[]): number {
+  return rows.reduce((total, row) => total + row.height + SCENE_GUTTER, 0);
 }
 
 /** The soil rectangle inside a container, which is where the plants stand. */
@@ -524,10 +639,68 @@ function frameOf(
   };
 }
 
-/** How many columns a row holds, and how much shorter each container is, at a rung. */
-function metricsOf(rung: ContainerRung): { columns: number; heightScale: number } {
-  const columns = rung === 'scaled' ? COLUMNS_WHEN_SCALED : COLUMNS_AT_FULL_SIZE;
-  return { columns, heightScale: columnWidth(columns) / columnWidth(COLUMNS_AT_FULL_SIZE) };
+/** How many columns a row starts at, at a rung. */
+function columnsAt(rung: ContainerRung): number {
+  return rung === 'scaled' ? COLUMNS_WHEN_SCALED : COLUMNS_AT_FULL_SIZE;
+}
+
+/** A packing of the containers into the fixed box: the rows, and what made them. */
+interface Packing {
+  readonly columns: number;
+  readonly heightScale: number;
+  readonly rows: readonly PackedRow[];
+}
+
+/**
+ * Packs the containers into rows that fit the box, adding columns until they do.
+ *
+ * The captain settled this on 14 August 2026: a garden too big for the box
+ * re-packs into more, smaller columns rather than growing the box taller. It
+ * does not crop, it does not letterbox and it does not shorten the list, because
+ * everything the gardener owns has to stay on screen.
+ *
+ * The column count is the only lever, and it moves both dimensions at once
+ * through `heightScaleOf`, so a denser row is a shorter one as well. The search
+ * stops where a column has no soil left in it, which is the point the drawing
+ * would stop being one.
+ *
+ * @param units - The containers to draw, in the order the gardener added them.
+ * @param from - The column count the rung starts at.
+ * @param available - How much height the containers have under the ground layer.
+ * @returns The packing.
+ */
+function packToFit(units: readonly ContainerUnit[], from: number, available: number): Packing {
+  let columns = from;
+  let rows = packRows(units, columns, heightScaleOf(columns));
+  while (stackHeight(rows) > available && columnWidth(columns + 1) >= MIN_COLUMN_WIDTH) {
+    columns += 1;
+    rows = packRows(units, columns, heightScaleOf(columns));
+  }
+  return { columns, heightScale: heightScaleOf(columns), rows };
+}
+
+/**
+ * The rows the box holds, which is all of them unless the re-packing ran out.
+ *
+ * A guard rather than a policy. `packToFit` fits every garden that reaches the
+ * densest column count it is allowed, and a garden past that is drawn as far as
+ * the box goes with the rest counted in `notDrawn`, because a row drawn over the
+ * edge of the viewBox would be cropped and cropping is what the decision above
+ * rejects.
+ *
+ * @param rows - The packed rows, in order.
+ * @param available - How much height they have.
+ * @returns The rows that fit, from the top.
+ */
+function rowsThatFit(rows: readonly PackedRow[], available: number): readonly PackedRow[] {
+  const held: PackedRow[] = [];
+  let used = 0;
+  for (const row of rows) {
+    used += row.height + SCENE_GUTTER;
+    if (used > available) break;
+    held.push(row);
+  }
+  return held;
 }
 
 /**
@@ -557,23 +730,23 @@ export function plotScene(input: PlotInput): PlotScene {
   const all = unitsOf(input);
   const rung = containerRung(all.length);
   const drawn = drawnUnits(all, rung, input.asking);
-  const { columns, heightScale } = metricsOf(rung);
-  const rows = packRows(drawn, columns, heightScale);
   const ground = groundOf(input.space);
   const top = ground.kind === 'outdoor' ? ground.skyHeight : ground.windowHeight;
+  const available = SCENE_HEIGHT - top - SCENE_GUTTER;
+  const packing = packToFit(drawn, columnsAt(rung), available);
 
   const containers: PlacedContainer[] = [];
   let y = top + SCENE_GUTTER;
-  for (const row of rows) {
-    containers.push(...placeRow(row, y, columns, input.asking, heightScale));
+  for (const row of rowsThatFit(packing.rows, available)) {
+    containers.push(...placeRow(row, y, packing.columns, input.asking, packing.heightScale));
     y += row.height + SCENE_GUTTER;
   }
 
   return {
     width: SCENE_WIDTH,
-    height: y,
+    height: SCENE_HEIGHT,
     ground,
     containers,
-    notDrawn: all.length - drawn.length,
+    notDrawn: all.length - containers.length,
   };
 }

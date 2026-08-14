@@ -47,7 +47,13 @@ export const APP_PORT = 19_006;
  */
 const HARNESS_FLAG = 'TRELLIS_VISUAL_HARNESS';
 
-/** Where the app reads which garden to draw. `use-garden.harness.ts` states the key. */
+/**
+ * Where the app reads which garden to draw, and which of the two it is.
+ *
+ * `use-garden.harness.ts` states the key and the two names it takes. A surface
+ * writes one of them or nothing at all, and nothing at all is the app's own
+ * garden.
+ */
 const HARNESS_GARDEN_KEY = 'trellis.harness.garden.v1';
 
 /**
@@ -543,7 +549,7 @@ function marksFor(
 ): Readonly<Record<string, string | null>> {
   return {
     [storageKey]: markWhen(surface.signedIn, JSON.stringify(stubSession())),
-    [HARNESS_GARDEN_KEY]: markWhen(surface.fixtureGarden === true, 'on'),
+    [HARNESS_GARDEN_KEY]: surface.fixtureGarden ?? null,
     [HARNESS_SEASON_KEY]: markWhen(surface.signedIn && surface.onboardingAt === undefined, 'on'),
     [HARNESS_DIARY_KEY]: markWhen(surface.diaryLoading === true, HARNESS_DIARY_LOADING),
     ...namedMarks(surface),
@@ -1021,7 +1027,7 @@ async function tracedCapture(
 function refuseReusedServer(started: StartedServer, surfaces: readonly AppSurface[]): void {
   if (started.process !== null) return;
   const needing = surfaces.filter(
-    (surface) => surface.fixtureGarden === true || surface.onboardingAt !== undefined,
+    (surface) => surface.fixtureGarden !== undefined || surface.onboardingAt !== undefined,
   );
   if (needing.length === 0) return;
   throw new Error(

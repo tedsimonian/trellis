@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { cropOf, cropsOf, gardenSpaceOf } from './garden.test-helper';
 import { plantsByContainer } from './planting';
-import { densityOf, plotScene, type PlotScene } from './plot';
+import { densityOf, plotScene, sunPathOf, type PlotScene } from './plot';
 
 /**
  * The drawing, as geometry.
@@ -17,6 +17,16 @@ import { densityOf, plotScene, type PlotScene } from './plot';
 /** Nothing in this garden is asking for anything, which is most days. */
 const QUIET = new Set<string>();
 
+/**
+ * The picture's own box, which `garden-plot.html` states as `viewBox="0 0 348 230"`.
+ *
+ * The card's figures rather than the module's, so that a change to the constant
+ * in `plot.ts` has to be a decision about the design rather than a rename that
+ * carried the test along with it.
+ */
+const CARD_WIDTH = 348;
+const CARD_HEIGHT = 230;
+
 /** One crop per archetype the tests below plant. */
 const CROPS = cropsOf([cropOf('radish', 'Radish', 'root'), cropOf('tomato', 'Tomato', 'fruiting')]);
 
@@ -28,6 +38,20 @@ function bedOf(plants: number, stage: 'seedling' | 'harvest' = 'seedling'): Plot
     plantings: [{ id: 'planting', container: 'bed', crop: 'radish', quantity: plants, stage }],
   });
   return plotScene({ space, plants: plantsByContainer(space, CROPS), asking: QUIET });
+}
+
+/** A garden of one kind of container, every one of them asking for something. */
+function gardenOf(containers: number, kind: 'raised_bed' | 'ground' | 'pot'): PlotScene {
+  const held = Array.from({ length: containers }, (_unused, index) => ({
+    id: `container-${String(index)}`,
+    kind,
+  }));
+  const space = gardenSpaceOf({ id: 'space', containers: held });
+  return plotScene({
+    space,
+    plants: new Map(),
+    asking: new Set(held.map((container) => container.id)),
+  });
 }
 
 describe('densityOf', () => {
@@ -117,6 +141,41 @@ describe('plotScene', () => {
       null,
       null,
     ]);
+  });
+
+  it("draws the same box whatever the garden, which is the card's own", () => {
+    // The captain fixed the shape on 14 August 2026: 348 by 230, always. Before
+    // that the height was the sum of the rows, so one bed drew a shorter picture
+    // than six and the app drew 167dp where the design drew 256dp.
+    for (const scene of [bedOf(2), bedOf(22), gardenOf(12, 'raised_bed'), gardenOf(14, 'pot')]) {
+      expect(scene.width).toBe(CARD_WIDTH);
+      expect(scene.height).toBe(CARD_HEIGHT);
+    }
+  });
+
+  it('re-packs a garden too big for the box into more, smaller columns', () => {
+    const two = gardenOf(2, 'raised_bed');
+    const six = gardenOf(6, 'raised_bed');
+    const twelve = gardenOf(12, 'raised_bed');
+    const width = (scene: PlotScene): number => scene.containers[0]?.width ?? 0;
+
+    // More containers means narrower ones, and a container keeps its own
+    // proportions, so a denser row is a shorter row as well as a narrower one.
+    expect(width(six)).toBeLessThan(width(two));
+    expect(width(twelve)).toBeLessThan(width(six));
+    expect(twelve.containers[0]?.height ?? 0).toBeLessThan(six.containers[0]?.height ?? 0);
+  });
+
+  it('keeps every container it drew inside the box rather than cropping one', () => {
+    for (const count of [1, 2, 6, 7, 12]) {
+      for (const kind of ['raised_bed', 'ground', 'pot'] as const) {
+        const scene = gardenOf(count, kind);
+        expect(scene.notDrawn).toBe(0);
+        for (const container of scene.containers) {
+          expect(container.y + container.height).toBeLessThanOrEqual(CARD_HEIGHT);
+        }
+      }
+    }
   });
 
   it('shortlists to what is asking once the scene can no longer hold them all', () => {
@@ -227,5 +286,51 @@ describe('a thumbnail scene', () => {
   it('leaves the place itself alone: the same ground and the same containers', () => {
     expect(bedDrawnAs('thumbnail').ground).toStrictEqual(bedDrawnAs('plot').ground);
     expect(bedDrawnAs('thumbnail').containers).toHaveLength(bedDrawnAs('plot').containers.length);
+  });
+});
+
+/**
+ * The sun path, which is a track rather than a position.
+ *
+ * The card draws one arc and moves the disc along the band under it, so these
+ * assertions are against the card's own path data rather than against the
+ * module's constants. `garden-plot.html` writes it as `M18 30a156 22 0 01312 0`
+ * in the same viewBox the app draws in, and every scene on that card writes the
+ * same figures whichever way the space faces and however tall the picture is.
+ */
+describe('sunPathOf', () => {
+  /** The sky band of a real outdoor scene, which is where the arc stands. */
+  function skyHeightOfAPlainGarden(): number {
+    const scene = plotScene({
+      space: gardenSpaceOf({ id: 'space', containers: [{ id: 'bed' }] }),
+      plants: new Map(),
+      asking: QUIET,
+    });
+    return scene.ground.kind === 'outdoor' ? scene.ground.skyHeight : 0;
+  }
+
+  it("is the card's own arc, over the app's own sky band", () => {
+    expect(sunPathOf(CARD_WIDTH, skyHeightOfAPlainGarden())).toStrictEqual({
+      startX: 18,
+      endX: 330,
+      y: 30,
+      radiusX: 156,
+      radiusY: 22,
+    });
+  });
+
+  it('stands on the horizon rather than crossing it', () => {
+    const skyHeight = skyHeightOfAPlainGarden();
+    const arc = sunPathOf(CARD_WIDTH, skyHeight);
+    expect(arc.y).toBe(skyHeight);
+    expect(arc.radiusY).toBeLessThan(skyHeight);
+  });
+
+  it('holds the same inset at both ends whatever the scene is wide', () => {
+    const half = CARD_WIDTH / 2;
+    const narrow = sunPathOf(half, skyHeightOfAPlainGarden());
+    expect(narrow.startX).toBe(sunPathOf(CARD_WIDTH, skyHeightOfAPlainGarden()).startX);
+    expect(half - narrow.endX).toBe(narrow.startX);
+    expect(narrow.radiusX * 2).toBe(narrow.endX - narrow.startX);
   });
 });

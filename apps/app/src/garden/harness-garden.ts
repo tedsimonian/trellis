@@ -356,3 +356,83 @@ export const HARNESS_SEASON: Season = {
     ...Object.entries(AHEAD).map(([date, plantings]) => dayAhead(date, plantings)),
   ],
 };
+
+/**
+ * How many beds the crowded garden holds.
+ *
+ * Twelve is the top of the rung that still draws every container a space has,
+ * which is where the re-packing does all of its work: a thirteenth would send
+ * the drawing to the shortlist instead and the picture would stop being about
+ * how it packs. `scale.ts` states that rung and its reasoning.
+ */
+const CROWDED_BEDS = 12;
+
+/**
+ * The beds of the crowded garden, one crop each of the three the season curates.
+ *
+ * Numbered rather than named, because a gardener with twelve beds numbers them.
+ */
+const CROWDED_CONTAINERS: readonly ContainerFixture[] = Array.from(
+  { length: CROWDED_BEDS },
+  (_unused, index) => ({
+    id: `crowded-bed-${String(index + 1)}`,
+    kind: 'raised_bed' as const,
+    label: `Bed ${String(index + 1)}`,
+  }),
+);
+
+/** How many plants stand in each of those beds. */
+const CROWDED_QUANTITY = 6;
+
+/** The three curated crops, dealt round the beds so no two neighbours match. */
+const CROWDED_CROPS = [RADISH, BASIL, TOMATO] as const;
+
+/**
+ * A garden crowded enough to make the picture re-pack, and nothing else.
+ *
+ * The captain settled on 14 August 2026 that a garden too big for the box
+ * re-packs into more, smaller columns rather than growing the box taller. No
+ * space in the garden above can show it: the prototype's largest holds fourteen
+ * containers and three of them ask, so the drawing shortlists to those three and
+ * draws them at full size. This is the one garden in the repository that puts
+ * every container it has into one fixed box, which is what the re-packing is
+ * for.
+ *
+ * It is a second gardener rather than a ninth space, deliberately. Adding a
+ * space to the garden above would move the index's own counts and the sentence
+ * under them, and those are the picture the design system is compared against.
+ */
+const CROWDED_SPACES = ((): Spaces => [
+  gardenSpaceOf({
+    id: 'crowded-allotment',
+    name: 'Twelve beds',
+    aspect: 180,
+    containers: CROWDED_CONTAINERS,
+    plantings: CROWDED_CONTAINERS.map((container, index) => ({
+      id: `${container.id}-planting`,
+      container: container.id,
+      crop: CROWDED_CROPS[index % CROWDED_CROPS.length] ?? RADISH,
+      quantity: CROWDED_QUANTITY,
+    })),
+  }),
+])();
+
+/** That garden, with the same curated crop records the garden above draws. */
+export const HARNESS_CROWDED_GARDEN: Garden = {
+  spaces: CROWDED_SPACES,
+  crops: loadSeason().crops,
+};
+
+/**
+ * The season it is drawn against, which is an empty one.
+ *
+ * Nothing in this garden is asking for anything, because the surface is about
+ * how twelve containers pack into one box and a ring on one of them would be a
+ * second thing to look at. The season still has to be the fixture's own spaces,
+ * for the reason `HARNESS_SEASON` gives.
+ */
+export const HARNESS_CROWDED_SEASON: Season = {
+  ...loadSeason(),
+  spaces: CROWDED_SPACES,
+  days: [],
+};
