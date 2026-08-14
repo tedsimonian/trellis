@@ -2,6 +2,8 @@
 
 `pnpm shots compare` turns two pictures into two scores and one verdict.
 This is the measurement the verdict's three thresholds were read off, taken on 2026-08-14 against the pictures `pnpm shots proto` and `pnpm shots app` had already written.
+It was taken again the same day, after the capture was corrected to reserve the 34 and 24 the design system's own frame reserves at the two edges, and both floors came out the same.
+The figures below are the second run.
 `tools/visual-harness/src/thresholds.ts` cites this file, and every figure below is reproducible from the harness itself.
 
 Read `tools/visual-harness/README.md` for what the measure is and what it is blind to.
@@ -27,20 +29,20 @@ Both are one product against itself, so nothing here depends on the prototype an
 | Shape | Colour | Pair                           |
 | ----- | ------ | ------------------------------ |
 | 0.855 | 0.968  | sign-in against Account, light |
-| 0.847 | 0.894  | Diary against Account, light   |
-| 0.844 | 0.952  | Diary against Account, dark    |
+| 0.847 | 0.855  | Diary against Account, light   |
+| 0.844 | 0.949  | Diary against Account, dark    |
 | 0.833 | 1.000  | sign-in against Account, dark  |
-| 0.818 | 0.948  | You against Account, light     |
-| 0.817 | 0.995  | You against Account, dark      |
+| 0.818 | 0.906  | You against Account, light     |
+| 0.816 | 0.991  | You against Account, dark      |
 | 0.815 | 0.943  | You against Diary, light       |
 | 0.807 | 0.956  | You against Diary, dark        |
-| 0.793 | 0.854  | Diary against sign-in, light   |
-| 0.783 | 0.924  | You against sign-in, light     |
-| 0.768 | 0.939  | Diary against sign-in, dark    |
-| 0.761 | 0.996  | You against sign-in, dark      |
+| 0.796 | 0.812  | Diary against sign-in, light   |
+| 0.776 | 0.879  | You against sign-in, light     |
+| 0.771 | 0.935  | Diary against sign-in, dark    |
+| 0.753 | 0.991  | You against sign-in, dark      |
 
 The twelve highest of 132.
-The whole set runs 0.427 to 0.855, with a median of 0.657.
+The whole set runs 0.459 to 0.855, with a median of 0.664.
 Eight pairs are above 0.80 and none reaches 0.86.
 
 Every one of the top twelve is the same shape of thing: two sparse screens, each holding one block of content on a plain ground, with the same header and the same tab bar.
@@ -50,8 +52,8 @@ That is where this measure is weakest, and it is worth saying plainly rather tha
 
 | Shape | Colour | Pair                                                                 |
 | ----- | ------ | -------------------------------------------------------------------- |
-| 0.638 | 0.827  | app, allotment against the same allotment with its quiets open, dark |
-| 0.692 | 0.844  | app, the same two, light                                             |
+| 0.674 | 0.799  | app, allotment against the same allotment with its quiets open, dark |
+| 0.721 | 0.801  | app, the same two, light                                             |
 | 0.748 | 0.995  | app, onboarding looking for the town against having found it, dark   |
 | 0.749 | 0.951  | app, the same two, light                                             |
 | 0.769 | 1.000  | app, task detail closed against open, dark                           |
@@ -78,7 +80,7 @@ That is where this measure is weakest, and it is worth saying plainly rather tha
 ## The shape floor: 0.86
 
 The two sets overlap.
-Set A stops at 0.855 and set B starts at 0.638, so ten of set B's 24 pairs sit inside set A's range.
+Set A stops at 0.855 and set B starts at 0.674, so ten of set B's 24 pairs sit inside set A's range.
 No number separates them, because "different screen" and "same screen, different content" are a continuum rather than two populations: a screen whose whole body has been replaced is, structurally, a different screen.
 
 So the floor is set from set A: **0.86, the next hundredth above the highest score any pair of different screens reached.**
@@ -94,7 +96,7 @@ Do not move it to make a run pass.
 ## The colour floor: 0.90
 
 Colour cannot do the shape score's job.
-Over all 132 pairs of set A it runs the whole way from 0.000 to 1.000, because it follows whatever the two pictures happen to draw in the same place.
+Over all 132 pairs of set A it runs the whole way from 0.065 to 1.000, because it follows whatever the two pictures happen to draw in the same place.
 It is a second question, asked only of the pairs the shape floor has already let through, and asked only over the pixels where the shape already agrees.
 
 Of the ten set B pairs that clear 0.86, the lowest colour agreement is **0.905**: the Account screen against the same screen carrying a failure card, whose ruled panel is the one thing on it drawn in a colour the plain screen does not use.
@@ -116,10 +118,10 @@ The box barely moves.
 
 | Pair                                        | 0.5            | 0.75           | 0.9            |
 | ------------------------------------------- | -------------- | -------------- | -------------- |
-| Account against Account mid-act             | 3%, y 680-752  | 10%, y 676-756 | 10%, y 676-756 |
-| Account against Account with a failure card | 16%, y 564-752 | 17%, y 564-756 | 18%, y 564-756 |
-| task detail closed against open             | 26%, y 272-596 | 28%, y 272-600 | 29%, y 272-600 |
-| Diary against Diary with an entry filed     | 6%, y 200-364  | 8%, y 196-380  | 9%, y 196-380  |
+| Account against Account mid-act             | 3%, y 656-728  | 10%, y 652-732 | 10%, y 652-732 |
+| Account against Account with a failure card | 16%, y 540-728 | 17%, y 540-732 | 18%, y 540-732 |
+| task detail closed against open             | 26%, y 308-632 | 28%, y 308-632 | 29%, y 304-632 |
+| Diary against Diary with an entry filed     | 7%, y 232-412  | 7%, y 232-412  | 9%, y 228-416  |
 | allotment against the same with quiets open | 0%, y 652-672  | 0%, y 652-676  | 1%, y 572-676  |
 
 Each box lands where the change is: the control at the foot, the failure card above it, the disclosure in the middle of the detail view, the new diary entry, the panel at the bottom of the allotment.
@@ -130,7 +132,7 @@ So the figure is not sensitive and 0.75 is taken as the middle of a wide plateau
 | Pictures                       | Shape | Colour |
 | ------------------------------ | ----- | ------ |
 | One picture against itself     | 1.000 | 1.000  |
-| One screen in the two palettes | 0.251 | n/a    |
+| One screen in the two palettes | 0.252 | n/a    |
 
 The second is the check that the measure is not accidentally palette-blind.
 Its colour is not reported because too little of the two agrees structurally for a colour mean over them to say anything, which is `COLOUR_SAMPLE_SHARE` doing its job.

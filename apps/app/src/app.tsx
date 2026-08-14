@@ -1,7 +1,6 @@
 import { color, type ColorScheme } from '@trellis/design-tokens';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AccountProvider } from './account';
 import { BundledFontGate } from './bundled-fonts';
@@ -9,6 +8,7 @@ import { hasSignedInBefore, signInWithGoogle } from './google-auth';
 import { TabShell } from './navigation';
 import { usePushRegistration } from './notify/use-push';
 import { RecordProvider } from './record/provider';
+import { SafeArea } from './safe-area';
 import { OnboardingScreen } from './screens/onboarding-screen';
 import { SignInScreen } from './screens/sign-in-screen';
 import { takeLandingNote } from './sign-in/landing-note';
@@ -177,9 +177,12 @@ function Shell(): React.JSX.Element {
 /**
  * The app, inside the providers everything below it needs.
  *
- * The safe-area provider is here rather than around the tab bar alone, because
- * the sign-in screen sits under the same notch. The theme provider is outside
- * both, because a palette is settled before there is a session to draw in it.
+ * The safe-area context is here rather than around the tab bar alone, because
+ * the sign-in screen sits under the same notch. It is `SafeArea` rather than
+ * the library's own provider so that the visual harness can state what the
+ * design system reserves, which a browser cannot measure; see `safe-area.tsx`.
+ * The theme provider is outside both, because a palette is settled before there
+ * is a session to draw in it.
  *
  * The other three are inside the session instead, in `Root`: an account, the
  * answers the gardener has given, and whether the phone can reach anything.
@@ -188,9 +191,9 @@ function Shell(): React.JSX.Element {
 export default function App(): React.JSX.Element {
   return (
     <ThemeProvider>
-      <SafeAreaProvider>
+      <SafeArea>
         <Shell />
-      </SafeAreaProvider>
+      </SafeArea>
     </ThemeProvider>
   );
 }

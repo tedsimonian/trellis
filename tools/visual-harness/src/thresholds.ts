@@ -144,7 +144,7 @@ export const COLOUR_SAMPLE_SHARE = 0.1;
  *
  * Read off the same calibration run, and from the second set rather than the
  * first. Colour cannot do the structure's job: over all 132 pairs of different
- * screens it runs the whole way from 0.000 to 1.000, because it follows whatever
+ * screens it runs the whole way from 0.065 to 1.000, because it follows whatever
  * the two happen to draw in the same place. It is a second question asked only
  * of the pairs the structure floor has already let through.
  *

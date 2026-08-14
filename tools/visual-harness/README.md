@@ -62,12 +62,27 @@ That is the whole of what this instrument is for, and it is the cheap way to get
 
 It proves nothing about any of the following, and a reviewer should not read it as though it does.
 
-- **Native rendering.** A browser is not Android. Text shaping, elevation, ripple, scroll physics and safe-area insets are all the browser's, not the phone's.
+- **Native rendering.** A browser is not Android. Text shaping, elevation, ripple and scroll physics are all the browser's, not the phone's.
 - **Sign-in.** Native Google sign-in cannot run in a browser at all, so every surface behind the session is reached by seeding a stub Supabase session into device storage rather than by signing in. The `signin` surface itself is captured with no session. The button does draw: it is the app's own component in `apps/app/src/ui/google-button.tsx` rather than the provider's native view, so the picture is short of nothing. Pressing it is what a browser cannot do.
 - **Density.** Captures are taken at one device pixel per CSS pixel, not at the phone's three, so they are the right size and not the right sharpness.
 - **The date.** The app reads the real clock, and the season it opens on is replayed from the seeded garden, so the Tasks and Diary surfaces say what is true today. The prototype is fixed at Monday 13 April. Two pictures of `tasks` will therefore never carry the same words, and comparing their copy is a mistake. Compare the shape.
 
 For anything in that list, use the device route below.
+
+## What the capture reserves at the edges
+
+A browser reports no safe-area insets at all, so `react-native-safe-area-context` measures zero on all four sides and the app reserves nothing at either edge.
+The design system's own frame reserves both: `.screen` in `ds-shared.css` is 760 tall and holds a 34 status bar, 702 of content and a 24 home bar.
+
+So an uncorrected web capture drew every screen 34 pixels higher than the drawing and gave it 58 more pixels of content, on every surface at once.
+That is a difference between a browser and a phone rather than between the app and the design, and left in it dragged every shape score down.
+
+`apps/app/src/safe-area.harness.tsx` is the correction.
+It states the two figures the drawing states and the real components lay themselves out against them, through the two safe-area contexts directly, because `SafeAreaProvider` measures the browser and would overwrite anything handed to it.
+Measured on 2026-08-14, every app picture gained exactly 34 flat rows at the top and 24 at the foot, and 24 of the 32 judged pairs improved.
+
+The correction states what the design system drew, not what one phone does.
+The captain's handset is on three-button navigation, which reserves 48 rather than the 24 the drawing's gesture pill takes, so a real screen's foot is 24 taller again than either of these.
 
 ## What the score is
 

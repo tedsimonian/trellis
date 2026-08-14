@@ -1,7 +1,8 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';
+import { parseEnv } from 'node:util';
 
 import { REPO_ROOT } from '@trellis/config';
 import { tokens } from '@trellis/design-tokens';
@@ -106,6 +107,33 @@ const HARNESS_DIARY_LOADING = 'loading';
  * resolve against, and three minutes was not enough for one on 2026-08-14.
  */
 const SERVER_START_TIMEOUT_MS = 300_000;
+
+/**
+ * What the app's environment is filled in with when the repository has none.
+ *
+ * `apps/app/app.config.ts` refuses to return a config when a required public
+ * value is missing, which is correct: a build with half an environment is worse
+ * than no build. But a capture never signs in and never reaches Supabase, since
+ * the harness seeds a stub session into device storage, so on a machine with no
+ * `.env` the three values are the only thing standing between a fresh checkout
+ * and a picture.
+ *
+ * These are stand-ins that satisfy the contract in `apps/app/src/env-contract.ts`
+ * and reach nothing. The address is on `.invalid`, which RFC 2606 reserves so
+ * that it can never resolve, so a run that did try to call out would fail at
+ * once rather than quietly talking to a real project.
+ *
+ * They fill a gap and never cover a value. Anything the repository's own `.env`
+ * or the surrounding shell already carries is left exactly as it is.
+ */
+const STAND_IN_ENV: Readonly<Record<string, string>> = {
+  EXPO_PUBLIC_SUPABASE_URL: 'https://visual-harness.invalid',
+  EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_visual_harness_stand_in',
+  EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: 'visual-harness.apps.googleusercontent.com',
+};
+
+/** The repository's own environment file, which `apps/app/build-env.ts` reads too. */
+const REPO_ENV_FILE = '.env';
 
 /**
  * How much of the dev server's own output is kept, in characters.
@@ -347,6 +375,48 @@ function cacheDirectory(): string {
   return directory;
 }
 
+/**
+ * The stand-in values the repository has no answer for.
+ *
+ * The same two sources `resolveBuildEnv` in `apps/app/build-env.ts` merges, read
+ * the same way, so what this fills in is exactly what that would have failed on.
+ *
+ * @returns The names and values to add, which is empty on a configured machine.
+ */
+function standInEnv(): Record<string, string> {
+  const onDisk = readRepoEnvFile();
+  const filled: Record<string, string> = {};
+  for (const [name, value] of Object.entries(STAND_IN_ENV)) {
+    if (!alreadyAnswered(name, onDisk)) filled[name] = value;
+  }
+  return filled;
+}
+
+/**
+ * Whether the machine already has a value for one of the three.
+ *
+ * @param name - The variable's name.
+ * @param onDisk - What the repository's own environment file holds.
+ * @returns Whether anything is there to leave alone.
+ */
+function alreadyAnswered(name: string, onDisk: Record<string, string | undefined>): boolean {
+  const known = process.env[name] ?? onDisk[name];
+  return known !== undefined && known !== '';
+}
+
+/**
+ * The repository's environment file, as names to values.
+ *
+ * @returns What is in it, or nothing when there is no such file.
+ */
+function readRepoEnvFile(): Record<string, string | undefined> {
+  try {
+    return parseEnv(readFileSync(join(REPO_ROOT, REPO_ENV_FILE), 'utf8'));
+  } catch {
+    return {};
+  }
+}
+
 /** A dev server this harness started, and therefore has to stop. */
 export interface StartedServer {
   readonly process: ChildProcess | null;
@@ -397,6 +467,8 @@ export async function startAppServer(port: number): Promise<StartedServer> {
       // photographs the sign-in screen. A directory of its own is the same cure
       // the browser session name got, applied to the bundler.
       TMPDIR: cacheDirectory(),
+      // Last, so it fills a gap and can never cover a real value.
+      ...standInEnv(),
     },
     detached: true,
     // Piped rather than discarded, so a server that never comes up can say why.
