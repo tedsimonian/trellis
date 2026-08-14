@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { multiModelProvider } from './frost.js';
-import { toForecastDays } from './open-meteo.js';
+import { median, toForecastDays } from './open-meteo.js';
 
 /** Three days of the aggregate response, in the shape Open-Meteo returns it. */
 function aggregate(overrides: Record<string, unknown> = {}): Parameters<typeof toForecastDays>[0] {
@@ -32,6 +32,10 @@ function members(
       temperature_2m_min_ecmwf_ifs025: [6.8, 0.9, -1.1],
       temperature_2m_min_icon_seamless: [7.2, 1.1, 0.4],
       temperature_2m_min_gem_seamless: [7, 1.4, -0.9],
+      temperature_2m_max_gfs_seamless: [31.4, 4.9, 8.1],
+      temperature_2m_max_ecmwf_ifs025: [33, 4.1, 7.3],
+      temperature_2m_max_icon_seamless: [30.1, 4.7, 7.5],
+      temperature_2m_max_gem_seamless: [33.2, 4.3, 7.9],
       ...overrides,
     },
   };
@@ -42,8 +46,69 @@ describe('the forecast mapper', () => {
     const days = toForecastDays(aggregate(), members(), multiModelProvider);
 
     expect(days).toHaveLength(3);
-    expect(days[0]?.temperature_min_c).toBe(7.1);
     expect(days[0]?.soil_temperature_c).toBe(11.3);
+  });
+
+  it('states the median of the four models rather than whatever best_match picked', () => {
+    // The maxima the members report on 15 April are 30.1, 31.4, 33 and 33.2,
+    // and the aggregate series says 18. These are the Seoul figures from the
+    // investigation of 14 August 2026, where best_match resolved to the
+    // Japanese model and read 6 C under the other four.
+    const days = toForecastDays(aggregate(), members(), multiModelProvider);
+
+    // The two middle readings are 31.4 and 33, so an even sample averages them.
+    expect(days[0]?.temperature_max_c).toBeCloseTo(32.2);
+    // The minima are 6.8, 7, 7.2 and 7.4, so the two middles are 7 and 7.2.
+    expect(days[0]?.temperature_min_c).toBeCloseTo(7.1);
+  });
+
+  it('takes the middle reading when an odd number of models answer', () => {
+    const days = toForecastDays(
+      aggregate(),
+      members({ temperature_2m_max_gem_seamless: [null, 4.3, 7.9] }),
+      multiModelProvider,
+    );
+
+    // Three answered on 15 April: 30.1, 31.4 and 33.
+    expect(days[0]?.temperature_max_c).toBeCloseTo(31.4);
+  });
+
+  it('leaves a model that answered nothing out of the median instead of counting it', () => {
+    const withGap = toForecastDays(
+      aggregate(),
+      members({
+        temperature_2m_max_gfs_seamless: [null, 4.9, 8.1],
+        temperature_2m_min_gfs_seamless: [null, 1.5, -0.2],
+      }),
+      multiModelProvider,
+    );
+
+    expect(withGap).toHaveLength(3);
+    // 30.1, 33 and 33.2 answered, so the middle of the three stands.
+    expect(withGap[0]?.temperature_max_c).toBeCloseTo(33);
+    // 6.8, 7 and 7.2 answered.
+    expect(withGap[0]?.temperature_min_c).toBeCloseTo(7);
+  });
+
+  it('keeps the day on the aggregate reading when no model answered for it', () => {
+    const days = toForecastDays(
+      aggregate(),
+      members({
+        temperature_2m_min_gfs_seamless: [null, 1.5, -0.2],
+        temperature_2m_min_ecmwf_ifs025: [null, 0.9, -1.1],
+        temperature_2m_min_icon_seamless: [null, 1.1, 0.4],
+        temperature_2m_min_gem_seamless: [null, 1.4, -0.9],
+        temperature_2m_max_gfs_seamless: [null, 4.9, 8.1],
+        temperature_2m_max_ecmwf_ifs025: [null, 4.1, 7.3],
+        temperature_2m_max_icon_seamless: [null, 4.7, 7.5],
+        temperature_2m_max_gem_seamless: [null, 4.3, 7.9],
+      }),
+      multiModelProvider,
+    );
+
+    expect(days).toHaveLength(3);
+    expect(days[0]?.temperature_min_c).toBe(7.1);
+    expect(days[0]?.temperature_max_c).toBe(18);
   });
 
   it('turns a percentage of rain into a fraction, because that is what the engine reads', () => {
@@ -93,5 +158,23 @@ describe('the forecast mapper', () => {
     );
 
     expect(days[0]?.soil_temperature_c).toBeNull();
+  });
+});
+
+describe('the median', () => {
+  it('averages the two middle readings on an even count', () => {
+    expect(median([1, 2, 3, 10])).toBeCloseTo(2.5);
+  });
+
+  it('takes the one middle reading on an odd count', () => {
+    expect(median([10, 1, 3])).toBe(3);
+  });
+
+  it('is unmoved by an outlier, which is the reason it was chosen over a mean', () => {
+    expect(median([30.1, 31.4, 33, 33.2])).toBeCloseTo(32.2);
+  });
+
+  it('answers null rather than zero when nothing answered', () => {
+    expect(median([])).toBeNull();
   });
 });

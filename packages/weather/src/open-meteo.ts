@@ -21,6 +21,23 @@ const SOIL_TEMPERATURE_VARIABLE = 'soil_temperature_0_to_7cm_mean';
 const PERCENT_TO_FRACTION = 100;
 
 /**
+ * The two halves a set is split into to find its middle.
+ *
+ * Named because it is the same two in three places in `median`: the index of
+ * the middle, the parity test, and the mean of the two middle readings.
+ */
+const EVEN_SPLIT = 2;
+
+/**
+ * The daily variables the per-model request asks each model for.
+ *
+ * The minimum is what the frost probability counts below freezing, and the pair
+ * is what the day's stated temperature takes a median of. One request carries
+ * both, so the median costs no extra call.
+ */
+const MEMBER_VARIABLES = ['temperature_2m_min', 'temperature_2m_max'] as const;
+
+/**
  * The two daily variables the sunshine share is computed from.
  *
  * Open-Meteo publishes both as a duration in seconds on the forecast and the
@@ -137,13 +154,50 @@ export function sunshineFraction(
   return Math.min(1, sunshineSeconds / daylightSeconds);
 }
 
-/** One day's minimum temperature from every model that reported one. */
-function memberMinimaAt(members: z.infer<typeof memberResponseSchema>, index: number): number[] {
+/**
+ * One day's readings of one daily variable, from every model that reported one.
+ *
+ * A model that answered nothing for that day is dropped rather than counted as
+ * a zero, because a missing reading and a reading of zero are different facts.
+ *
+ * @param members - The per-model response.
+ * @param variable - The daily variable Open-Meteo suffixes with the model name.
+ * @param index - The day's position in the series.
+ * @returns One number per model that answered, in the order the members are declared.
+ */
+function memberReadingsAt(
+  members: z.infer<typeof memberResponseSchema>,
+  variable: string,
+  index: number,
+): number[] {
   return MULTI_MODEL_MEMBERS.map((model) => {
-    const series = members.daily[`temperature_2m_min_${model}`];
+    const series = members.daily[`${variable}_${model}`];
     const value = Array.isArray(series) ? series[index] : undefined;
     return typeof value === 'number' ? value : null;
   }).filter((value): value is number => value !== null);
+}
+
+/**
+ * The middle of a set of readings, averaging the two middles on an even count.
+ *
+ * Averaging the two middles is what makes this the median of an even sample
+ * rather than an arbitrary pick of one side, which matters here because the
+ * sample is four models and is even whenever all four answer.
+ *
+ * @param values - The readings, in any order.
+ * @returns The median, or null when there is nothing to take a median of.
+ */
+export function median(values: readonly number[]): number | null {
+  const sorted = [...values].sort((left, right) => left - right);
+  const middle = Math.floor(sorted.length / EVEN_SPLIT);
+  const upper = sorted[middle];
+  // Undefined only where there was nothing to take a median of.
+  if (upper === undefined) return null;
+  // An odd count has one middle reading, so both halves read the same one and
+  // the mean below returns it unchanged. An even count takes the two either
+  // side of the split and averages them.
+  const lower = sorted[sorted.length % EVEN_SPLIT === 1 ? middle : middle - 1] ?? upper;
+  return (lower + upper) / EVEN_SPLIT;
 }
 
 /**
@@ -155,7 +209,7 @@ function memberMinimaAt(members: z.infer<typeof memberResponseSchema>, index: nu
  * proving only against a live API.
  *
  * @param aggregate - The multi-model aggregate response.
- * @param members - The per-model minimum temperature response.
+ * @param members - The per-model minimum and maximum temperature response.
  * @param provider - The frost probability provider in force.
  * @returns One row per day the aggregate response gave complete data for.
  */
@@ -175,12 +229,17 @@ export function toForecastDays(
     if (reading === null) return;
     const { minimum, maximum, precipitation } = reading;
 
-    const frost = provider.compute(memberMinimaAt(members, index));
+    const memberMinima = memberReadingsAt(members, MEMBER_VARIABLES[0], index);
+    const frost = provider.compute(memberMinima);
     const rainProbability = probabilityOfRain[index] ?? null;
     days.push({
       date,
-      temperature_min_c: minimum,
-      temperature_max_c: maximum,
+      // The median across the models, falling back to the aggregate series on a
+      // day no model answered for. The aggregate is Open-Meteo's `best_match`,
+      // which picks a different national model per location and was measured
+      // 6 C cold at Seoul, so it is the last resort rather than the reading.
+      temperature_min_c: median(memberMinima) ?? minimum,
+      temperature_max_c: median(memberReadingsAt(members, MEMBER_VARIABLES[1], index)) ?? maximum,
       precipitation_mm: precipitation,
       precipitation_probability:
         rainProbability === null ? null : rainProbability / PERCENT_TO_FRACTION,
@@ -200,10 +259,11 @@ export function toForecastDays(
  * Fetches a seven day forecast with a frost probability on every day.
  *
  * Two requests: the aggregate series, and one multi-model request that returns
- * a separate minimum temperature series per national model. The second is what
- * turns a deterministic minimum into a probability, which is the difference
- * between a warning and silence when a forecast reads 0.7 C and a third of the
- * models are below freezing.
+ * a separate minimum and maximum temperature series per national model. The
+ * second is what turns a deterministic minimum into a probability, which is the
+ * difference between a warning and silence when a forecast reads 0.7 C and a
+ * third of the models are below freezing, and it is what the day's own stated
+ * temperature is the median of.
  *
  * @param request - Host, coordinate, timeout and the frost provider to use.
  * @param issuedAt - When the forecast was retrieved, injected rather than read.
@@ -215,7 +275,7 @@ export async function fetchForecast(request: ForecastRequest, issuedAt: Date): P
     daily: `temperature_2m_min,temperature_2m_max,precipitation_sum,precipitation_probability_max,${SUNSHINE_VARIABLES},${SOIL_TEMPERATURE_VARIABLE}`,
   });
   const memberUrl = buildUrl(request, '/v1/forecast', {
-    daily: 'temperature_2m_min',
+    daily: MEMBER_VARIABLES.join(','),
     models: MULTI_MODEL_MEMBERS.join(','),
   });
 
@@ -235,9 +295,9 @@ export async function fetchForecast(request: ForecastRequest, issuedAt: Date): P
     timezone: aggregate.timezone,
     issued_at: issuedAt.toISOString(),
     provenance:
-      `Open-Meteo forecast endpoint, ${String(FORECAST_HORIZON_DAYS)} days, frost probability from ` +
-      `${String(MULTI_MODEL_MEMBERS.length)} national models (${MULTI_MODEL_MEMBERS.join(', ')}), ` +
-      `retrieved ${issuedAt.toISOString()}.`,
+      `Open-Meteo forecast endpoint, ${String(FORECAST_HORIZON_DAYS)} days, daily temperature the ` +
+      `median of and frost probability from ${String(MULTI_MODEL_MEMBERS.length)} national models ` +
+      `(${MULTI_MODEL_MEMBERS.join(', ')}), retrieved ${issuedAt.toISOString()}.`,
     days: days.slice(0, FORECAST_HORIZON_DAYS),
   });
 }
