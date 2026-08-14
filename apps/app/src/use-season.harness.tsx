@@ -98,6 +98,10 @@ const HARNESS_HANDLE: SeasonHandle = {
     // The same again. Every screen of adding a space is photographed by naming
     // it, so a run reaches all six without ever finishing the flow.
   },
+  refreshForecast: () => {
+    // Nothing, and this one is not a photograph at all: the harness has no
+    // network, so a run must never wait on a forecast that cannot arrive.
+  },
   saveFailed: false,
 };
 

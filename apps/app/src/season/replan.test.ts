@@ -1,13 +1,14 @@
 import {
   WEEKLY_RELEASE_CAP_BY_TIME_BUDGET,
   WEEKLY_RELEASE_WINDOW_DAYS,
+  type Forecast,
   type GardenSpace,
 } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { SEEDED_SPACE } from '../garden/garden.test-helper';
 import { SEEDED_SEASON, type WireSeededSeason } from '../generated/seeded-season';
-import { replannedSeason } from './replan';
+import { reforecastSeason, replannedSeason } from './replan';
 import { REPLAN_BUDGET, SECOND_BED, dayAt, secondBed, seededCrops } from './season.test-helper';
 
 /**
@@ -190,5 +191,83 @@ describe('adding a space to a plan already under way', () => {
     );
 
     for (const slug of planted) expect(Object.keys(after.crops)).toContain(slug);
+  });
+});
+
+/**
+ * The same rebuild under a fresher forecast, which is the captain's decision of
+ * 14 August 2026.
+ *
+ * Two claims, and they are the two halves of that decision. The plan really is
+ * rebuilt, so a gardener is never told what to do on weather nobody checked.
+ * And the account of the last rebuild is left exactly as it was, because
+ * `planMovedLine` says "to fit your new space in" and no space was added; the
+ * design system has no sentence for a weather-driven rebuild and this file must
+ * not invent one.
+ */
+describe('a plan rebuilt on a fresher forecast', () => {
+  /**
+   * The committed forecast under enough rain to change what the engine releases.
+   *
+   * Read off the curated records rather than chosen: at more rain in one day
+   * than the thirstiest crop asks for in a week, every watering job is covered
+   * and the rebuilt plan cannot be the plan the stored forecast produced.
+   *
+   * @param wire - The season whose forecast is being wetted.
+   * @returns The forecast.
+   */
+  function soaked(wire: WireSeededSeason): Forecast {
+    const wettest = Math.max(
+      ...Object.values(wire.crops).map((crop) => crop.water.water_mm_per_week.min),
+    );
+    return {
+      ...wire.forecast,
+      days: wire.forecast.days.map((day) => ({
+        ...day,
+        precipitation_mm: wettest,
+        precipitation_probability: 1,
+      })),
+    };
+  }
+
+  /**
+   * One rebuild on fresher weather.
+   *
+   * @param wire - The plan as it stands.
+   * @returns The plan to store.
+   */
+  function reforecast(wire: WireSeededSeason): WireSeededSeason {
+    return reforecastSeason({
+      wire,
+      spaces: wire.spaces,
+      crops: seededCrops(),
+      forecast: soaked(wire),
+      today: ADDED_ON,
+    });
+  }
+
+  it('rebuilds the days from today', () => {
+    const before = baseline();
+
+    expect(fromDay(reforecast(before), ADDED_ON)).not.toStrictEqual(fromDay(before, ADDED_ON));
+  });
+
+  it('keeps every day the gardener has already lived through', () => {
+    const before = baseline();
+
+    const after = reforecast(before);
+
+    expect(after.days.filter((day) => day.date < ADDED_ON)).toStrictEqual(
+      before.days.filter((day) => day.date < ADDED_ON),
+    );
+  });
+
+  it('says nothing about what moved, because no space was added', () => {
+    // The plan the gardener was already told about, from the day a space really
+    // was added. A forecast arriving must not overwrite that account with a
+    // count the day would narrate under the wrong words.
+    const told = planned(baseline(), [...SEEDED_SEASON.spaces, secondBed()], ADDED_ON);
+
+    expect(reforecast(told).replan).toStrictEqual(told.replan);
   });
 });

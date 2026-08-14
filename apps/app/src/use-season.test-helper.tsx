@@ -24,6 +24,7 @@ export function SeededSeasonProvider({
         setPurpose: () => undefined,
         setCount: () => undefined,
         addSpace: () => undefined,
+        refreshForecast: () => undefined,
         saveFailed: false,
       }}
     >
