@@ -376,6 +376,21 @@ function judgedCells(grid: CellGrid): number {
 }
 
 /**
+ * What share of a picture the register left for the run to judge.
+ *
+ * A pair excused in part still prints a score, and a score taken over a
+ * fraction of a screen is a weaker claim than the same score over the whole of
+ * one. So the share travels with the figures rather than being buried in the
+ * account of the exclusions further down the report.
+ *
+ * @param measurement - The scores.
+ * @returns The share, between 0 and 1.
+ */
+export function judgedShare(measurement: PairMeasurement): number {
+  return measurement.judged / (measurement.width * measurement.height);
+}
+
+/**
  * Judges a whole pair, once the register has said what not to judge.
  *
  * @param maps - The two agreements at every pixel.

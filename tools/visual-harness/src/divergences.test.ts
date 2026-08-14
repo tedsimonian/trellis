@@ -1,8 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
 import { pairings } from './coverage.js';
+import { DEVICE_HEIGHT, DEVICE_WIDTH } from './device.js';
 import { DIVERGENCES } from './divergences.js';
-import { registerFaults } from './register.js';
+import { excludedShare, registerFaults } from './register.js';
+
+/**
+ * The one pair whose counterpart carries no authority of its own, which is the
+ * only thing a whole-picture entry is for.
+ *
+ * `repo` is a photograph of what this repository drew before the design system
+ * had a sign-in card, so there is no part of it that judging the app against
+ * would mean anything. Every other entry excuses the part of the screen its own
+ * sentence is about.
+ */
+const NOTHING_TO_JUDGE_AGAINST = ['signin'];
 
 /**
  * The register this repository ships, held to its own rules.
@@ -27,5 +39,17 @@ describe('the shipped register', () => {
   it('says something a person can read about each one', () => {
     const shortest = Math.min(...DIVERGENCES.map((entry) => entry.says.length));
     expect(shortest).toBeGreaterThan('It differs.'.length);
+  });
+
+  it('names the part of the screen it is about, except where nothing can be judged', () => {
+    const wholePicture = DIVERGENCES.filter((entry) => entry.region === undefined);
+    expect(wholePicture.map((entry) => entry.surface)).toEqual(NOTHING_TO_JUDGE_AGAINST);
+  });
+
+  it('leaves part of every other picture for the comparison to judge', () => {
+    const shares = DIVERGENCES.filter((entry) => entry.region !== undefined).map((entry) =>
+      excludedShare(entry, DEVICE_WIDTH, DEVICE_HEIGHT),
+    );
+    expect(Math.max(...shares)).toBeLessThan(1);
   });
 });

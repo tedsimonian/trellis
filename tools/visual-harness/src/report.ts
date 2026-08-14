@@ -15,7 +15,7 @@ import { contactSheet } from './contact-sheet.js';
 import type { AppliedExclusion, Comparison, CoverageCounts, PairOutcome } from './compare.js';
 import { coverageOf } from './compare.js';
 import { captureFileName, type Theme } from './device.js';
-import type { PairMeasurement } from './measure.js';
+import { judgedShare, type PairMeasurement } from './measure.js';
 import { readRaster, writeRaster } from './raster.js';
 import { regionOf, authorityOf } from './register.js';
 import { CELL_FLOOR, COLOUR_FLOOR, STRUCTURE_FLOOR } from './thresholds.js';
@@ -158,17 +158,26 @@ function rowFor(pair: PairOutcome): string {
 }
 
 /**
- * A row's three figures, which are the three a pair without a measurement has
+ * A row's four figures, which are the four a pair without a measurement has
  * nothing to put in.
  *
+ * The last of them is how much of the picture the register left to be judged,
+ * because a score over part of a screen is a weaker claim than the same score
+ * over the whole of one and the table is where a reader compares them.
+ *
  * @param measurement - The scores, or null where none were taken.
- * @returns The markup for all three cells.
+ * @returns The markup for all four cells.
  */
 function figureCells(measurement: PairMeasurement | null): string {
   const figures =
     measurement === null
-      ? [score(null), score(null), '-']
-      : [score(measurement.structure), score(measurement.colour), share(measurement.driftedShare)];
+      ? [score(null), score(null), '-', '-']
+      : [
+          score(measurement.structure),
+          score(measurement.colour),
+          share(measurement.driftedShare),
+          share(judgedShare(measurement)),
+        ];
   return figures.map((figure) => `<td class="figure">${figure}</td>`).join('');
 }
 
@@ -350,7 +359,7 @@ The share is how much of the picture fell through ${CELL_FLOOR.toFixed(2)} cell 
 <h2>Every pair, worst first</h2>
 <div class="scroll">
 <table>
-<thead><tr><th>Surface</th><th>Palette</th><th>Width</th><th>Shape</th><th>Colour</th><th>Drifted</th><th>Verdict</th><th>Where the difference is</th></tr></thead>
+<thead><tr><th>Surface</th><th>Palette</th><th>Width</th><th>Shape</th><th>Colour</th><th>Drifted</th><th>Judged</th><th>Verdict</th><th>Where the difference is</th></tr></thead>
 <tbody>
 ${worstFirst(comparison.pairs).map(rowFor).join('\n')}
 </tbody>

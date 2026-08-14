@@ -42,6 +42,17 @@ export const DEVICE_WIDTH = 412;
 export const DEVICE_HEIGHT = 760;
 
 /**
+ * The strip the design system reserves at the head of every screen, in pixels.
+ *
+ * `.statusbar` in `ds-shared.css`. Both sides draw it and neither draws
+ * anything in it: `STRIP_CHROME` in `prototype.ts` empties the prototype's
+ * clock and glyphs, the app has never drawn any, and `safe-area.harness.tsx`
+ * hands the app the same figure so its first row of content starts where the
+ * drawing's does.
+ */
+export const STATUS_BAR_STRIP = 34;
+
+/**
  * The device pixel ratio every browser capture is taken at.
  *
  * One, not the phone's real 2.625. The comparison is about layout, colour and
