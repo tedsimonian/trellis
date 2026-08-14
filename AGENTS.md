@@ -202,7 +202,7 @@ Three columns are left null because no curated field answers them; `tools/crop-p
 The command is not in CI and must not be: it needs a secret and writes to a live project.
 
 **Everything else in the database is per-person and comes from somebody using the app.**
-`profiles` is written by `ensure_profile` at sign-in, and spaces, containers, plantings, tasks and diary entries follow from what that person does.
+`profiles` is written by `ensure_profile` at sign-in, `create_garden` writes the space and everything under it at the end of onboarding, and tasks and diary entries follow from what that person does.
 The only other non-personal table is `climate_cells`, which is a derived cache keyed on a rounded coordinate and is filled when a garden needs its cell rather than seeded ahead of time.
 The enumeration catalogue needs no publishing at all: `0001_enums.sql` makes each vocabulary a Postgres type, so the values live in the type system rather than in rows, and `enum_extensions` is the audit trail for adding one.
 
@@ -213,7 +213,7 @@ The enumeration catalogue needs no publishing at all: `0001_enums.sql` makes eac
 The app calls it once per sign-in and it writes `auth.uid()` itself, so a client cannot get the keying wrong; it is idempotent and never overwrites an existing row.
 
 **The signed-in role writes nothing directly, anywhere.**
-`authenticated` holds `SELECT` under row level security and `EXECUTE` on three functions, and no `INSERT`, `UPDATE` or `DELETE` privilege on any table.
+`authenticated` holds `SELECT` under row level security and `EXECUTE` on the handful of `SECURITY DEFINER` functions that are its only write path, and no `INSERT`, `UPDATE` or `DELETE` privilege on any table.
 Every client write goes through a `SECURITY DEFINER` function that re-checks ownership by hand and pins its `search_path`, because `SECURITY DEFINER` bypasses row level security.
 A new client-writable thing is a new function of that shape, not a new grant.
 
@@ -222,6 +222,13 @@ A push token is an address rather than an identity: it belongs to an installatio
 So it is a table keyed on the token rather than a column on `profiles`, it is written only through `register_push_device`, which takes the profile from the session, and `authenticated` is granted nothing on it at all.
 `0012_purpose_time_budget_and_reach.sql` says why in full.
 Deleting a token the platform has reported dead is the sending slice's job and the only way a row ever leaves.
+
+**A garden enters the database whole, through `create_garden`, or not at all.**
+`0017_garden_creation.sql` takes one `jsonb` document and writes the climate cell, the location, the space, its greenhouse profile, its containers and its plantings in one transaction, because a garden written in pieces can be written in half by a phone that loses signal.
+`@trellis/db/garden` builds that document and is the one mapping from a `GardenSpace` to the columns: `tools/dev-garden` maps a committed fixture through the same module, so the shape a phone writes and the shape a fixture writes cannot drift.
+A planting names its crop by slug and its container by the name the same document gave it, and the function resolves both, so a client never sends a crop id or a published version.
+The cell is written `ON CONFLICT DO NOTHING`, which is a security property: two gardeners a mile apart share a cell, and the first measurement of one stands.
+It is deliberately not idempotent, so nothing retries it: a garden carries no identity before the call, and a request that timed out may well have landed.
 
 **Promotion is the only way a row enters `tasks`, and `set_task_status` is the only way one moves.**
 `0015_promotion_and_the_written_diary.sql` made both of those rules rather than conventions.
@@ -708,6 +715,12 @@ A crop the place cannot grow is never on either list: `struggleFor` checks seaso
 **The photo route is not built.**
 The prototype draws a camera and a screen that reads three facts off the picture, and the app has no image understanding, so those read-outs could only be synthesised.
 The four questions are the whole of step 3, which the design system's own card calls "the real path, not a fallback".
+
+**Setting up writes the garden to the device first and to the database second, and the second cannot fail the first.**
+`apps/app/src/onboarding/publish.ts` holds both rules and `post-garden.ts` is the one call, in the split every other boundary in this app keeps.
+The device copy is what the app reads its season from and it is authoritative, so a database that is not there costs the gardener nothing, says nothing on any screen and is not retried.
+A garden that never reached the database is a garden still on the phone, which is what the carry-over slice exists for; nothing carries one over today.
+The two identities also differ on purpose: the device keeps `space-<epoch>` and Postgres mints its own uuid, and reconciling them belongs with that same slice.
 
 **The gardener's climate is derived on the device, from the same archive the tools read.**
 `packages/climate/pure.ts` and `packages/weather/pure.ts` are the Metro-bundlable halves of `pnpm climate:derive` and `pnpm weather:record`, and `replaySeason` in `packages/task-engine` is the same function `tools/season-seed` calls at build time.
@@ -1224,6 +1237,10 @@ It presses controls from a fresh install to a planted garden, on the branch wher
 Everything else about onboarding either calls the reducer or opens a screen by name, and the visual harness opens every surface by name, which is exactly why a completely unreachable route survived nine slices.
 The four things it stands in for are all outside the app: the device's own location, the geocoder, the climate archive and the forecast.
 Extend this file rather than adding a second walk.
+**A drawn test that mounts anything reaching the Supabase client has to stand that call down.**
+`apps/app/src/supabase.ts` reads its address out of the build's own manifest and pulls in a URL polyfill only Metro can load, so a screen that reaches it cannot be rendered under this suite.
+Setting up reaches it through `onboarding/post-garden.ts`, which is why the three drawn tests that render onboarding each `vi.mock` that one module.
+
 **Do not sweep the app adding component tests.** A drawn test earns its place by covering something no pure module can express: platform wiring, or a shape the design system says two states must not share.
 
 Five things a drawn test needs to know:
@@ -1233,6 +1250,11 @@ Five things a drawn test needs to know:
 - Reach the platform through public React Native, not through internals. `DeviceEventEmitter.emit('appStateDidChange', ...)` is how a test is the operating system, and mocking `use-theme` is how it fixes the palette without dragging in device storage and the light sensor.
 - `vitest-native` replaces whole native modules with its own, and `react-native-safe-area-context` is one of them: its `useSafeAreaInsets` answers from the preset's fixed state and ignores any provider or context put around the tree. A test that needs to say what the phone reserved has to `vi.mock` the module, which `screens/sign-in-screen.test.tsx` does.
 - `Animated` is a mock here, and its animations finish the instant they are started. So a duration cannot be measured by waiting, and a looping animation recurses until the stack gives out. `apps/app/src/motion.test-helper.ts` holds every animation instead: it records what each one was asked for and lets a test release them one at a time.
+
+**The engine's readers are proved against the real migrations, not against a query written for the occasion.**
+`apps/engine/src/read/postgrest-over-pglite.test-helper.ts` is enough of PostgREST for `readSpaceState` and its neighbours to run unchanged over an in-process PostgreSQL, with their own select lists and their own Zod schemas at the boundary.
+`garden-round-trip.test.ts` is what it exists for: a garden written by `create_garden` as the signed-in role, read back as `trellis_app`, and compared with the garden that went in.
+Three fields of a planting cannot survive that trip and the test says so rather than comparing them away, because `supply_marks`, `hardening_off_days_done` and `last_watered_on` still have no columns.
 
 ## The visual harness
 

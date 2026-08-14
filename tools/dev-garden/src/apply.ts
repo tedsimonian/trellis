@@ -1,17 +1,17 @@
+import {
+  climateCellColumns,
+  containerColumns,
+  greenhouseColumns,
+  locationColumns,
+  plantingColumns,
+  spaceColumns,
+  type ClimateCellColumns,
+} from '@trellis/db/garden';
 import { send, type ColumnValues, type LooseDatabase } from '@trellis/db/postgrest';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { ClimateCell, GardenSpace } from '@trellis/domain';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
-
-import {
-  climateCellColumns,
-  type ClimateCellColumns,
-  containerColumns,
-  locationColumns,
-  plantingColumns,
-  spaceColumns,
-} from './rows.js';
 
 /** The client this command writes with. */
 export type DevGardenClient = SupabaseClient<LooseDatabase>;
@@ -92,6 +92,29 @@ async function insertOne(
   return identitySchema.parse(data).id;
 }
 
+/**
+ * Writes the greenhouse profile, where the fixture declares one.
+ *
+ * Its own write rather than part of the space, because the profile is its own
+ * table keyed on the space. A greenhouse loaded without one is a garden the
+ * engine refuses to assemble at all: `gardenSpaceSchema` states that a
+ * greenhouse must carry a profile, because without one nothing can tell whether
+ * a frost offset applies.
+ */
+async function writeGreenhouse(
+  client: DevGardenClient,
+  spaceId: string,
+  space: GardenSpace,
+): Promise<void> {
+  const greenhouse = space.greenhouse;
+  if (greenhouse === undefined) return;
+  await send('greenhouse_profiles', () =>
+    client
+      .from('greenhouse_profiles')
+      .insert({ ...greenhouseColumns(greenhouse), garden_space_id: spaceId }),
+  );
+}
+
 /** Writes every container the fixture declares, against the identity each was given. */
 async function writeContainers(
   client: DevGardenClient,
@@ -130,7 +153,8 @@ async function writePlanting(
     throw new Error(`Planting ${planting.id} names something the fixture does not declare.`);
   }
   await insertOne(client, 'plantings', {
-    ...plantingColumns(planting, record, crop.published_version),
+    ...plantingColumns(planting, record),
+    crop_version: crop.published_version,
     garden_space_id: context.spaceId,
     container_id: containerId,
     crop_id: crop.id,
@@ -165,14 +189,16 @@ export async function loadGarden(
   const crops = await readCrops(client, slugs);
 
   const locationId = await insertOne(client, 'locations', {
-    ...locationColumns(space, cell.cell_key),
+    ...locationColumns(space),
     profile_id: profileId,
+    climate_cell_key: cell.cell_key,
   });
   const spaceId = await insertOne(client, 'garden_spaces', {
     ...spaceColumns(space),
     profile_id: profileId,
     location_id: locationId,
   });
+  await writeGreenhouse(client, spaceId, space);
 
   const containerIds = await writeContainers(client, spaceId, space);
   for (const planting of space.plantings) {

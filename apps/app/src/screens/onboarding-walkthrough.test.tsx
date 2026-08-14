@@ -44,9 +44,10 @@ import { OnboardingScreen } from './onboarding-screen';
  * deny a location permission as a matter of course: refuse, type a town, and
  * come out the other end with a garden.
  *
- * Four things are stood in for and all four are outside the app: the device's
- * own location, the geocoder, the climate archive and the forecast. Everything
- * between them is the real reducer, the real route table and the real screens.
+ * Five things are stood in for and all five are outside the app: the device's
+ * own location, the geocoder, the climate archive, the forecast, and the
+ * database the finished garden is written to. Everything between them is the
+ * real reducer, the real route table and the real screens.
  */
 
 /** The module the two network reads below stand in for, keeping the rest of it. */
@@ -110,6 +111,18 @@ vi.mock('expo-location', () => ({
 vi.mock('../onboarding/geocode', () => ({
   searchPlaces: () => Promise.resolve([MINNEAPOLIS]),
   placeFromDevice: () => Promise.reject(new Error('The phone was never asked.')),
+}));
+
+/**
+ * The database, which answers that it wrote the garden.
+ *
+ * `post-garden.ts` holds the Supabase client, which reads its address out of
+ * the build's own manifest and cannot be loaded without one. What matters here
+ * is that the walk ends with a garden whatever the database says, and
+ * `onboarding/finish.test.tsx` is where both of its answers are pressed.
+ */
+vi.mock('../onboarding/post-garden', () => ({
+  postGarden: () => Promise.resolve({ error: null }),
 }));
 
 /**

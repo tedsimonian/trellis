@@ -25,6 +25,8 @@ import {
 import type { CarriedAnswers } from './carry-over';
 import { backFrom, firstCursor, nextAfter, TOWN_CURSOR, type Cursor } from './flow';
 import { placeFromDevice, searchPlaces, type DeviceFix } from './geocode';
+import { postGarden } from './post-garden';
+import { finishGarden, writeGarden } from './publish';
 import { climateFor, forecastFor, plannedSeason, type PlannedSeason } from './season-for';
 import { isComplete, spaceFrom, type CompletedAnswers } from './space';
 import type { FlowKind } from './steps';
@@ -491,19 +493,35 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     }
   };
 
-  /** The garden the answers describe, which both flows build the same way. */
-  const builtSpace = (answers: CompletedAnswers, at: Date): GardenSpace =>
-    spaceFrom({
-      id: `space-${String(at.getTime())}`,
-      answers,
-      units,
-      plannedOn: at.toISOString().slice(0, ISO_DATE_LENGTH),
-      catalogue: CROP_CATALOGUE,
-    });
+  /**
+   * The garden the answers describe, which both flows build the same way, or
+   * null where they could not make one.
+   *
+   * `spaceFrom` ends on the domain's own schema, and a garden it refuses is a
+   * defect in this app rather than something a gardener can cause. It is caught
+   * all the same, because the alternative is a control that greys out, un-greys
+   * and says nothing.
+   */
+  const builtSpace = (answers: CompletedAnswers, at: Date): GardenSpace | null => {
+    try {
+      return spaceFrom({
+        id: `space-${String(at.getTime())}`,
+        answers,
+        units,
+        plannedOn: at.toISOString().slice(0, ISO_DATE_LENGTH),
+        catalogue: CROP_CATALOGUE,
+      });
+    } catch {
+      return null;
+    }
+  };
 
   /** The first garden, planned from scratch and written down. */
-  const plantFirstGarden = async (answers: CompletedAnswers, at: Date): Promise<void> => {
-    const space = builtSpace(answers, at);
+  const plantFirstGarden = async (
+    space: GardenSpace,
+    answers: CompletedAnswers,
+    at: Date,
+  ): Promise<void> => {
     const forecast = await forecastFor(answers.place.location, at);
     const grown = plantedCrops(space);
     const season = plannedSeason({
@@ -524,8 +542,11 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
    * The store is what rebuilds, so the rebuild reads whatever season React is
    * actually holding rather than the one this render was drawn with.
    */
-  const addAnotherSpace = async (answers: CompletedAnswers, at: Date): Promise<void> => {
-    const space = builtSpace(answers, at);
+  const addAnotherSpace = async (
+    space: GardenSpace,
+    answers: CompletedAnswers,
+    at: Date,
+  ): Promise<void> => {
     const forecast = await forecastFor(answers.place.location, at);
     store.addSpace({ space, crops: plantedCrops(space), forecast, today: deviceDateOf(at) });
     onFinished?.();
@@ -535,11 +556,28 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     const { answers } = state;
     if (!isComplete(answers)) return;
     dispatch({ type: 'working' });
-    try {
-      await (state.kind === 'another-space'
-        ? addAnotherSpace(answers, clock)
-        : plantFirstGarden(answers, clock));
-    } catch {
+    const space = builtSpace(answers, clock);
+    if (space === null) {
+      dispatch({ type: 'failed', message: COULD_NOT_FINISH });
+      return;
+    }
+    const outcome = await finishGarden({
+      plant: async () =>
+        state.kind === 'another-space'
+          ? addAnotherSpace(space, answers, clock)
+          : plantFirstGarden(space, answers, clock),
+      // After the device holds it, and never before: a garden the gardener has
+      // just built must not be lost to a database that is briefly not there.
+      // Nothing is said about a write that did not happen, because nothing has
+      // been lost and there is nothing the gardener could do.
+      publish: async () =>
+        writeGarden(postGarden, {
+          space,
+          cell: answers.place.climate,
+          crops: plantedCrops(space),
+        }),
+    });
+    if (outcome.kind === 'failed') {
       // Its own sentence rather than the map's. Nothing here looks a place up:
       // the forecast is fetched and the season is planned, and both happen
       // after every answer has been given, so what the gardener needs told is

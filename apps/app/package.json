@@ -18,6 +18,7 @@
     "@trellis/app-mark": "workspace:*",
     "@trellis/climate": "workspace:*",
     "@trellis/crop-schema": "workspace:*",
+    "@trellis/db": "workspace:*",
     "@trellis/design-tokens": "workspace:*",
     "@trellis/domain": "workspace:*",
     "@trellis/task-engine": "workspace:*",

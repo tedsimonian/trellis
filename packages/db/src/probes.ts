@@ -1,5 +1,6 @@
 import { PGlite } from '@electric-sql/pglite';
 
+import type { NewGarden, NewPlanting } from './garden.js';
 import { loadAuthShim, loadMigrations } from './migrations.js';
 
 /**
@@ -135,6 +136,18 @@ $naive$;
 `;
 
 /**
+ * The one published crop, so a garden can plant something.
+ *
+ * `create_garden` resolves a planting's crop from its slug and takes the
+ * version the project has published, which is the whole reason a planting does
+ * not carry either. The version below is deliberately not 1, so a probe that
+ * reads it back is reading the project's answer rather than a plausible
+ * default.
+ */
+const CROP_RADISH = 'f0000000-0000-0000-0000-000000000001';
+const PUBLISHED_VERSION = 4;
+
+/**
  * Seed data for the probes: two profiles who do not know each other, one space
  * each, and one task each.
  */
@@ -192,6 +205,20 @@ VALUES
   ('${CANDIDATE_QUESTION}',  '${SPACE_A}', 'observe.confirm', 'observe.confirm.missed_job', '{}', 2, false, now() - interval '1 day', now() + interval '1 day', '{}', 'approved');
 
 UPDATE task_candidates SET subject_task_id = '${TASK_A}' WHERE id = '${CANDIDATE_QUESTION}';
+
+INSERT INTO crops (
+  id, slug, published_version, common_name, scientific_name, crop_family,
+  crop_category, lifecycle, difficulty, sun_requirement, sun_hours_min,
+  frost_tolerance, container_suitable, indoor_viable, daylength_sensitivity,
+  support_required, suitability_confidence, propagation_methods,
+  days_to_maturity_basis, sowing_confidence, water_need, water_confidence,
+  harvest_method, harvest_confidence, document, last_reviewed
+) VALUES (
+  '${CROP_RADISH}', 'radish', ${String(PUBLISHED_VERSION)}, 'Radish',
+  'Raphanus sativus', 'brassica', 'vegetable_root', 'annual', 1, 'full_sun', 6,
+  'hardy', true, 'no', 'day_neutral', 'none', 'high', '{direct_sow}',
+  'sowing', 'high', 'moderate', 'high', 'lift_whole', 'high', '{}', '2026-08-01'
+);
 `;
 
 /**
@@ -1019,6 +1046,256 @@ async function probeOnboardingAnswers(db: PGlite): Promise<ProbeResult[]> {
 }
 
 /**
+ * Where the probe garden is, which is how its rows are found again without the
+ * identity Postgres minted for them.
+ */
+const PROBE_PLACE = 'Probe garden';
+
+/** The cell that place rounds onto, at a tenth of a degree. */
+const PROBE_CELL = '45.0_-93.3';
+
+/**
+ * Two median last frosts for one cell, ten days apart.
+ *
+ * The second gardener writes the moved one. Ten days is far enough that a
+ * rewrite could not be mistaken for the same measurement arriving twice.
+ */
+const MEASURED_FROST_DOY = 115;
+const MOVED_FROST_DOY = 125;
+
+/**
+ * A whole garden, in the document `create_garden` takes.
+ *
+ * Typed as `NewGarden` rather than written out as JSON, so the document the
+ * probes send is the document `@trellis/db/garden` builds for the phone. A
+ * field renamed on one side fails to compile here rather than passing a probe
+ * against a shape nothing produces.
+ *
+ * @param lastFrostDoy - The median last spring frost this caller measured.
+ * @returns The garden.
+ */
+function probeGarden(lastFrostDoy: number): NewGarden {
+  return {
+    climate_cell: {
+      cell_key: PROBE_CELL,
+      latitude: 45,
+      longitude: -93.3,
+      hardiness_zone: '5a',
+      zone_source: 'derived',
+      derived_hardiness_zone: '5a',
+      mean_annual_extreme_min_c: -29.2,
+      last_frost_doy_p10: 105,
+      last_frost_doy_p50: lastFrostDoy,
+      last_frost_doy_p90: 135,
+      first_frost_doy_p10: 275,
+      first_frost_doy_p50: 285,
+      first_frost_doy_p90: 295,
+      growing_season_days: 167,
+      soil_temp_10c_doy: 120,
+      source_note: 'a probe',
+      computed_at: '2026-08-14T00:00:00Z',
+    },
+    location: {
+      label: PROBE_PLACE,
+      latitude: 44.98,
+      longitude: -93.26,
+      timezone: 'America/Chicago',
+      country: 'US',
+      admin1: 'Minnesota',
+      source: 'gps',
+    },
+    space: {
+      name: 'One raised bed',
+      exposure: 'outdoor',
+      placement: 'backyard',
+      purpose: 'food',
+      aspect_degrees: 180,
+      sun_hours_estimate: 6,
+      shade_level: 'none',
+      grow_light: 'none',
+    },
+    greenhouse: null,
+    containers: [
+      {
+        key: 'bed',
+        kind: 'raised_bed',
+        label: 'one raised bed',
+        depth_cm: 30,
+        volume_l: 320,
+        growing_medium: 'raised_bed_mix',
+        quantity: 1,
+      },
+    ],
+    plantings: [
+      {
+        container_key: 'bed',
+        crop_slug: 'radish',
+        cultivar: null,
+        quantity: 1,
+        propagation_method: 'direct_sow',
+        source: 'seed',
+        started_at: null,
+        current_stage_key: 'sown',
+        stage_entered_at: '2026-08-14T12:00:00Z',
+        planting_year_index: 1,
+        status: 'planned',
+      },
+    ],
+  };
+}
+
+/** The ordinary garden, which every refusal below is one change away from. */
+const PROBE_GARDEN: NewGarden = probeGarden(MEASURED_FROST_DOY);
+
+/** The same garden with its planting changed, which is what each refusal is. */
+function plantedWith(patch: Partial<NewPlanting>): NewGarden {
+  return {
+    ...PROBE_GARDEN,
+    plantings: PROBE_GARDEN.plantings.map((planting) => ({ ...planting, ...patch })),
+  };
+}
+
+/**
+ * An outdoor space carrying a greenhouse profile, which the domain forbids.
+ *
+ * A greenhouse profile on a space that is not one would make the engine refuse
+ * to assemble the garden at all, and it would do so long after the gardener had
+ * finished onboarding.
+ */
+const GLASS_OUTDOORS: NewGarden = {
+  ...PROBE_GARDEN,
+  greenhouse: {
+    structure: 'freestanding_glass',
+    heating: 'none',
+    heater_set_point_c: null,
+    ventilation: 'manual_vents_only',
+    shading: 'none',
+    thermometer: 'none',
+    glazing_layers: null,
+    floor_area_m2: null,
+  },
+};
+
+/** One garden, as the argument of a `create_garden` call. */
+function asArgument(garden: NewGarden): string {
+  return `$garden$${JSON.stringify(garden)}$garden$::jsonb`;
+}
+
+/**
+ * The garden onboarding writes, and the four things that make it safe to let a
+ * phone write one.
+ *
+ * That the profile comes from the session, so a caller cannot build a garden
+ * under somebody else's account. That the signed-in role still holds no INSERT
+ * privilege on any of the five tables this touches, so the function is the only
+ * door. That the shared climate cell is written once and never rewritten, so
+ * the second gardener in a town cannot move the first one's frost dates. And
+ * that a planting can only name a crop this project has published and a
+ * container the same document declares, because a garden that half resolves is
+ * a garden the engine cannot plan for.
+ */
+async function probeGardenCreation(db: PGlite): Promise<ProbeResult[]> {
+  await signedOut(db);
+  const anonymous = await probe(
+    db,
+    'create_garden: no session at all',
+    'rejected',
+    `SELECT create_garden(${asArgument(PROBE_GARDEN)});`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const direct = await probe(
+    db,
+    'garden_spaces: the phone inserts a space itself',
+    'rejected',
+    `INSERT INTO garden_spaces (profile_id, name, exposure, placement, location_id, sun_hours_estimate, shade_level)
+       VALUES ('${PROFILE_A}', 'Sneaked in', 'outdoor', 'backyard', '55555555-5555-5555-5555-555555555555', 6, 'none');`,
+  );
+  const written = await probe(
+    db,
+    'create_garden: the gardener writes their own garden',
+    'allowed',
+    `SELECT create_garden(${asArgument(PROBE_GARDEN)});`,
+  );
+  const unpublished = await probe(
+    db,
+    'create_garden: a crop this project has not published',
+    'rejected',
+    `SELECT create_garden(${asArgument(plantedWith({ crop_slug: 'sea-kale' }))});`,
+  );
+  const strayContainer = await probe(
+    db,
+    'create_garden: a container the document does not declare',
+    'rejected',
+    `SELECT create_garden(${asArgument(plantedWith({ container_key: 'elsewhere' }))});`,
+  );
+  const glassOutdoors = await probe(
+    db,
+    'create_garden: an outdoor space carrying a greenhouse profile',
+    'rejected',
+    `SELECT create_garden(${asArgument(GLASS_OUTDOORS)});`,
+  );
+
+  // Exactly one, joined the whole way down. It is the written garden read back
+  // in one query, and it is also the proof that the three refusals above left
+  // nothing behind: a function that raises rolls its whole statement back, so a
+  // second space here would mean a garden had been written in half.
+  const ownGarden = await countRows(
+    db,
+    `SELECT (count(*) = 1)::int::text AS count
+       FROM garden_spaces s
+       JOIN locations   l ON l.id = s.location_id
+       JOIN containers  c ON c.garden_space_id = s.id
+       JOIN plantings   p ON p.container_id = c.id
+      WHERE s.profile_id = '${PROFILE_A}'
+        AND l.label = '${PROBE_PLACE}'
+        AND l.climate_cell_key = '${PROBE_CELL}'
+        AND s.purpose = 'food'
+        AND c.growing_medium = 'raised_bed_mix'
+        AND p.crop_id = '${CROP_RADISH}'
+        AND p.crop_version = ${String(PUBLISHED_VERSION)}
+        AND p.propagation_method = 'direct_sow';`,
+  );
+
+  await signIn(db, PROFILE_B);
+  const strangerGarden = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM garden_spaces s
+       JOIN locations l ON l.id = s.location_id
+      WHERE l.label = '${PROBE_PLACE}';`,
+  );
+  // The same coordinate, measured differently. The write succeeds, which is the
+  // point: the second gardener gets their garden and the first one keeps the
+  // frost dates their season was planned against.
+  const second = await probe(
+    db,
+    'create_garden: a second gardener in the same cell',
+    'allowed',
+    `SELECT create_garden(${asArgument(probeGarden(MOVED_FROST_DOY))});`,
+  );
+
+  await asOwner(db);
+  const cellHeld = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM climate_cells
+      WHERE cell_key = '${PROBE_CELL}' AND last_frost_doy_p50 = ${String(MEASURED_FROST_DOY)};`,
+  );
+
+  return [
+    anonymous,
+    direct,
+    written,
+    unpublished,
+    strayContainer,
+    glassOutdoors,
+    counted('create_garden: the garden it wrote, whole and joined up', 'allowed', ownGarden),
+    counted('garden_spaces: a stranger reads that garden', 'rejected', strangerGarden),
+    second,
+    counted('climate_cells: the first measurement of a cell stands', 'allowed', cellHeld),
+  ];
+}
+
+/**
  * The way the product reaches a phone, and the three things about a token that
  * decided the shape.
  *
@@ -1487,6 +1764,7 @@ export async function runProbes(): Promise<ProbeReport> {
       ...(await probeProfileWritePaths(db)),
       ...(await probeProfileCreation(db)),
       ...(await probeOnboardingAnswers(db)),
+      ...(await probeGardenCreation(db)),
       ...(await probePushDevices(db)),
       ...(await probeDigestPreference(db)),
       ...(await probeNotifications(db)),

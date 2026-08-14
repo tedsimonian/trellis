@@ -1,0 +1,380 @@
+import type { CropRecord } from '@trellis/crop-schema/pure';
+import type {
+  ClimateCell,
+  Container,
+  GardenSpace,
+  GreenhouseProfile,
+  Planting,
+  PropagationMethod,
+} from '@trellis/domain';
+
+/**
+ * A garden, as the columns the schema declares.
+ *
+ * One description of one write, and two callers make it. `tools/dev-garden`
+ * loads a committed fixture into the development project with the secret key,
+ * and the phone hands `create_garden` the same shapes as one JSON document at
+ * the end of onboarding. Two mappings would eventually disagree about a column,
+ * and the disagreement would surface as a garden the engine cannot plan for
+ * rather than as a failure anybody could read.
+ *
+ * Pure, so every derivation here is tested without a project to write to. Both
+ * derivations are derivations rather than choices: every value is read off the
+ * garden or off the curated crop record it names, and nothing is filled in with
+ * a plausible default.
+ */
+
+/** The columns of one `climate_cells` row. */
+export interface ClimateCellColumns {
+  readonly cell_key: string;
+  readonly latitude: number;
+  readonly longitude: number;
+  readonly hardiness_zone: string;
+  readonly zone_source: string;
+  readonly derived_hardiness_zone: string | null;
+  readonly mean_annual_extreme_min_c: number;
+  readonly last_frost_doy_p10: number;
+  readonly last_frost_doy_p50: number;
+  readonly last_frost_doy_p90: number;
+  readonly first_frost_doy_p10: number;
+  readonly first_frost_doy_p50: number;
+  readonly first_frost_doy_p90: number;
+  readonly growing_season_days: number;
+  readonly soil_temp_10c_doy: number | null;
+  readonly source_note: string;
+  readonly computed_at: string;
+}
+
+/**
+ * The measured cell, as its row.
+ *
+ * The measurement and not the guarded reading: `climate_cells` records what the
+ * archive said, and the terrain guard runs where a cell is read rather than
+ * where it is stored. Storing the guarded figures would make the guard run
+ * twice on the same cell.
+ *
+ * @param cell - The cell as `data/climate` holds it, or as the phone derived it.
+ * @returns The row.
+ */
+export function climateCellColumns(cell: ClimateCell): ClimateCellColumns {
+  return {
+    cell_key: cell.cell_key,
+    latitude: cell.latitude,
+    longitude: cell.longitude,
+    hardiness_zone: cell.hardiness_zone,
+    zone_source: cell.zone_source,
+    derived_hardiness_zone: cell.derived_hardiness_zone ?? null,
+    mean_annual_extreme_min_c: cell.mean_annual_extreme_min_c,
+    last_frost_doy_p10: cell.last_spring_frost.p10_day_of_year,
+    last_frost_doy_p50: cell.last_spring_frost.p50_day_of_year,
+    last_frost_doy_p90: cell.last_spring_frost.p90_day_of_year,
+    first_frost_doy_p10: cell.first_autumn_frost.p10_day_of_year,
+    first_frost_doy_p50: cell.first_autumn_frost.p50_day_of_year,
+    first_frost_doy_p90: cell.first_autumn_frost.p90_day_of_year,
+    growing_season_days: cell.growing_season_days,
+    soil_temp_10c_doy: cell.soil_temp_10c_day_of_year,
+    source_note: cell.source_note,
+    computed_at: cell.computed_at,
+  };
+}
+
+/** The columns of one `containers` row, without the space it belongs to. */
+export interface ContainerColumns {
+  readonly kind: string;
+  readonly label: string;
+  readonly depth_cm: number;
+  readonly volume_l: number | null;
+  readonly growing_medium: string | null;
+  readonly quantity: number;
+}
+
+/**
+ * One container, as its row.
+ *
+ * @param container - The container the garden declares.
+ * @returns The row.
+ */
+export function containerColumns(container: Container): ContainerColumns {
+  return {
+    kind: container.kind,
+    label: container.label,
+    depth_cm: container.depth_cm,
+    volume_l: container.volume_l ?? null,
+    growing_medium: container.growing_medium ?? null,
+    quantity: container.quantity,
+  };
+}
+
+/** The columns of one `greenhouse_profiles` row, without the space it belongs to. */
+export interface GreenhouseColumns {
+  readonly structure: string;
+  readonly heating: string;
+  readonly heater_set_point_c: number | null;
+  readonly ventilation: string;
+  readonly shading: string;
+  readonly thermometer: string;
+  readonly glazing_layers: number | null;
+  readonly floor_area_m2: number | null;
+}
+
+/**
+ * The greenhouse profile, as its row.
+ *
+ * A greenhouse space without one is a space the engine refuses to assemble:
+ * `gardenSpaceSchema` states that a greenhouse must carry a profile, because
+ * without one nothing can tell whether a frost offset applies.
+ *
+ * @param greenhouse - The profile the garden declares.
+ * @returns The row.
+ */
+export function greenhouseColumns(greenhouse: GreenhouseProfile): GreenhouseColumns {
+  return {
+    structure: greenhouse.structure,
+    heating: greenhouse.heating,
+    heater_set_point_c: greenhouse.heater_set_point_c ?? null,
+    ventilation: greenhouse.ventilation,
+    shading: greenhouse.shading,
+    thermometer: greenhouse.thermometer,
+    glazing_layers: greenhouse.glazing_layers ?? null,
+    floor_area_m2: greenhouse.floor_area_m2 ?? null,
+  };
+}
+
+/**
+ * The propagation method a planting was started by.
+ *
+ * `plantings.propagation_method` is required by the schema and neither a space
+ * fixture nor the onboarding answers carry it, so it is derived from the two
+ * things that do describe how this planting began: the planting's own `source`,
+ * and the methods the curated crop record says the crop supports.
+ *
+ * A bought plant is `seedling_purchase` whatever the record lists, because the
+ * planting says somebody else raised it. A sown one takes the record's own
+ * first listed method, which is the crop's usual way of being started and the
+ * only claim the curated data actually makes. Nothing in the task engine reads
+ * this column; the stage spine is what decides whether a planting is under
+ * cover.
+ *
+ * @param planting - The planting the garden declares.
+ * @param record - The curated record for the crop it names.
+ * @returns The method to record.
+ * @throws {Error} When the record lists no method at all, which is a record
+ *   that would not have passed the curation linter.
+ */
+export function propagationMethodFor(planting: Planting, record: CropRecord): PropagationMethod {
+  if (planting.source === 'seedling') return 'seedling_purchase';
+  const [first] = record.sowing.propagation_methods;
+  if (first === undefined) {
+    throw new Error(`${record.slug} lists no propagation method, so a planting cannot record one.`);
+  }
+  return first;
+}
+
+/**
+ * The columns of one `plantings` row, without the space, container and crop it
+ * belongs to.
+ *
+ * `crop_version` is absent for the same reason `crop_id` is: both are read off
+ * the `crops` row the project has published, and which version that is depends
+ * on the project being written to rather than on the garden.
+ */
+export interface PlantingColumns {
+  readonly cultivar: string | null;
+  readonly quantity: number;
+  readonly propagation_method: PropagationMethod;
+  readonly source: string;
+  readonly started_at: string | null;
+  readonly current_stage_key: string;
+  readonly stage_entered_at: string;
+  readonly planting_year_index: number;
+  readonly status: string;
+}
+
+/**
+ * A calendar day in a garden's own timezone, as the instant the column holds.
+ *
+ * Noon rather than midnight. The column is a `timestamptz` and the reader turns
+ * it back into a calendar day in the garden's timezone, so an instant at the
+ * very edge of the day would come back as the day before or the day after
+ * wherever the offset is not a whole day away from UTC. Noon UTC is inside the
+ * same calendar day everywhere between UTC-11 and UTC+12.
+ */
+const MIDDAY_UTC = 'T12:00:00Z';
+
+/** Turns a garden's calendar day into the instant its column holds. */
+function instantFor(day: string): string {
+  return `${day}${MIDDAY_UTC}`;
+}
+
+/**
+ * One planting, as its row.
+ *
+ * @param planting - The planting the garden declares.
+ * @param record - The curated record for the crop it names.
+ * @returns The row.
+ */
+export function plantingColumns(planting: Planting, record: CropRecord): PlantingColumns {
+  return {
+    cultivar: planting.cultivar ?? null,
+    quantity: planting.quantity,
+    propagation_method: propagationMethodFor(planting, record),
+    source: planting.source,
+    started_at: planting.started_on === undefined ? null : instantFor(planting.started_on),
+    current_stage_key: planting.current_stage_key,
+    stage_entered_at: instantFor(planting.stage_entered_on),
+    planting_year_index: planting.planting_year_index,
+    status: planting.status,
+  };
+}
+
+/**
+ * The columns of one `locations` row, without the profile that owns it and
+ * without the cell it sits in.
+ *
+ * `climate_cell_key` is absent because the two writers fill it from the same
+ * cell they wrote a moment earlier, and a key carried separately is a key that
+ * can disagree with the cell it names.
+ */
+export interface LocationColumns {
+  readonly label: string;
+  readonly latitude: number;
+  readonly longitude: number;
+  readonly timezone: string;
+  readonly country: string;
+  readonly admin1: string | null;
+  readonly source: string;
+}
+
+/**
+ * The garden's place, as its row.
+ *
+ * @param space - The garden the answers or the fixture declare.
+ * @returns The row.
+ */
+export function locationColumns(space: GardenSpace): LocationColumns {
+  return {
+    label: space.location.label,
+    latitude: space.location.latitude,
+    longitude: space.location.longitude,
+    timezone: space.location.timezone,
+    country: space.location.country,
+    admin1: space.location.admin1 ?? null,
+    source: space.location.source,
+  };
+}
+
+/** The columns of one `garden_spaces` row, without the profile and location. */
+export interface SpaceColumns {
+  readonly name: string;
+  readonly exposure: string;
+  readonly placement: string;
+  readonly purpose: string | null;
+  readonly aspect_degrees: number | null;
+  readonly sun_hours_estimate: number;
+  readonly shade_level: string;
+  readonly grow_light: string;
+}
+
+/**
+ * The garden space itself, as its row.
+ *
+ * @param space - The garden the answers or the fixture declare.
+ * @returns The row.
+ */
+export function spaceColumns(space: GardenSpace): SpaceColumns {
+  return {
+    name: space.name,
+    exposure: space.exposure,
+    placement: space.placement,
+    purpose: space.purpose ?? null,
+    aspect_degrees: space.aspect_degrees ?? null,
+    sun_hours_estimate: space.sun_hours_estimate,
+    shade_level: space.shade_level,
+    grow_light: space.grow_light,
+  };
+}
+
+/**
+ * One container of a new garden, carrying the name its plantings call it by.
+ *
+ * The key is the container's own identity in the garden the phone built, and it
+ * is never stored: Postgres mints the identity every row keeps. It exists so a
+ * planting can name the container it sits in inside one document, before either
+ * of them has a database identity at all.
+ */
+export interface NewContainer extends ContainerColumns {
+  readonly key: string;
+}
+
+/** One planting of a new garden, naming its container and its crop. */
+export interface NewPlanting extends PlantingColumns {
+  /** The `key` of the container in the same document. */
+  readonly container_key: string;
+  /** The crop the planting names, which the function resolves to a published row. */
+  readonly crop_slug: string;
+}
+
+/**
+ * A whole new garden, as one document.
+ *
+ * The argument `create_garden` takes. One document rather than six calls,
+ * because a garden written in pieces can be written in half: a phone that loses
+ * signal between the space and its plantings would leave the engine planning
+ * for an empty bed, and there is no second call to tidy it up. One function
+ * call is one transaction, so the garden either arrives or does not.
+ */
+export interface NewGarden {
+  readonly climate_cell: ClimateCellColumns;
+  readonly location: LocationColumns;
+  readonly space: SpaceColumns;
+  /** Null on every space that is not a greenhouse, which is what the schema requires. */
+  readonly greenhouse: GreenhouseColumns | null;
+  readonly containers: readonly NewContainer[];
+  readonly plantings: readonly NewPlanting[];
+}
+
+/** Everything one new garden is built from. */
+export interface NewGardenInput {
+  readonly space: GardenSpace;
+  /** The measured cell for its coordinate, before the terrain guard. */
+  readonly cell: ClimateCell;
+  /** The curated record behind every crop the space plants, keyed by slug. */
+  readonly crops: ReadonlyMap<string, CropRecord>;
+}
+
+/**
+ * A garden, as the one document `create_garden` writes it from.
+ *
+ * @param input - The garden, its measured cell and the crops it plants.
+ * @returns The document.
+ * @throws {Error} When the garden plants a crop no record was supplied for,
+ *   which is a caller that read its catalogue wrong rather than anything a
+ *   gardener can cause.
+ */
+export function newGarden(input: NewGardenInput): NewGarden {
+  const { space, cell, crops } = input;
+  return {
+    climate_cell: climateCellColumns(cell),
+    location: locationColumns(space),
+    space: spaceColumns(space),
+    greenhouse: space.greenhouse === undefined ? null : greenhouseColumns(space.greenhouse),
+    containers: space.containers.map((container) => ({
+      key: container.id,
+      ...containerColumns(container),
+    })),
+    plantings: space.plantings.map((planting) => ({
+      container_key: planting.container_id,
+      crop_slug: planting.crop_slug,
+      ...plantingColumns(planting, recordFor(planting, crops)),
+    })),
+  };
+}
+
+/** The curated record behind one planting, refusing a garden that names none. */
+function recordFor(planting: Planting, crops: ReadonlyMap<string, CropRecord>): CropRecord {
+  const record = crops.get(planting.crop_slug);
+  if (record === undefined) {
+    throw new Error(`Planting ${planting.id} names ${planting.crop_slug}, which has no record.`);
+  }
+  return record;
+}
