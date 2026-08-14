@@ -413,6 +413,40 @@ describe('the succession habit', () => {
     );
   });
 
+  it('refuses a late sowing on a crop nothing could ever sow late', async () => {
+    // Cherry tomato is never sown outdoors, so claiming a late outdoor sowing on
+    // it is a claim the generator cannot act on: it reads as curated on the
+    // record and behaves exactly as `none` does in the product.
+    const tomato = (await records()).find((row) => row.slug === 'cherry-tomato');
+    const broken = mutate(tomato!, (draft) => {
+      (draft.sowing as { late_sowing_habit: string }).late_sowing_habit = 'counted_back_from_frost';
+    });
+
+    const issues = lintCropSet([broken]).filter((issue) => issue.rule === 'late-sowing-path');
+    expect(issues.map((issue) => issue.path)).toContain('sowing.propagation_methods');
+    expect(issues.map((issue) => issue.path)).toContain(
+      'sowing.sow_outdoor_weeks_relative_to_last_frost',
+    );
+  });
+
+  it('refuses a late sowing on a crop whose record gives it no span to count back', async () => {
+    // The late window's closing date is days to maturity counted back from the
+    // frost, so a record that publishes no span from sowing to picking cannot
+    // date one. Kale is the real case behind this: it states the transplant path
+    // alone and therefore states `none`.
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const broken = mutate(radish!, (draft) => {
+      (draft.sowing as { days_to_maturity_basis: string }).days_to_maturity_basis = 'last_frost';
+    });
+
+    expect(
+      lintCropSet([broken]).some(
+        (issue) =>
+          issue.rule === 'late-sowing-path' && issue.path === 'sowing.days_to_maturity_basis',
+      ),
+    ).toBe(true);
+  });
+
   it('refuses an interval too long to fit twice inside the sowing window', async () => {
     const radish = (await records()).find((row) => row.slug === 'radish');
     const broken = mutate(radish!, (draft) => {

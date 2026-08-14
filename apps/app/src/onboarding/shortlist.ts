@@ -11,13 +11,16 @@ import type {
 import {
   dateOfFirstAutumnFrost,
   daysFromSowingToHarvest,
+  lastOutdoorSowingDay,
   lastSowingThatMatures,
+  nextSowWindow,
 } from '@trellis/task-engine';
 
 import {
   DISTINGUISHING_CLAUSE,
   crowdedOutLine,
   maturityClause,
+  noSowingLeftLine,
   notEnoughSunLine,
   notIndoorsLine,
   notWhatThisBedIsForLine,
@@ -172,6 +175,7 @@ export interface SpaceFacts {
 export type StruggleKind =
   | 'runs_past_your_season'
   | 'too_late_this_year'
+  | 'no_sowing_left'
   | 'needs_to_be_outside'
   | 'wrong_container'
   | 'not_deep_enough'
@@ -315,6 +319,48 @@ export function struggleFor(
  * @returns The struggle, or null where there is still time.
  */
 function outOfYearFor(crop: CropRecord, facts: SpaceFacts): Struggle | null {
+  return sowingIsShutFor(crop, facts) ?? tooLateFor(crop, facts);
+}
+
+/**
+ * A crop whose sowing window has shut and whose record gives it no later one.
+ *
+ * The one check on this screen that reads `sowing.late_sowing_habit`, and it is
+ * here so the shortlist and the generator cannot disagree. `nextSowWindow` is
+ * what the sowing rule asks, so asking it here means a crop is offered exactly
+ * when a sowing task would be built for it. Before the record answered this, the
+ * engine derived a late window for every crop alike and the countback below
+ * happened to agree with it; a record that now says it has none would otherwise
+ * have put winter squash on a shortlist in June and then produced a plan with no
+ * sowing in it, which is the week of nothing this whole flow exists to prevent.
+ *
+ * Crops the record never sows outdoors fall through, because a window they do
+ * not have cannot have shut. The countback below is their answer, as before.
+ *
+ * @param crop - The curated record.
+ * @param facts - The space, its cell and the day being asked about.
+ * @returns The struggle, or null where a sowing is still open to this crop.
+ */
+function sowingIsShutFor(crop: CropRecord, facts: SpaceFacts): Struggle | null {
+  const outdoor = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
+  if (outdoor === undefined || crop.sowing.late_sowing_habit !== 'none') return null;
+  if (nextSowWindow(crop, facts.climate, facts.today, outdoor) !== null) return null;
+  const year = facts.today.getUTCFullYear();
+  const shut = lastOutdoorSowingDay(crop, facts.climate, year, outdoor);
+  return {
+    kind: 'no_sowing_left',
+    reason: noSowingLeftLine(Math.max(0, differenceInDays(shut, facts.today))),
+  };
+}
+
+/**
+ * A crop the year has run down past, counted off its own span and the frost.
+ *
+ * @param crop - The curated record.
+ * @param facts - The space, its cell and the day being asked about.
+ * @returns The struggle, or null where there is still time.
+ */
+function tooLateFor(crop: CropRecord, facts: SpaceFacts): Struggle | null {
   const year = facts.today.getUTCFullYear();
   const last = lastSowingThatMatures(crop, facts.climate, year);
   const needs = daysFromSowingToHarvest(crop);
@@ -508,6 +554,21 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
 }
 
 /**
+ * The two struggles the calendar causes rather than the place.
+ *
+ * A crop the year has run down past, and a crop whose one sowing window shut.
+ * Both mean the same thing to the empty state below, which is that the list is
+ * short because of the date rather than because the catalogue is thin, and
+ * neither of them reads the same in March.
+ */
+const OUT_OF_YEAR_KINDS: readonly StruggleKind[] = ['too_late_this_year', 'no_sowing_left'];
+
+/** Whether this struggle is one the calendar caused. */
+function isOutOfYear(struggle: Struggle | null): boolean {
+  return struggle !== null && OUT_OF_YEAR_KINDS.includes(struggle.kind);
+}
+
+/**
  * Which of the two silences this is, or null where the list is not silent.
  *
  * A crop that ran out of year is a crop this place suits in every other way,
@@ -523,7 +584,7 @@ function emptyBecause(
   struggles: readonly ShortlistRow[],
 ): Shortlist['offeredNothingBecause'] {
   if (offered.length > 0) return null;
-  const outOfYear = struggles.some((row) => row.struggle?.kind === 'too_late_this_year');
+  const outOfYear = struggles.some((row) => isOutOfYear(row.struggle));
   return outOfYear ? 'nothing_left_to_sow' : 'nothing_curated';
 }
 

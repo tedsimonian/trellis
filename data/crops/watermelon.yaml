@@ -132,6 +132,9 @@ sowing:
   # has past." Colorado State puts its Very Tender vegetables in "typically 2+
   # weeks after the average last spring frost date".
   sow_outdoor_weeks_relative_to_last_frost: { min: 0, max: 2 }
+  # Named by none of the three fall gardening publications, which do name
+  # the rest of this crop's category. See the conflict note below.
+  late_sowing_habit: none
   # Utah State: "Allow 6 weeks to grow transplants."
   sow_indoor_weeks_before_transplant: { min: 6, max: 6 }
   transplant_weeks_relative_to_last_frost: { min: 0, max: 2 }
@@ -187,6 +190,30 @@ sowing:
       read_on: 2026-08-12
       curator: ted
       locator: Transplants, hardening off
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Fall Planting of Vegetables
+      url: https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables
+      read_on: 2026-08-14
+      curator: ted
+      locator: >-
+        The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you
+        have the total time needed to produce a crop, work backward from the
+        average first frost to find the sowing date"
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Planting vegetables in midsummer for fall harvest
+      url: https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest
+      read_on: 2026-08-14
+      curator: ted
+      locator: Vegetables for midsummer planting, the crop list and its days to maturity
+    - tier: 1
+      publisher: University of New Hampshire Extension
+      title: Fall Vegetable Gardening
+      url: https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening
+      read_on: 2026-08-14
+      curator: ted
+      locator: The fall vegetable planting chart, and the crops it names for a fall sowing
   conflicts:
     - field: soil_temp_germination_min_c
       resolution: unresolved
@@ -208,6 +235,17 @@ sowing:
         Utah State sows "4-6 seeds in mounds 4 feet apart", which is a distance
         between stations rather than between seeds. The field is absent rather
         than carrying a distance the source did not mean.
+    - field: late_sowing_habit
+      resolution: unresolved
+      note: >-
+        No consulted source names this crop among those a sowing made late in
+        the year is made of. Iowa State's tender, semi-hardy and hardy fall
+        planting tables, Minnesota's midsummer list and New Hampshire's fall
+        chart name cucumber, summer squash and green beans between them, and
+        not one of the three names this crop. So the refusal is the curator's
+        own bound rather than a figure any source publishes, and it is the
+        silent direction: the product says nothing once the curated band above
+        shuts rather than dating a sowing on arithmetic alone.
 
 water:
   water_need: high

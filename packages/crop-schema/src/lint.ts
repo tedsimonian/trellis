@@ -1072,6 +1072,66 @@ function checkSuccessionFitsWindow(record: CropRecord, push: Push): void {
   }
 }
 
+/** A late sowing is a direct sowing, so the record has to support one at all. */
+function checkLateSowingIsSowable(sowing: CropRecord['sowing'], push: Push): void {
+  if (!sowing.propagation_methods.includes('direct_sow')) {
+    push(
+      'late-sowing-path',
+      'sowing.propagation_methods',
+      'The crop states a late sowing but cannot be direct sown, and a late sowing is an outdoor sowing, so no sow.direct task would ever be generated from it.',
+    );
+  }
+  if (sowing.sow_outdoor_weeks_relative_to_last_frost === undefined) {
+    push(
+      'late-sowing-path',
+      'sowing.sow_outdoor_weeks_relative_to_last_frost',
+      'The crop states a late sowing but no outdoor sowing window, and the late window is held off the front by the day the curated band shuts, so it has nothing to start behind.',
+    );
+  }
+}
+
+/**
+ * The late window is dated by counting a span back from the frost.
+ *
+ * The same two facts the succession chain needs, and for the same reason: both
+ * stop at the last sowing that still reaches picking, so a record that states
+ * no span from sowing to harvest cannot date either of them.
+ */
+function checkLateSowingCanBeDated(sowing: CropRecord['sowing'], push: Push): void {
+  if (!SUCCESSION_MATURITY_BASES.includes(sowing.days_to_maturity_basis)) {
+    push(
+      'late-sowing-path',
+      'sowing.days_to_maturity_basis',
+      `A ${sowing.days_to_maturity_basis} basis gives no span from sowing to harvest, so the last sowing that can still mature before the frost cannot be worked out.`,
+    );
+  }
+  if (
+    sowing.days_to_maturity_basis === 'transplant' &&
+    sowing.sow_indoor_weeks_before_transplant === undefined
+  ) {
+    push(
+      'late-sowing-path',
+      'sowing.sow_indoor_weeks_before_transplant',
+      'Days to maturity are counted from transplanting, so the lead time under cover is the other half of the span from sowing to harvest, and it is missing.',
+    );
+  }
+}
+
+/**
+ * A crop that claims a late sowing has to be able to take one.
+ *
+ * `late_sowing_habit` is where the product's claim about sowing late in the
+ * year lives, and the two values that are not `not_curated` are both claims
+ * rather than gaps. This is the gate on the one that offers a sowing: a record
+ * may not say a late sowing exists unless the rest of the record can date it,
+ * because a claim nothing can act on reads as curated and behaves as absent.
+ */
+function checkLateSowingPath(record: CropRecord, push: Push): void {
+  if (record.sowing.late_sowing_habit !== 'counted_back_from_frost') return;
+  checkLateSowingIsSowable(record.sowing, push);
+  checkLateSowingCanBeDated(record.sowing, push);
+}
+
 /**
  * Safety asymmetry in the data, per plan section 7.7 point 4.
  *
@@ -1255,6 +1315,7 @@ const RECORD_RULES: readonly ((record: CropRecord, push: Push) => void)[] = [
   checkSupportPath,
   checkPropagationCompleteness,
   checkSuccessionPath,
+  checkLateSowingPath,
   checkFrostSafety,
   checkHeatStages,
   checkHeatNightBand,
@@ -1300,6 +1361,7 @@ function collectTopLevelEnums(record: CropRecord, use: Use): void {
   for (const method of record.sowing.propagation_methods) use('propagation_method', method);
   use('days_to_maturity_basis', record.sowing.days_to_maturity_basis);
   use('succession_habit', record.sowing.succession_habit);
+  use('late_sowing_habit', record.sowing.late_sowing_habit);
   use('water_need', record.water.water_need);
   use('harvest_method', record.harvest.harvest_method);
 

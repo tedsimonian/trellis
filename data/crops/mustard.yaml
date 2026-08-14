@@ -103,6 +103,13 @@ sowing:
   # Utah State: "Plant 2-3 weeks before the last frost for your production area."
   # The same sentence covers seeded and transplanted mustard.
   sow_outdoor_weeks_relative_to_last_frost: { min: -3, max: -2 }
+  # Minnesota names mustard greens in its midsummer list and New Hampshire
+  # in its fall chart, so there is a sowing left after the band above shuts.
+  # The day it shuts on is not restated here because it can be read: this
+  # record's own days to maturity, counted back from the first autumn frost
+  # this crop's frost tolerance selects, which is the rule Iowa State
+  # publishes.
+  late_sowing_habit: counted_back_from_frost
   # Utah State: "Generally 5-6 weeks are required to grow transplants to this
   # size."
   sow_indoor_weeks_before_transplant: { min: 5, max: 6 }
@@ -146,6 +153,30 @@ sowing:
       read_on: 2026-08-12
       curator: ted
       locator: Hardening off
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Fall Planting of Vegetables
+      url: https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables
+      read_on: 2026-08-14
+      curator: ted
+      locator: >-
+        The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you
+        have the total time needed to produce a crop, work backward from the
+        average first frost to find the sowing date"
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Planting vegetables in midsummer for fall harvest
+      url: https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest
+      read_on: 2026-08-14
+      curator: ted
+      locator: Vegetables for midsummer planting, the crop list and its days to maturity
+    - tier: 1
+      publisher: University of New Hampshire Extension
+      title: Fall Vegetable Gardening
+      url: https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening
+      read_on: 2026-08-14
+      curator: ted
+      locator: The fall vegetable planting chart, and the crops it names for a fall sowing
   conflicts:
     - field: sow_spacing_cm
       resolution: unresolved

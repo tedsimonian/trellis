@@ -205,6 +205,9 @@ sowing:
   # "typically 2+ weeks after the average last spring frost date". No consulted
   # source says when the window closes. See the conflict note below.
   sow_outdoor_weeks_relative_to_last_frost: { min: 2, max: 4 }
+  # Named by none of the three fall gardening publications, which do name
+  # the rest of this crop's category. See the conflict note below.
+  late_sowing_habit: none
   # Iowa State starts seed 3 to 4 weeks before planting out, Maryland 3 weeks,
   # Minnesota about 4 weeks from seeding to transplanting, and Colorado State
   # caps a vine crop transplant at 2 to 3 weeks from seeding.
@@ -304,6 +307,30 @@ sowing:
       read_on: 2026-08-09
       curator: ted
       locator: Warm Season Vegetables, Very Tender Vegetables, and note 3 on transplanting vine crops
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Fall Planting of Vegetables
+      url: https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables
+      read_on: 2026-08-14
+      curator: ted
+      locator: >-
+        The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you
+        have the total time needed to produce a crop, work backward from the
+        average first frost to find the sowing date"
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Planting vegetables in midsummer for fall harvest
+      url: https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest
+      read_on: 2026-08-14
+      curator: ted
+      locator: Vegetables for midsummer planting, the crop list and its days to maturity
+    - tier: 1
+      publisher: University of New Hampshire Extension
+      title: Fall Vegetable Gardening
+      url: https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening
+      read_on: 2026-08-14
+      curator: ted
+      locator: The fall vegetable planting chart, and the crops it names for a fall sowing
   conflicts:
     - field: days_to_maturity
       resolution: widened_range
@@ -406,6 +433,17 @@ sowing:
         3 to 4 feet. The range covers every figure. It is wide because a bush
         winter squash and a large-vined one are two different plants and the
         sources say so.
+    - field: late_sowing_habit
+      resolution: unresolved
+      note: >-
+        No consulted source names this crop among those a sowing made late in
+        the year is made of. Iowa State's tender, semi-hardy and hardy fall
+        planting tables, Minnesota's midsummer list and New Hampshire's fall
+        chart name summer squash, cucumber and green beans between them, and
+        not one of the three names this crop. So the refusal is the curator's
+        own bound rather than a figure any source publishes, and it is the
+        silent direction: the product says nothing once the curated band above
+        shuts rather than dating a sowing on arithmetic alone.
 
 water:
   water_need: high

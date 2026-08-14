@@ -369,6 +369,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           min: 0,
           max: 0,
         },
+        late_sowing_habit: 'counted_back_from_frost',
         sow_indoor_weeks_before_transplant: {
           min: 4,
           max: 6,
@@ -449,6 +450,25 @@ export const SEEDED_SEASON: WireSeededSeason = {
             read_on: '2026-08-11',
             curator: 'ted',
             locator: 'Spacing and seeding, the eight to 10 seeds per inch for direct seeding',
+          },
+          {
+            tier: 1,
+            publisher: 'Iowa State University Extension and Outreach',
+            title: 'Fall Planting of Vegetables',
+            url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+            read_on: '2026-08-14',
+            curator: 'ted',
+            locator:
+              'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+          },
+          {
+            tier: 1,
+            publisher: 'University of Minnesota Extension',
+            title: 'Planting vegetables in midsummer for fall harvest',
+            url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+            read_on: '2026-08-14',
+            curator: 'ted',
+            locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
           },
         ],
         conflicts: [
@@ -912,6 +932,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       sowing: {
         propagation_methods: ['sow_indoor_transplant'],
         succession_habit: 'single_sowing',
+        late_sowing_habit: 'none',
         sow_indoor_weeks_before_transplant: {
           min: 5,
           max: 8,
@@ -1773,6 +1794,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           min: -4,
           max: 6,
         },
+        late_sowing_habit: 'counted_back_from_frost',
         soil_temp_germination_min_c: 4.4,
         soil_temp_germination_optimal_c: {
           min: 12.8,
@@ -1839,6 +1861,34 @@ export const SEEDED_SEASON: WireSeededSeason = {
             curator: 'ted',
             locator:
               'Radish, Cultural Practices, the seven to 10 day planting interval and the inch between seeds',
+          },
+          {
+            tier: 1,
+            publisher: 'Iowa State University Extension and Outreach',
+            title: 'Fall Planting of Vegetables',
+            url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+            read_on: '2026-08-14',
+            curator: 'ted',
+            locator:
+              'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+          },
+          {
+            tier: 1,
+            publisher: 'University of Minnesota Extension',
+            title: 'Planting vegetables in midsummer for fall harvest',
+            url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+            read_on: '2026-08-14',
+            curator: 'ted',
+            locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
+          },
+          {
+            tier: 1,
+            publisher: 'University of New Hampshire Extension',
+            title: 'Fall Vegetable Gardening',
+            url: 'https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening',
+            read_on: '2026-08-14',
+            curator: 'ted',
+            locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
           },
         ],
         conflicts: [
@@ -2355,6 +2405,8 @@ export const SEEDED_SEASON: WireSeededSeason = {
               'sowing.sow_spacing_cm',
               'sowing.spacing_in_row_cm',
               'sowing.soil_temp_germination_min_c',
+              'sowing.late_sowing_habit',
+              'sowing.days_to_maturity',
             ],
             crop_version: 1,
             weather_rows: ['cell:44.98,-93.26:2026-08-09'],
@@ -3907,6 +3959,8 @@ export const SEEDED_SEASON: WireSeededSeason = {
               'sowing.sow_spacing_cm',
               'sowing.spacing_in_row_cm',
               'sowing.soil_temp_germination_min_c',
+              'sowing.late_sowing_habit',
+              'sowing.days_to_maturity',
             ],
             crop_version: 1,
             weather_rows: [],

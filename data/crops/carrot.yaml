@@ -160,6 +160,13 @@ sowing:
   # Utah State: "Plant 2-3 weeks before the last frost." The closing is the
   # unsupported half. See the conflict note.
   sow_outdoor_weeks_relative_to_last_frost: { min: -3, max: 8 }
+  # Iowa State names carrots in its semi-hardy table and New Hampshire in
+  # its fall chart, so there is a sowing left after the band above shuts.
+  # The day it shuts on is not restated here because it can be read: this
+  # record's own days to maturity, counted back from the first autumn frost
+  # this crop's frost tolerance selects, which is the rule Iowa State
+  # publishes.
+  late_sowing_habit: counted_back_from_frost
   # UC: minimum 40 F for carrot seed. 40 F is 4.4 C.
   soil_temp_germination_min_c: 4.4
   # Utah State says seeds germinate best at 55 to 65 F and UC gives an optimum of
@@ -203,6 +210,23 @@ sowing:
       read_on: 2026-08-12
       curator: ted
       locator: Soil temperature conditions for vegetable seed germination, carrots row
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Fall Planting of Vegetables
+      url: https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables
+      read_on: 2026-08-14
+      curator: ted
+      locator: >-
+        The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you
+        have the total time needed to produce a crop, work backward from the
+        average first frost to find the sowing date"
+    - tier: 1
+      publisher: University of New Hampshire Extension
+      title: Fall Vegetable Gardening
+      url: https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening
+      read_on: 2026-08-14
+      curator: ted
+      locator: The fall vegetable planting chart, and the crops it names for a fall sowing
   conflicts:
     - field: sow_outdoor_weeks_relative_to_last_frost
       resolution: unresolved
