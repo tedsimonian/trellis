@@ -210,7 +210,7 @@ describe('what the bed itself rules out, which neither answer can change', () =>
 
   it('turns a shallow container into a depth struggle, in the gardener own units', () => {
     const list = listFor('trying_it', 'hour_plus', { ...GENEROUS, depthCm: 5 });
-    const shallow = list.struggles.filter((row) => row.struggle?.label === 'Not deep enough');
+    const shallow = list.struggles.filter((row) => row.struggle?.kind === 'not_deep_enough');
     expect(shallow.length).toBeGreaterThan(0);
     expect(shallow[0]?.reason).toContain('5 cm');
   });

@@ -26,7 +26,6 @@ import {
   NO_PLACE_HEADING,
   NO_PLACE_SENTENCE,
   TELL_ME_THE_TOWN,
-  PLANT_NOTHING_YET,
   SEE_EVERYTHING_ELSE,
   WILL_STRUGGLE_HERE,
   PURPOSE_CLAUSE,
@@ -34,18 +33,18 @@ import {
   everythingBody,
   groupHeading,
   nothingLeftToSowBody,
-  plantLabel,
   shortlistBody,
   shortlistTitle,
 } from '../../onboarding/copy';
 import type { OnboardingAnswers } from '../../onboarding/answers';
+import { carriedTicks, plantListGroups } from '../../onboarding/chosen';
 import { shortlistFrom } from '../../onboarding/facts';
 import type { Shortlist, ShortlistRow } from '../../onboarding/shortlist';
 import { seasonSpanFor, shortlistOpensOn } from '../../onboarding/span';
 import type { OnboardingHandle } from '../../onboarding/use-onboarding';
 import { textStyle, useThemed } from '../../theme';
 import { useClock } from '../../use-clock';
-import { ChoiceButton, PrimaryButton, QuietButton } from '../../ui/controls';
+import { ChoiceButton, QuietButton } from '../../ui/controls';
 import { Card, CropPick, MissingAnswer, Question, type CardRule } from '../../ui/onboarding';
 
 /**
@@ -153,30 +152,128 @@ export function ShortlistScreen({
   readonly flow: OnboardingHandle;
   readonly units: UnitPreferences;
 }): React.JSX.Element {
-  const styles = useThemed(THEMES);
   const today = deviceDateOf(useClock());
   const shortlist = shortlistFrom(flow.state.answers, units, flow.catalogue, dayOf(today));
   const place = flow.state.answers.place;
   if (shortlist === null || place === null) return <NothingToNarrow flow={flow} />;
-  const { offered } = shortlist;
-  if (offered.length === 0) {
-    return (
-      <NothingOffered climate={place.climate} flow={flow} shortlist={shortlist} today={today} />
-    );
-  }
   return (
     <>
-      <Question
-        body={shortlistLine(flow.state.answers, offered, place.climate, today)}
-        title={shortlistTitle(offered.length)}
+      <Narrowing
+        answers={flow.state.answers}
+        climate={place.climate}
+        shortlist={shortlist}
+        today={today}
       />
       <PlantingRoom flow={flow} />
-      <View style={styles.list}>
-        {offered.map((row) => (
-          <Pick at={dayOf(today)} flow={flow} key={row.crop.slug} row={row} />
-        ))}
-      </View>
+      <PickList at={dayOf(today)} flow={flow} rows={shortlist.offered} />
+      <CarriedTicks
+        at={dayOf(today)}
+        flow={flow}
+        rows={carriedTicks(shortlist, flow.state.answers.picks)}
+      />
       <EscapeRoute flow={flow} />
+    </>
+  );
+}
+
+/**
+ * What step 7 says it has done, which is one of two different things.
+ *
+ * The narrowing either offered something or it did not, and the second is two
+ * different silences of its own. Splitting the statement out of the screen keeps
+ * the screen a list of four blocks in the order they are drawn, and keeps each
+ * of the two decisions where a reader can see it whole.
+ *
+ * @param props.shortlist - The narrowing, which says which sentence this is.
+ * @param props.answers - Everything said so far, which the shortlist line names.
+ * @param props.climate - The cell for this place.
+ * @param props.today - The day the phone thinks it is.
+ */
+function Narrowing({
+  shortlist,
+  answers,
+  climate,
+  today,
+}: {
+  readonly shortlist: Shortlist;
+  readonly answers: OnboardingAnswers;
+  readonly climate: ClimateCell;
+  readonly today: string;
+}): React.JSX.Element {
+  const { offered } = shortlist;
+  if (offered.length === 0) {
+    return <NothingOffered climate={climate} shortlist={shortlist} today={today} />;
+  }
+  return (
+    <Question
+      body={shortlistLine(answers, offered, climate, today)}
+      title={shortlistTitle(offered.length)}
+    />
+  );
+}
+
+/**
+ * A list of crops to tick, or nothing where there are none.
+ *
+ * @param props.rows - The crops, in the order they are drawn.
+ * @param props.flow - The flow, for what is ticked and what a press does.
+ * @param props.at - The day the season bars are drawn against.
+ */
+function PickList({
+  rows,
+  flow,
+  at,
+}: {
+  readonly rows: readonly ShortlistRow[];
+  readonly flow: OnboardingHandle;
+  readonly at: Date;
+}): React.JSX.Element | null {
+  const styles = useThemed(THEMES);
+  if (rows.length === 0) return null;
+  return (
+    <View style={styles.list}>
+      {rows.map((row) => (
+        <Pick at={at} flow={flow} key={row.crop.slug} row={row} />
+      ))}
+    </View>
+  );
+}
+
+/**
+ * The crops the gardener ticked behind the escape route, carried onto step 7.
+ *
+ * **An extension to the design system, marked as one.** The plant-list card
+ * carries the shortlist into its own first group "so the gardener never loses
+ * what they already ticked", and this is that rule read in the other direction:
+ * a crop chosen with "Grow it anyway" is the gardener's choice, and the screen
+ * that counts those choices on its own button has to be able to show them. It is
+ * staged for hand-back in
+ * `docs/design-requests/2026-08-14-a-pick-made-behind-the-escape-route.md`.
+ *
+ * Nothing new is drawn and nothing new is written: the rows are the shortlist's
+ * own `CropPick`, the heading is the plant list's own group heading, and both
+ * come from vocabulary the system already publishes. Unticking works here, which
+ * is the whole reason the rows are controls rather than statements.
+ *
+ * @param props.rows - The ticked crops the shortlist did not offer.
+ * @param props.flow - The flow.
+ * @param props.at - The day the season bars are drawn against.
+ */
+function CarriedTicks({
+  rows,
+  flow,
+  at,
+}: {
+  readonly rows: readonly ShortlistRow[];
+  readonly flow: OnboardingHandle;
+  readonly at: Date;
+}): React.JSX.Element | null {
+  const styles = useThemed(THEMES);
+  if (rows.length === 0) return null;
+  return (
+    <>
+      <Text style={styles.group}>{groupHeading(ALREADY_TICKED, rows.length)}</Text>
+      <PickList at={at} flow={flow} rows={rows} />
     </>
   );
 }
@@ -221,33 +318,25 @@ function EscapeRoute({ flow }: { readonly flow: OnboardingHandle }): React.JSX.E
  * @param props.shortlist - The narrowing, which says which silence this is.
  * @param props.climate - The cell for this place.
  * @param props.today - The day the phone thinks it is.
- * @param props.flow - The flow.
  */
 function NothingOffered({
   shortlist,
   climate,
   today,
-  flow,
 }: {
   readonly shortlist: Shortlist;
   readonly climate: ClimateCell;
   readonly today: string;
-  readonly flow: OnboardingHandle;
 }): React.JSX.Element {
   const outOfYear = shortlist.offeredNothingBecause === 'nothing_left_to_sow';
   const frost = dateOfDayOfYear(today, climate.first_autumn_frost.p50_day_of_year);
   return (
-    <>
-      <Question
-        body={
-          outOfYear && frost !== null
-            ? nothingLeftToSowBody(dayAndMonth(frost))
-            : NOTHING_SUITS_BODY
-        }
-        title={outOfYear ? NOTHING_LEFT_TO_SOW : NOTHING_SUITS_YET}
-      />
-      <EscapeRoute flow={flow} />
-    </>
+    <Question
+      body={
+        outOfYear && frost !== null ? nothingLeftToSowBody(dayAndMonth(frost)) : NOTHING_SUITS_BODY
+      }
+      title={outOfYear ? NOTHING_LEFT_TO_SOW : NOTHING_SUITS_YET}
+    />
   );
 }
 
@@ -317,11 +406,6 @@ function shortlistLine(
   );
 }
 
-/** Why a row is where it is, which a struggling row states in two sentences. */
-function reasonOf(row: ShortlistRow): string {
-  return row.struggle === null ? row.reason : `${row.struggle.label}. ${row.reason}`;
-}
-
 /** One row of the shortlist, which is the only place a crop is ticked. */
 function Pick({
   row,
@@ -340,20 +424,8 @@ function Pick({
       onToggle={() => {
         flow.toggle(row.crop.slug);
       }}
-      reason={reasonOf(row)}
+      reason={row.reason}
       span={place === null ? null : seasonSpanFor(row.crop, place.climate, at)}
-    />
-  );
-}
-
-/** The one control under step 7, which counts what has been ticked. */
-export function ShortlistFoot({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
-  const picks = flow.state.answers.picks.length;
-  return (
-    <PrimaryButton
-      disabled={picks === 0}
-      label={picks === 0 ? PLANT_NOTHING_YET : plantLabel(picks)}
-      onPress={flow.finish}
     />
   );
 }
@@ -383,7 +455,7 @@ function PlantCard({
   const styles = useThemed(THEMES);
   return (
     <View style={styles.plant}>
-      <Card body={reasonOf(row)} heading={row.crop.common_name} rule={rule}>
+      <Card body={row.reason} heading={row.crop.common_name} rule={rule}>
         {onGrowAnyway === null ? null : (
           <View style={styles.anyway}>
             <ChoiceButton label={GROW_IT_ANYWAY} onPress={onGrowAnyway} />
@@ -420,31 +492,21 @@ export function PlantsScreen({
   );
   const place = flow.state.answers.place;
   if (shortlist === null || place === null) return <></>;
-  const { picks } = flow.state.answers;
+  const sorted = plantListGroups(shortlist, flow.state.answers.picks);
   const groups: readonly {
     readonly label: string;
     readonly rows: readonly ShortlistRow[];
     readonly rule: CardRule | null;
     readonly offersGrowing: boolean;
   }[] = [
-    {
-      label: ALREADY_TICKED,
-      rows: shortlist.fits.filter((row) => picks.includes(row.crop.slug)),
-      rule: 'growth',
-      offersGrowing: false,
-    },
-    {
-      label: FITS_YOUR_SEASON,
-      rows: shortlist.fits.filter((row) => !picks.includes(row.crop.slug)),
-      rule: null,
-      offersGrowing: false,
-    },
-    {
-      label: WILL_STRUGGLE_HERE,
-      rows: shortlist.struggles,
-      rule: 'late',
-      offersGrowing: true,
-    },
+    // A crop leaves the group it came from when it is ticked, whichever group
+    // that was. `chosen.ts` holds the rule and the card's own arithmetic behind
+    // it; before 2026-08-14 this group was built out of the fitting crops alone,
+    // so a crop grown anyway stayed where it was and still offered the control
+    // that had just been pressed.
+    { label: ALREADY_TICKED, rows: sorted.ticked, rule: 'growth', offersGrowing: false },
+    { label: FITS_YOUR_SEASON, rows: sorted.fits, rule: null, offersGrowing: false },
+    { label: WILL_STRUGGLE_HERE, rows: sorted.struggles, rule: 'late', offersGrowing: true },
   ];
   const aspect = BEARING_CLAUSE[flow.state.answers.aspect ?? 'not_sure'];
   return (
