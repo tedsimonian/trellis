@@ -172,7 +172,11 @@ describe('the bar over a screen pushed over a tab', () => {
     const target = styleOf(screen.getByLabelText(BACK));
 
     expect(target).toMatchObject({ height: tokens.touch.min, width: tokens.touch.min });
-    expect(target['marginLeft']).toBe(-(tokens.touch.min - tokens.icon.size.md) / 2);
+    // All four sides, which is the single `margin` `.btn-icon` sets. Pulled on
+    // the leading edge alone the glyph still sat on the gutter and 12dp below
+    // the bar's own padding, and the bar stood 24dp taller than the card draws
+    // it, which is what the captures of 14 August 2026 measured.
+    expect(target['margin']).toBe(-(tokens.touch.min - tokens.icon.size.md) / 2);
   });
 
   it('leads back on a press', async () => {

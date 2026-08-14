@@ -33,8 +33,14 @@ import { Pressable } from './pressable';
  * `.btn-icon` is a 48 by 48 target carrying a 24 glyph, set at `margin: -12px`
  * so that the glyph rather than the target sits on the gutter. Half the
  * difference between the two, which is what centres the glyph in the target.
+ *
+ * It is pulled on all four sides and not only the leading one, because the
+ * design system's own rule is a single `margin`: a target pulled on one axis
+ * alone leaves the bar 24dp taller than the card draws it and drops the glyph
+ * 12dp below where it sits. Onboarding draws the same control and imports this
+ * for that reason.
  */
-const BACK_TARGET_INSET = (tokens.touch.min - tokens.icon.size.md) / 2;
+export const BACK_TARGET_INSET = (tokens.touch.min - tokens.icon.size.md) / 2;
 
 /**
  * How wide the gap inside the pill is, between its glyph and its word.
@@ -61,7 +67,7 @@ function createStyles(scheme: ColorScheme) {
       alignItems: 'center',
       height: tokens.touch.min,
       justifyContent: 'center',
-      marginLeft: -BACK_TARGET_INSET,
+      margin: -BACK_TARGET_INSET,
       width: tokens.touch.min,
     },
     // Pressed is a step along the paper ramp rather than a change of opacity,

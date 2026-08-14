@@ -26,8 +26,16 @@ function createStyles(scheme: ColorScheme) {
     // system names for exactly this pip. It borrowed the status rule's width
     // before there was a name for it, and a pip on this row is not a rule down
     // the side of a card.
+    //
+    // The hairline is what makes an empty segment read as a slot waiting to be
+    // filled rather than as a faint block: `.pips i` carries `border: 1px solid
+    // var(--border-hairline)` under its sunken ground. A filled segment takes
+    // its own fill for the line as well, which is `.pips i.done` setting
+    // `border-color` to the same ink it fills with, so the pip keeps one width
+    // whichever state it is in.
     segment: {
       borderRadius: tokens.radius.pill,
+      borderWidth: tokens.border.hairline,
       flexGrow: 1,
       height: tokens.layout.dayPipHeight,
     },
@@ -39,6 +47,7 @@ function createStyles(scheme: ColorScheme) {
     },
     unfilled: {
       backgroundColor: color('bg.sunken', scheme),
+      borderColor: color('border.hairline', scheme),
     },
     // The legend under the row. `labelSmall`, whose stated use is axis ticks and
     // legends and nothing actionable, and this is exactly that: it names the
@@ -59,6 +68,21 @@ function createStyles(scheme: ColorScheme) {
 
 /** Both palettes, built once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+
+/**
+ * How a filled segment is coloured, ground and hairline alike.
+ *
+ * @param weather - Whether the job it stands for was forced by the weather.
+ * @param scheme - The palette being drawn.
+ * @returns The ground and the border, in the one ink.
+ */
+function filledStyle(
+  weather: boolean,
+  scheme: ColorScheme,
+): { backgroundColor: string; borderColor: string } {
+  const ink = color(weather ? 'status.cold.base' : 'text.primary', scheme);
+  return { backgroundColor: ink, borderColor: ink };
+}
 
 /**
  * Draws the progress row.
@@ -85,14 +109,7 @@ export function DayProgress({
           key={index}
           style={[
             styles.segment,
-            segment.filled
-              ? {
-                  backgroundColor: color(
-                    segment.weather ? 'status.cold.base' : 'text.primary',
-                    scheme,
-                  ),
-                }
-              : styles.unfilled,
+            segment.filled ? filledStyle(segment.weather, scheme) : styles.unfilled,
           ]}
         />
       ))}
