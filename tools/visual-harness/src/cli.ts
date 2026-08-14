@@ -19,6 +19,7 @@ import {
 import { isTheme, THEMES, type Theme } from './device.js';
 import { DIVERGENCES } from './divergences.js';
 import { drivable, unreachableReason } from './flow.js';
+import { PINNED_FACE_PORT } from './pinned-face.js';
 import { printComparison } from './print.js';
 import { capturePrototype, PROTOTYPE_PORT } from './prototype.js';
 import { writeReport } from './report.js';
@@ -59,18 +60,20 @@ const DEFAULT_BASELINE_DIR = 'tools/visual-harness/baseline';
 /** How the command explains itself. */
 const USAGE = `
 Usage:
-  pnpm shots proto    [--surface <name,...>] [--theme light|dark] [--out <dir>] [--proto-dir <dir>] [--proto-port <n>] [--list]
-  pnpm shots app      [--surface <name,...>] [--theme light|dark] [--out <dir>] [--port <n>] [--via web|device] [--serial <id>] [--list]
+  pnpm shots proto    [--surface <name,...>] [--theme light|dark] [--out <dir>] [--proto-dir <dir>] [--proto-port <n>] [--face-port <n>] [--list]
+  pnpm shots app      [--surface <name,...>] [--theme light|dark] [--out <dir>] [--port <n>] [--face-port <n>] [--via web|device] [--serial <id>] [--list]
   pnpm shots compare  [--surface <name,...>] [--theme light|dark] [--out <dir>] [--width <n,...>] [--capture missing|all|app] [--baseline <dir>] [--gate]
-  pnpm shots baseline [--theme light|dark] [--proto-dir <dir>] [--baseline <dir>] [--proto-port <n>]
+  pnpm shots baseline [--theme light|dark] [--proto-dir <dir>] [--baseline <dir>] [--proto-port <n>] [--face-port <n>]
 
 The two capture commands write <out>/<surface>.<theme>.<side>.png, in both
 palettes unless --theme names one. --surface takes a comma separated list and
 defaults to every surface the side has, and --via device defaults to every
 surface a phone can be driven to.
 
-The two browser sides are captured at 412 by 760 at one pixel per CSS pixel. The
-device side is captured at the phone's own size and density, and writes
+The two browser sides are captured at 412 by 760 at one pixel per CSS pixel, and
+both are drawn in one pinned sans face served over --face-port, so that neither
+side resolves a family name against whatever the capture machine has installed.
+The device side is captured at the phone's own size and density, and writes
 device-frames.json beside the pictures saying what those are.
 
 compare reads those pictures back rather than taking them again, judges every
@@ -129,7 +132,7 @@ function requestedThemes(): readonly Theme[] {
  * @returns The port to use.
  * @throws {Error} When the flag is not a port number.
  */
-function requestedPort(flag: 'port' | 'proto-port', fallback: number): number {
+function requestedPort(flag: 'port' | 'proto-port' | 'face-port', fallback: number): number {
   const value = argument(flag);
   if (value === undefined) return fallback;
   const port = Number(value);
@@ -198,6 +201,7 @@ async function runPrototype(
     themes: requestedThemes(),
     outputDirectory: await outputDirectory(),
     port: requestedPort('proto-port', PROTOTYPE_PORT),
+    facePort: requestedPort('face-port', PINNED_FACE_PORT),
   });
 }
 
@@ -297,6 +301,7 @@ async function runApp(names: readonly string[] = requestedSurfaces()): Promise<r
     themes,
     outputDirectory: directory,
     port: requestedPort('port', APP_PORT),
+    facePort: requestedPort('face-port', PINNED_FACE_PORT),
   });
 }
 
@@ -477,6 +482,7 @@ async function runBaseline(): Promise<readonly string[]> {
     themes: requestedThemes(),
     outputDirectory: directory,
     port: requestedPort('proto-port', PROTOTYPE_PORT),
+    facePort: requestedPort('face-port', PINNED_FACE_PORT),
   });
 }
 

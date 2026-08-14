@@ -9,7 +9,8 @@ import { tokens } from '@trellis/design-tokens';
 
 import * as chrome from './chrome.js';
 import { captureFileName, type Theme } from './device.js';
-import { LOOPBACK, portAnswers } from './server.js';
+import { pinTextFace, servePinnedFace } from './pinned-face.js';
+import { closeServer, LOOPBACK, portAnswers } from './server.js';
 import type { AppSurface } from './surfaces.js';
 import { countOf, formatDuration, formatSpans, startTrace, type Trace } from './trace.js';
 
@@ -889,6 +890,18 @@ async function scrollToFoot(): Promise<void> {
   }`);
 }
 
+/** What every capture in a run shares: where the app is, and where the face is. */
+interface CaptureContext {
+  /** The app's address. */
+  readonly url: string;
+  /** Where the app's Supabase client keeps its session. */
+  readonly storageKey: string;
+  /** Where the picture goes. */
+  readonly outputDirectory: string;
+  /** The port the pinned text face is served on. */
+  readonly facePort: number;
+}
+
 /**
  * Drives the app to one surface in one palette and photographs it.
  *
@@ -898,13 +911,14 @@ async function scrollToFoot(): Promise<void> {
  * @param context.url - The app's address.
  * @param context.storageKey - Where the app's Supabase client keeps its session.
  * @param context.outputDirectory - Where the picture goes.
+ * @param context.facePort - The port the pinned text face is served on.
  * @returns The file that was written.
  */
 async function capture(
   surface: AppSurface,
   theme: Theme,
   trace: Trace,
-  context: { readonly url: string; readonly storageKey: string; readonly outputDirectory: string },
+  context: CaptureContext,
 ): Promise<string> {
   await trace.measure(
     'reach',
@@ -940,6 +954,12 @@ async function capture(
     );
   }
 
+  // Pinned here rather than as the page loaded, because the declarations that
+  // have to be rewritten are read off what the page is asking for and a page
+  // that has drawn nothing is asking for nothing. It is one more reflow before
+  // the resize, and the wait for a still page below covers both.
+  await pinTextFace(context.facePort);
+
   // Resized before the page is asked whether it has stopped changing, because
   // the resize is itself a change: a layout at another width is one more commit,
   // and a shutter that beat it would photograph the page mid-reflow.
@@ -967,12 +987,13 @@ async function capture(
  * @param context.url - The app's address.
  * @param context.storageKey - Where the app's Supabase client keeps its session.
  * @param context.outputDirectory - Where the picture goes.
+ * @param context.facePort - The port the pinned text face is served on.
  * @returns The file that was written.
  */
 async function tracedCapture(
   surface: AppSurface,
   theme: Theme,
-  context: { readonly url: string; readonly storageKey: string; readonly outputDirectory: string },
+  context: CaptureContext,
 ): Promise<string> {
   const trace = startTrace();
   try {
@@ -1015,6 +1036,7 @@ function refuseReusedServer(started: StartedServer, surfaces: readonly AppSurfac
  * @param options.themes - The palettes to capture each one in.
  * @param options.outputDirectory - Where the pictures go.
  * @param options.port - The port the dev server runs on.
+ * @param options.facePort - The port to serve the pinned text face on.
  * @returns Every file written, in the order it was written.
  */
 export async function captureAppWeb({
@@ -1022,14 +1044,17 @@ export async function captureAppWeb({
   themes,
   outputDirectory,
   port,
+  facePort,
 }: {
   readonly surfaces: readonly AppSurface[];
   readonly themes: readonly Theme[];
   readonly outputDirectory: string;
   readonly port: number;
+  readonly facePort: number;
 }): Promise<readonly string[]> {
   const started = await startAppServer(port);
   refuseReusedServer(started, surfaces);
+  const faceServer = await servePinnedFace(facePort);
   try {
     const url = `http://${LOOPBACK}:${String(port)}/`;
     const storageKey = sessionStorageKey(await readSupabaseUrl(port));
@@ -1042,11 +1067,14 @@ export async function captureAppWeb({
     const written: string[] = [];
     for (const surface of surfaces) {
       for (const theme of themes) {
-        written.push(await tracedCapture(surface, theme, { url, storageKey, outputDirectory }));
+        written.push(
+          await tracedCapture(surface, theme, { url, storageKey, outputDirectory, facePort }),
+        );
       }
     }
     return written;
   } finally {
     stopAppServer(started);
+    await closeServer(faceServer);
   }
 }

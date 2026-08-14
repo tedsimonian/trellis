@@ -85,6 +85,17 @@ They fix the whole control rather than the mark alone, which is why the app draw
 The mark's size and colours may not be changed, it may not be stretched, and it may not sit on a fill that is not one of Google's three.
 `apps/app/src/ui/google-button.tsx` states every figure and where Google states it.
 
+## Roboto, served by the visual harness and shipped nowhere
+
+The comparison harness draws both sides of a picture in one pinned face, so that neither side resolves a family name against whatever the capture machine has installed.
+That face is Roboto, the variable cut, version 3.015, under the [SIL Open Font Licence 1.1](https://openfontlicense.org).
+The file and the licence are committed together in `tools/visual-harness/assets/fonts`, and the README beside them records where it came from, its axes and its checksum.
+
+**Nothing about it ships.**
+It is served over loopback to a browser on this machine and no build output carries it, so unlike the two faces in `apps/app/assets/fonts` it is not a gate on any release.
+The licence asks for the same two things regardless: the copyright notice travels with the font, which is `Roboto-OFL.txt`, and the Reserved Font Name `Roboto` is not used for a modified version.
+Nothing here modifies the file.
+
 ## PGlite, used only for the immutability probes
 
 `pnpm db:verify` runs the Appendix A probes against [PGlite](https://pglite.dev), an in-process PostgreSQL build.
