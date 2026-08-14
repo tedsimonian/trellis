@@ -101,9 +101,20 @@ const HARNESS_DIARY_LOADING = 'loading';
  * How long the Expo dev server is given to start listening, in milliseconds.
  *
  * Metro's cold start is the slow part, and on a first run it is also resolving
- * the whole workspace.
+ * the whole workspace. Five minutes rather than three, because a continuous
+ * integration runner starts with no Metro cache at all and no warm workspace to
+ * resolve against, and three minutes was not enough for one on 2026-08-14.
  */
-const SERVER_START_TIMEOUT_MS = 180_000;
+const SERVER_START_TIMEOUT_MS = 300_000;
+
+/**
+ * How much of the dev server's own output is kept, in characters.
+ *
+ * Enough to hold whatever Expo said before it gave up, and bounded because
+ * Metro is chatty and nothing here should grow without a limit. The tail is
+ * kept rather than the head: a failure is at the end.
+ */
+const SERVER_OUTPUT_KEPT = 4_000;
 
 /** How often the harness looks to see whether the dev server is up, in milliseconds. */
 const SERVER_POLL_MS = 500;
@@ -279,14 +290,47 @@ async function readProjectRoot(port: number): Promise<string> {
   return manifest.extra?.expoClient?._internal?.projectRoot ?? '';
 }
 
-/** Waits until something answers on a port, or gives up. */
-async function waitForPort(port: number, timeoutMs: number): Promise<void> {
+/**
+ * Waits until something answers on a port, or gives up saying what was said.
+ *
+ * The dev server's own output is quoted into the failure rather than pointed
+ * at. Until 2026-08-14 this said "See the Expo output above" while the server
+ * was spawned with its output discarded, so there never was any: a run that
+ * failed to start told the reader to go and read nothing. That cost a whole
+ * continuous integration cycle to work out.
+ *
+ * @param port - The port to wait on.
+ * @param timeoutMs - How long to wait.
+ * @param said - What the dev server has printed so far.
+ * @throws {Error} When nothing answers in time.
+ */
+async function waitForPort(port: number, timeoutMs: number, said: () => string): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (await portAnswers(port)) return;
     await new Promise((next) => setTimeout(next, SERVER_POLL_MS));
   }
-  throw new Error(`Nothing came up on port ${String(port)}. See the Expo output above.`);
+  const output = said().trim();
+  const quoted = output.length === 0 ? 'It printed nothing at all.' : `It said:\n${output}`;
+  throw new Error(
+    `Nothing came up on port ${String(port)} in ${String(Math.round(timeoutMs / 1000))}s. ${quoted}`,
+  );
+}
+
+/**
+ * Keeps the tail of a child process's output, so a failure can quote it.
+ *
+ * @param child - The process.
+ * @returns What it has printed so far, on both its streams, newest at the end.
+ */
+function keptOutput(child: ChildProcess): () => string {
+  let kept = '';
+  const keep = (chunk: Buffer | string): void => {
+    kept = (kept + String(chunk)).slice(-SERVER_OUTPUT_KEPT);
+  };
+  child.stdout?.on('data', keep);
+  child.stderr?.on('data', keep);
+  return () => kept;
 }
 
 /**
@@ -355,11 +399,15 @@ export async function startAppServer(port: number): Promise<StartedServer> {
       TMPDIR: cacheDirectory(),
     },
     detached: true,
-    stdio: 'ignore',
+    // Piped rather than discarded, so a server that never comes up can say why.
+    // Both streams are drained by `keptOutput`, which is what stops a chatty
+    // Metro filling the pipe and blocking the child it was meant to be watching.
+    stdio: ['ignore', 'pipe', 'pipe'],
   });
+  const said = keptOutput(child);
   child.unref();
 
-  await waitForPort(port, SERVER_START_TIMEOUT_MS);
+  await waitForPort(port, SERVER_START_TIMEOUT_MS, said);
   return { process: child };
 }
 
