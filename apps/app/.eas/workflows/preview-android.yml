@@ -14,12 +14,21 @@
 # Android only, for the reason given in e2e-test-android.yml.
 name: Preview (Android)
 
+# Every push to `develop` starts this, and there is no paths filter on it.
+# A filter over `apps/app/**` read as a cost control and was really a way for
+# the pipeline to skip itself in silence: a merge commit whose tip changes no
+# file matches no path, so the run that should have shipped the merge never
+# started at all. The filter was wrong about the app as well, because the
+# bundle carries the workspace packages and the generated season, so a change
+# with nothing under `apps/app` in it can still change what the phone draws.
+#
+# The fingerprint job below is the real cost control, and it stops the build
+# rather than skipping the run: EAS compares its own fingerprint of the native
+# project against the builds it already holds, so a merge that left the native
+# side alone costs an over-the-air update instead of an Android build.
 on:
   push:
     branches: ['develop']
-    paths:
-      - apps/app/**
-      - '!apps/app/**/*.md'
 
 jobs:
   fingerprint:
