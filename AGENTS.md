@@ -971,6 +971,14 @@ It groups the way the design system's container readiness card does, one job per
 **No price, no shop and no link, ever.** Design system amendment A10, gated by a test over the whole template catalogue.
 The have-or-need mark lives on the planting in `packages/domain/src/garden.ts`, and `readinessMarkFor` is its only reader.
 
+**The day's temperature is the median of four national models, never Open-Meteo's own pick.**
+Passing no `models` parameter resolves to `best_match`, which chooses a **different** national model per location: at Minneapolis it picks an accurate one and at Seoul it picks the Japanese model, which read 27.3C on a day four other models and two independent observations said 33.
+Every fixture and test garden in this repository is Minneapolis, which is why nothing caught it for months.
+So `packages/weather/src/open-meteo.ts` takes the median of the same four models `MULTI_MODEL_MEMBERS` already names for the frost probability, from the same second request, with the maximum added beside the minimum.
+Measured error over 40 days: 0.89 at Seoul and 0.77 at Minneapolis, against `best_match` at 1.46 and 1.03.
+A model that answers nothing for a day is left out of the median rather than counted, and the aggregate series is the last resort on a day none of the four answered.
+Captain's decision, 14 August 2026.
+
 **The free tier of Open-Meteo is non-commercial.**
 See `docs/licensing.md`.
 It is a release gate, not a preference.
