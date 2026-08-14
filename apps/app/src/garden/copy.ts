@@ -370,7 +370,14 @@ export function plantChip(cropName: string, count: number, sown: boolean): strin
 }
 
 /**
- * The one line under the picture that says what the whole space holds.
+ * What a whole space holds, on the card that stands for it in the switcher.
+ *
+ * The switcher's card is the only reader. The opened space drew this same
+ * sentence between its chips and its card until 2026-08-14, and the captain's
+ * decision of that date dropped it there: no card in the bundle draws it, and
+ * the chips above it already state the same two counts. A card in the switcher
+ * carries no chips, so the counts are new there and the line stays. See
+ * `data/decisions/2026-08-14-space-summary-line.md`.
  *
  * @param plants - How many plants are in the ground.
  * @param containers - How many containers they are in.

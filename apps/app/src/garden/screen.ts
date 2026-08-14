@@ -92,8 +92,6 @@ export interface SpaceView {
    * captain's decision of 9 August 2026 rules out. See `group.ts`.
    */
   readonly groups: readonly PlantGroup[];
-  /** One line under the picture, or null for a space with nothing in it. */
-  readonly summary: string | null;
   /** The jobs open in this space today, in the order the day would hand them over. */
   readonly tasks: readonly Task[];
   /** The containers the scene is not drawing, or empty where it draws them all. */
@@ -237,7 +235,6 @@ function spaceView(
     scene: plotScene({ space, plants, asking }),
     needs,
     groups: plantGroups(space, garden.crops),
-    summary: planted === 0 ? null : spaceSummary(planted, containers),
     tasks,
     quiet,
     quietHeading: quiet.length === 0 ? null : quietContainersHeading(quiet.length),

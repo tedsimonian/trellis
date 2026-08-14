@@ -105,7 +105,6 @@ const VIEW: SpaceView = {
   scene: plotScene({ space: SPACE, plants: new Map(), asking: new Set() }),
   needs: new Map(),
   groups: GROUPS,
-  summary: 'Three crops growing.',
   tasks: [],
   quiet: [],
   quietHeading: QUIET_HEADING,

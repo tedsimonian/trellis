@@ -362,7 +362,6 @@ const VIEW: SpaceView = {
   scene: SCENE,
   needs: new Map(),
   groups: [],
-  summary: null,
   tasks: [],
   quiet: [],
   quietHeading: QUIET_HEADING,
