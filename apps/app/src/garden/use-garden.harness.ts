@@ -1,7 +1,14 @@
 import type { ReadinessMark, UnitPreferences } from '@trellis/domain';
 import { useState } from 'react';
 
-import { HARNESS_CLOCK, HARNESS_GARDEN, HARNESS_SEASON, HARNESS_TODAY } from './harness-garden';
+import {
+  HARNESS_CLOCK,
+  HARNESS_CROWDED_GARDEN,
+  HARNESS_CROWDED_SEASON,
+  HARNESS_GARDEN,
+  HARNESS_SEASON,
+  HARNESS_TODAY,
+} from './harness-garden';
 import { nextMark, withMark, type SupplyMarks } from './marks';
 import { gardenScreen } from './screen';
 import { useGarden as useRealGarden, type GardenHandle } from './use-garden.ts';
@@ -40,44 +47,60 @@ import { useGarden as useRealGarden, type GardenHandle } from './use-garden.ts';
  */
 export const HARNESS_GARDEN_KEY = 'trellis.harness.garden.v1';
 
+/** The eight-space garden the design system's own garden cards are drawn on. */
+const PROTOTYPE_GARDEN = 'prototype';
+
+/** The one space of twelve beds, which is the garden the picture has to re-pack. */
+const CROWDED_GARDEN = 'crowded';
+
+/** Which garden the harness is standing the app on. */
+type HarnessGarden = typeof PROTOTYPE_GARDEN | typeof CROWDED_GARDEN;
+
 /**
- * Whether the harness asked for the fixture garden.
+ * Which fixture garden the harness asked for, or null for the app's own.
+ *
+ * `prototype` is the eight-space garden the design system draws and `crowded`
+ * is the one space of twelve beds the re-packing needs; `harness-garden.ts`
+ * says what each is for. Anything else is nothing, so a stale mark draws the
+ * real garden rather than a garden nobody chose.
  *
  * `localStorage` and not `AsyncStorage`, because this is answered during the
  * first render and an asynchronous read would draw the real garden for a frame
  * first. It exists only on the web, which is the only place the harness runs.
  *
- * @returns True where the flag is set.
+ * @returns The garden asked for, or null.
  */
-function fixtureAsked(): boolean {
+function gardenAsked(): HarnessGarden | null {
   try {
-    return globalThis.localStorage.getItem(HARNESS_GARDEN_KEY) === 'on';
+    const asked = globalThis.localStorage.getItem(HARNESS_GARDEN_KEY);
+    return asked === PROTOTYPE_GARDEN || asked === CROWDED_GARDEN ? asked : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
 /**
- * The Garden tab, drawn on the fixture garden.
+ * The Garden tab, drawn on one of the fixture gardens.
  *
  * @param units - The gardener's two unit settings, which every figure is written in.
+ * @param which - Which fixture garden to stand on.
  * @returns The screen and the three ways to change it.
  */
-function useFixtureGarden(units: UnitPreferences): GardenHandle {
+function useFixtureGarden(units: UnitPreferences, which: HarnessGarden): GardenHandle {
   const [openSpaceId, setOpenSpaceId] = useState<string | null>(null);
   const [atIndex, setAtIndex] = useState(false);
   const [marks, setMarks] = useState<SupplyMarks>({});
   const [counting, setCounting] = useState<string | null>(null);
 
-  const plantings = HARNESS_GARDEN.spaces.reduce(
-    (total, space) => total + space.plantings.length,
-    0,
-  );
+  const crowded = which === CROWDED_GARDEN;
+  const garden = crowded ? HARNESS_CROWDED_GARDEN : HARNESS_GARDEN;
+  const season = crowded ? HARNESS_CROWDED_SEASON : HARNESS_SEASON;
+  const plantings = garden.spaces.reduce((total, space) => total + space.plantings.length, 0);
 
   return {
     screen: gardenScreen({
-      garden: HARNESS_GARDEN,
-      season: HARNESS_SEASON,
+      garden,
+      season,
       today: HARNESS_TODAY,
       clock: HARNESS_CLOCK,
       units,
@@ -122,9 +145,10 @@ function useFixtureGarden(units: UnitPreferences): GardenHandle {
  * @returns The screen and the three ways to change it.
  */
 export function useGarden(units: UnitPreferences): GardenHandle {
+  const asked = gardenAsked();
   const real = useRealGarden(units);
-  const fixture = useFixtureGarden(units);
-  return fixtureAsked() ? fixture : real;
+  const fixture = useFixtureGarden(units, asked ?? PROTOTYPE_GARDEN);
+  return asked === null ? real : fixture;
 }
 
 export type { GardenHandle } from './use-garden.ts';

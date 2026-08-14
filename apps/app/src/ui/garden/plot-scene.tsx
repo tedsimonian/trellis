@@ -6,6 +6,7 @@ import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 import type { Need } from '../../garden/attention';
 import { containerCaption } from '../../garden/copy';
 import {
+  SCENE_ASPECT,
   SCENE_GUTTER,
   type GroundLayer,
   type PlacedContainer,
@@ -294,6 +295,32 @@ function ContainerView({
  */
 const SCENE_INSET = tokens.space.sm;
 
+/**
+ * How tall the drawing may be drawn, in dp.
+ *
+ * The captain settled it on 14 August 2026, and stated it as a height in
+ * device-independent pixels rather than as a proportion of the screen: 250dp
+ * keeps the size the picture is drawn at today, and a gardener who has seen
+ * their garden at one size and sees it smaller on a bigger phone reads that as
+ * the app getting worse. The proportional alternative, 200dp against the
+ * shortest supported screen's scrolling area, was rejected with it.
+ *
+ * The design system publishes no token for this, so it is a named constant here
+ * until it does, in the same way `DAY_BAR_MIN_HEIGHT` names the figure its own
+ * card draws. It binds only on a screen wider than about 408dp: at the 412dp the
+ * system draws, the fixed shape wants 256dp and this holds it to 250.
+ */
+const PLOT_MAX_HEIGHT = 250;
+
+/**
+ * How wide that ceiling leaves the drawing.
+ *
+ * Derived from the ceiling and the picture's own fixed shape, so the two can
+ * never disagree. The picture stops growing rather than being squashed: the
+ * shape is `garden-plot.html`'s and the ceiling decides how big it is drawn.
+ */
+const PLOT_MAX_WIDTH = PLOT_MAX_HEIGHT * SCENE_ASPECT;
+
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     caption: {
@@ -308,6 +335,15 @@ function createStyles(scheme: ColorScheme) {
     // The whole space: the drawing takes the wider inset of its own.
     drawingSpace: {
       paddingHorizontal: SCENE_INSET,
+    },
+    // The picture itself: one fixed shape, filling the width it is given until
+    // the ceiling stops it, and centred in whatever is left after that.
+    picture: {
+      alignSelf: 'center',
+      aspectRatio: SCENE_ASPECT,
+      maxHeight: PLOT_MAX_HEIGHT,
+      maxWidth: PLOT_MAX_WIDTH,
+      width: '100%',
     },
     // Part of something else: the drawing stays in the reading column, so both
     // halves take the same inset.
@@ -412,11 +448,7 @@ export function PlotSceneView({
   return (
     <View style={styles.frame}>
       <View style={width === 'column' ? styles.drawingColumn : styles.drawingSpace}>
-        <View
-          accessibilityLabel={label}
-          accessibilityRole="image"
-          style={{ aspectRatio: scene.width / scene.height }}
-        >
+        <View accessibilityLabel={label} accessibilityRole="image" style={styles.picture}>
           <SceneDrawing needs={needs} scene={scene} />
         </View>
       </View>

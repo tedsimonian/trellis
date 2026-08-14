@@ -147,6 +147,11 @@ export const WITHOUT_COUNTERPART: readonly Uncounterparted[] = [
   },
   {
     side: 'app',
+    surface: 'garden-crowded',
+    why: 'The prototype draws no space that fills the picture. This is twelve beds in one box, which is the only way to see the drawing re-pack into more, smaller columns rather than grow taller.',
+  },
+  {
+    side: 'app',
     surface: 'diary-loading',
     why: "`component-states.html` draws the lane's skeleton under Loading, and the prototype has no loading state.",
   },
