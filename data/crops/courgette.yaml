@@ -17,7 +17,7 @@
 # record that carries both sexes and answers nothing at the flowering stage.
 
 slug: courgette
-version: 1
+version: 2
 common_name: Courgette
 scientific_name: Cucurbita pepo
 gbif_usage_key: 2874508

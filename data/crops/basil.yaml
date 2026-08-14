@@ -6,7 +6,7 @@
 # date than the average last frost, and the difference is the whole plant.
 
 slug: basil
-version: 1
+version: 2
 common_name: Basil
 scientific_name: Ocimum basilicum
 gbif_usage_key: 2927096

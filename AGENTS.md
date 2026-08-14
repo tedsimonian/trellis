@@ -201,6 +201,11 @@ The contract is the one the schema encodes: `crops.published_version` mirrors th
 Three columns are left null because no curated field answers them; `tools/crop-publish/README.md` names them and says why, and reshaping them into ranges would be a migration.
 The command is not in CI and must not be: it needs a secret and writes to a live project.
 
+**Which records need a version bump is a question only the database can answer, and `pnpm crops:publish --dry-run` is what asks it.**
+It reads each `crops` row's stored `document` back and compares it key-sorted against the record on disk, so it names every record that disagrees with what is published.
+Counting the files a branch touched answers a different question: a record that has never been published has no predecessor to differ from and enters the catalogue at version 1, however much its file has changed.
+Raising a version also rewrites `apps/app/src/generated/crop-catalogue.ts` and the `crop_version` on every seeded task, so run `pnpm seed:generate` after a bump or `pnpm seed:check` fails.
+
 **Everything else in the database is per-person and comes from somebody using the app.**
 `profiles` is written by `ensure_profile` at sign-in, `create_garden` writes the space and everything under it at the end of onboarding, and tasks and diary entries follow from what that person does.
 The only other non-personal table is `climate_cells`, which is a derived cache keyed on a rounded coordinate and is filled when a garden needs its cell rather than seeded ahead of time.
