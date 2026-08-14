@@ -68,8 +68,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # npm rather than pnpm, because a runner's PNPM_HOME is not on PATH and
+      # `pnpm add -g` refuses rather than installing. The harness spawns this by
+      # name, so it has to be on PATH.
       - name: Install the browser wrapper
-        run: pnpm add -g chrome-devtools-axi@"$CHROME_DEVTOOLS_AXI_VERSION"
+        run: npm install -g chrome-devtools-axi@"$CHROME_DEVTOOLS_AXI_VERSION"
+
+      - name: Check the browser wrapper answers
+        run: chrome-devtools-axi --version
 
       # The prototype side is a checked-in baseline and is not captured here.
       # It is four files in a Claude Design project, it is not in this
@@ -95,5 +101,8 @@ jobs:
         with:
           name: visual-comparison
           path: shots/
-          if-no-files-found: error
+          # A warning rather than an error. Whether the comparison ran is the
+          # comparison step's own verdict; a second failure here would only say
+          # the same thing again, less clearly.
+          if-no-files-found: warn
           retention-days: 14
