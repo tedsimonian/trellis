@@ -8,6 +8,7 @@ import { captureAppDevice } from './app-device.js';
 import { APP_PORT, captureAppWeb } from './app-web.js';
 import * as chrome from './chrome.js';
 import { isTheme, THEMES, type Theme } from './device.js';
+import { drivable, unreachableReason } from './flow.js';
 import { capturePrototype, PROTOTYPE_PORT } from './prototype.js';
 import { APP_SURFACES, PROTOTYPE_SURFACES, selectSurfaces, type AppSurface } from './surfaces.js';
 
@@ -35,11 +36,16 @@ const DEFAULT_OUTPUT_DIR = 'shots';
 const USAGE = `
 Usage:
   pnpm shots proto  [--surface <name,...>] [--theme light|dark] [--out <dir>] [--proto-dir <dir>] [--port <n>] [--list]
-  pnpm shots app    [--surface <name,...>] [--theme light|dark] [--out <dir>] [--port <n>] [--via web|device] [--list]
+  pnpm shots app    [--surface <name,...>] [--theme light|dark] [--out <dir>] [--port <n>] [--via web|device] [--serial <id>] [--list]
 
-Writes <out>/<surface>.<theme>.<side>.png at 412 by 760, in both palettes unless
---theme names one. --surface takes a comma separated list and defaults to every
-surface the side has. tools/visual-harness/SURFACES.md names them all.
+Writes <out>/<surface>.<theme>.<side>.png, in both palettes unless --theme names
+one. --surface takes a comma separated list and defaults to every surface the
+side has, and --via device defaults to every surface a phone can be driven to.
+tools/visual-harness/SURFACES.md names them all.
+
+The two browser sides are captured at 412 by 760 at one pixel per CSS pixel. The
+device side is captured at the phone's own size and density, and writes
+device-frames.json beside the pictures saying what those are.
 `.trimStart();
 
 /**
@@ -101,11 +107,18 @@ async function outputDirectory(): Promise<string> {
  * Prints one side's catalogue.
  *
  * @param surfaces - The surfaces that side offers.
+ * @param note - What else to say about each one, where a route has something to
+ *   say. The device route names why it cannot reach a surface, which is the
+ *   question a person reading this list on that route is asking.
  */
-function listSurfaces(surfaces: readonly { name: string; summary: string }[]): void {
+function listSurfaces<T extends { name: string; summary: string }>(
+  surfaces: readonly T[],
+  note?: (surface: T) => string,
+): void {
   const width = Math.max(...surfaces.map((surface) => surface.name.length));
   for (const surface of surfaces) {
-    process.stdout.write(`  ${surface.name.padEnd(width)}  ${surface.summary}\n`);
+    const said = note === undefined ? '' : note(surface);
+    process.stdout.write(`  ${surface.name.padEnd(width)}  ${surface.summary}${said}\n`);
   }
 }
 
@@ -122,35 +135,6 @@ async function runPrototype(): Promise<readonly string[]> {
     outputDirectory: await outputDirectory(),
     port: requestedPort(PROTOTYPE_PORT),
   });
-}
-
-/**
- * Captures one surface from the phone itself.
- *
- * The device route photographs whatever is already on screen rather than
- * driving anything, so the two flags name the picture rather than choosing it,
- * and asking for more than one of either would file several photographs of the
- * same screen under different names.
- *
- * @param surfaces - The surfaces asked for, of which there must be one.
- * @param themes - The palettes asked for, of which there must be one.
- * @param directory - Where the picture goes.
- * @returns The file that was written.
- * @throws {Error} When more than one of either was asked for.
- */
-function runAppOnDevice(
-  surfaces: readonly AppSurface[],
-  themes: readonly Theme[],
-  directory: string,
-): readonly string[] {
-  const [only] = surfaces;
-  const [palette] = themes;
-  if (surfaces.length !== 1 || only === undefined || palette === undefined) {
-    throw new Error(
-      'The device route photographs whatever is already on the phone, so it takes one --surface and one --theme.',
-    );
-  }
-  return [captureAppDevice(only, palette, directory)];
 }
 
 /** The two ways a picture of the app can be taken. */
@@ -173,18 +157,72 @@ function requestedRoute(): AppRoute {
   return value as AppRoute;
 }
 
+/**
+ * The app surfaces a route offers when nothing names any.
+ *
+ * The whole catalogue on the browser, and on a phone the ones the app can
+ * genuinely be put into, because the rest need a stand-in that only a browser
+ * can reach. A run that named surfaces by hand still gets what it asked for and
+ * is refused by name; see `refuseWhatCannotBeDriven` in `app-device.ts`.
+ *
+ * @param route - Which route the run is taking.
+ * @returns The surfaces to capture when `--surface` was absent.
+ */
+function offeredBy(route: AppRoute): readonly AppSurface[] {
+  return route === 'device' ? drivable(APP_SURFACES) : APP_SURFACES;
+}
+
+/**
+ * One line about a surface a phone cannot be put into, for `--list`.
+ *
+ * @param surface - The surface.
+ * @returns The note, or an empty string where the phone can reach it.
+ */
+function deviceNote(surface: AppSurface): string {
+  const why = unreachableReason(surface);
+  return why === null ? '' : `\n      Not on a phone: ${why}.`;
+}
+
+/**
+ * Prints the app side's surfaces when `--list` was asked for.
+ *
+ * @param route - Which route was asked for, since the phone annotates the list.
+ * @returns Whether it printed, which is whether the run is over.
+ */
+function listedApp(route: AppRoute): boolean {
+  if (!process.argv.includes('--list')) return false;
+  listSurfaces([...APP_SURFACES], route === 'device' ? deviceNote : undefined);
+  return true;
+}
+
+/**
+ * Which surfaces this run captures.
+ *
+ * @param route - Which route was asked for, since each offers a different set.
+ * @returns The surfaces, named or defaulted.
+ */
+function appSurfacesFor(route: AppRoute): readonly AppSurface[] {
+  const asked = requestedSurfaces();
+  return asked.length === 0 ? offeredBy(route) : selectSurfaces(APP_SURFACES, asked);
+}
+
 /** Captures the app side, through the browser or through the phone. */
 async function runApp(): Promise<readonly string[]> {
-  if (process.argv.includes('--list')) {
-    listSurfaces([...APP_SURFACES]);
-    return [];
-  }
+  const route = requestedRoute();
+  if (listedApp(route)) return [];
 
-  const surfaces = selectSurfaces(APP_SURFACES, requestedSurfaces());
+  const surfaces = appSurfacesFor(route);
   const themes = requestedThemes();
   const directory = await outputDirectory();
 
-  if (requestedRoute() === 'device') return runAppOnDevice(surfaces, themes, directory);
+  if (route === 'device') {
+    return await captureAppDevice({
+      surfaces,
+      themes,
+      outputDirectory: directory,
+      serial: argument('serial'),
+    });
+  }
   return await captureAppWeb({
     surfaces,
     themes,

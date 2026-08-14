@@ -1225,6 +1225,15 @@ Five things a drawn test needs to know:
 That is how a screen is judged against the prototype without a phone in the room.
 `tools/visual-harness/README.md` says what the comparison proves and what it does not, and `SURFACES.md` beside it names every surface and the prototype state behind it.
 
+**`--via device` drives the captain's own phone rather than photographing whatever is open, and it is the only route that sees more than one width.**
+Maestro writes one flow per picture, the phone is walked to the surface, and the shutter opens only after two checks the route cannot be asked to skip: the tab bar proves which surface is on screen, and `dumpsys window` proves the app is the focused window.
+The second is privacy rather than correctness, and it runs per picture: a blind capture takes a picture of whatever is open, and when this was first measured that was WhatsApp.
+A locked phone is named and the run stops, because unlocking somebody else's handset is not a step a harness takes.
+Three facts about the captain's handset are load bearing and are written up in `tools/visual-harness/README.md`.
+It is a fold with two panels at 707dp and 369dp, so both are photographed, the side label carries the width, and a capture is never resampled onto the 412dp the design system draws.
+A logical display id is not a screen: the window manager calls whichever panel is in use display 0, so `screencap -d` is given the physical `uniqueId` instead.
+And 33 of the 48 surfaces cannot be reached at all, because every browser-side stand-in is linked in off a `localStorage` mark and Hermes has none.
+
 **The app has a web target now, and it exists only for this.**
 `platforms` in `app.config.ts` names `web`, and `react-dom` and `react-native-web` are devDependencies of the workspace root.
 Nothing is built or shipped for the web.

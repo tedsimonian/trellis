@@ -154,9 +154,66 @@ A harness that could only photograph the fold could never review it.
 
 A step that opens an animated surface is waited out rather than raced: `STEP_SETTLE_MS` in `src/app-web.ts` is the longest motion the design system states plus a margin, so a picture is never taken part way through one.
 
+## The device route
+
+`--via device` drives a real phone to a surface rather than photographing whatever is open, so it accepts the same names as the app side and they mean the same screens.
+It reaches 13 of the 48 and refuses the other 35 by name.
+`pnpm shots:app --via device --list` prints the whole table, with the reason on each refusal.
+
+**Reachable.**
+
+| Name                   | How it is reached                                              |
+| ---------------------- | -------------------------------------------------------------- |
+| `tasks`                | The launch screen. Home is where every flow starts.            |
+| `season-sheet`         | The whole season, over the day.                                |
+| `task-detail`          | Tapping the day's job card. Needs a job on the day; see below. |
+| `task-detail-expanded` | The same, with both disclosures open.                          |
+| `garden`               | The Garden tab.                                                |
+| `diary`                | The Diary tab.                                                 |
+| `you`                  | The You tab.                                                   |
+| `garden-foot`          | The Garden tab, scrolled to the purpose row.                   |
+| `garden-purpose`       | The purpose picker over the garden.                            |
+| `garden-plan-held`     | The plan row's held state.                                     |
+| `place`                | Adding a place, from the garden.                               |
+| `place-source`         | The same flow, on the source question.                         |
+| `account`              | The You tab's last row.                                        |
+
+**Refused, grouped by the reason.**
+
+| Count | Surfaces                                                                                                             | Why                                                                                                                                             |
+| ----- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| 18    | every `onboarding-*`, `add-space-grow`, `add-space-name`                                                             | Onboarding is opened by naming a screen, and the stand-in reads that name out of `localStorage`, which Hermes does not have.                    |
+| 6     | `garden-index`, `garden-space`, `garden-count`, `garden-allotment`, `garden-allotment-quiets`, `season-sheet-garden` | Each is drawn on the fixture garden, which is linked in off a `localStorage` mark.                                                              |
+| 5     | every `signin-*`                                                                                                     | Each is drawn with no session, and the only way to reach that on a phone is `clearState`, which would sign the captain out of their own garden. |
+| 2     | `daily-message`, `daily-message-off`                                                                                 | The screen is opened off a `localStorage` mark, and the shipped row carries no handler.                                                         |
+| 2     | `account-working`, `account-failed`                                                                                  | Both are driven by the sign-in stand-in, which reads its state out of `localStorage`.                                                           |
+| 1     | `diary-loading`                                                                                                      | The diary is held unread off a `localStorage` mark.                                                                                             |
+| 1     | `diary-filed`                                                                                                        | Reaching it answers one of the captain's own jobs, which files a real entry in their real diary.                                                |
+
+33 of the 35 are the same fact wearing different clothes.
+The browser route reaches a stand-in by writing a mark into `localStorage` before the bundle loads; Hermes has no `localStorage`, so on a phone every mark reads as absent and the stand-in delegates to the real module and draws the real thing.
+Lifting that is a change to the app, not to this harness: the stand-ins would have to take their answer from somewhere Hermes has, such as an intent extra on the launch, and `use-onboarding.harness.ts` is where it would start.
+
+The other two are refused because the cost is the captain's rather than the harness's, and no change to the app makes them free.
+
+**Two of the thirteen are recognised by something other than the web route's sentence.**
+`drawnWhen` describes a surface as the browser route stages it, on the seeded Minneapolis garden.
+A phone drives the gardener's own garden, so a sentence out of the seeded one is somebody else's bed: `garden` is recognised on a phone by the heading over the list of what each plant needs, which is product copy, through `drawnWhenOnDevice`.
+`season-sheet` is the other: its sheet covers the tab bar, so the chrome half of its arrival check is the one a pushed screen makes rather than the one a destination makes, through `coversTheTabBar`.
+Neither is a looser check. Both are the same claim made against something that is true on a phone.
+
+**Two of the thirteen depend on the day.**
+`task-detail` and `task-detail-expanded` are reached by pressing the day's job card, and the captain's own garden had no job at all on 14 August 2026: the day drew "Nothing needs you today."
+They are refused by the arrival check on such a day rather than photographed empty, which is correct and is not a defect.
+Capture them on a day the garden is asking for something.
+
 ## Adding a surface
 
 Add it to `PROTOTYPE_SURFACES` or `APP_SURFACES` in `src/surfaces.ts`, then add its row above.
 A prototype surface needs the state patch that reaches it.
 An app surface needs whether it is behind the session, and the accessible names of the controls pressed after load, in order.
 An onboarding surface needs `onboardingAt` instead: the route's own name, and a question index after a colon for step three.
+
+Then say whether a phone can reach it.
+`unreachableReason` in `src/flow.ts` is the whole of that answer and it is read off the surface's own fields, so a surface that names a stand-in is refused without anybody remembering to refuse it.
+A surface that costs the captain something to reach needs a field saying so, the way `answersAJob` does, because that is a fact about the surface rather than about the route.
