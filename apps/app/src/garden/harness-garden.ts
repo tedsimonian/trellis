@@ -56,6 +56,16 @@ export const HARNESS_CLOCK = new Date('2027-04-15T12:42:00.000Z');
 /** How cold a frost job's forecast low is, in the Celsius every source states one in. */
 const FROST_LOW_C = -2;
 
+/**
+ * How many pots stand on the porch step inside the Back beds scene.
+ *
+ * Two, because `garden-plot.html` draws two of them there and its carousel card
+ * for the same containers reads `2 pots`. It is one figure rather than two: the
+ * container holds this many pots and the planting puts one plant in each, which
+ * is what the card draws and what its `Tomato 2` chip counts.
+ */
+const PORCH_POTS = 2;
+
 /** The seven beds on the allotment, which is where its containers start. */
 const ALLOTMENT_BEDS: readonly ContainerFixture[] = [
   { id: 'plot-bed-one', kind: 'raised_bed', label: 'Bed one' },
@@ -141,10 +151,27 @@ const SPACES: readonly SpaceFixture[] = [
     containers: [
       { id: 'bed-one', kind: 'raised_bed', label: 'Bed one' },
       { id: 'bed-two', kind: 'raised_bed', label: 'Bed two' },
+      // The third container the card's scene draws, under the two beds: two
+      // terracotta pots captioned `Porch step`, which its own carousel card
+      // calls `2 pots`. Without it the app drew bare ground across the whole
+      // lower half of the box, and the pair's colour score read the terracotta
+      // the design draws there as a difference.
+      { id: 'beds-porch-pots', kind: 'pot', label: 'Porch step', quantity: PORCH_POTS },
     ],
     plantings: [
       { id: 'bed-one-radish', container: 'bed-one', crop: RADISH, quantity: 8 },
       { id: 'bed-two-tomato', container: 'bed-two', crop: TOMATO, quantity: 3 },
+      // One plant per pot, and tomato at the seedling stage because the card
+      // names both twice: the chip under the scene reads `Tomato 2` and the job
+      // on it is `Move the tomato seedlings under cover`, drawn with the same
+      // seedling glyph the two beds above it use.
+      {
+        id: 'beds-porch-tomato',
+        container: 'beds-porch-pots',
+        crop: TOMATO,
+        quantity: PORCH_POTS,
+        stage: 'seedling',
+      },
     ],
   },
   {
