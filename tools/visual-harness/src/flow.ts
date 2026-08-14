@@ -557,7 +557,7 @@ const CANNOT_DRIVE: readonly {
     why: 'the sign-in and sign-out states are driven by `google-auth.harness.ts`, which reads its state out of `localStorage`, which Hermes does not have',
   },
   {
-    holds: (surface) => surface.fixtureGarden === true,
+    holds: (surface) => surface.fixtureGarden !== undefined,
     why: 'it is drawn on the fixture garden, which `use-garden.harness.ts` links in off a mark in `localStorage`, which Hermes does not have',
   },
   {

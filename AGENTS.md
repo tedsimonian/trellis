@@ -464,6 +464,13 @@ The artefact the app carries is a window onto a season rather than the season it
 `apps/app/src/garden/plot.ts` works the whole scene out as numbers, `apps/app/src/ui/garden/` fills each shape with a token, and nothing in between decides anything.
 A word inside an SVG scene would be drawn at the scene's own scale rather than at a step of the type scale, so it could honour neither the outdoor floor of 15 nor the phone's text size; anything the picture cannot carry is stated underneath it in real type, which is what the captions are.
 The frame never grows and there is no pan or zoom: a July scene is drawn in the same box as an April one and the plants get smaller inside it.
+
+**That box is a fixed 348 by 230, always, and the picture is drawn no taller than 250dp.**
+The captain settled all three parts on 2026-08-14, and they are one answer rather than three behaviours.
+`garden-plot.html`'s own `viewBox` is the shape, so `plotScene` returns the card's height and never the sum of its rows; a small garden gets more ground under it rather than a shorter picture.
+A garden too big for the box re-packs into more, smaller columns rather than growing the box, which is what `packToFit` in `apps/app/src/garden/plot.ts` does: the column count is the only lever, because a container's height is scaled from its column's width.
+The 250dp ceiling is `PLOT_MAX_HEIGHT` in `apps/app/src/ui/garden/plot-scene.tsx`, and it binds above about 408dp of drawn width, so at the 412dp the design system draws it holds a picture that wants 256dp to 250.
+Measured before the change: 388 by 167dp in the app against 388 by 256dp in the design, on the same garden.
 One scene serves both sizes and `drawnAs` is the only thing that changes between them: a thumbnail stands a couple of plants per container instead of the whole bed, because the same geometry shrunk to 57dp drew a plant five pixels across and said nothing was growing there at all.
 The ground and the containers are identical at both sizes, since a thumbnail that simplified those would be a different place.
 
@@ -1328,6 +1335,10 @@ Both changes move the EAS fingerprint, so the first merge after they landed buil
 **Adding a space is photographed by naming the flow in front of the screen.**
 `another-space/Grow` and `another-space/Name` are the two of its six screens with a picture: the one screen the two flows draw differently, and the one screen only this flow has.
 Only the Garden tab reaches that flow, and only from a garden a browser has never had.
+
+**There are two fixture gardens, and a surface names which one it wants.**
+`prototype` is the eight-space garden the design system's garden cards are drawn on.
+`crowded` is one space of twelve beds and `garden-crowded` is its only surface: the prototype's largest space holds fourteen containers of which three ask, so its drawing shortlists rather than re-packs and no other picture shows what the drawing does when everything a space holds has to fit one fixed box.
 
 **Onboarding is photographed by naming the screen, not by walking to it.**
 Every screen after the first sits behind a device location fix and two network lookups that a browser does not have, so `apps/app/src/onboarding/use-onboarding.harness.ts` opens the real flow on a named screen with the seeded garden already answered.

@@ -17,6 +17,16 @@ import { densityOf, plotScene, type PlotScene } from './plot';
 /** Nothing in this garden is asking for anything, which is most days. */
 const QUIET = new Set<string>();
 
+/**
+ * The picture's own box, which `garden-plot.html` states as `viewBox="0 0 348 230"`.
+ *
+ * The card's figures rather than the module's, so that a change to the constant
+ * in `plot.ts` has to be a decision about the design rather than a rename that
+ * carried the test along with it.
+ */
+const CARD_WIDTH = 348;
+const CARD_HEIGHT = 230;
+
 /** One crop per archetype the tests below plant. */
 const CROPS = cropsOf([cropOf('radish', 'Radish', 'root'), cropOf('tomato', 'Tomato', 'fruiting')]);
 
@@ -28,6 +38,20 @@ function bedOf(plants: number, stage: 'seedling' | 'harvest' = 'seedling'): Plot
     plantings: [{ id: 'planting', container: 'bed', crop: 'radish', quantity: plants, stage }],
   });
   return plotScene({ space, plants: plantsByContainer(space, CROPS), asking: QUIET });
+}
+
+/** A garden of one kind of container, every one of them asking for something. */
+function gardenOf(containers: number, kind: 'raised_bed' | 'ground' | 'pot'): PlotScene {
+  const held = Array.from({ length: containers }, (_unused, index) => ({
+    id: `container-${String(index)}`,
+    kind,
+  }));
+  const space = gardenSpaceOf({ id: 'space', containers: held });
+  return plotScene({
+    space,
+    plants: new Map(),
+    asking: new Set(held.map((container) => container.id)),
+  });
 }
 
 describe('densityOf', () => {
@@ -117,6 +141,41 @@ describe('plotScene', () => {
       null,
       null,
     ]);
+  });
+
+  it("draws the same box whatever the garden, which is the card's own", () => {
+    // The captain fixed the shape on 14 August 2026: 348 by 230, always. Before
+    // that the height was the sum of the rows, so one bed drew a shorter picture
+    // than six and the app drew 167dp where the design drew 256dp.
+    for (const scene of [bedOf(2), bedOf(22), gardenOf(12, 'raised_bed'), gardenOf(14, 'pot')]) {
+      expect(scene.width).toBe(CARD_WIDTH);
+      expect(scene.height).toBe(CARD_HEIGHT);
+    }
+  });
+
+  it('re-packs a garden too big for the box into more, smaller columns', () => {
+    const two = gardenOf(2, 'raised_bed');
+    const six = gardenOf(6, 'raised_bed');
+    const twelve = gardenOf(12, 'raised_bed');
+    const width = (scene: PlotScene): number => scene.containers[0]?.width ?? 0;
+
+    // More containers means narrower ones, and a container keeps its own
+    // proportions, so a denser row is a shorter row as well as a narrower one.
+    expect(width(six)).toBeLessThan(width(two));
+    expect(width(twelve)).toBeLessThan(width(six));
+    expect(twelve.containers[0]?.height ?? 0).toBeLessThan(six.containers[0]?.height ?? 0);
+  });
+
+  it('keeps every container it drew inside the box rather than cropping one', () => {
+    for (const count of [1, 2, 6, 7, 12]) {
+      for (const kind of ['raised_bed', 'ground', 'pot'] as const) {
+        const scene = gardenOf(count, kind);
+        expect(scene.notDrawn).toBe(0);
+        for (const container of scene.containers) {
+          expect(container.y + container.height).toBeLessThanOrEqual(CARD_HEIGHT);
+        }
+      }
+    }
   });
 
   it('shortlists to what is asking once the scene can no longer hold them all', () => {
