@@ -8,9 +8,13 @@
 #
 # Once the Expo account is on a paid plan, replace `workflow_dispatch` with the
 # trigger this was written for. The paths filter is the cost control: it keeps
-# the build off pull requests that never touch the app. The concurrency group
-# is the other half, cancelling a run the moment a newer commit lands on the
-# same pull request, so a branch pushed three times in a row costs one build.
+# the build off pull requests that never touch the app. It is safe on a pull
+# request, which is compared against its base branch, and is exactly what the
+# two shipping pipelines had to drop: a push filter reads one commit, so an
+# empty merge commit matches nothing and skips the run in silence.
+# The concurrency group is the other half, cancelling a run the moment a newer
+# commit lands on the same pull request, so a branch pushed three times in a
+# row costs one build.
 #
 #   on:
 #     pull_request:

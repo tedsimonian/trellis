@@ -35,6 +35,9 @@
     // runs in Node beside the two above rather than on the device.
     "app-globals.test.ts",
     "pressable-import.test.ts",
+    // Reads the EAS workflow files off disk, so it runs in Node beside the
+    // others rather than on the device.
+    "eas-workflows.test.ts",
     // Compiles a probe through the Babel preset Metro loads, for the same
     // reason and in the same place: Node, at build time, not on the device.
     "react-compiler.test.ts",

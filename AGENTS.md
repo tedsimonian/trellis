@@ -589,8 +589,14 @@ That channel is baked into the binary, which is what keeps the two environments 
 **The pipeline lives on EAS, not in GitHub Actions.**
 `apps/app/.eas/workflows/` holds the workflow files, beside `eas.json` as Expo requires, and the Expo GitHub App triggers them.
 Because the app is not at the repository root, the project's GitHub settings on expo.dev need `Base directory` set to `apps/app`, otherwise nothing is found.
-`preview-android.yml` runs on a push to `develop` that touched `apps/app/**`, and `production-android.yml` is the same file against `main`: each fingerprints the native project, and publishes an update when a matching build already exists rather than building again.
+`preview-android.yml` runs on every push to `develop`, and `production-android.yml` is the same file against `main`: each fingerprints the native project, and publishes an update when a matching build already exists rather than building again.
 They differ only in the branch, the environment, the profile and the update branch, so change one and change the other.
+
+**Neither one carries a paths filter, and adding one back fails the suite.**
+A filter over `apps/app/**` looked like a cost control and was really a way for the pipeline to skip itself in silence, because a merge commit whose tip changes no file matches no path and so starts no run.
+It was wrong about the app as well: the bundle carries the workspace packages and the generated season, so a change with nothing under `apps/app` in it can still change what the phone draws.
+The stop is the fingerprint job instead, which stops the build from inside the run rather than skipping the run, and the comparison is EAS's own rather than a hash this repository works out for itself.
+`apps/app/eas-workflows.test.ts` reads the shipped YAML and holds both halves.
 `e2e-test-android.yml` builds an APK and runs the flows in `apps/app/.maestro/`, and it is manual because a `maestro` job needs a paid Expo plan.
 Validate any of them with `pnpm eas workflow:validate .eas/workflows/<file>`.
 

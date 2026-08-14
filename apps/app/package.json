@@ -52,6 +52,7 @@
     "eslint": "^9.39.1",
     "test-renderer": "^1.2.0",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.46.2"
+    "typescript-eslint": "^8.46.2",
+    "yaml": "^2.8.1"
   }
 }
