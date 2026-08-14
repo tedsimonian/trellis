@@ -15,9 +15,9 @@ name: Visual comparison
 # only thing this changes, and the run says so in as many words on its last line.
 #
 # **Turning it back into a gate is one word.** Add `--gate` to the comparison
-# step below. That is meant to happen: it is tracked as follow-up work, and the
-# moment a surface is brought up to its drawing, gating is what stops it drifting
-# away again.
+# step below. That is meant to happen rather than being a way out, and it is
+# tracked as issue #98 rather than as this comment: the moment a surface is
+# brought up to its drawing, gating is what stops it drifting away again.
 #
 # A run that could not do its job still fails, with or without `--gate`: an
 # unreadable register entry, a stale one, or a pair whose picture is missing.

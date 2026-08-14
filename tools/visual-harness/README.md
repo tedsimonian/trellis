@@ -205,6 +205,7 @@ The exit code is the only thing that changes, and the run's last line says which
 `--gate` on `pnpm shots compare`, which the workflow leaves off with a comment saying where to add it.
 That is meant to happen rather than being a way out: the moment a surface is brought up to its drawing, gating is what stops it drifting away again.
 Doing it per surface would need the register to carry a fourth kind of entry, which is a design this branch deliberately does not invent ahead of a reason.
+Issue #98 is where both halves of that are tracked, because a note in a file is not the same as a ticket somebody is going to be handed.
 
 **A run that could not do its job fails whether or not it is gating.**
 Three things count as that, and none of them is a finding about the app: a register entry that cannot be read, one whose region the two sides now agree about, and a pair whose picture is missing.
