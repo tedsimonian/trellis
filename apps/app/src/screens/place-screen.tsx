@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { deviceDateOf } from '../day/calendar';
 import { textStyle, useThemed } from '../theme';
 import { BackBar } from '../ui/app-bar';
+import { useFootPadding } from '../ui/foot-inset';
 import { Disclosure } from '../ui/controls';
 import { FiguresTable } from '../ui/figures-table';
 import { DueBand } from '../ui/weather-band';
@@ -61,9 +62,10 @@ function createStyles(scheme: ColorScheme) {
       paddingTop: tokens.space.xs,
     },
     // The card pads its scroll `0 12px 16px`, which is the list geometry both
-    // the You tab and the account screen draw.
+    // the You tab and the account screen draw. The 16 at the foot is added to
+    // whatever the phone reserved, because the tab bar is not drawn over this
+    // screen. See `useFootPadding`.
     list: {
-      paddingBottom: tokens.space.md,
       paddingHorizontal: tokens.space.sm,
     },
     page: {
@@ -160,11 +162,12 @@ export function PlaceScreen({
   const styles = useThemed(THEMES);
   const season = useSeason();
   const today = deviceDateOf(useClock());
+  const footPadding = useFootPadding(tokens.space.md);
 
   return (
     <View style={styles.page}>
       <BackBar backLabel={BACK_TO_YOU} onBack={onBack} title={PLACE_TITLE} />
-      <ScrollView contentContainerStyle={styles.list}>
+      <ScrollView contentContainerStyle={[styles.list, { paddingBottom: footPadding }]}>
         <PlaceBody detail={placeDetail(season, today, units)} />
       </ScrollView>
     </View>

@@ -1,7 +1,6 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { SignInOutcome } from '../google-auth';
 import {
@@ -16,6 +15,7 @@ import {
 } from '../sign-in/copy';
 import { textStyle, useThemed } from '../theme';
 import { AppMark } from '../ui/app-mark';
+import { useFootPadding } from '../ui/foot-inset';
 import { GoogleButton } from '../ui/google-button';
 import { FailureCard } from '../ui/statements';
 import { RestBand } from '../ui/weather-band';
@@ -162,15 +162,15 @@ export function SignInScreen({
   landingNote = null,
 }: SignInScreenProps): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const insets = useSafeAreaInsets();
   const [signingIn, setSigningIn] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
   // The card's 16dp under the control, above whatever the phone reserves for
   // its own navigation. The tab bar reads the same inset for the same reason:
   // Android gesture navigation and three-button navigation give different
-  // answers on one device, so a fixed number is wrong on half of them.
-  const footPadding = insets.bottom + tokens.space.md;
+  // answers on one device, so a fixed number is wrong on half of them. See
+  // `useFootPadding`.
+  const footPadding = useFootPadding(tokens.space.md);
 
   const handleSignIn = async (): Promise<void> => {
     setSigningIn(true);

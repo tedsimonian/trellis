@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { FAILED_HEADING, FAILED_SENTENCE, TRY_AGAIN } from '../day/copy';
 import { textStyle, useThemed } from '../theme';
 import { BackBar } from '../ui/app-bar';
+import { useFootPadding } from '../ui/foot-inset';
 import { ChoiceButton } from '../ui/controls';
 import { FailureCard } from '../ui/statements';
 import {
@@ -63,9 +64,10 @@ function createStyles(scheme: ColorScheme) {
     // Between the failure card, the state and the hours. The 16dp the You tab
     // puts between one group and the next, because these are the same thing:
     // groups of a list, under a bar, on the same tab.
+    // The 16 at the foot is added to whatever the phone reserved, because the
+    // tab bar is not drawn over this screen. See `useFootPadding`.
     body: {
       gap: tokens.space.md,
-      paddingBottom: tokens.space.md,
       paddingHorizontal: tokens.layout.screenGutter,
       paddingTop: tokens.space.xs,
     },
@@ -152,12 +154,13 @@ export function DailyMessageScreen({
   readonly onBack: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const footPadding = useFootPadding(tokens.space.md);
   const { enabled, hourLocal } = reach.reach;
 
   return (
     <View style={styles.page}>
       <BackBar backLabel={BACK_TO_YOU} onBack={onBack} title={HOW_I_REACH_YOU} />
-      <ScrollView contentContainerStyle={styles.body}>
+      <ScrollView contentContainerStyle={[styles.body, { paddingBottom: footPadding }]}>
         {reach.saveFailed ? (
           <FailureCard heading={FAILED_HEADING} sentence={FAILED_SENTENCE}>
             <ChoiceButton label={TRY_AGAIN} onPress={reach.retry} />

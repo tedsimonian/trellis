@@ -1,12 +1,12 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { SignOutOutcome } from '../sign-out';
 import { textStyle, useThemed } from '../theme';
 import { BackBar } from '../ui/app-bar';
 import { OutlineButton } from '../ui/controls';
+import { useFootPadding } from '../ui/foot-inset';
 import { FailureCard } from '../ui/statements';
 import {
   ACCOUNT_TITLE,
@@ -133,15 +133,14 @@ export interface AccountScreenProps {
  */
 export function AccountScreen({ email, onSignOut, onBack }: AccountScreenProps): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const insets = useSafeAreaInsets();
   const [signingOut, setSigningOut] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
   // The same reading the sign-in screen takes of the same 16dp: it is measured
   // from whatever the phone reserves for its own navigation rather than from
   // the edge of the glass. The tab bar is not drawn over this screen, so
-  // nothing else is paying that inset for it.
-  const footPadding = insets.bottom + tokens.space.md;
+  // nothing else is paying that inset for it. See `useFootPadding`.
+  const footPadding = useFootPadding(tokens.space.md);
 
   const handleSignOut = async (): Promise<void> => {
     setSigningOut(true);

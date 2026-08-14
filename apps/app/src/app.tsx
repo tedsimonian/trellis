@@ -1,5 +1,4 @@
 import { color, type ColorScheme } from '@trellis/design-tokens';
-import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -13,6 +12,7 @@ import { RecordProvider } from './record/provider';
 import { OnboardingScreen } from './screens/onboarding-screen';
 import { SignInScreen } from './screens/sign-in-screen';
 import { takeLandingNote } from './sign-in/landing-note';
+import { SystemBars } from './system-bars';
 import { ThemeProvider, useScheme, useThemed } from './theme';
 import { useSeasonStore, SeasonProvider } from './use-season';
 import { useSession } from './use-session';
@@ -136,12 +136,12 @@ function Root(): React.JSX.Element {
 /**
  * Everything that has to be inside the theme, which is everything drawn.
  *
- * The status bar is here rather than at the root because its icons are drawn
- * against the app's own canvas: `light` means light content, which is what a
- * dark canvas needs. Asking it to follow the phone instead would leave it
- * unreadable in the one case this whole slice exists for, which is the app
- * being light while the phone is dark because the gardener is standing in
- * the sun.
+ * The system bars are here rather than at the root because the status bar's
+ * icons are drawn against the app's own canvas: `light` means light content,
+ * which is what a dark canvas needs. Asking it to follow the phone instead
+ * would leave it unreadable in the one case this whole slice exists for, which
+ * is the app being light while the phone is dark because the gardener is
+ * standing in the sun. Both bars are hidden; see `system-bars.tsx`.
  *
  * The font gate is inside the palette rather than around it, because the frame it
  * holds is drawn in the app's own canvas colour. It is above the session because
@@ -152,7 +152,11 @@ function Shell(): React.JSX.Element {
   const scheme = useScheme();
   return (
     <>
-      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      <SystemBars scheme={scheme} />
+      {/* The top edge only, and it is still needed with the status bar hidden:
+          a display cutout reserves its strip whether the bar is drawn in it or
+          not. The bottom is every surface's own, because the tab bar is not
+          under all of them. See `ui/foot-inset.ts`. */}
       <SafeAreaView edges={['top']} style={styles.shell}>
         <BundledFontGate>
           <Root />

@@ -3,6 +3,7 @@ import { Modal, StyleSheet, View } from 'react-native';
 
 import { useThemed } from '../theme';
 import { elevation } from './elevation';
+import { useFootPadding } from './foot-inset';
 import { Pressable } from './pressable';
 
 /**
@@ -74,7 +75,6 @@ function createStyles(scheme: ColorScheme) {
       borderTopRightRadius: tokens.radius.xl,
       borderTopWidth: tokens.border.hairline,
       flexShrink: 1,
-      paddingBottom: tokens.space.md,
       paddingHorizontal: tokens.space.md,
       paddingTop: tokens.space.xs,
       // The half of the sheet token this platform reads. See `elevation`.
@@ -89,6 +89,15 @@ function createStyles(scheme: ColorScheme) {
 
 /** Both palettes, built once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+
+/**
+ * How a test finds the raised box every sheet is drawn in.
+ *
+ * It carries the gap under whatever the sheet holds, which is the figure that
+ * has to grow by whatever the phone reserved, and it has no label and no role
+ * of its own.
+ */
+export const SHEET_SURFACE_ID = 'sheet-surface';
 
 /** The handle that says a surface is a sheet. */
 export function SheetGrab(): React.JSX.Element {
@@ -117,13 +126,16 @@ export function SheetSurface({
   readonly children: React.ReactNode;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
+  // The sheet stands on the bottom of the glass, so it and not the tab bar owes
+  // the phone whatever it reserved there. See `useFootPadding`.
+  const footPadding = useFootPadding(tokens.space.md);
   return (
     <Modal animationType="slide" onRequestClose={onDismiss} transparent visible>
       <View style={styles.surface}>
         <Pressable accessibilityRole="button" onPress={onDismiss} style={styles.scrim}>
           <View style={styles.scrimFill} />
         </Pressable>
-        <View style={styles.sheet}>
+        <View style={[styles.sheet, { paddingBottom: footPadding }]} testID={SHEET_SURFACE_ID}>
           <SheetGrab />
           {children}
         </View>

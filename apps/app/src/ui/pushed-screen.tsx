@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { useThemed } from '../theme';
 import { BackBar } from './app-bar';
+import { useFootPadding } from './foot-inset';
 
 /**
  * The frame every screen pushed over a tab is drawn in.
@@ -21,12 +22,15 @@ import { BackBar } from './app-bar';
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     // `flex:1;justify-content:center;padding:24px 0` on the card the purpose
-    // screen was measured from, with the screen's own gutter at the sides.
+    // screen was measured from, with the screen's own gutter at the sides. The
+    // bottom half of that 24 is not here, because the tab bar is not drawn over
+    // a pushed screen and so this is what owes the phone its own strip. See
+    // `useFootPadding`.
     body: {
       flexGrow: 1,
       justifyContent: 'center',
       paddingHorizontal: tokens.layout.screenGutter,
-      paddingVertical: tokens.space.lg,
+      paddingTop: tokens.space.lg,
     },
     page: {
       backgroundColor: color('bg.canvas', scheme),
@@ -37,6 +41,14 @@ function createStyles(scheme: ColorScheme) {
 
 /** Both palettes, built once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+
+/**
+ * How a test finds the block under the bar.
+ *
+ * It carries the gap under the answer, which is the figure that has to grow by
+ * whatever the phone reserved, and it has no label and no role of its own.
+ */
+export const PUSHED_SCREEN_BODY_ID = 'pushed-screen-body';
 
 /**
  * A screen over a tab: the way back, what it is about, and one block.
@@ -58,10 +70,16 @@ export function PushedScreen({
   readonly children: React.ReactNode;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const footPadding = useFootPadding(tokens.space.lg);
   return (
     <View style={styles.page}>
       <BackBar backLabel={backLabel} onBack={onBack} title={title} />
-      <ScrollView contentContainerStyle={styles.body}>{children}</ScrollView>
+      <ScrollView
+        contentContainerStyle={[styles.body, { paddingBottom: footPadding }]}
+        testID={PUSHED_SCREEN_BODY_ID}
+      >
+        {children}
+      </ScrollView>
     </View>
   );
 }
