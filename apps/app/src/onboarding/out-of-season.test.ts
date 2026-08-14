@@ -14,6 +14,7 @@ import { NO_ANSWERS, type OnboardingAnswers } from './answers';
 import { depthBands, lengthBands } from './bands';
 import { shortlistFrom } from './facts';
 import { plannedSeason } from './season-for';
+import { struggleFor, type SpaceFacts } from './shortlist';
 import { isComplete, spaceFrom } from './space';
 
 /**
@@ -212,5 +213,71 @@ describe('the season a gardener gets from it', () => {
     const pastTheForecast = days.slice(7);
 
     expect(pastTheForecast.some((entry) => entry.released.length > 0)).toBe(true);
+  });
+});
+
+/**
+ * A bed that rules nothing out except the date.
+ *
+ * Deep and sunny on purpose. Winter squash and the melons all want more depth
+ * than the seeded bed has, so through `shortlistFrom` they are struggled out on
+ * the container before the calendar is ever read, and the claim below would pass
+ * whatever the date did.
+ *
+ * @param today - The day the gardener is asking on.
+ * @returns The facts `struggleFor` reads.
+ */
+function generousBedOn(today: string): SpaceFacts {
+  return {
+    exposure: 'outdoor',
+    containerKind: 'raised_bed',
+    depthCm: 90,
+    sunHours: 10,
+    climate: MINNEAPOLIS,
+    today: new Date(`${today}T00:00:00.000Z`),
+  };
+}
+
+/** How this bed struggles one crop on one day. */
+function struggleOn(slug: string, today: string) {
+  const crop = CATALOGUE[slug];
+  if (crop === undefined) throw new Error(`The catalogue has no ${slug}.`);
+  return struggleFor(crop, generousBedOn(today), (cm) => `${String(cm)} cm`, 'a raised bed');
+}
+
+describe('a crop whose record states no late sowing', () => {
+  it('leaves the shortlist the day its one window shuts', () => {
+    // Cantaloupe, 20 June. Its curated band shut on 5 May and the record says
+    // there is no second sowing, so it cannot be started. Before the catalogue
+    // carried the claim the engine derived one running to 2 July, so this bed
+    // was offered a cantaloupe today and the plan built from it held no sowing
+    // whatsoever, which is the week of nothing this flow exists to prevent.
+    expect(struggleOn('cantaloupe', '2027-06-20')?.kind).toBe('no_sowing_left');
+  });
+
+  it('says the window shut rather than that the season is too short', () => {
+    // Both facts are about the calendar and only one of them is true here. The
+    // season is long enough for a cantaloupe and 97 days of it are left, so
+    // "It needs 85 days from sowing and you have 97 before the first frost"
+    // would be a sum that argues against its own conclusion.
+    const reason = struggleOn('cantaloupe', '2027-06-20')?.reason ?? '';
+
+    expect(reason).toBe(
+      'Too late to sow this year. Its sowing window shut 46 days ago and this crop has no second one.',
+    );
+  });
+
+  it('is still offered while that one window is open', () => {
+    // 1 May, four days before the band shuts. The check is about the date and
+    // not about the crop, so it has to let the same crop through on a day it
+    // can still be sown.
+    expect(struggleOn('cantaloupe', '2027-05-01')).toBeNull();
+  });
+
+  it('leaves a crop that does have a late sowing alone', () => {
+    // Radish on the same day, which the record says has a sowing left. The two
+    // rows are next to each other on the same list, so the check has to tell
+    // them apart off the record rather than off the date.
+    expect(struggleOn('radish', '2027-06-20')).toBeNull();
   });
 });

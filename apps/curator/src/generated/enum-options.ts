@@ -1179,6 +1179,33 @@ export const ENUM_OPTIONS: Readonly<Record<string, EnumOptionGroup>> = {
       },
     ],
   },
+  late_sowing_habit: {
+    summary:
+      "Whether the crop has a second sowing late in the year, after its curated spring band has shut, and how that sowing is dated. The curated band opens on an offset every extension service publishes and closes on a bound ten of the thirteen conflict notes on that field call the curator's own, so a gardener who set a garden up in August was offered nothing at all. The engine answered that by deriving a late window for every crop alike. This field is where the answer belongs instead, because when a crop may be sown is agronomic advice and a beginner given the wrong one loses their first crop.",
+    options: [
+      {
+        value: 'counted_back_from_frost',
+        label: 'counted_back_from_frost',
+        rationale:
+          'There is a late sowing, and it is dated by counting the record\'s own `sowing.days_to_maturity` back from the first autumn frost the crop\'s frost tolerance selects. That is the rule the consulted fall gardening publications state and it is the whole of it: Iowa State says "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date", and adds that a tender crop needs longer because it will not stand a light frost, which is the percentile the frost band is already read at. Both figures are curated already, so the record states that the rule applies here rather than restating a number it can read.',
+        reserved: null,
+      },
+      {
+        value: 'none',
+        label: 'none',
+        rationale:
+          "There is no late sowing. Either the crop is never sown outdoors at all, so a late outdoor window would be about a sowing that never happens, or the publications that name which crops a fall garden takes considered this crop's category and left it out. The product then says nothing once the curated band shuts, which is the silent direction and the safe one.",
+        reserved: null,
+      },
+      {
+        value: 'not_curated',
+        label: 'not_curated',
+        rationale:
+          "Nobody has read a source about a late sowing for this crop yet, and the engine's own derivation still answers for it. Every fall gardening publication consulted names vegetables only, so for an ornamental annual absence from one carries no information either way, and saying `none` on that basis would be inventing a refusal. This value is what makes the fallback visible rather than silent: a record carrying it is a curation job outstanding, and the derivation goes the day the last one is answered.",
+        reserved: null,
+      },
+    ],
+  },
   leaf_tone: {
     summary:
       "Which step of the design system's four-step leaf ramp a crop's foliage sits on. The garden draws nine silhouettes rather than one drawing per crop, so colour is the only thing that tells two crops on the same silhouette apart, and this is the half of it that answers for the leaves. The values are the earth palette's own leaf tokens and nothing else: a crop chooses a step of a ramp the design system already publishes, and never a colour of its own. The order is declared, from the lightest tone to the darkest, and the drawing reads it as an order rather than as a set of names. Like `plant_archetype` it is uncited, because no extension source publishes how green a plant is.",

@@ -810,6 +810,33 @@ export function tooLateThisYearLine(needs: number, left: number): string {
 }
 
 /**
+ * A crop whose sowing window shut, and whose record gives it no later one.
+ *
+ * The third of the three, and the one with no source in the design system at
+ * all. The two above are both about a crop the calendar could still take: one
+ * says the place is too short for it and the other says the year has run down
+ * past what it needs. This one is a fact about the record instead. The crop
+ * would still ripen in the days that are left, and `sowing.late_sowing_habit`
+ * says outright that no consulted source publishes a sowing this late for it,
+ * so the product refuses one rather than dating it on arithmetic alone.
+ *
+ * Saying "Too late to start this year. It needs 110 days from sowing and you
+ * have 129 before the first frost" there would read as a sum that does not add
+ * up, because it does not: the season is long enough and the sowing is still
+ * refused. So the sentence names the window instead, and says there is no second
+ * one, which is the part a gardener would otherwise wait for.
+ *
+ * Staged for the design system in
+ * `docs/design-requests/2026-08-14-a-sowing-window-with-nothing-behind-it.md`.
+ *
+ * @param shutDaysAgo - Days from the day the window closed to today.
+ * @returns The row's reason.
+ */
+export function noSowingLeftLine(shutDaysAgo: number): string {
+  return `Too late to sow this year. Its sowing window shut ${String(shutDaysAgo)} days ago and this crop has no second one.`;
+}
+
+/**
  * A crop that wants deeper soil than the space has.
  *
  * @param needs - `container_depth_min_cm`, already written in the gardener's units.

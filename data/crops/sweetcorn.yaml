@@ -131,6 +131,12 @@ sowing:
   # week zero. The far end is four weeks because the published interval has to
   # be able to repeat inside the window. See the conflict note.
   sow_outdoor_weeks_relative_to_last_frost: { min: 0, max: 4 }
+  # Iowa State names corn in its tender table, so there is a sowing left
+  # after the band above shuts. The day it shuts on is not restated here
+  # because it can be read: this record's own days to maturity, counted back
+  # from the first autumn frost this crop's frost tolerance selects, which
+  # is the rule Iowa State publishes.
+  late_sowing_habit: counted_back_from_frost
   # Utah State: "Soil and air temperatures above 60ºF for best germination."
   # 60 F is 15.6 C. See the conflict note for UC's lower laboratory minimum.
   soil_temp_germination_min_c: 15.6
@@ -176,6 +182,16 @@ sowing:
       read_on: 2026-08-12
       curator: ted
       locator: Days to emergence at different soil temperatures, Corn Sweet row
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Fall Planting of Vegetables
+      url: https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables
+      read_on: 2026-08-14
+      curator: ted
+      locator: >-
+        The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you
+        have the total time needed to produce a crop, work backward from the
+        average first frost to find the sowing date"
   conflicts:
     - field: soil_temp_germination_min_c
       resolution: unresolved

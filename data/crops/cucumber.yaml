@@ -191,6 +191,12 @@ sowing:
   # "around the date of the average last spring frost". No consulted source says
   # when the window closes. See the conflict note below.
   sow_outdoor_weeks_relative_to_last_frost: { min: 0, max: 6 }
+  # Iowa State names cucumber in its tender table, so there is a sowing left
+  # after the band above shuts. The day it shuts on is not restated here
+  # because it can be read: this record's own days to maturity, counted back
+  # from the first autumn frost this crop's frost tolerance selects, which
+  # is the rule Iowa State publishes.
+  late_sowing_habit: counted_back_from_frost
   # NC State Table 16-3 gives 2 to 3 weeks to grow a cucumber transplant,
   # Minnesota starts seed no earlier than 4 weeks before the last frost, and
   # University of Georgia starts plants 10 to 14 days before planting time.
@@ -287,6 +293,16 @@ sowing:
       read_on: 2026-08-09
       curator: ted
       locator: Warm Season Vegetables, Tender Vegetables, and note 3 on transplanting vine crops
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Fall Planting of Vegetables
+      url: https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables
+      read_on: 2026-08-14
+      curator: ted
+      locator: >-
+        The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you
+        have the total time needed to produce a crop, work backward from the
+        average first frost to find the sowing date"
   conflicts:
     - field: succession_habit
       resolution: unresolved

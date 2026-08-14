@@ -321,6 +321,19 @@ CREATE TYPE indoor_viable AS ENUM (
   'yes_with_grow_light'
 );
 
+-- Whether the crop has a second sowing late in the year, after its curated spring band has shut,
+-- and how that sowing is dated. The curated band opens on an offset every extension service
+-- publishes and closes on a bound ten of the thirteen conflict notes on that field call the
+-- curator's own, so a gardener who set a garden up in August was offered nothing at all. The engine
+-- answered that by deriving a late window for every crop alike. This field is where the answer
+-- belongs instead, because when a crop may be sown is agronomic advice and a beginner given the
+-- wrong one loses their first crop.
+CREATE TYPE late_sowing_habit AS ENUM (
+  'counted_back_from_frost',
+  'none',
+  'not_curated'
+);
+
 -- Which step of the design system's four-step leaf ramp a crop's foliage sits on. The garden draws
 -- nine silhouettes rather than one drawing per crop, so colour is the only thing that tells two
 -- crops on the same silhouette apart, and this is the half of it that answers for the leaves. The

@@ -16,6 +16,7 @@ import {
   heatStressResponseSchema,
   humidityBandSchema,
   indoorViableSchema,
+  lateSowingHabitSchema,
   leafToneSchema,
   lifecycleSchema,
   pinchStyleSchema,
@@ -362,6 +363,22 @@ export const sowingSchema = withProvenance({
   succession_interval_days: rangeSchema.optional(),
   /** Negative is before the last spring frost. Absent where the crop is never direct sown. */
   sow_outdoor_weeks_relative_to_last_frost: rangeSchema.optional(),
+  /**
+   * Whether there is a second sowing after the curated band above has shut.
+   *
+   * Required, and answered on every record, for the reason `succession_habit`
+   * is: "this crop has no late sowing" is a fact a curator checked, and a field
+   * nobody has filled in is not. The engine has to tell them apart, and until
+   * this field existed it could not, so it derived a late window for every crop
+   * alike off the same arithmetic. That is agronomic advice, and where it lives
+   * is the whole point of the field.
+   *
+   * It sits in this group because it answers the question this group already
+   * answers, which is when the crop is started, and because both figures the
+   * late window is dated from are here: `days_to_maturity` and the basis it is
+   * counted from. The offset is not restated, because it can be read.
+   */
+  late_sowing_habit: lateSowingHabitSchema,
   /**
    * How long before it is set out the seed is started under cover.
    *

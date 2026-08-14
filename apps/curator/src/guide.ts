@@ -44,6 +44,8 @@ const FIELD_GUIDE: Readonly<Record<string, string>> = {
   // Sowing.
   'sowing.sow_outdoor_weeks_relative_to_last_frost':
     'Decides the direct sowing window. Negative is before the average last frost. A tender crop is additionally held to the ninetieth percentile date.',
+  'sowing.late_sowing_habit':
+    'Says whether there is a second sowing after the band above shuts, and it is the only thing that decides it. `counted_back_from_frost` dates that sowing by counting days to maturity back from the first autumn frost; `none` offers nothing once the band shuts; `not_curated` means nobody has read a source yet and the engine still derives one.',
   'sowing.sow_indoor_weeks_before_transplant':
     'Counted back from the planting-out date to open the indoor sowing window.',
   'sowing.transplant_weeks_relative_to_last_frost':

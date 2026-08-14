@@ -154,6 +154,10 @@ sowing:
   # date." That is the opening. No consulted source says when the window closes.
   # See the conflict note.
   sow_outdoor_weeks_relative_to_last_frost: { min: -1, max: 4 }
+  # Nobody has read a source about a late sowing for an ornamental annual,
+  # so the engine's own derivation still answers here. See the conflict note
+  # below.
+  late_sowing_habit: not_curated
   # Wisconsin: "for earlier bloom start seeds indoors about 6 to 8 weeks before
   # last frost." The plants go out around the frost date, so the two counts are
   # the same.
@@ -239,6 +243,17 @@ sowing:
         between calendula seeds at sowing. Utah State thins seedlings to its
         figure and New Hampshire gives a plant and row spacing, and neither is a
         distance between one seed and the next.
+    - field: late_sowing_habit
+      resolution: unresolved
+      note: >-
+        No consulted source says whether this crop has a sowing left late in
+        the year. The three fall gardening publications read for this field
+        name vegetables only, so absence from them carries no information about
+        an ornamental annual, and refusing a late sowing on that basis would be
+        inventing a bound nobody published. The engine's own derivation still
+        dates one here, counting this record's days to maturity back from the
+        first autumn frost, and not_curated is what says so out loud rather
+        than leaving the field looking answered.
 
 water:
   water_need: moderate

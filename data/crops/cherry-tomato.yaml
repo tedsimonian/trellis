@@ -174,6 +174,10 @@ sowing:
   # frost has nothing to gain from a second sowing, and no consulted source
   # publishes an interval for one.
   succession_habit: single_sowing
+  # The crop is never sown outdoors, so there is no outdoor window for a
+  # late one to sit behind. This states a consequence of propagation_methods
+  # above rather than a claim any source makes about sowing this crop late.
+  late_sowing_habit: none
   # Utah State allows 6 to 8 weeks to grow transplants, NC State Table 16-3
   # gives 5 to 7 weeks.
   sow_indoor_weeks_before_transplant: { min: 5, max: 8 }

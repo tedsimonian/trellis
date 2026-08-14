@@ -162,6 +162,10 @@ sowing:
   # The soil temperature gate below is what actually protects the sowing:
   # Minnesota will not direct seed until the soil is at 70 F.
   sow_outdoor_weeks_relative_to_last_frost: { min: 0, max: 0 }
+  # Nobody has read a source about a late sowing for an ornamental annual,
+  # so the engine's own derivation still answers here. See the conflict note
+  # below.
+  late_sowing_habit: not_curated
   # Minnesota gives about six weeks before planting out, Wisconsin six to eight
   # weeks before the last frost, which is the same moment because the plants go
   # out at the frost date. The range covers both.
@@ -253,6 +257,17 @@ sowing:
         between zinnia seeds at sowing. Clemson comes closest by spacing the
         rows a foot apart, which is a distance between rows and not between
         seeds along one.
+    - field: late_sowing_habit
+      resolution: unresolved
+      note: >-
+        No consulted source says whether this crop has a sowing left late in
+        the year. The three fall gardening publications read for this field
+        name vegetables only, so absence from them carries no information about
+        an ornamental annual, and refusing a late sowing on that basis would be
+        inventing a bound nobody published. The engine's own derivation still
+        dates one here, counting this record's days to maturity back from the
+        first autumn frost, and not_curated is what says so out loud rather
+        than leaving the field looking answered.
 
 water:
   water_need: moderate

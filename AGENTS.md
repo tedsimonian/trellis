@@ -882,6 +882,15 @@ Those later days are estimates and they move; the design system has not drawn a 
 `shortlistOpensOn` and `seasonSpanFor` in `apps/app/src/onboarding/span.ts` both take the day rather than the year, so the month the sentence names and the place each bar sits are the same answer.
 A shortlist emptied by the calendar says a different sentence from one emptied by the catalogue: `offeredNothingBecause` is what tells them apart, and both sentences are extensions staged in the design request above.
 
+**A crop has two sowing windows and the catalogue decides whether it has the second.**
+The curated band opens on the offset every extension service publishes and closes on a bound ten of the thirteen conflict notes on that field call the curator's own, so a garden set up in August had nothing to sow.
+`sowing.late_sowing_habit` is the answer to that, on every record: `counted_back_from_frost` on the nineteen crops three fall gardening publications name, `none` on the nine that either are never sown outdoors or were left out of all three, and `not_curated` on seven ornamental annuals no consulted source addresses, where `outdoorSowWindows` in `packages/task-engine/src/dates.ts` still derives one and says so.
+The derivation goes the day the last of those seven is curated.
+The late window's own dating is the rule Iowa State publishes, which is the record's `days_to_maturity` counted back from the first autumn frost the crop's frost tolerance selects, so no figure is restated that can be read.
+Its opening is floored at the day the curated band shut, which is what stops the two ever joining, and `late-sowing.test.ts` asserts that over the whole catalogue.
+A late sowing cites `sowing.late_sowing_habit` and `sowing.days_to_maturity` in its justification and the curated band cites neither, so a record that marks either one low is silent about a late sowing and keeps its spring one.
+`apps/app/src/onboarding/shortlist.ts` reads the same field through `nextSowWindow`, because a crop the shortlist offers has to be a crop a sowing task would be built for.
+
 **Succession follows the confirmations, and stops before the frost.**
 Every crop record answers `sowing.succession_habit`, and `single_sowing` is a curated claim rather than a field left blank.
 The chain is counted from the day the gardener actually sowed, read off the plantings, so a late sowing moves every sowing after it and an unconfirmed one is never followed.

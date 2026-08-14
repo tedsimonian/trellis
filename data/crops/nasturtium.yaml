@@ -189,6 +189,10 @@ sowing:
   # See the conflict note. The window opens at the last frost date and does not
   # open before it.
   sow_outdoor_weeks_relative_to_last_frost: { min: 0, max: 0 }
+  # Nobody has read a source about a late sowing for an ornamental annual,
+  # so the engine's own derivation still answers here. See the conflict note
+  # below.
+  late_sowing_habit: not_curated
   # Iowa State's germination table, Weeks Sowing to Planting, which is the
   # number of weeks needed to get a seedling large enough to plant outside.
   # That is this field exactly. Wisconsin's four to six weeks is counted from
@@ -316,6 +320,17 @@ sowing:
         they are not two readings of one figure and the record does not widen
         one into the other. Iowa State's column is this field's own definition
         and is the one taken.
+    - field: late_sowing_habit
+      resolution: unresolved
+      note: >-
+        No consulted source says whether this crop has a sowing left late in
+        the year. The three fall gardening publications read for this field
+        name vegetables only, so absence from them carries no information about
+        an ornamental annual, and refusing a late sowing on that basis would be
+        inventing a bound nobody published. The engine's own derivation still
+        dates one here, counting this record's days to maturity back from the
+        first autumn frost, and not_curated is what says so out loud rather
+        than leaving the field looking answered.
 
 water:
   # NC State tags the plant drought tolerant and dry soils tolerant, and

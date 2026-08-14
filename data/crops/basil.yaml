@@ -171,6 +171,12 @@ sowing:
   # after the last frost of the season. All three describe the p90 date, so the
   # offset from it is zero.
   sow_outdoor_weeks_relative_to_last_frost: { min: 0, max: 0 }
+  # Minnesota names basil in its midsummer list, so there is a sowing left
+  # after the band above shuts. The day it shuts on is not restated here
+  # because it can be read: this record's own days to maturity, counted back
+  # from the first autumn frost this crop's frost tolerance selects, which
+  # is the rule Iowa State publishes.
+  late_sowing_habit: counted_back_from_frost
   # Utah State: allow 4 to 6 weeks to grow transplants.
   sow_indoor_weeks_before_transplant: { min: 4, max: 6 }
   transplant_weeks_relative_to_last_frost: { min: 0, max: 0 }
@@ -228,6 +234,23 @@ sowing:
       read_on: 2026-08-11
       curator: ted
       locator: Spacing and seeding, the eight to 10 seeds per inch for direct seeding
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Fall Planting of Vegetables
+      url: https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables
+      read_on: 2026-08-14
+      curator: ted
+      locator: >-
+        The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you
+        have the total time needed to produce a crop, work backward from the
+        average first frost to find the sowing date"
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Planting vegetables in midsummer for fall harvest
+      url: https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest
+      read_on: 2026-08-14
+      curator: ted
+      locator: Vegetables for midsummer planting, the crop list and its days to maturity
   conflicts:
     - field: succession_habit
       resolution: unresolved

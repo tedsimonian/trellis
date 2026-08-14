@@ -1,5 +1,7 @@
-import { formatIsoDate } from '@trellis/domain';
+import { addDays, formatIsoDate } from '@trellis/domain';
 import { beforeAll, describe, expect, it } from 'vitest';
+
+import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import { lastSowingThatMatures, nextSowWindow } from './dates.js';
 import { generateCandidates, type GenerationResult } from './generate.js';
@@ -32,6 +34,36 @@ import {
  * - so the late window runs 9 August to 30 August, which is the longest a
  *   sowing task's own window may be, ending on that day
  */
+
+/** The same record with a different answer to the one field under test. */
+function withHabit(crop: CropRecord, habit: CropRecord['sowing']['late_sowing_habit']): CropRecord {
+  return { ...crop, sowing: { ...crop.sowing, late_sowing_habit: habit } };
+}
+
+/**
+ * Whether this crop's late window opens before its curated band has shut.
+ *
+ * Both windows are read through `nextSowWindow`, which is the only way in, so
+ * the second is asked for on the day after the first shuts.
+ *
+ * @param crop - The curated record.
+ * @returns True where the two windows run into each other.
+ */
+function overlaps(crop: CropRecord): boolean {
+  const band = bandOf(crop);
+  const spring = nextSowWindow(crop, MINNEAPOLIS, new Date('2027-01-01T00:00:00.000Z'), band);
+  if (spring === null) return false;
+  const late = nextSowWindow(crop, MINNEAPOLIS, addDays(spring.closes, 1), band);
+  if (late?.countedBackFromFrost !== true) return false;
+  return late.opens.getTime() < spring.closes.getTime();
+}
+
+/** The record's own outdoor band, or a failure naming the record that lacks one. */
+function bandOf(crop: CropRecord) {
+  const weeks = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
+  if (weeks === undefined) throw new Error(`${crop.slug} states no outdoor sowing window.`);
+  return weeks;
+}
 
 /** Whether a pass offered a direct sowing. */
 function sowingOf(result: GenerationResult): boolean {
@@ -203,5 +235,69 @@ describe('a day past the end of the forecast', () => {
     });
 
     expect(sowingOf(generateCandidates(context))).toBe(true);
+  });
+});
+
+describe('which crops have a late sowing at all', () => {
+  it('is the record that says so, not the arithmetic', () => {
+    // Radish with one field changed and nothing else. Before the catalogue
+    // carried the claim, this returned the derived window whatever the record
+    // said, because the engine never read the record at all.
+    const radish = crops.get('radish');
+    if (radish === undefined) throw new Error('The curated set has no radish.');
+    const at = new Date('2027-08-13T00:00:00.000Z');
+
+    expect(nextSowWindow(radish, MINNEAPOLIS, at, bandOf(radish))).not.toBeNull();
+    expect(nextSowWindow(withHabit(radish, 'none'), MINNEAPOLIS, at, bandOf(radish))).toBeNull();
+  });
+
+  it('has nothing left for a crop whose record states none', () => {
+    // Winter squash on 25 May. Iowa State's tender fall table names summer
+    // squash and not this species, Minnesota and New Hampshire name no squash at
+    // all, so the record answers `none` and the curated band shutting on 19 May
+    // is the end of it. The derived window ran on to 28 May, which is the
+    // product telling a Minneapolis gardener to sow winter squash on a date no
+    // consulted source supports.
+    const squash = crops.get('squash');
+    if (squash === undefined) throw new Error('The curated set has no winter squash.');
+
+    expect(
+      nextSowWindow(squash, MINNEAPOLIS, new Date('2027-05-25T00:00:00.000Z'), bandOf(squash)),
+    ).toBeNull();
+  });
+
+  it('still derives one where nobody has curated the answer yet', () => {
+    // Zinnia, and the six other ornamental annuals beside it. Every fall
+    // gardening publication read for this field names vegetables only, so the
+    // record says `not_curated` rather than inventing a refusal, and the
+    // arithmetic answers as it did before. This is the case that goes when the
+    // last of the seven is curated, and the derivation goes with it.
+    const zinnia = crops.get('zinnia');
+    if (zinnia === undefined) throw new Error('The curated set has no zinnia.');
+
+    expect(zinnia.sowing.late_sowing_habit).toBe('not_curated');
+    expect(
+      nextSowWindow(zinnia, MINNEAPOLIS, new Date('2027-07-01T00:00:00.000Z'), bandOf(zinnia)),
+    ).not.toBeNull();
+  });
+});
+
+describe('the curated band and the late window', () => {
+  it('never join, on any crop in the catalogue', () => {
+    // The rule the whole late window is allowed to exist under: the closing of
+    // the curated band is where the sources stop, so a late window that opened
+    // before it would be the product sowing a crop in the weeks the curator shut
+    // it out of. Asserted over every curated record rather than over one,
+    // because the floor is a single line and a crop added later gets no test of
+    // its own. Two records lean on it today, carrot and sunflower: carrot's band
+    // shuts on 16 June and the run of days before its last sowing starts on the
+    // 15th, so without the floor it opens a day inside the band the curator
+    // shut.
+    const joined = [...crops.values()]
+      .filter((crop) => crop.sowing.sow_outdoor_weeks_relative_to_last_frost !== undefined)
+      .map((crop) => (overlaps(crop) ? crop.slug : null))
+      .filter((slug) => slug !== null);
+
+    expect(joined).toStrictEqual([]);
   });
 });

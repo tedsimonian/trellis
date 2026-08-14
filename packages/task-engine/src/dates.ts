@@ -35,12 +35,22 @@ const LATE_SOW_WINDOW_DAYS = WINDOW_BOUNDS_BY_FAMILY['sow.direct'].maxHours / HO
  * not sow on.
  */
 
-/** The frost-anchored outdoor sowing window, and whether the late anchor set it. */
+/** One outdoor sowing window, and which of the two ends of the year it came from. */
 export interface SowWindow {
   readonly opens: Date;
   readonly closes: Date;
   /** True when the safety asymmetry moved the opening date to the ninth-in-ten frost date. */
   readonly lateAnchored: boolean;
+  /**
+   * True for the late window, which is dated from the first autumn frost.
+   *
+   * Not the same claim as `lateAnchored` above, which is about the spring end of
+   * the year: that one says the opening of the curated band was held back to the
+   * ninetieth percentile last frost, and it is false on every window this one is
+   * true for. This one says which window a sowing falls in, and the justification
+   * reads it so a late sowing cites the record's own claim that it has one.
+   */
+  readonly countedBackFromFrost: boolean;
 }
 
 /**
@@ -83,6 +93,7 @@ function frostAnchoredWindow(
     opens: dateFromLastFrost(climate, year, weeks.min, tolerance),
     closes: dateFromLastFrost(climate, year, weeks.max, tolerance),
     lateAnchored: usedLateFrostAnchor(climate, year, weeks.min, tolerance),
+    countedBackFromFrost: false,
   };
 }
 
@@ -150,13 +161,18 @@ export function lastSowingThatMatures(
  * sowing."
  *
  * Read as a refusal, that unsupported bound is what left a gardener who set a
- * garden up in August with nothing they could sow, and it is what stopped this
- * repository's own seeded garden from ever sowing the radish it has sitting
- * waiting. So the curated band stays exactly what it is, the spring sowing, and
- * a second window is derived for the end of the year: the run of days ending on
- * the last day a sowing still reaches picking before the frost. Both figures
- * behind it are curated, and it is the same arithmetic the succession chain has
- * always used to decide when to stop.
+ * garden up in August with nothing they could sow. So the curated band stays
+ * exactly what it is, the spring sowing, and a second window ends the year: the
+ * run of days ending on the last day a sowing still reaches picking before the
+ * frost.
+ *
+ * **Whether a crop has that second window is the record's answer and not this
+ * function's.** `sowing.late_sowing_habit` carries it, because when a crop may
+ * be sown is agronomic advice and a beginner given the wrong one loses their
+ * first crop. Nineteen records state a late sowing three extension services name
+ * them for, nine state that they have none, and seven have not been curated for
+ * it at all and fall back to the arithmetic below, which is what the last two
+ * lines are for and what they lose the day the last of those seven is answered.
  *
  * There is one window rather than two wherever the frost arithmetic runs out
  * before the curated band does, because a second window inside the first would
@@ -175,6 +191,7 @@ function outdoorSowWindows(
   weeks: CuratedRange,
 ): readonly SowWindow[] {
   const spring = frostAnchoredWindow(crop, climate, year, weeks);
+  if (crop.sowing.late_sowing_habit === 'none') return [spring];
   const last = lastSowingThatMatures(crop, climate, year);
   if (last === null || last.getTime() <= spring.closes.getTime()) return [spring];
   return [spring, lateWindowEndingOn(spring, last)];
@@ -186,7 +203,9 @@ function outdoorSowWindows(
  * Its opening is floored at the day the curated band closed. The opening date is
  * the end of this field the sources do publish, and widening it would be the one
  * change that could put a seed in the ground before any source says it may go
- * there.
+ * there. That floor is also why the two windows can never join: the late one
+ * starts where the curated one stopped at the earliest, so nothing this returns
+ * can suggest sowing radish in high summer.
  *
  * @param spring - The curated band for the same crop and year.
  * @param last - The last day a sowing still reaches picking.
@@ -200,6 +219,7 @@ function lateWindowEndingOn(spring: SowWindow, last: Date): SowWindow {
     // The safety asymmetry is a spring anchor. Nothing about a date counted back
     // from the autumn frost was moved by it.
     lateAnchored: false,
+    countedBackFromFrost: true,
   };
 }
 

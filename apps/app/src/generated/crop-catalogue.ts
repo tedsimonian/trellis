@@ -120,6 +120,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
     sowing: {
       propagation_methods: ['sow_indoor_transplant'],
       succession_habit: 'single_sowing',
+      late_sowing_habit: 'none',
       sow_indoor_weeks_before_transplant: {
         min: 6,
         max: 10,
@@ -659,6 +660,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 0,
         max: 0,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       sow_indoor_weeks_before_transplant: {
         min: 4,
         max: 6,
@@ -739,6 +741,25 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-08-11',
           curator: 'ted',
           locator: 'Spacing and seeding, the eight to 10 seeds per inch for direct seeding',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
         },
       ],
       conflicts: [
@@ -1189,6 +1210,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: -3,
         max: 8,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       soil_temp_germination_min_c: 4.4,
       soil_temp_germination_optimal_c: {
         min: 12.8,
@@ -1240,6 +1262,34 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-08-12',
           curator: 'ted',
           locator: 'Soil temperature conditions for vegetable seed germination, beets row',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
+        },
+        {
+          tier: 1,
+          publisher: 'University of New Hampshire Extension',
+          title: 'Fall Vegetable Gardening',
+          url: 'https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
         },
       ],
       conflicts: [
@@ -1651,6 +1701,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: -3,
         max: -2,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       sow_indoor_weeks_before_transplant: {
         min: 5,
         max: 7,
@@ -1742,6 +1793,34 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-08-12',
           curator: 'ted',
           locator: 'Vegetables Planting Chart, broccoli row',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
+        },
+        {
+          tier: 1,
+          publisher: 'University of New Hampshire Extension',
+          title: 'Fall Vegetable Gardening',
+          url: 'https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
         },
       ],
       conflicts: [
@@ -2135,6 +2214,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 0,
         max: 4,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       soil_temp_germination_min_c: 15.6,
       soil_temp_germination_optimal_c: {
         min: 18.3,
@@ -2192,6 +2272,25 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-08-12',
           curator: 'ted',
           locator: 'Days to emergence at different soil temperatures, Beans Snap row',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
         },
       ],
       conflicts: [
@@ -2637,6 +2736,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: -3,
         max: -2,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       sow_indoor_weeks_before_transplant: {
         min: 4,
         max: 7,
@@ -2720,6 +2820,25 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator:
             'Table 16-3, Temperatures and time required to grow plants for transplanting, cabbage row',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
         },
       ],
       conflicts: [
@@ -3117,6 +3236,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: -1,
         max: 4,
       },
+      late_sowing_habit: 'not_curated',
       sow_indoor_weeks_before_transplant: {
         min: 6,
         max: 8,
@@ -3205,6 +3325,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'sow_spacing_cm',
           resolution: 'unresolved',
           note: 'The field is absent, because no consulted source publishes a distance between calendula seeds at sowing. Utah State thins seedlings to its figure and New Hampshire gives a plant and row spacing, and neither is a distance between one seed and the next.',
+        },
+        {
+          field: 'late_sowing_habit',
+          resolution: 'unresolved',
+          note: "No consulted source says whether this crop has a sowing left late in the year. The three fall gardening publications read for this field name vegetables only, so absence from them carries no information about an ornamental annual, and refusing a late sowing on that basis would be inventing a bound nobody published. The engine's own derivation still dates one here, counting this record's days to maturity back from the first autumn frost, and not_curated is what says so out loud rather than leaving the field looking answered.",
         },
       ],
     },
@@ -3586,6 +3711,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 0,
         max: 2,
       },
+      late_sowing_habit: 'none',
       sow_indoor_weeks_before_transplant: {
         min: 6,
         max: 6,
@@ -3661,6 +3787,34 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'Transplants, hardening off',
         },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
+        },
+        {
+          tier: 1,
+          publisher: 'University of New Hampshire Extension',
+          title: 'Fall Vegetable Gardening',
+          url: 'https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
+        },
       ],
       conflicts: [
         {
@@ -3672,6 +3826,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'sow_spacing_cm',
           resolution: 'unresolved',
           note: 'Utah State sows "1-2 inches deep, in mounds 4 feet apart" and thins to two plants per mound, which is a distance between stations rather than between seeds. The field is absent rather than carrying a distance the source did not mean.',
+        },
+        {
+          field: 'late_sowing_habit',
+          resolution: 'unresolved',
+          note: "No consulted source names this crop among those a sowing made late in the year is made of. Iowa State's tender, semi-hardy and hardy fall planting tables, Minnesota's midsummer list and New Hampshire's fall chart name cucumber, summer squash and green beans between them, and not one of the three names this crop. So the refusal is the curator's own bound rather than a figure any source publishes, and it is the silent direction: the product says nothing once the curated band above shuts rather than dating a sowing on arithmetic alone.",
         },
       ],
     },
@@ -4097,6 +4256,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: -3,
         max: 8,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       soil_temp_germination_min_c: 4.4,
       soil_temp_germination_optimal_c: {
         min: 12.8,
@@ -4148,6 +4308,25 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-08-12',
           curator: 'ted',
           locator: 'Soil temperature conditions for vegetable seed germination, carrots row',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of New Hampshire Extension',
+          title: 'Fall Vegetable Gardening',
+          url: 'https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
         },
       ],
       conflicts: [
@@ -4543,6 +4722,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: -3,
         max: -2,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       sow_indoor_weeks_before_transplant: {
         min: 6,
         max: 7,
@@ -4608,6 +4788,34 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-08-12',
           curator: 'ted',
           locator: 'Transplanting cole crops, hardening off and days to harvest',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
+        },
+        {
+          tier: 1,
+          publisher: 'University of New Hampshire Extension',
+          title: 'Fall Vegetable Gardening',
+          url: 'https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
         },
       ],
       conflicts: [
@@ -4983,6 +5191,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
     sowing: {
       propagation_methods: ['sow_indoor_transplant'],
       succession_habit: 'single_sowing',
+      late_sowing_habit: 'none',
       sow_indoor_weeks_before_transplant: {
         min: 6,
         max: 10,
@@ -5542,6 +5751,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
     sowing: {
       propagation_methods: ['sow_indoor_transplant'],
       succession_habit: 'single_sowing',
+      late_sowing_habit: 'none',
       sow_indoor_weeks_before_transplant: {
         min: 5,
         max: 8,
@@ -6386,6 +6596,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 0,
         max: 0,
       },
+      late_sowing_habit: 'not_curated',
       sow_indoor_weeks_before_transplant: {
         min: 6,
         max: 8,
@@ -6488,6 +6699,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'sow_spacing_cm',
           resolution: 'unresolved',
           note: "The field is absent, because no consulted source publishes a distance between cosmos seeds at sowing. Georgia's figure is explicitly what the seedlings are thinned to or what transplants are set at, and Utah State gives a plant spacing rather than a seed one.",
+        },
+        {
+          field: 'late_sowing_habit',
+          resolution: 'unresolved',
+          note: "No consulted source says whether this crop has a sowing left late in the year. The three fall gardening publications read for this field name vegetables only, so absence from them carries no information about an ornamental annual, and refusing a late sowing on that basis would be inventing a bound nobody published. The engine's own derivation still dates one here, counting this record's days to maturity back from the first autumn frost, and not_curated is what says so out loud rather than leaving the field looking answered.",
         },
       ],
     },
@@ -6895,6 +7111,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 0,
         max: 6,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       sow_indoor_weeks_before_transplant: {
         min: 2,
         max: 4,
@@ -7023,6 +7240,16 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator:
             'Warm Season Vegetables, Tender Vegetables, and note 3 on transplanting vine crops',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
         },
       ],
       conflicts: [
@@ -7571,6 +7798,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 0,
         max: 6,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       sow_indoor_weeks_before_transplant: {
         min: 2,
         max: 4,
@@ -7686,6 +7914,16 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator:
             'Warm Season Vegetables, Tender Vegetables, and note 3 on transplanting vine crops',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
         },
       ],
       conflicts: [
@@ -8169,6 +8407,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
     sowing: {
       propagation_methods: ['sow_indoor_transplant'],
       succession_habit: 'single_sowing',
+      late_sowing_habit: 'none',
       sow_indoor_weeks_before_transplant: {
         min: 4,
         max: 6,
@@ -8243,6 +8482,34 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'Hardening off',
         },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
+        },
+        {
+          tier: 1,
+          publisher: 'University of New Hampshire Extension',
+          title: 'Fall Vegetable Gardening',
+          url: 'https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
+        },
       ],
       conflicts: [
         {
@@ -8259,6 +8526,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'sow_spacing_cm',
           resolution: 'unresolved',
           note: 'The field is absent. The crop is never sown along a line in the ground on this record, so there is no gap between seeds for any task to state.',
+        },
+        {
+          field: 'late_sowing_habit',
+          resolution: 'unresolved',
+          note: 'All three fall gardening publications name kale, and this record still states no late sowing, because it states no outdoor sowing window at all. The reason is the one the conflict above gives: no consulted source publishes a kale sowing date as an offset from a frost, so the record carries the transplant path alone and a late window would have nothing to be dated inside. This field is the one to revisit the day an offset arrives.',
         },
       ],
     },
@@ -8617,6 +8889,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: -4,
         max: -1,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       soil_temp_germination_optimal_c: {
         min: 18.3,
         max: 21.1,
@@ -8667,6 +8940,34 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-08-12',
           curator: 'ted',
           locator: 'Cool Season Vegetables, Hardy Vegetables, when to plant',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
+        },
+        {
+          tier: 1,
+          publisher: 'University of New Hampshire Extension',
+          title: 'Fall Vegetable Gardening',
+          url: 'https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
         },
       ],
       conflicts: [
@@ -9042,6 +9343,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: -3,
         max: -2,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       soil_temp_germination_min_c: 4.4,
       soil_temp_germination_optimal_c: {
         min: 12.8,
@@ -9093,6 +9395,34 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-08-12',
           curator: 'ted',
           locator: 'Soil temperature conditions for vegetable seed germination, lettuce row',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
+        },
+        {
+          tier: 1,
+          publisher: 'University of New Hampshire Extension',
+          title: 'Fall Vegetable Gardening',
+          url: 'https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
         },
       ],
       conflicts: [
@@ -9536,6 +9866,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 0,
         max: 0,
       },
+      late_sowing_habit: 'not_curated',
       sow_indoor_weeks_before_transplant: {
         min: 4,
         max: 10,
@@ -9650,6 +9981,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'hardening_off_days',
           resolution: 'unresolved',
           note: 'NC State says the process should start at least two weeks before planting out, which is a floor and not a range. No consulted source gives an upper bound for a marigold, so the record states the floor twice rather than inventing a ceiling.',
+        },
+        {
+          field: 'late_sowing_habit',
+          resolution: 'unresolved',
+          note: "No consulted source says whether this crop has a sowing left late in the year. The three fall gardening publications read for this field name vegetables only, so absence from them carries no information about an ornamental annual, and refusing a late sowing on that basis would be inventing a bound nobody published. The engine's own derivation still dates one here, counting this record's days to maturity back from the first autumn frost, and not_curated is what says so out loud rather than leaving the field looking answered.",
         },
       ],
     },
@@ -10086,6 +10422,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: -3,
         max: -2,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       sow_indoor_weeks_before_transplant: {
         min: 5,
         max: 6,
@@ -10148,6 +10485,34 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-08-12',
           curator: 'ted',
           locator: 'Hardening off',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
+        },
+        {
+          tier: 1,
+          publisher: 'University of New Hampshire Extension',
+          title: 'Fall Vegetable Gardening',
+          url: 'https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
         },
       ],
       conflicts: [
@@ -10540,6 +10905,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 0,
         max: 0,
       },
+      late_sowing_habit: 'not_curated',
       sow_indoor_weeks_before_transplant: {
         min: 5,
         max: 6,
@@ -10666,6 +11032,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'sow_indoor_weeks_before_transplant',
           resolution: 'unresolved',
           note: "Wisconsin starts the seed \"4 to 6 weeks before the date of the last expected spring frost\" and Iowa State's table gives five to six weeks from sowing to planting out. The two are counted from different days, so they are not two readings of one figure and the record does not widen one into the other. Iowa State's column is this field's own definition and is the one taken.",
+        },
+        {
+          field: 'late_sowing_habit',
+          resolution: 'unresolved',
+          note: "No consulted source says whether this crop has a sowing left late in the year. The three fall gardening publications read for this field name vegetables only, so absence from them carries no information about an ornamental annual, and refusing a late sowing on that basis would be inventing a bound nobody published. The engine's own derivation still dates one here, counting this record's days to maturity back from the first autumn frost, and not_curated is what says so out loud rather than leaving the field looking answered.",
         },
       ],
     },
@@ -11053,6 +11424,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: -2,
         max: 0,
       },
+      late_sowing_habit: 'none',
       soil_temp_germination_min_c: 0,
       soil_temp_germination_optimal_c: {
         min: 18.3,
@@ -11105,12 +11477,45 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'Soil temperature conditions for vegetable seed germination, parsnips row',
         },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
+        },
+        {
+          tier: 1,
+          publisher: 'University of New Hampshire Extension',
+          title: 'Fall Vegetable Gardening',
+          url: 'https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
+        },
       ],
       conflicts: [
         {
           field: 'sow_spacing_cm',
           resolution: 'unresolved',
           note: 'Clemson sows "2 to 3 seeds per inch of row", which is a rate rather than a distance between seeds, and it sows thickly on purpose because the seed germinates poorly. The field is absent rather than carrying a distance derived by dividing.',
+        },
+        {
+          field: 'late_sowing_habit',
+          resolution: 'unresolved',
+          note: "No consulted source names this crop among those a sowing made late in the year is made of. Iowa State's tender, semi-hardy and hardy fall planting tables, Minnesota's midsummer list and New Hampshire's fall chart name carrot, beetroot, radish, turnip and rutabaga between them, and not one of the three names this crop. So the refusal is the curator's own bound rather than a figure any source publishes, and it is the silent direction: the product says nothing once the curated band above shuts rather than dating a sowing on arithmetic alone.",
         },
       ],
     },
@@ -11456,6 +11861,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: -4,
         max: -2,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       soil_temp_germination_min_c: 4.4,
       soil_temp_germination_optimal_c: {
         min: 12.8,
@@ -11511,6 +11917,34 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-08-12',
           curator: 'ted',
           locator: 'Soil temperature conditions for vegetable seed germination, peas row',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
+        },
+        {
+          tier: 1,
+          publisher: 'University of New Hampshire Extension',
+          title: 'Fall Vegetable Gardening',
+          url: 'https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
         },
       ],
       conflicts: [
@@ -11976,6 +12410,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: -4,
         max: 6,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       soil_temp_germination_min_c: 4.4,
       soil_temp_germination_optimal_c: {
         min: 12.8,
@@ -12042,6 +12477,34 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator:
             'Radish, Cultural Practices, the seven to 10 day planting interval and the inch between seeds',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
+        },
+        {
+          tier: 1,
+          publisher: 'University of New Hampshire Extension',
+          title: 'Fall Vegetable Gardening',
+          url: 'https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
         },
       ],
       conflicts: [
@@ -12502,6 +12965,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: -3,
         max: -2,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       soil_temp_germination_min_c: 7.2,
       soil_temp_germination_optimal_c: {
         min: 12.8,
@@ -12566,6 +13030,34 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-08-12',
           curator: 'ted',
           locator: 'Soil temperature conditions for vegetable seed germination, spinach row',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
+        },
+        {
+          tier: 1,
+          publisher: 'University of New Hampshire Extension',
+          title: 'Fall Vegetable Gardening',
+          url: 'https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
         },
       ],
       conflicts: [
@@ -12984,6 +13476,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: -4,
         max: -2,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       soil_temp_germination_min_c: 0,
       soil_temp_germination_optimal_c: {
         min: 18.3,
@@ -13041,6 +13534,34 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-08-12',
           curator: 'ted',
           locator: 'Table 18-1, Minimum container size needed for vegetables, scallions row',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
+        },
+        {
+          tier: 1,
+          publisher: 'University of New Hampshire Extension',
+          title: 'Fall Vegetable Gardening',
+          url: 'https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
         },
       ],
       conflicts: [
@@ -13448,6 +13969,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 2,
         max: 4,
       },
+      late_sowing_habit: 'none',
       sow_indoor_weeks_before_transplant: {
         min: 2,
         max: 4,
@@ -13566,6 +14088,34 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           locator:
             'Warm Season Vegetables, Very Tender Vegetables, and note 3 on transplanting vine crops',
         },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
+        },
+        {
+          tier: 1,
+          publisher: 'University of New Hampshire Extension',
+          title: 'Fall Vegetable Gardening',
+          url: 'https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
+        },
       ],
       conflicts: [
         {
@@ -13622,6 +14172,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'spacing_in_row_cm',
           resolution: 'widened_range',
           note: 'Clemson gives 2 to 3 feet within the row for a bush type and 3 to 5 feet for a large-vined one, Minnesota gives 24 to 36 inches, and Maryland gives 3 to 4 feet. The range covers every figure. It is wide because a bush winter squash and a large-vined one are two different plants and the sources say so.',
+        },
+        {
+          field: 'late_sowing_habit',
+          resolution: 'unresolved',
+          note: "No consulted source names this crop among those a sowing made late in the year is made of. Iowa State's tender, semi-hardy and hardy fall planting tables, Minnesota's midsummer list and New Hampshire's fall chart name summer squash, cucumber and green beans between them, and not one of the three names this crop. So the refusal is the curator's own bound rather than a figure any source publishes, and it is the silent direction: the product says nothing once the curated band above shuts rather than dating a sowing on arithmetic alone.",
         },
       ],
     },
@@ -14093,6 +14648,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 0,
         max: 4,
       },
+      late_sowing_habit: 'not_curated',
       sow_indoor_weeks_before_transplant: {
         min: 2,
         max: 6,
@@ -14197,6 +14753,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'sow_spacing_cm',
           resolution: 'unresolved',
           note: 'The field is absent, because no consulted source publishes a distance between sunflower seeds at sowing. Iowa State is explicit that its figure is a thinning distance, and Missouri and Minnesota both give theirs as what the plants stand at.',
+        },
+        {
+          field: 'late_sowing_habit',
+          resolution: 'unresolved',
+          note: "No consulted source says whether this crop has a sowing left late in the year. The three fall gardening publications read for this field name vegetables only, so absence from them carries no information about an ornamental annual, and refusing a late sowing on that basis would be inventing a bound nobody published. The engine's own derivation still dates one here, counting this record's days to maturity back from the first autumn frost, and not_curated is what says so out loud rather than leaving the field looking answered.",
         },
       ],
     },
@@ -14607,6 +15168,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: -4,
         max: -3,
       },
+      late_sowing_habit: 'not_curated',
       soil_temp_germination_optimal_c: {
         min: 15.6,
         max: 23.9,
@@ -14720,6 +15282,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'spacing_in_row_cm',
           resolution: 'widened_range',
           note: "Oregon State thins to five to six inches and Georgia's quick reference gives twelve. Both are tier 1 and they are describing different things: Oregon State is growing a row of stems up a trellis for cutting and Georgia is placing a plant in a bed. The record covers both rather than picking one, and states no midpoint because no source states one.",
+        },
+        {
+          field: 'late_sowing_habit',
+          resolution: 'unresolved',
+          note: "No consulted source says whether this crop has a sowing left late in the year. The three fall gardening publications read for this field name vegetables only, so absence from them carries no information about an ornamental annual, and refusing a late sowing on that basis would be inventing a bound nobody published. The engine's own derivation still dates one here, counting this record's days to maturity back from the first autumn frost, and not_curated is what says so out loud rather than leaving the field looking answered.",
         },
       ],
     },
@@ -15173,6 +15740,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
     sowing: {
       propagation_methods: ['sow_indoor_transplant'],
       succession_habit: 'single_sowing',
+      late_sowing_habit: 'none',
       sow_indoor_weeks_before_transplant: {
         min: 8,
         max: 10,
@@ -15698,6 +16266,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 0,
         max: 4,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       soil_temp_germination_min_c: 15.6,
       soil_temp_germination_optimal_c: {
         min: 18.3,
@@ -15755,6 +16324,16 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-08-12',
           curator: 'ted',
           locator: 'Days to emergence at different soil temperatures, Corn Sweet row',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
         },
       ],
       conflicts: [
@@ -16169,6 +16748,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: -4,
         max: -3,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       soil_temp_germination_min_c: 4.4,
       soil_temp_germination_optimal_c: {
         min: 12.8,
@@ -16224,6 +16804,34 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-08-12',
           curator: 'ted',
           locator: 'Soil temperature conditions for vegetable seed germination, chard row',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
+        },
+        {
+          tier: 1,
+          publisher: 'University of New Hampshire Extension',
+          title: 'Fall Vegetable Gardening',
+          url: 'https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
         },
       ],
       conflicts: [
@@ -16583,6 +17191,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: -4,
         max: -2,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       soil_temp_germination_min_c: 4.4,
       soil_temp_germination_optimal_c: {
         min: 15.6,
@@ -16643,6 +17252,34 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-08-12',
           curator: 'ted',
           locator: 'Cool Season Vegetables, Hardy Vegetables, when to plant',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
+        },
+        {
+          tier: 1,
+          publisher: 'University of New Hampshire Extension',
+          title: 'Fall Vegetable Gardening',
+          url: 'https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
         },
       ],
       conflicts: [
@@ -17011,6 +17648,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 0,
         max: 2,
       },
+      late_sowing_habit: 'none',
       sow_indoor_weeks_before_transplant: {
         min: 6,
         max: 6,
@@ -17086,6 +17724,34 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'Transplants, hardening off',
         },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
+        },
+        {
+          tier: 1,
+          publisher: 'University of New Hampshire Extension',
+          title: 'Fall Vegetable Gardening',
+          url: 'https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
+        },
       ],
       conflicts: [
         {
@@ -17102,6 +17768,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'sow_spacing_cm',
           resolution: 'unresolved',
           note: 'Utah State sows "4-6 seeds in mounds 4 feet apart", which is a distance between stations rather than between seeds. The field is absent rather than carrying a distance the source did not mean.',
+        },
+        {
+          field: 'late_sowing_habit',
+          resolution: 'unresolved',
+          note: "No consulted source names this crop among those a sowing made late in the year is made of. Iowa State's tender, semi-hardy and hardy fall planting tables, Minnesota's midsummer list and New Hampshire's fall chart name cucumber, summer squash and green beans between them, and not one of the three names this crop. So the refusal is the curator's own bound rather than a figure any source publishes, and it is the silent direction: the product says nothing once the curated band above shuts rather than dating a sowing on arithmetic alone.",
         },
       ],
     },
@@ -17526,6 +18197,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 0,
         max: 0,
       },
+      late_sowing_habit: 'not_curated',
       sow_indoor_weeks_before_transplant: {
         min: 6,
         max: 8,
@@ -17625,6 +18297,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'sow_spacing_cm',
           resolution: 'unresolved',
           note: 'The field is absent, because no consulted source publishes a distance between zinnia seeds at sowing. Clemson comes closest by spacing the rows a foot apart, which is a distance between rows and not between seeds along one.',
+        },
+        {
+          field: 'late_sowing_habit',
+          resolution: 'unresolved',
+          note: "No consulted source says whether this crop has a sowing left late in the year. The three fall gardening publications read for this field name vegetables only, so absence from them carries no information about an ornamental annual, and refusing a late sowing on that basis would be inventing a bound nobody published. The engine's own derivation still dates one here, counting this record's days to maturity back from the first autumn frost, and not_curated is what says so out loud rather than leaving the field looking answered.",
         },
       ],
     },

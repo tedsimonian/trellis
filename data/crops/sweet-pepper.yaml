@@ -134,6 +134,10 @@ sowing:
   # carry it as a method.
   propagation_methods: [sow_indoor_transplant]
   succession_habit: single_sowing
+  # The crop is never sown outdoors, so there is no outdoor window for a
+  # late one to sit behind. This states a consequence of propagation_methods
+  # above rather than a claim any source makes about sowing this crop late.
+  late_sowing_habit: none
   # Utah State: "Allow 8-10 weeks to grow transplants."
   sow_indoor_weeks_before_transplant: { min: 8, max: 10 }
   # Utah State plants out "when soils are 60ºF or after all frost danger has
