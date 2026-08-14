@@ -3097,7 +3097,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   calendula: {
     slug: 'calendula',
-    version: 1,
+    version: 2,
     common_name: 'Calendula',
     scientific_name: 'Calendula officinalis',
     crop_family: 'asteraceae',
@@ -3309,6 +3309,35 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'Hardening off',
         },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Growing Cool Season Annuals',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/growing-cool-season-annuals',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'Cool-Season Annuals for Iowa, the pot marigold entry, and the fall planting set out mid to late September under When to Plant',
+        },
+        {
+          tier: 1,
+          publisher: 'Clemson Cooperative Extension',
+          title: 'Growing Annuals',
+          url: 'https://hgic.clemson.edu/factsheet/growing-annuals/',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'Hardy & Half-Hardy Annuals, the mark on the ones that "can be sown as seed in the fall", which pot marigold carries',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Georgia Extension',
+          title: 'Flowering Annuals for Georgia Gardens, Bulletin 954',
+          url: 'https://fieldreport.caes.uga.edu/publications/B954/flowering-annuals-for-georgia-gardens/',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Annuals to Sow in Fall, which lists calendula',
+        },
       ],
       conflicts: [
         {
@@ -3329,7 +3358,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         {
           field: 'late_sowing_habit',
           resolution: 'unresolved',
-          note: "No consulted source says whether this crop has a sowing left late in the year. The three fall gardening publications read for this field name vegetables only, so absence from them carries no information about an ornamental annual, and refusing a late sowing on that basis would be inventing a bound nobody published. The engine's own derivation still dates one here, counting this record's days to maturity back from the first autumn frost, and not_curated is what says so out loud rather than leaving the field looking answered.",
+          note: 'Three publications that enumerate a fall sowing for annual flowers were read for this field, all three name this crop, and none of them settles it. Iowa State puts it among the cool season annuals a fall planting takes, set out mid to late September from seed sown six to eight weeks before that; Clemson marks it as one that can be sown as seed in the fall; Georgia lists it under Annuals to Sow in Fall. All three describe a sowing that overwinters or holds the shoulder season, which Iowa State says outright: what is planted in fall "can be left in the ground through the winter months". That is the opposite of what counted_back_from_frost claims, which is a sowing dated so the crop reaches picking before the frost, and none would refuse a sowing all three publish. So the answer for this crop is a third habit the vocabulary cannot hold, and the field stays not_curated rather than taking the nearer of two wrong values. The engine\'s own derivation still dates a late window here in the meantime.',
         },
       ],
     },
@@ -6449,7 +6478,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   cosmos: {
     slug: 'cosmos',
-    version: 1,
+    version: 2,
     common_name: 'Cosmos',
     scientific_name: 'Cosmos bipinnatus',
     crop_family: 'asteraceae',
@@ -6683,6 +6712,34 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'Hardening off',
         },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Growing Cool Season Annuals',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/growing-cool-season-annuals',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Cool-Season Annuals for Iowa, which does not list cosmos, and When to Plant',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Georgia Extension',
+          title: 'Flowering Annuals for Georgia Gardens, Bulletin 954',
+          url: 'https://fieldreport.caes.uga.edu/publications/B954/flowering-annuals-for-georgia-gardens/',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Annuals to Sow in Fall, which does not list cosmos',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Planting in Late Summer and Early Fall',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/planting-late-summer-and-early-fall',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'Annuals, "many of the summer annuals like marigolds, coleus, and impatiens are looking tired" and the cool-season annuals that replace them',
+        },
       ],
       conflicts: [
         {
@@ -6703,7 +6760,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         {
           field: 'late_sowing_habit',
           resolution: 'unresolved',
-          note: "No consulted source says whether this crop has a sowing left late in the year. The three fall gardening publications read for this field name vegetables only, so absence from them carries no information about an ornamental annual, and refusing a late sowing on that basis would be inventing a bound nobody published. The engine's own derivation still dates one here, counting this record's days to maturity back from the first autumn frost, and not_curated is what says so out loud rather than leaving the field looking answered.",
+          note: "The three fall gardening publications read when this field was added name vegetables only. Three more that enumerate a fall sowing for annual flowers were read this time and they do not settle it either, because every one of them enumerates the cool season display: Iowa State's cool season annuals, the marked entries on Clemson's annuals sheet and Georgia's Annuals to Sow in Fall are hardy and half hardy annuals sown to hold the shoulder season or to overwinter. This crop is tender and is on none of the three. Iowa State's late summer planting article says what happens to a tender annual instead, naming \"marigolds, coleus, and impatiens\" as the summer annuals pulled out and replaced at that point, which is a statement about a bedding display and not about seed. So the absence still carries no information about whether a sowing made late enough would flower before the frost, and refusing one on that basis would be inventing a bound nobody published. The field stays not_curated, and the engine's own derivation still dates a late window here in the meantime.",
         },
       ],
     },
@@ -9709,7 +9766,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   marigold: {
     slug: 'marigold',
-    version: 1,
+    version: 2,
     common_name: 'French marigold',
     scientific_name: 'Tagetes patula',
     crop_family: 'asteraceae',
@@ -9960,6 +10017,44 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'Hardening off',
         },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Growing Cool Season Annuals',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/growing-cool-season-annuals',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Cool-Season Annuals for Iowa, which does not list marigold, and When to Plant',
+        },
+        {
+          tier: 1,
+          publisher: 'Clemson Cooperative Extension',
+          title: 'Growing Annuals',
+          url: 'https://hgic.clemson.edu/factsheet/growing-annuals/',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'Hardy & Half-Hardy Annuals, the fall sowing mark, and the tender annuals planted after the danger of frost',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Georgia Extension',
+          title: 'Flowering Annuals for Georgia Gardens, Bulletin 954',
+          url: 'https://fieldreport.caes.uga.edu/publications/B954/flowering-annuals-for-georgia-gardens/',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Annuals to Sow in Fall, which does not list marigold',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Planting in Late Summer and Early Fall',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/planting-late-summer-and-early-fall',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'Annuals, "many of the summer annuals like marigolds, coleus, and impatiens are looking tired" and the cool-season annuals that replace them',
+        },
       ],
       conflicts: [
         {
@@ -9985,7 +10080,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         {
           field: 'late_sowing_habit',
           resolution: 'unresolved',
-          note: "No consulted source says whether this crop has a sowing left late in the year. The three fall gardening publications read for this field name vegetables only, so absence from them carries no information about an ornamental annual, and refusing a late sowing on that basis would be inventing a bound nobody published. The engine's own derivation still dates one here, counting this record's days to maturity back from the first autumn frost, and not_curated is what says so out loud rather than leaving the field looking answered.",
+          note: "The three fall gardening publications read when this field was added name vegetables only. Three more that enumerate a fall sowing for annual flowers were read this time and they do not settle it either, because every one of them enumerates the cool season display: Iowa State's cool season annuals, the marked entries on Clemson's annuals sheet and Georgia's Annuals to Sow in Fall are hardy and half hardy annuals sown to hold the shoulder season or to overwinter. This crop is tender and is on none of the three. Iowa State's late summer planting article says what happens to a tender annual instead, naming \"marigolds, coleus, and impatiens\" as the summer annuals pulled out and replaced at that point, which is a statement about a bedding display and not about seed. So the absence still carries no information about whether a sowing made late enough would flower before the frost, and refusing one on that basis would be inventing a bound nobody published. The field stays not_curated, and the engine's own derivation still dates a late window here in the meantime.",
         },
       ],
     },
@@ -10762,7 +10857,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   nasturtium: {
     slug: 'nasturtium',
-    version: 1,
+    version: 2,
     common_name: 'Nasturtium',
     scientific_name: 'Tropaeolum majus',
     crop_family: 'other',
@@ -11016,6 +11111,35 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'Hardening off',
         },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Growing Cool Season Annuals',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/growing-cool-season-annuals',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'Cool-Season Annuals for Iowa, the nasturtium entry, and the fall planting set out mid to late September under When to Plant',
+        },
+        {
+          tier: 1,
+          publisher: 'Clemson Cooperative Extension',
+          title: 'Growing Annuals',
+          url: 'https://hgic.clemson.edu/factsheet/growing-annuals/',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'Hardy & Half-Hardy Annuals, "Nasturtium (Tropaeolum majus) - seed in early spring", carrying no fall sowing mark',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Georgia Extension',
+          title: 'Flowering Annuals for Georgia Gardens, Bulletin 954',
+          url: 'https://fieldreport.caes.uga.edu/publications/B954/flowering-annuals-for-georgia-gardens/',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Annuals to Sow in Fall, which does not list nasturtium',
+        },
       ],
       conflicts: [
         {
@@ -11036,7 +11160,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         {
           field: 'late_sowing_habit',
           resolution: 'unresolved',
-          note: "No consulted source says whether this crop has a sowing left late in the year. The three fall gardening publications read for this field name vegetables only, so absence from them carries no information about an ornamental annual, and refusing a late sowing on that basis would be inventing a bound nobody published. The engine's own derivation still dates one here, counting this record's days to maturity back from the first autumn frost, and not_curated is what says so out loud rather than leaving the field looking answered.",
+          note: 'Three publications that enumerate a fall sowing for annual flowers were read for this field and they do not agree about this crop. Iowa State puts it among the cool season annuals a fall planting takes, set out mid to late September; Clemson lists it without the mark it gives the ones that can be sown as seed in the fall and gives it as "seed in early spring" instead; Georgia leaves it off its Annuals to Sow in Fall list. The one publication that does include it means a sowing that holds the shoulder season rather than one dated so the crop reaches picking before the frost, so it cannot support counted_back_from_frost, and two publications leaving a crop off a list of that other kind of sowing cannot support none. The field stays not_curated, and the engine\'s own derivation still dates a late window here in the meantime.',
         },
       ],
     },
@@ -14506,7 +14630,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   sunflower: {
     slug: 'sunflower',
-    version: 1,
+    version: 2,
     common_name: 'Sunflower',
     scientific_name: 'Helianthus annuus',
     crop_family: 'asteraceae',
@@ -14648,7 +14772,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 0,
         max: 4,
       },
-      late_sowing_habit: 'not_curated',
+      late_sowing_habit: 'counted_back_from_frost',
       sow_indoor_weeks_before_transplant: {
         min: 2,
         max: 6,
@@ -14691,7 +14815,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-08-12',
           curator: 'ted',
           locator:
-            'Planting, the one inch depth, the three spacings, the 7 to 10 days and the 70 to 120 days to bloom',
+            'Planting, the one inch depth, the three spacings, the 7 to 10 days, the 70 to 120 days to bloom, and "Stagger planting times to extend continuous bloom. Can be planted every 2 to 3 weeks."',
         },
         {
           tier: 1,
@@ -14732,6 +14856,16 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'Hardening off',
         },
+        {
+          tier: 1,
+          publisher: 'Mississippi State University Extension Service',
+          title: 'How to sow sunflowers in successful succession',
+          url: 'https://extension.msstate.edu/news/southern-gardening/2023/how-sow-sunflowers-successful-succession',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            '"Count backward 60 days from the first frost date to let you know when to stop planting new seeds and setting out seedlings", and the weekly round of sowings it stops',
+        },
       ],
       conflicts: [
         {
@@ -14757,7 +14891,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         {
           field: 'late_sowing_habit',
           resolution: 'unresolved',
-          note: "No consulted source says whether this crop has a sowing left late in the year. The three fall gardening publications read for this field name vegetables only, so absence from them carries no information about an ornamental annual, and refusing a late sowing on that basis would be inventing a bound nobody published. The engine's own derivation still dates one here, counting this record's days to maturity back from the first autumn frost, and not_curated is what says so out loud rather than leaving the field looking answered.",
+          note: "Mississippi State stops the sowings 60 days before the first frost for a cultivar it says blooms in about 50, which is a margin of ten days on top of the count. This record carries no margin of its own and does not need one: the engine reads days to maturity at its slow end, which is 120 days here against the 70 of the fastest cultivar the same sources publish, so the last sowing it dates is already seven weeks earlier than a fast cultivar would justify. Adding the source's margin on top of that would be counting the same caution twice.",
         },
       ],
     },
@@ -15017,7 +15151,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   'sweet-pea': {
     slug: 'sweet-pea',
-    version: 1,
+    version: 2,
     common_name: 'Sweet pea',
     scientific_name: 'Lathyrus odoratus',
     crop_family: 'fabaceae',
@@ -15266,6 +15400,16 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'The planting chart, Sweet Peas row, Days from Seed to Bloom column',
         },
+        {
+          tier: 1,
+          publisher: 'Clemson Cooperative Extension',
+          title: 'Growing Annuals',
+          url: 'https://hgic.clemson.edu/factsheet/growing-annuals/',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'Hardy & Half-Hardy Annuals, the mark on the ones that "can be sown as seed in the fall", which sweet peas carry',
+        },
       ],
       conflicts: [
         {
@@ -15286,7 +15430,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         {
           field: 'late_sowing_habit',
           resolution: 'unresolved',
-          note: "No consulted source says whether this crop has a sowing left late in the year. The three fall gardening publications read for this field name vegetables only, so absence from them carries no information about an ornamental annual, and refusing a late sowing on that basis would be inventing a bound nobody published. The engine's own derivation still dates one here, counting this record's days to maturity back from the first autumn frost, and not_curated is what says so out loud rather than leaving the field looking answered.",
+          note: 'Three publications that enumerate a fall sowing for annual flowers were read for this field, all three name this crop, and none of them settles it. Iowa State puts it among the cool season annuals a fall planting takes, set out mid to late September from seed sown six to eight weeks before that; Clemson marks it as one that can be sown as seed in the fall; Georgia lists it under Annuals to Sow in Fall. All three describe a sowing that overwinters or holds the shoulder season, which Iowa State says outright: what is planted in fall "can be left in the ground through the winter months". Two of the three are written for South Carolina and Georgia, where that sowing flowers the following spring. That is the opposite of what counted_back_from_frost claims, which is a sowing dated so the crop reaches picking before the frost, and none would refuse a sowing all three publish. So the answer for this crop is a third habit the vocabulary cannot hold, and the field stays not_curated rather than taking the nearer of two wrong values. The engine\'s own derivation still dates a late window here in the meantime.',
         },
       ],
     },
@@ -18049,7 +18193,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   zinnia: {
     slug: 'zinnia',
-    version: 1,
+    version: 2,
     common_name: 'Zinnia',
     scientific_name: 'Zinnia elegans',
     crop_family: 'asteraceae',
@@ -18281,6 +18425,44 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'Hardening off',
         },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Growing Cool Season Annuals',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/growing-cool-season-annuals',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Cool-Season Annuals for Iowa, which does not list zinnia, and When to Plant',
+        },
+        {
+          tier: 1,
+          publisher: 'Clemson Cooperative Extension',
+          title: 'Growing Annuals',
+          url: 'https://hgic.clemson.edu/factsheet/growing-annuals/',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'Hardy & Half-Hardy Annuals, the fall sowing mark, and the tender annuals planted after the danger of frost',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Georgia Extension',
+          title: 'Flowering Annuals for Georgia Gardens, Bulletin 954',
+          url: 'https://fieldreport.caes.uga.edu/publications/B954/flowering-annuals-for-georgia-gardens/',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Annuals to Sow in Fall, which does not list zinnia',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Planting in Late Summer and Early Fall',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/planting-late-summer-and-early-fall',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'Annuals, "many of the summer annuals like marigolds, coleus, and impatiens are looking tired" and the cool-season annuals that replace them',
+        },
       ],
       conflicts: [
         {
@@ -18301,7 +18483,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         {
           field: 'late_sowing_habit',
           resolution: 'unresolved',
-          note: "No consulted source says whether this crop has a sowing left late in the year. The three fall gardening publications read for this field name vegetables only, so absence from them carries no information about an ornamental annual, and refusing a late sowing on that basis would be inventing a bound nobody published. The engine's own derivation still dates one here, counting this record's days to maturity back from the first autumn frost, and not_curated is what says so out loud rather than leaving the field looking answered.",
+          note: "The three fall gardening publications read when this field was added name vegetables only. Three more that enumerate a fall sowing for annual flowers were read this time and they do not settle it either, because every one of them enumerates the cool season display: Iowa State's cool season annuals, the marked entries on Clemson's annuals sheet and Georgia's Annuals to Sow in Fall are hardy and half hardy annuals sown to hold the shoulder season or to overwinter. This crop is tender and is on none of the three. Iowa State's late summer planting article says what happens to a tender annual instead, naming \"marigolds, coleus, and impatiens\" as the summer annuals pulled out and replaced at that point, which is a statement about a bedding display and not about seed. So the absence still carries no information about whether a sowing made late enough would flower before the frost, and refusing one on that basis would be inventing a bound nobody published. The field stays not_curated, and the engine's own derivation still dates a late window here in the meantime.",
         },
       ],
     },

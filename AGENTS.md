@@ -915,8 +915,14 @@ A shortlist emptied by the calendar says a different sentence from one emptied b
 
 **A crop has two sowing windows and the catalogue decides whether it has the second.**
 The curated band opens on the offset every extension service publishes and closes on a bound ten of the thirteen conflict notes on that field call the curator's own, so a garden set up in August had nothing to sow.
-`sowing.late_sowing_habit` is the answer to that, on every record: `counted_back_from_frost` on the nineteen crops three fall gardening publications name, `none` on the nine that either are never sown outdoors or were left out of all three, and `not_curated` on seven ornamental annuals no consulted source addresses, where `outdoorSowWindows` in `packages/task-engine/src/dates.ts` still derives one and says so.
-The derivation goes the day the last of those seven is curated.
+`sowing.late_sowing_habit` is the answer to that, on every record: `counted_back_from_frost` on the twenty crops a source dates against the autumn frost, `none` on the nine that either are never sown outdoors or were left out of all three fall gardening publications, and `not_curated` on six ornamental annuals, where `outdoorSowWindows` in `packages/task-engine/src/dates.ts` still derives one and says so.
+The derivation goes the day the last of those six is curated.
+
+**The flower publications that enumerate a fall sowing enumerate the wrong sowing, and that is why six records are still uncurated.**
+Iowa State's cool season annuals, the marked entries on Clemson's annuals sheet and Georgia's Bulletin 954 all list a fall sowing of hardy and half hardy annuals that overwinters or holds the shoulder season, which is the opposite of the pre-frost sowing this field holds.
+So calendula, nasturtium and sweet pea are named by those lists and still cannot be answered, and cosmos, marigold and zinnia are absent from lists that never covered a tender annual in the first place.
+Sunflower is the one that came out, on Missouri's staggered sowings and Mississippi State's "Count backward 60 days from the first frost date".
+Each of the six records carries the full reading in its own `late_sowing_habit` conflict note; do not re-run that search without reading them first.
 The late window's own dating is the rule Iowa State publishes, which is the record's `days_to_maturity` counted back from the first autumn frost the crop's frost tolerance selects, so no figure is restated that can be read.
 Its opening is floored at the day the curated band shut, which is what stops the two ever joining, and `late-sowing.test.ts` asserts that over the whole catalogue.
 A late sowing cites `sowing.late_sowing_habit` and `sowing.days_to_maturity` in its justification and the curated band cites neither, so a record that marks either one low is silent about a late sowing and keeps its spring one.
