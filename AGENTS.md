@@ -1070,6 +1070,12 @@ Two changes in one tick then keep both; building the next value from the render'
 The write follows the settled value rather than being computed beside it, which is why each of the three stores writes from an effect and holds what the device already had, so the value just read is not written straight back.
 `use-unit-preferences.test.tsx`, `garden/use-garden.test.tsx` and `record/provider.test.tsx` press one control that makes two changes, which is the only shape that can catch this.
 
+**Every change to the season stores the whole season, and that is measured rather than assumed.**
+`SeasonProvider` stringifies the whole wire whenever it moves, so one press of the counted field stores the entire season and a gardener going from three plants to fifteen stores it twelve times.
+Measured 2026-08-14: a season is 196 KB for the garden the repository seeds and 380 KB at the ceiling the free tier allows, and storing the larger one costs 1.3 ms of JavaScript at Chrome's low-end-mobile CPU setting.
+That is not a lag anybody feels, because the store is a passive effect rather than part of the render, the disk write is off the JavaScript thread, and the counted field has no hold-to-repeat, so twelve plants are twelve taps about 200 ms apart.
+`docs/season-write-cost.md` holds every figure, the fix that was therefore not built, and the four changes that would make it worth measuring again.
+
 ## The design system
 
 **The design system is the source of truth for anything a user sees.**
