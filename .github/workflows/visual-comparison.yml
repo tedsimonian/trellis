@@ -1,0 +1,99 @@
+name: Visual comparison
+
+# Every screen against the drawing it was built from.
+#
+# This is its own workflow rather than a step in `ci.yml`, for two reasons.
+# `ci.yml` is deliberately a gate that needs no service and no credential, and
+# this one starts a dev server and a browser. And every pair drifts today, so
+# this workflow is red until the app and the design system are brought together;
+# folding it into the gate would make the gate meaningless on the first run.
+#
+# It is not a merge blocker until somebody makes it one, and that is a branch
+# protection decision rather than something this file can claim for itself.
+#
+# It runs where it can say something: a change to the app is a change to one
+# side of the comparison, and a change to the harness is a change to the
+# instrument. Anything else leaves both sides where they were.
+on:
+  pull_request:
+    paths:
+      - 'apps/app/**'
+      - 'packages/design-tokens/**'
+      - 'tools/visual-harness/**'
+      - '.github/workflows/visual-comparison.yml'
+  push:
+    branches: [develop, main]
+    paths:
+      - 'apps/app/**'
+      - 'packages/design-tokens/**'
+      - 'tools/visual-harness/**'
+  workflow_dispatch:
+
+concurrency:
+  group: visual-comparison-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Pinned so a release of the browser wrapper cannot change a picture without a
+  # commit here, which is the same reason `ci.yml` pins fallow.
+  CHROME_DEVTOOLS_AXI_VERSION: 0.1.29
+  # A runner's Chrome has no user namespace to sandbox itself into, and its
+  # /dev/shm is small enough that a page of this size exhausts it.
+  CHROME_DEVTOOLS_AXI_CHROME_ARGS: '--no-sandbox --disable-dev-shm-usage'
+
+jobs:
+  compare:
+    name: Compare
+    runs-on: ubuntu-latest
+    # The app side is captured surface by surface through a real browser, which
+    # is minutes rather than seconds. Nothing here is parallel, because both
+    # sides share one browser session and one dev server.
+    timeout-minutes: 45
+    steps:
+      - name: Check out the branch
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Install Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install the browser wrapper
+        run: pnpm add -g chrome-devtools-axi@"$CHROME_DEVTOOLS_AXI_VERSION"
+
+      # The prototype side is a checked-in baseline and is not captured here.
+      # It is four files in a Claude Design project, it is not in this
+      # repository, and only the firstmate can pull it, so no workflow can take
+      # that side with or without network access. `pnpm shots baseline`
+      # refreshes it from a machine that holds the prototype.
+      #
+      # The app side is this repository's own code, so it is captured from the
+      # commit under test. A comparison against a stale app picture would prove
+      # nothing about the change being reviewed.
+      #
+      # `--capture app` never reaches for the prototype. A baseline picture that
+      # is not there becomes a pair with the outcome `missing`, which is counted,
+      # printed and fails the run, so this job cannot pass by having skipped.
+      - name: Capture the app and compare it against the drawing
+        run: pnpm shots compare --capture app
+
+      # Written whether the comparison passed or failed, because the failing run
+      # is the one somebody needs the pictures from.
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-comparison
+          path: shots/
+          if-no-files-found: error
+          retention-days: 14

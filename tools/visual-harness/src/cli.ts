@@ -7,14 +7,25 @@ import { argument, REPO_ROOT } from '@trellis/config';
 import { captureAppDevice } from './app-device.js';
 import { APP_PORT, captureAppWeb } from './app-web.js';
 import * as chrome from './chrome.js';
+import {
+  compare,
+  comparisonFailed,
+  counterpartSurfaces,
+  missingPictures,
+  type CompareRequest,
+} from './compare.js';
 import { isTheme, THEMES, type Theme } from './device.js';
+import { DIVERGENCES } from './divergences.js';
 import { drivable, unreachableReason } from './flow.js';
+import { printComparison } from './print.js';
 import { capturePrototype, PROTOTYPE_PORT } from './prototype.js';
+import { writeReport } from './report.js';
 import { APP_SURFACES, PROTOTYPE_SURFACES, selectSurfaces, type AppSurface } from './surfaces.js';
 
 /**
- * `pnpm shots proto` and `pnpm shots app`: one command a side, each writing PNGs
- * of the same surfaces at the same size into the same directory.
+ * `pnpm shots proto`, `pnpm shots app` and `pnpm shots compare`: two commands
+ * that write PNGs of the same surfaces at the same size into one directory, and
+ * one that reads them back and says by how much they differ.
  *
  * Every flag is a long flag with a value, which is the shape every other command
  * in this repository takes.
@@ -32,20 +43,45 @@ const DEFAULT_PROTOTYPE_DIR = '/home/tedsi/workspace/firstmate/data/trellis-app-
 /** Where pictures go when nothing says otherwise. Ignored by git; see the README. */
 const DEFAULT_OUTPUT_DIR = 'shots';
 
+/**
+ * Where the checked-in prototype pictures are, which a comparison falls back to.
+ *
+ * The prototype is pulled from the design project, which only the firstmate
+ * reaches, so this side of the comparison cannot be captured on a machine that
+ * has no copy of it and cannot be captured in continuous integration at all.
+ * Committing it makes the prototype a baseline: `pnpm shots baseline` refreshes
+ * it from a fresh pull, and every other run reads it.
+ */
+const DEFAULT_BASELINE_DIR = 'tools/visual-harness/baseline';
+
 /** How the command explains itself. */
 const USAGE = `
 Usage:
-  pnpm shots proto  [--surface <name,...>] [--theme light|dark] [--out <dir>] [--proto-dir <dir>] [--port <n>] [--list]
-  pnpm shots app    [--surface <name,...>] [--theme light|dark] [--out <dir>] [--port <n>] [--via web|device] [--serial <id>] [--list]
+  pnpm shots proto    [--surface <name,...>] [--theme light|dark] [--out <dir>] [--proto-dir <dir>] [--port <n>] [--list]
+  pnpm shots app      [--surface <name,...>] [--theme light|dark] [--out <dir>] [--port <n>] [--via web|device] [--serial <id>] [--list]
+  pnpm shots compare  [--surface <name,...>] [--theme light|dark] [--out <dir>] [--width <n,...>] [--capture missing|all|app] [--baseline <dir>]
+  pnpm shots baseline [--theme light|dark] [--proto-dir <dir>] [--baseline <dir>] [--port <n>]
 
-Writes <out>/<surface>.<theme>.<side>.png, in both palettes unless --theme names
-one. --surface takes a comma separated list and defaults to every surface the
-side has, and --via device defaults to every surface a phone can be driven to.
-tools/visual-harness/SURFACES.md names them all.
+The two capture commands write <out>/<surface>.<theme>.<side>.png, in both
+palettes unless --theme names one. --surface takes a comma separated list and
+defaults to every surface the side has, and --via device defaults to every
+surface a phone can be driven to.
 
 The two browser sides are captured at 412 by 760 at one pixel per CSS pixel. The
 device side is captured at the phone's own size and density, and writes
 device-frames.json beside the pictures saying what those are.
+
+compare reads those pictures back rather than taking them again, judges every
+pair at every width it finds, writes a contact sheet for each pair that drifted
+and an index.html beside them, and exits 1 when anything drifted. --capture takes
+the pictures first: missing for the ones that are not there, all to retake both
+sides, app for the app's own side alone. A prototype picture the output directory
+does not hold is read from the checked-in baseline, so a fresh checkout needs
+only the app side captured.
+
+baseline refreshes that checked-in copy from a fresh prototype pull. Only a
+machine holding the prototype can run it. tools/visual-harness/SURFACES.md names
+every surface and README.md says what the score means and what it is blind to.
 `.trimStart();
 
 /**
@@ -77,17 +113,23 @@ function requestedThemes(): readonly Theme[] {
 }
 
 /**
- * Reads `--port`, falling back to the side's own default.
+ * Reads a port flag, falling back to the side's own default.
  *
+ * Two names rather than one, because `pnpm shots compare --capture` starts both
+ * dev servers in one run and a single flag would hand them the same port.
+ *
+ * @param flag - Which flag to read.
  * @param fallback - The port this side uses when none is named.
  * @returns The port to use.
  * @throws {Error} When the flag is not a port number.
  */
-function requestedPort(fallback: number): number {
-  const value = argument('port');
+function requestedPort(flag: 'port' | 'proto-port', fallback: number): number {
+  const value = argument(flag);
   if (value === undefined) return fallback;
   const port = Number(value);
-  if (!Number.isInteger(port) || port <= 0) throw new Error(`--port takes a number, not ${value}.`);
+  if (!Number.isInteger(port) || port <= 0) {
+    throw new Error(`--${flag} takes a number, not ${value}.`);
+  }
   return port;
 }
 
@@ -97,7 +139,16 @@ function requestedPort(fallback: number): number {
  * @returns The absolute directory pictures are written into.
  */
 async function outputDirectory(): Promise<string> {
-  const value = argument('out') ?? DEFAULT_OUTPUT_DIR;
+  return await madeDirectory(argument('out') ?? DEFAULT_OUTPUT_DIR);
+}
+
+/**
+ * Resolves a directory against the repository and makes sure it is there.
+ *
+ * @param value - The path, absolute or relative to the repository root.
+ * @returns The absolute path.
+ */
+async function madeDirectory(value: string): Promise<string> {
   const directory = isAbsolute(value) ? value : join(REPO_ROOT, value);
   await mkdir(directory, { recursive: true });
   return directory;
@@ -122,18 +173,25 @@ function listSurfaces<T extends { name: string; summary: string }>(
   }
 }
 
-/** Captures the prototype side. */
-async function runPrototype(): Promise<readonly string[]> {
+/**
+ * Captures the prototype side.
+ *
+ * @param names - The surfaces to capture, defaulting to whatever `--surface` named.
+ * @returns Every file that was written.
+ */
+async function runPrototype(
+  names: readonly string[] = requestedSurfaces(),
+): Promise<readonly string[]> {
   if (process.argv.includes('--list')) {
     listSurfaces([...PROTOTYPE_SURFACES]);
     return [];
   }
   return await capturePrototype({
     directory: argument('proto-dir') ?? DEFAULT_PROTOTYPE_DIR,
-    surfaces: selectSurfaces(PROTOTYPE_SURFACES, requestedSurfaces()),
+    surfaces: selectSurfaces(PROTOTYPE_SURFACES, names),
     themes: requestedThemes(),
     outputDirectory: await outputDirectory(),
-    port: requestedPort(PROTOTYPE_PORT),
+    port: requestedPort('proto-port', PROTOTYPE_PORT),
   });
 }
 
@@ -199,19 +257,24 @@ function listedApp(route: AppRoute): boolean {
  * Which surfaces this run captures.
  *
  * @param route - Which route was asked for, since each offers a different set.
+ * @param names - The surfaces asked for, empty when nothing named any.
  * @returns The surfaces, named or defaulted.
  */
-function appSurfacesFor(route: AppRoute): readonly AppSurface[] {
-  const asked = requestedSurfaces();
-  return asked.length === 0 ? offeredBy(route) : selectSurfaces(APP_SURFACES, asked);
+function appSurfacesFor(route: AppRoute, names: readonly string[]): readonly AppSurface[] {
+  return names.length === 0 ? offeredBy(route) : selectSurfaces(APP_SURFACES, names);
 }
 
-/** Captures the app side, through the browser or through the phone. */
-async function runApp(): Promise<readonly string[]> {
+/**
+ * Captures the app side, through the browser or through the phone.
+ *
+ * @param names - The surfaces to capture, defaulting to whatever `--surface` named.
+ * @returns Every file that was written.
+ */
+async function runApp(names: readonly string[] = requestedSurfaces()): Promise<readonly string[]> {
   const route = requestedRoute();
   if (listedApp(route)) return [];
 
-  const surfaces = appSurfacesFor(route);
+  const surfaces = appSurfacesFor(route, names);
   const themes = requestedThemes();
   const directory = await outputDirectory();
 
@@ -227,7 +290,140 @@ async function runApp(): Promise<readonly string[]> {
     surfaces,
     themes,
     outputDirectory: directory,
-    port: requestedPort(APP_PORT),
+    port: requestedPort('port', APP_PORT),
+  });
+}
+
+/**
+ * Reads `--width`, which narrows a comparison to one or more widths.
+ *
+ * Empty means every width the output directory holds, which is what makes a
+ * capture at a new width judged from the day it is taken rather than from the
+ * day somebody remembers to name it here.
+ *
+ * @returns The widths asked for.
+ * @throws {Error} When the flag names something that is not a width.
+ */
+function requestedWidths(): readonly number[] {
+  const value = argument('width');
+  if (value === undefined) return [];
+  return value.split(',').map((each) => {
+    const width = Number(each.trim());
+    if (!Number.isInteger(width) || width <= 0) {
+      throw new Error(`--width takes a number of pixels, not ${each}.`);
+    }
+    return width;
+  });
+}
+
+/**
+ * What `--capture` may ask for before a comparison.
+ *
+ * `app` is the one continuous integration uses: the prototype side is a
+ * checked-in baseline that no workflow can refresh, so a run there takes the
+ * app's own pictures and lets a missing prototype picture be counted and
+ * reported rather than quietly attempting a capture that cannot work.
+ */
+const CAPTURE_MODES = ['missing', 'all', 'app'] as const;
+
+/**
+ * Reads `--capture`.
+ *
+ * There is no mode that captures what is out of date, because nothing on the
+ * disk can say that: the app's picture moves with the clock as well as with the
+ * code, so a file newer than the source that drew it is no proof it is current.
+ * `all` is the honest way to be sure.
+ *
+ * @returns What to capture first, or null when nothing was asked for.
+ * @throws {Error} When the flag names something else.
+ */
+function requestedCapture(): (typeof CAPTURE_MODES)[number] | null {
+  const value = argument('capture');
+  if (value === undefined) return null;
+  if (!(CAPTURE_MODES as readonly string[]).includes(value)) {
+    throw new Error(`--capture takes ${CAPTURE_MODES.join(' or ')}, not ${value}.`);
+  }
+  return value as (typeof CAPTURE_MODES)[number];
+}
+
+/**
+ * Takes both sides' pictures before a comparison, where one was asked for.
+ *
+ * The two sides run one after the other rather than together, because they share
+ * one named browser session and the second would navigate the first one's page.
+ *
+ * @param mode - What to capture, or null to capture nothing.
+ * @param request - What the comparison is about to read.
+ */
+async function captureBothSides(
+  mode: (typeof CAPTURE_MODES)[number] | null,
+  request: CompareRequest,
+): Promise<void> {
+  if (mode === null) return;
+  if (mode === 'all') {
+    await runPrototype();
+    await runApp();
+    return;
+  }
+  await captureWhatIsAbsent(mode, request);
+}
+
+/**
+ * Takes the pictures a comparison would find nothing for.
+ *
+ * @param mode - Which sides may be captured.
+ * @param request - What the comparison is about to read.
+ */
+async function captureWhatIsAbsent(
+  mode: (typeof CAPTURE_MODES)[number],
+  request: CompareRequest,
+): Promise<void> {
+  const missing = await missingPictures(request);
+  if (mode === 'missing' && missing.proto.length > 0) await runPrototype(missing.proto);
+  if (missing.app.length > 0) await runApp(missing.app);
+}
+
+/**
+ * Reads the pictures back and says by how much the two sides differ.
+ *
+ * @returns Nothing to report: the comparison prints its own account.
+ */
+async function runCompare(): Promise<readonly string[]> {
+  const directory = await outputDirectory();
+  const request: CompareRequest = {
+    directory,
+    baseline: await madeDirectory(argument('baseline') ?? DEFAULT_BASELINE_DIR),
+    surfaces: requestedSurfaces(),
+    themes: requestedThemes(),
+    widths: requestedWidths(),
+    register: DIVERGENCES,
+  };
+  await captureBothSides(requestedCapture(), request);
+  const comparison = await compare(request);
+  printComparison(comparison, await writeReport(directory, comparison));
+  if (comparisonFailed(comparison)) process.exitCode = 1;
+  return [];
+}
+
+/**
+ * Refreshes the checked-in prototype pictures.
+ *
+ * It photographs the counterpart surfaces and no others, because those are the
+ * ones a comparison reads and the rest would be committed weight nothing looks
+ * at. Which surfaces those are is derived from the pairing rather than listed,
+ * so a surface that gains a counterpart is in the baseline the next time this
+ * runs.
+ *
+ * @returns Every file it wrote.
+ */
+async function runBaseline(): Promise<readonly string[]> {
+  const directory = await madeDirectory(argument('baseline') ?? DEFAULT_BASELINE_DIR);
+  return await capturePrototype({
+    directory: argument('proto-dir') ?? DEFAULT_PROTOTYPE_DIR,
+    surfaces: selectSurfaces(PROTOTYPE_SURFACES, counterpartSurfaces()),
+    themes: requestedThemes(),
+    outputDirectory: directory,
+    port: requestedPort('proto-port', PROTOTYPE_PORT),
   });
 }
 
@@ -241,8 +437,8 @@ function report(written: readonly string[]): void {
   if (written.length > 0) process.stdout.write(`${String(written.length)} pictures.\n`);
 }
 
-/** The two sides a run can photograph. */
-const SIDES = ['proto', 'app'] as const;
+/** The four things a run can be asked to do. */
+const SIDES = ['proto', 'app', 'compare', 'baseline'] as const;
 
 /**
  * Reads the one positional argument.
@@ -280,7 +476,21 @@ function explain(failure: unknown): string {
  */
 async function closeTheBrowser(): Promise<void> {
   if (process.argv.includes('--list')) return;
+  if (requestedSide() === 'compare' && argument('capture') === undefined) return;
   await chrome.stop();
+}
+
+/**
+ * Runs whichever of the three was named.
+ *
+ * @param side - Which one.
+ * @returns Every file it wrote, for the run to report.
+ */
+async function runSide(side: (typeof SIDES)[number]): Promise<readonly string[]> {
+  if (side === 'proto') return await runPrototype();
+  if (side === 'app') return await runApp();
+  if (side === 'baseline') return await runBaseline();
+  return await runCompare();
 }
 
 /** Runs whichever side was named. */
@@ -293,7 +503,7 @@ async function main(): Promise<void> {
   }
 
   try {
-    report(side === 'proto' ? await runPrototype() : await runApp());
+    report(await runSide(side));
   } catch (failure) {
     process.stderr.write(`${explain(failure)}\n`);
     process.exitCode = 1;

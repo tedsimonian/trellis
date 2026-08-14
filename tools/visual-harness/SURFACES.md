@@ -16,6 +16,14 @@ step: 0, picks: [true, true, true, false], plants: false, theme: 'light'
 
 `tools/visual-harness/src/surfaces.ts` is the machine-readable version of this table, and it is the one that is true if the two ever disagree.
 
+Which app surface is judged against which prototype surface is the counterpart column below, and `src/coverage.ts` is its machine-readable half.
+Everything in neither a pair nor its list of surfaces with no counterpart fails `src/coverage.test.ts` by name, so a surface that gains a counterpart later cannot go on being silently skipped.
+`pnpm shots compare` prints all three counts on every run.
+
+Every picture here is at 412 by 760, which is the one width the design system draws.
+A capture at any other width writes the width into the file name after an `@`, and the comparison discovers the widths from the directory rather than from a list.
+See `README.md` under "Width is an axis".
+
 ## The prototype side
 
 Twenty-seven names, covering the eleven surfaces the state machine's own notes name plus every state within them that a control can reach.
@@ -210,6 +218,8 @@ Capture them on a day the garden is asking for something.
 ## Adding a surface
 
 Add it to `PROTOTYPE_SURFACES` or `APP_SURFACES` in `src/surfaces.ts`, then add its row above.
+Then give it a counterpart or say why it has none: `NAMED_COUNTERPARTS` in `src/coverage.ts` if the two sides call it something different, `WITHOUT_COUNTERPART` with a sentence if the other side does not have it.
+A surface in neither fails `src/coverage.test.ts`, which is deliberate: a surface nobody decided about is a surface nobody judges.
 A prototype surface needs the state patch that reaches it.
 An app surface needs whether it is behind the session, and the accessible names of the controls pressed after load, in order.
 An onboarding surface needs `onboardingAt` instead: the route's own name, and a question index after a colon for step three.

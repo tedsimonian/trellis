@@ -1,33 +1,55 @@
 # The visual harness
 
-Two commands, two sets of PNGs, one phone size.
-The point is to be able to put the app and the prototype side by side as pictures, so that anybody can judge them without a phone in the room.
+Two commands that photograph, one that judges, and one that refreshes the baseline the judging reads.
+The point is to put the app and the prototype side by side as pictures, so that anybody can judge them without a phone in the room, and then to have the repository judge them too.
 
 ```
 pnpm shots:proto                       # every prototype surface, both palettes
 pnpm shots:app                         # every app surface the app has today, both palettes
+pnpm shots compare                     # read those pictures back and say how far apart they are
+pnpm shots baseline                    # refresh the checked-in prototype pictures
 ```
 
-Both write `<out>/<surface>.<theme>.<side>.png` at 412 by 760, into `shots/` at the repository root unless `--out` says otherwise.
+The two capture commands write `<out>/<surface>.<theme>.<side>.png` at 412 by 760, into `shots/` at the repository root unless `--out` says otherwise.
 `shots/` is not in git.
 So `tasks.light.proto.png` and `tasks.light.app.png` are the same surface, the same palette and the same rectangle, and a reviewer compares them by opening two files whose names differ by one word.
+
+`compare` reads those files rather than taking them again, so a reviewer captures once and compares as often as they like.
+Nothing is ever scaled: both sides are captured at the same size, and two pictures of different sizes are refused with both sizes named rather than resampled into agreement.
 
 There is a third side, and it is the only one that is not that rectangle.
 `--via device` drives a real phone and writes `tasks.light.device-707dp.png`, at the phone's own size and density, one file per screen the handset has.
 See "The device route" below.
+A phone picture is evidence rather than one half of a pair, so `compare` does not read one: there is no prototype drawn at a phone's own width to lay it over, and scaling one of the two to make there be one is the thing this harness refuses.
+
+## Width is an axis, and the tiers are not decided
+
+The design system draws one width, 412 by 760, and that is the width every picture in the repository is taken at.
+The captain's own handset has two screens and neither of them is that one: 707 by 823 unfolded and 369 by 905 folded.
+The app is becoming responsive, so a screen will be right at one width and wrong at another, and a comparison that assumed one width would be silent about the case that matters.
+
+So the width travels with the picture.
+A picture at the drawn width keeps the plain name it has always had, and a picture at any other width writes the width after an `@`: `tasks@707.light.app.png`.
+`compare` discovers the widths from the directory rather than from a list, so a capture at a new width is judged the day it is taken, and a register entry can name a width the way it names a palette.
+No tier is written down anywhere in this harness, because the tiers are a design decision that has not been made.
+
+Every run prints which widths it judged and says plainly that it says nothing about any other.
 
 ## The flags
 
-| Flag                              | What it does                                                               |
-| --------------------------------- | -------------------------------------------------------------------------- |
-| `--surface a,b,c`                 | Capture only these. Defaults to every surface the side has.                |
-| `--theme light` or `--theme dark` | Capture one palette. Defaults to both.                                     |
-| `--out <dir>`                     | Where the pictures go. Relative paths resolve against the repository root. |
-| `--list`                          | Print the surface names this side accepts, with a line on each.            |
-| `--proto-dir <dir>`               | Where the prototype was pulled to. Prototype side only.                    |
-| `--port <n>`                      | Override the port. 4321 for the prototype, 19006 for the app.              |
-| `--via web` or `--via device`     | Which app route to use. App side only, `web` by default.                   |
-| `--serial <id>`                   | Which phone to drive, when `adb` sees more than one. Device route only.    |
+| Flag                              | What it does                                                                                                                   |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `--surface a,b,c`                 | Capture only these. Defaults to every surface the side has.                                                                    |
+| `--theme light` or `--theme dark` | Capture one palette. Defaults to both.                                                                                         |
+| `--out <dir>`                     | Where the pictures go. Relative paths resolve against the repository root.                                                     |
+| `--list`                          | Print the surface names this side accepts, with a line on each.                                                                |
+| `--proto-dir <dir>`               | Where the prototype was pulled to. Prototype side only.                                                                        |
+| `--port <n>`                      | Override the port. 4321 for the prototype, 19006 for the app.                                                                  |
+| `--via web` or `--via device`     | Which app route to use. App side only, `web` by default.                                                                       |
+| `--serial <id>`                   | Which phone to drive, when `adb` sees more than one. Device route only.                                                        |
+| `--width <n,...>`                 | Judge only these widths. Compare only, defaults to every width it finds.                                                       |
+| `--capture missing\|all\|app`     | Take pictures before judging: the ones absent, both sides again, or the app's side alone. Compare only, takes none by default. |
+| `--baseline <dir>`                | Where the checked-in prototype pictures are. Compare and baseline only.                                                        |
 
 `SURFACES.md` beside this file lists every name and the exact prototype state behind it.
 
@@ -41,11 +63,125 @@ That is the whole of what this instrument is for, and it is the cheap way to get
 It proves nothing about any of the following, and a reviewer should not read it as though it does.
 
 - **Native rendering.** A browser is not Android. Text shaping, elevation, ripple, scroll physics and safe-area insets are all the browser's, not the phone's.
-- **Sign-in.** Native Google sign-in cannot run in a browser at all, so every surface behind the session is reached by seeding a stub Supabase session into device storage rather than by signing in. The `signin` surface itself is captured with no session, and the Google button does not draw in a browser because it is a native view, so that one picture is short of a control the phone has.
+- **Sign-in.** Native Google sign-in cannot run in a browser at all, so every surface behind the session is reached by seeding a stub Supabase session into device storage rather than by signing in. The `signin` surface itself is captured with no session. The button does draw: it is the app's own component in `apps/app/src/ui/google-button.tsx` rather than the provider's native view, so the picture is short of nothing. Pressing it is what a browser cannot do.
 - **Density.** Captures are taken at one device pixel per CSS pixel, not at the phone's three, so they are the right size and not the right sharpness.
 - **The date.** The app reads the real clock, and the season it opens on is replayed from the seeded garden, so the Tasks and Diary surfaces say what is true today. The prototype is fixed at Monday 13 April. Two pictures of `tasks` will therefore never carry the same words, and comparing their copy is a mistake. Compare the shape.
 
 For anything in that list, use the device route below.
+
+## What the score is
+
+Two numbers a pair, and they answer two different questions.
+
+**Shape** is structural similarity, the Wang, Bovik, Sheikh and Simoncelli measure of 2004, computed over an Oklab lightness plane.
+An 11 by 11 Gaussian window of sigma 1.5 slides over both pictures and asks, at every pixel, whether the neighbourhood around it has the same local mean, the same local contrast and the same local structure.
+Two departures from the reference implementation are deliberate and are the two worth knowing.
+There is no downsampling first, because the pictures are already at the phone's own scale and the drift being hunted is measured in single density-independent pixels.
+Edges are mirrored rather than dropped, because the tab bar sits on the bottom edge and a measure that never scored it would be blind to the one component every screen carries.
+
+**Colour** is the mean Oklab chroma distance, ramped against a limit the design system sets rather than one anybody chose.
+`CHROMA_LIMIT` is the smallest chroma distance between two statuses of the same tone in either palette: on token version 3.3.0 that is `status.due.surface` against `status.late.surface` in light, at 0.0158.
+Those two colours differ in lightness by 0.0018, so structural similarity over lightness cannot tell them apart at all, and a screen drawing a late job as a due one would score a perfect shape.
+That is the whole reason there is a second number.
+
+Colour is measured only over the pixels where the shape already agrees.
+Asked of the whole picture it moves with the content and answers nothing the shape did not already answer, and an early version that ramped every pixel independently read one row of moved words as a colour changed outright, because this product's cream ground carries more chroma than the limit itself.
+Where less than a tenth of a picture agrees structurally there is nothing left to ask a colour question of, and the colour is reported as not measurable rather than as a number.
+
+A pair matches when the shape clears 0.86 and the colour clears 0.90, or when no colour could be measured and the shape clears its floor.
+Both figures are measurements, and `docs/visual-comparison-2026-08-14.md` is the run they were read off: 132 pairs of genuinely different screens of one product and 24 pairs that are one screen drawn twice with different content.
+Do not move either one to make a run pass.
+
+Where the difference is comes from a third figure.
+The picture is divided into 4 by 4 cells, which is the smallest distance the design system can move anything by, and a cell scoring under 0.75 is called part of the difference.
+The report prints the share of cells that drifted and the box that holds them, and the contact sheet paints them.
+
+## What the score is blind to
+
+Naming these is part of the instrument.
+A measure whose limits are not written down gets read as a guarantee.
+
+- **A large flat area repainted another flat colour.** Structural similarity scores a flat region against a flat region on its luminance term alone, and that term is forgiving by design. A fifth of the screen repainted one solid colour a different solid colour still clears the shape floor, where the same area given a texture does not. `src/measure.test.ts` holds that case so it stays written down.
+- **A small local defect.** One clipped word, one control 4dp out of place, one wrong icon. It moves neither mean far enough to fail the picture. The cell grid and the contact sheet are what surface those, and they are for a person to read rather than for the verdict to decide.
+- **Anything at a width nobody captured.** The comparison judges the pictures in front of it. Today that is one width, and the run says so every time.
+- **The phone.** Everything in the list above about the browser: native text shaping, elevation, ripple, scroll physics, insets, and density. Also the navigation bar. The design system draws a 24dp gesture pill and the captain's phone is on three-button navigation, which reserves 48dp, so the foot of every real screen is 24dp taller than the drawing and nothing in a browser capture shows that.
+- **Two screens that are both nearly empty.** The measure's weakest case, and the one that set the floor. The app's sign-in card against its own Account screen scores 0.855, which is two genuinely different screens scoring almost a pass.
+
+## The register of divergences
+
+Some differences are there on purpose, and a comparison that flagged those every run would be ignored inside a week.
+`src/divergences.ts` is where they are declared and `src/register.ts` is the rules they obey.
+
+An entry names the surface, the palette when the difference is only true of one, the width when it is only true of one, the region when the difference is local, one sentence of plain English, and an authority.
+The authority is either the pull request on this repository that made the decision, or the captain's own word with the date it was given.
+
+Three rules, and all three are enforced rather than written down twice.
+
+**An entry with no authority is not an entry.**
+A run whose register carries an unreadable authority fails, and so does one naming a surface the comparison cannot judge or a region outside the picture.
+
+**Every exclusion applied is printed**, with the share of the picture it took out and the authority behind it, on every run.
+An entry that excuses a whole picture is a heavy thing to write and the run says so in its own count.
+
+**An entry that no longer matches anything is itself a failure.**
+Once the region an entry excuses agrees between the two sides, the entry is stale, and a stale exemption is worse than none because it goes on masking whatever lands in the same place next.
+A run with a stale entry exits 1 even when every pair matched.
+
+Do not add an entry to make a comparison pass.
+If a pair fails and no authority can be found for it, that is a finding for the captain rather than an entry for this file.
+
+## What a run prints
+
+One line a pair, worst first, then what the register excused, then the counts.
+
+```
+tasks.light           412  shape 0.612  colour 0.918  cells  47%  drifted   rows 84 to 704 across the full width
+
+23 pairs judged, 0 of them matching.
+14 pairs the register excused whole.
+33 surfaces photographed with no counterpart to judge them against.
+Judged at one width: 412. Nothing here says anything about any other width.
+```
+
+The counts are printed on every run whether or not anything failed, because a green run that never said how much it looked at reads as "everything was checked".
+That is the failure this instrument exists to end rather than to repeat.
+
+The surfaces with no counterpart are not a shortfall to be worked off.
+Each one is a screen one of the two products has and the other does not, and the reason is `SURFACES.md`'s own.
+The list is machine-checked against both surface tables, so a surface that gains a counterpart later cannot go on being silently skipped: `src/coverage.test.ts` fails on any surface that is in neither a pair nor the list.
+
+## What a run writes
+
+Into the output directory, beside the pictures.
+
+**A contact sheet for every pair that drifted**, as `<surface>.<theme>.compare.png`.
+Prototype, app and difference, in that order, at the phone's own size, each labelled inside the picture so the sheet reads on its own as well as from the report.
+The difference panel is the app's own picture drained of colour with the disagreement painted over it in red, because painting the difference alone answers "how much" and never "of what", and a reviewer needs to see which card moved.
+A region the register excused is washed and hatched in blue rather than blanked, so a reader can see both that it was not judged and what was in it.
+
+**`index.html`**, which is the page to open.
+Every pair worst first with its two scores, its verdict and where the difference is, then what the register excused and on whose authority, then every surface photographed and never judged, then the sheets themselves.
+It needs no server: open the file.
+
+## Running it in continuous integration
+
+`.github/workflows/visual-comparison.yml`, which is its own workflow rather than a step in `ci.yml`.
+
+Two reasons for the separate file.
+`ci.yml` is deliberately a workflow that needs no service and no credential, and this one starts a dev server and a browser.
+And every pair drifts today, so this workflow fails on every run until the app and the drawing are brought together; folding it into the gate would make the gate meaningless straight away.
+
+**The prototype side is a checked-in baseline and the app side is captured in the run.**
+That is not a convenience.
+The prototype is four files in a Claude Design project, it is not in this repository, and only the firstmate can pull it, so no workflow can capture that side with or without network access.
+The app is this repository's own code, so capturing it is the whole point: a comparison against a stale app picture would prove nothing about the commit being tested.
+
+`pnpm shots baseline` refreshes the checked-in copy from a fresh pull, and only a machine holding the prototype can run it.
+It photographs the counterpart surfaces and no others, because those are the ones a comparison reads.
+
+The workflow captures the app side with `--capture app`, which takes the app pictures that are absent and never reaches for the prototype, because the prototype is not there to reach for.
+It does not skip when something is missing: a missing picture is a pair with the outcome `missing`, it is counted, and it fails the run.
+A job that passed because it quietly captured nothing would be worse than no job at all.
 
 ## The device route
 
@@ -254,28 +390,42 @@ Nothing is built or shipped for the web; the target exists so that `expo start -
 Both changes move this app's EAS fingerprint, so the first merge after this landed builds a new APK rather than publishing an update to the old one.
 That is the EAS workflow behaving as designed rather than a break, and it costs one build.
 
-**Nothing runs in CI.**
+**The capture commands still do not belong in `ci.yml`.**
 This harness starts servers and a browser, and `.github/workflows/ci.yml` is deliberately a workflow that needs no service and no credential.
-It is a tool a person runs when they want to look at something.
+The comparison runs in its own workflow instead; see above.
 
 ## How it is put together
 
-| File                | What is in it                                                                           |
-| ------------------- | --------------------------------------------------------------------------------------- |
-| `src/cli.ts`        | The two commands and their flags.                                                       |
-| `src/surfaces.ts`   | The catalogue: every surface and the state that reaches it. Both sides read it.         |
-| `src/device.ts`     | The phone size and the file-naming rule, taken from the prototype's own frame.          |
-| `src/controls.ts`   | Which control a step names, out of what a page is offering.                             |
-| `src/trace.ts`      | Where a capture spent its time, and how that line is written.                           |
-| `src/chrome.ts`     | The browser, as everything this harness asks of it.                                     |
-| `src/server.ts`     | A static server for the prototype, and the port check that stops a second one starting. |
-| `src/prototype.ts`  | Serving the prototype and driving its state machine.                                    |
-| `src/app-web.ts`    | The Expo web server, the stub session, and driving the tab bar.                         |
-| `src/app-device.ts` | The device route: which screen, which flow, and the shutter.                            |
-| `src/adb.ts`        | The phone itself: its screens, its folded states, what is in front, and the capture.    |
-| `src/flow.ts`       | The Maestro flow a surface becomes, and every surface a phone cannot be driven to.      |
-| `src/maestro.ts`    | Maestro, as the two things this harness asks of it.                                     |
-| `src/screens.ts`    | Which screens a run photographs, and how a fold is opened onto each of them.            |
+| File                   | What is in it                                                                           |
+| ---------------------- | --------------------------------------------------------------------------------------- |
+| `src/cli.ts`           | The four commands and their flags.                                                      |
+| `src/surfaces.ts`      | The catalogue: every surface and the state that reaches it. Every side reads it.        |
+| `src/device.ts`        | The drawn frame, the three side labels, and the file-naming rule.                       |
+| `src/controls.ts`      | Which control a step names, out of what a page is offering.                             |
+| `src/trace.ts`         | Where a capture spent its time, and how that line is written.                           |
+| `src/chrome.ts`        | The browser, as everything this harness asks of it.                                     |
+| `src/server.ts`        | A static server for the prototype, and the port check that stops a second one starting. |
+| `src/prototype.ts`     | Serving the prototype and driving its state machine.                                    |
+| `src/app-web.ts`       | The Expo web server, the stub session, and driving the tab bar.                         |
+| `src/app-device.ts`    | The device route: which screen, which flow, and the shutter.                            |
+| `src/adb.ts`           | The phone itself: its screens, its folded states, what is in front, and the capture.    |
+| `src/flow.ts`          | The Maestro flow a surface becomes, and every surface a phone cannot be driven to.      |
+| `src/maestro.ts`       | Maestro, as the two things this harness asks of it.                                     |
+| `src/screens.ts`       | Which screens a run photographs, and how a fold is opened onto each of them.            |
+| `src/raster.ts`        | Reading and writing a PNG, and a canvas to draw one on.                                 |
+| `src/oklab.ts`         | sRGB into the perceptual space both scores are measured in.                             |
+| `src/ssim.ts`          | Structural similarity, as the sliding window and nothing else.                          |
+| `src/thresholds.ts`    | Every figure the verdict turns on, each with the evidence it was read off.              |
+| `src/measure.ts`       | Two pictures into two scores, a cell grid and a bounding box.                           |
+| `src/region.ts`        | A rectangle, the cell size, and how a box is described in words.                        |
+| `src/coverage.ts`      | Which surfaces pair, and which are photographed and never judged.                       |
+| `src/register.ts`      | What a divergence entry is and what makes one unsound.                                  |
+| `src/divergences.ts`   | The entries themselves.                                                                 |
+| `src/compare.ts`       | The whole run: pairs, widths, the register, the counts.                                 |
+| `src/font.ts`          | A 5 by 7 bitmap face, so a contact sheet can label itself with no font file.            |
+| `src/contact-sheet.ts` | Prototype, app and difference as one picture.                                           |
+| `src/report.ts`        | `index.html` and the sheets it links.                                                   |
+| `src/print.ts`         | What a run says on the terminal.                                                        |
 
 Two details are worth knowing before changing any of it.
 

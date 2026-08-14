@@ -11,7 +11,8 @@
   },
   "dependencies": {
     "@trellis/config": "workspace:*",
-    "@trellis/design-tokens": "workspace:*"
+    "@trellis/design-tokens": "workspace:*",
+    "fast-png": "^8.0.0"
   },
   "devDependencies": {
     "yaml": "^2.8.1"

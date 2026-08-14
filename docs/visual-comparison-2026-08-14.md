@@ -1,0 +1,142 @@
+# Where the visual comparison's thresholds come from
+
+`pnpm shots compare` turns two pictures into two scores and one verdict.
+This is the measurement the verdict's three thresholds were read off, taken on 2026-08-14 against the pictures `pnpm shots proto` and `pnpm shots app` had already written.
+`tools/visual-harness/src/thresholds.ts` cites this file, and every figure below is reproducible from the harness itself.
+
+Read `tools/visual-harness/README.md` for what the measure is and what it is blind to.
+This file is only the evidence.
+
+## What was measured
+
+Two sets, chosen so that the answer is known before the measure runs.
+
+**Set A is 132 pairs of genuinely different screens of one product.**
+Twelve app surfaces, every unordered pair of them, in both palettes.
+Every one of these is two different screens, so a measure worth having puts all of them below the floor.
+
+**Set B is 24 pairs that are one screen drawn twice with different content.**
+Thirteen pairs the two catalogues themselves declare to be one screen in two states, in both palettes: a disclosure opened, an entry filed, a control mid-act, a failure card added, a folded panel unfolded.
+Every one of these is the same screen, so a measure worth having does not put all of them below the floor.
+
+Neither set is the thing being judged.
+Both are one product against itself, so nothing here depends on the prototype and the app agreeing about anything.
+
+## Set A: two different screens
+
+| Shape | Colour | Pair                           |
+| ----- | ------ | ------------------------------ |
+| 0.855 | 0.968  | sign-in against Account, light |
+| 0.847 | 0.894  | Diary against Account, light   |
+| 0.844 | 0.952  | Diary against Account, dark    |
+| 0.833 | 1.000  | sign-in against Account, dark  |
+| 0.818 | 0.948  | You against Account, light     |
+| 0.817 | 0.995  | You against Account, dark      |
+| 0.815 | 0.943  | You against Diary, light       |
+| 0.807 | 0.956  | You against Diary, dark        |
+| 0.793 | 0.854  | Diary against sign-in, light   |
+| 0.783 | 0.924  | You against sign-in, light     |
+| 0.768 | 0.939  | Diary against sign-in, dark    |
+| 0.761 | 0.996  | You against sign-in, dark      |
+
+The twelve highest of 132.
+The whole set runs 0.427 to 0.855, with a median of 0.657.
+Eight pairs are above 0.80 and none reaches 0.86.
+
+Every one of the top twelve is the same shape of thing: two sparse screens, each holding one block of content on a plain ground, with the same header and the same tab bar.
+That is where this measure is weakest, and it is worth saying plainly rather than burying: on a busy screen it separates cleanly, and on two nearly empty ones it does not have much to go on.
+
+## Set B: one screen, two contents
+
+| Shape | Colour | Pair                                                                 |
+| ----- | ------ | -------------------------------------------------------------------- |
+| 0.638 | 0.827  | app, allotment against the same allotment with its quiets open, dark |
+| 0.692 | 0.844  | app, the same two, light                                             |
+| 0.748 | 0.995  | app, onboarding looking for the town against having found it, dark   |
+| 0.749 | 0.951  | app, the same two, light                                             |
+| 0.769 | 1.000  | app, task detail closed against open, dark                           |
+| 0.772 | 1.000  | app, the same two, light                                             |
+| 0.805 | 0.810  | prototype, the day's first task against its second, light            |
+| 0.806 | 0.950  | prototype, the same two, dark                                        |
+| 0.838 | 0.895  | app, sign-in against sign-in that did not happen, light              |
+| 0.838 | 0.986  | app, first run against a returning phone, dark                       |
+| 0.841 | 0.990  | app, sign-in against sign-in that did not happen, dark               |
+| 0.843 | 0.999  | prototype, task detail closed against open, dark                     |
+| 0.848 | 0.999  | prototype, the same two, light                                       |
+| 0.854 | 0.967  | app, first run against a returning phone, light                      |
+| 0.931 | 0.905  | app, Account against Account carrying a failure card, light          |
+| 0.933 | 0.991  | app, the same two, dark                                              |
+| 0.938 | 1.000  | app, Diary against Diary with an entry filed, dark                   |
+| 0.939 | 1.000  | app, the same two, light                                             |
+| 0.961 | 0.977  | app, sign-in against sign-in mid-act, light                          |
+| 0.964 | 0.981  | app, the same two, dark                                              |
+| 0.967 | 0.977  | app, Account against Account mid-act, dark                           |
+| 0.968 | 0.983  | app, the same two, light                                             |
+| 0.995 | 1.000  | prototype, allotment against the same with its quiets open, dark     |
+| 0.997 | 1.000  | prototype, the same two, light                                       |
+
+## The shape floor: 0.86
+
+The two sets overlap.
+Set A stops at 0.855 and set B starts at 0.638, so ten of set B's 24 pairs sit inside set A's range.
+No number separates them, because "different screen" and "same screen, different content" are a continuum rather than two populations: a screen whose whole body has been replaced is, structurally, a different screen.
+
+So the floor is set from set A: **0.86, the next hundredth above the highest score any pair of different screens reached.**
+A pair at or above it is more like its counterpart than any two different screens of this product are like each other.
+
+The cost of that choice is stated rather than hidden.
+Ten pairs of set B fall below the floor, so a real prototype-and-app pair that differs as much as an open disclosure differs from a closed one will be called drifted.
+That is the trade taken deliberately: a difference flagged and then dismissed off a contact sheet costs a minute, and a difference missed costs a release.
+
+The floor is a measurement, so a later sample that reaches it is a reason to derive it again, not to nudge it.
+Do not move it to make a run pass.
+
+## The colour floor: 0.90
+
+Colour cannot do the shape score's job.
+Over all 132 pairs of set A it runs the whole way from 0.000 to 1.000, because it follows whatever the two pictures happen to draw in the same place.
+It is a second question, asked only of the pairs the shape floor has already let through, and asked only over the pixels where the shape already agrees.
+
+Of the ten set B pairs that clear 0.86, the lowest colour agreement is **0.905**: the Account screen against the same screen carrying a failure card, whose ruled panel is the one thing on it drawn in a colour the plain screen does not use.
+The floor sits immediately under that.
+Everything that is one screen twice stays above it, and a shape filled with a colour the other side does not use there falls through it.
+
+That the scale is meaningful at all comes from the design system rather than from this run.
+`CHROMA_LIMIT` is the smallest Oklab chroma distance between two statuses of the same tone in either palette, which on token version 3.3.0 is `status.due.surface` against `status.late.surface` in light, at 0.0158.
+Those two differ in lightness by 0.0018, so a measure without a colour term cannot tell them apart at all.
+That is why there is a colour term.
+
+## The cell floor: 0.75
+
+This one decides what the contact sheet paints and where the reported box is.
+It does not decide on its own whether a pair passes.
+
+It was swept at 0.5, 0.75 and 0.9 over five pairs whose difference is in a known place.
+The box barely moves.
+
+| Pair                                        | 0.5            | 0.75           | 0.9            |
+| ------------------------------------------- | -------------- | -------------- | -------------- |
+| Account against Account mid-act             | 3%, y 680-752  | 10%, y 676-756 | 10%, y 676-756 |
+| Account against Account with a failure card | 16%, y 564-752 | 17%, y 564-756 | 18%, y 564-756 |
+| task detail closed against open             | 26%, y 272-596 | 28%, y 272-600 | 29%, y 272-600 |
+| Diary against Diary with an entry filed     | 6%, y 200-364  | 8%, y 196-380  | 9%, y 196-380  |
+| allotment against the same with quiets open | 0%, y 652-672  | 0%, y 652-676  | 1%, y 572-676  |
+
+Each box lands where the change is: the control at the foot, the failure card above it, the disclosure in the middle of the detail view, the new diary entry, the panel at the bottom of the allotment.
+So the figure is not sensitive and 0.75 is taken as the middle of a wide plateau.
+
+## Sanity checks
+
+| Pictures                       | Shape | Colour |
+| ------------------------------ | ----- | ------ |
+| One picture against itself     | 1.000 | 1.000  |
+| One screen in the two palettes | 0.251 | n/a    |
+
+The second is the check that the measure is not accidentally palette-blind.
+Its colour is not reported because too little of the two agrees structurally for a colour mean over them to say anything, which is `COLOUR_SAMPLE_SHARE` doing its job.
+
+## Reproducing this
+
+The two sets are pairs of files in `shots/`, so any of it can be recomputed with `comparePair` and `measurePair` from `tools/visual-harness/src/measure.ts` over two `readRaster` calls.
+Nothing here needs the network, a browser or a credential.
+`tools/visual-harness/src/measure.test.ts` holds the parts that can be proved rather than measured, including the one blind spot this measure has that is worth writing down: a large flat area repainted another flat colour still clears the shape floor.
