@@ -11,7 +11,7 @@ import {
   type Season,
 } from './day/season';
 import type { WireSeededSeason } from './generated/seeded-season';
-import { replannedSeason } from './season/replan';
+import { reforecastSeason, replannedSeason } from './season/replan';
 
 /**
  * The gardener's own season, read from the device once and held for the life of
@@ -91,8 +91,31 @@ export interface SeasonHandle {
    * recorded on the season so the day can say so. See `season/replan.ts`.
    */
   readonly addSpace: (added: AddedSpace) => void;
+  /**
+   * Takes a fresher forecast and rebuilds the plan on it.
+   *
+   * The whole garden again, for the same reason adding a space rebuilds the
+   * whole garden: one forecast covers the gardener's place and one week is
+   * shared across every bed in it. Nothing is said about what moved, because
+   * the weather arriving is not something the gardener did; see
+   * `reforecastSeason`.
+   *
+   * Called only when the day turns over and when the app comes back to the
+   * gardener's hand, which are the two triggers the captain settled on
+   * 14 August 2026. `season/use-forecast-refresh.ts` is the only caller and it
+   * is where both of those events reach the app.
+   */
+  readonly refreshForecast: (refreshed: RefreshedForecast) => void;
   /** True when the last write could not be stored. */
   readonly saveFailed: boolean;
+}
+
+/** A fresher forecast for a garden that already exists. */
+export interface RefreshedForecast {
+  /** A fresh forecast for the garden, reaching forward from today. */
+  readonly forecast: Forecast;
+  /** Today, as the phone's own calendar states it. */
+  readonly today: string;
 }
 
 /** A space the gardener has just finished describing, and what it needs planning. */
@@ -227,11 +250,27 @@ export function SeasonProvider({
     setWire((current) => (current === null ? current : withSpace(current, added)));
   };
 
+  // Folded in the same way, and for the same reason the rebuild above is: the
+  // plan is a function of the whole season, and a fetch takes long enough that
+  // the gardener can have answered something while it was in the air.
+  const refreshForecast = (refreshed: RefreshedForecast): void => {
+    setWire((current) => (current === null ? current : withForecast(current, refreshed)));
+  };
+
   const season = wire === null ? null : seasonFromWire(wire);
 
   return (
     <SeasonContext.Provider
-      value={{ season, reading, plant, setPurpose, setCount, addSpace, saveFailed }}
+      value={{
+        season,
+        reading,
+        plant,
+        setPurpose,
+        setCount,
+        addSpace,
+        refreshForecast,
+        saveFailed,
+      }}
     >
       {children}
     </SeasonContext.Provider>
@@ -255,6 +294,28 @@ function withSpace(current: WireSeededSeason, added: AddedSpace): WireSeededSeas
     crops: new Map([...Object.entries(current.crops), ...added.crops]),
     forecast: added.forecast,
     today: added.today,
+  });
+}
+
+/**
+ * The season with a fresher forecast under it, replanned from today.
+ *
+ * Every space and every crop the season already holds, unchanged: the garden
+ * has not moved, only the weather has. The stored forecast's days behind today
+ * are kept by `reforecastSeason`, so a diary entry already filed keeps the
+ * weather it was filed under.
+ *
+ * @param current - The season as it stands.
+ * @param refreshed - The fresh forecast and today.
+ * @returns The season to store.
+ */
+function withForecast(current: WireSeededSeason, refreshed: RefreshedForecast): WireSeededSeason {
+  return reforecastSeason({
+    wire: current,
+    spaces: current.spaces,
+    crops: new Map(Object.entries(current.crops)),
+    forecast: refreshed.forecast,
+    today: refreshed.today,
   });
 }
 

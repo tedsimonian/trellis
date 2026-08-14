@@ -20,8 +20,16 @@ import type { WireCandidate, WireSeededDay, WireSeededSeason } from '../generate
  * module counts what moved as well as producing the new plan: the same decision
  * requires the gardener be told rather than have their plan quietly rewritten.
  *
- * Everything here is pure. `use-season.tsx` holds the result and
- * `onboarding/use-onboarding.ts` fetches the forecast this plans against.
+ * A garden changing shape is one of the two things that rebuild a plan. The
+ * other is the weather moving on under it, which the captain settled on
+ * 14 August 2026, and `reforecastSeason` at the foot of this file is that
+ * rebuild: the same replay, and one field's difference in what it says
+ * afterwards.
+ *
+ * Everything here is pure. `use-season.tsx` holds the result;
+ * `onboarding/use-onboarding.ts` fetches the forecast a new space plans
+ * against, and `season/use-forecast-refresh.ts` fetches the one a fresh
+ * forecast plans against.
  */
 
 /** What the plan is being rebuilt from, and what it is being rebuilt for. */
@@ -215,4 +223,31 @@ export function replannedSeason(input: ReplanInput): WireSeededSeason {
     days,
     replan: { on: today, movedJobs: movedJobsBetween(wire.days, days, today) },
   };
+}
+
+/**
+ * The plan rebuilt against a fresher forecast, saying nothing about what moved.
+ *
+ * The same rebuild as above and a different thing to have happened. Adding a
+ * space is something the gardener did, so the captain's decision of 12 August
+ * 2026 requires they be told their week was re-cut around it, and
+ * `planMovedLine` is the sentence that tells them: "I have moved two jobs to
+ * fit your new space in." A forecast arriving is not something the gardener
+ * did, that sentence is not true of it, and no card writes one that is. So the
+ * account of the last rebuild is left exactly as it was rather than being
+ * overwritten with a count the day would narrate under the wrong words.
+ *
+ * The gardener is not left in the dark by that. The plan is drawn from the
+ * weather, so a job the fresh forecast moved is drawn where the fresh forecast
+ * puts it, and `screens-season-today.html` already states that a season is
+ * computed from a plan and a forecast. Whether the design system wants a
+ * sentence of its own for a weather-driven rebuild is a question for the design
+ * system, and this file must not answer it by inventing one.
+ *
+ * @param input - The stored season, every space, the crops, the fresh weather
+ *        and today.
+ * @returns The season to store.
+ */
+export function reforecastSeason(input: ReplanInput): WireSeededSeason {
+  return { ...replannedSeason(input), replan: input.wire.replan };
 }

@@ -12,6 +12,7 @@ import { SafeArea } from './safe-area';
 import { OnboardingScreen } from './screens/onboarding-screen';
 import { SignInScreen } from './screens/sign-in-screen';
 import { takeLandingNote } from './sign-in/landing-note';
+import { useForecastRefresh } from './season/use-forecast-refresh';
 import { SystemBars } from './system-bars';
 import { ThemeProvider, useScheme, useThemed } from './theme';
 import { useHeadPadding } from './ui/screen-edges';
@@ -107,6 +108,24 @@ function PushRegistration(): null {
   return null;
 }
 
+/**
+ * The forecast being kept current, asked for wherever the gardener is.
+ *
+ * A component that draws nothing, for the same reason `PushRegistration` is
+ * one: the question is about the app rather than about a screen. It sits beside
+ * the garden rather than inside the tab shell because the day, the garden and
+ * the diary are three readings of one season and all three are drawn on the
+ * same forecast, and because a gardener who leaves the app on the Diary tab
+ * comes back to it there.
+ *
+ * See `season/use-forecast-refresh.ts`, which is the wiring, and
+ * `season/refresh.ts`, which is the rule.
+ */
+function ForecastRefresh(): null {
+  useForecastRefresh();
+  return null;
+}
+
 /** Whichever of the three the session is in. */
 function Root(): React.JSX.Element {
   const styles = useThemed(THEMES);
@@ -125,6 +144,7 @@ function Root(): React.JSX.Element {
         <RecordProvider>
           <PushRegistration />
           <SeasonProvider>
+            <ForecastRefresh />
             <Garden />
           </SeasonProvider>
         </RecordProvider>

@@ -724,6 +724,13 @@ A phone does not end, so it holds one clock for the whole app, in `createClock`,
 A screen that reads the clock for itself is the defect that hook exists to prevent.
 The SQL side agrees: `trellis_task_window_state(status, start, end, at)` holds the rule and `task_view` passes `now()` into it.
 
+**The forecast is fetched again on the two events that clock reads on, and the plan is rebuilt with it.**
+The captain settled it on 14 August 2026: the forecast used to be fetched once, at the end of onboarding, so after seven days the weather line emptied and the plan ran on for two more months against weather nobody had checked.
+`season/use-forecast-refresh.ts` follows the same clock, so the day turning over and the app returning to the foreground are the only two triggers and there is no third to add.
+`season/refresh.ts` holds the one rule on top of that, which is that a forecast under an hour old is left alone, because the fastest of the four models the app reads publishes hourly and the free service carries a non-commercial allowance.
+`reforecastSeason` in `season/replan.ts` is the rebuild: the same replay adding a space runs, leaving the account of the last rebuild alone, because `planMovedLine` says "to fit your new space in" and a forecast arriving is not that.
+A fetch that fails changes nothing at all and says nothing: the season keeps the forecast and the plan it had, and the day's own quiet strip is what states the weather is out of date.
+
 **The engine's serverless entry is bundled, and it is the only bundle Node ever runs.**
 Every workspace package exports `./src/index.ts`, which is what lets Metro and `tsx` read the source and is why there is no build step; Vercel's Node builder does not compile TypeScript reached through `node_modules`, so the deployed function could not load its own imports.
 `apps/engine/build.ts` is one esbuild invocation over `apps/engine/src/handler.ts` into `apps/engine/dist/inngest.js`, and `apps/engine/api/inngest.js` is two committed lines re-exporting it.
