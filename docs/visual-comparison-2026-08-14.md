@@ -2,8 +2,9 @@
 
 `pnpm shots compare` turns two pictures into two scores and one verdict.
 This is the measurement the verdict's three thresholds were read off, taken on 2026-08-14 against the pictures `pnpm shots proto` and `pnpm shots app` had already written.
-It was taken again the same day, after the capture was corrected to reserve the 34 and 24 the design system's own frame reserves at the two edges, and both floors came out the same.
-The figures below are the second run.
+It has been taken twice more the same day, once after the capture was corrected to reserve the 34 and 24 the design system's own frame reserves at the two edges, and once after the prototype's own phone chrome was emptied out of those two strips.
+Both floors came out the same on all three runs.
+The figures below are the third.
 `tools/visual-harness/src/thresholds.ts` cites this file, and every figure below is reproducible from the harness itself.
 
 Read `tools/visual-harness/README.md` for what the measure is and what it is blind to.
@@ -42,7 +43,7 @@ Both are one product against itself, so nothing here depends on the prototype an
 | 0.753 | 0.991  | You against sign-in, dark      |
 
 The twelve highest of 132.
-The whole set runs 0.459 to 0.855, with a median of 0.664.
+The whole set runs 0.459 to 0.855, with a median of 0.671.
 Eight pairs are above 0.80 and none reaches 0.86.
 
 Every one of the top twelve is the same shape of thing: two sparse screens, each holding one block of content on a plain ground, with the same header and the same tab bar.
@@ -80,14 +81,14 @@ That is where this measure is weakest, and it is worth saying plainly rather tha
 ## The shape floor: 0.86
 
 The two sets overlap.
-Set A stops at 0.855 and set B starts at 0.674, so ten of set B's 24 pairs sit inside set A's range.
+Set A stops at 0.855 and set B starts at 0.674, so fourteen of set B's 24 pairs sit inside set A's range.
 No number separates them, because "different screen" and "same screen, different content" are a continuum rather than two populations: a screen whose whole body has been replaced is, structurally, a different screen.
 
 So the floor is set from set A: **0.86, the next hundredth above the highest score any pair of different screens reached.**
 A pair at or above it is more like its counterpart than any two different screens of this product are like each other.
 
 The cost of that choice is stated rather than hidden.
-Ten pairs of set B fall below the floor, so a real prototype-and-app pair that differs as much as an open disclosure differs from a closed one will be called drifted.
+Fourteen of set B's 24 pairs fall below the floor, so a real prototype-and-app pair that differs as much as an open disclosure differs from a closed one will be called drifted.
 That is the trade taken deliberately: a difference flagged and then dismissed off a contact sheet costs a minute, and a difference missed costs a release.
 
 The floor is a measurement, so a later sample that reaches it is a reason to derive it again, not to nudge it.
@@ -96,7 +97,7 @@ Do not move it to make a run pass.
 ## The colour floor: 0.90
 
 Colour cannot do the shape score's job.
-Over all 132 pairs of set A it runs the whole way from 0.065 to 1.000, because it follows whatever the two pictures happen to draw in the same place.
+Over all 132 pairs of set A it runs the whole way from 0.137 to 1.000, because it follows whatever the two pictures happen to draw in the same place.
 It is a second question, asked only of the pairs the shape floor has already let through, and asked only over the pixels where the shape already agrees.
 
 Of the ten set B pairs that clear 0.86, the lowest colour agreement is **0.905**: the Account screen against the same screen carrying a failure card, whose ruled panel is the one thing on it drawn in a colour the plain screen does not use.
@@ -136,6 +137,23 @@ So the figure is not sensitive and 0.75 is taken as the middle of a wide plateau
 
 The second is the check that the measure is not accidentally palette-blind.
 Its colour is not reported because too little of the two agrees structurally for a colour mean over them to say anything, which is `COLOUR_SAMPLE_SHARE` doing its job.
+
+## What the two capture corrections moved
+
+Both were measured in isolation on 2026-08-14, against the same 32 judged pairs, so neither is a change nobody checked.
+
+**Reserving the two strips** is the first, and the captain settled it: a browser reports no safe-area inset, so an uncorrected app picture sat 34 pixels high with 58 more pixels of content than the drawing.
+Correcting it improved 24 of the 32 pairs and made 8 worse, for a mean of +0.013.
+The eight that fell are all onboarding steps or the purpose screen, and the contact sheets say why: the app's block already sat below the drawing's, so the 34-pixel shift up had been cancelling a real downward offset and flattering those pairs.
+Removing it stopped the measure crediting the app for a defect.
+
+**Emptying the prototype's phone chrome** is the second.
+`.statusbar` holds a clock and three signal glyphs and `.homebar` a 134 by 5 pill; the app draws none of it and, since the captain had the app run full screen, never will.
+It improved all 32 pairs by between +0.006 and +0.010, mean +0.009, and moved nothing across the floor: the best pair went 0.812 to 0.821 against 0.86.
+
+That uniformity is the point rather than the size.
+A constant that moves every pair by the same amount is an artefact of the instrument, and what it was really costing was the report: **all 32 reported boxes read `rows 8 to 756 across the full width` before the correction and none does now**, because the clock and the pill drift on every surface and dragged the box out to the whole screen.
+The mean box fell from 748 rows of 760 to 661, and the sign-in pair went from the whole screen to `rows 192 to 720`.
 
 ## Reproducing this
 

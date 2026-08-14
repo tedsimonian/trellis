@@ -105,9 +105,9 @@ export const CELL_FLOOR = 0.75;
  * again rather than to move it by hand.
  *
  * The two sets overlap, and the floor is set from the first of them on purpose.
- * One screen drawn twice with different content runs from 0.638 to 0.997, so ten
- * of those 24 pairs sit below this floor and a real pair as different as those
- * would be called drifted. That is the trade taken deliberately: a difference
+ * One screen drawn twice with different content runs from 0.674 to 0.997, so
+ * fourteen of those 24 pairs sit below this floor and a real pair as different
+ * as those would be called drifted. That is the trade taken deliberately: a difference
  * flagged that a person then dismisses off the contact sheet costs a minute,
  * and a difference missed costs a release. No figure separates the two sets,
  * because they are a continuum rather than two populations.
@@ -144,7 +144,7 @@ export const COLOUR_SAMPLE_SHARE = 0.1;
  *
  * Read off the same calibration run, and from the second set rather than the
  * first. Colour cannot do the structure's job: over all 132 pairs of different
- * screens it runs the whole way from 0.065 to 1.000, because it follows whatever
+ * screens it runs the whole way from 0.137 to 1.000, because it follows whatever
  * the two happen to draw in the same place. It is a second question asked only
  * of the pairs the structure floor has already let through.
  *

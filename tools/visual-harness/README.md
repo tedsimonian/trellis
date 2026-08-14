@@ -44,7 +44,8 @@ Every run prints which widths it judged and says plainly that it says nothing ab
 | `--out <dir>`                     | Where the pictures go. Relative paths resolve against the repository root.                                                     |
 | `--list`                          | Print the surface names this side accepts, with a line on each.                                                                |
 | `--proto-dir <dir>`               | Where the prototype was pulled to. Prototype side only.                                                                        |
-| `--port <n>`                      | Override the port. 4321 for the prototype, 19006 for the app.                                                                  |
+| `--port <n>`                      | Override the app's dev server port. 19006 by default. App side only.                                                           |
+| `--proto-port <n>`                | Override the prototype server's port. 4321 by default. Prototype and baseline only.                                            |
 | `--via web` or `--via device`     | Which app route to use. App side only, `web` by default.                                                                       |
 | `--serial <id>`                   | Which phone to drive, when `adb` sees more than one. Device route only.                                                        |
 | `--width <n,...>`                 | Judge only these widths. Compare only, defaults to every width it finds.                                                       |
@@ -69,20 +70,31 @@ It proves nothing about any of the following, and a reviewer should not read it 
 
 For anything in that list, use the device route below.
 
-## What the capture reserves at the edges
+## What the capture corrects, and why each correction is not a thumb on the scale
 
-A browser reports no safe-area insets at all, so `react-native-safe-area-context` measures zero on all four sides and the app reserves nothing at either edge.
-The design system's own frame reserves both: `.screen` in `ds-shared.css` is 760 tall and holds a 34 status bar, 702 of content and a 24 home bar.
+Two things about a browser and a prototype are not things about the app or the design, and a comparison that left either in would be measuring the harness.
+Both are corrections at capture time rather than exclusions in the register, because an exclusion stops a region being judged and neither of these stops anything being judged.
+Both are stated here and neither is silent.
 
-So an uncorrected web capture drew every screen 34 pixels higher than the drawing and gave it 58 more pixels of content, on every surface at once.
-That is a difference between a browser and a phone rather than between the app and the design, and left in it dragged every shape score down.
+**The two strips at the edges.**
+The design system's frame reserves them: `.screen` in `ds-shared.css` is 760 tall and holds a 34 status bar, 702 of content and a 24 home bar.
+A browser reports no safe-area insets at all, so `react-native-safe-area-context` measures zero on all four sides, and an uncorrected web capture drew every screen 34 pixels higher than the drawing with 58 more pixels of content, on every surface at once.
 
-`apps/app/src/safe-area.harness.tsx` is the correction.
-It states the two figures the drawing states and the real components lay themselves out against them, through the two safe-area contexts directly, because `SafeAreaProvider` measures the browser and would overwrite anything handed to it.
-Measured on 2026-08-14, every app picture gained exactly 34 flat rows at the top and 24 at the foot, and 24 of the 32 judged pairs improved.
+The app's own head now has a floor of the same 34, in `apps/app/src/ui/screen-edges.ts`, so that edge is right in a browser whether the harness says anything or not.
+The foot has no floor and must not have one, because what a phone reserves down there is 24dp of gesture pill or 48 of three buttons and neither is a number the app may choose.
+`apps/app/src/safe-area.harness.tsx` is what supplies both figures to a browser, through the two safe-area contexts directly, because `SafeAreaProvider` measures the browser and would overwrite anything handed to it.
+It states what the design system drew rather than what one phone does: the captain's own handset is on three-button navigation, so its foot is 24 taller again than either of these.
 
-The correction states what the design system drew, not what one phone does.
-The captain's handset is on three-button navigation, which reserves 48 rather than the 24 the drawing's gesture pill takes, so a real screen's foot is 24 taller again than either of these.
+**The phone chrome the prototype draws inside those strips.**
+`.statusbar` holds a clock and a signal, wifi and battery glyph; `.homebar` holds a 134 by 5 pill.
+That is a drawing of Android rather than of Trellis, the app draws none of it, and since the captain had the app run full screen it never will.
+So `STRIP_CHROME` in `src/prototype.ts` empties both strips and keeps them, at their own heights and their own backgrounds, which are layout and are compared as before.
+`visibility` and not `display`, so nothing reflows: removing the clock from the flow would collapse the strip and move every row under it, which is the artefact this exists to prevent rather than cause.
+
+Neither correction is a way of passing.
+The chrome one was measured over six pairs before it was made: it moves a shape score by about 0.009 and one point of drifted cells, which is nothing against a floor of 0.86.
+What it buys is the report.
+Before it, the drifted box read `rows 8 to 756 across the full width` on every pair in the run, because the clock and the pill drift on every surface and drag the box out to the whole screen; after it, the box lands on the difference.
 
 ## What the score is
 

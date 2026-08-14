@@ -57,10 +57,10 @@ const DEFAULT_BASELINE_DIR = 'tools/visual-harness/baseline';
 /** How the command explains itself. */
 const USAGE = `
 Usage:
-  pnpm shots proto    [--surface <name,...>] [--theme light|dark] [--out <dir>] [--proto-dir <dir>] [--port <n>] [--list]
+  pnpm shots proto    [--surface <name,...>] [--theme light|dark] [--out <dir>] [--proto-dir <dir>] [--proto-port <n>] [--list]
   pnpm shots app      [--surface <name,...>] [--theme light|dark] [--out <dir>] [--port <n>] [--via web|device] [--serial <id>] [--list]
   pnpm shots compare  [--surface <name,...>] [--theme light|dark] [--out <dir>] [--width <n,...>] [--capture missing|all|app] [--baseline <dir>]
-  pnpm shots baseline [--theme light|dark] [--proto-dir <dir>] [--baseline <dir>] [--port <n>]
+  pnpm shots baseline [--theme light|dark] [--proto-dir <dir>] [--baseline <dir>] [--proto-port <n>]
 
 The two capture commands write <out>/<surface>.<theme>.<side>.png, in both
 palettes unless --theme names one. --surface takes a comma separated list and

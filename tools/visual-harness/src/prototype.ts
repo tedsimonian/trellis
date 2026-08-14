@@ -120,6 +120,25 @@ function withInstance(action: string): string {
  * filling the viewport exactly, at which point a viewport capture is the same
  * rectangle an element capture would be, and the simpler one wins.
  *
+ * **The phone's own two bars are the same thing one layer in, and they are
+ * emptied rather than removed.** `.statusbar` holds a clock and three signal
+ * glyphs and `.homebar` holds a 134 by 5 pill: that is a drawing of Android,
+ * not of Trellis, and the app will never draw any of it, least of all now that
+ * the captain has had it run full screen with both system bars hidden. So the
+ * contents go and the two strips stay, at their own heights and their own
+ * backgrounds, because those are layout: `.screen` is 760 tall holding 34, 702
+ * and 24, and the app reserves the same 34 and 24 through `ui/screen-edges.ts`
+ * and `safe-area.harness.tsx`.
+ *
+ * `visibility` and not `display`, for exactly that reason. Removing the clock
+ * from the flow would let the strip collapse and move every row under it, which
+ * is the artefact this is here to prevent rather than cause.
+ *
+ * Measured on 2026-08-14 over six pairs: emptying them moves a shape score by
+ * about 0.009 and one point of drifted cells, which is nothing, and moves the
+ * reported box from "rows 8 to 756", meaning the whole screen on every pair,
+ * to a box that lands on the difference. The instrument is what this buys.
+ *
  * Applied as a stylesheet rather than as inline styles so that it survives the
  * prototype re-rendering itself, which it does on every state change.
  */
@@ -134,6 +153,8 @@ const STRIP_CHROME = `() => {
       '.proto{min-height:0!important;padding:0!important;gap:0!important;display:block!important}',
       '.phone-shell{padding:0!important;background:none!important;box-shadow:none!important;border-radius:0!important}',
       '.screen{border-radius:0!important}',
+      '.statusbar>*{visibility:hidden!important}',
+      '.homebar i{visibility:hidden!important}',
     ].join('');
     document.head.appendChild(style);
   }
