@@ -1101,6 +1101,14 @@ A constant of that kind is temporary by nature: when the system later names the 
 Never round a real gap onto a step the system did not use, and never retype a figure that a token already holds.
 A type step is the exception to the second half of that: it is five coupled values rather than one number, so a surface takes the whole step the document declares and never assembles one out of a card's literals.
 
+**A CSS rule the design system writes on one property has to arrive whole.**
+Every one of the five geometry defects the captures of 14 August 2026 measured was half of a rule.
+`.btn-icon` is `margin: -12px`, and the app pulled the back target on the leading edge in one place and on neither in the other, so the glyph sat 12dp low everywhere and onboarding's bar stood 24dp taller than the card on all seven screens.
+`.tabbar button` is `flex: 1 1 0; padding: 8px 0` and the app set the growth without the basis and the top without the bottom, so no two destinations were the same width and the row sat 8dp low.
+`.pips i` carries a hairline the app drew nothing for.
+Read the whole declaration, take every property in it, and derive each figure from the token that already holds it.
+`BACK_TARGET_INSET` in `apps/app/src/ui/app-bar.tsx` is exported so the two bars that draw that control cannot disagree.
+
 **Token version 3.0.0 settled the line weights, and removed two names doing it.**
 The scale is hairline 1, meaningful 2 and heavy 4, with nothing between 2 and 4: hairline decorates, meaningful carries meaning, and heavy carries state.
 `border.strong` as a _width_ is gone, and so is `layout.statusRuleWidth`; the colour role `border.strong` is a different token and is unchanged.

@@ -57,13 +57,26 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 const STATUS_BAR_STRIP = 34;
 
 /**
+ * Whatever the phone reserved at the bottom of the glass, on its own.
+ *
+ * What a surface owes the phone when it already draws its own clear space
+ * above that strip, such as a stage that is centred inside its own padding.
+ * Adding a gap on top of one it has already drawn would be paying twice.
+ *
+ * @returns The strip the phone reserved, in dp.
+ */
+export function useBottomInset(): number {
+  return useSafeAreaInsets().bottom;
+}
+
+/**
  * The gap a surface wants under its last row, plus whatever the phone reserved.
  *
  * @param gap - The clear space the design system draws under the last row, in dp.
  * @returns The padding to draw, in dp.
  */
 export function useFootPadding(gap: number): number {
-  return useSafeAreaInsets().bottom + gap;
+  return useBottomInset() + gap;
 }
 
 /**

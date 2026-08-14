@@ -5,8 +5,9 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import type { SeasonSpan } from '../onboarding/span';
 import { textStyle, useScheme, useThemed } from '../theme';
 import { elevation } from './elevation';
-import { useFootPadding } from './screen-edges';
+import { useBottomInset, useFootPadding } from './screen-edges';
 import { BACK } from '../day/copy';
+import { BACK_TARGET_INSET } from './app-bar';
 import { ChoiceButton } from './controls';
 import { CheckIcon } from './icons';
 import { Pressable } from './pressable';
@@ -39,14 +40,16 @@ const STEP_TRACK_HEIGHT = tokens.space.xs;
 /**
  * How tall the bar over every step is, in dp.
  *
- * The back control's own touch floor and the padding the bar sets around it.
- * The row holds one 48dp target and nothing else, so on the one screen with no
- * way back it would otherwise collapse to its padding and pull the progress
- * track 12dp up the phone between step one and step two. Worked out here rather
- * than inside the style, because a size written as arithmetic inside one lands
- * on the scale by accident.
+ * The glyph the back control carries and the padding the bar sets around it,
+ * which is the 36dp `.appbar` draws: `padding: 4px var(--gutter) 8px` around a
+ * `.btn-icon` whose `margin: -12px` collapses its 48dp target to the 24dp
+ * glyph inside it. The row holds one target and nothing else, so on the one
+ * screen with no way back it would otherwise collapse to its padding and pull
+ * the progress track up the phone between step one and step two. Worked out
+ * here rather than inside the style, because a size written as arithmetic
+ * inside one lands on the scale by accident.
  */
-const BAR_MIN_HEIGHT = tokens.touch.min + tokens.space['2xs'] + tokens.space.xs;
+const BAR_MIN_HEIGHT = tokens.icon.size.md + tokens.space['2xs'] + tokens.space.xs;
 
 /**
  * The compass, in the box the prototype draws it in.
@@ -157,9 +160,13 @@ function createStyles(scheme: ColorScheme) {
       paddingHorizontal: tokens.layout.screenGutter,
       paddingTop: tokens.space['2xs'],
     },
+    // `.btn-icon`, pulled on all four sides so the glyph rather than the target
+    // sits on the gutter and on the bar's own padding. The inset comes from the
+    // bar every pushed screen draws, because the two are one control.
     backButton: {
       alignItems: 'center',
       justifyContent: 'center',
+      margin: -BACK_TARGET_INSET,
       minHeight: tokens.touch.min,
       minWidth: tokens.touch.min,
     },
@@ -449,6 +456,12 @@ function StepBar({
 }
 
 /**
+ * How the page itself is found, for the one test that reads the gap it keeps
+ * under a screen that pins no control beneath its stage.
+ */
+export const ONBOARDING_PAGE_ID = 'onboarding-page';
+
+/**
  * The frame: the way back, the progress, the stage and the foot.
  *
  * @param props.progress - How far along, from nought to one.
@@ -478,8 +491,17 @@ export function OnboardingFrame({
   // The card's 16dp under the control, above whatever the phone reserves for
   // its own navigation. See `useFootPadding`.
   const footPadding = useFootPadding(tokens.space.md);
+  // A screen with no control down there owes the phone the same strip, and the
+  // page pays it in the foot's place. Without it the stage centres its question
+  // against the whole of the glass rather than against the part of it the
+  // gardener can see, which puts the question low by whatever the phone took.
+  // The strip alone and not the card's gap: the stage already draws its own.
+  const bottomInset = useBottomInset();
   return (
-    <View style={styles.page}>
+    <View
+      style={[styles.page, foot === null && { paddingBottom: bottomInset }]}
+      testID={ONBOARDING_PAGE_ID}
+    >
       <View style={styles.bar}>
         {onBack === null ? null : (
           <Pressable

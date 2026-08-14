@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { SeasonSheet } from '../season/sheet';
 import { ThemeProvider } from '../theme';
 import { drawn, flatten } from './drawn.test-helper';
+import { ONBOARDING_PAGE_ID, OnboardingFrame, Question } from './onboarding';
 import { PUSHED_SCREEN_BODY_ID, PushedScreen } from './pushed-screen';
 import { useHeadPadding } from './screen-edges';
 import { SEASON_SHEET_BODY_ID, SHEET_BODY_BOTTOM, SeasonSheetView } from './season-sheet';
@@ -36,6 +37,13 @@ import { SHEET_SURFACE_ID, SheetSurface } from './sheet';
  * frames below are the shared ones, so a new sheet and a new pushed screen are
  * covered by construction; a screen that builds its own frame is not, and
  * `useFootPadding` is the one thing it has to reach for.
+ *
+ * Onboarding is the screen that built its own frame, and it is here for that
+ * reason. It paid the strip on the screens with a primary button and on none of
+ * the others, because the figure sat on the foot and a screen with no control
+ * draws no foot. The captures of 14 August 2026 measured the question 12dp low
+ * on those four screens in gesture navigation, which is 24dp on the captain's
+ * own handset, so the case below is drawn at both.
  *
  * The head is one rule in one place, so it is read from the hook rather than
  * off a rendered shell: the shell is the app, and mounting it would drag the
@@ -102,6 +110,9 @@ const NAVIGATION_MODES = [
  * system and a test that read the same constant would agree with itself.
  */
 const STATUS_BAR_STRIP = 34;
+
+/** How far along the flow the frame below is drawn at. Nothing reads it but the track. */
+const PART_WAY = 0.25;
 
 /** More than the strip, which is what a punch-hole camera reserves. */
 const PUNCH_HOLE_INSET = 48;
@@ -172,6 +183,21 @@ describe.each(NAVIGATION_MODES)('under $name', ({ inset }) => {
     );
 
     expect(padding).toBe(tokens.space.lg + inset);
+  });
+
+  it('an onboarding screen with no control pinned under it keeps clear of it', async () => {
+    // The strip alone and no gap on top of it: the stage draws its own clear
+    // space and centres the question inside it, so a second gap here would be
+    // paying the same thing twice and would put the question high instead.
+    const padding = await paddingUnder(
+      <OnboardingFrame count="2 OF 7" onBack={() => undefined} progress={PART_WAY}>
+        <Question title="Where will you grow?" />
+      </OnboardingFrame>,
+      ONBOARDING_PAGE_ID,
+      inset,
+    );
+
+    expect(padding).toBe(inset);
   });
 });
 

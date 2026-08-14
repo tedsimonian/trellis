@@ -126,11 +126,18 @@ const YouStack = createNativeStackNavigator<YouStackParamList>();
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
+    // The row of destinations. `.tabbar` is `gap: 4px; padding: 0 8px`, and
+    // both figures are why the four tabs divide 396dp of a 412dp phone rather
+    // than the whole of it: without them each destination is 103dp wide and
+    // every centre after the first drifts right of where the design puts it,
+    // even once the four are equal.
     bar: {
       backgroundColor: color('bg.raised', scheme),
       borderTopColor: color('border.hairline', scheme),
       borderTopWidth: tokens.border.hairline,
       flexDirection: 'row',
+      gap: tokens.space['2xs'],
+      paddingHorizontal: tokens.space.xs,
     },
     // The mark on the current destination: a short bar above the icon, at the
     // meaningful weight, which is what the tab bar draws it at. Which tab you
@@ -151,13 +158,22 @@ function createStyles(scheme: ColorScheme) {
     // One destination. The system sets the bar's own floor at the control
     // height rather than the 48dp minimum every target has to clear, because a
     // tab carries a glyph above a word and the two need the room.
+    //
+    // `flexBasis: 0` is what makes the four destinations equal: `.tabbar button`
+    // is `flex: 1 1 0`, and growing from each label's own width instead shares
+    // only the free space, which sizes every tab by the length of its word and
+    // leaves no two touch targets the same. The padding is the design's own
+    // `padding: 8px 0`, top and bottom alike, so the row stands where it is
+    // drawn rather than 8dp lower.
     tab: {
       alignItems: 'center',
+      flexBasis: 0,
       flexGrow: 1,
       flexShrink: 1,
       gap: tokens.space['2xs'],
       justifyContent: 'center',
       minHeight: tokens.touch.control,
+      paddingBottom: tokens.space.xs,
       paddingTop: tokens.space.xs,
     },
     tabPressed: {
