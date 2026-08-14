@@ -158,8 +158,18 @@ A measure whose limits are not written down gets read as a guarantee.
 Some differences are there on purpose, and a comparison that flagged those every run would be ignored inside a week.
 `src/divergences.ts` is where they are declared and `src/register.ts` is the rules they obey.
 
-An entry names the surface, the palette when the difference is only true of one, the width when it is only true of one, the region when the difference is local, one sentence of plain English, and an authority.
+An entry names the surface, the palette when the difference is only true of one, the width when it is only true of one, the region the difference sits in, one sentence of plain English, and an authority.
 The authority is either the pull request on this repository that made the decision, or the captain's own word with the date it was given.
+
+**A region is the shape to write, and a band is usually the region.**
+A screen is a column of rows, so what a different day or a different garden changes runs from one edge to the other and stops at a seam a reader can point at: the strip the phone reserves at the head, the tab bar at the foot, the title both sides draw the same words in.
+`band` in `src/region.ts` is that shape, and each seam is measured off both pictures and written into a named constant beside the entry that uses it.
+A screen excused its copy is still a screen whose chrome, whose geometry and whose colours can be looked at.
+
+**A whole-picture entry means nothing on that surface is judged at all**, which is only ever right where nothing on the other side carries the authority to judge against.
+Seven surfaces were excused whole until 2026-08-14, and three of the defects in `data/trellis-visual-difference-inventory/report.md` were found only because a person opened those pictures by hand.
+One entry is whole-picture today, `signin`, whose counterpart is a photograph of the old repository screen rather than a drawing of this one, and `src/divergences.test.ts` fails on any second one.
+`docs/visual-comparison-register-regions-2026-08-14.md` is what naming the regions measured: what each of the seven previously excused surfaces scores once it is judged, and the defects that were behind them.
 
 Three rules, and all three are enforced rather than written down twice.
 
@@ -181,13 +191,17 @@ If a pair fails and no authority can be found for it, that is a finding for the 
 One line a pair, worst first, then what the register excused, then the counts.
 
 ```
-tasks.light           412  shape 0.612  colour 0.918  cells  47%  drifted   rows 84 to 704 across the full width
+garden-space.light    412  shape 0.673  colour 0.499  cells  62%  judged 100%  drifted   rows 40 to 688 across the full width
+tasks.light           412  shape 0.943  colour 1.000  cells  10%  judged  16%  matches   rows 668 to 688 across the full width at the foot
 
-23 pairs judged, 0 of them matching.
-14 pairs the register excused whole.
+44 pairs judged, 18 of them matching.
+2 pairs the register excused whole.
 33 surfaces photographed with no counterpart to judge them against.
 Judged at one width: 412. Nothing here says anything about any other width.
 ```
+
+The last of the four figures is how much of the picture the register left to be judged, and it is on the line rather than only in the account of the exclusions below it.
+A shape of 0.943 over a sixth of a screen and one over the whole of a screen are not the same claim, and a reader comparing two lines has to be able to see which they are reading.
 
 The counts are printed on every run whether or not anything failed, because a green run that never said how much it looked at reads as "everything was checked".
 That is the failure this instrument exists to end rather than to repeat.

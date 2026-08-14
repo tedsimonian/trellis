@@ -12,7 +12,7 @@
 import process from 'node:process';
 
 import { coverageOf, runCouldNotDoItsJob, type Comparison, type PairOutcome } from './compare.js';
-import type { PairMeasurement } from './measure.js';
+import { judgedShare, type PairMeasurement } from './measure.js';
 import { authorityOf } from './register.js';
 import { worstFirst } from './report.js';
 
@@ -65,22 +65,28 @@ function lineFor(pair: PairOutcome, nameWidth: number): string {
 }
 
 /**
- * A line's three figures, which a pair the register excused whole has none of.
+ * A line's four figures, which a pair the register excused whole has none of.
  *
  * They are dashed rather than printed as a perfect score. A wholly excused pair
  * scores 1.000 over the nothing that was left of it, and printing that read as
  * the one clean pair in a run where every other pair had drifted.
  *
+ * The last of the four is how much of the picture the register left to be
+ * judged, and it is on the line rather than only in the account below it for
+ * the same reason: a shape of 1.000 over a twentieth of a screen and one over
+ * the whole of it are not the same claim.
+ *
  * @param measurement - The scores.
  * @param judged - Whether anything was judged at all.
- * @returns The three columns.
+ * @returns The four columns.
  */
 function figuresFor(measurement: PairMeasurement, judged: boolean): readonly string[] {
-  if (!judged) return ['shape     -', 'colour     -', 'cells    -'];
+  if (!judged) return ['shape     -', 'colour     -', 'cells    -', 'judged    -'];
   return [
     `shape ${score(measurement.structure)}`,
     `colour ${score(measurement.colour)}`,
     `cells ${String(Math.round(measurement.driftedShare * 100)).padStart(3)}%`,
+    `judged ${String(Math.round(judgedShare(measurement) * 100)).padStart(3)}%`,
   ];
 }
 

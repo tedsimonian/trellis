@@ -9,6 +9,8 @@
 
 import { tokens } from '@trellis/design-tokens';
 
+import { DEVICE_WIDTH } from './device.js';
+
 /** A rectangle of the screen, in device pixels from the top left. */
 export interface Region {
   /** Pixels from the left edge. */
@@ -50,6 +52,24 @@ const SPANS_THE_AXIS = 0.9;
  */
 export function cellsAcross(length: number): number {
   return Math.ceil(length / CELL);
+}
+
+/**
+ * A band of the picture running the whole way across it.
+ *
+ * Almost every difference a screen has on purpose is a band rather than a box:
+ * a screen is a column of rows, so what a different day or a different garden
+ * changes runs from one edge to the other and stops at a seam a reader can
+ * point at. Naming the two seams is what lets the chrome above and below the
+ * band go on being judged.
+ *
+ * @param top - The first row inside the band.
+ * @param bottom - The first row below it.
+ * @param width - How wide the picture is.
+ * @returns The band.
+ */
+export function band(top: number, bottom: number, width: number = DEVICE_WIDTH): Region {
+  return { x: 0, y: top, width, height: bottom - top };
 }
 
 /**

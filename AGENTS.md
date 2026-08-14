@@ -1333,6 +1333,13 @@ It is a fold with two panels at 707dp and 369dp, so both are photographed, the s
 A logical display id is not a screen: the window manager calls whichever panel is in use display 0, so `screencap -d` is given the physical `uniqueId` instead.
 And 33 of the 48 surfaces cannot be reached at all, because every browser-side stand-in is linked in off a `localStorage` mark and Hermes has none.
 
+**A divergence excuses a region, never a whole picture.**
+`tools/visual-harness/src/divergences.ts` is the register and `register.ts` is its rules.
+Seven surfaces were excused whole until 2026-08-14, which meant the instrument had never judged them at all, and three of the defects in the visual difference inventory were found only by opening those pictures by hand.
+Every entry now names the band or box its own sentence is about, with the seam measured off both pictures into a named constant, so a screen excused its copy is still judged on its chrome and its geometry.
+One entry is whole-picture, `signin`, because `repo` is a photograph of the old repository screen and carries no authority to judge anything against; `divergences.test.ts` fails on a second.
+`docs/visual-comparison-register-regions-2026-08-14.md` holds what each surface scores once judged.
+
 **The app has a web target now, and it exists only for this.**
 `platforms` in `app.config.ts` names `web`, and `react-dom` and `react-native-web` are devDependencies of the workspace root.
 Nothing is built or shipped for the web.
