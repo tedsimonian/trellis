@@ -442,6 +442,9 @@ importers:
 
   tools/codegen:
     dependencies:
+      '@electric-sql/pglite':
+        specifier: ^0.3.14
+        version: 0.3.16
       '@trellis/artefacts':
         specifier: workspace:*
         version: link:../artefacts

@@ -1,22 +1,9 @@
 import { formatArtefact, type GeneratedArtefact } from '@trellis/artefacts';
 
-import type { EnumSource } from './enum-source.js';
+import { catchUpSql, planCatchUp, type ShippedEnums } from './catch-up.js';
+import { banner, docBlock, sqlComment } from './prose.js';
 
-/**
- * The banner every generated file carries.
- *
- * Plan section 11.3 requires it, and CI regenerates and diffs, so a
- * hand-edited artefact fails the build rather than drifting quietly.
- */
-function banner(commentPrefix: string): string {
-  return [
-    `${commentPrefix} GENERATED FILE. DO NOT EDIT.`,
-    `${commentPrefix} Source of truth: data/enums/*.yaml`,
-    `${commentPrefix} Regenerate with: pnpm enums:generate`,
-    `${commentPrefix} Adding a value is the extension procedure in docs/enum-extension.md,`,
-    `${commentPrefix} not an edit to this file.`,
-  ].join('\n');
-}
+import type { EnumSource } from './enum-source.js';
 
 /** `frost_tolerance` -> `FrostTolerance`. */
 function toPascalCase(name: string): string {
@@ -39,40 +26,6 @@ function toConstantCase(name: string): string {
 
 function literal(source: EnumSource, value: string | number): string {
   return source.value_type === 'integer' ? String(value) : `'${String(value)}'`;
-}
-
-/**
- * Wraps prose at a fixed width and prefixes every line.
- *
- * @param text - The prose to wrap. Internal whitespace is collapsed.
- * @param prefix - What to put in front of every produced line.
- * @param width - Maximum characters per line including the prefix.
- * @returns The wrapped lines, without trailing newlines.
- */
-function wrap(text: string, prefix: string, width = 100): readonly string[] {
-  const words = text.replace(/\s+/g, ' ').trim().split(' ');
-  const lines: string[] = [];
-  let current = '';
-  for (const word of words) {
-    if (current !== '' && prefix.length + current.length + 1 + word.length > width) {
-      lines.push(prefix + current);
-      current = word;
-    } else {
-      current = current === '' ? word : `${current} ${word}`;
-    }
-  }
-  lines.push(prefix + current);
-  return lines;
-}
-
-/** Renders prose as a TSDoc block comment at the given indentation. */
-function docBlock(text: string): string {
-  return ['/**', ...wrap(text, ' * '), ' */'].join('\n');
-}
-
-/** Renders prose as a run of SQL line comments. */
-function sqlComment(text: string): string {
-  return wrap(text, '-- ').join('\n');
 }
 
 /**
@@ -289,19 +242,84 @@ function generateCuratorOptions(sources: readonly EnumSource[]): GeneratedArtefa
 }
 
 /**
+ * Artefact 5: the record of what the migrations have already shipped.
+ *
+ * The other four artefacts are derived from the catalogue alone, and are
+ * rewritten whole every time it changes. This one is derived from the
+ * catalogue and from itself, because a migration cannot be unwritten: it says
+ * what a deployed database has already been given, which is the one thing the
+ * catalogue cannot know. `planCatchUp` reads it to work out what such a
+ * database is still owed.
+ *
+ * @param ledger - What the catalogue will have shipped once this run's migration is applied.
+ * @returns The artefact for `tools/codegen/src/generated/shipped-enums.ts`.
+ */
+function generateShippedEnums(ledger: ShippedEnums): GeneratedArtefact {
+  const parts: string[] = [
+    banner('//'),
+    '',
+    "import type { ShippedEnums } from '../catch-up.js';",
+    '',
+    docBlock(
+      `Every Postgres enum label a migration has put in front of a deployed
+       database, in label order. Growing a vocabulary appends here and writes a
+       numbered catch-up migration beside 0001_enums.sql; nothing else may
+       change, because a label that has shipped cannot be removed or moved.`,
+    ),
+    'export const SHIPPED_ENUMS: ShippedEnums = {',
+  ];
+
+  for (const [type, values] of Object.entries(ledger)) {
+    const labels = values.map((value) => `'${value}'`).join(', ');
+    parts.push(`  ${type}: [${labels}],`);
+  }
+
+  parts.push('};', '');
+  return { path: 'tools/codegen/src/generated/shipped-enums.ts', contents: parts.join('\n') };
+}
+
+/** What the generator needs beyond the catalogue to write a catch-up migration. */
+export interface CatchUpContext {
+  /** What the migrations have already shipped, read from the committed ledger. */
+  readonly shipped: ShippedEnums;
+  /** The four-digit number the next migration file takes. */
+  readonly nextMigrationId: string;
+}
+
+/**
  * Produces every generated artefact from the enumeration catalogue.
  *
+ * The catch-up migration is the one artefact that is not always produced: it
+ * appears only when the catalogue has grown past what the ledger records, and
+ * once it is written and the ledger records it, the next run stops producing
+ * it. That is deliberate. A migration is history, so it is written once and
+ * never rewritten, which is exactly what 0001_enums.sql is not.
+ *
  * @param sources - Every enumeration definition, already validated.
- * @returns The four artefacts, formatted, in a stable order.
+ * @param context - What the migrations have shipped, and the next migration number.
+ * @returns The artefacts, formatted, in a stable order.
+ * @throws {Error} When a change to the catalogue cannot be expressed additively.
  */
 export async function generateAll(
   sources: readonly EnumSource[],
+  context: CatchUpContext,
 ): Promise<readonly GeneratedArtefact[]> {
+  const plan = planCatchUp(sources, context.shipped);
+
   const artefacts = [
     generateDomainEnums(sources),
     generatePostgresEnums(sources),
     generateJsonSchemaEnums(sources),
     generateCuratorOptions(sources),
+    generateShippedEnums(plan.ledger),
   ];
+
+  if (plan.steps.length > 0) {
+    artefacts.push({
+      path: `supabase/migrations/${context.nextMigrationId}_enum_catchup.sql`,
+      contents: catchUpSql(plan.steps),
+    });
+  }
+
   return Promise.all(artefacts.map(formatArtefact));
 }
