@@ -1,9 +1,9 @@
 import { access } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { Server } from 'node:http';
 
 import * as chrome from './chrome.js';
 import { captureFileName, type Theme } from './device.js';
+import { pinTextFace, servePinnedFace } from './pinned-face.js';
 import { closeServer, LOOPBACK, serveDirectory } from './server.js';
 import { prototypeStateFor, type PrototypeSurface } from './surfaces.js';
 
@@ -241,6 +241,31 @@ async function capture(
 }
 
 /**
+ * Photographs each surface in each palette, in that order.
+ *
+ * Its own function rather than a loop inside the one below, so that the servers
+ * and the browser are the only thing that function is about.
+ *
+ * @param surfaces - The surfaces to capture.
+ * @param themes - The palettes to capture each one in.
+ * @param outputDirectory - Where the pictures go.
+ * @returns Every file written, in the order it was written.
+ */
+async function captureEach(
+  surfaces: readonly PrototypeSurface[],
+  themes: readonly Theme[],
+  outputDirectory: string,
+): Promise<readonly string[]> {
+  const written: string[] = [];
+  for (const surface of surfaces) {
+    for (const theme of themes) {
+      written.push(await capture(surface, theme, outputDirectory));
+    }
+  }
+  return written;
+}
+
+/**
  * Photographs a set of prototype surfaces in a set of palettes.
  *
  * @param options.directory - The directory the prototype was pulled into.
@@ -248,6 +273,7 @@ async function capture(
  * @param options.themes - The palettes to capture each one in.
  * @param options.outputDirectory - Where the pictures go.
  * @param options.port - The port to serve the prototype on.
+ * @param options.facePort - The port to serve the pinned text face on.
  * @returns Every file written, in the order it was written.
  */
 export async function capturePrototype({
@@ -256,29 +282,32 @@ export async function capturePrototype({
   themes,
   outputDirectory,
   port,
+  facePort,
 }: {
   readonly directory: string;
   readonly surfaces: readonly PrototypeSurface[];
   readonly themes: readonly Theme[];
   readonly outputDirectory: string;
   readonly port: number;
+  readonly facePort: number;
 }): Promise<readonly string[]> {
   await checkPrototypeDirectory(directory);
 
-  let server: Server | null = null;
+  const faceServer = await servePinnedFace(facePort);
   try {
-    server = await serveDirectory(directory, PROTOTYPE_FILE, port);
-    await chrome.open(`http://${LOOPBACK}:${String(port)}/`);
-    await waitForRuntime();
-
-    const written: string[] = [];
-    for (const surface of surfaces) {
-      for (const theme of themes) {
-        written.push(await capture(surface, theme, outputDirectory));
-      }
+    const server = await serveDirectory(directory, PROTOTYPE_FILE, port);
+    try {
+      await chrome.open(`http://${LOOPBACK}:${String(port)}/`);
+      await waitForRuntime();
+      // Once, and not once a surface. The prototype is a single page driven by
+      // its own state and this run never navigates away from it, so the
+      // stylesheet put on it here is on it for every picture that follows.
+      await pinTextFace(facePort);
+      return await captureEach(surfaces, themes, outputDirectory);
+    } finally {
+      await closeServer(server);
     }
-    return written;
   } finally {
-    if (server !== null) await closeServer(server);
+    await closeServer(faceServer);
   }
 }

@@ -46,6 +46,7 @@ Every run prints which widths it judged and says plainly that it says nothing ab
 | `--proto-dir <dir>`               | Where the prototype was pulled to. Prototype side only.                                                                        |
 | `--port <n>`                      | Override the app's dev server port. 19006 by default. App side only.                                                           |
 | `--proto-port <n>`                | Override the prototype server's port. 4321 by default. Prototype and baseline only.                                            |
+| `--face-port <n>`                 | Override the pinned face server's port. 4322 by default. Both capture sides.                                                   |
 | `--via web` or `--via device`     | Which app route to use. App side only, `web` by default.                                                                       |
 | `--serial <id>`                   | Which phone to drive, when `adb` sees more than one. Device route only.                                                        |
 | `--width <n,...>`                 | Judge only these widths. Compare only, defaults to every width it finds.                                                       |
@@ -72,9 +73,9 @@ For anything in that list, use the device route below.
 
 ## What the capture corrects, and why each correction is not a thumb on the scale
 
-Two things about a browser and a prototype are not things about the app or the design, and a comparison that left either in would be measuring the harness.
-Both are corrections at capture time rather than exclusions in the register, because an exclusion stops a region being judged and neither of these stops anything being judged.
-Both are stated here and neither is silent.
+Three things about a browser and a prototype are not things about the app or the design, and a comparison that left any of them in would be measuring the harness.
+Each is a correction at capture time rather than an exclusion in the register, because an exclusion stops a region being judged and none of these stops anything being judged.
+All three are stated here and none is silent.
 
 **The two strips at the edges.**
 The design system's frame reserves them: `.screen` in `ds-shared.css` is 760 tall and holds a 34 status bar, 702 of content and a 24 home bar.
@@ -90,6 +91,24 @@ It states what the design system drew rather than what one phone does: the capta
 That is a drawing of Android rather than of Trellis, the app draws none of it, and since the captain had the app run full screen it never will.
 So `STRIP_CHROME` in `src/prototype.ts` empties both strips and keeps them, at their own heights and their own backgrounds, which are layout and are compared as before.
 `visibility` and not `display`, so nothing reflows: removing the clock from the flow would collapse the strip and move every row under it, which is the artefact this exists to prevent rather than cause.
+
+**The sans face, which neither side names a file for.**
+The design system leaves the text face to the platform: a text step of the type scale declares no family, because it is San Francisco on iOS and Roboto on Android.
+That works on a phone and it does not work in a browser on a workstation.
+`ds-shared.css` asks for `system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`, and react-native-web fills the app's absence with a stack of its own, and on this machine those two land on two different faces: `system-ui` reaches DejaVu Sans and the app's stack reaches Liberation Sans.
+
+DejaVu is the wider face, so every sans string in every prototype picture was about 15 per cent wider than the same string at the same step in the app's.
+Measured 2026-08-14 on four strings across two surfaces: `Where will you grow?` 325 against 275, `In a greenhouse` 167 against 141, `Indoors` 69 against 59, `2 OF 7` 46 against 40.
+That moves every glyph edge in every text-bearing picture, which is what structural similarity over a lightness plane is most sensitive to, and it moves whole blocks by changing where a line wraps.
+So until it was closed, the shape score could not separate a layout defect from a font substitution on any surface carrying text.
+
+`src/pinned-face.ts` closes it by serving one committed file to both pages and rewriting every sans declaration to point at it.
+Both sides load the same file rather than resolve the same name, because resolving a name is the failure being removed.
+The face is Roboto, which is what both stacks already reach on a real Android handset, and `assets/fonts/README.md` records where the file came from and why that cut.
+The serif is untouched and is the control: it was already one file on both sides, it measured 124 against 125 before, and it does not move.
+
+None of this changes the product.
+The app gains no hardcoded family, `ds-shared.css` is the design project's own file and is not this repository's to change, and nothing on a phone reads any of it.
 
 Neither correction is a way of passing.
 The chrome one was measured over six pairs before it was made: it moves a shape score by about 0.009 and one point of drifted cells, which is nothing against a floor of 0.86.

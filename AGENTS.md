@@ -1351,6 +1351,12 @@ Measured 2026-08-12 across four surfaces in both palettes, and a second call aft
 The app draws its ring off React state cleared by `onBlur`, and React listens for `focusout` rather than `blur`, so dispatching that event is the next thing to try.
 It is a harness artefact and no picture is wrong about the app because of it, but it is a difference a reviewer will name.
 
+**Both sides are drawn in one pinned sans face, served out of the harness.**
+Neither side names a file for its text: the design system leaves the text face to the platform, and react-native-web fills the app's silence with a stack of its own, so on this machine the prototype reached DejaVu Sans and the app reached Liberation Sans and every prototype string was about 15 per cent wider than the app's.
+`tools/visual-harness/src/pinned-face.ts` serves one committed Roboto to both pages and rewrites every sans declaration to it, then proves the page took it rather than assuming; the serif is untouched because it was already one file on both sides.
+Nothing in the product changed and nothing on a phone reads it.
+`--face-port` moves the server off 4322, which a second worktree capturing at the same time needs.
+
 **Neither command belongs in CI.**
 They start servers and a browser, and the workflow below is deliberately one that needs no service and no credential.
 
