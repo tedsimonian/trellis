@@ -1,7 +1,8 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';
+import { parseEnv } from 'node:util';
 
 import { REPO_ROOT } from '@trellis/config';
 import { tokens } from '@trellis/design-tokens';
@@ -101,9 +102,47 @@ const HARNESS_DIARY_LOADING = 'loading';
  * How long the Expo dev server is given to start listening, in milliseconds.
  *
  * Metro's cold start is the slow part, and on a first run it is also resolving
- * the whole workspace.
+ * the whole workspace. Five minutes rather than three, because a continuous
+ * integration runner starts with no Metro cache at all and no warm workspace to
+ * resolve against, and three minutes was not enough for one on 2026-08-14.
  */
-const SERVER_START_TIMEOUT_MS = 180_000;
+const SERVER_START_TIMEOUT_MS = 300_000;
+
+/**
+ * What the app's environment is filled in with when the repository has none.
+ *
+ * `apps/app/app.config.ts` refuses to return a config when a required public
+ * value is missing, which is correct: a build with half an environment is worse
+ * than no build. But a capture never signs in and never reaches Supabase, since
+ * the harness seeds a stub session into device storage, so on a machine with no
+ * `.env` the three values are the only thing standing between a fresh checkout
+ * and a picture.
+ *
+ * These are stand-ins that satisfy the contract in `apps/app/src/env-contract.ts`
+ * and reach nothing. The address is on `.invalid`, which RFC 2606 reserves so
+ * that it can never resolve, so a run that did try to call out would fail at
+ * once rather than quietly talking to a real project.
+ *
+ * They fill a gap and never cover a value. Anything the repository's own `.env`
+ * or the surrounding shell already carries is left exactly as it is.
+ */
+const STAND_IN_ENV: Readonly<Record<string, string>> = {
+  EXPO_PUBLIC_SUPABASE_URL: 'https://visual-harness.invalid',
+  EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_visual_harness_stand_in',
+  EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: 'visual-harness.apps.googleusercontent.com',
+};
+
+/** The repository's own environment file, which `apps/app/build-env.ts` reads too. */
+const REPO_ENV_FILE = '.env';
+
+/**
+ * How much of the dev server's own output is kept, in characters.
+ *
+ * Enough to hold whatever Expo said before it gave up, and bounded because
+ * Metro is chatty and nothing here should grow without a limit. The tail is
+ * kept rather than the head: a failure is at the end.
+ */
+const SERVER_OUTPUT_KEPT = 4_000;
 
 /** How often the harness looks to see whether the dev server is up, in milliseconds. */
 const SERVER_POLL_MS = 500;
@@ -279,14 +318,47 @@ async function readProjectRoot(port: number): Promise<string> {
   return manifest.extra?.expoClient?._internal?.projectRoot ?? '';
 }
 
-/** Waits until something answers on a port, or gives up. */
-async function waitForPort(port: number, timeoutMs: number): Promise<void> {
+/**
+ * Waits until something answers on a port, or gives up saying what was said.
+ *
+ * The dev server's own output is quoted into the failure rather than pointed
+ * at. Until 2026-08-14 this said "See the Expo output above" while the server
+ * was spawned with its output discarded, so there never was any: a run that
+ * failed to start told the reader to go and read nothing. That cost a whole
+ * continuous integration cycle to work out.
+ *
+ * @param port - The port to wait on.
+ * @param timeoutMs - How long to wait.
+ * @param said - What the dev server has printed so far.
+ * @throws {Error} When nothing answers in time.
+ */
+async function waitForPort(port: number, timeoutMs: number, said: () => string): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (await portAnswers(port)) return;
     await new Promise((next) => setTimeout(next, SERVER_POLL_MS));
   }
-  throw new Error(`Nothing came up on port ${String(port)}. See the Expo output above.`);
+  const output = said().trim();
+  const quoted = output.length === 0 ? 'It printed nothing at all.' : `It said:\n${output}`;
+  throw new Error(
+    `Nothing came up on port ${String(port)} in ${String(Math.round(timeoutMs / 1000))}s. ${quoted}`,
+  );
+}
+
+/**
+ * Keeps the tail of a child process's output, so a failure can quote it.
+ *
+ * @param child - The process.
+ * @returns What it has printed so far, on both its streams, newest at the end.
+ */
+function keptOutput(child: ChildProcess): () => string {
+  let kept = '';
+  const keep = (chunk: Buffer | string): void => {
+    kept = (kept + String(chunk)).slice(-SERVER_OUTPUT_KEPT);
+  };
+  child.stdout?.on('data', keep);
+  child.stderr?.on('data', keep);
+  return () => kept;
 }
 
 /**
@@ -301,6 +373,48 @@ function cacheDirectory(): string {
   const directory = join(REPO_ROOT, 'node_modules/.cache/visual-harness-metro');
   mkdirSync(directory, { recursive: true });
   return directory;
+}
+
+/**
+ * The stand-in values the repository has no answer for.
+ *
+ * The same two sources `resolveBuildEnv` in `apps/app/build-env.ts` merges, read
+ * the same way, so what this fills in is exactly what that would have failed on.
+ *
+ * @returns The names and values to add, which is empty on a configured machine.
+ */
+function standInEnv(): Record<string, string> {
+  const onDisk = readRepoEnvFile();
+  const filled: Record<string, string> = {};
+  for (const [name, value] of Object.entries(STAND_IN_ENV)) {
+    if (!alreadyAnswered(name, onDisk)) filled[name] = value;
+  }
+  return filled;
+}
+
+/**
+ * Whether the machine already has a value for one of the three.
+ *
+ * @param name - The variable's name.
+ * @param onDisk - What the repository's own environment file holds.
+ * @returns Whether anything is there to leave alone.
+ */
+function alreadyAnswered(name: string, onDisk: Record<string, string | undefined>): boolean {
+  const known = process.env[name] ?? onDisk[name];
+  return known !== undefined && known !== '';
+}
+
+/**
+ * The repository's environment file, as names to values.
+ *
+ * @returns What is in it, or nothing when there is no such file.
+ */
+function readRepoEnvFile(): Record<string, string | undefined> {
+  try {
+    return parseEnv(readFileSync(join(REPO_ROOT, REPO_ENV_FILE), 'utf8'));
+  } catch {
+    return {};
+  }
 }
 
 /** A dev server this harness started, and therefore has to stop. */
@@ -353,13 +467,19 @@ export async function startAppServer(port: number): Promise<StartedServer> {
       // photographs the sign-in screen. A directory of its own is the same cure
       // the browser session name got, applied to the bundler.
       TMPDIR: cacheDirectory(),
+      // Last, so it fills a gap and can never cover a real value.
+      ...standInEnv(),
     },
     detached: true,
-    stdio: 'ignore',
+    // Piped rather than discarded, so a server that never comes up can say why.
+    // Both streams are drained by `keptOutput`, which is what stops a chatty
+    // Metro filling the pipe and blocking the child it was meant to be watching.
+    stdio: ['ignore', 'pipe', 'pipe'],
   });
+  const said = keptOutput(child);
   child.unref();
 
-  await waitForPort(port, SERVER_START_TIMEOUT_MS);
+  await waitForPort(port, SERVER_START_TIMEOUT_MS, said);
   return { process: child };
 }
 

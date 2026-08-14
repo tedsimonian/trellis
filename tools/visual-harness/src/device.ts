@@ -18,9 +18,24 @@
  * the product becomes responsive across the whole range rather than being
  * capped at one width, so both screens are now something the harness has to be
  * able to photograph rather than an awkwardness to work around.
+ *
+ * So the figures below are the width the design system draws today rather than
+ * the only width the product will have. Width is an axis of the comparison
+ * alongside the palette, and the naming rule below carries it, so a run judges
+ * every width it finds rather than the one it was written for.
  */
 
-/** The prototype's phone frame width in CSS pixels. `ds-shared.css`, `.phone`. */
+/**
+ * The one width the design system draws, in CSS pixels. `ds-shared.css`,
+ * `.phone`.
+ *
+ * The width the prototype is drawn at and the width every capture is taken at
+ * today, and no longer the only width the product will have: the captain settled
+ * on 2026-08-14 that Trellis is fully responsive across screen widths, drawn on
+ * purpose at each of them. So this is the default a capture and a comparison
+ * take, and never an assumption either of them makes. The tiers themselves are
+ * a design decision that has not been made, so none is named here.
+ */
 export const DEVICE_WIDTH = 412;
 
 /** The prototype's screen height in CSS pixels. `ds-shared.css`, `.screen`. */
@@ -89,6 +104,17 @@ export type DeviceSide = `device-${number}dp`;
 export type Side = 'proto' | 'app' | DeviceSide;
 
 /**
+ * The two sides a comparison reads.
+ *
+ * Both are drawn in a browser at a width that was asked for, which is what
+ * makes them layable on top of each other without either being scaled. A
+ * `device-<n>dp` picture is neither: it is a real panel at its own density and
+ * its own width, so it is evidence rather than one half of a pair, and the
+ * reader below answers nothing for one.
+ */
+export type BrowserSide = 'proto' | 'app';
+
+/**
  * The side label for one of a phone's screens.
  *
  * @param widthDp - The screen's width in density-independent pixels.
@@ -107,16 +133,78 @@ export function isTheme(value: string): value is Theme {
 }
 
 /**
+ * What separates a surface from the width it was captured at.
+ *
+ * Only written where the width is not the one the design system draws, so the
+ * ordinary name stays the short one and a departure says so in its own name.
+ */
+const AT_WIDTH = '@';
+
+/**
  * The file a capture is written to.
  *
  * One rule, used by all three sides, so a reviewer can put two pictures side by
  * side by swapping one word in the name.
  *
+ * The width is in the name only where it is not the drawn width. Width is an
+ * axis of the comparison in the same way the palette is, and a picture taken at
+ * another width has to be able to sit in the same directory as the drawn one
+ * without either being mistaken for the other.
+ *
  * @param surface - The surface name.
  * @param theme - The palette it was drawn in.
  * @param side - Which of the three it came from.
+ * @param width - The width it was captured at, defaulting to the drawn one.
  * @returns The file name, without a directory.
  */
-export function captureFileName(surface: string, theme: Theme, side: Side): string {
-  return `${surface}.${theme}.${side}.png`;
+export function captureFileName(
+  surface: string,
+  theme: Theme,
+  side: Side,
+  width: number = DEVICE_WIDTH,
+): string {
+  const at = width === DEVICE_WIDTH ? '' : `${AT_WIDTH}${width}`;
+  return `${surface}${at}.${theme}.${side}.png`;
+}
+
+/** What a capture's file name says about it. */
+export interface CaptureName {
+  /** The surface name. */
+  readonly surface: string;
+  /** The width it was captured at. */
+  readonly width: number;
+  /** The palette it was drawn in. */
+  readonly theme: Theme;
+  /** Which of the two browser sides it came from. */
+  readonly side: BrowserSide;
+}
+
+/** The shape a capture's file name takes. */
+const CAPTURE_NAME =
+  /^(?<surface>[^.@]+)(?:@(?<width>\d+))?\.(?<theme>[^.]+)\.(?<side>proto|app)\.png$/u;
+
+/**
+ * Reads a capture's file name back.
+ *
+ * Only the two browser sides, deliberately. A phone picture is not one half of
+ * a pair: it is taken at the panel's own width and density, so it has no
+ * prototype drawn at the same size to be laid over. Answering null for one is
+ * what keeps a directory holding both kinds from being read as a comparison
+ * with half its pictures missing.
+ *
+ * @param file - The file name, without a directory.
+ * @returns What it says, or null when it is not one of the two.
+ */
+export function readCaptureFileName(file: string): CaptureName | null {
+  const found = CAPTURE_NAME.exec(file)?.groups;
+  if (found === undefined) return null;
+  const { surface, width, theme, side } = found;
+  if (surface === undefined || theme === undefined || side === undefined) return null;
+  if (!isTheme(theme)) return null;
+  return {
+    surface,
+    width: width === undefined ? DEVICE_WIDTH : Number(width),
+    theme,
+    side: side as BrowserSide,
+  };
 }
