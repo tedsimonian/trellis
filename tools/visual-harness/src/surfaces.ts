@@ -60,6 +60,43 @@ export interface AppSurface {
   readonly drawnWhen: string;
 
   /**
+   * What the device route waits for instead, where `drawnWhen` is seeded data.
+   *
+   * The two routes look at two different gardens. A browser run stages the
+   * seeded Minneapolis garden, so a sentence out of it is a fixed thing to
+   * recognise; a phone run drives the gardener's own garden, where that
+   * sentence is somebody else's bed. Measured on the captain's handset on 14
+   * August 2026: the Garden tab was reached correctly and the run then refused
+   * to photograph it, because the seeded space is called `Back yard raised bed`
+   * and the captain's is called `One pot`.
+   *
+   * So this is not a looser check, and it must never be used as one. It is the
+   * same claim made against product copy rather than against one garden's
+   * contents, and it is set only where the web sentence is data. Take it from
+   * the app's own copy constants rather than off a screenshot, and take one no
+   * other surface draws, exactly as `drawnWhen` requires.
+   */
+  readonly drawnWhenOnDevice?: string;
+
+  /**
+   * Whether this surface covers the tab bar, though a destination is under it.
+   *
+   * `titledWhen` says which screen is underneath, and the browser route reads
+   * that off the router, which still says Tasks while a sheet stands over it.
+   * A phone has no router to read and the tab bar is the only part of the app
+   * that states the same thing, so a sheet tall enough to cover the bar leaves
+   * the device route asserting something that is not on the screen at all.
+   * Measured on the captain's handset on 14 August 2026: the season sheet was
+   * reached correctly, drew its own heading, and covered all four tabs.
+   *
+   * So this is not an exemption from the chrome check. It says which of the two
+   * claims is the true one here: a surface with the bar covered has to show no
+   * destination selected, exactly as a pushed screen does, and it still has to
+   * draw the sentence only it draws.
+   */
+  readonly coversTheTabBar?: boolean;
+
+  /**
    * Whether the app draws the fixture garden instead of its own.
    *
    * The garden the app opens on is generated at build time from one curated
@@ -120,6 +157,21 @@ export interface AppSurface {
    * is a statement with no chevron, and an account reached once a day at seven.
    */
   readonly reachAt?: 'on' | 'off';
+
+  /**
+   * Whether reaching this surface answers one of the gardener's own jobs.
+   *
+   * One surface does, and on the browser route that costs nothing: the season
+   * is a stub and the answer log is a browser's `localStorage`, both of which
+   * the next run clears. On a real phone neither is true. The answer would be
+   * written to the gardener's own device, file a real entry in their diary and
+   * mark a real job done, and nothing here could take it back.
+   *
+   * So it is a fact about the surface rather than a flag for one route: it says
+   * what reaching it costs, and each route decides what to do about that.
+   * `flow.ts` refuses it on the phone and `app-web.ts` does not have to care.
+   */
+  readonly answersAJob?: boolean;
 
   /**
    * Whether the diary's answer log is held unread, which is its loading state.
@@ -526,6 +578,8 @@ export const APP_SURFACES: readonly AppSurface[] = [
     signedIn: true,
     titledWhen: 'Tasks',
     drawnWhen: 'Your first season',
+    // The sheet stands over the whole screen, tab bar included.
+    coversTheTabBar: true,
     steps: ['The whole season'],
   },
   {
@@ -572,6 +626,13 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // one space and the tab therefore opens on that space rather than on the
     // index. `The garden` is the index's title and this surface never draws it.
     drawnWhen: 'Back yard raised bed',
+    // On a phone the garden is the gardener's own, so the seeded name above is
+    // not on the screen. `WHAT_EACH_NEEDS` in `apps/app/src/garden/copy.ts` is
+    // the heading over the list of what each plant needs to grow in, drawn by
+    // `container-spec-card.tsx` and by no other surface, on whatever space the
+    // tab opens on. It draws wherever that space holds a planting, which is the
+    // one condition this check carries.
+    drawnWhenOnDevice: 'What each one needs to grow in',
     steps: ['Garden'],
   },
   {
@@ -643,6 +704,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // device. So the run answers one, which is what a gardener does, and the
     // entry in the picture is the real one the template wrote.
     steps: [ANSWER_DONE, 'Diary'],
+    answersAJob: true,
   },
   {
     name: 'diary-loading',

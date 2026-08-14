@@ -12,5 +12,8 @@
   "dependencies": {
     "@trellis/config": "workspace:*",
     "@trellis/design-tokens": "workspace:*"
+  },
+  "devDependencies": {
+    "yaml": "^2.8.1"
   }
 }
