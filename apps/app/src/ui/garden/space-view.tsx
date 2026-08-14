@@ -582,10 +582,17 @@ export function SpaceViewBody({
         width={shortlisted ? 'column' : 'space'}
       />
       <View style={[styles.column, styles.stack]}>
+        {/*
+          The jobs come first, and the chips follow them. `garden-plot.html`
+          orders the space plot, caption, space row, card, chips, and the reason
+          is the one job the space is asking for: a card pushed under two rows of
+          chips is the answer put below the inventory of the question. This
+          screen drew the chips first until 2026-08-14.
+        */}
+        <TaskList at={at} tasks={space.tasks} units={units} />
         <GroupsView groups={space.groups} onOpenGroup={onOpenGroup} />
         <HoldingView space={space} />
         <QuietView space={space} />
-        <TaskList at={at} tasks={space.tasks} units={units} />
         <ContainerSpecList onMark={onMark} outstanding={space.outstanding} specs={space.specs} />
         <PurposeRowView onOpenPurpose={onOpenPurpose} space={space} />
       </View>

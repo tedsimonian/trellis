@@ -194,12 +194,35 @@ export function shadeLevelFrom(beside: BesideAnswer, above: AboveAnswer | null):
   return SHADE_ORDER.indexOf(fromAbove) > SHADE_ORDER.indexOf(fromBeside) ? fromAbove : fromBeside;
 }
 
+/** One of the three bearings the compass offers, which is every one but `not_sure`. */
+export type Bearing = Exclude<AspectAnswer, 'not_sure'>;
+
 /** Degrees clockwise from north for each bearing the compass offers. */
-const BEARING_DEGREES: Readonly<Record<Exclude<AspectAnswer, 'not_sure'>, number>> = {
+const BEARING_DEGREES: Readonly<Record<Bearing, number>> = {
   east: 90,
   south: 180,
   west: 270,
 };
+
+/**
+ * Which bearing a stored `aspect_degrees` is, read back.
+ *
+ * The inverse of the table above rather than a second table, so the two can
+ * never come to disagree about what 180 degrees is called. A reading the
+ * compass could not have produced has no bearing here and gets null: the three
+ * answers are the whole of what a gardener is ever offered, and naming a fourth
+ * point would be the product inventing a word the design system never wrote.
+ *
+ * @param degrees - The bearing stored on the space, or undefined where the
+ *        gardener said they were not sure.
+ * @returns The bearing, or null where there is none to name.
+ */
+export function bearingFromDegrees(degrees: number | undefined): Bearing | null {
+  for (const answer of ASPECT_ANSWERS) {
+    if (answer !== 'not_sure' && BEARING_DEGREES[answer] === degrees) return answer;
+  }
+  return null;
+}
 
 /**
  * The bearing the space faces, or null where the gardener said they did not know.

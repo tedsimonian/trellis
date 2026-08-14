@@ -1,8 +1,9 @@
 import { taskWindowState, type GardenSpace, type Task } from '@trellis/domain';
 
-import { dayAndShortMonth, weekdayName, windowDateOf } from '../day/calendar';
+import { dayAndShortMonth, shortWeekdayName, windowDateOf } from '../day/calendar';
 import { statusRole, weatherTag, type StatusRole } from '../day/card';
-import { LATE, WEATHER, byDay } from './copy';
+import { whenByWeekday } from '../season/copy';
+import { LATE, WEATHER } from './copy';
 import type { GlyphPlant } from './planting';
 import { plotScene, type PlotScene } from './plot';
 
@@ -39,6 +40,12 @@ export interface Need {
  * rather than an icon, because an icon may replace a word only for back, close
  * and camera.
  *
+ * The named day is `whenByWeekday`, which the season sheet already owned, and
+ * it is the three-letter weekday rather than the whole word: `garden-scale.html`
+ * draws `By Sat` on this very row. There were two builders of one label until
+ * 2026-08-14 and they disagreed, so a ring said `By Sunday` where the sheet said
+ * `By Sun` about the same job.
+ *
  * @param task - The job.
  * @param at - The instant the row is being drawn at.
  * @returns The need.
@@ -47,7 +54,7 @@ export function needOf(task: Task, at: Date): Need {
   const role = statusRole(task, at);
   if (taskWindowState(task, at) === 'overdue') return { role, word: LATE };
   if (task.weather_dependent) return { role, word: weatherTag(task)?.word ?? WEATHER };
-  return { role, word: byDay(weekdayName(windowDateOf(task.window_end))) };
+  return { role, word: whenByWeekday(shortWeekdayName(windowDateOf(task.window_end))) };
 }
 
 /** Which hue outranks which, so the row shows the job that matters most. */
@@ -132,6 +139,7 @@ function containerScene(
     space: { ...space, containers: [container] },
     plants,
     asking: new Set(),
+    drawnAs: 'thumbnail',
   });
 }
 

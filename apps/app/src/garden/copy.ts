@@ -1,6 +1,8 @@
 import { formatMeasurement, type Measurement, type UnitPreferences } from '@trellis/domain';
 
 import { countWord } from '../day/copy';
+import { bearingFromDegrees } from '../onboarding/answers';
+import { BEARING_WORD } from '../onboarding/copy';
 
 /**
  * Every sentence the Garden tab writes, in one file.
@@ -99,32 +101,64 @@ export function gardenMeta(spaces: number, plantings: number): string {
 }
 
 /**
+ * Which way a space faces, in the one word its meta line carries.
+ *
+ * The compass's own vocabulary rather than a second one, read back off the
+ * bearing the gardener picked at onboarding step 4. A space whose gardener said
+ * they were not sure has no bearing stored and so has no word here, which is
+ * the honest answer: the line states what it was told and never a guess.
+ *
+ * @param degrees - The bearing stored on the space, or undefined where there is none.
+ * @returns The word, or null where the space has never been asked or answered.
+ */
+export function spaceAspect(degrees: number | undefined): string | null {
+  const bearing = bearingFromDegrees(degrees);
+  return bearing === null ? null : BEARING_WORD[bearing];
+}
+
+/**
+ * What separates one fact from the next, on a meta line and on a caption alike.
+ *
+ * A middot with a space either side, which is the join `garden-plot.html` draws
+ * both of its own with.
+ */
+const CAPTION_JOINER = ' · ';
+
+/**
  * What a space is, under its name.
  *
- * Three facts, and every one of them is something the gardener told us: where it
- * is, what is in it and how much sun it gets. Sun is stated in hours, which is
- * the same word in both unit systems and therefore not a setting.
+ * Four facts, and every one of them is something the gardener told us: where it
+ * is, what is in it, which way it faces and how much sun it gets. Sun is stated
+ * in hours, which is the same word in both unit systems and therefore not a
+ * setting.
  *
  * The containers are named by their kind, the same way the index names them: the
  * space screen on `garden-plot.html` reads `Outdoors · two raised beds · south ·
  * 6 h sun`, and the category word is what a mixture of kinds is called.
  *
+ * **The aspect is here because it is nowhere else.** `garden-plot.html` takes
+ * the words out of the drawing and says where they go instead: "The space's own
+ * aspect is not a caption at all: the app bar already carries it." This line is
+ * that app bar. Until 2026-08-14 it carried three of the four parts and dropped
+ * the bearing, and with the sun path undrawn as well a gardener had no way at
+ * all to learn which way their own bed faced.
+ *
  * @param exposure - Outdoors, in a greenhouse, or indoors, in the gardener's words.
  * @param containers - What is in it, already named by kind.
+ * @param aspect - Which way it faces, in one word, or null where the gardener
+ *        said they were not sure. A space that answered nothing says nothing.
  * @param sunHours - The estimate the gardener gave.
  * @returns The line under the space's name.
  */
-export function spaceMeta(exposure: string, containers: string, sunHours: number): string {
-  return `${exposure} · ${containers} · ${String(sunHours)} hours of sun`;
+export function spaceMeta(
+  exposure: string,
+  containers: string,
+  aspect: string | null,
+  sunHours: number,
+): string {
+  const parts = [exposure, containers, aspect, `${String(sunHours)} hours of sun`];
+  return parts.filter((part) => part !== null).join(CAPTION_JOINER);
 }
-
-/**
- * What separates a container's name from what is in it.
- *
- * A middot with a space either side, which is the join `garden-plot.html` draws
- * its own caption with and the same one `spaceMeta` above uses.
- */
-const CAPTION_JOINER = ' · ';
 
 /**
  * The line under the drawing that says which container this is, and what is in it.
@@ -225,16 +259,6 @@ export const LATE = 'Late';
 
 /** What a row says when the weather is closing a window and nothing named it. */
 export const WEATHER = 'Weather';
-
-/**
- * What a row says when a window closes on a known day.
- *
- * @param day - The weekday it closes on.
- * @returns The words the row carries.
- */
-export function byDay(day: string): string {
-  return `By ${day}`;
-}
 
 /**
  * When the next dated thing in a quiet space or container falls.

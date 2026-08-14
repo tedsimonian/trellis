@@ -120,6 +120,7 @@ function rowOf(
       space: entry.space,
       plants: plantsByContainer(entry.space, crops),
       asking: NOTHING_ASKING,
+      drawnAs: 'thumbnail',
     }),
     meta: metaOf(entry.space, crops),
     need: needIn(entry.tasks, at),

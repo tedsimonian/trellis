@@ -82,6 +82,11 @@ export const WHEN_ONGOING = 'Ongoing';
 /**
  * A job close enough that a weekday says everything.
  *
+ * The one builder of this label in the product. The garden index's asking word
+ * is the same claim about the same job, and `garden-scale.html` draws it as
+ * `By Sat` on that row, so `garden/attention.ts` reads it from here rather than
+ * writing a second one.
+ *
  * @param weekday - The three-letter weekday its window closes on.
  * @returns The label, `By Sat`.
  */

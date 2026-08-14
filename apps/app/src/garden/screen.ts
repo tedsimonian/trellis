@@ -18,6 +18,7 @@ import {
   quietContainersHeading,
   shortlistMeta,
   soonestLine,
+  spaceAspect,
   spaceMeta,
   spaceSummary,
 } from './copy';
@@ -225,7 +226,12 @@ function spaceView(
   return {
     spaceId: space.id,
     name: space.name,
-    meta: spaceMeta(EXPOSURE_WORDS[space.exposure], held, space.sun_hours_estimate),
+    meta: spaceMeta(
+      EXPOSURE_WORDS[space.exposure],
+      held,
+      spaceAspect(space.aspect_degrees),
+      space.sun_hours_estimate,
+    ),
     shortlist: shortlisted ? shortlistMeta(held, asking.size) : null,
     askingCount: shortlisted ? askingOfAll(asking.size, containers) : null,
     scene: plotScene({ space, plants, asking }),
@@ -263,6 +269,7 @@ function carouselOf(garden: Garden, current: string): readonly SpaceCard[] {
       space,
       plants: plantsByContainer(space, garden.crops),
       asking: nothingAsking,
+      drawnAs: 'thumbnail',
     }),
   }));
 }
