@@ -1,4 +1,4 @@
-import { formatIsoDate } from '@trellis/domain';
+import { addDays, formatIsoDate } from '@trellis/domain';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import type { CropRecord } from '@trellis/crop-schema/pure';
@@ -38,6 +38,24 @@ import {
 /** The same record with a different answer to the one field under test. */
 function withHabit(crop: CropRecord, habit: CropRecord['sowing']['late_sowing_habit']): CropRecord {
   return { ...crop, sowing: { ...crop.sowing, late_sowing_habit: habit } };
+}
+
+/**
+ * Whether this crop's late window opens before its curated band has shut.
+ *
+ * Both windows are read through `nextSowWindow`, which is the only way in, so
+ * the second is asked for on the day after the first shuts.
+ *
+ * @param crop - The curated record.
+ * @returns True where the two windows run into each other.
+ */
+function overlaps(crop: CropRecord): boolean {
+  const band = bandOf(crop);
+  const spring = nextSowWindow(crop, MINNEAPOLIS, new Date('2027-01-01T00:00:00.000Z'), band);
+  if (spring === null) return false;
+  const late = nextSowWindow(crop, MINNEAPOLIS, addDays(spring.closes, 1), band);
+  if (late?.countedBackFromFrost !== true) return false;
+  return late.opens.getTime() < spring.closes.getTime();
 }
 
 /** The record's own outdoor band, or a failure naming the record that lacks one. */
@@ -268,19 +286,17 @@ describe('the curated band and the late window', () => {
   it('never join, on any crop in the catalogue', () => {
     // The rule the whole late window is allowed to exist under: the closing of
     // the curated band is where the sources stop, so a late window that opened
-    // before it would be the product sowing radish in high summer. Asserted over
-    // every curated record rather than over one, because the floor is one line
-    // and a crop added later gets no test of its own.
+    // before it would be the product sowing a crop in the weeks the curator shut
+    // it out of. Asserted over every curated record rather than over one,
+    // because the floor is a single line and a crop added later gets no test of
+    // its own. Two records lean on it today, carrot and sunflower: carrot's band
+    // shuts on 16 June and the run of days before its last sowing starts on the
+    // 15th, so without the floor it opens a day inside the band the curator
+    // shut.
     const joined = [...crops.values()]
       .filter((crop) => crop.sowing.sow_outdoor_weeks_relative_to_last_frost !== undefined)
-      .filter((crop) => {
-        const band = bandOf(crop);
-        const spring = nextSowWindow(crop, MINNEAPOLIS, new Date('2027-01-01T00:00:00.000Z'), band);
-        const late = nextSowWindow(crop, MINNEAPOLIS, new Date('2027-12-01T00:00:00.000Z'), band);
-        if (spring === null || late === null || !late.countedBackFromFrost) return false;
-        return late.opens.getTime() < spring.closes.getTime();
-      })
-      .map((crop) => crop.slug);
+      .map((crop) => (overlaps(crop) ? crop.slug : null))
+      .filter((slug) => slug !== null);
 
     expect(joined).toStrictEqual([]);
   });
