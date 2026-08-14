@@ -159,6 +159,18 @@ export interface PlotScene {
   readonly notDrawn: number;
 }
 
+/**
+ * How big the scene will be drawn, which is the one thing that changes what
+ * stands in a container.
+ *
+ * A plot is drawn the width of the screen and a thumbnail at a fraction of it,
+ * and the same geometry at both sizes is what put a five-pixel plant on a
+ * thumbnail. Everything else about the two drawings is identical, deliberately:
+ * the ground, the containers and their materials are the place itself and a
+ * thumbnail that simplified them would be a different place.
+ */
+export type SceneSize = 'plot' | 'thumbnail';
+
 /** What the scene needs beyond the space itself. */
 export interface PlotInput {
   readonly space: GardenSpace;
@@ -166,6 +178,8 @@ export interface PlotInput {
   readonly plants: ReadonlyMap<string, readonly GlyphPlant[]>;
   /** Container identifiers with something to say today. */
   readonly asking: ReadonlySet<string>;
+  /** How big it will be drawn. A scene is the plot itself unless it says otherwise. */
+  readonly drawnAs?: SceneSize;
 }
 
 /** Compass bearings that put the sun at each end of its path across the scene. */
@@ -252,13 +266,46 @@ function dealPlants(
   return dealt;
 }
 
+/**
+ * How many plants a thumbnail draws in one container.
+ *
+ * One below the portrait threshold, so every container on a thumbnail takes the
+ * portrait layout, which is the one that draws a plant at the container's own
+ * size rather than as one cell of a grid. That is what the design system draws:
+ * `garden-scale.html` authors six thumbnails and each holds two or three glyphs
+ * at about a third of the box, never a dozen at a twentieth of it.
+ *
+ * A thumbnail is not a map of the bed. It is the claim that something is growing
+ * there, which is the difference between a planted place and an empty one, and a
+ * glyph five pixels across does not make that claim: the Back beds thumbnail
+ * measured three greenish pixels out of 2784 on 2026-08-14.
+ */
+const THUMBNAIL_PLANTS_PER_CONTAINER = tokens.renderRule.plotPortraitThreshold - 1;
+
+/**
+ * The plants one container stands a drawing of, at the size it is drawn at.
+ *
+ * Which plants rather than how they are laid out, because the layout follows
+ * from the count on its own: `densityOf` reads the same threshold this cap is
+ * taken from, so a capped container is a portrait without anything having to say
+ * so twice.
+ *
+ * @param plants - Everything in that container.
+ * @param size - How big the scene will be drawn.
+ * @returns The plants the drawing stands, in the order they were planted.
+ */
+function plantsDrawn(plants: readonly GlyphPlant[], size: SceneSize): readonly GlyphPlant[] {
+  return size === 'thumbnail' ? plants.slice(0, THUMBNAIL_PLANTS_PER_CONTAINER) : plants;
+}
+
 /** Every container the space has, one entry per actual container, with its plants. */
 function unitsOf(input: PlotInput): readonly ContainerUnit[] {
+  const size = input.drawnAs ?? 'plot';
   const units: ContainerUnit[] = [];
   for (const container of input.space.containers) {
     const dealt = dealPlants(input.plants.get(container.id) ?? [], container.quantity);
     for (let index = 0; index < container.quantity; index += 1) {
-      units.push({ container, index, plants: dealt[index] ?? [] });
+      units.push({ container, index, plants: plantsDrawn(dealt[index] ?? [], size) });
     }
   }
   return units;

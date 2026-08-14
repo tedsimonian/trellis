@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { containerCaption } from './copy';
+import { containerCaption, spaceAspect, spaceMeta } from './copy';
 import { cropOf, cropsOf, gardenSpaceOf } from './garden.test-helper';
 import { plantsByContainer } from './planting';
 import { plotScene, type PlacedContainer } from './plot';
@@ -63,5 +63,40 @@ describe('containerCaption', () => {
 
   it('states what is in an unnamed container on its own', () => {
     expect(containerCaption(null, '22 Radish')).toBe('22 Radish');
+  });
+});
+
+/**
+ * The line under a space's name.
+ *
+ * `garden-plot.html` takes the aspect out of the drawing and says the app bar
+ * carries it instead, so this line is the only place in the product a gardener
+ * can read which way their own bed faces.
+ */
+describe('spaceMeta', () => {
+  it('states all four facts, in the order the card draws them', () => {
+    expect(spaceMeta('Outdoors', '2 beds', 'south', 6)).toBe(
+      'Outdoors · 2 beds · south · 6 hours of sun',
+    );
+  });
+
+  it('says nothing about an aspect the gardener was never sure of', () => {
+    expect(spaceMeta('Outdoors', '2 beds', null, 6)).toBe('Outdoors · 2 beds · 6 hours of sun');
+  });
+});
+
+describe('spaceAspect', () => {
+  it('reads back each of the three bearings the compass offers', () => {
+    expect(spaceAspect(90)).toBe('east');
+    expect(spaceAspect(180)).toBe('south');
+    expect(spaceAspect(270)).toBe('west');
+  });
+
+  it('names nothing for a space that was never asked', () => {
+    expect(spaceAspect(undefined)).toBeNull();
+  });
+
+  it('names nothing for a bearing the compass could not have produced', () => {
+    expect(spaceAspect(45)).toBeNull();
   });
 });

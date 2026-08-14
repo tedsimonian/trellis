@@ -182,3 +182,50 @@ describe('plotScene', () => {
     expect(scene.containers.map((container) => container.asking)).toStrictEqual([false, true]);
   });
 });
+
+/**
+ * A thumbnail is the same place, drawn small.
+ *
+ * It says something is growing there, which is the difference between a planted
+ * place and an empty one, and the whole of a bed shrunk to 57dp does not say it:
+ * before 2026-08-14 the app's own index drew plants five pixels across.
+ */
+describe('a thumbnail scene', () => {
+  /** The same bed, at both sizes. */
+  function bedDrawnAs(drawnAs: 'plot' | 'thumbnail'): PlotScene {
+    const space = gardenSpaceOf({
+      id: 'space',
+      containers: [{ id: 'bed' }],
+      plantings: [{ id: 'planting', container: 'bed', crop: 'radish', quantity: 8 }],
+    });
+    return plotScene({ space, plants: plantsByContainer(space, CROPS), asking: QUIET, drawnAs });
+  }
+
+  it('stands a couple of plants rather than the whole bed', () => {
+    expect(bedDrawnAs('plot').containers[0]?.glyphs).toHaveLength(8);
+    expect(bedDrawnAs('thumbnail').containers[0]?.glyphs).toHaveLength(
+      tokens.renderRule.plotPortraitThreshold - 1,
+    );
+  });
+
+  it('draws each of them at the size a plant standing alone is drawn at', () => {
+    const plot = bedDrawnAs('plot').containers[0]?.glyphs[0]?.size ?? 0;
+    const thumbnail = bedDrawnAs('thumbnail').containers[0]?.glyphs[0]?.size ?? 0;
+    expect(thumbnail).toBeGreaterThan(plot);
+  });
+
+  it('is the plot itself when nothing says otherwise', () => {
+    const space = gardenSpaceOf({
+      id: 'space',
+      containers: [{ id: 'bed' }],
+      plantings: [{ id: 'planting', container: 'bed', crop: 'radish', quantity: 8 }],
+    });
+    const scene = plotScene({ space, plants: plantsByContainer(space, CROPS), asking: QUIET });
+    expect(scene.containers[0]?.glyphs).toHaveLength(8);
+  });
+
+  it('leaves the place itself alone: the same ground and the same containers', () => {
+    expect(bedDrawnAs('thumbnail').ground).toStrictEqual(bedDrawnAs('plot').ground);
+    expect(bedDrawnAs('thumbnail').containers).toHaveLength(bedDrawnAs('plot').containers.length);
+  });
+});

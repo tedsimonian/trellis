@@ -14,23 +14,28 @@ import { SceneDrawing } from './plot-scene';
  * that has to survive at scale, so the same drawing serves all three rather than
  * the larger surface getting a picture and the longer one getting a name.
  *
- * **It is the same drawing as the plot, not a simplified copy of it.** Every
- * thumbnail on `garden-scale.html` and `garden-plot.html` carries the ground the
- * containers stand on, each container in its own material, and plants standing
- * in them; a bed reads as timber and a pot as terracotta at this size because
- * the card draws them that way. The one thing a thumbnail leaves out is the
- * asking ring, which is why it takes no needs: the word on the right of the row
- * already says what the space wants, and a hue this small would be most of what
- * a gardener saw of the picture. It draws no container captions either, and for
- * the same reason: the row it heads is already named, and a stack of container
- * names under a drawing this size would be the whole of the row. That falls out
- * of the split rather than being asserted here, because the captions belong to
+ * **It is the same place as the plot, drawn small.** Every thumbnail on
+ * `garden-scale.html` and `garden-plot.html` carries the ground the containers
+ * stand on, each container in its own material, and plants standing in them; a
+ * bed reads as timber and a pot as terracotta at this size because the card
+ * draws them that way. The one thing a thumbnail leaves out is the asking ring,
+ * which is why it takes no needs: the word on the right of the row already says
+ * what the space wants, and a hue this small would be most of what a gardener
+ * saw of the picture. It draws no container captions either, and for the same
+ * reason: the row it heads is already named, and a stack of container names
+ * under a drawing this size would be the whole of the row. That falls out of the
+ * split rather than being asserted here, because the captions belong to
  * `PlotSceneView` and this takes the drawing on its own.
  *
  * A glyph here is well under the size its growth stages can be told apart at,
  * and the drawing claims no more than that: it says something is growing, which
  * is a fact about the place and the difference between a planted bed and an
- * empty one.
+ * empty one. Making that claim is what `SceneSize` is for. A scene handed the
+ * whole of a bed and shrunk to 57dp drew a plant five pixels across, which said
+ * nothing at all, so a thumbnail's scene stands a couple of plants per container
+ * at the container's own size instead. Every caller of this component asks
+ * `garden/plot.ts` for a `thumbnail` scene, and one that forgets gets a picture
+ * of soil.
  *
  * The box is a fixed shape and the drawing is fitted inside it, which is what
  * the system draws: its thumbnails are the same box on every row whatever is in

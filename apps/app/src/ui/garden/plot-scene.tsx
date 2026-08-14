@@ -108,10 +108,16 @@ function GroundView({
   return (
     <G>
       <Rect fill={sky} height={layer.skyHeight} width={width} />
+      {/*
+        The one warm accent in the picture, and the palette's own name for it.
+        `garden-plot.html` draws the disc in `#D9963A`, which is `earth.bloom` to
+        the digit, so nothing here is picked by eye. It was filled with
+        `paper-50` until 2026-08-14, which drew the sun in the colour of the page.
+      */}
       <Circle
         cx={width * layer.sunShare}
         cy={layer.skyHeight / 2}
-        fill={tokens.color.neutral['paper-50']}
+        fill={tokens.color.earth.bloom}
         r={layer.skyHeight * SUN_RADIUS_SHARE}
       />
       <Rect

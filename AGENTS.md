@@ -464,6 +464,8 @@ The artefact the app carries is a window onto a season rather than the season it
 `apps/app/src/garden/plot.ts` works the whole scene out as numbers, `apps/app/src/ui/garden/` fills each shape with a token, and nothing in between decides anything.
 A word inside an SVG scene would be drawn at the scene's own scale rather than at a step of the type scale, so it could honour neither the outdoor floor of 15 nor the phone's text size; anything the picture cannot carry is stated underneath it in real type, which is what the captions are.
 The frame never grows and there is no pan or zoom: a July scene is drawn in the same box as an April one and the plants get smaller inside it.
+One scene serves both sizes and `drawnAs` is the only thing that changes between them: a thumbnail stands a couple of plants per container instead of the whole bed, because the same geometry shrunk to 57dp drew a plant five pixels across and said nothing was growing there at all.
+The ground and the containers are identical at both sizes, since a thumbnail that simplified those would be a different place.
 
 **A container always shows its name under the drawing, and only the count waits for the threshold.**
 Captain's decision, 2026-08-12: `containers.label` is user-owned text rather than something the product generated, so hiding it hides something the gardener wrote, and a bed is called Bed one whether it holds two plants or twenty.

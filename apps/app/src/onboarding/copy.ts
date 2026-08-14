@@ -993,6 +993,17 @@ export const BEARING_NAME = {
   not_sure: 'Not sure which way',
 } as const;
 
+/**
+ * The same bearing as one bare word, which is how a space states its aspect.
+ *
+ * `garden-plot.html` draws the app bar's own meta line as `Outdoors · two raised
+ * beds · south · 6 h sun`, so the aspect stands there as the word on its own
+ * rather than as either of the two clauses below it. `not_sure` has no entry,
+ * because a gardener who did not say which way their space faces has said
+ * nothing for that line to carry.
+ */
+export const BEARING_WORD = { east: 'east', south: 'south', west: 'west' } as const;
+
 /** The same, lowered, for the middle of the shortlist's own sentence. */
 export const BEARING_CLAUSE = {
   east: 'east-facing',

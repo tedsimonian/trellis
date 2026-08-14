@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { shortWeekdayName } from '../day/calendar';
 import { taskOf } from '../day/season.test-helper';
+import { whenByWeekday } from '../season/copy';
 import { needOf, needsByContainer, quietContainers } from './attention';
 import { gardenSpaceOf } from './garden.test-helper';
 import type { GlyphPlant } from './planting';
@@ -36,6 +38,12 @@ describe('needOf', () => {
   it('names the day a window closes on, rather than counting the days left', () => {
     const need = needOf(taskOf({ id: 'c', from: '2027-04-15', to: '2027-04-18' }), AT);
     expect(need.word).toMatch(/^By /u);
+  });
+
+  it('names that day in the three-letter form the season sheet uses', () => {
+    const need = needOf(taskOf({ id: 'd', from: '2027-04-15', to: '2027-04-18' }), AT);
+    expect(need.word).toBe(whenByWeekday(shortWeekdayName('2027-04-18')));
+    expect(need.word).toBe('By Sun');
   });
 });
 

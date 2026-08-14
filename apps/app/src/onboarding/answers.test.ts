@@ -10,6 +10,7 @@ import {
   NO_ANSWERS,
   answersAfter,
   aspectDegreesFrom,
+  bearingFromDegrees,
   shadeLevelFrom,
   systemOf,
   type AboveAnswer,
@@ -84,6 +85,17 @@ describe('which way it faces', () => {
 
   it('offers not sure as one of the four answers rather than as a way out', () => {
     expect(ASPECT_ANSWERS).toContain('not_sure');
+  });
+
+  it('reads a stored bearing back as the answer that wrote it', () => {
+    for (const answer of ['east', 'south', 'west'] as const) {
+      expect(bearingFromDegrees(aspectDegreesFrom(answer) ?? undefined)).toBe(answer);
+    }
+  });
+
+  it('names no bearing for a space that was never asked, or answered off the compass', () => {
+    expect(bearingFromDegrees(undefined)).toBeNull();
+    expect(bearingFromDegrees(45)).toBeNull();
   });
 });
 
