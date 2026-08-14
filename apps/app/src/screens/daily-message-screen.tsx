@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { FAILED_HEADING, FAILED_SENTENCE, TRY_AGAIN } from '../day/copy';
 import { textStyle, useThemed } from '../theme';
 import { BackBar } from '../ui/app-bar';
-import { useFootPadding } from '../ui/foot-inset';
+import { useFootPadding } from '../ui/screen-edges';
 import { ChoiceButton } from '../ui/controls';
 import { FailureCard } from '../ui/statements';
 import {

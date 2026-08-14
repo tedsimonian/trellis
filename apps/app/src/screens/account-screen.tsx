@@ -6,7 +6,7 @@ import type { SignOutOutcome } from '../sign-out';
 import { textStyle, useThemed } from '../theme';
 import { BackBar } from '../ui/app-bar';
 import { OutlineButton } from '../ui/controls';
-import { useFootPadding } from '../ui/foot-inset';
+import { useFootPadding } from '../ui/screen-edges';
 import { FailureCard } from '../ui/statements';
 import {
   ACCOUNT_TITLE,

@@ -22,7 +22,7 @@ import { BackControl } from '../ui/app-bar';
 import { Disclosure, DisclosureButton, PrimaryButton } from '../ui/controls';
 import { DayPickerSheet } from '../ui/day-picker';
 import { FiguresTable } from '../ui/figures-table';
-import { useFootPadding } from '../ui/foot-inset';
+import { useFootPadding } from '../ui/screen-edges';
 import { WhenQuestion } from '../ui/when-question';
 import { WindowBar } from '../ui/window-bar';
 

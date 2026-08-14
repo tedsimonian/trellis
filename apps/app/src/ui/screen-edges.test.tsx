@@ -8,12 +8,12 @@ import type { SeasonSheet } from '../season/sheet';
 import { ThemeProvider } from '../theme';
 import { drawn, flatten } from './drawn.test-helper';
 import { PUSHED_SCREEN_BODY_ID, PushedScreen } from './pushed-screen';
+import { useHeadPadding } from './screen-edges';
 import { SEASON_SHEET_BODY_ID, SHEET_BODY_BOTTOM, SeasonSheetView } from './season-sheet';
 import { SHEET_SURFACE_ID, SheetSurface } from './sheet';
 
 /**
- * Every surface that reaches the bottom of the glass reserves what the phone
- * reserved.
+ * Both edges the phone can take, and what each surface keeps clear of them.
  *
  * The captain hit this on a real phone on 14 August 2026: "The full season
  * calendar if it has nothing in it, is hard to read as it is below the app line
@@ -36,6 +36,10 @@ import { SHEET_SURFACE_ID, SheetSurface } from './sheet';
  * frames below are the shared ones, so a new sheet and a new pushed screen are
  * covered by construction; a screen that builds its own frame is not, and
  * `useFootPadding` is the one thing it has to reach for.
+ *
+ * The head is one rule in one place, so it is read from the hook rather than
+ * off a rendered shell: the shell is the app, and mounting it would drag the
+ * session, the season store and Google's own module into a file about a number.
  */
 
 /** What the phone reserves for its own navigation, swapped per test. */
@@ -89,6 +93,18 @@ const NAVIGATION_MODES = [
   { name: 'gesture navigation', inset: GESTURE_INSET },
   { name: 'three-button navigation', inset: THREE_BUTTON_INSET },
 ] as const;
+
+/**
+ * The strip the design system draws every screen under, in dp.
+ *
+ * `.statusbar` in `ds-shared.css` is `height: 34px`. Restated here rather than
+ * imported, because the module under test is what must agree with the design
+ * system and a test that read the same constant would agree with itself.
+ */
+const STATUS_BAR_STRIP = 34;
+
+/** More than the strip, which is what a punch-hole camera reserves. */
+const PUNCH_HOLE_INSET = 48;
 
 /** A season with nothing in it, which is the state the captain reported. */
 const EMPTY_SEASON: SeasonSheet = {
@@ -156,5 +172,22 @@ describe.each(NAVIGATION_MODES)('under $name', ({ inset }) => {
     );
 
     expect(padding).toBe(tokens.space.lg + inset);
+  });
+});
+
+describe('the strip the shell keeps at the top', () => {
+  it('is what the phone reserved, where the phone reserves more than the card', () => {
+    device.insets = { top: PUNCH_HOLE_INSET, left: 0, right: 0, bottom: 0 };
+
+    expect(useHeadPadding()).toBe(PUNCH_HOLE_INSET);
+  });
+
+  it('is the design system\u2019s own strip, where the hidden bars left nothing', () => {
+    // What a handset with the camera under the display reports once both bars
+    // are hidden. Without the floor the date at the top of the day would sit
+    // against the glass on that phone and 48dp down on the one above.
+    device.insets = { top: 0, left: 0, right: 0, bottom: 0 };
+
+    expect(useHeadPadding()).toBe(STATUS_BAR_STRIP);
   });
 });

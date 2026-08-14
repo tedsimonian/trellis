@@ -16,7 +16,7 @@ import type { SeasonSheet, SeasonSheetGroup, SeasonSheetRow } from '../season/sh
 import { textStyle, useThemed } from '../theme';
 import { useReducedMotion } from '../use-reduced-motion';
 import { elevation } from './elevation';
-import { useFootPadding } from './foot-inset';
+import { useFootPadding } from './screen-edges';
 import { Pressable } from './pressable';
 import { SheetGrab } from './sheet';
 

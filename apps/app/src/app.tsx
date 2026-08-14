@@ -1,7 +1,7 @@
 import { color, type ColorScheme } from '@trellis/design-tokens';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AccountProvider } from './account';
 import { BundledFontGate } from './bundled-fonts';
@@ -14,6 +14,7 @@ import { SignInScreen } from './screens/sign-in-screen';
 import { takeLandingNote } from './sign-in/landing-note';
 import { SystemBars } from './system-bars';
 import { ThemeProvider, useScheme, useThemed } from './theme';
+import { useHeadPadding } from './ui/screen-edges';
 import { useSeasonStore, SeasonProvider } from './use-season';
 import { useSession } from './use-session';
 import { useAccount } from './account';
@@ -143,6 +144,11 @@ function Root(): React.JSX.Element {
  * is the app being light while the phone is dark because the gardener is
  * standing in the sun. Both bars are hidden; see `system-bars.tsx`.
  *
+ * The top strip is a plain view rather than a `SafeAreaView` because the rule
+ * is no longer "whatever the phone reserved". With the bars hidden that can be
+ * nothing at all, and the design system draws no screen that way, so the strip
+ * has a floor and `SafeAreaView` cannot express one.
+ *
  * The font gate is inside the palette rather than around it, because the frame it
  * holds is drawn in the app's own canvas colour. It is above the session because
  * the serif is the same file whether anybody has signed in or not.
@@ -150,18 +156,20 @@ function Root(): React.JSX.Element {
 function Shell(): React.JSX.Element {
   const styles = useThemed(THEMES);
   const scheme = useScheme();
+  const headPadding = useHeadPadding();
   return (
     <>
       <SystemBars scheme={scheme} />
-      {/* The top edge only, and it is still needed with the status bar hidden:
-          a display cutout reserves its strip whether the bar is drawn in it or
-          not. The bottom is every surface's own, because the tab bar is not
-          under all of them. See `ui/foot-inset.ts`. */}
-      <SafeAreaView edges={['top']} style={styles.shell}>
+      {/* The top edge only, and a floor rather than the phone's own figure:
+          with the status bar hidden a handset whose camera is under the display
+          reserves nothing at all, and the design system draws every screen
+          under a status bar. The bottom is each surface's own, because the tab
+          bar is not under all of them. Both are `ui/screen-edges.ts`. */}
+      <View style={[styles.shell, { paddingTop: headPadding }]}>
         <BundledFontGate>
           <Root />
         </BundledFontGate>
-      </SafeAreaView>
+      </View>
     </>
   );
 }

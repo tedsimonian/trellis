@@ -5,7 +5,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { deviceDateOf } from '../day/calendar';
 import { textStyle, useThemed } from '../theme';
 import { BackBar } from '../ui/app-bar';
-import { useFootPadding } from '../ui/foot-inset';
+import { useFootPadding } from '../ui/screen-edges';
 import { Disclosure } from '../ui/controls';
 import { FiguresTable } from '../ui/figures-table';
 import { DueBand } from '../ui/weather-band';

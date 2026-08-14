@@ -5,7 +5,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import type { SeasonSpan } from '../onboarding/span';
 import { textStyle, useScheme, useThemed } from '../theme';
 import { elevation } from './elevation';
-import { useFootPadding } from './foot-inset';
+import { useFootPadding } from './screen-edges';
 import { BACK } from '../day/copy';
 import { ChoiceButton } from './controls';
 import { CheckIcon } from './icons';

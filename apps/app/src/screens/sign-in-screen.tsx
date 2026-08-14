@@ -15,7 +15,7 @@ import {
 } from '../sign-in/copy';
 import { textStyle, useThemed } from '../theme';
 import { AppMark } from '../ui/app-mark';
-import { useFootPadding } from '../ui/foot-inset';
+import { useFootPadding } from '../ui/screen-edges';
 import { GoogleButton } from '../ui/google-button';
 import { FailureCard } from '../ui/statements';
 import { RestBand } from '../ui/weather-band';

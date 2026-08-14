@@ -3,7 +3,7 @@ import { Modal, StyleSheet, View } from 'react-native';
 
 import { useThemed } from '../theme';
 import { elevation } from './elevation';
-import { useFootPadding } from './foot-inset';
+import { useFootPadding } from './screen-edges';
 import { Pressable } from './pressable';
 
 /**

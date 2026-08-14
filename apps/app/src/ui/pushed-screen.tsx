@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { useThemed } from '../theme';
 import { BackBar } from './app-bar';
-import { useFootPadding } from './foot-inset';
+import { useFootPadding } from './screen-edges';
 
 /**
  * The frame every screen pushed over a tab is drawn in.

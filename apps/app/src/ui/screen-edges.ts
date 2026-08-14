@@ -1,7 +1,7 @@
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 /**
- * The clear space a surface keeps under its own last row.
+ * The clear space the app keeps at the two edges the phone can take.
  *
  * **Every surface that reaches the bottom of the glass owes the phone whatever
  * it has reserved down there, and only the tab bar was paying it.** The app
@@ -29,7 +29,32 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
  * difference for the system to settle rather than something to compensate for
  * here: this adds the gap the card asks for to the strip the phone took, and
  * neither figure is invented.
+ *
+ * **The head is the same rule with a floor under it, and the floor is what the
+ * captain's other decision made necessary.** Hiding both system bars takes the
+ * top inset to nothing on a phone whose camera is under the display, so the
+ * date at the top of the day would sit against the glass on that handset and
+ * 30dp down on a punch-hole one, for a reason the gardener cannot see. Every
+ * screen card in the design system is drawn with a status bar over it, so the
+ * strip the app keeps is that same strip whether the phone is drawing anything
+ * in it or not.
  */
+
+/**
+ * The strip every screen card is drawn under, in dp.
+ *
+ * `.statusbar` in the design system's shared stylesheet is `height: 34px`, and
+ * every screen card puts one over the screen. It is the least the app may sit
+ * from the top of the glass, and it is a floor rather than an addition: where
+ * the phone reserves more, such as a punch-hole camera or a status bar the
+ * gardener has brought back, the phone's own figure stands.
+ *
+ * **This being needed at all is a question for the design system**, staged in
+ * `docs/design-requests/2026-08-14-running-full-screen.md`: the system has
+ * never drawn a screen with the bars hidden, so it has not said whether a full
+ * screen app keeps this strip or reclaims it.
+ */
+const STATUS_BAR_STRIP = 34;
 
 /**
  * The gap a surface wants under its last row, plus whatever the phone reserved.
@@ -39,4 +64,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
  */
 export function useFootPadding(gap: number): number {
   return useSafeAreaInsets().bottom + gap;
+}
+
+/**
+ * The clear space the shell keeps over the first row of any screen.
+ *
+ * @returns The padding to draw, in dp.
+ */
+export function useHeadPadding(): number {
+  return Math.max(useSafeAreaInsets().top, STATUS_BAR_STRIP);
 }
