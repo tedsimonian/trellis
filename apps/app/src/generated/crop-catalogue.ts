@@ -6730,6 +6730,16 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'Annuals to Sow in Fall, which does not list cosmos',
         },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Planting in Late Summer and Early Fall',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/planting-late-summer-and-early-fall',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'Annuals, "many of the summer annuals like marigolds, coleus, and impatiens are looking tired" and the cool-season annuals that replace them',
+        },
       ],
       conflicts: [
         {
@@ -10034,6 +10044,16 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-08-14',
           curator: 'ted',
           locator: 'Annuals to Sow in Fall, which does not list marigold',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Planting in Late Summer and Early Fall',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/planting-late-summer-and-early-fall',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'Annuals, "many of the summer annuals like marigolds, coleus, and impatiens are looking tired" and the cool-season annuals that replace them',
         },
       ],
       conflicts: [
@@ -18432,6 +18452,16 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-08-14',
           curator: 'ted',
           locator: 'Annuals to Sow in Fall, which does not list zinnia',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Planting in Late Summer and Early Fall',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/planting-late-summer-and-early-fall',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'Annuals, "many of the summer annuals like marigolds, coleus, and impatiens are looking tired" and the cool-season annuals that replace them',
         },
       ],
       conflicts: [
