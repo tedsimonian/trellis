@@ -16,8 +16,9 @@ import {
   TownFoot,
   TownScreen,
 } from './onboarding/place';
-import { PlantsScreen, ShortlistFoot, ShortlistScreen } from './onboarding/crops';
-import { NameFoot, NameScreen } from './onboarding/name';
+import { PlantsScreen, ShortlistScreen } from './onboarding/crops';
+import { FlowFoot } from './onboarding/flow-foot';
+import { NameScreen } from './onboarding/name';
 import { FacingFoot, FacingScreen, PurposeScreen, TimeScreen } from './onboarding/plan';
 import {
   GreenhouseScreen,
@@ -102,7 +103,7 @@ const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
   Time: (flow) => ({ body: <TimeScreen flow={flow} />, foot: null, listed: false }),
   Shortlist: (flow, units) => ({
     body: <ShortlistScreen flow={flow} units={units} />,
-    foot: <ShortlistFoot flow={flow} />,
+    foot: <FlowFoot flow={flow} />,
     listed: true,
   }),
   Plants: (flow, units) => ({
@@ -112,7 +113,7 @@ const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
   }),
   Name: (flow) => ({
     body: <NameScreen flow={flow} />,
-    foot: <NameFoot flow={flow} />,
+    foot: <FlowFoot flow={flow} />,
     listed: false,
   }),
 };
