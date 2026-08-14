@@ -84,7 +84,7 @@ Other commands:
 
 | Command                                 | What it does                                                                                            |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `pnpm enums:generate`                   | Rewrites the four generated artefacts from `data/enums/*.yaml`.                                         |
+| `pnpm enums:generate`                   | Rewrites the five generated artefacts from `data/enums/*.yaml`, and writes the catch-up migration.      |
 | `pnpm enums:check`                      | Fails when a generated artefact and the catalogue disagree.                                             |
 | `pnpm design:pull`                      | Rewrites `packages/design-tokens` from a design-system token file. Firstmate runs the fresh pull.       |
 | `pnpm design:check`                     | Drift check: fails when the five design-token artefacts disagree, naming the keys.                      |
@@ -352,8 +352,15 @@ The command needs a secret and writes to a live project, so it is not in CI, for
 Repaired 2026-08-13.
 That file is generated, and it had been regenerated after the hosted project applied it, so the project was missing the types `leaf_tone`, `space_purpose` and `weekly_time_budget` and the `plant_archetype` values `tuber` and `tree`.
 Every later migration that named one failed, which is why `tasks.success_criterion` did not exist and promotion could not have written.
-A regenerated `0001_enums.sql` does not re-apply itself: check the hosted `pg_type` against `data/enums/` before assuming a project has the schema this repository describes, and add what is missing with `CREATE TYPE` and `ALTER TYPE ... ADD VALUE IF NOT EXISTS` over the pooler before `supabase db push`.
+A regenerated `0001_enums.sql` does not re-apply itself.
 The CLI skips a migration whose filename is not `<timestamp>_name.sql`, so a repair cannot be smuggled in as a new migration file with a `0011a` prefix.
+
+**The generator now writes its own catch-up step, so that cannot happen again.**
+`tools/codegen/src/generated/shipped-enums.ts` is the fifth artefact and the only record of what the migrations have actually put in front of a deployed database.
+`pnpm enums:generate` diffs the catalogue against it and, when the catalogue has grown, writes `NNNN_enum_catchup.sql`: a guarded `CREATE TYPE` per new type and one `ALTER TYPE ... ADD VALUE IF NOT EXISTS` per new label, each naming the neighbour it goes next to so an upgraded database ends with the label order a fresh one gets.
+That migration is history rather than an artefact: it is written once and never rewritten, and the next addition writes the next numbered file beside it.
+Removing a label, reordering two that have shipped, and dropping or renaming a type are each refused by name rather than emitted, because no additive statement can express them.
+See `docs/enum-extension.md` step 6.
 
 ## The phone app
 
@@ -758,7 +765,7 @@ A `useEffect` with an empty dependency list is the defect this shape exists to p
 The retry is deliberately one-sided and `reachability.ts` says why.
 
 **Never hand-edit a generated file.**
-`packages/domain/src/generated/`, `apps/curator/src/generated/` and `supabase/migrations/0001_enums.sql` all come from `data/enums/*.yaml`.
+`packages/domain/src/generated/`, `apps/curator/src/generated/`, `tools/codegen/src/generated/` and `supabase/migrations/0001_enums.sql` all come from `data/enums/*.yaml`.
 Change the YAML and run `pnpm enums:generate`.
 `packages/design-tokens/src/generated/` comes from the design system instead; see "The design system".
 `apps/app/src/generated/seeded-season.ts` comes from the curated data run through the engine; see "The season the app opens on".
