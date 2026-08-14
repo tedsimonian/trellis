@@ -10,7 +10,7 @@
 # (p90) last frost date.
 
 slug: cherry-tomato
-version: 1
+version: 2
 common_name: Cherry tomato
 scientific_name: Solanum lycopersicum var. cerasiforme
 gbif_usage_key: 2930137

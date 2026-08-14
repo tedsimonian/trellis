@@ -497,7 +497,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   basil: {
     slug: 'basil',
-    version: 1,
+    version: 2,
     common_name: 'Basil',
     scientific_name: 'Ocimum basilicum',
     gbif_usage_key: 2927096,
@@ -5598,7 +5598,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   'cherry-tomato': {
     slug: 'cherry-tomato',
-    version: 1,
+    version: 2,
     common_name: 'Cherry tomato',
     scientific_name: 'Solanum lycopersicum var. cerasiforme',
     gbif_usage_key: 2930137,
@@ -6965,7 +6965,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   courgette: {
     slug: 'courgette',
-    version: 1,
+    version: 2,
     common_name: 'Courgette',
     scientific_name: 'Cucurbita pepo',
     gbif_usage_key: 2874508,
@@ -7637,7 +7637,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   cucumber: {
     slug: 'cucumber',
-    version: 1,
+    version: 2,
     common_name: 'Cucumber',
     scientific_name: 'Cucumis sativus',
     gbif_usage_key: 2874569,
@@ -12248,7 +12248,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   radish: {
     slug: 'radish',
-    version: 1,
+    version: 2,
     common_name: 'Radish',
     scientific_name: 'Raphanus sativus',
     gbif_usage_key: 3042782,
@@ -13803,7 +13803,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   squash: {
     slug: 'squash',
-    version: 1,
+    version: 2,
     common_name: 'Winter squash',
     scientific_name: 'Cucurbita maxima',
     gbif_usage_key: 2874515,
