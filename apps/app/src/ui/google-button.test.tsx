@@ -118,11 +118,16 @@ describe.each(SCHEMES)('the shell, in %s', (scheme) => {
   it('takes Google’s own height, radius and padding, at the scale the captain chose', async () => {
     await drawButton(scheme);
 
+    // The height is a floor rather than a height, and the assertion says so: the
+    // label is the one piece of text in this app inside a box that does not grow
+    // with it, and the box clips its children to its own corner radius. See the
+    // constant, which carries the headroom and the font scale it runs out at.
     expect(styleOf(control())).toMatchObject({
       borderRadius: CARD.radius,
-      height: CARD.height,
+      minHeight: CARD.height,
       paddingHorizontal: CARD.padding,
     });
+    expect(styleOf(control())['height']).toBeUndefined();
   });
 
   it('takes Google’s own theme for this palette, and never the product’s fill', async () => {
@@ -215,7 +220,7 @@ describe.each(SCHEMES)('the working state, which is ours and not Google’s, in 
       backgroundColor: GOOGLE_THEME[scheme].fill,
       borderColor: GOOGLE_THEME[scheme].stroke,
       borderRadius: CARD.radius,
-      height: CARD.height,
+      minHeight: CARD.height,
     });
   });
 
