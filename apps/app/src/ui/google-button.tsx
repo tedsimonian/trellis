@@ -66,7 +66,19 @@ import { Pressable } from './pressable';
    `40 * 1.2`, because the products of 1.2 are not exact in binary and a
    corner radius of 4.800000000000001 is a figure nobody stated. */
 
-/** How tall the control is. Google's 40. It lands on `touch.min`, which is why 1.2. */
+/**
+ * How tall the control is. Google's 40. It lands on `touch.min`, which is why 1.2.
+ *
+ * A floor rather than a height, and it is the only figure on this control that
+ * is allowed to move. The label is the one piece of text in this app inside a
+ * box that does not grow with it, and the box has a corner radius, which is
+ * what makes Android clip its children to it. There is 22dp of headroom over
+ * the 24dp line, so the label fits at every font size the phone's own slider
+ * offers and runs out at a scale of about 1.9, which the accessibility settings
+ * on several handsets do reach. Google's own requirement is that the mark is
+ * not stretched, and the mark is a fixed 24dp child of this box, so a control
+ * that grows to hold its words honours it.
+ */
 const CONTROL_HEIGHT = 48;
 
 /**
@@ -181,7 +193,7 @@ function createStyles(scheme: ColorScheme) {
       borderRadius: CONTROL_RADIUS,
       borderWidth: STROKE_WIDTH,
       flexDirection: 'row',
-      height: CONTROL_HEIGHT,
+      minHeight: CONTROL_HEIGHT,
       // Centred rather than packed against the leading edge, which is what
       // Google's own drawing shows: the padding is the least that may stand at
       // either end of a control wider than the words on it.

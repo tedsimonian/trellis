@@ -16,12 +16,6 @@ import {
 
 import {
   DISTINGUISHING_CLAUSE,
-  NEEDS_TO_BE_OUTSIDE,
-  NOT_DEEP_ENOUGH,
-  NOT_ENOUGH_SUN,
-  RUNS_PAST_YOUR_SEASON,
-  TOO_LATE_THIS_YEAR,
-  WRONG_CONTAINER,
   crowdedOutLine,
   maturityClause,
   notEnoughSunLine,
@@ -183,13 +177,22 @@ export type StruggleKind =
   | 'not_deep_enough'
   | 'not_enough_sun';
 
-/** Why a crop cannot be grown in this space, in the forms a row needs. */
+/**
+ * Why a crop cannot be grown in this space, in the forms a row needs.
+ *
+ * One sentence and not two. It used to carry a short label as well, on the
+ * understanding that the label sat beside the crop's name and the sentence went
+ * under it. Nothing ever drew it there: the row prefixed the label onto the
+ * sentence instead, and three of the six sentences already opened with their own
+ * constraint, so a gardener setting a garden up in August read "Too late this
+ * year. Too late to start this year. It needs 70 days from sowing". The card
+ * settles it, and it draws one caption under the crop's name: "Runs past your
+ * season. It needs 100 days of warmth and you have 74 before the first frost."
+ */
 export interface Struggle {
   /** Which constraint it broke, for the one reader that has to tell them apart. */
   readonly kind: StruggleKind;
-  /** The constraint, beside the crop's name. */
-  readonly label: string;
-  /** The same constraint with both numbers in it, under the name. */
+  /** The constraint it breaks, with both numbers, in one sentence. */
   readonly reason: string;
 }
 
@@ -262,17 +265,15 @@ export function struggleFor(
   if (crop.sowing.days_to_maturity.max > season) {
     return {
       kind: 'runs_past_your_season',
-      label: RUNS_PAST_YOUR_SEASON,
       reason: runsPastSeasonLine(crop.sowing.days_to_maturity.max, season),
     };
   }
   if (facts.exposure === 'indoor' && suitability.indoor_viable === 'no') {
-    return { kind: 'needs_to_be_outside', label: NEEDS_TO_BE_OUTSIDE, reason: notIndoorsLine() };
+    return { kind: 'needs_to_be_outside', reason: notIndoorsLine() };
   }
   if (!suitability.container_kinds.includes(facts.containerKind)) {
     return {
       kind: 'wrong_container',
-      label: WRONG_CONTAINER,
       reason: wrongContainerLine(containerName),
     };
   }
@@ -280,14 +281,12 @@ export function struggleFor(
   if (minimumDepth !== undefined && minimumDepth > facts.depthCm) {
     return {
       kind: 'not_deep_enough',
-      label: NOT_DEEP_ENOUGH,
       reason: tooShallowForItLine(depthOf(minimumDepth), depthOf(facts.depthCm)),
     };
   }
   if (suitability.sun_hours_min > facts.sunHours) {
     return {
       kind: 'not_enough_sun',
-      label: NOT_ENOUGH_SUN,
       reason: notEnoughSunLine(suitability.sun_hours_min, facts.sunHours),
     };
   }
@@ -323,7 +322,6 @@ function outOfYearFor(crop: CropRecord, facts: SpaceFacts): Struggle | null {
   const frost = dateOfFirstAutumnFrost(facts.climate, year, crop.suitability.frost_tolerance);
   return {
     kind: 'too_late_this_year',
-    label: TOO_LATE_THIS_YEAR,
     reason: tooLateThisYearLine(needs, Math.max(0, differenceInDays(facts.today, frost))),
   };
 }

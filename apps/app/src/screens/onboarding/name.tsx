@@ -1,14 +1,9 @@
 import { tokens } from '@trellis/design-tokens';
 import { StyleSheet, View } from 'react-native';
 
-import {
-  ADDING_THIS_SPACE,
-  ADD_THIS_SPACE,
-  WHAT_DO_YOU_CALL_THIS_SPACE,
-} from '../../onboarding/copy';
+import { WHAT_DO_YOU_CALL_THIS_SPACE } from '../../onboarding/copy';
 import { spaceLabelFor } from '../../onboarding/space';
 import type { OnboardingHandle } from '../../onboarding/use-onboarding';
-import { PrimaryButton } from '../../ui/controls';
 import { Question, TextField } from '../../ui/onboarding';
 
 /**
@@ -76,17 +71,5 @@ export function NameScreen({ flow }: { readonly flow: OnboardingHandle }): React
         />
       </View>
     </>
-  );
-}
-
-/** The control that ends the flow, which writes the space and rebuilds the plan. */
-export function NameFoot({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
-  const working = flow.state.phase.kind === 'working';
-  return (
-    <PrimaryButton
-      label={working ? ADDING_THIS_SPACE : ADD_THIS_SPACE}
-      onPress={flow.finish}
-      working={working}
-    />
   );
 }

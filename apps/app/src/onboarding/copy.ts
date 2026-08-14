@@ -117,6 +117,37 @@ export const NO_SUCH_PLACE = 'I could not find that one. Try the nearest town in
  */
 export const COULD_NOT_LOOK = 'I could not reach the map. Try again when you have signal.';
 
+/**
+ * The heading over either of those two, on the ruled card that carries them.
+ *
+ * One heading for both because it names the act that did not happen and they
+ * are two reasons for the same one. The sentence under it is whichever of the
+ * two applies, so the card says what happened and what to do about it without
+ * either half repeating the other.
+ */
+export const COULD_NOT_PLACE_YOU = 'I could not find where you are';
+
+/**
+ * What the end of a flow says when it did not happen.
+ *
+ * Two headings and one sentence, because the two flows end in two different
+ * acts and both fail the same way: the climate archive or the forecast did not
+ * answer. `component-states.html`'s ruled late card is the shape, so the heading
+ * is the agent's own statement and the reason sits under it, and it is drawn
+ * above the control that failed because that control is the retry it offers.
+ *
+ * Until 14 August 2026 neither was drawn anywhere. The flow set a failed phase,
+ * no screen read it, and the gardener was left on a shortlist with a button that
+ * had done nothing twice.
+ */
+export const COULD_NOT_PLANT_YOUR_GARDEN = 'I could not plant your garden';
+
+/** The same, for the flow that adds one more space. */
+export const COULD_NOT_ADD_THIS_SPACE = 'I could not add this space';
+
+/** What sits under either heading, which is the same fact and the same remedy. */
+export const COULD_NOT_FINISH = 'Nothing has been lost. Try again when you have signal.';
+
 /* ---------------------------------------------------------------------------
  * The refusal, which is a route and never a dead end
  * ------------------------------------------------------------------------ */
@@ -507,6 +538,24 @@ export function plantLabel(count: number): string {
 /** What it says with nothing ticked, when it is disabled. */
 export const PLANT_NOTHING_YET = 'Tick at least one to carry on';
 
+/**
+ * The same control while the garden is being planted.
+ *
+ * Pressing it derives the gardener's climate cell, reads a forecast and replays
+ * the whole first season on the device, which took eight seconds on a browser
+ * over a fast connection. Until 14 August 2026 it said nothing at all for the
+ * whole of that, which is what the captain reported as a button that does
+ * nothing. The label is the state, which is the rule every other working control
+ * in this flow is built on: `FINDING_YOU`, `LOOKING` and `ADDING_THIS_SPACE` are
+ * the same shape, and the states card gives this product no spinner to reach
+ * for.
+ *
+ * It names the garden rather than the crops because the count is on the resting
+ * label and a working label that changed with it would be two facts moving at
+ * once.
+ */
+export const PLANTING_YOUR_GARDEN = 'Planting it...';
+
 /** The escape route, and the second line that is the whole argument for it. */
 export const SEE_EVERYTHING_ELSE = 'See everything else that grows here';
 export const INCLUDING_THE_ONES_I_LEFT_OFF = 'Including the ones I left off, and why.';
@@ -742,9 +791,6 @@ export function runsPastSeasonLine(needs: number, has: number): string {
   return `Runs past your season. It needs ${String(needs)} days of warmth and you have ${String(has)} before the first frost.`;
 }
 
-/** The short form of the same fact, which sits beside the crop's name. */
-export const RUNS_PAST_YOUR_SEASON = 'Runs past your season';
-
 /**
  * A crop this place suits, whose year has run out.
  *
@@ -763,9 +809,6 @@ export function tooLateThisYearLine(needs: number, left: number): string {
   return `Too late to start this year. It needs ${String(needs)} days from sowing and you have ${String(left)} before the first frost.`;
 }
 
-/** The short form of the same fact. */
-export const TOO_LATE_THIS_YEAR = 'Too late this year';
-
 /**
  * A crop that wants deeper soil than the space has.
  *
@@ -774,11 +817,8 @@ export const TOO_LATE_THIS_YEAR = 'Too late this year';
  * @returns The row's reason.
  */
 export function tooShallowForItLine(needs: string, has: string): string {
-  return `It wants ${needs} of soil and this one is ${has}.`;
+  return `Not deep enough. It wants ${needs} of soil and this one is ${has}.`;
 }
-
-/** The short form of the same fact. */
-export const NOT_DEEP_ENOUGH = 'Not deep enough';
 
 /**
  * A crop that wants more sun than the space is reckoned to get.
@@ -788,11 +828,8 @@ export const NOT_DEEP_ENOUGH = 'Not deep enough';
  * @returns The row's reason.
  */
 export function notEnoughSunLine(needs: number, has: number): string {
-  return `It wants ${String(needs)} hours of sun a day and this one is reckoned at ${String(has)}.`;
+  return `Not enough sun. It wants ${String(needs)} hours of sun a day and this one is reckoned at ${String(has)}.`;
 }
-
-/** The short form of the same fact. */
-export const NOT_ENOUGH_SUN = 'Not enough sun';
 
 /**
  * A crop that cannot be grown in the kind of container this space has.
@@ -801,11 +838,8 @@ export const NOT_ENOUGH_SUN = 'Not enough sun';
  * @returns The row's reason.
  */
 export function wrongContainerLine(kind: string): string {
-  return `It cannot be grown in ${kind}.`;
+  return `Wrong container. It cannot be grown in ${kind}.`;
 }
-
-/** The short form of the same fact. */
-export const WRONG_CONTAINER = 'Wrong container';
 
 /**
  * A crop that cannot be grown indoors, in a space that is indoors.
@@ -815,9 +849,6 @@ export const WRONG_CONTAINER = 'Wrong container';
 export function notIndoorsLine(): string {
   return 'It needs to be outside. Nothing indoors gives it the light it wants.';
 }
-
-/** The short form of the same fact. */
-export const NEEDS_TO_BE_OUTSIDE = 'Needs to be outside';
 
 /* ---------------------------------------------------------------------------
  * What each container is called, in the two forms this flow needs

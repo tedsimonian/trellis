@@ -162,7 +162,7 @@ describe('the shortlist in August', () => {
     );
 
     expect(lettuce?.struggle?.kind).toBe('too_late_this_year');
-    expect(lettuce?.struggle?.label).toBe('Too late this year');
+    expect(lettuce?.reason).toContain('Too late to start this year.');
     // 80 days from sowing, and 62 from 13 August to the frost on 14 October.
     expect(lettuce?.reason).toContain('80 days from sowing');
     expect(lettuce?.reason).toContain('you have 62');

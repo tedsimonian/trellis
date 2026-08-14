@@ -1,11 +1,11 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import type { SeasonSpan } from '../onboarding/span';
 import { textStyle, useScheme, useThemed } from '../theme';
 import { elevation } from './elevation';
+import { useFootPadding } from './screen-edges';
 import { BACK } from '../day/copy';
 import { ChoiceButton } from './controls';
 import { CheckIcon } from './icons';
@@ -475,11 +475,9 @@ export function OnboardingFrame({
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const scheme = useScheme();
-  const insets = useSafeAreaInsets();
-  // The card's 16dp under the control, above whatever the phone reserves for its
-  // own navigation. Worked out here rather than inside the style, because a size
-  // written as arithmetic inside one lands on the scale by accident.
-  const footPadding = insets.bottom + tokens.space.md;
+  // The card's 16dp under the control, above whatever the phone reserves for
+  // its own navigation. See `useFootPadding`.
+  const footPadding = useFootPadding(tokens.space.md);
   return (
     <View style={styles.page}>
       <View style={styles.bar}>

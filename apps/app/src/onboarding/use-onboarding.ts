@@ -15,7 +15,13 @@ import { refusesPick, type FlowRoom } from '../entitlement/caps';
 import { useClock } from '../use-clock';
 import { useSeasonStore } from '../use-season';
 import { NO_ANSWERS, answersAfter, type OnboardingAnswers } from './answers';
-import { COULD_NOT_LOOK, LOCATION_FAILED, LOCATION_REFUSED, NO_SUCH_PLACE } from './copy';
+import {
+  COULD_NOT_FINISH,
+  COULD_NOT_LOOK,
+  LOCATION_FAILED,
+  LOCATION_REFUSED,
+  NO_SUCH_PLACE,
+} from './copy';
 import type { CarriedAnswers } from './carry-over';
 import { backFrom, firstCursor, nextAfter, TOWN_CURSOR, type Cursor } from './flow';
 import { placeFromDevice, searchPlaces, type DeviceFix } from './geocode';
@@ -534,7 +540,11 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
         ? addAnotherSpace(answers, clock)
         : plantFirstGarden(answers, clock));
     } catch {
-      dispatch({ type: 'failed', message: COULD_NOT_LOOK });
+      // Its own sentence rather than the map's. Nothing here looks a place up:
+      // the forecast is fetched and the season is planned, and both happen
+      // after every answer has been given, so what the gardener needs told is
+      // that their answers are still here.
+      dispatch({ type: 'failed', message: COULD_NOT_FINISH });
     }
   };
 

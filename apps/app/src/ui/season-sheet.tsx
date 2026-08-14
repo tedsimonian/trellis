@@ -16,6 +16,7 @@ import type { SeasonSheet, SeasonSheetGroup, SeasonSheetRow } from '../season/sh
 import { textStyle, useThemed } from '../theme';
 import { useReducedMotion } from '../use-reduced-motion';
 import { elevation } from './elevation';
+import { useFootPadding } from './screen-edges';
 import { Pressable } from './pressable';
 import { SheetGrab } from './sheet';
 
@@ -46,6 +47,16 @@ import { SheetGrab } from './sheet';
  * is a `Text` several levels inside it.
  */
 export const SEASON_SHEET_ID = 'season-sheet';
+
+/**
+ * How a test finds the scrolling body inside it.
+ *
+ * The body carries the gap under the last row of the season, which is the one
+ * figure that has to grow by whatever the phone reserved. It is a `ScrollView`
+ * several levels inside the sheet with no label and no role of its own, so it
+ * is named here for the same reason the sheet itself is.
+ */
+export const SEASON_SHEET_BODY_ID = 'season-sheet-body';
 
 /** A whole share, for turning the token's fraction into the form a style reads. */
 const PERCENT = 100;
@@ -96,7 +107,7 @@ const PLACE_INSET = tokens.space.xs + SHEET_ROW_GAP;
  * 16 and the 24 of the spacing scale and stands as drawn, so the last job of a
  * season never sits against the bottom edge of the phone.
  */
-const SHEET_BODY_BOTTOM = 22;
+export const SHEET_BODY_BOTTOM = 22;
 
 /** The five status hues as colours, for one palette. */
 function statusColours(scheme: ColorScheme): Readonly<Record<StatusRole, string>> {
@@ -117,8 +128,9 @@ function createStyles(scheme: ColorScheme) {
     body: {
       flexShrink: 1,
     },
+    // The bottom gap is not here, because it is the card's own 22 plus whatever
+    // the phone reserved for its navigation. See `useFootPadding`.
     bodyContent: {
-      paddingBottom: SHEET_BODY_BOTTOM,
       paddingHorizontal: tokens.layout.screenGutter,
       paddingTop: tokens.space['2xs'],
     },
@@ -345,6 +357,7 @@ export function SeasonSheetView({
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const reduced = useReducedMotion();
+  const footPadding = useFootPadding(SHEET_BODY_BOTTOM);
   // Held in state with a lazy initialiser rather than in a ref, because it is
   // read while rendering. It is never replaced.
   const [travel] = useState(() => new Animated.Value(0));
@@ -416,7 +429,11 @@ export function SeasonSheetView({
             <Text style={styles.title}>{sheet.title}</Text>
             <Text style={styles.meta}>{sheet.meta}</Text>
           </View>
-          <ScrollView contentContainerStyle={styles.bodyContent} style={styles.body}>
+          <ScrollView
+            contentContainerStyle={[styles.bodyContent, { paddingBottom: footPadding }]}
+            style={styles.body}
+            testID={SEASON_SHEET_BODY_ID}
+          >
             {sheet.groups.map((group) => (
               <MonthGroup group={group} key={group.heading} />
             ))}

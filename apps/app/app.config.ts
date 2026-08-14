@@ -169,7 +169,15 @@ export default ({ projectRoot }: ConfigContext): ExpoConfig => {
     // `requireAuthentication` and an unused permission string still has to be
     // explained to a store reviewer.
     plugins: [
-      'expo-status-bar',
+      // Both bars are asked for as hidden here as well as at run time, and the
+      // two are not the same request. `src/system-bars.tsx` hides them once the
+      // JavaScript has mounted; these two entries write the flag into the
+      // Android theme, which each package's own activity lifecycle listener
+      // reads before the engine starts. Without them the phone draws its
+      // navigation over the splash and takes it away as the first screen
+      // arrives, which is a flash the gardener has no reason to see.
+      ['expo-status-bar', { hidden: true }],
+      ['expo-navigation-bar', { hidden: true }],
       ['expo-secure-store', { faceIDPermission: false }],
       // No configuration at all, deliberately. The plugin's options are an
       // Android notification icon, a colour and a sound, and the design system

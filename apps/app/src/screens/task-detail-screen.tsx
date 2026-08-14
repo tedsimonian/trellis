@@ -1,7 +1,6 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { Task, UnitPreferences } from '@trellis/domain';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { weatherTag } from '../day/card';
 import {
@@ -23,6 +22,7 @@ import { BackControl } from '../ui/app-bar';
 import { Disclosure, DisclosureButton, PrimaryButton } from '../ui/controls';
 import { DayPickerSheet } from '../ui/day-picker';
 import { FiguresTable } from '../ui/figures-table';
+import { useFootPadding } from '../ui/screen-edges';
 import { WhenQuestion } from '../ui/when-question';
 import { WindowBar } from '../ui/window-bar';
 
@@ -293,13 +293,12 @@ function TaskInFull({
   onClose,
 }: TaskInFullProps): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const insets = useSafeAreaInsets();
   const answering = useAnswering(task, at, today, onClose);
 
   // The screen's own gap under the last control, above whatever the phone
   // reserves for its own navigation. The tab bar is not drawn here, so this is
-  // the only thing paying that inset.
-  const footPadding = insets.bottom + tokens.space.lg;
+  // the only thing paying that inset. See `useFootPadding`.
+  const footPadding = useFootPadding(tokens.space.lg);
 
   return (
     <View style={styles.page}>

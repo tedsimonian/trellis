@@ -175,6 +175,11 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  * The height includes the bottom inset rather than a fixed value, because
  * Android gesture navigation and three-button navigation give different insets
  * on the same device.
+ *
+ * It reads the inset directly rather than through `useFootPadding`, because it
+ * is the one surface that adds no gap of its own: the bar grows to swallow
+ * exactly what the phone reserved. Every other surface that reaches the bottom
+ * of the glass owes the same strip plus its own gap, and takes it from there.
  */
 function TabBar({ state, navigation }: BottomTabBarProps): React.JSX.Element | null {
   const scheme = useScheme();
