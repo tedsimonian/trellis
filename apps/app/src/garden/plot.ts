@@ -235,6 +235,67 @@ function sunShareOf(aspect: number | undefined): number {
 }
 
 /**
+ * How far inside the scene's own edges the sun path stands, in scene units.
+ *
+ * `garden-plot.html` draws the arc as `M18 30a156 22 0 01312 0` in the same
+ * 348 by 230 viewBox this scene uses, so the inset is the card's own 18. It is
+ * off the spacing scale, so it is named here as the card's figure rather than
+ * rounded onto a step the card did not use.
+ */
+const SUN_PATH_INSET = 18;
+
+/**
+ * How far the arc stands above the horizon at its peak, in scene units.
+ *
+ * The `22` of that same arc, which puts the top of the path eight units under
+ * the top of a thirty unit sky band. Off the scale like the inset, and named
+ * for the same reason.
+ */
+const SUN_PATH_RISE = 22;
+
+/**
+ * The track the sun crosses the sky band on.
+ *
+ * Half an ellipse standing on the horizon: it leaves the ground at `startX`,
+ * stands `radiusY` over it at its peak, and comes back down at `endX`.
+ */
+export interface SunPathArc {
+  /** Where the arc leaves the horizon. */
+  readonly startX: number;
+  /** Where it meets the horizon again. */
+  readonly endX: number;
+  /** The horizon itself, which is the bottom of the sky band. */
+  readonly y: number;
+  /** Half the distance between the two ends. */
+  readonly radiusX: number;
+  /** How high the arc stands over the horizon at its peak. */
+  readonly radiusY: number;
+}
+
+/**
+ * Where the sun path runs, given the scene it is drawn in.
+ *
+ * The path is the sun's whole day rather than where the sun is in it, so it is
+ * the same arc whichever way the space faces: the card draws one track and
+ * moves the disc along the band under it, which is what `sunShareOf` above
+ * already decides. That is why this reads the sky band and nothing else.
+ *
+ * @param width - The scene's width, in its own coordinate space.
+ * @param skyHeight - How tall the sky band is, which is where the horizon sits.
+ * @returns The arc, as numbers.
+ */
+export function sunPathOf(width: number, skyHeight: number): SunPathArc {
+  const endX = width - SUN_PATH_INSET;
+  return {
+    startX: SUN_PATH_INSET,
+    endX,
+    y: skyHeight,
+    radiusX: (endX - SUN_PATH_INSET) / 2,
+    radiusY: SUN_PATH_RISE,
+  };
+}
+
+/**
  * The layer the containers stand on.
  *
  * Indoors is genuinely different rather than outdoors with the weather switched

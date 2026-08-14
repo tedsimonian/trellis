@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { cropOf, cropsOf, gardenSpaceOf } from './garden.test-helper';
 import { plantsByContainer } from './planting';
-import { densityOf, plotScene, type PlotScene } from './plot';
+import { densityOf, plotScene, sunPathOf, type PlotScene } from './plot';
 
 /**
  * The drawing, as geometry.
@@ -286,5 +286,51 @@ describe('a thumbnail scene', () => {
   it('leaves the place itself alone: the same ground and the same containers', () => {
     expect(bedDrawnAs('thumbnail').ground).toStrictEqual(bedDrawnAs('plot').ground);
     expect(bedDrawnAs('thumbnail').containers).toHaveLength(bedDrawnAs('plot').containers.length);
+  });
+});
+
+/**
+ * The sun path, which is a track rather than a position.
+ *
+ * The card draws one arc and moves the disc along the band under it, so these
+ * assertions are against the card's own path data rather than against the
+ * module's constants. `garden-plot.html` writes it as `M18 30a156 22 0 01312 0`
+ * in the same viewBox the app draws in, and every scene on that card writes the
+ * same figures whichever way the space faces and however tall the picture is.
+ */
+describe('sunPathOf', () => {
+  /** The sky band of a real outdoor scene, which is where the arc stands. */
+  function skyHeightOfAPlainGarden(): number {
+    const scene = plotScene({
+      space: gardenSpaceOf({ id: 'space', containers: [{ id: 'bed' }] }),
+      plants: new Map(),
+      asking: QUIET,
+    });
+    return scene.ground.kind === 'outdoor' ? scene.ground.skyHeight : 0;
+  }
+
+  it("is the card's own arc, over the app's own sky band", () => {
+    expect(sunPathOf(CARD_WIDTH, skyHeightOfAPlainGarden())).toStrictEqual({
+      startX: 18,
+      endX: 330,
+      y: 30,
+      radiusX: 156,
+      radiusY: 22,
+    });
+  });
+
+  it('stands on the horizon rather than crossing it', () => {
+    const skyHeight = skyHeightOfAPlainGarden();
+    const arc = sunPathOf(CARD_WIDTH, skyHeight);
+    expect(arc.y).toBe(skyHeight);
+    expect(arc.radiusY).toBeLessThan(skyHeight);
+  });
+
+  it('holds the same inset at both ends whatever the scene is wide', () => {
+    const half = CARD_WIDTH / 2;
+    const narrow = sunPathOf(half, skyHeightOfAPlainGarden());
+    expect(narrow.startX).toBe(sunPathOf(CARD_WIDTH, skyHeightOfAPlainGarden()).startX);
+    expect(half - narrow.endX).toBe(narrow.startX);
+    expect(narrow.radiusX * 2).toBe(narrow.endX - narrow.startX);
   });
 });

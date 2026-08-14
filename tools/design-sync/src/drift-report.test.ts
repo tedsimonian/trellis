@@ -46,6 +46,21 @@ async function tokensWithMovedUsage(): Promise<string> {
   return JSON.stringify(document, null, 2);
 }
 
+/**
+ * What version the committed token document declares.
+ *
+ * Read rather than typed, because the point of this case is that both copies
+ * say the same thing: a version written into the test would have to be edited
+ * every time the design system moves, and an edit like that is exactly the kind
+ * the report exists to catch elsewhere.
+ *
+ * @returns The version string.
+ */
+async function committedVersion(): Promise<string> {
+  const document = JSON.parse(await readFile(COMMITTED_TOKENS, 'utf8')) as { version: string };
+  return document.version;
+}
+
 /** The artefacts a run produces, with the token document standing in for a fresh pull. */
 async function freshTokenArtefacts(): Promise<
   readonly { readonly path: string; readonly contents: string }[]
@@ -107,7 +122,7 @@ describe('the drift report', () => {
     expect(lines.join('\n')).toContain(`${TOKENS_JSON_PATH}, token document: 1 key differs.`);
     expect(lines.join('\n')).toContain(`${DRIFTED_KEY} changed`);
     expect(lines.join('\n')).toContain(
-      'Both copies say version 3.3.0, so the version number would not have caught this.',
+      `Both copies say version ${await committedVersion()}, so the version number would not have caught this.`,
     );
   });
 
