@@ -8,7 +8,7 @@
 export const tokens = {
   $schema: 'https://trellis.app/schemas/design-tokens-1.json',
   name: 'trellis-design-system',
-  version: '3.4.0',
+  version: '3.5.0',
   description:
     'Design tokens for Trellis. Values are React Native ready: colours are hex strings and every size is a density-independent pixel.',
   referenceTheme: 'light',
@@ -286,6 +286,15 @@ export const tokens = {
         letterSpacing: 0.8,
         transform: 'uppercase',
         usage: 'Dates in the diary lane, kickers, and status words.',
+      },
+      legend: {
+        family: 'text',
+        size: 13,
+        lineHeight: 16,
+        weight: '700',
+        letterSpacing: 0,
+        usage:
+          "The window bar's legend: how long is left, and the word for the window it stands under. Sentence case, where label is the same size in capitals.",
       },
       labelSmall: {
         family: 'text',

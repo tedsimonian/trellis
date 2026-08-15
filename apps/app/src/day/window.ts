@@ -1,7 +1,8 @@
 import { taskWindowState, type Task } from '@trellis/domain';
+import { familyOf } from '@trellis/task-engine';
 
 import { daysBetween, shortDate, windowDateOf } from './calendar';
-import { daysLeftSentence, daysPastSentence } from './copy';
+import { WINDOW_NAME_BY_FAMILY, daysLeftSentence, daysPastSentence } from './copy';
 
 /**
  * The window bar, as numbers.
@@ -51,6 +52,15 @@ export interface WindowBar {
   readonly closingHatch: number | null;
   /** How much slack is left, in words. */
   readonly sentence: string;
+  /**
+   * The word for this window, which the legend writes at its trailing end.
+   *
+   * The legend is a two-ended row and this is the other end of it: `12 days
+   * left` against `Sowing window`. It is read off the family the engine already
+   * decided rather than off anything a surface knows, so the same job is named
+   * the same word on the day, in the task detail view and on a garden card.
+   */
+  readonly name: string;
 }
 
 /** The share of the window that falls on its last day, which is where the event is. */
@@ -130,6 +140,7 @@ export function windowBar(task: Task, at: Date): WindowBar | null {
     fill: windowFill(task, spent),
     closingHatch: task.weather_dependent ? closingHatchShare(task) : null,
     sentence: daysLeftSentence(daysLeft(task, at)),
+    name: WINDOW_NAME_BY_FAMILY[familyOf(task.template_id)],
   };
 }
 

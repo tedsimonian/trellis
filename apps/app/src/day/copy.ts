@@ -622,6 +622,95 @@ export const FROST_FAMILY: TaskFamily = 'frost.protect';
 export const FROST_WORD = 'Frost';
 
 /**
+ * The word for the window a job stands in, at the trailing end of its legend.
+ *
+ * The window bar's legend is a two-ended row: how long is left at the leading
+ * end, and the word for the window it stands under at the trailing end. That is
+ * what `tokens.type.scale.legend.usage` states the step is for, and what
+ * `timeline-task-detail.html` draws on both the detail view and the same job on
+ * the card: `12 days left` against `Sowing window`.
+ *
+ * **The record is exhaustive over `TaskFamily`, for the reason
+ * `COMPLETION_VERB_BY_FAMILY` is.** A family added to
+ * `data/enums/task_family.yaml` with no word here fails to compile, and there
+ * is deliberately no fallback: a window nobody has named is a window the
+ * gardener would be shown an invented word for.
+ *
+ * **Two shapes, and which one a family takes is decided by one thing.** A job
+ * window is named after the work, as the design system names the sowing one. A
+ * window named after a thing a greenhouse physically has would be read as that
+ * thing, so those families take the bare noun instead, which is the shape the
+ * design system already draws for weather: `Frost` on the window bar card, with
+ * no suffix on it.
+ *
+ * Every word below is taken from the family's own templates in
+ * `packages/task-engine/src/templates.ts` where it has any, and from the
+ * family's rationale in `data/enums/task_family.yaml` where it has none yet.
+ * Nothing here is a new register.
+ *
+ * The vocabulary past `Sowing window`, `Frost` and `Heat` is an extension the
+ * design system does not publish. It is staged for hand-back in
+ * `docs/design-requests/2026-08-15-the-word-for-a-window.md`.
+ */
+export const WINDOW_NAME_BY_FAMILY: Readonly<Record<TaskFamily, string>> = {
+  // The design system's own words, on both drawings in `timeline-task-detail.html`.
+  // One name covers all three, the way one completion verb does: what the
+  // gardener is being given a window for is the sowing.
+  'sow.indoor': 'Sowing window',
+  'sow.direct': 'Sowing window',
+  'sow.succession': 'Sowing window',
+  // "Move a seedling into a larger container", and the verb is "pot it on".
+  pot_on: 'Potting-on window',
+  // "Start hardening off the {plant_name}", and the verb is "harden it off".
+  harden_off: 'Hardening-off window',
+  // "Plant out the {plant_name}". The gardener's word for it, not the schema's.
+  transplant: 'Planting-out window',
+  // One name for all three, because the gardener is being given a window to
+  // water in and where the water lands is the template's business.
+  'water.outdoor': 'Watering window',
+  'water.indoor': 'Watering window',
+  'water.greenhouse': 'Watering window',
+  // The bare noun the window bar card itself draws at this end of the legend.
+  [FROST_FAMILY]: FROST_WORD,
+  // The other weather word the app already publishes, in the same shape.
+  'heat.protect': 'Heat',
+  // "Thin the {plant_name} seedlings".
+  thin: 'Thinning window',
+  // "Put a {support_kind} in for the {plant_name}". The kind is the template's
+  // slot, so the window is named after the support rather than after a stake.
+  support: 'Support window',
+  // "Pinch out the side shoots" and "the tips".
+  'prune.pinch': 'Pinching window',
+  // "Watch for the female {plant_name} flowers". The window is the flush, which
+  // is the thing that opens and closes rather than the watching.
+  pollinate: 'Flowering window',
+  // Moving a plant or changing a grow light. Named bare, because a light window
+  // in a garden is an aperture.
+  'light.adjust': 'Light',
+  // "Hold the greenhouse for the {plant_name}", which is holding a temperature
+  // band. Named bare and after the warmth, because a greenhouse window is a
+  // pane of glass.
+  'greenhouse.condition': 'Warmth',
+  // Opening or closing it. Bare for the same reason, and one word covers both
+  // directions the way the family's own verb does.
+  'greenhouse.vent': 'Venting',
+  // "Read the greenhouse thermometer". Bare for the same reason.
+  'greenhouse.read': 'Thermometer',
+  // "Harvest the {plant_name}", and the crop schema already calls the period a
+  // harvest window.
+  harvest: 'Harvest window',
+  // `acquire.ts` dates this backwards from the job that needs the item, one
+  // acquisition window ahead of it, so the window is the lead time. Never a
+  // shop, a price or a link, per design system amendment A10.
+  acquire: 'Lead time',
+  // A question the engine cannot answer any other way. What the gardener did
+  // was look.
+  'observe.confirm': 'Checking window',
+  // "The planting is finished. Clear it and record the outcome."
+  end_of_life: 'Clearing window',
+};
+
+/**
  * The word that names the weather closing a window.
  *
  * The icon set says an icon may replace a word only for back, close and camera,
@@ -632,10 +721,14 @@ export const FROST_WORD = 'Frost';
  * is: most families are not weather at all, so an exhaustive one would need a
  * word for potting on. The keys are still checked against the union, which is
  * what stops a renamed family leaving a tag that matches nothing.
+ *
+ * The words are read out of `WINDOW_NAME_BY_FAMILY` rather than restated, so a
+ * weather family cannot end up named one thing on a window bar's legend and
+ * another on the Garden tab's attention line.
  */
 export const WEATHER_TAGS: Readonly<Partial<Record<TaskFamily, string>>> = {
-  [FROST_FAMILY]: FROST_WORD,
-  'heat.protect': 'Heat',
+  [FROST_FAMILY]: WINDOW_NAME_BY_FAMILY[FROST_FAMILY],
+  'heat.protect': WINDOW_NAME_BY_FAMILY['heat.protect'],
 };
 
 /**

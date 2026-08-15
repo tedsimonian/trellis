@@ -1,8 +1,10 @@
-import { defaultUnitPreferences, type ForecastDay } from '@trellis/domain';
+import { TASK_FAMILY_VALUES, defaultUnitPreferences, type ForecastDay } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import {
   THIS_MONTH,
+  WEATHER_TAGS,
+  WINDOW_NAME_BY_FAMILY,
   afterLine,
   beforeMonth,
   countWord,
@@ -255,5 +257,35 @@ describe('what the app says when it could not check', () => {
     expect(nextThingLine('Thursday', 'Thin the radish seedlings')).toBe(
       'Thursday - Thin the radish seedlings',
     );
+  });
+});
+
+describe('the word for a window', () => {
+  it('names every job type, because a bar with no word at its trailing end draws half a legend', () => {
+    for (const family of TASK_FAMILY_VALUES) {
+      expect(WINDOW_NAME_BY_FAMILY[family].length).toBeGreaterThan(0);
+    }
+  });
+
+  it('takes the design system own words for the two it publishes', () => {
+    // `timeline-task-detail.html` draws `Sowing window` at this end of the
+    // legend, and `timeline-window-bar.html` draws `Frost`.
+    expect(WINDOW_NAME_BY_FAMILY['sow.direct']).toBe('Sowing window');
+    expect(WINDOW_NAME_BY_FAMILY['frost.protect']).toBe('Frost');
+  });
+
+  it('is sentence case, which is the whole of what separates the legend step from label', () => {
+    for (const family of TASK_FAMILY_VALUES) {
+      const name = WINDOW_NAME_BY_FAMILY[family];
+
+      expect(name).not.toBe(name.toUpperCase());
+      expect(name[0]).toBe(name[0]?.toUpperCase());
+    }
+  });
+
+  it('is the same word a weather job is given anywhere else it is named', () => {
+    for (const [family, word] of Object.entries(WEATHER_TAGS)) {
+      expect(word).toBe(WINDOW_NAME_BY_FAMILY[family as keyof typeof WINDOW_NAME_BY_FAMILY]);
+    }
   });
 });
