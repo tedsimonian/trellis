@@ -1105,36 +1105,45 @@ export const WHAT_DO_YOU_CALL_THIS_SPACE = 'What do you call this space?';
 /**
  * The control that ends the flow.
  *
- * **An extension to the design system, marked as one.** The carousel card that
- * opens the flow is `Add a space`, and no card writes the control that closes
- * it. The word is built from the system's own vocabulary rather than written
- * fresh: `this` is the word `garden-plot.html` keeps on every surface that
- * speaks about one particular space, which is why the purpose question is
- * *What is this bed for?* and the row above it is *This space*.
+ * `garden-plot.html` owns this string, in its table of the three strings the
+ * add-a-space flow needs that no card wrote. It was raised there on 13 August
+ * 2026 and settled the same day. The carousel card that opens the flow is
+ * `Add a space`, and no card wrote the one that closes it, so the word is
+ * built from the system's own vocabulary rather than written fresh: `this` is
+ * the word that card keeps on every surface that speaks about one particular
+ * space, which is why the purpose question is *What is this bed for?* and the
+ * row above it is *This space*.
  */
 export const ADD_THIS_SPACE = 'Add this space';
 
 /**
  * The same control while the space is being written and the plan rebuilt.
  *
- * The label is the state, which is the rule every other working control in this
- * flow is built on: `FINDING_YOU` and `LOOKING` are the same shape, and the
- * states card gives this product no spinner to reach for.
+ * `garden-plot.html` owns this string too, settled beside `ADD_THIS_SPACE` on
+ * 13 August 2026. The label is the state, which is the rule every other working
+ * control in this flow is built on: `FINDING_YOU` and `LOOKING` are the same
+ * shape, `component-states.html` gives this product no spinner to reach for,
+ * and `component-controls.html` has a control mid-act draw its working state
+ * rather than grey out.
  */
 export const ADDING_THIS_SPACE = 'Adding it...';
 
 /**
  * What the day says on the morning a new space rebuilt the plan.
  *
- * **An extension to the design system, marked as one.** The captain settled on
- * 12 August 2026 that adding a space re-plans from today across every space
+ * `garden-plot.html` owns this wording. It exists because of the decision of
+ * 12 August 2026, that adding a space re-plans from today across every space
  * under the one shared weekly budget, and that the gardener has to be told
- * their plan moved rather than have it quietly rewritten. No card writes that
- * sentence, because no card had that decision in front of it.
+ * their plan moved rather than have it quietly rewritten. No card had written
+ * that sentence, because no card had that decision in front of it, so the card
+ * raised it as a proposal on 13 August 2026 and the captain took it as written
+ * on 14 August 2026. It is the system's wording now rather than a local
+ * extension, and the app draws this sentence and no other.
  *
- * It is built to the rules that do exist. `voice-rules.html` gives the agent
- * *I* for what it decided, puts the action first and the reason behind it, and
- * requires a number rather than an adjective; `voice-confirmation.html` calls a
+ * It is built to the rules the system already states. `voice-rules.html` gives
+ * the agent *I* for what it decided, puts the action first and the reason
+ * behind it, and requires a number rather than an adjective;
+ * `voice-confirmation.html` calls a
  * visible consequence "the only reason anybody answers the second question".
  * The second sentence is the reason, and it is the budget rule in the
  * gardener's own terms rather than a restatement of the first.
