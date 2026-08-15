@@ -15,7 +15,6 @@ import type { Season } from '../day/season';
 import type { DayScreen } from '../day/state';
 import { useAnswering, type Answering } from '../day/use-answering';
 import { useDay } from '../day/use-day';
-import { weatherTag } from '../day/weather';
 import { HIDE_THE_REASON } from '../garden/copy';
 import { textStyle, useThemed } from '../theme';
 import { BackControl } from '../ui/app-bar';
