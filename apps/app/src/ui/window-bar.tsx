@@ -3,10 +3,9 @@ import { useId } from 'react';
 import { StyleSheet, Text, View, type DimensionValue } from 'react-native';
 import Svg, { Defs, Pattern, Rect } from 'react-native-svg';
 
-import type { WeatherTag } from '../day/card';
+import { STATUS_INK_ROLE } from '../day/card';
 import type { WindowBar as WindowBarModel } from '../day/window';
 import { textStyle, useScheme, useThemed } from '../theme';
-import { FrostTag } from './frost';
 
 /**
  * The window bar: a start, a finish, and how much slack is left.
@@ -28,11 +27,24 @@ import { FrostTag } from './frost';
  * task detail view pushed over it, and a space in the Garden tab lists several
  * cards.
  *
- * **One statement about how long is left.** The legend under the track says it,
+ * **The legend is a two-ended row and both ends are drawn.** How long is left at
+ * the leading end, the word for the window at the trailing end, both at the
+ * `legend` step and both in the bar's own status ink. The design system draws
+ * the pair on the window bar card and again on both of the task detail card's
+ * two drawings, and `tokens.type.scale.legend.usage` names the two halves.
+ *
+ * **One statement about how long is left.** The legend's leading end says it,
  * and on the day the status kicker over the headline says it too the moment the
  * window is down to its last day or two. Where the two would be the same
  * sentence the kicker keeps it, because it is the line the eye reaches first,
- * and the bar draws its weather tag alone.
+ * and the legend keeps its leading end empty. That is the shape the prototype
+ * draws for the same case, as a leading span holding one space.
+ *
+ * **The legend carries no glyph, and a frost bar is where that shows.** The
+ * frost glyph belongs to the status line over the headline, which is where the
+ * design system draws it and where `statusKicker` already puts it. The card's
+ * own frost specimen writes `Frost` at this end of the legend with nothing
+ * beside it.
  */
 
 /** The pattern cell for the spent hatch, in the drawing's own coordinates. */
@@ -123,19 +135,23 @@ function createStyles(scheme: ColorScheme) {
       top: 0,
       width: tokens.border.meaningful,
     },
-    sentence: {
-      ...textStyle('bodyMedium'),
-      color: color('text.secondary', scheme),
+    // Both ends of the legend take one step and one ink, so neither end can
+    // read as the more important half. `legend` is the step the system named for
+    // this row: 13 on 700 with no tracking, which is `label` in sentence case.
+    // The ink is the bar's own status hue rather than a reading grey, because
+    // the fill, the card's rule and this row are three drawings of one status.
+    legendEnd: {
+      ...textStyle('legend'),
+      flexShrink: 1,
     },
+    // Pushed to the two ends, which is what `.window .legend` does. The gap is
+    // the floor between them, so a long pair shrinks rather than colliding.
     slack: {
       alignItems: 'center',
       flexDirection: 'row',
       gap: tokens.space.xs,
+      justifyContent: 'space-between',
       marginTop: tokens.space['2xs'],
-    },
-    tag: {
-      ...textStyle('label'),
-      color: color('status.cold.ink', scheme),
     },
     track: {
       backgroundColor: color('bg.sunken', scheme),
@@ -190,43 +206,24 @@ function Hatch({
 }
 
 /**
- * The weather closing the window, named in words and glyphed where the set has
- * one.
- *
- * Frost is the one weather family the icon set draws, so a frost window says so
- * twice: the word, which every weather tag carries, and the glyph beside it.
- * Heat has no glyph in the named set and takes the word alone rather than
- * borrowing one.
- */
-function TagView({ tag }: { readonly tag: WeatherTag | null }): React.JSX.Element | null {
-  const styles = useThemed(THEMES);
-  if (tag === null) return null;
-  if (tag.frost) return <FrostTag word={tag.word} />;
-  return <Text style={styles.tag}>{tag.word}</Text>;
-}
-
-/**
  * Draws one window bar.
  *
- * @param props.bar - The bar, already worked out as fractions and a sentence.
- * @param props.tag - The weather that closes it, or null where none does.
+ * @param props.bar - The bar, already worked out as fractions and two words.
  * @param props.statedAbove - True where a line above this bar already says how
  *        long is left, so the bar does not say it a second time.
  */
 export function WindowBar({
   bar,
-  tag,
   statedAbove = false,
 }: {
   readonly bar: WindowBarModel;
-  readonly tag: WeatherTag | null;
   readonly statedAbove?: boolean;
 }): React.JSX.Element {
   const scheme = useScheme();
   const styles = useThemed(THEMES);
   const instance = useId().replace(NOT_IN_AN_SVG_ID, '');
   const spentWidth = percent(bar.spent);
-  const sentence = statedAbove ? null : bar.sentence;
+  const ink = color(STATUS_INK_ROLE[bar.fill], scheme);
 
   return (
     <View style={styles.wrapper}>
@@ -258,12 +255,10 @@ export function WindowBar({
         )}
         <View style={[styles.notch, { left: spentWidth }]} />
       </View>
-      {sentence === null && tag === null ? null : (
-        <View style={styles.slack}>
-          {sentence === null ? null : <Text style={styles.sentence}>{sentence}</Text>}
-          <TagView tag={tag} />
-        </View>
-      )}
+      <View style={styles.slack}>
+        <Text style={[styles.legendEnd, { color: ink }]}>{statedAbove ? '' : bar.sentence}</Text>
+        <Text style={[styles.legendEnd, { color: ink }]}>{bar.name}</Text>
+      </View>
     </View>
   );
 }

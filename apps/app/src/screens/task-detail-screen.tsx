@@ -2,7 +2,6 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { Task, UnitPreferences } from '@trellis/domain';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { weatherTag } from '../day/card';
 import {
   BACK,
   COULD_NOT_DO_THIS_TODAY,
@@ -185,7 +184,7 @@ function DetailBody({ detail }: { readonly detail: TaskDetail }): React.JSX.Elem
       <Text style={styles.headline}>{task.headline}</Text>
       {detail.bar === null ? null : (
         <View style={styles.window}>
-          <WindowBar bar={detail.bar} tag={weatherTag(task)} />
+          <WindowBar bar={detail.bar} />
         </View>
       )}
       <Text style={styles.instruction}>{detail.instruction}</Text>

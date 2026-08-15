@@ -1,22 +1,29 @@
 import { render, screen } from '@testing-library/react-native';
-import { type ColorScheme } from '@trellis/design-tokens';
+import { color, type ColorScheme } from '@trellis/design-tokens';
 import { describe, expect, it, vi } from 'vitest';
 
+import { STATUS_INK_ROLE } from '../day/card';
 import { taskOf } from '../day/season.test-helper';
 import { windowBar, type WindowBar as WindowBarModel } from '../day/window';
 import { ThemeProvider } from '../theme';
-import { drawn, type Drawn } from './drawn.test-helper';
+import { drawn, styleOf, type Drawn } from './drawn.test-helper';
 import { WindowBar } from './window-bar';
 
 /**
  * The window bar, proved to draw its own hatching when it is not the only bar
- * on the screen.
+ * on the screen, and to draw both ends of its legend.
  *
  * An SVG identifier is document wide and `url(#name)` resolves to the first
  * element in the document carrying it, so two bars sharing one identifier have
  * the second pointing into the first one's SVG fragment, which paints nothing.
  * Two bars at once is the ordinary case: the day stays mounted under the task
  * detail view pushed over it, and a space in the Garden tab lists several cards.
+ *
+ * The legend earns a drawn test for the reason the container spec card's
+ * have-or-need mark does: `day/window.ts` can name the window correctly while
+ * the component draws only one end of the row, which is what it did until
+ * 2026-08-15. Reading the rendered tree is the only way to hold both ends and
+ * their ink in place.
  */
 
 /** The palette every case below is drawn in. */
@@ -66,8 +73,8 @@ describe('two window bars on one screen', () => {
   it('give their patterns different identifiers', async () => {
     await render(
       <ThemeProvider>
-        <WindowBar bar={barOf()} tag={null} />
-        <WindowBar bar={barOf()} tag={null} />
+        <WindowBar bar={barOf()} />
+        <WindowBar bar={barOf()} />
       </ThemeProvider>,
     );
 
@@ -78,26 +85,47 @@ describe('two window bars on one screen', () => {
   });
 });
 
+/** The colour a piece of drawn text is written in, off the rendered tree. */
+function inkOf(text: string): unknown {
+  return styleOf(screen.getByText(text))['color'];
+}
+
 describe('the legend under the track', () => {
-  it('says how long is left', async () => {
+  it('says how long is left at its leading end and names the window at its trailing end', async () => {
     const bar = barOf();
     await render(
       <ThemeProvider>
-        <WindowBar bar={bar} tag={null} />
+        <WindowBar bar={bar} />
       </ThemeProvider>,
     );
 
     expect(screen.getByText(bar.sentence)).toBeTruthy();
+    expect(screen.getByText(bar.name)).toBeTruthy();
   });
 
-  it('says nothing where a line above the bar already said it', async () => {
+  it('writes both ends in the status ink the bar fills with, not in a reading grey', async () => {
     const bar = barOf();
     await render(
       <ThemeProvider>
-        <WindowBar bar={bar} statedAbove tag={null} />
+        <WindowBar bar={bar} />
+      </ThemeProvider>,
+    );
+
+    const ink = color(STATUS_INK_ROLE[bar.fill], palette.scheme);
+
+    expect(inkOf(bar.sentence)).toBe(ink);
+    expect(inkOf(bar.name)).toBe(ink);
+  });
+
+  it('keeps the window name where a line above the bar already said how long is left', async () => {
+    const bar = barOf();
+    await render(
+      <ThemeProvider>
+        <WindowBar bar={bar} statedAbove />
       </ThemeProvider>,
     );
 
     expect(screen.queryByText(bar.sentence)).toBeNull();
+    expect(screen.getByText(bar.name)).toBeTruthy();
   });
 });

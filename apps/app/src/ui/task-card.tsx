@@ -2,13 +2,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { Task, UnitPreferences } from '@trellis/domain';
 import { StyleSheet, Text, View } from 'react-native';
 
-import {
-  STATUS_BASE_ROLE,
-  STATUS_INK_ROLE,
-  statusKicker,
-  statusRole,
-  weatherTag,
-} from '../day/card';
+import { STATUS_BASE_ROLE, STATUS_INK_ROLE, statusKicker, statusRole } from '../day/card';
 import type { ConfirmationDegree } from '../day/confirmation';
 import { freezingFigures, markFreezing } from '../day/frost';
 import { overdueSentence, windowBar } from '../day/window';
@@ -247,11 +241,7 @@ export function TaskCard({
               the last day or two of a window they answer it with the same
               sentence. The kicker keeps it, because it is the line the eye
               reaches first. */}
-          <WindowBar
-            bar={bar}
-            statedAbove={kicker?.phrase === bar.sentence}
-            tag={weatherTag(task)}
-          />
+          <WindowBar bar={bar} statedAbove={kicker?.phrase === bar.sentence} />
         </View>
       )}
     </>

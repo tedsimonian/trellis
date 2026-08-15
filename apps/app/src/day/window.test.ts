@@ -80,6 +80,17 @@ describe('the bar itself', () => {
     expect(windowBar(taskOf(WEEK), at('2026-08-09'))?.closingHatch).toBeNull();
   });
 
+  it('names the window off the family the engine decided, for both ends of the legend', () => {
+    const heat = taskOf({ id: 'job-heat', from: '2026-08-09', to: '2026-08-10', weather: true });
+    const frost = taskOf({ id: 'job-frost', from: '2026-08-09', to: '2026-08-10', frostLowC: -2 });
+
+    // The routine helper builds a `support.stake` job, so its window is the one
+    // the gardener has to get the cane in during.
+    expect(windowBar(taskOf(WEEK), at('2026-08-09'))?.name).toBe('Support window');
+    expect(windowBar(heat, at('2026-08-09'))?.name).toBe('Heat');
+    expect(windowBar(frost, at('2026-08-09'))?.name).toBe('Frost');
+  });
+
   it('has no bar at all once the window has closed', () => {
     expect(windowBar(taskOf(WEEK), at('2026-08-17'))).toBeNull();
   });
