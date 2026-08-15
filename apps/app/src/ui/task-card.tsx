@@ -3,9 +3,9 @@ import type { Task, UnitPreferences } from '@trellis/domain';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { STATUS_BASE_ROLE, STATUS_INK_ROLE, statusKicker, statusRole } from '../day/card';
-import { weatherTag } from '../day/weather';
 import type { ConfirmationDegree } from '../day/confirmation';
 import { freezingFigures, markFreezing } from '../day/frost';
+import { weatherTag } from '../day/weather';
 import { overdueSentence, windowBar } from '../day/window';
 import { textStyle, useScheme, useThemed } from '../theme';
 import { ChoiceButton } from './controls';

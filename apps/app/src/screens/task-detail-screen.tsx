@@ -2,7 +2,6 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { Task, UnitPreferences } from '@trellis/domain';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { weatherTag } from '../day/weather';
 import {
   BACK,
   COULD_NOT_DO_THIS_TODAY,
@@ -16,6 +15,7 @@ import type { Season } from '../day/season';
 import type { DayScreen } from '../day/state';
 import { useAnswering, type Answering } from '../day/use-answering';
 import { useDay } from '../day/use-day';
+import { weatherTag } from '../day/weather';
 import { HIDE_THE_REASON } from '../garden/copy';
 import { textStyle, useThemed } from '../theme';
 import { BackControl } from '../ui/app-bar';
