@@ -1022,20 +1022,18 @@ export const BEARING_CLAUSE = {
  * directive applied to an input: the user supplies the observation, the agent
  * supplies the judgement."
  *
- * `south` and `not_sure` are the design system's own sentences, from
- * `scenario-onboarding.html`. `east` and `west` are **an extension to this
- * system and are marked as one**: they are the only two bearings the compass
- * offers that no card writes a sentence for, and they belong back in the system
- * rather than here. `east` follows the south-east example in
- * `component-inputs.html`. `west` is deliberately not that sentence flipped,
- * because the two are not mirrors of each other: an east wall takes gentle
- * light while the air is still cool, and a west wall takes the same hours after
- * the day has already heated up, which is harder on anything that wilts.
+ * All three bearings are the design system's own sentences, from "What each
+ * bearing says" in `scenario-onboarding.html`, which settled east and west on
+ * 15 August 2026 and states there why they are not mirrors of each other.
+ *
+ * `not_sure` is **an extension to this system and is marked as one**: it is not
+ * a bearing, so no card writes a sentence for it, and whether the system should
+ * write one is an open question rather than something to settle here.
  */
 export const BEARING_MEANING = {
-  east: 'That gets good morning light and cools off once the sun goes round, by mid afternoon.',
+  east: 'Morning sun, then shade from the middle of the day. It comes while the ground is still cool, which is the gentle half of the day.',
   south: 'The best one there is. I will assume six hours of sun and correct it as things grow.',
-  west: 'That stays shaded until the middle of the day and then takes the full afternoon sun. It is the hotter half of the day, so anything that wilts easily will feel it.',
+  west: 'Shade until the middle of the day, then full afternoon sun. Heat and sun land together, so anything that wilts will feel it here.',
   not_sure: 'That is fine. I will assume six hours of sun and correct it as things grow.',
 } as const;
 
