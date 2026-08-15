@@ -40,7 +40,11 @@ import type { TaskFamily } from '@trellis/domain';
  * `packages/task-engine/src/templates.ts` where it has any, and from the
  * family's rationale in `data/enums/task_family.yaml` where it has none yet.
  * Nothing here is a new register: the words are the ones the catalogue already
- * puts on the card and in the diary.
+ * puts on the card and in the diary. That derivation is what the design system
+ * states, settled 16 August 2026: `scenario-late-completion.html` draws one
+ * specimen, names the catalogue as the source of the rest, and leaves
+ * completeness to the build rather than to a list of two dozen verbs that would
+ * go stale the first time a family was added.
  */
 export const COMPLETION_VERB_BY_FAMILY: Readonly<Record<TaskFamily, string>> = {
   // "Sow {plant_name} indoors" / "outdoors", and the next batch of a crop
@@ -49,7 +53,11 @@ export const COMPLETION_VERB_BY_FAMILY: Readonly<Record<TaskFamily, string>> = {
   'sow.indoor': 'sow it',
   'sow.direct': 'sow it',
   'sow.succession': 'sow it',
-  // The design system's own words, in `scenario-late-completion.html`.
+  // `pot it on` is the one specimen `scenario-late-completion.html` draws, and
+  // the card states that every other verb is derived from its own family's
+  // templates with the source named. `harden it off` is one of those: it comes
+  // from "Harden off the {plant_name}, day {hardening_day}" in `templates.ts`,
+  // and it appears on no card.
   pot_on: 'pot it on',
   harden_off: 'harden it off',
   // "Plant out the {plant_name}". The gardener's word for it, not the schema's.

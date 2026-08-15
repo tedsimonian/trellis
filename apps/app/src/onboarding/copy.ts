@@ -812,8 +812,8 @@ export function tooLateThisYearLine(needs: number, left: number): string {
 /**
  * A crop whose sowing window shut, and whose record gives it no later one.
  *
- * The third of the three, and the one with no source in the design system at
- * all. The two above are both about a crop the calendar could still take: one
+ * The third of the three, and the design system settled its words on 16 August
+ * 2026. The two above are both about a crop the calendar could still take: one
  * says the place is too short for it and the other says the year has run down
  * past what it needs. This one is a fact about the record instead. The crop
  * would still ripen in the days that are left, and `sowing.late_sowing_habit`
@@ -824,16 +824,25 @@ export function tooLateThisYearLine(needs: number, left: number): string {
  * have 129 before the first frost" there would read as a sum that does not add
  * up, because it does not: the season is long enough and the sowing is still
  * refused. So the sentence names the window instead, and says there is no second
- * one, which is the part a gardener would otherwise wait for.
+ * sowing, which is the part a gardener would otherwise wait for.
  *
- * Staged for the design system in
- * `docs/design-requests/2026-08-14-a-sowing-window-with-nothing-behind-it.md`.
+ * **The label is the card's, and "Too late to sow this year" is refused by
+ * name.** `scenario-plant-list.html` states it as a rule: no two refusals may
+ * open with the same words, and that label stood one row away from "Too late to
+ * start this year" on a real list, differing by one verb in the middle. A
+ * Minneapolis raised bed on 20 June 2027 draws cabbage, cantaloupe and
+ * cauliflower next to each other, and start and sow are the same act to a
+ * beginner, so the verb cannot carry the difference. "Past its sowing window"
+ * names the thing that shut, and it is the only one of the three that speaks
+ * about the crop rather than about the gardener's place or year. "No second
+ * sowing" is the card's own phrase too, the negative of the lettuce row's "so a
+ * second sowing still has time".
  *
  * @param shutDaysAgo - Days from the day the window closed to today.
  * @returns The row's reason.
  */
 export function noSowingLeftLine(shutDaysAgo: number): string {
-  return `Too late to sow this year. Its sowing window shut ${String(shutDaysAgo)} days ago and this crop has no second one.`;
+  return `Past its sowing window. It shut ${String(shutDaysAgo)} days ago and this crop has no second sowing.`;
 }
 
 /**
