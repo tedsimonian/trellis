@@ -41,11 +41,20 @@ function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     // The app bar. A title and one line saying what the book covers, which is
     // the whole argument for the screen.
+    //
+    // `.appbar` is `padding: 4px var(--gutter) 8px`, which is the 2xs step over
+    // the gutter over the xs step, and it is the same three sides `AppBar` and
+    // the You screen's own head already take. This drew the sm step on top,
+    // which put the title 8dp below where the drawing puts it on both palettes;
+    // measured by the comparison register on 2026-08-14. The gap between the
+    // title and the line under it is none at all, for the same reason: the two
+    // are one block in `.appbar`, each set at the leading its own type step
+    // states, and a step under them held the line 4dp below where the drawing
+    // puts it.
     bar: {
-      gap: tokens.space['2xs'],
       paddingBottom: tokens.space.xs,
       paddingHorizontal: tokens.layout.screenGutter,
-      paddingTop: tokens.space.sm,
+      paddingTop: tokens.space['2xs'],
     },
     lane: {
       paddingBottom: tokens.space.xl,

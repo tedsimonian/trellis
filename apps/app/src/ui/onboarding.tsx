@@ -403,10 +403,12 @@ function createStyles(scheme: ColorScheme) {
       marginTop: tokens.space['2xs'],
       overflow: 'hidden',
     },
+    // The question itself. It carries no top margin of its own, because how far
+    // it stands under whatever precedes it is that thing's business rather than
+    // the title's: see `TITLE_GAP_ABOVE`.
     title: {
       ...textStyle('actionTitle'),
       color: color('text.primary', scheme),
-      marginTop: tokens.space.sm,
     },
     track: {
       backgroundColor: color('bg.sunken', scheme),
@@ -544,18 +546,55 @@ function BackChevron({ colour }: { readonly colour: string }): React.JSX.Element
   );
 }
 
-/** A screen's question, and the line under it. */
+/**
+ * What sits above a question's title on the screen that draws it.
+ *
+ * Three answers and no fourth, because the design system draws three: nothing,
+ * a glyph, or a line of label type. It is what the caller says rather than what
+ * the component works out, because only the screen knows what it put first.
+ */
+export type QuestionLeadIn = 'nothing' | 'glyph' | 'label';
+
+/**
+ * How far a question's title stands under whatever precedes it, in dp.
+ *
+ * Read off all nine titles in `scenario-onboarding.html` and the prototype's
+ * own nine: a title first in its block takes `margin: 0`, a title under a 40dp
+ * glyph takes `margin: 12px 0 0`, and a title under a `t-label` line takes
+ * `margin: 8px 0 0`, which is the gap the read-back's own kicker already draws.
+ * `Question` applied the middle of those three to every title it drew, so the
+ * eight screens with nothing above the question stood 12dp low; measured by the
+ * comparison register on 2026-08-14 and settled by the design system on
+ * 2026-08-15.
+ */
+const TITLE_GAP_ABOVE: Record<QuestionLeadIn, number> = {
+  nothing: 0,
+  glyph: tokens.space.sm,
+  label: tokens.space.xs,
+};
+
+/**
+ * A screen's question, and the line under it.
+ *
+ * @param props.title - The question.
+ * @param props.body - The line under it, or null where the question stands alone.
+ * @param props.above - What the screen put above the title, which is what the
+ *        gap over it follows. Nothing by default, which is what eight of the
+ *        eleven screens draw.
+ */
 export function Question({
   title,
   body = null,
+  above = 'nothing',
 }: {
   readonly title: string;
   readonly body?: string | null;
+  readonly above?: QuestionLeadIn;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
     <>
-      <Text style={styles.title}>{title}</Text>
+      <Text style={[styles.title, { marginTop: TITLE_GAP_ABOVE[above] }]}>{title}</Text>
       {body === null ? null : <Text style={styles.body}>{body}</Text>}
     </>
   );

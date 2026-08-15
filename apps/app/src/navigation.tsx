@@ -139,14 +139,26 @@ function createStyles(scheme: ColorScheme) {
       gap: tokens.space['2xs'],
       paddingHorizontal: tokens.space.xs,
     },
-    // The mark on the current destination: a short bar above the icon, at the
-    // meaningful weight, which is what the tab bar draws it at. Which tab you
-    // are on is meaning and not state, so it is not the heavy weight the status
-    // rule takes. It keeps its place on every tab so the row does not move as
-    // the current one changes.
+    // The mark on the current destination: a short bar hung off the top edge of
+    // the destination, at the meaningful weight, which is what the tab bar
+    // draws it at. Which tab you are on is meaning and not state, so it is not
+    // the heavy weight the status rule takes.
+    //
+    // **It is out of the column, not the first row of it.** `.tabbar button` in
+    // the design system's shared stylesheet draws this as a `::before` at
+    // `position: absolute; top: 0`, so it takes no height of its own and does
+    // not pay the column's 4dp gap either. Standing it in the flex column made
+    // the whole bar 2 plus 4 taller than the drawing's on every tabbed screen,
+    // which is the 6dp the comparison register measured on 2026-08-14, and it
+    // put the mark 9dp below the hairline rather than against it. The two lower
+    // corners alone are rounded, for the same reason: the mark hangs off an
+    // edge rather than floating clear of one.
     mark: {
-      borderRadius: tokens.radius.pill,
+      borderBottomLeftRadius: tokens.radius.pill,
+      borderBottomRightRadius: tokens.radius.pill,
       height: tokens.border.meaningful,
+      position: 'absolute',
+      top: 0,
       width: tokens.icon.size.md,
     },
     markCurrent: {

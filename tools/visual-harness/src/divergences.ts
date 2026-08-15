@@ -62,23 +62,30 @@ const COVERAGE_PULL_REQUEST = 92;
  * bar over the home bar at the foot. Only the middle of that is on a different
  * day, so only the middle of it is excused.
  *
- * Measured on the 412 by 760 captures of 2026-08-14, in both palettes: the
- * bar's own hairline is row 670 in the app and row 676 in the drawing. The
- * higher of the two is taken, so the whole of both bars is judged and so are
- * the six rows they disagree about.
+ * This read 670 until 2026-08-15, because that is where the app's own hairline
+ * was and the drawing's was six rows lower: the app stood the current-tab mark
+ * in the flex column where the design system hangs it off the top edge, so the
+ * bar was 6dp taller. Taking the higher of the two judged the six rows they
+ * disagreed about, which is what caught it. Re-measured on the 412 by 760
+ * captures of 2026-08-15, in both palettes and on all four tabbed screens: both
+ * hairlines are row 676 and both marks are rows 677 and 678.
  */
-const TAB_BAR_TOP = 670;
+const TAB_BAR_TOP = 676;
 
 /**
  * The first row below the diary's own title.
  *
  * Both sides head the screen with the same two words, so the title is judged
  * and the line under it is not: that line counts how long the garden has been
- * going, which is the clock difference again. Measured in both palettes on
- * 2026-08-14: the title is rows 44 to 67 in the drawing and rows 52 to 75 in
- * the app.
+ * going, which is the clock difference again. This read 76 until 2026-08-15,
+ * because the app's own head drew the sm step over its title where `.appbar`
+ * draws the 2xs step, which put it 8dp low: rows 44 to 67 in the drawing and
+ * rows 52 to 75 in the app. Re-measured in both palettes on 2026-08-15: the
+ * title is rows 44 to 67 on both sides, the drawing's line under it starts at
+ * row 72 and the app's at row 74, so this is the first row below the title that
+ * neither side draws in.
  */
-const DIARY_TITLE_FOOT = 76;
+const DIARY_TITLE_FOOT = 68;
 
 /**
  * The first row of the instruction on the task detail screen.
@@ -109,22 +116,30 @@ const WINDOW_BAR_FILL = band(128, 140);
  * Both sides ask the same question in the same words, so the title is judged
  * and everything under it is not: the line beneath it names the gardener's own
  * zone and the month they are starting in, and the list under that is picked
- * out of the curated catalogue for that place. Measured in both palettes on
- * 2026-08-14: the title is rows 114 to 134 in the drawing and rows 126 to 146
- * in the app, and this is the first row below it that neither side draws in.
+ * out of the curated catalogue for that place. This read 147 until 2026-08-15,
+ * because `Question` gave every title it drew a top margin the drawing gives
+ * only a title under a glyph, which put this one 12dp low: rows 114 to 134 in
+ * the drawing and rows 126 to 146 in the app. Re-measured in both palettes on
+ * 2026-08-15: the title is rows 114 to 134 on both sides, the drawing's line
+ * under it starts at row 156 and the app's at row 160, so this is the first row
+ * below the title that neither side draws in.
  */
-const SHORTLIST_TITLE_FOOT = 147;
+const SHORTLIST_TITLE_FOOT = 135;
 
 /**
  * The first row below the plants screen's own title.
  *
  * The same shape one screen later, against a card of its own, so the seam is
- * its own figure rather than the shortlist's. Measured in both palettes on
- * 2026-08-14: the title is rows 106 to 132 in the drawing and rows 126 to 152
- * in the app, the drawing's count line runs from 152, and 164 is the first row
- * below both that neither side draws in.
+ * its own figure rather than the shortlist's. This read 164 until 2026-08-15,
+ * and both sides moved: the drawing was head-inset at the xs step where every
+ * other onboarding screen takes the md step, and the app carried the same title
+ * margin the shortlist did. Measured in both palettes on 2026-08-14 the title
+ * was rows 106 to 132 in the drawing and rows 126 to 152 in the app; measured
+ * again on 2026-08-15 it is rows 114 to 140 on both sides, the drawing's line
+ * under it starts at row 156 and the app's at row 160, so this is the first row
+ * below the title that neither side draws in.
  */
-const PLANTS_TITLE_FOOT = 164;
+const PLANTS_TITLE_FOOT = 141;
 
 /**
  * The photograph plate the read-back screen has no camera to fill.
