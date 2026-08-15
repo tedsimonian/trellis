@@ -465,12 +465,13 @@ The artefact the app carries is a window onto a season rather than the season it
 A word inside an SVG scene would be drawn at the scene's own scale rather than at a step of the type scale, so it could honour neither the outdoor floor of 15 nor the phone's text size; anything the picture cannot carry is stated underneath it in real type, which is what the captions are.
 The frame never grows and there is no pan or zoom: a July scene is drawn in the same box as an April one and the plants get smaller inside it.
 
-**That box is a fixed 348 by 230, always, and the picture is drawn no taller than 250dp.**
+**That box is a fixed 348 by 230, always, and the picture is drawn no taller than 256dp.**
 The captain settled all three parts on 2026-08-14, and they are one answer rather than three behaviours.
 `garden-plot.html`'s own `viewBox` is the shape, so `plotScene` returns the card's height and never the sum of its rows; a small garden gets more ground under it rather than a shorter picture.
 A garden too big for the box re-packs into more, smaller columns rather than growing the box, which is what `packToFit` in `apps/app/src/garden/plot.ts` does: the column count is the only lever, because a container's height is scaled from its column's width.
-The 250dp ceiling is `PLOT_MAX_HEIGHT` in `apps/app/src/ui/garden/plot-scene.tsx`, and it binds above about 408dp of drawn width, so at the 412dp the design system draws it holds a picture that wants 256dp to 250.
-Measured before the change: 388 by 167dp in the app against 388 by 256dp in the design, on the same garden.
+The 256dp ceiling is `PLOT_MAX_HEIGHT` in `apps/app/src/ui/garden/plot-scene.tsx`, raised from 250 on 2026-08-15 so that the 412dp the design system draws is unbound: the picture there measures 388 by 256dp inside a 12dp inset, which is what the card draws.
+It still binds on a wider screen: on the captain's unfolded 707dp screen the fixed shape would otherwise want 451dp of height.
+Measured at 412dp under the old 250: 378 by 250dp inside a 17dp inset, because the picture is centred in whatever the ceiling leaves.
 One scene serves both sizes and `drawnAs` is the only thing that changes between them: a thumbnail stands a couple of plants per container instead of the whole bed, because the same geometry shrunk to 57dp drew a plant five pixels across and said nothing was growing there at all.
 The ground and the containers are identical at both sizes, since a thumbnail that simplified those would be a different place.
 

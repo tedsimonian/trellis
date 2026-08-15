@@ -351,19 +351,30 @@ const SCENE_INSET = tokens.space.sm;
 /**
  * How tall the drawing may be drawn, in dp.
  *
- * The captain settled it on 14 August 2026, and stated it as a height in
- * device-independent pixels rather than as a proportion of the screen: 250dp
- * keeps the size the picture is drawn at today, and a gardener who has seen
- * their garden at one size and sees it smaller on a bigger phone reads that as
- * the app getting worse. The proportional alternative, 200dp against the
- * shortest supported screen's scrolling area, was rejected with it.
+ * The captain settled it as a height in device-independent pixels rather than
+ * as a proportion of the screen on 14 August 2026, and raised the figure to
+ * 256dp on 15 August 2026. A ceiling stops a gardener seeing their garden
+ * smaller on a bigger phone, which reads as the app getting worse; the
+ * proportional alternative, 200dp against the shortest supported screen's
+ * scrolling area, was rejected with it.
+ *
+ * 256 is the height the design system's own drawing wants at the 412dp it
+ * draws: the fixed 348 by 230 shape fills the width the 12dp inset leaves and
+ * stands exactly 256dp tall there. The old 250 held it to 378 by 250 instead,
+ * which also widened the inset around the picture to 17dp, because the picture
+ * is centred in whatever the ceiling leaves. Measured at 412dp before the
+ * change: 378.25 by 249.98 inside a 16.88dp inset. After it: 388 by 256.44
+ * inside a 12dp inset.
+ *
+ * The ceiling still binds where the screen is wider than the design system
+ * draws. On the captain's unfolded 707dp screen the shape would otherwise want
+ * 451dp of height, and this holds it to 256.
  *
  * The design system publishes no token for this, so it is a named constant here
  * until it does, in the same way `DAY_BAR_MIN_HEIGHT` names the figure its own
- * card draws. It binds only on a screen wider than about 408dp: at the 412dp the
- * system draws, the fixed shape wants 256dp and this holds it to 250.
+ * card draws.
  */
-const PLOT_MAX_HEIGHT = 250;
+const PLOT_MAX_HEIGHT = 256;
 
 /**
  * How wide that ceiling leaves the drawing.
