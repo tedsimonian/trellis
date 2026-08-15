@@ -37,6 +37,16 @@ const ROUTINE_TEMPLATE = {
   slots: { plant_name: 'tomato', support_kind: 'cane' },
 } as const;
 
+/**
+ * A container label carries no article of its own.
+ *
+ * Every template that names one writes "the {container_label}", and every
+ * curated label in `data/fixtures` is that shape: "back raised bed", "grow bags
+ * by the fence", "pots on the bench". One here read "the two pots" until 16
+ * August 2026, which drew "in the the two pots" in the visual harness's own
+ * pictures of the frost card and the confirmation card.
+ */
+
 /** The template a weather-forced job takes, which is a real heat interrupt. */
 const WEATHER_TEMPLATE = {
   id: 'heat.protect.bolt',
@@ -67,7 +77,7 @@ function frostTemplate(lowC: number) {
     family: 'frost.protect',
     slots: {
       plant_name: 'tomato',
-      container_label: 'the two pots',
+      container_label: 'two pots on the bench',
       frost_probability_percent: FROST_PROBABILITY_PERCENT,
       temperature_min: lowC,
     },
@@ -122,7 +132,7 @@ const QUESTION_TEMPLATE = {
   slots: {
     job: 'water it',
     plant_name: 'tomato',
-    container_label: 'the two pots',
+    container_label: 'two pots on the bench',
     closed_on: '2026-08-08',
   },
 } as const;
