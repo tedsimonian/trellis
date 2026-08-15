@@ -1,7 +1,8 @@
 import { taskWindowState, type GardenSpace, type Task } from '@trellis/domain';
 
 import { dayAndShortMonth, shortWeekdayName, windowDateOf } from '../day/calendar';
-import { statusRole, weatherTag, type StatusRole } from '../day/card';
+import { statusRole, type StatusRole } from '../day/card';
+import { weatherTag } from '../day/weather';
 import { whenByWeekday } from '../season/copy';
 import { LATE } from './copy';
 import type { GlyphPlant } from './planting';

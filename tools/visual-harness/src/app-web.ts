@@ -112,8 +112,13 @@ const HARNESS_DIARY_LOADING = 'loading';
  * the whole workspace. Five minutes rather than three, because a continuous
  * integration runner starts with no Metro cache at all and no warm workspace to
  * resolve against, and three minutes was not enough for one on 2026-08-14.
+ *
+ * Ten rather than five from 16 August 2026, for the same reason a step further
+ * along: a machine running other work beside the capture failed twice at five
+ * minutes and finished at ten. It is a ceiling on a failure rather than a wait
+ * anybody sits through, because the poll returns the moment the port answers.
  */
-const SERVER_START_TIMEOUT_MS = 300_000;
+const SERVER_START_TIMEOUT_MS = 600_000;
 
 /**
  * What the app's environment is filled in with when the repository has none.

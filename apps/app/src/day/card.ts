@@ -1,11 +1,17 @@
 import type { ColorRole } from '@trellis/design-tokens';
 import { taskWindowState, type Task } from '@trellis/domain';
-import { familyOf } from '@trellis/task-engine';
 
 import { weekdayName } from './calendar';
 import { isConfirmation } from './confirmation';
-import { FROST_FAMILY, NOTHING_WRITTEN_DOWN, WEATHER_TAGS, deadlineKicker } from './copy';
-import { daysLeft, lastUsableDate, overdueSentence, spentShare } from './window';
+import { NOTHING_WRITTEN_DOWN, deadlineKicker } from './copy';
+import { weatherTag } from './weather';
+import {
+  CLOSING_FROM_SPENT_SHARE,
+  daysLeft,
+  lastUsableDate,
+  overdueSentence,
+  spentShare,
+} from './window';
 
 /**
  * A task card, as decisions rather than as drawing.
@@ -80,13 +86,6 @@ export const STATUS_INK_ROLE: Readonly<Record<StatusRole, ColorRole>> = {
   growth: 'status.growth.ink',
   rest: 'status.rest.ink',
 };
-
-/**
- * The share of a window that has to be spent before a routine job's rule turns
- * ochre. The same threshold the window bar's fill uses, because they are the
- * same statement drawn twice.
- */
-const CLOSING_FROM_SPENT_SHARE = 0.75;
 
 /**
  * Which of the two weather statuses a job carries, or none where no weather
@@ -230,28 +229,4 @@ export function statusKicker(task: Task, at: Date): StatusKicker {
     mark,
     role,
   };
-}
-
-/** The weather that closes a window: the word naming it, and whether it is frost. */
-export interface WeatherTag {
-  readonly word: string;
-  /** True for frost, which is the one weather family the icon set draws a glyph for. */
-  readonly frost: boolean;
-}
-
-/**
- * The tag naming the weather that closes this window, or null where none does.
- *
- * An icon may replace a word only for back, close and camera, so weather always
- * carries its word, and the frost glyph is drawn beside that word rather than in
- * place of it. The family is what the engine already decided, and `familyOf` is
- * how anything downstream reads it back off a written task.
- *
- * @param task - The released task.
- * @returns The tag, or null.
- */
-export function weatherTag(task: Task): WeatherTag | null {
-  const family = familyOf(task.template_id);
-  const word = WEATHER_TAGS[family];
-  return word === undefined ? null : { word, frost: family === FROST_FAMILY };
 }

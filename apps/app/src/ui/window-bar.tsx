@@ -4,6 +4,7 @@ import { StyleSheet, Text, View, type DimensionValue } from 'react-native';
 import Svg, { Defs, Pattern, Rect } from 'react-native-svg';
 
 import { STATUS_INK_ROLE } from '../day/card';
+import type { WeatherTag } from '../day/weather';
 import type { WindowBar as WindowBarModel } from '../day/window';
 import { textStyle, useScheme, useThemed } from '../theme';
 

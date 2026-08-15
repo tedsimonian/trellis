@@ -1,7 +1,8 @@
 import type { Task } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
-import { cardStatus, statusKicker, statusRole, weatherTag } from './card';
+import { cardStatus, statusKicker, statusRole } from './card';
+import { weatherTag } from './weather';
 import { taskOf } from './season.test-helper';
 
 /** The instant a `YYYY-MM-DD` day starts at, on the engine's own boundary. */
