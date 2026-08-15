@@ -1021,14 +1021,22 @@ The gate is `packages/task-engine/src/copy-length.test.ts`, a test rather than a
 It reads both caps from `@trellis/design-tokens`, so moving one in the design system moves the gate with it.
 No headline carries a slot the gardener typed, such as a container label, because free text has no length a cap can hold it to; the card body carries it instead.
 
-**The status kicker is not gated, and the cap it has to meet is 31.**
-The kicker over a task card on the day is written by `apps/app/src/day/copy.ts`, not by the engine, so `copy-length.test.ts` never sees it and no other gate measures it.
-`renderRule.kickerMaxChars` moved from 28 to 31 on 15 August 2026, and is honoured nowhere in this repository.
-The captain settled the wording in the same breath: "Any time in the next {n} weeks" measured 29 to 32 and took a second row at four of the nine counts it takes, so the design system reads "Any time within {n} weeks" from that date and `deadlineKicker` still writes the old sentence.
-`deadlineKicker` also writes "Before {weekday}" where weather closes the window, and the system's own two shapes are "Frost before {weekday}" and "Heat before {weekday}", because frost and heat share one hue and a glyph cannot carry the difference between them.
-`WEATHER_TAGS` in the same file already holds both words and `statusKicker` already reads the tag, so the second is the same size of change as the first, and a gate over this file can be written once both are made.
+**The status kicker has its own gate, and the cap it has to meet is 31.**
+The kicker over a task card on the day is written by `apps/app/src/day/copy.ts`, not by the engine, so `copy-length.test.ts` never sees it.
+`renderRule.kickerMaxChars` moved from 28 to 31 on 15 August 2026, and `apps/app/src/day/kicker-length.test.ts` is what honours it: it reads the cap from the tokens and sweeps every shape at every slot it takes.
+The captain settled the wording in the same breath: "Any time in the next {n} weeks" measured 29 to 32 and took a second row at four of the nine counts it takes, so the design system and `deadlineKicker` both read "Any time within {n} weeks".
+`deadlineKicker` used to write "Before {weekday}" where weather closes the window, and the system's own two shapes are "Frost before {weekday}" and "Heat before {weekday}", because frost and heat share one hue and a glyph cannot carry the difference between them.
+`WEATHER_TAGS` holds both words and `statusKicker` passes the word rather than a boolean, so a new weather family is a word in that record and nothing else.
 Measure a new shape rather than counting it: at 412dp the words in the day's card get 291.00dp and the longest surviving form measures 259.83dp.
 Two 31-character forms of the same sentence measured 287.55dp and 287.84dp, both inside that box, and only the narrower of the two took a second row, so the count is the cheap test and the rendered card is the real one.
+
+**A status is one decision, and the hue, the glyph and the words are all read from it.**
+`CardStatus` in `apps/app/src/day/card.ts` is the design system's six: late, frost, heat, closing, routine and unconfirmed.
+`component-status-line.html` states the rule they exist to keep, which is that the glyph names the status and never the subject: a drop on a watering job or a seed on a sowing one has the same place on the card answering two questions.
+Five hues carry the six, because frost and heat are one kind of pressure and two different events, so the glyph is the only thing that tells them apart and `ui/icons.tsx` draws the flame as the flake's pair.
+**The cold hue is those two events and not every job that reads a forecast.**
+Watering is read off the rain and hardening off is read off the temperature, and the card says outright that the six are everything the generator can put on a card, so `cardStatus` reads the weather family rather than `weather_dependent`; the same narrowing is why a garden row no longer says "Weather" over a job whose window closes on a nameable day.
+The mark is `icon.size.sm`, which the card says this line is the case that step was written for, and it carries the 15 the app used to draw as evidence rather than as an option.
 
 **A task that says "get this" is dated backwards from the job that needs it.**
 `packages/task-engine/src/acquire.ts` is the `acquire` family, and it is the one rule that reasons over the whole space rather than over a single planting, so it runs after the others in `SPACE_RULES`.

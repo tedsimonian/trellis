@@ -84,7 +84,7 @@ function everyWeekday(): readonly string[] {
 
 /** Every word the product uses for weather that closes a window. */
 function everyWeatherWord(): readonly string[] {
-  return Object.values(WEATHER_TAGS).filter((word) => word !== undefined);
+  return Object.values(WEATHER_TAGS);
 }
 
 /** Every phrase `deadlineKicker` can write, at every slack and every weekday. */
@@ -102,9 +102,7 @@ function everyDeadlineKicker(): readonly string[] {
 
 /** Every phrase `daysPastSentence` can write. */
 function everyOverdueKicker(): readonly string[] {
-  return Array.from({ length: WIDEST_DAYS_PAST }, (_unused, index) =>
-    daysPastSentence(index + 1),
-  );
+  return Array.from({ length: WIDEST_DAYS_PAST }, (_unused, index) => daysPastSentence(index + 1));
 }
 
 /** Every sentence the product can put over a task card on the day. */
