@@ -107,37 +107,40 @@ const TOMORROW_IS_THE_LAST_DAY = 'Tomorrow is the last day';
 /**
  * The kicker over a card that is not late: when the job runs out.
  *
- * Three shapes, all of them the design system's own. Weather is stated as a day
- * to be ahead of, because a frost or a heat run arrives on a day and nothing
- * moves it. Everything else is stated as a span, because a routine job can be
- * done on any day of it and saying otherwise would invent a deadline the
+ * Four shapes, all of them the design system's own. Weather is stated as a day
+ * to be ahead of and it is named in words, because frost and heat share one hue
+ * and a glyph cannot carry the difference between them: "Before Thursday" left
+ * the flake and the flame to say which, and the icon set allows a glyph to
+ * replace a word only for back, close and camera. Naming the weather also puts
+ * the warning somewhere a converted figure cannot lose it, since minus two
+ * reads as 28 to a Fahrenheit gardener and 28 carries no alarm at all.
+ *
+ * Everything else is stated as a span, because a routine job can be done on any
+ * day of its window and stating a single day would invent a deadline the
  * gardener does not have. A window with a fortnight left names weeks for the
  * same reason `daysLeftSentence` does: a weekday two weeks out is ambiguous.
  *
  * Inside a day of the deadline the weekday is dropped, because "before
  * Wednesday" said on a Wednesday morning reads as already too late.
  *
- * **Longer than `renderRule.kickerMaxChars`, on the weeks form only.** The
- * design system states 28 characters for a kicker. Every shape here is inside
- * it except "Any time in the next {n} weeks", which measures 29 to 32 and is
- * the only family that does. It is left as it is rather than reworded, because
- * the system's own drawn specimen is that same 30-character sentence
- * (`scenario-onboarding.html`), so the two halves of the system disagree and
- * the wording is not this file's to settle. Nothing in the app measures a
- * kicker against that token today; see the note on `copy-length.test.ts` in the
- * task engine for the only copy-length gate that exists.
+ * **The long span reads "within" rather than "in the next".** The captain
+ * settled it on 15 August 2026 with `renderRule.kickerMaxChars` at 31: "Any
+ * time in the next {n} weeks" reached 32 characters at three, seven and eight
+ * weeks and took a second row at four as well, which is four of the nine counts
+ * that slot takes. The same span in five fewer characters holds one row at
+ * every count. `kicker-length.test.ts` is the gate over every shape here.
  *
  * @param days - Whole days from today to the last day the job can be done.
  * @param day - That day's weekday, in words.
- * @param weatherForced - True where weather is what closes the window.
+ * @param weather - The word naming the weather that closes the window, or null.
  * @returns The phrase the kicker carries, at the kicker step and in the status ink.
  */
-export function deadlineKicker(days: number, day: string, weatherForced: boolean): string {
+export function deadlineKicker(days: number, day: string, weather: string | null): string {
   if (days <= 0) return TODAY_IS_THE_LAST_DAY;
   if (days === 1) return TOMORROW_IS_THE_LAST_DAY;
-  if (weatherForced) return `Before ${day}`;
+  if (weather !== null) return `${weather} before ${day}`;
   if (days >= WEEKS_FROM_DAYS) {
-    return `Any time in the next ${countWord(Math.floor(days / DAYS_PER_WEEK))} weeks`;
+    return `Any time within ${countWord(Math.floor(days / DAYS_PER_WEEK))} weeks`;
   }
   return `Any day up to ${day}`;
 }

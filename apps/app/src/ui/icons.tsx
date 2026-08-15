@@ -381,6 +381,31 @@ export function FrostIcon({ size, color }: IconProps): React.JSX.Element {
 }
 
 /**
+ * A rising flame, which is what a card carries when a run of hot days closes it.
+ *
+ * The set names it `heat`, and `component-status-line.html` drew it for exactly
+ * this line: frost and heat are one hue, because both are weather nobody argues
+ * with, so the glyph is the only thing that tells the two apart and it is drawn
+ * as the flake's pair. One closed shape at the weather weight, filling the box,
+ * for the same reason the flake does: at the 20dp a status line draws a mark
+ * at, an open outline closes up and a narrow shape disappears. The set says in
+ * as many words why it is neither a sun nor a thermometer.
+ */
+export function HeatIcon({ size, color }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      <Path
+        d="M9 21.8C4.8 19.9 3 16 4.9 11.6 6.9 7 7.6 4 6.6 1.4c4.9 2.3 8.1 5.9 8.7 9.9 1.2-1.2 1.9-3 2-5.3 3.1 3.2 4.3 7 3 10.8-1.3 3.5-4.1 5.3-7.9 5.6z"
+        fill="none"
+        stroke={color}
+        strokeLinejoin="round"
+        strokeWidth={tokens.icon.strokeHeavy}
+      />
+    </Svg>
+  );
+}
+
+/**
  * A warning triangle, which is what a card carries when it is already late.
  *
  * The set names it `alert`, and it is the one glyph in this file that reports a

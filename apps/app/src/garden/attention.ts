@@ -3,7 +3,7 @@ import { taskWindowState, type GardenSpace, type Task } from '@trellis/domain';
 import { dayAndShortMonth, shortWeekdayName, windowDateOf } from '../day/calendar';
 import { statusRole, weatherTag, type StatusRole } from '../day/card';
 import { whenByWeekday } from '../season/copy';
-import { LATE, WEATHER } from './copy';
+import { LATE } from './copy';
 import type { GlyphPlant } from './planting';
 import { plotScene, type PlotScene } from './plot';
 
@@ -40,6 +40,13 @@ export interface Need {
  * rather than an icon, because an icon may replace a word only for back, close
  * and camera.
  *
+ * The weather here is the two events the design system names, frost and heat,
+ * and not every job the engine reads a forecast for. Watering is read off the
+ * rain and hardening off is read off the temperature, and neither is closed by
+ * an event: both take the named day, like every other planned job. Reading
+ * `weather_dependent` instead said "Weather" over a row whose hue the same
+ * change now draws green.
+ *
  * The named day is `whenByWeekday`, which the season sheet already owned, and
  * it is the three-letter weekday rather than the whole word: `garden-scale.html`
  * draws `By Sat` on this very row. There were two builders of one label until
@@ -53,7 +60,8 @@ export interface Need {
 export function needOf(task: Task, at: Date): Need {
   const role = statusRole(task, at);
   if (taskWindowState(task, at) === 'overdue') return { role, word: LATE };
-  if (task.weather_dependent) return { role, word: weatherTag(task)?.word ?? WEATHER };
+  const tag = weatherTag(task);
+  if (tag !== null) return { role, word: tag.word };
   return { role, word: whenByWeekday(shortWeekdayName(windowDateOf(task.window_end))) };
 }
 

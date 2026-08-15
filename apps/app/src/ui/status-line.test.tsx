@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { STATUS_INK_ROLE, type StatusMark, type StatusRole } from '../day/card';
 import { ThemeProvider, textStyle } from '../theme';
 import { drawn, styleOf, type Drawn } from './drawn.test-helper';
-import { STATUS_GLYPH_SIZE, StatusLine } from './status-line';
+import { STATUS_GLYPH, STATUS_GLYPH_SIZE, StatusLine } from './status-line';
 
 /**
  * The status line, proved not to be the pill it used to be drawn as.
@@ -35,12 +35,21 @@ vi.mock('../use-theme', () => ({
 const SCHEMES: readonly ColorScheme[] = ['light', 'dark'];
 
 /** A phrase in the shape a kicker actually carries. */
-const PHRASE = 'Before Thursday';
+const PHRASE = 'Frost before Thursday';
+
+/**
+ * Every glyph the set assigns, which is one per status.
+ *
+ * Typed against the union rather than derived from it, so a seventh status
+ * added to `StatusMark` fails to compile here until somebody says which shape
+ * it draws.
+ */
+const ALL_MARKS: readonly StatusMark[] = ['alert', 'frost', 'heat', 'clock', 'leaf', 'question'];
 
 /**
  * Draws one status line.
  *
- * @param mark - The glyph before the words, or null for none.
+ * @param mark - The glyph before the words, which names the status.
  * @param role - Which status hue writes it.
  * @param scheme - The palette to draw it in.
  * @returns The line's own root, which is where the box would be if there were one.
@@ -111,12 +120,22 @@ describe('what the status line draws', () => {
     expect(glyph.props['height']).toBe(STATUS_GLYPH_SIZE);
   });
 
-  it('draws the words alone where the icon set names no glyph', async () => {
-    // Heat is the case: the set draws frost and draws no counterpart for it, and
-    // a stand-in glyph would be the app inventing a shape the system has not.
-    const line = await drawLine(null, 'cold');
+  it.each(ALL_MARKS)('draws a glyph beside the words on the %s status', async (mark) => {
+    // The heat line is the case the set was completed for: frost and heat share
+    // the blue, so a heat line drawn with a snowflake, or drawn with no mark at
+    // all, is the failure the flame exists to prevent.
+    const line = await drawLine(mark, 'cold');
 
-    expect(line.children).toHaveLength(1);
-    expect(screen.getByText(PHRASE)).toBeTruthy();
+    expect(line.children).toHaveLength(2);
+    expect(drawn(line.children[0], 'status glyph').props['width']).toBe(STATUS_GLYPH_SIZE);
+  });
+
+  it('draws a different shape for every status', () => {
+    // One status, one glyph, and no second opinion. A shape standing for two
+    // states leaves the six unreadable at a glance, which is the whole reason
+    // the design system assigned them one at a time.
+    const shapes = ALL_MARKS.map((mark) => STATUS_GLYPH[mark]);
+
+    expect(new Set(shapes).size).toBe(ALL_MARKS.length);
   });
 });

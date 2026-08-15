@@ -1,6 +1,7 @@
+import type { Task } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
-import { statusKicker, statusRole, weatherTag } from './card';
+import { cardStatus, statusKicker, statusRole, weatherTag } from './card';
 import { taskOf } from './season.test-helper';
 
 /** The instant a `YYYY-MM-DD` day starts at, on the engine's own boundary. */
@@ -25,6 +26,18 @@ describe('which hue the status rule carries', () => {
     const heat = taskOf({ id: 'job-heat', from: '2026-08-09', to: '2026-08-10', weather: true });
 
     expect(statusRole(heat, at('2026-08-09'))).toBe('cold');
+  });
+
+  it('is not blue on a job that merely reads the forecast', () => {
+    // Watering is read off the rain and hardening off is read off the
+    // temperature, and neither is closed by an event. The design system's cold
+    // hue is "closed by a frost" and "closed by a run of hot days", and it says
+    // the six statuses are everything the generator can put on a card, so a
+    // watering job is one of the other four.
+    const routine = taskOf({ id: 'job-week', from: '2026-08-09', to: '2026-08-16' });
+    const forecastRead = { ...routine, weather_dependent: true };
+
+    expect(statusRole(forecastRead, at('2026-08-10'))).toBe('growth');
   });
 
   it('is rust once the window has closed, which outranks everything else', () => {
@@ -54,11 +67,46 @@ describe('the word naming the weather', () => {
   });
 });
 
+/**
+ * One task in each of the six statuses, with the day it is read on.
+ *
+ * In the order the design system's own table lists them, so a reader can hold
+ * the two side by side. Every one is built the way the engine builds it rather
+ * than asserted into place: the frost and the heat jobs take their real
+ * templates, and the closing one is the routine job read three quarters of the
+ * way through its own window.
+ */
+const A_ROUTINE_JOB = taskOf({ id: 'job-week', from: '2026-08-09', to: '2026-08-16' });
+
+const ONE_OF_EACH: readonly (readonly [Task, string])[] = [
+  [taskOf({ id: 'job-past', from: '2026-08-01', to: '2026-08-08' }), '2026-08-12'],
+  [
+    taskOf({
+      id: 'job-frost',
+      from: '2026-08-09',
+      to: '2026-08-11',
+      weather: true,
+      frostLowC: -1,
+    }),
+    '2026-08-09',
+  ],
+  [taskOf({ id: 'job-heat', from: '2026-08-09', to: '2026-08-11', weather: true }), '2026-08-09'],
+  [A_ROUTINE_JOB, '2026-08-15'],
+  [A_ROUTINE_JOB, '2026-08-09'],
+  [
+    taskOf({ id: 'job-question', from: '2026-08-09', to: '2026-08-12', asksAbout: 'job-week' }),
+    '2026-08-10',
+  ],
+];
+
 describe('the status kicker over the headline', () => {
-  it('names the day the window closes on, on a job the weather forces', () => {
+  it('names the weather that closes the window, and the day', () => {
+    // Frost and heat share one hue, so a bare "Before Wednesday" left the glyph
+    // carrying the whole difference between a night that kills and a run that
+    // bolts. The word is what the icon set says has to be there.
     const heat = taskOf({ id: 'job-heat', from: '2026-08-09', to: '2026-08-13', weather: true });
 
-    expect(statusKicker(heat, at('2026-08-09')).phrase).toBe('Before Wednesday');
+    expect(statusKicker(heat, at('2026-08-09')).phrase).toBe('Heat before Wednesday');
   });
 
   it('gives a routine job the whole of its window rather than a deadline', () => {
@@ -75,7 +123,7 @@ describe('the status kicker over the headline', () => {
     // cannot promise a gardener a week the window does not hold.
     const task = taskOf({ id: 'job-long', from: '2026-08-09', to: '2026-08-30' });
 
-    expect(statusKicker(task, at('2026-08-09')).phrase).toBe('Any time in the next two weeks');
+    expect(statusKicker(task, at('2026-08-09')).phrase).toBe('Any time within two weeks');
   });
 
   it('drops the weekday inside a day of the deadline, and says which day it is', () => {
@@ -94,7 +142,7 @@ describe('the status kicker over the headline', () => {
     expect(statusKicker(task, at('2026-08-12')).role).toBe('late');
   });
 
-  it('claims the frost glyph for frost alone', () => {
+  it('tells the two weathers apart by their glyphs, because they share one hue', () => {
     const frost = taskOf({
       id: 'job-frost',
       from: '2026-08-09',
@@ -105,13 +153,59 @@ describe('the status kicker over the headline', () => {
     const heat = taskOf({ id: 'job-heat', from: '2026-08-09', to: '2026-08-11', weather: true });
 
     expect(statusKicker(frost, at('2026-08-09')).mark).toBe('frost');
-    expect(statusKicker(heat, at('2026-08-09')).mark).toBeNull();
+    expect(statusKicker(heat, at('2026-08-09')).mark).toBe('heat');
+    expect(statusKicker(frost, at('2026-08-09')).role).toBe(
+      statusKicker(heat, at('2026-08-09')).role,
+    );
   });
 
   it('marks routine work with the leaf, which is the one glyph that is not a warning', () => {
     const task = taskOf({ id: 'job-week', from: '2026-08-09', to: '2026-08-16' });
 
     expect(statusKicker(task, at('2026-08-09')).mark).toBe('leaf');
+  });
+
+  it('marks a closing window with the clock, which used to draw the leaf', () => {
+    const task = taskOf({ id: 'job-week', from: '2026-08-09', to: '2026-08-16' });
+
+    expect(statusKicker(task, at('2026-08-15')).mark).toBe('clock');
+  });
+
+  it('marks a gap in the record with the question', () => {
+    const asked = taskOf({
+      id: 'job-question',
+      from: '2026-08-09',
+      to: '2026-08-12',
+      asksAbout: 'job-week',
+    });
+
+    expect(statusKicker(asked, at('2026-08-10')).mark).toBe('question');
+    expect(statusKicker(asked, at('2026-08-10')).phrase).toBe('Nothing written down');
+  });
+
+  it('draws a glyph on every status, and never the same one twice', () => {
+    // The rule the whole set exists for: one status, one glyph, and no second
+    // opinion. A shape standing for two states leaves the six unreadable at a
+    // glance, and a status with no shape is the failure the heat flame was
+    // drawn to prevent.
+    const drawn = ONE_OF_EACH.map(([task, when]) => statusKicker(task, at(when)));
+
+    expect(drawn.map((kicker) => kicker.mark)).toEqual([
+      'alert',
+      'frost',
+      'heat',
+      'clock',
+      'leaf',
+      'question',
+    ]);
+    expect(ONE_OF_EACH.map(([task, when]) => cardStatus(task, at(when)))).toEqual([
+      'late',
+      'frost',
+      'heat',
+      'closing',
+      'routine',
+      'unconfirmed',
+    ]);
   });
 
   it('carries the same hue the status rule on the card carries', () => {

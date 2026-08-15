@@ -1,9 +1,17 @@
-import { color } from '@trellis/design-tokens';
+import { color, tokens } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { STATUS_INK_ROLE, type StatusMark, type StatusRole } from '../day/card';
 import { textStyle, useScheme } from '../theme';
-import { AlertIcon, FrostIcon, LeafIcon, QuestionIcon, type IconProps } from './icons';
+import {
+  AlertIcon,
+  ClockIcon,
+  FrostIcon,
+  HeatIcon,
+  LeafIcon,
+  QuestionIcon,
+  type IconProps,
+} from './icons';
 
 /**
  * The status line: a glyph, then a few words, both in one status ink.
@@ -24,29 +32,29 @@ import { AlertIcon, FrostIcon, LeafIcon, QuestionIcon, type IconProps } from './
 /**
  * The glyph's size on a status line, in dp.
  *
- * `.statusline svg` is 15 by 15 beside its 13px text. Off the icon scale, whose
- * smallest step is 20, and it belongs with the carousel chip's 16dp glyph in
- * the small set of sizes the design system draws and carries no token for. A
- * step of the icon scale here would stand taller than the line it sits on.
+ * `icon.size.sm`, which is the icon scale's smallest named step, and
+ * `component-status-line.html` says this line is the case that step was written
+ * for. It carries the 15 it used to draw as evidence rather than as an option:
+ * at 15 the flake's barbs and the flame's inner lick close up, and the mark no
+ * longer sits square against the 13px words it introduces. The iconography card
+ * retired 12, 13, 15, 16 and 19 across the screen drawings and set the floor
+ * here, so anything that reads as needing a smaller mark is a drawing that
+ * needs more room.
  */
-export const STATUS_GLYPH_SIZE = 15;
+export const STATUS_GLYPH_SIZE = tokens.icon.size.sm;
 
 /**
- * How far the glyph stands from the words, in dp.
+ * The glyph each mark draws, out of the icon set's own named shapes.
  *
- * `.statusline` is `gap: 6px`, which falls between the spacing scale's 2xs and
- * xs steps. It is the same six the app bar's own pill sets inside itself, and
- * it is stated here with the rule it came from rather than rounded onto a step
- * the system did not draw between a glyph and the word it introduces.
+ * Exported so the set can be held to its own rule: one status, one glyph, and
+ * no second opinion. Two entries pointing at one shape is the failure, and it
+ * is a fact about this table rather than about anything drawn from it.
  */
-const STATUS_LINE_GAP = 6;
-
-/** The glyph each mark draws, out of the icon set's own named shapes. */
-const MARK_GLYPH: Readonly<
-  Record<Exclude<StatusMark, null>, (props: IconProps) => React.JSX.Element>
-> = {
+export const STATUS_GLYPH: Readonly<Record<StatusMark, (props: IconProps) => React.JSX.Element>> = {
   alert: AlertIcon,
   frost: FrostIcon,
+  heat: HeatIcon,
+  clock: ClockIcon,
   leaf: LeafIcon,
   question: QuestionIcon,
 };
@@ -63,7 +71,9 @@ const styles = StyleSheet.create({
   line: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: STATUS_LINE_GAP,
+    // `.statusline` is `gap: 8px`, which is the spacing scale's xs step and the
+    // same eight the day card's own measurement of the words' box counts out.
+    gap: tokens.space.xs,
   },
   // `label`, whose stated use names kickers and status words, and which
   // measures the 13/700/0.8 uppercase the shared stylesheet draws.
@@ -77,7 +87,7 @@ const styles = StyleSheet.create({
  * Draws one status line.
  *
  * @param props.phrase - The words, which the copy owns.
- * @param props.mark - The glyph before them, or null where the set draws none.
+ * @param props.mark - The glyph before them, which names the status.
  * @param props.role - Which status hue writes it.
  */
 export function StatusLine({
@@ -91,11 +101,11 @@ export function StatusLine({
 }): React.JSX.Element {
   const scheme = useScheme();
   const ink = color(STATUS_INK_ROLE[role], scheme);
-  const Glyph = mark === null ? null : MARK_GLYPH[mark];
+  const Glyph = STATUS_GLYPH[mark];
 
   return (
     <View style={styles.line}>
-      {Glyph === null ? null : <Glyph color={ink} size={STATUS_GLYPH_SIZE} />}
+      <Glyph color={ink} size={STATUS_GLYPH_SIZE} />
       <Text style={[styles.phrase, { color: ink }]}>{phrase}</Text>
     </View>
   );
