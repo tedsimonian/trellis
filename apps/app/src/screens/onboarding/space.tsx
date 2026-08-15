@@ -221,7 +221,7 @@ export function QuestionScreen({
       <Text style={styles.kicker}>
         {`${questionCount(question.question, totalQuestions(answers.exposure))} · ${QUESTION_LABEL[question.question - 1] ?? ''}`}
       </Text>
-      <Question body={question.body} title={question.title} />
+      <Question above="label" body={question.body} title={question.title} />
       <ContainerRoom choices={choices} question={question} room={room} />
       <View style={styles.answers}>
         {offeredWithin(question, choices, room).map((option) => (

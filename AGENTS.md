@@ -1176,6 +1176,16 @@ The same shape drew nothing whatsoever in the visual harness: `react-native-web`
 Measured 2026-08-12; the React Native tree had all three circles, so a phone drew them and only the picture was wrong.
 That is the shape of this class of defect, and the cure for both halves is the same one: a control is a control, and a drawing only draws.
 
+**A mark the design system draws as a pseudo-element takes no space, and its counterpart may not take any either.**
+`.tabbar button::before` is the current-tab mark, hung off the top edge of the destination at `position: absolute; top: 0`, so it costs neither its own 2dp nor the column's 4dp gap.
+Standing it in the flex column cost both, so the app's tab bar was 6dp taller than the drawing's on every tabbed screen and its mark sat 9dp below the hairline rather than against it; measured 2026-08-14, fixed 2026-08-15.
+Read what a rule does as well as what it draws before turning a `::before` into a `View`.
+
+**How far a heading stands under what precedes it is the caller's answer, not the heading's.**
+`Question` in `apps/app/src/ui/onboarding.tsx` takes `above`, and `TITLE_GAP_ABOVE` holds the three gaps the design system draws: nothing above takes none, a 40dp glyph takes `space.sm` and a label line takes `space.xs`.
+One unconditional margin instead put eight of the eleven onboarding screens 12dp low, and doubled the gap on the one screen that also gave its glyph a margin.
+`docs/visual-comparison-chrome-heights-2026-08-15.md` is the measurement, and it names the same unconditional-margin shape still open on the line under the title, where the nine drawings disagree with each other.
+
 The rest of the system, meaning the cards, the components and the voice, is still in its own design workspace.
 Ask for a card rather than approximating what it says.
 

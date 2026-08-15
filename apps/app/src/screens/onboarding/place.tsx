@@ -114,7 +114,7 @@ export function LiveScreen({ flow }: { readonly flow: OnboardingHandle }): React
   return (
     <>
       <SunIcon color={color('status.cold.base', scheme)} size={tokens.icon.size.xl} />
-      <Question body={WHY_LOCATION} title={WHERE_DO_YOU_LIVE} />
+      <Question above="glyph" body={WHY_LOCATION} title={WHERE_DO_YOU_LIVE} />
       <Text style={styles.promise}>{LOCATION_PROMISE}</Text>
       <Aside flow={flow} />
     </>

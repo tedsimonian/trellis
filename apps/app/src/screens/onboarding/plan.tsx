@@ -46,9 +46,6 @@ function createStyles(scheme: ColorScheme) {
     card: {
       marginTop: tokens.space.md,
     },
-    icon: {
-      marginBottom: tokens.space.sm,
-    },
     page: {
       backgroundColor: color('bg.canvas', scheme),
     },
@@ -154,10 +151,13 @@ export function TimeScreen({ flow }: { readonly flow: OnboardingHandle }): React
   const scheme = useScheme();
   return (
     <>
-      <View style={styles.icon}>
-        <ClockIcon color={color('status.rest.base', scheme)} size={tokens.icon.size.xl} />
-      </View>
-      <Question body={TIME_BODY} title={HOW_MUCH_TIME} />
+      {/* Bare, the way step 1 draws its own glyph: how far the title stands
+          under it belongs to the title's own margin, which is what `above`
+          asks for. A margin under the glyph as well drew the gap twice, so
+          this screen's whole block stood 12dp taller than the drawing's and
+          the centred stage put it 6dp high. */}
+      <ClockIcon color={color('status.rest.base', scheme)} size={tokens.icon.size.xl} />
+      <Question above="glyph" body={TIME_BODY} title={HOW_MUCH_TIME} />
       <View style={styles.answers}>
         {TIME_CHOICES.map(({ value, label }) => (
           <ChoiceButton
