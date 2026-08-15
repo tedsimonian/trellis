@@ -517,23 +517,33 @@ function statusSpace(status: StatusFixture): SpaceFixture {
  *
  * Every window is stated against `HARNESS_TODAY`, which is a Thursday, so the
  * weekday a kicker names is the one written beside it here.
+ *
+ * **A window has to hold its status for the whole of that day, not at one
+ * instant of it.** The day is not drawn at the fixture's own clock: `dayScreen`
+ * shows the last day the season reaches and reads it at the time of day it is
+ * now, so the instant behind a picture is whatever hour the capture ran at. A
+ * window that crossed a threshold at noon would photograph as two different
+ * statuses depending on when the shutter went, which is exactly what happened on
+ * 16 August 2026. `harness-garden.test.ts` sweeps the whole day for that reason.
  */
 const STATUS_JOBS: Readonly<Record<StatusFixture, CandidateSpec>> = {
-  // Closed this morning, so there is no bar left and the kicker carries what
-  // the bar would have said. It is this morning rather than three days ago
-  // because a window that closed before the day being drawn never reaches it:
-  // `coversDay` in `day/day.ts` requires the window to touch the day, so the
-  // day's own late card is always the one that ran out today.
-  late: { id: 'status-late-job', from: '2027-04-11', to: '2027-04-15T09:00:00.000Z' },
+  // Closed a millisecond into the day, which is the one shape a late card can
+  // take. `coversDay` in `day/day.ts` requires the window to touch the day being
+  // drawn, and `taskWindowState` requires the instant to be past its end, so the
+  // day's own late card is always one that ran out during it. Closing at the
+  // very top of the day leaves every instant of the day but that first
+  // millisecond drawing it late.
+  late: { id: 'status-late-job', from: '2027-04-11', to: '2027-04-15T00:00:00.001Z' },
   // A night that kills, closing on the Saturday. The frost template is what
   // `frostLowC` asks for.
   frost: { id: 'status-frost-job', from: '2027-04-15', to: '2027-04-18', frostLowC: FROST_LOW_C },
   // A run of hot days, on the same window, so the two weather cards differ by
   // exactly the thing the design system says has to tell them apart.
   heat: { id: 'status-heat-job', from: '2027-04-15', to: '2027-04-18', weather: true },
-  // Five and a half days of a seven-day window spent, which is past the three
-  // quarters the closing status is defined at, with one day left to run.
-  closing: { id: 'status-closing-job', from: '2027-04-10', to: '2027-04-17' },
+  // Seven of a nine-day window already spent at the top of the day and eight of
+  // it by the end, so the whole day is past the three quarters the closing
+  // status is defined at, with one day left to run.
+  closing: { id: 'status-closing-job', from: '2027-04-08', to: '2027-04-17' },
   // A fifth of an eight-day window spent, which is comfortable, closing on the
   // Wednesday.
   routine: { id: 'status-routine-job', from: '2027-04-14', to: '2027-04-22' },
