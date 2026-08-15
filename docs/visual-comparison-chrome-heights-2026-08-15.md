@@ -97,3 +97,11 @@ Four constants in `tools/visual-harness/src/divergences.ts` were measurements of
 
 Each is still the first row below the band its entry is about that neither side draws in.
 No threshold was touched, no entry was widened, and no entry gained or lost its authority.
+
+## The checked-in prototype pictures
+
+`tools/visual-harness/baseline` held the escape route at the 8dp head the design system corrected on 2026-08-15, so a run against it would have judged a correct app against a drawing that no longer exists.
+`plants.light.proto.png` and `plants.dark.proto.png` are refreshed from the fresh pull and nothing else is.
+That the rest are untouched is measured rather than assumed: a fresh `pnpm shots proto` over the same eleven surfaces reproduces the checked-in picture byte for byte on nine of them.
+The tenth is `onboarding-4`, which differs by 1,845 samples in rows 295 to 364 and nowhere else, over the compass rings.
+The prototype's own source differs from its pre-push copy in one line and that line is the escape route's padding, so the compass is a capture that does not settle to the same pixels rather than a drawing that changed, and it is left alone.
