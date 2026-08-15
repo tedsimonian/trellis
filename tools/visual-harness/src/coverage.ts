@@ -117,6 +117,36 @@ export const WITHOUT_COUNTERPART: readonly Uncounterparted[] = [
   },
   {
     side: 'app',
+    surface: 'day-late',
+    why: 'One of the six statuses `component-status-line.html` names. The prototype draws a three-job day of its own and none of the six on its own.',
+  },
+  {
+    side: 'app',
+    surface: 'day-frost',
+    why: 'The same. The prototype does draw a frost job, but as the first of its three rather than as the status on its own.',
+  },
+  {
+    side: 'app',
+    surface: 'day-heat',
+    why: 'The same, and the heat glyph is newer than the prototype: `component-status-line.html` drew it on 16 August 2026.',
+  },
+  {
+    side: 'app',
+    surface: 'day-closing',
+    why: 'The same. The prototype draws no job three quarters through its window.',
+  },
+  {
+    side: 'app',
+    surface: 'day-routine',
+    why: 'The same. The prototype draws a routine job as the third of its three.',
+  },
+  {
+    side: 'app',
+    surface: 'day-unconfirmed',
+    why: 'The same. `voice-confirmation.html` draws the question and the prototype does not.',
+  },
+  {
+    side: 'app',
     surface: 'signin-returning',
     why: 'No prototype counterpart. `screens-sign-in.html` draws it.',
   },
