@@ -37,7 +37,20 @@ export interface PrototypeSurface {
  * of the first one can show the picture re-packing: `harness-garden.ts` says why
  * for both. The names are the values `use-garden.harness.ts` reads.
  */
-export type HarnessGarden = 'prototype' | 'crowded';
+export type HarnessGarden =
+  | 'prototype'
+  | 'crowded'
+  /**
+   * One garden per status, each holding one job, so the day puts that job on
+   * the stage on its own. `apps/app/src/garden/harness-garden.ts` says why
+   * there are six of them rather than one garden of six jobs.
+   */
+  | 'status-late'
+  | 'status-frost'
+  | 'status-heat'
+  | 'status-closing'
+  | 'status-routine'
+  | 'status-unconfirmed';
 
 /** One surface of the app, as it exists on `develop` today. */
 export interface AppSurface {
@@ -583,6 +596,60 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Tasks',
     drawnWhen: 'Not today',
     steps: [],
+  },
+  {
+    name: 'day-late',
+    summary: 'The day, on a job past its own window. The late status.',
+    signedIn: true,
+    titledWhen: 'Tasks',
+    drawnWhen: 'Still open, 1 day past',
+    steps: [],
+    fixtureGarden: 'status-late',
+  },
+  {
+    name: 'day-frost',
+    summary: 'The day, on a job a frost closes. The frost status.',
+    signedIn: true,
+    titledWhen: 'Tasks',
+    drawnWhen: 'Frost before Saturday',
+    steps: [],
+    fixtureGarden: 'status-frost',
+  },
+  {
+    name: 'day-heat',
+    summary: 'The day, on a job a run of hot days closes. The heat status.',
+    signedIn: true,
+    titledWhen: 'Tasks',
+    drawnWhen: 'Heat before Saturday',
+    steps: [],
+    fixtureGarden: 'status-heat',
+  },
+  {
+    name: 'day-closing',
+    summary: 'The day, on a job three quarters through its window. The closing status.',
+    signedIn: true,
+    titledWhen: 'Tasks',
+    drawnWhen: 'Tomorrow is the last day',
+    steps: [],
+    fixtureGarden: 'status-closing',
+  },
+  {
+    name: 'day-routine',
+    summary: 'The day, on a job in a comfortable window. The routine status.',
+    signedIn: true,
+    titledWhen: 'Tasks',
+    drawnWhen: 'Any day up to Wednesday',
+    steps: [],
+    fixtureGarden: 'status-routine',
+  },
+  {
+    name: 'day-unconfirmed',
+    summary: 'The day, on a window that closed with nothing said. The unconfirmed status.',
+    signedIn: true,
+    titledWhen: 'Tasks',
+    drawnWhen: 'Nothing written down',
+    steps: [],
+    fixtureGarden: 'status-unconfirmed',
   },
   {
     name: 'season-sheet',

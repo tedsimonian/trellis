@@ -257,9 +257,6 @@ export function indexSummary(asking: number, quiet: number): string | null {
  */
 export const LATE = 'Late';
 
-/** What a row says when the weather is closing a window and nothing named it. */
-export const WEATHER = 'Weather';
-
 /**
  * When the next dated thing in a quiet space or container falls.
  *

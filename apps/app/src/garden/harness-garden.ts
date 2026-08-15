@@ -463,3 +463,163 @@ export const HARNESS_CROWDED_SEASON: Season = {
   spaces: CROWDED_SPACES,
   days: [],
 };
+
+/**
+ * The six statuses a card can be under, as gardens the harness can photograph.
+ *
+ * **Why they exist.** `component-status-line.html` settled six statuses on 16
+ * August 2026, one glyph and one hue each, and the reviewer's bar is a picture
+ * of each beside the card. The season the app opens on releases watering jobs
+ * and nothing else, so five of the six are unreachable in a picture without a
+ * fixture, and the two gardens above put at most four cards on a day because
+ * `renderRule.dayMaxCards` is four.
+ *
+ * So each of these is one space holding one job, which puts that job on the
+ * stage on its own. Nothing here is invented: the crop is one the seeded season
+ * curates, the container is a real kind, and every job goes through the same
+ * `candidateOf` the tests use, so each card is written by the real templates and
+ * its status is derived by the real `cardStatus` rather than asserted.
+ *
+ * The windows are chosen so each one lands on its own status at `HARNESS_CLOCK`,
+ * and the comment on each says which figure puts it there.
+ */
+export type StatusFixture = 'late' | 'frost' | 'heat' | 'closing' | 'routine' | 'unconfirmed';
+
+/**
+ * The same six as a list, in the order the design system's own table reads.
+ *
+ * Typed against the union so a seventh status cannot be added without a garden
+ * to photograph it in.
+ */
+export const STATUS_KEYS: readonly StatusFixture[] = [
+  'late',
+  'frost',
+  'heat',
+  'closing',
+  'routine',
+  'unconfirmed',
+];
+
+/** The one bed each status garden holds, labelled for the status it is drawn for. */
+function statusSpace(status: StatusFixture): SpaceFixture {
+  return {
+    id: `status-${status}`,
+    name: `The ${status} bed`,
+    containers: [{ id: `status-${status}-bed`, kind: 'raised_bed', label: 'the bed' }],
+    plantings: [
+      { id: `status-${status}-planting`, container: `status-${status}-bed`, crop: RADISH },
+    ],
+  };
+}
+
+/**
+ * The job each status garden opens on.
+ *
+ * Every window is stated against `HARNESS_TODAY`, which is a Thursday, so the
+ * weekday a kicker names is the one written beside it here.
+ *
+ * **A window has to hold its status for the whole of that day, not at one
+ * instant of it.** The day is not drawn at the fixture's own clock: `dayScreen`
+ * shows the last day the season reaches and reads it at the time of day it is
+ * now, so the instant behind a picture is whatever hour the capture ran at. A
+ * window that crossed a threshold at noon would photograph as two different
+ * statuses depending on when the shutter went, which is exactly what happened on
+ * 16 August 2026. `harness-garden.test.ts` sweeps the whole day for that reason.
+ */
+const STATUS_JOBS: Readonly<Record<StatusFixture, CandidateSpec>> = {
+  // Closed a millisecond into the day, which is the one shape a late card can
+  // take. `coversDay` in `day/day.ts` requires the window to touch the day being
+  // drawn, and `taskWindowState` requires the instant to be past its end, so the
+  // day's own late card is always one that ran out during it. Closing at the
+  // very top of the day leaves every instant of the day but that first
+  // millisecond drawing it late.
+  late: { id: 'status-late-job', from: '2027-04-11', to: '2027-04-15T00:00:00.001Z' },
+  // A night that kills, closing on the Saturday. The frost template is what
+  // `frostLowC` asks for.
+  frost: { id: 'status-frost-job', from: '2027-04-15', to: '2027-04-18', frostLowC: FROST_LOW_C },
+  // A run of hot days, on the same window, so the two weather cards differ by
+  // exactly the thing the design system says has to tell them apart.
+  heat: { id: 'status-heat-job', from: '2027-04-15', to: '2027-04-18', weather: true },
+  // Seven of a nine-day window already spent at the top of the day and eight of
+  // it by the end, so the whole day is past the three quarters the closing
+  // status is defined at, with one day left to run.
+  closing: { id: 'status-closing-job', from: '2027-04-08', to: '2027-04-17' },
+  // A fifth of an eight-day window spent, which is comfortable, closing on the
+  // Wednesday.
+  routine: { id: 'status-routine-job', from: '2027-04-14', to: '2027-04-22' },
+  // A window that closed with nothing said, which is a gap in the record rather
+  // than a job going wrong.
+  unconfirmed: {
+    id: 'status-unconfirmed-job',
+    from: '2027-04-14',
+    to: '2027-04-17',
+    asksAbout: 'status-routine-job',
+  },
+};
+
+/**
+ * What the card in each status garden says over its headline.
+ *
+ * The windows above were chosen to land on these, so this is the fixture saying
+ * what it is for rather than a second copy of the product's own words:
+ * `harness-garden.test.ts` runs the real `statusKicker` over each fixture and
+ * fails if any of them stops being true.
+ *
+ * The visual harness waits for one of these before the shutter, and
+ * `tools/visual-harness/src/surfaces.test.ts` looks for it in this file. Four of
+ * the six are composed at run time from a slack and a weekday, so a check
+ * reading only the copy modules could not see them, and a stale one costs a
+ * whole capture run.
+ */
+export const STATUS_KICKERS: Readonly<Record<StatusFixture, string>> = {
+  late: 'Still open, 1 day past',
+  frost: 'Frost before Saturday',
+  heat: 'Heat before Saturday',
+  closing: 'Tomorrow is the last day',
+  routine: 'Any day up to Wednesday',
+  unconfirmed: 'Nothing written down',
+};
+
+/**
+ * The garden behind one status: one space, one bed, one plant.
+ *
+ * @param status - Which of the six the card on it is under.
+ * @returns The garden, with the seeded season's own curated crop records.
+ */
+export function statusGarden(status: StatusFixture): Garden {
+  return { spaces: statusSpaces(status), crops: loadSeason().crops };
+}
+
+/** That garden's one space, as the non-empty list a season and a garden both take. */
+function statusSpaces(status: StatusFixture): Spaces {
+  return [gardenSpaceOf(statusSpace(status))];
+}
+
+/**
+ * The season behind it: one day, holding that one job.
+ *
+ * One job rather than six, because the day shows at most
+ * `renderRule.dayMaxCards` of them and a stack would put the status being
+ * photographed behind however many the order put in front of it.
+ *
+ * @param status - Which of the six.
+ * @returns The season, on that garden's own space.
+ */
+export function statusSeason(status: StatusFixture): Season {
+  return {
+    ...loadSeason(),
+    spaces: statusSpaces(status),
+    days: [
+      {
+        date: HARNESS_TODAY,
+        released: [
+          candidateOf({
+            ...STATUS_JOBS[status],
+            space: `status-${status}`,
+            planting: `status-${status}-planting`,
+          }),
+        ],
+      },
+    ],
+  };
+}

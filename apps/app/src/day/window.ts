@@ -3,6 +3,7 @@ import { familyOf } from '@trellis/task-engine';
 
 import { daysBetween, shortDate, windowDateOf } from './calendar';
 import { WINDOW_NAME_BY_FAMILY, daysLeftSentence, daysPastSentence } from './copy';
+import { weatherTag } from './weather';
 
 /**
  * The window bar, as numbers.
@@ -22,8 +23,12 @@ export type WindowFill = 'growth' | 'due' | 'cold';
  *
  * Three quarters, from the window bar card: "Past three quarters spent the fill
  * switches to ochre. That is the only automatic colour change in the system."
+ *
+ * Exported because the card's own status rule turns at the same point and the
+ * two are the same statement drawn twice. There were two copies of this number
+ * until 16 August 2026.
  */
-const CLOSING_FROM_SPENT_SHARE = 0.75;
+export const CLOSING_FROM_SPENT_SHARE = 0.75;
 
 /** The whole track, as a share. */
 const WHOLE_TRACK = 1;
@@ -77,9 +82,15 @@ export function spentShare(task: Task, at: Date): number {
   return Math.min(WHOLE_TRACK, Math.max(0, elapsed / length));
 }
 
-/** Which hue fills the bar: weather, a closing window, or routine work. */
+/**
+ * Which hue fills the bar: weather, a closing window, or routine work.
+ *
+ * The weather is the two events the design system names rather than every job
+ * the engine reads a forecast for, which is the same test the card's own status
+ * makes. See `./weather`, which is where both of them ask it.
+ */
 export function windowFill(task: Task, spent: number): WindowFill {
-  if (task.weather_dependent) return 'cold';
+  if (weatherTag(task) !== null) return 'cold';
   return spent >= CLOSING_FROM_SPENT_SHARE ? 'due' : 'growth';
 }
 
@@ -138,7 +149,7 @@ export function windowBar(task: Task, at: Date): WindowBar | null {
     endLabel: shortDate(lastUsableDate(task)),
     spent,
     fill: windowFill(task, spent),
-    closingHatch: task.weather_dependent ? closingHatchShare(task) : null,
+    closingHatch: weatherTag(task) === null ? null : closingHatchShare(task),
     sentence: daysLeftSentence(daysLeft(task, at)),
     name: WINDOW_NAME_BY_FAMILY[familyOf(task.template_id)],
   };

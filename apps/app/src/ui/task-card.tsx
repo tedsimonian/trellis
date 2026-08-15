@@ -112,12 +112,10 @@ function createStyles(scheme: ColorScheme) {
       gap: tokens.space.xs,
       marginTop: tokens.space.md,
     },
-    // The kicker over the headline on the day. The drawing sets ten under it and
-    // the spacing scale's neighbouring step is eight, so the step wins: `space`
-    // is the token document's own vocabulary for a gap and a card is not the
-    // place to spend a value the system does not carry.
+    // The kicker over the headline on the day. `component-status-line.html`
+    // draws twelve under it, which is the spacing scale's sm step exactly.
     kicker: {
-      marginBottom: tokens.space.xs,
+      marginBottom: tokens.space.sm,
     },
     status: {
       ...textStyle('bodyMedium'),

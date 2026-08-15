@@ -1,6 +1,5 @@
 import { loadSeason, type Season } from './day/season';
-import { HARNESS_GARDEN_KEY } from './garden/use-garden.harness.ts';
-import { HARNESS_SEASON } from './garden/harness-garden';
+import { harnessGardenAsked, harnessSeasonFor } from './garden/use-garden.harness.ts';
 import {
   SEASON_KEY,
   SeasonProvider as RealProvider,
@@ -52,27 +51,22 @@ function seededAsked(): boolean {
 const SEEDED = loadSeason();
 
 /**
- * Whether the harness also asked for the fixture garden.
+ * Whichever season the flags name, resolved once.
  *
  * A surface that draws eight spaces on the Garden tab and one behind it is a
  * garden disagreeing with itself, and the season sheet is where that shows: the
- * place line under a row is drawn only where a garden holds more than one space,
- * so the seeded season can never photograph it. Both flags are read the same
- * way and for the same reason; see `seededAsked` above.
+ * place line under a row is drawn only where a garden holds more than one
+ * space, so the seeded season can never photograph it. `harnessSeasonFor` in
+ * the garden's own stand-in is the single answer both halves read, which is
+ * what stops the two drifting again: until 16 August 2026 this file compared
+ * the garden's flag against a value nothing ever wrote, so every fixture
+ * surface but the Garden tab itself drew the seeded Minneapolis bed.
  *
- * @returns True where the fixture garden's own season is the one to draw.
+ * @returns The fixture's season where one was asked for, and the seeded one otherwise.
  */
-function fixtureGardenAsked(): boolean {
-  try {
-    return globalThis.localStorage.getItem(HARNESS_GARDEN_KEY) === 'on';
-  } catch {
-    return false;
-  }
-}
-
-/** Whichever season the flags name, resolved once. */
 function harnessSeason(): Season {
-  return fixtureGardenAsked() ? HARNESS_SEASON : SEEDED;
+  const which = harnessGardenAsked();
+  return which === null ? SEEDED : harnessSeasonFor(which);
 }
 
 /** The handle a harness run gets: a season already planted, and nothing to write. */

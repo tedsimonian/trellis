@@ -173,21 +173,24 @@ describe('the after line under the card', () => {
 });
 
 describe('the kicker over a card', () => {
-  it('names the day weather closes the window on', () => {
-    expect(deadlineKicker(3, 'Thursday', true)).toBe('Before Thursday');
+  it('names the weather that closes the window, and the day', () => {
+    // Frost and heat share one hue, so the words are the only thing that can
+    // say which. "Before Thursday" left that to the glyph.
+    expect(deadlineKicker(3, 'Thursday', 'Frost')).toBe('Frost before Thursday');
+    expect(deadlineKicker(3, 'Wednesday', 'Heat')).toBe('Heat before Wednesday');
   });
 
   it('states a routine window as a span rather than as a deadline', () => {
-    expect(deadlineKicker(5, 'Saturday', false)).toBe('Any day up to Saturday');
+    expect(deadlineKicker(5, 'Saturday', null)).toBe('Any day up to Saturday');
   });
 
   it('drops the weekday inside a day of the deadline, on either kind of job', () => {
-    expect(deadlineKicker(0, 'Wednesday', true)).toBe('Today is the last day');
-    expect(deadlineKicker(1, 'Thursday', false)).toBe('Tomorrow is the last day');
+    expect(deadlineKicker(0, 'Wednesday', 'Frost')).toBe('Today is the last day');
+    expect(deadlineKicker(1, 'Thursday', null)).toBe('Tomorrow is the last day');
   });
 
   it('names weeks once a weekday would be ambiguous', () => {
-    expect(deadlineKicker(15, 'Saturday', false)).toBe('Any time in the next two weeks');
+    expect(deadlineKicker(15, 'Saturday', null)).toBe('Any time within two weeks');
   });
 });
 
