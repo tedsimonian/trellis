@@ -2,6 +2,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
+import type { Bearing } from '../onboarding/answers';
 import type { SeasonSpan } from '../onboarding/span';
 import { textStyle, useScheme, useThemed } from '../theme';
 import { elevation } from './elevation';
@@ -64,11 +65,20 @@ const BAR_MIN_HEIGHT = tokens.icon.size.md + tokens.space['2xs'] + tokens.space.
 const COMPASS_BOX = { width: 300, height: 150 };
 const COMPASS_ARC = 'M20 130a130 130 0 01260 0';
 const COMPASS_PIVOT = { cx: 150, cy: 130, r: 9 };
-const BEARING_PLACES = {
+/**
+ * Where each bearing sits on the arc, keyed on the answer vocabulary itself.
+ *
+ * `Record<Bearing, ...>` rather than a table of its own, so a bearing added to
+ * `AspectAnswer` with nowhere to draw it fails to compile. This had been the
+ * other way round, with the drawing declaring a second `Bearing` of its own
+ * that happened to agree; the two would have parted the first time either side
+ * gained a direction.
+ */
+const BEARING_PLACES: Readonly<Record<Bearing, { readonly cx: number; readonly cy: number }>> = {
   east: { cx: 60, cy: 86 },
   south: { cx: 150, cy: 42 },
   west: { cx: 240, cy: 86 },
-} as const;
+};
 
 /**
  * How big a bearing is drawn, chosen and not.
@@ -728,9 +738,6 @@ function CardTitle({
     </>
   );
 }
-
-/** Which way the space faces, on the arc the prototype draws. */
-export type Bearing = keyof typeof BEARING_PLACES;
 
 /**
  * A length in the drawing's own units, as a share of the box it is drawn in.

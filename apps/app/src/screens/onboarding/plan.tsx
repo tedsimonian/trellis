@@ -20,12 +20,12 @@ import {
   WHAT_IS_THIS_BED_FOR,
   WHICH_WAY_DOES_IT_FACE,
 } from '../../onboarding/copy';
-import type { AspectAnswer } from '../../onboarding/answers';
+import type { AspectAnswer, Bearing } from '../../onboarding/answers';
 import type { OnboardingHandle } from '../../onboarding/use-onboarding';
 import { useScheme, useThemed } from '../../theme';
 import { ChoiceButton, PrimaryButton, QuietButton } from '../../ui/controls';
 import { ClockIcon } from '../../ui/icons';
-import { Card, Compass, Note, Question, type Bearing } from '../../ui/onboarding';
+import { Card, Compass, Note, Question } from '../../ui/onboarding';
 import { PurposeChoices } from '../../ui/purpose-choices';
 
 /**

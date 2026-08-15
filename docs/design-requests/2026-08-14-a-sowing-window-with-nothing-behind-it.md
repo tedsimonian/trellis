@@ -1,5 +1,11 @@
 # A crop whose sowing window shut and has no second one: what the design system does not yet cover
 
+**Answered 16 August 2026.**
+`scenario-plant-list.html` now draws this refusal, and it settled the words the app had coined.
+The label is `Past its sowing window` and the sentence is `It shut 46 days ago and this crop has no second sowing`.
+`Too late to sow this year` is refused by the card by name, for standing one verb away from `Too late to start this year` on a list a gardener meets both on.
+`apps/app/src/onboarding/copy.ts` writes the card's words, and the rest of this file is kept as the record of what was asked.
+
 Staged for hand-back to the design project.
 Nothing here was written into the design system: firstmate owns every write to it.
 Each item names the card it belongs beside, what the app does today, and why.

@@ -1,4 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
+import { tokens } from '@trellis/design-tokens';
 import {
   defaultUnitPreferences,
   formatIsoDate,
@@ -11,6 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { loadSeason } from '../day/season';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { NO_ANSWERS, type OnboardingAnswers } from './answers';
+import { noSowingLeftLine, runsPastSeasonLine, tooLateThisYearLine } from './copy';
 import { depthBands, lengthBands } from './bands';
 import { shortlistFrom } from './facts';
 import { plannedSeason } from './season-for';
@@ -263,7 +265,7 @@ describe('a crop whose record states no late sowing', () => {
     const reason = struggleOn('cantaloupe', '2027-06-20')?.reason ?? '';
 
     expect(reason).toBe(
-      'Too late to sow this year. Its sowing window shut 46 days ago and this crop has no second one.',
+      'Past its sowing window. It shut 46 days ago and this crop has no second sowing.',
     );
   });
 
@@ -279,5 +281,39 @@ describe('a crop whose record states no late sowing', () => {
     // rows are next to each other on the same list, so the check has to tell
     // them apart off the record rather than off the date.
     expect(struggleOn('radish', '2027-06-20')).toBeNull();
+  });
+});
+
+describe('the three refusals the calendar writes', () => {
+  // Any figure at all. A label is the sentence up to its first full stop, and
+  // every number these three write falls after it.
+  const EXAMPLE_DAYS = 40;
+
+  // The three labels, which is each sentence up to its first full stop. The
+  // plant-list card draws every one of them alone as the kicker beside a crop
+  // name on the escape-route teaser, where there is no sentence under it to
+  // tell two labels apart.
+  const labels = [
+    runsPastSeasonLine(EXAMPLE_DAYS, EXAMPLE_DAYS),
+    tooLateThisYearLine(EXAMPLE_DAYS, EXAMPLE_DAYS),
+    noSowingLeftLine(EXAMPLE_DAYS),
+  ].map((line) => line.slice(0, line.indexOf('.')));
+
+  it('opens each one with different words', () => {
+    // `scenario-plant-list.html`: "No two refusals may open with the same
+    // words". A Minneapolis raised bed on 20 June 2027 draws cabbage,
+    // cantaloupe and cauliflower next to each other, so a gardener meets at
+    // least two of these on one screen. "Too late to sow this year" was refused
+    // by name for standing one verb away from "Too late to start this year".
+    expect(new Set(labels).size).toBe(labels.length);
+    expect(labels).not.toContain('Too late to sow this year');
+  });
+
+  it('holds each one inside the kicker cap', () => {
+    // The card measures them at 21, 27 and 22 characters, and states that a
+    // fourth reason is bound by the same cap.
+    for (const label of labels) {
+      expect(label.length).toBeLessThanOrEqual(tokens.renderRule.kickerMaxChars);
+    }
   });
 });
