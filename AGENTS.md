@@ -1021,11 +1021,14 @@ The gate is `packages/task-engine/src/copy-length.test.ts`, a test rather than a
 It reads both caps from `@trellis/design-tokens`, so moving one in the design system moves the gate with it.
 No headline carries a slot the gardener typed, such as a container label, because free text has no length a cap can hold it to; the card body carries it instead.
 
-**The status kicker is not gated, and does not fit the cap the system states for it.**
+**The status kicker is not gated, and the cap it has to meet is 31.**
 The kicker over a task card on the day is written by `apps/app/src/day/copy.ts`, not by the engine, so `copy-length.test.ts` never sees it and no other gate measures it.
-`renderRule.kickerMaxChars` is 28 and is honoured nowhere in this repository.
-Every kicker shape is inside it except "Any time in the next {n} weeks", which measures 29 to 32.
-The design system's own drawn specimen is that same 30-character sentence, in `scenario-onboarding.html`, so the token and the specimen disagree and the wording is the captain's to settle before a gate can be written.
+`renderRule.kickerMaxChars` moved from 28 to 31 on 15 August 2026, and is honoured nowhere in this repository.
+The captain settled the wording in the same breath: "Any time in the next {n} weeks" measured 29 to 32 and took a second row at four of the nine counts it takes, so the design system reads "Any time within {n} weeks" from that date and `deadlineKicker` still writes the old sentence.
+`deadlineKicker` also writes "Before {weekday}" where weather closes the window, and the system's own two shapes are "Frost before {weekday}" and "Heat before {weekday}", because frost and heat share one hue and a glyph cannot carry the difference between them.
+`WEATHER_TAGS` in the same file already holds both words and `statusKicker` already reads the tag, so the second is the same size of change as the first, and a gate over this file can be written once both are made.
+Measure a new shape rather than counting it: at 412dp the words in the day's card get 291.00dp and the longest surviving form measures 259.83dp.
+Two 31-character forms of the same sentence measured 287.55dp and 287.84dp, both inside that box, and only the narrower of the two took a second row, so the count is the cheap test and the rendered card is the real one.
 
 **A task that says "get this" is dated backwards from the job that needs it.**
 `packages/task-engine/src/acquire.ts` is the `acquire` family, and it is the one rule that reasons over the whole space rather than over a single planting, so it runs after the others in `SPACE_RULES`.
@@ -1150,11 +1153,13 @@ The package has no hand-written source, which is why its `exports` point straigh
 When it refuses, it names the exact key paths that moved and quotes both sides around the change, so nobody has to diff two thousand-line documents by hand to find one sentence.
 `tools/design-sync/src/document-diff.ts` is the comparison and `drift-report.ts` is what it prints.
 The reason is measured rather than assumed: on 2026-08-13 the committed token file and the live project both said version 3.3.0 and differed at `type.scale.titleMedium.usage`.
-A version moves when a key is added, removed or renamed, and an edited value is none of those, so a `usage` string can move on either side without the number ever changing.
+When that happened a version moved only for a key added, removed or renamed, and an edited value was none of those, so a `usage` string could move on either side without the number ever changing.
+A changed value is a patch from 15 August 2026, so that same pair would now read 3.3.0 against 3.3.1, and the check still compares content rather than the number, because only firstmate can move the design project's half and a copy that has not been pulled carries whatever version it was written with.
 `usage` is not decoration, because it is what decides which type step a heading takes.
 The report says so in as many words when the two copies declare the same version, because that is the case a reader would otherwise call a false alarm.
 
 **The token version still moves whenever a key is added, removed or renamed**, under ordinary semantic versioning, so a removal is a major bump.
+A changed value is a patch, settled by the captain on 15 August 2026: `renderRule.kickerMaxChars` going from 28 to 31 took the version from 3.5.0 to 3.5.1.
 It is a field inside `tokens.json`, which is generated, so bump it in the token file the pull reads and regenerate rather than editing the generated copy.
 It is how a person reads what changed between two pulls; nothing gates on it, for the reason above.
 
