@@ -1386,10 +1386,13 @@ Both cards draw four states each and only one of the eight is reachable in a bro
 `apps/app/src/google-auth.harness.ts` answers whatever the surface's `authAt` names, and delegates to the real module off the flag.
 Both screens, both controls and every sentence in the picture are the real ones, and the two failure sentences are imported from the modules that produce them rather than retyped.
 
-**A surface with no steps waits on its own `drawnWhen`, not on a home sentence.**
-`readyTextFor` in `tools/visual-harness/src/app-web.ts`.
-The sign-in screen's returning variant draws Welcome back and none of the first run's prose, so a run that waited on the signed-out home sentence waited its whole ten minutes out on a screen that was already on the display, then reported a bundling failure.
+**What proves the app is ready is `tools/visual-harness/src/ready.ts`, and it is the router rather than any sentence.**
+A surface with no steps is already the one the harness asked for, so it waits on its own `drawnWhen`: the sign-in screen's returning variant draws Welcome back and none of the first run's prose, so a run that waited on the signed-out home sentence waited its whole ten minutes out on a screen that was already on the display, then reported a bundling failure.
 Measured 2026-08-12, and it is the same failure onboarding already had a special case for.
+A surface with steps is reached by pressing them, and for the signed-in half the gate is `Tasks` in the document title, which React Navigation writes from the innermost focused route on the web.
+Two sentences were tried there and both failed for the same reason: the tab bar's own labels are on every signed-in screen, so the gate passed on whatever screen was up (2026-08-11), and `Not today` is a deferral control on a task card, so the crowded fixture's empty day never drew it and `garden-crowded` could not be photographed at all (2026-08-16).
+A signal that depends on what a fixture's season holds is not a signal about the app being up.
+Never gate on product copy the day can decide; the title is the app's own claim about which screen is on top, and the harness already checks it after the steps.
 
 **A stand-in names its own file, and it is the only import in the app that names one.**
 `metro.config.js` resolves `x.harness.ts` in place of `x.ts` under the harness flag, and the stand-in reaches the module it replaced by writing `./x.ts` rather than `./x`.
