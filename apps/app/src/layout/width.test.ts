@@ -72,3 +72,57 @@ describe('the reading measure', () => {
     expect(readingMeasure(FLOOR)).toBe(320);
   });
 });
+
+/**
+ * The figures `screens-at-every-width.html` publishes, derived rather than
+ * restated.
+ *
+ * Every one of them is the block and a token the app already holds, so a card
+ * whose measurement moved and a repository that did not follow cannot both stay
+ * green. The two that are not here belong to the modules that own them: the
+ * carousel card is in `garden/scale.test.ts` and the plot scene's two caps are
+ * `plot-scene.tsx`'s own tokens.
+ */
+describe('the measurements the card publishes', () => {
+  it('leaves the block whole beside the rail, at every width the rail is drawn at', () => {
+    const beside = (width: number): number => width - tokens.layout.navRailWidth;
+    // Section 4's own figures: the sheet frame is the content region beside the
+    // rail, and the block caps inside that.
+    expect(beside(UNFOLDED_PORTRAIT)).toBe(627);
+    expect(beside(UNFOLDED_LANDSCAPE)).toBe(743);
+    expect(beside(tokens.layout.bandMediumFrom)).toBe(520);
+  });
+
+  it('puts the canvas the card measures either side of the block', () => {
+    const canvas = (region: number): number => (region - CONTENT_BLOCK_MAX) / 2;
+    // Beside a rail, which is sections 3 and 12.
+    expect(canvas(UNFOLDED_PORTRAIT - tokens.layout.navRailWidth)).toBe(107.5);
+    expect(canvas(UNFOLDED_LANDSCAPE - tokens.layout.navRailWidth)).toBe(165.5);
+    // On sign-in, which carries no navigation at any width. Section 1.
+    expect(canvas(UNFOLDED_PORTRAIT)).toBe(147.5);
+  });
+
+  it('measures 380 inside a sheet rather than 372, which the reference phone already draws', () => {
+    // Section 8. A sheet spends `space.md` each side rather than a gutter, so
+    // the measure inside one is wider than the measure on a screen.
+    const inSheet = CONTENT_BLOCK_MAX - tokens.space.md * 2;
+    expect(inSheet).toBe(380);
+    // The counted field's two controls, end to end across that measure.
+    expect(inSheet - tokens.touch.control).toBe(324);
+  });
+
+  it('leaves the diary entry the block less its date lane and a gutter', () => {
+    // Section 9. The lane is `layout.spineGutter` measured from the screen
+    // edge, and `ui/diary-entry.tsx` builds the same distance from the other
+    // side: a `space.xl` date margin and a `space.md` gap, after the gutter
+    // every surface already takes. The two have to agree or the date stops
+    // sitting beside the entry it dates.
+    expect(tokens.layout.screenGutter + tokens.space.xl + tokens.space.md).toBe(
+      tokens.layout.spineGutter,
+    );
+    const entry = (width: number): number =>
+      contentBlockWidth(width) - tokens.layout.spineGutter - tokens.layout.screenGutter;
+    expect(entry(UNFOLDED_PORTRAIT)).toBe(324);
+    expect(entry(FLOOR)).toBe(272);
+  });
+});
