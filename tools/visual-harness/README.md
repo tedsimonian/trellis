@@ -41,6 +41,11 @@ The flag is the browser route only; `--via device` photographs the panels a hand
 
 Every run prints which widths it judged and says plainly that it says nothing about any other.
 
+**The prototype side has one width and cannot be given another, so a four-width capture wants `--width 412` when it is compared.**
+The prototype is a fixed drawing of the reference phone, and the design system's responsive specimens are a different document this harness has no mapping for, so there is nothing to photograph a prototype surface at 707 against.
+`compare` therefore reports one missing counterpart per app picture away from 412 and fails the run, which is a true statement rather than a defect: the pictures it was asked to judge are not there.
+`pnpm shots compare --out <dir> --width 412` narrows it to the width both sides have and the run judges its 44 pairs and passes.
+
 ## The flags
 
 | Flag                              | What it does                                                                                                                   |
