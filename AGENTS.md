@@ -375,6 +375,21 @@ A sign-in that cannot write the profile row ends the session rather than leaving
 Garden draws the gardener's spaces, Diary is the book the season files itself into, and You is the account, the theme and the two unit settings.
 Every value any screen draws with comes from `@trellis/design-tokens`, in both themes; see "The design system" and "The theme".
 
+**The whole change above the reference phone is that one block stops growing.**
+`apps/app/src/layout/width.ts` is `foundations-screen-size.html` and `screens-at-every-width.html` as arithmetic, with no React and no device in it, and `layout/use-width.ts` is the three readings a surface asks for.
+`layout.readingColumnMax` is 372, which is exactly what a 412dp phone draws between its two gutters, so the block that carries it is 412: cap that one box, centre it, and every width from 412 up draws the reference phone with canvas either side and nothing inside it moved.
+`apps/app/src/ui/block.tsx` is that cap, and every screen wraps its bar and everything under it in one `ContentBlock` rather than capping each child, because capping each child lets a short one and a wide one settle on different edges.
+Three things change above 412 and there is no fourth: the bottom bar becomes a left rail from `layout.bandMediumFrom`, a drawn box grows until it meets `layout.drawnBoxMaxWidth` and `layout.drawnBoxMaxHeight`, and the surplus either side is `bg.canvas` and holds nothing.
+**There is no second column at medium and no grid on any surface**: the reading measure at 707dp is the same 372 it is at 412dp, so a cap that binds continuously leaves no surplus to grid into, and the design system refuses a two-column space index and a two-column hour list by name.
+The narrowest supported width is 360; check every surface there as well as at 412.
+
+**The rail is the bottom bar in the other arrangement, not a second component.**
+`component-navigation-rail.html`, drawn by `TabBar` in `navigation.tsx`: the same four destinations, the same glyphs and the same mark, with only the axis they run along different and the mark read onto the trailing edge instead of the top.
+`tabBarPosition` and the arrangement `TabBar` draws both come from one `useNavigationRail()` reading, so the navigator and the bar cannot disagree.
+A pushed screen keeps the rail and loses the bar, because the two chrome pieces are on different axes; sign-in and onboarding carry neither at any width.
+A sheet and its scrim start after the rail through `useRailInset()`, because a rail is persistent navigation and a sheet that covered it would put a gardener behind a scrim with no way back to another tab.
+The four tab surfaces pay the bottom inset themselves once the bar is no longer at the foot, which is `useTabBottomInset()`.
+
 **Every screen is split into decisions and drawing, and the decisions are where the rules live.**
 `apps/app/src/day/`, `apps/app/src/garden/` and `apps/app/src/diary/` are pure TypeScript with no React in them: the day's stack, its order and its cap, the window bar arithmetic, the status hues, the whole garden ladder and its geometry, the diary's chapters, and every sentence the product writes around the engine's own copy.
 `apps/app/src/ui/` and `apps/app/src/screens/` draw what those modules decide and hold no rule of their own.
@@ -1376,6 +1391,11 @@ Seven surfaces were excused whole until 2026-08-14, which meant the instrument h
 Every entry now names the band or box its own sentence is about, with the seam measured off both pictures into a named constant, so a screen excused its copy is still judged on its chrome and its geometry.
 One entry is whole-picture, `signin`, because `repo` is a photograph of the old repository screen and carries no authority to judge anything against; `divergences.test.ts` fails on a second.
 `docs/visual-comparison-register-regions-2026-08-14.md` holds what each surface scores once judged.
+
+**Width is an axis of the capture, and `--frame` is how another one is asked for.**
+`pnpm shots:app --frame 360x800,412,707x823,823x707` writes four sets in one run, and every picture away from the drawn 412 carries the width in its name as `tasks@707.light.app.png`.
+Both figures are taken rather than the width alone, because a panel rotated is a different height too.
+The flag is the browser route only: `--via device` photographs the panels a handset actually has and refuses a frame rather than ignoring one.
 
 **The app has a web target now, and it exists only for this.**
 `platforms` in `app.config.ts` names `web`, and `react-dom` and `react-native-web` are devDependencies of the workspace root.

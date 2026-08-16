@@ -1050,10 +1050,14 @@ export async function captureAppWeb({
   readonly port: number;
   readonly facePort: number;
 }): Promise<readonly string[]> {
-  const started = await startAppServer(port);
-  refuseReusedServer(started, surfaces);
+  // The face server first, because it is the one that can refuse. A port a
+  // neighbour already answers on is the ordinary way this run ends, and taking
+  // the dev server first left an Expo process running with nothing to stop it:
+  // the guard below throws before the `finally` that would have.
   const faceServer = await servePinnedFace(facePort);
+  const started = await startAppServer(port);
   try {
+    refuseReusedServer(started, surfaces);
     const url = `http://${LOOPBACK}:${String(port)}/`;
     const storageKey = sessionStorageKey(await readSupabaseUrl(port));
 
