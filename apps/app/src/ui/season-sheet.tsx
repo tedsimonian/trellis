@@ -127,6 +127,9 @@ const STATUS_COLOURS = { light: statusColours('light'), dark: statusColours('dar
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
+    // The reading block inside the sheet's own frame. It shrinks with the sheet
+    // rather than filling it, because the sheet is as tall as its rows up to
+    // its own ceiling.
     block: {
       flexShrink: 1,
     },

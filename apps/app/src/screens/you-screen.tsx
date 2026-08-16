@@ -80,12 +80,6 @@ function createStyles(scheme: ColorScheme) {
       paddingHorizontal: tokens.layout.screenGutter,
       paddingTop: tokens.space['2xs'],
     },
-    // The scroll's own content. The card pads it `0 12px 16px`, so the rows sit
-    // closer to the edge than the screen gutter puts anything else: a full-width
-    // list is what makes each row a target rather than a card.
-    //
-    // The gap is what separates one group from the next, and it is the card's
-    // 16dp margin above a heading read as the spacing step it lands on.
     // The one block the list is drawn in: the title and every row take the same
     // left edge and the same width. Uncapped, a row's name and its value stand
     // at opposite ends of the panel with a chevron a screen away from the
@@ -93,6 +87,12 @@ function createStyles(scheme: ColorScheme) {
     block: {
       flex: 1,
     },
+    // The scroll's own content. The card pads it `0 12px 16px`, so the rows sit
+    // closer to the edge than the screen gutter puts anything else: a full-width
+    // list is what makes each row a target rather than a card.
+    //
+    // The gap is what separates one group from the next, and it is the card's
+    // 16dp margin above a heading read as the spacing step it lands on.
     list: {
       gap: tokens.space.md,
       paddingBottom: tokens.space.md,

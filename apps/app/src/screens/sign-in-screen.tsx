@@ -79,6 +79,16 @@ import { RestBand } from '../ui/weather-band';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
+    // The one block the screen is drawn in, and the gutter is on it rather than
+    // on the canvas: the canvas is the ground and runs the whole screen, and the
+    // block is what stops growing. The mark, the title, the line and the control
+    // therefore all take the same left edge at every width. At 707 that leaves
+    // 147.5dp of canvas each side, and no rail, because sign-in is the one
+    // surface with no navigation at any width.
+    block: {
+      flex: 1,
+      paddingHorizontal: tokens.layout.screenGutter,
+    },
     // The one control, and whatever has to be said about it, pinned to the
     // bottom of the screen. One gap rather than a margin on each line, because
     // the card's measurement table gives the same 12dp to all three of the gaps
@@ -86,14 +96,6 @@ function createStyles(scheme: ColorScheme) {
     // note. The padding under it is added to the phone's bottom inset at draw
     // time, so the card's 16dp is measured from the gesture bar rather than from
     // the edge of the glass.
-    // The one block the screen is drawn in, and the gutter is on it rather than
-    // on the canvas: the canvas is the ground and runs the whole screen, and
-    // the block is what stops growing. The mark, the title, the line and the
-    // control therefore all take the same left edge at every width.
-    block: {
-      flex: 1,
-      paddingHorizontal: tokens.layout.screenGutter,
-    },
     foot: {
       gap: tokens.space.sm,
     },
