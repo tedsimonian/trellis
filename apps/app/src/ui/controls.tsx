@@ -140,11 +140,19 @@ const WORKING_PIP_OPACITIES = [0.9, 0.55, 0.25] as const;
 /**
  * The arrow at the end of a counted line that leads somewhere, in dp.
  *
- * `.seasonlink svg` draws 12. The icon scale starts at 20, so there is no step
- * anywhere near it: this arrow is set beside 13.5dp text and a 20dp glyph would
- * outweigh the words it follows.
+ * `icon.size.sm`, which is the icon scale's floor and what every drawing of
+ * `.seasonlink svg` has ever set: 20 by 20 in all nine cards that state the
+ * control and in the prototype's own stylesheet, with no smaller figure
+ * anywhere. This constant said 12 and claimed the card drew 12, which was
+ * false. `foundations-iconography.html` settles it in its own words: an inline
+ * mark beside text is 20dp, that is a floor rather than a default, and "where
+ * 20dp looks heavy against the words, the drawing around it changes and the
+ * mark does not shrink". The 12 retired here is one of the five figures that
+ * card names as the drift it was written to end. The app already holds the
+ * other four glyphs beside smaller words to the same step: the status line's
+ * flake stands at 20 beside 13dp, and the diary badge's leaf at 20 beside 13dp.
  */
-const COUNTED_ARROW_SIZE = 12;
+const COUNTED_ARROW_SIZE = tokens.icon.size.sm;
 
 /**
  * The label and its three pips as one line, so the pips read as punctuation on

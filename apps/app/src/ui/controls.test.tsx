@@ -266,6 +266,26 @@ describe.each(SCHEMES)('the counted line where it leads somewhere, in %s', (sche
     expect(label['borderBottomWidth']).toBe(tokens.border.meaningful);
   });
 
+  it('carries the arrow at the icon scale’s floor, beside the smaller words', async () => {
+    // `.seasonlink svg` is 20 by 20 in every card that states this control and
+    // in the prototype's own stylesheet, and the iconography card makes 20 the
+    // floor for a mark on a line of words rather than a size to be judged
+    // against the type step beside it. This drew 12 until 16 August 2026, which
+    // was one of the five figures that card names as the drift it retired. Held
+    // against the token rather than against 20 so the two cannot part.
+    await draw(<CountedLine label={COUNT} onPress={() => undefined} />, scheme);
+    const arrow = drawn(
+      screen.getByRole('button', { name: new RegExp(COUNT, 'u') }).children[1],
+      'counted line arrow',
+    );
+
+    expect(arrow.props['width']).toBe(tokens.icon.size.sm);
+    expect(arrow.props['height']).toBe(tokens.icon.size.sm);
+    // The words it follows are the smaller half of the pair, which is the whole
+    // case the floor exists for: the mark holds and the row makes room.
+    expect(tokens.type.scale.counted.size).toBeLessThan(tokens.icon.size.sm);
+  });
+
   it('comes up to the primary ink when it is pressed', async () => {
     await draw(<CountedLine label={COUNT} onPress={() => undefined} />, scheme);
 
