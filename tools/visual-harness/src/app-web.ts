@@ -10,6 +10,7 @@ import { tokens } from '@trellis/design-tokens';
 import * as chrome from './chrome.js';
 import { captureFileName, type Theme } from './device.js';
 import { pinTextFace, servePinnedFace } from './pinned-face.js';
+import { readySignalFor, sentenceSignal, SIGN_IN_SCREEN, type Signal } from './ready.js';
 import { closeServer, LOOPBACK, portAnswers } from './server.js';
 import type { AppSurface } from './surfaces.js';
 import { countOf, formatDuration, formatSpans, startTrace, type Trace } from './trace.js';
@@ -631,28 +632,11 @@ async function navigate(target: string): Promise<void> {
   throw new Error(`The browser never reached ${target}. It is still on another page.`);
 }
 
-/**
- * Whether this text is on the screen the app has on top, ignoring case.
- *
- * The screen on top and not the whole page. `chrome.pageText` says why the two
- * differ and what reading the whole page cost.
- *
- * Without case, because a name comes back as the design system's own copy while
- * several labels are drawn in capitals.
- *
- * @param text - Everything the page is holding, in both halves.
- * @param needle - The text to look for.
- * @returns Whether the screen on top is drawing it.
- */
-function says(text: chrome.PageText, needle: string): boolean {
-  return text.visible.toLowerCase().includes(needle.toLowerCase());
-}
-
-/** How a wait for a surface ended. */
-type Arrival = 'drawn' | 'signed-out';
+/** How a wait for a signal ended. */
+type Arrival = 'shown' | 'signed-out';
 
 /**
- * What the app has drawn, out of one reading of the page.
+ * What the app is showing, out of one reading of the page.
  *
  * A surface behind the session is watched for the sign-in screen as well, and
  * that is not a nicety. The session is seeded under a key derived from the
@@ -667,20 +651,20 @@ type Arrival = 'drawn' | 'signed-out';
  * bridge every other browser command uses and asking it twice a poll doubled the
  * cost of the harness's busiest loop.
  *
- * @param text - Everything the page is holding.
- * @param needle - Text that is on the surface and nowhere before it.
+ * @param page - What one reading of the page said.
+ * @param signal - What the app has to show.
  * @param signedIn - Whether the surface is behind the session.
- * @returns What the app has drawn, or null while it has drawn neither.
+ * @returns What the app is showing, or null while it is showing neither.
  */
-function arrivalIn(text: chrome.PageText, needle: string, signedIn: boolean): Arrival | null {
-  if (says(text, needle)) return 'drawn';
+function arrivalIn(page: chrome.PageReading, signal: Signal, signedIn: boolean): Arrival | null {
+  if (signal.shown(page)) return 'shown';
   if (!signedIn) return null;
-  return says(text, SIGNED_OUT_TEXT) ? 'signed-out' : null;
+  return SIGN_IN_SCREEN.shown(page) ? 'signed-out' : null;
 }
 
-/** What a wait for a surface cost, and what it found. */
+/** What a wait for a signal cost, and what it found. */
 interface Waited {
-  /** What the app drew. */
+  /** What the app showed. */
   readonly arrival: Arrival;
   /** How many times the page was read. */
   readonly looks: number;
@@ -697,44 +681,6 @@ function describeWait(waited: Waited): string {
 }
 
 /**
- * Waits for one of those two answers, or gives up.
- *
- * **What it says when it gives up is the point.** A wait that only reports that
- * the app never drew something reads as a slow screen and is answered with a
- * longer deadline, which is how a day went on 2026-08-11. So this says how long
- * it waited, how many times it looked, what the screen on top was drawing, and
- * whether the words it wanted were on a screen the app was holding out of sight
- * behind that one. The last of those separates a screen that never arrived from
- * a step that never moved off the screen before it.
- *
- * @param needle - Text that is on the surface and nowhere before it.
- * @param signedIn - Whether the surface is behind the session.
- * @returns What the app drew, and what the wait cost.
- * @throws {Error} When the app never draws at all.
- */
-async function waitForText(needle: string, signedIn: boolean): Promise<Waited> {
-  const deadline = Date.now() + RENDER_TIMEOUT_MS;
-  const began = Date.now();
-  let looks = 0;
-  let text: chrome.PageText = { visible: '', buried: '' };
-
-  while (Date.now() < deadline) {
-    text = await chrome.pageText();
-    looks += 1;
-    const arrival = arrivalIn(text, needle, signedIn);
-    if (arrival !== null) return { arrival, looks };
-    await chrome.wait(RENDER_POLL_MS);
-  }
-
-  const behind = text.buried.toLowerCase().includes(needle.toLowerCase())
-    ? ' It is on a screen the app is holding behind the one on top, so the step before this one never moved off that screen.'
-    : '';
-  throw new Error(
-    `The app never drew ${needle}. It waited ${formatDuration(Date.now() - began)} and looked ${String(looks)} times.${behind}\nThe screen on top drew: ${text.visible.slice(0, PAGE_TEXT_QUOTED)}\nCheck the Expo output for a bundling failure.`,
-  );
-}
-
-/**
  * How much of the page's own text a failure quotes, in characters.
  *
  * Enough to recognise which screen is up and no more, because the rest of the
@@ -743,23 +689,76 @@ async function waitForText(needle: string, signedIn: boolean): Promise<Waited> {
 const PAGE_TEXT_QUOTED = 300;
 
 /**
- * What the app draws once it is back where every run starts.
+ * What the page was showing when a wait gave up, in the words the failure prints.
  *
- * Both are text that one screen says and no other does. The tab bar's own
- * labels were here until 2026-08-11, and `Tasks` is drawn by the tab bar on
- * every signed-in screen, so the gate passed on whatever screen happened to be
- * up and the steps were then clicked against it. `apps/app/src/day/copy.ts` and
- * `apps/app/src/sign-in/copy.ts` are where these two are written, and they are
- * restated rather than imported: the app is bundled by Metro and this harness
- * is run by Node, and the two programs are kept apart on purpose.
+ * The two answers are different failures and a reader has to be able to tell
+ * them apart. A page with nothing on it at all never received a bundle, and the
+ * dev server's own output is where that is; a page with a screen on it drew
+ * something and the wait was for the wrong thing or on the wrong screen, and
+ * the title names which screen it was.
+ *
+ * @param page - The last reading taken.
+ * @returns What to say about it.
  */
-const HOME_TEXT = {
-  signedOut: 'You will not be asked for anything else until it is needed.',
-  signedIn: 'Not today',
-} as const;
+function whatThePageShowed(page: chrome.PageReading): string {
+  if (page.visible.trim() === '') {
+    return 'The page drew nothing at all, so the bundle never reached the browser. The dev server output above is where that failure is.';
+  }
+  return `The router said the screen on top was ${page.title}, and it drew: ${page.visible.slice(0, PAGE_TEXT_QUOTED)}`;
+}
 
-/** A sentence only the sign-in screen says. */
-const SIGNED_OUT_TEXT = HOME_TEXT.signedOut;
+/**
+ * Whether what was waited for was out of sight behind the screen on top, in the
+ * words the failure prints.
+ *
+ * This is what separates a screen that never arrived from a step that never
+ * moved off the screen before it.
+ *
+ * @param signal - What the app had to show.
+ * @param page - The last reading taken.
+ * @returns The note, or nothing when it was not behind anything.
+ */
+function whatWasHeldBehind(signal: Signal, page: chrome.PageReading): string {
+  if (!signal.heldOutOfSight(page)) return '';
+  return ' It is on a screen the app is holding behind the one on top, so the step before this one never moved off that screen.';
+}
+
+/**
+ * Waits for one of those two answers, or gives up.
+ *
+ * **What it says when it gives up is the point.** Every failure this wait can
+ * produce is a timeout, and until 2026-08-16 it named itself a bundling failure
+ * instead. `garden-crowded` waits on a signed-in gate that the surface could
+ * never satisfy, spent its whole ten minutes on it and then sent the next
+ * person to read Metro's output, where there was nothing wrong. So this says
+ * what it is, which surface it was on, what it was waiting for, how long it
+ * waited, how many times it looked, what the page was showing, and whether what
+ * it wanted was out of sight behind the screen on top.
+ *
+ * @param signal - What the app has to show.
+ * @param signedIn - Whether the surface is behind the session.
+ * @param surfaceName - The surface being captured, which the failure names.
+ * @returns What the app showed, and what the wait cost.
+ * @throws {Error} When the app never shows it.
+ */
+async function waitFor(signal: Signal, signedIn: boolean, surfaceName: string): Promise<Waited> {
+  const began = Date.now();
+  const deadline = began + RENDER_TIMEOUT_MS;
+  let looks = 0;
+  let page: chrome.PageReading = { title: '', visible: '', buried: '' };
+
+  while (Date.now() < deadline) {
+    page = await chrome.readPage();
+    looks += 1;
+    const arrival = arrivalIn(page, signal, signedIn);
+    if (arrival !== null) return { arrival, looks };
+    await chrome.wait(RENDER_POLL_MS);
+  }
+
+  throw new Error(
+    `${surfaceName} timed out waiting to be ready. It waited ${formatDuration(Date.now() - began)} for ${signal.named} and looked ${countOf(looks, 'time')}.${whatWasHeldBehind(signal, page)}\n${whatThePageShowed(page)}`,
+  );
+}
 
 /**
  * How many times a surface is seeded before the run is called failed.
@@ -778,29 +777,6 @@ interface Reached {
 }
 
 /**
- * What the app has to have drawn before a surface's steps are clicked.
- *
- * A surface with steps is reached by pressing them, so what has to be up first
- * is whichever half of the app those presses start from, and there is one
- * sentence for each half.
- *
- * **A surface with no steps is already the one the harness asked for**, so the
- * thing that proves the app arrived is the same sentence the shutter checks for.
- * That is true of onboarding, which is signed in and has no tab bar so neither
- * home sentence is ever drawn on it, and it is true of the sign-in screen's own
- * variants: the returning one draws Welcome back and none of the first run's
- * prose, so a run that waited on the home sentence waited its whole ten minutes
- * out on a screen that was already on the display. Measured 2026-08-12.
- *
- * @param surface - The surface being reached.
- * @returns Text that is on it and not on what came before it.
- */
-function readyTextFor(surface: AppSurface): string {
-  if (surface.steps.length === 0) return surface.drawnWhen;
-  return surface.signedIn ? HOME_TEXT.signedIn : HOME_TEXT.signedOut;
-}
-
-/**
  * Seeds a surface's storage and reloads onto it, until the app takes it.
  *
  * @param surface - The surface to reach.
@@ -815,11 +791,11 @@ async function reachSurface(
   theme: Theme,
   context: { readonly url: string; readonly storageKey: string },
 ): Promise<Reached> {
-  const ready = readyTextFor(surface);
+  const ready = readySignalFor(surface);
   for (let attempt = 0; attempt < SEED_ATTEMPTS; attempt += 1) {
     await seedStorage(context.url, context.storageKey, theme, surface);
-    const waited = await waitForText(ready, surface.signedIn);
-    if (waited.arrival === 'drawn') return { seeds: attempt + 1, looks: waited.looks };
+    const waited = await waitFor(ready, surface.signedIn, surface.name);
+    if (waited.arrival === 'shown') return { seeds: attempt + 1, looks: waited.looks };
   }
   throw new Error(
     'The app kept refusing the seeded session and drawing sign-in. Its bundle is built against a different Supabase address than the manifest reports, so the session is in a key it never reads. Restart the dev server with `--clear`.',
@@ -955,7 +931,7 @@ async function capture(
   // surface and the surface has to be the one on the screen.
   await trace.measure(
     'drawn',
-    async () => await waitForText(surface.drawnWhen, false),
+    async () => await waitFor(sentenceSignal(surface.drawnWhen), false, surface.name),
     describeWait,
   );
   const title = await chrome.evaluate<string>('() => document.title');
