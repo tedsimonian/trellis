@@ -11,7 +11,7 @@
  * **A real phone is not drawn in that frame, and the captain's has two screens
  * that are each wrong in a different direction.** Measured 14 August 2026: the
  * unfolded screen is 707 by 823dp and the cover screen is 369 by 905dp, against
- * the 412 by 760 below. That is not a rounding difference. 707dp is past
+ * the 412 by 812 below. That is not a rounding difference. 707dp is past
  * Android's own compact width class, which every phone layout in this app is
  * drawn for, and it is the leading candidate for the report that the app looks
  * nothing like the prototype. The captain's answer, taken the same day, is that
@@ -38,8 +38,18 @@
  */
 export const DEVICE_WIDTH = 412;
 
-/** The prototype's screen height in CSS pixels. `ds-shared.css`, `.screen`. */
-export const DEVICE_HEIGHT = 760;
+/**
+ * The prototype's screen height in CSS pixels. `ds-shared.css`, `.screen.tall`.
+ *
+ * The tall variant of the class, not the plain one. This read 760, which is
+ * `.screen` on its own, until 2026-08-16: the note control made every day about
+ * 49dp taller, the design system moved its own drawn phone to the tall variant
+ * to hold it, and the prototype followed on the captain's answer of that date,
+ * key `proto-day-height`. The two have to move together, because a screen
+ * drawn at 812 inside a viewport of 760 is a photograph with its bottom 52
+ * rows cut off that the harness would report as a success.
+ */
+export const DEVICE_HEIGHT = 812;
 
 /**
  * The strip the design system reserves at the head of every screen, in pixels.
@@ -70,7 +80,7 @@ export const STATUS_BAR_STRIP = 34;
  * cannot see at all, and a resample is the first thing that would blur it away.
  *
  * **Scaling would also not make the pictures overlay, so it would cost the
- * evidence and buy nothing.** Neither of the captain's screens is 412 by 760dp,
+ * evidence and buy nothing.** Neither of the captain's screens is 412 by 812dp,
  * so a phone picture and a prototype picture differ in the layout they are of
  * and not only in how finely it is drawn. A picture of a 707dp screen laid over
  * a picture of a 412dp design would be comparing two different layouts and

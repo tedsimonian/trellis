@@ -70,7 +70,7 @@ palettes unless --theme names one. --surface takes a comma separated list and
 defaults to every surface the side has, and --via device defaults to every
 surface a phone can be driven to.
 
-The two browser sides are captured at 412 by 760 at one pixel per CSS pixel, and
+The two browser sides are captured at 412 by 812 at one pixel per CSS pixel, and
 both are drawn in one pinned sans face served over --face-port, so that neither
 side resolves a family name against whatever the capture machine has installed.
 The device side is captured at the phone's own size and density, and writes

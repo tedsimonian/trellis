@@ -126,8 +126,8 @@ function withInstance(action: string): string {
  * not of Trellis, and the app will never draw any of it, least of all now that
  * the captain has had it run full screen with both system bars hidden. So the
  * contents go and the two strips stay, at their own heights and their own
- * backgrounds, because those are layout: `.screen` is 760 tall holding 34, 702
- * and 24, and the app reserves the same 34 and 24 through `ui/screen-edges.ts`
+ * backgrounds, because those are layout: `.screen.tall` is 812 tall holding 34,
+ * 754 and 24, and the app reserves the same 34 and 24 through `ui/screen-edges.ts`
  * and `safe-area.harness.tsx`.
  *
  * `visibility` and not `display`, for exactly that reason. Removing the clock

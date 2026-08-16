@@ -108,6 +108,6 @@ describe('what a picture is called', () => {
 
 describe('the drawn frame', () => {
   it('is the one the design system draws, and is never assumed of anything else', () => {
-    expect([DEVICE_WIDTH, DEVICE_HEIGHT]).toEqual([412, 760]);
+    expect([DEVICE_WIDTH, DEVICE_HEIGHT]).toEqual([412, 812]);
   });
 });

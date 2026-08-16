@@ -20,7 +20,7 @@ Which app surface is judged against which prototype surface is the counterpart c
 Everything in neither a pair nor its list of surfaces with no counterpart fails `src/coverage.test.ts` by name, so a surface that gains a counterpart later cannot go on being silently skipped.
 `pnpm shots compare` prints all three counts on every run.
 
-Every picture here is at 412 by 760, which is the one width the design system draws.
+Every picture here is at 412 by 812, which is the one width the design system draws.
 A capture at any other width writes the width into the file name after an `@`, and the comparison discovers the widths from the directory rather than from a list.
 See `README.md` under "Width is an axis".
 
