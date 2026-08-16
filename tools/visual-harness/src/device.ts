@@ -95,6 +95,53 @@ export const STATUS_BAR_STRIP = 34;
  */
 export const DEVICE_SCALE = 1;
 
+/**
+ * A rectangle a browser capture is taken in.
+ *
+ * Both figures, because the second one is not derivable from the first: a
+ * panel rotated is a different height as well as a different width, and the
+ * captain's unfolded phone in landscape is 823 by 707 rather than 823 by
+ * anything this file could work out.
+ */
+export interface Frame {
+  /** The width in CSS pixels. */
+  readonly width: number;
+  /** The height in CSS pixels. */
+  readonly height: number;
+}
+
+/**
+ * The frame the design system draws, which is what a capture takes unless it
+ * is told otherwise.
+ */
+export const DRAWN_FRAME: Frame = { width: DEVICE_WIDTH, height: DEVICE_HEIGHT };
+
+/**
+ * How a frame is written on the command line: `412x812`, or `412` on its own
+ * where the drawn height is wanted.
+ *
+ * Zero is refused by the pattern rather than by a guard after it, because a
+ * viewport of no height is not a frame anybody meant to ask for.
+ */
+const FRAME_TEXT = /^(?<width>[1-9]\d*)(?:x(?<height>[1-9]\d*))?$/u;
+
+/**
+ * Reads a frame off the command line.
+ *
+ * @param text - What was written after the flag.
+ * @returns The rectangle.
+ * @throws {Error} When it is not a frame.
+ */
+export function frameFrom(text: string): Frame {
+  const found: Partial<Record<'width' | 'height', string>> =
+    FRAME_TEXT.exec(text.trim())?.groups ?? {};
+  const { width, height } = found;
+  if (width === undefined) {
+    throw new Error(`A capture frame is written 412 or 823x707, not ${text}.`);
+  }
+  return { width: Number(width), height: height === undefined ? DEVICE_HEIGHT : Number(height) };
+}
+
 /** The two palettes every surface is captured in. */
 export const THEMES = ['light', 'dark'] as const;
 

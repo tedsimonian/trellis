@@ -16,7 +16,7 @@ import {
   type Comparison,
   type CompareRequest,
 } from './compare.js';
-import { isTheme, THEMES, type Theme } from './device.js';
+import { DRAWN_FRAME, frameFrom, isTheme, THEMES, type Frame, type Theme } from './device.js';
 import { DIVERGENCES } from './divergences.js';
 import { drivable, unreachableReason } from './flow.js';
 import { PINNED_FACE_PORT } from './pinned-face.js';
@@ -61,7 +61,7 @@ const DEFAULT_BASELINE_DIR = 'tools/visual-harness/baseline';
 const USAGE = `
 Usage:
   pnpm shots proto    [--surface <name,...>] [--theme light|dark] [--out <dir>] [--proto-dir <dir>] [--proto-port <n>] [--face-port <n>] [--list]
-  pnpm shots app      [--surface <name,...>] [--theme light|dark] [--out <dir>] [--port <n>] [--face-port <n>] [--via web|device] [--serial <id>] [--list]
+  pnpm shots app      [--surface <name,...>] [--theme light|dark] [--out <dir>] [--frame <w>[x<h>],...] [--port <n>] [--face-port <n>] [--via web|device] [--serial <id>] [--list]
   pnpm shots compare  [--surface <name,...>] [--theme light|dark] [--out <dir>] [--width <n,...>] [--capture missing|all|app] [--baseline <dir>] [--gate]
   pnpm shots baseline [--theme light|dark] [--proto-dir <dir>] [--baseline <dir>] [--proto-port <n>] [--face-port <n>]
 
@@ -73,8 +73,12 @@ surface a phone can be driven to.
 The two browser sides are captured at 412 by 812 at one pixel per CSS pixel, and
 both are drawn in one pinned sans face served over --face-port, so that neither
 side resolves a family name against whatever the capture machine has installed.
-The device side is captured at the phone's own size and density, and writes
-device-frames.json beside the pictures saying what those are.
+--frame photographs the app at other rectangles as well: 360,412,707,823x707
+writes four sets, and every picture away from the drawn width carries it in its
+name as surface@707.light.app.png. The height defaults to the drawn one, so a
+rotated panel states both. The device side is captured at the phone's own size
+and density, and writes device-frames.json beside the pictures saying what those
+are.
 
 compare reads those pictures back rather than taking them again, judges every
 pair at every width it finds, writes a contact sheet for each pair that drifted
@@ -283,6 +287,7 @@ function appSurfacesFor(route: AppRoute, names: readonly string[]): readonly App
 async function runApp(names: readonly string[] = requestedSurfaces()): Promise<readonly string[]> {
   const route = requestedRoute();
   if (listedApp(route)) return [];
+  refuseFrameOnDevice(route);
 
   const surfaces = appSurfacesFor(route, names);
   const themes = requestedThemes();
@@ -299,10 +304,46 @@ async function runApp(names: readonly string[] = requestedSurfaces()): Promise<r
   return await captureAppWeb({
     surfaces,
     themes,
+    frames: requestedFrames(),
     outputDirectory: directory,
     port: requestedPort('port', APP_PORT),
     facePort: requestedPort('face-port', PINNED_FACE_PORT),
   });
+}
+
+/**
+ * Reads `--frame`, which is the rectangles the browser side photographs in.
+ *
+ * One frame unless the flag names more, and that one is the width the design
+ * system draws. Both figures are taken rather than the width alone, because a
+ * panel rotated is a different height too: the captain's unfolded phone is 707
+ * by 823 stood up and 823 by 707 laid down, and a run that photographed the
+ * second at the drawn height would be photographing a screen no phone has.
+ *
+ * The device route takes none of this. It photographs the panels a real handset
+ * actually has, at their own size, so a frame asked for there is refused rather
+ * than ignored.
+ *
+ * @returns The frames asked for.
+ * @throws {Error} When the flag names something that is not a frame.
+ */
+function requestedFrames(): readonly Frame[] {
+  const value = argument('frame');
+  if (value === undefined) return [DRAWN_FRAME];
+  return value.split(',').map(frameFrom);
+}
+
+/**
+ * Stops a phone run being handed a rectangle it cannot take.
+ *
+ * @param route - Which app route was asked for.
+ * @throws {Error} When a frame was asked for on the device route.
+ */
+function refuseFrameOnDevice(route: AppRoute): void {
+  if (route !== 'device' || argument('frame') === undefined) return;
+  throw new Error(
+    '--frame is the browser side only. A phone is photographed at its own panels, which --via device discovers.',
+  );
 }
 
 /**

@@ -5,6 +5,8 @@ import {
   DEVICE_HEIGHT,
   DEVICE_WIDTH,
   deviceSide,
+  DRAWN_FRAME,
+  frameFrom,
   readCaptureFileName,
   THEMES,
   type Side,
@@ -109,5 +111,26 @@ describe('what a picture is called', () => {
 describe('the drawn frame', () => {
   it('is the one the design system draws, and is never assumed of anything else', () => {
     expect([DEVICE_WIDTH, DEVICE_HEIGHT]).toEqual([412, 812]);
+    expect(DRAWN_FRAME).toStrictEqual({ width: DEVICE_WIDTH, height: DEVICE_HEIGHT });
+  });
+});
+
+describe('a frame asked for on the command line', () => {
+  it('takes the drawn height where only a width was named', () => {
+    expect(frameFrom('360')).toStrictEqual({ width: 360, height: DEVICE_HEIGHT });
+  });
+
+  it('takes both figures, because a panel laid down is a different height', () => {
+    expect(frameFrom('823x707')).toStrictEqual({ width: 823, height: 707 });
+  });
+
+  it('reads a frame with space around it, which a comma separated list leaves', () => {
+    expect(frameFrom(' 707 ')).toStrictEqual({ width: 707, height: DEVICE_HEIGHT });
+  });
+
+  it('refuses anything that is not a frame, rather than photographing a guess', () => {
+    for (const asked of ['', 'wide', '412x', 'x812', '0', '412x0', '-412', '41.2']) {
+      expect(() => frameFrom(asked)).toThrow('A capture frame is written');
+    }
   });
 });

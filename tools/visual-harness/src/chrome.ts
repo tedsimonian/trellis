@@ -15,7 +15,7 @@ import {
   type Control,
   type ControlMatch,
 } from './controls.js';
-import { DEVICE_HEIGHT, DEVICE_WIDTH } from './device.js';
+import { DRAWN_FRAME, type Frame } from './device.js';
 import { countOf } from './trace.js';
 
 /**
@@ -200,13 +200,16 @@ export async function open(url: string): Promise<void> {
 }
 
 /**
- * Sets the viewport to the one phone both sides are drawn on.
+ * Sets the viewport to the frame this capture is taken in.
  *
  * Called before every capture rather than once per run, because a page that
- * loaded at another size keeps that size until it is told otherwise.
+ * loaded at another size keeps that size until it is told otherwise, and
+ * because a run photographs more than one frame.
+ *
+ * @param frame - The rectangle, defaulting to the one the design system draws.
  */
-export async function resizeToDevice(): Promise<void> {
-  await run(['resize', String(DEVICE_WIDTH), String(DEVICE_HEIGHT)]);
+export async function resizeToFrame(frame: Frame = DRAWN_FRAME): Promise<void> {
+  await run(['resize', String(frame.width), String(frame.height)]);
 }
 
 /**

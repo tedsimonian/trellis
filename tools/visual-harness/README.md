@@ -33,6 +33,12 @@ A picture at the drawn width keeps the plain name it has always had, and a pictu
 `compare` discovers the widths from the directory rather than from a list, so a capture at a new width is judged the day it is taken, and a register entry can name a width the way it names a palette.
 No tier is written down anywhere in this harness, because the tiers are a design decision that has not been made.
 
+`--frame` is how the app side is asked for another one.
+`pnpm shots:app --frame 360,412,707,823x707` writes four sets in one run, resizing between them rather than reloading, and every picture away from the drawn width carries it in its name.
+Both figures are taken rather than the width alone, because a panel rotated is a different height too: the captain's unfolded phone is 707 by 823 stood up and 823 by 707 laid down.
+The height defaults to the drawn one, so a width on its own is the ordinary case and a rotation states both.
+The flag is the browser route only; `--via device` photographs the panels a handset actually has and refuses a frame rather than ignoring one.
+
 Every run prints which widths it judged and says plainly that it says nothing about any other.
 
 ## The flags
@@ -44,6 +50,7 @@ Every run prints which widths it judged and says plainly that it says nothing ab
 | `--out <dir>`                     | Where the pictures go. Relative paths resolve against the repository root.                                                     |
 | `--list`                          | Print the surface names this side accepts, with a line on each.                                                                |
 | `--proto-dir <dir>`               | Where the prototype was pulled to. Prototype side only.                                                                        |
+| `--frame <w>[x<h>],...`           | Photograph the app at these rectangles as well. `412x812` by default. Web route only.                                          |
 | `--port <n>`                      | Override the app's dev server port. 19006 by default. App side only.                                                           |
 | `--proto-port <n>`                | Override the prototype server's port. 4321 by default. Prototype and baseline only.                                            |
 | `--face-port <n>`                 | Override the pinned face server's port. 4322 by default. Both capture sides.                                                   |
