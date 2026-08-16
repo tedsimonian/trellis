@@ -298,8 +298,10 @@ function createStyles(scheme: ColorScheme) {
     // The same line once it leads somewhere. It stops being a statement and
     // becomes a target, so it takes the quiet label colour, the system's target
     // floor and an arrow, and the rule moves off the box and under the words.
-    // The card draws the target at 44 and the row at a 7dp gap; the system's own
-    // floor is 48 and its smallest spacing step is 8, and both of those win.
+    // `.seasonlink` drew the target at 44 until 16 August 2026, when the captain
+    // raised it to the stated floor everywhere rather than let the system exempt
+    // its most-used link from its own minimum. The card and this rule now agree
+    // on both figures: `touch.min` down the box, and `space.xs` across the row.
     countedLink: {
       alignItems: 'center',
       alignSelf: 'stretch',
