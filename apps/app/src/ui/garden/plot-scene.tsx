@@ -373,13 +373,18 @@ const SCENE_INSET = tokens.space.sm;
  * wide, and 388 through it gives 301.78, which the width cap means the system
  * could state and never reach.
  *
- * The ceiling binds wherever the screen is wider than the design system draws.
- * On the captain's unfolded 707dp panel the shape would otherwise want 451dp of
- * height, and this holds it where the reference phone holds it.
+ * **Both are now a backstop rather than a working limit, and the block is what
+ * does the job.** The box is the block less `SCENE_INSET` each side and the
+ * block stops at `layout/width.ts`'s own cap, so the picture is never offered more
+ * than 388 whatever the screen does. Before the cap it would have wanted 451dp
+ * of height on the captain's unfolded 707dp panel, which is what these two were
+ * carrying on their own. The one thing the height still does is shave the 0.44
+ * above. Keep them: they are the design system's own rule 2, and they are what
+ * would hold if the block ever stopped being the narrower of the two.
  */
 const PLOT_MAX_HEIGHT = tokens.layout.drawnBoxMaxHeight;
 
-/** The other half of that cap, which the scene's own shape makes the binding one. */
+/** The other half of that cap, which the scene's own shape makes the looser one. */
 const PLOT_MAX_WIDTH = tokens.layout.drawnBoxMaxWidth;
 
 function createStyles(scheme: ColorScheme) {
