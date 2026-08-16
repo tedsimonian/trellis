@@ -425,6 +425,35 @@ A neighbouring session that frees the port by pattern, which is the ordinary way
 A run killed like that also leaves its own dev server behind, because the harness never reaches the line that stops it.
 So give a run its own port whenever another session in the pool might be capturing, rather than finding out afterwards.
 
+## What proves the app is ready
+
+A surface with steps is reached by pressing them, so the harness has to know the app is where those presses start from before it presses anything.
+That gate is `src/ready.ts`, and it is a pure module with its own test because getting it wrong is not a fast failure.
+A signal the surface can never satisfy makes the run wait its whole ten-minute deadline out and then blame whatever the message names.
+
+The signed-out half is one sentence, because the sign-in screen sits outside any navigator and the document title there is still the app's own name.
+
+The signed-in half is the router.
+React Navigation writes the innermost focused route's name into the document title on the web, so `Tasks` in the title is the app itself saying the tab shell is mounted and home is on top.
+That is the only signal on every signed-in surface whatever the day holds, that names which destination is on top rather than only that one of them is, and that cannot be written until the session is read, the season is loaded, the units are ready, the bundled face is registered and the navigator has mounted.
+
+Three candidates were rejected on the way to it, and each one is a defect that shipped.
+
+The tab bar's own labels were the gate until 11 August 2026.
+`Tasks` is drawn by the tab bar on every signed-in screen, so the gate passed on whatever screen happened to be up and the steps were then pressed against it.
+
+`Not today` replaced them and lasted until 16 August 2026.
+It is a deferral control on a task card, so it is drawn only on a day that has a job in it.
+`garden-crowded` opens on a garden whose season is deliberately empty, so that sentence never came, the run spent its whole deadline on it and then reported a bundling failure it was not.
+It also had the tab labels' weakness, because the Garden screen embeds the day's own card.
+
+Any other sentence off the day is the same defect again: it makes a gate on the app being up depend on what a fixture's season happens to hold.
+
+A test identifier put in the app for the purpose would have worked and was not needed.
+The router already publishes the answer, this harness already trusts it for the arrival check after the steps, and a marker the product does not otherwise need is a second claim about where the gardener is.
+
+A surface with no steps is already the one the harness asked for, so it waits on the same `drawnWhen` the shutter checks.
+
 ## Where a run says its time went
 
 Every picture prints one line, whether it was taken or the capture failed on the way to it.
@@ -436,7 +465,7 @@ garden-allotment-quiets.light  21.8s  reach 6.4s (1 look) · press Garden 2.4s (
 ```
 
 Read it left to right.
-`reach` is seeding storage and reloading until the app draws home.
+`reach` is seeding storage and reloading until the app is ready, which the section above defines.
 Each `press` is one step, and it says how many times the page had to be looked at and how many presses the page retired underneath it.
 `drawn` is the wait for the words only this surface draws.
 `still` is the wait for the page to stop changing before the shutter.
@@ -477,6 +506,7 @@ The comparison runs in its own workflow instead; see above.
 | `src/controls.ts`      | Which control a step names, out of what a page is offering.                             |
 | `src/trace.ts`         | Where a capture spent its time, and how that line is written.                           |
 | `src/chrome.ts`        | The browser, as everything this harness asks of it.                                     |
+| `src/ready.ts`         | What proves the app is where a surface's steps start, and how a wait recognises it.     |
 | `src/server.ts`        | A static server for the prototype, and the port check that stops a second one starting. |
 | `src/prototype.ts`     | Serving the prototype and driving its state machine.                                    |
 | `src/app-web.ts`       | The Expo web server, the stub session, and driving the tab bar.                         |

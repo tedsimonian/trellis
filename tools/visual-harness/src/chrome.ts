@@ -341,8 +341,18 @@ export async function waitUntilStill(): Promise<Stillness> {
   })`);
 }
 
-/** What a page is drawing, and what it is holding behind that. */
-export interface PageText {
+/** One reading of the page: what the router says, and what the page is drawing. */
+export interface PageReading {
+  /**
+   * The document title, which is what the app's router says is on top.
+   *
+   * React Navigation writes the innermost focused route's own name here on the
+   * web, so this is the app stating which screen it is on rather than a reader
+   * inferring it from copy. It is `Trellis` while nothing is mounted and while
+   * the sign-in screen or onboarding is up, because neither of those is inside
+   * a navigator.
+   */
+  readonly title: string;
   /** The text of the screen on top. */
   readonly visible: string;
   /** The text of every subtree the page has put out of a reader's reach. */
@@ -350,7 +360,8 @@ export interface PageText {
 }
 
 /**
- * The text on the page, split by whether a person can read it.
+ * One reading of the page: the title, and the text split by whether a person
+ * can read it.
  *
  * **`document.body.innerText` is not that split, and using it was a defect.**
  * This app's tab navigator leaves the screen a gardener has stepped off mounted
@@ -366,10 +377,14 @@ export interface PageText {
  * displayed and a subtree that is not visible are all out of sight, and so is
  * everything inside them.
  *
- * @returns Both halves of the page's text.
+ * The title rides along rather than being asked for separately, because the
+ * readiness gate wants both and this is the harness's busiest loop: asking the
+ * page twice a poll doubled its cost once already.
+ *
+ * @returns What the router says, and both halves of the page's text.
  */
-export async function pageText(): Promise<PageText> {
-  return await evaluate<PageText>(`() => {
+export async function readPage(): Promise<PageReading> {
+  return await evaluate<PageReading>(`() => {
     const visible = [];
     const buried = [];
     const walk = (node, hidden) => {
@@ -389,7 +404,7 @@ export async function pageText(): Promise<PageText> {
       }
     };
     walk(document.body, false);
-    return { visible: visible.join('\\n'), buried: buried.join('\\n') };
+    return { title: document.title, visible: visible.join('\\n'), buried: buried.join('\\n') };
   }`);
 }
 

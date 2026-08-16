@@ -63,7 +63,8 @@ const SETTLE_CEILING_MS = 10_000;
 /**
  * The four destinations, as the tab bar draws them.
  *
- * Restated rather than imported, the same way `HOME_TEXT` in `app-web.ts` is:
+ * Restated rather than imported, the same way `ready.ts` restates the app's own
+ * home screen and the sign-in screen's sentence for the browser route:
  * the app is bundled by Metro and this harness is run by Node, and the two
  * programs are kept apart on purpose. `TAB_LABELS` in `apps/app/src/day/copy.ts`
  * is where the app writes them.
