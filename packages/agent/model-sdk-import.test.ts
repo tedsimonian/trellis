@@ -20,7 +20,7 @@ import { describe, expect, it } from 'vitest';
  *
  * This suite lints probes through the repository's real configuration rather
  * than asserting the configuration says the right thing, which is the shape
- * `apps/app/pressable-import.test.ts` set and for the same reason.
+ * `apps/app/import-bans.test.ts` set and for the same reason.
  */
 
 /** Where `eslint.config.mjs` lives, which is two levels above `packages/agent`. */

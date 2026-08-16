@@ -243,6 +243,25 @@ const NO_UNRINGED_PRESSABLE = {
 };
 
 /**
+ * The one module in the phone app that may read the window's width.
+ *
+ * `screens-at-every-width.html` settles what every width means once: the block
+ * that carries the reading column caps at 412 and centres, and the three
+ * readings a surface is allowed to ask for are in `layout/use-width.ts`. A
+ * surface that read the window for itself would be deciding what its own width
+ * means, which is how the space carousel came to draw a 163dp card on an
+ * unfolded panel. This is the same shape as the `Pressable` ban above and it is
+ * there for the same reason: one answer, reached by writing the import every
+ * other surface already writes.
+ */
+const NO_LOOSE_WINDOW_WIDTH = {
+  name: 'react-native',
+  importNames: ['useWindowDimensions'],
+  message:
+    'Ask `layout/use-width` for the reading a surface actually needs: useNavigationRail, useReadingMeasure or useRailInset. A surface that reads the window itself decides what its own width means, and the design system settles that once. See screens-at-every-width.html, rule 1.',
+};
+
+/**
  * The phone app's own source, meaning everything Metro bundles onto the
  * device. `index.ts` is the entry point React Native registers; everything
  * else lives under `src/`.
@@ -352,7 +371,7 @@ export default tseslint.config(
     rules: {
       'no-restricted-imports': [
         'error',
-        { paths: [NO_UNRINGED_PRESSABLE], patterns: [NO_PROVIDER_SDK] },
+        { paths: [NO_UNRINGED_PRESSABLE, NO_LOOSE_WINDOW_WIDTH], patterns: [NO_PROVIDER_SDK] },
       ],
 
       // Back on, against typescript-eslint's blanket recommendation to leave it
@@ -522,7 +541,25 @@ export default tseslint.config(
     // merging them.
     files: ['apps/app/src/ui/pressable.tsx'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [NO_PROVIDER_SDK] }],
+      'no-restricted-imports': [
+        'error',
+        { paths: [NO_LOOSE_WINDOW_WIDTH], patterns: [NO_PROVIDER_SDK] },
+      ],
+    },
+  },
+  {
+    // The one file allowed to read the window's width, because it is the file
+    // that turns it into the three readings a surface asks for. See
+    // NO_LOOSE_WINDOW_WIDTH above. The other two bans are restated rather than
+    // switched off, for the same reason the block above restates one:
+    // `no-restricted-imports` replaces its options per file rather than merging
+    // them.
+    files: ['apps/app/src/layout/use-width.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { paths: [NO_UNRINGED_PRESSABLE], patterns: [NO_PROVIDER_SDK] },
+      ],
     },
   },
   {

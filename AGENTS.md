@@ -1209,7 +1209,7 @@ This is the same shape as the folk-measure gate above: one vocabulary file, read
 It is one shared component rather than a hook, because a hook has to be remembered: `eslint.config.mjs` refuses React Native's own `Pressable` everywhere under `apps/app/src` except in that one file, so a new control gets the ring by writing the same import every other control already writes.
 Android decides when the ring shows, which is the part with no React Native answer of its own: a `Pressable` is `focusable` and never `focusableInTouchMode`, so touch mode stops a tap moving input focus and `onFocus` is already the keyboard, D-pad and switch signal rather than a tap.
 React Native 0.86 emits no focus event for a view on iOS at all, where Full Keyboard Access draws the system's own indicator instead.
-`apps/app/src/ui/pressable.test.tsx` proves when the ring shows and `apps/app/pressable-import.test.ts` proves the import ban bites.
+`apps/app/src/ui/pressable.test.tsx` proves when the ring shows and `apps/app/import-bans.test.ts` proves the import ban bites, alongside the one that keeps a surface from reading the window for itself.
 
 **A shape inside an SVG is the one control that ban cannot see, so never give one `onPress`.**
 The compass at onboarding step 4 did, and it carried no focus ring for it: the rule refuses React Native's `Pressable` by name, and an SVG `Circle` is not that import.
