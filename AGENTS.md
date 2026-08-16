@@ -1078,6 +1078,12 @@ That is what lets a screen import `@trellis/domain`, and it is the file to look 
 Metro cannot bundle `node:fs`, so a package the app reaches has to keep its file reading behind a separate entry point: `@trellis/crop-schema/pure` is the schema, the bounds and the linter, and the package root adds the loader on top of it.
 `packages/task-engine` imports the `/pure` half, and `eslint.config.mjs` refuses the root there by name, because the engine now runs on the phone as well as on this machine.
 
+**Never name `expo-env.d.ts` or `.expo/types/**/*.ts` in the app's `include`, or `apps/app/tsconfig.json` goes dirty on every dev-server start.**
+Typed routes are off, so `expo start` deletes `expo-env.d.ts` and strips those two names out of `include`, and the strip is a write through `@expo/json-file` that reformats the whole file and deletes every comment in it.
+The code path is `startTypescriptTypeGenerationAsync` calling `forceRemovalTSConfig` in `@expo/cli`; it writes only when it has something to remove, so a file naming neither is left alone and keeps its comments.
+That is the whole fix, and it cost a local clone six days of being unable to fast-forward before it was found.
+`EXPO_NO_TYPESCRIPT_SETUP=1` is Expo's own switch for the wider TypeScript setup and is the fallback if a future Expo starts writing for another reason.
+
 **The app's own source gets Hermes globals, and nothing else.**
 `apps/app/index.ts` and `apps/app/src/**` are the code Metro puts on the device, so `eslint.config.mjs` hands them `REACT_NATIVE_GLOBALS` rather than Node's or a browser's.
 `no-undef` is switched back on for exactly those files, against typescript-eslint's blanket advice, because TypeScript does not catch this: the program inherits the DOM library from `expo/tsconfig.base` and carries Node's types for the build-time files that share it, so `localStorage` and `Buffer` both typecheck and both crash on the phone.
