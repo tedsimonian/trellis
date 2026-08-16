@@ -2,9 +2,9 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ADD_A_SPACE } from '../../garden/copy';
-import { useReadingMeasure } from '../../layout/use-width';
 import { carouselCardWidth, carouselThumbWidth } from '../../garden/scale';
 import type { SpaceCard } from '../../garden/screen';
+import { useReadingMeasure } from '../../layout/use-width';
 import { textStyle, useScheme, useThemed } from '../../theme';
 import { PlusIcon } from '../icons';
 import { Pressable } from '../pressable';
