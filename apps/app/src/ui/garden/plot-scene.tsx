@@ -363,10 +363,17 @@ const SCENE_INSET = tokens.space.sm;
  * `SCENE_INSET`. `layout.drawnBoxMaxHeight` is 256, which is that width through
  * the scene's own 348 by 230 coordinate space: 388 x 230 / 348 = 256.4368,
  * taken to the four point step it lands on. The two are one cap stated twice
- * and they agree to 0.44dp, so the height is what binds and the picture stops
- * 0.66dp short of the width figure. The system's own card says the same thing
- * from the other side: at 412 the scene's height "lands 0.44 over the height
- * cap, which is where that cap was derived from".
+ * and they agree to 0.44dp, so the height is the one that binds. The system's
+ * own card says the same thing from the other side: at 412 the scene's height
+ * "lands 0.44 over the height cap, which is where that cap was derived from".
+ *
+ * What binding costs is 0.44dp of the scene's own ratio rather than 0.44dp of
+ * the picture, because a clamped height does not pull the width back with it.
+ * Measured off the 412 capture, the box draws 387.6 by 256 against the card's
+ * 388.00 by 256.42, which is a squeeze of 0.16 per cent and is what both
+ * published figures ask for. Taking the width from the token rather than
+ * deriving it from the height widened that box by a quarter of a dp; nothing
+ * else about the picture moved.
  *
  * The height is deliberately not `layout.drawnBoxAspect` applied to the width.
  * That ratio is what a thumbnail box is drawn at, no thumbnail is ever 388
