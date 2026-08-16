@@ -27,8 +27,12 @@ import { tokens } from '@trellis/design-tokens';
  * This is where the first rung breaks. Three spaces and the "Add a space" card
  * fill the row exactly; a fourth space starts it scrolling, and a space you have
  * to scroll to find is a space you forget you have.
+ *
+ * It is `layout.spaceCarouselVisible` rather than a four of its own, because
+ * the count the ladder breaks at and the count the row is drawn to hold are one
+ * figure and two copies of it would eventually stop agreeing.
  */
-const CARDS_PER_CAROUSEL_ROW = 4;
+const CARDS_PER_CAROUSEL_ROW = tokens.layout.spaceCarouselVisible;
 
 /** Spaces above which the index needs finding as well as reading. */
 const SPACES_NEEDING_SEARCH = 12;
@@ -91,20 +95,32 @@ export function containerRung(containers: number): ContainerRung {
 }
 
 /**
- * How wide one card in the space carousel is, on a row of a given width.
+ * How wide one card in the space carousel is, on a track of a given width.
  *
  * Derived rather than fixed, so the rule the rung above rests on is literally
  * true on every screen: exactly four cards fit the row, which is three spaces
  * and "Add a space". A fixed width would keep the number and lose the rule the
  * moment a phone was wider or narrower than the one it was measured on.
  *
- * @param rowWidth - The width the carousel has to fill, insets included.
+ * The arithmetic is the design system's own. `.spacecar button` is
+ * `(100% - spaceCarouselPeek - spaceCarouselVisible x gap) / spaceCarouselVisible`,
+ * where the hundred per cent is the track the row's own gutters leave. The peek
+ * is what makes a fifth card show its edge rather than hide entirely, so the
+ * gaps counted are one per card rather than one per join.
+ *
+ * The track is the reading measure and never the whole window: 372 from the
+ * reference phone up, which lands the card on the 79dp the design system
+ * publishes, and 320 at the 360dp floor, which lands it on 66. Fed the window
+ * it gave 89 on the reference phone and 163 on an unfolded panel, which is a
+ * picture with a caption rather than a card.
+ *
+ * @param trackWidth - The width the row of cards has to fill, gutters excluded.
  * @returns The card width, in density-independent pixels.
  */
-export function carouselCardWidth(rowWidth: number): number {
-  const gaps = tokens.touch.gap * (CARDS_PER_CAROUSEL_ROW - 1);
-  const padding = tokens.space.md * 2;
-  return (rowWidth - padding - gaps) / CARDS_PER_CAROUSEL_ROW;
+export function carouselCardWidth(trackWidth: number): number {
+  const gaps = tokens.touch.gap * CARDS_PER_CAROUSEL_ROW;
+  const spent = trackWidth - tokens.layout.spaceCarouselPeek - gaps;
+  return spent / CARDS_PER_CAROUSEL_ROW;
 }
 
 /**

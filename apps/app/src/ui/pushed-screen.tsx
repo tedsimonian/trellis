@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { useThemed } from '../theme';
 import { BackBar } from './app-bar';
+import { ContentBlock } from './block';
 import { useFootPadding } from './screen-edges';
 
 /**
@@ -31,6 +32,12 @@ function createStyles(scheme: ColorScheme) {
       justifyContent: 'center',
       paddingHorizontal: tokens.layout.screenGutter,
       paddingTop: tokens.space.lg,
+    },
+    // The one block the screen is drawn in: the bar and the block under it take
+    // the same left edge and the same width. It fills the page, because the
+    // body is what grows.
+    block: {
+      flex: 1,
     },
     page: {
       backgroundColor: color('bg.canvas', scheme),
@@ -73,13 +80,15 @@ export function PushedScreen({
   const footPadding = useFootPadding(tokens.space.lg);
   return (
     <View style={styles.page}>
-      <BackBar backLabel={backLabel} onBack={onBack} title={title} />
-      <ScrollView
-        contentContainerStyle={[styles.body, { paddingBottom: footPadding }]}
-        testID={PUSHED_SCREEN_BODY_ID}
-      >
-        {children}
-      </ScrollView>
+      <ContentBlock style={styles.block}>
+        <BackBar backLabel={backLabel} onBack={onBack} title={title} />
+        <ScrollView
+          contentContainerStyle={[styles.body, { paddingBottom: footPadding }]}
+          testID={PUSHED_SCREEN_BODY_ID}
+        >
+          {children}
+        </ScrollView>
+      </ContentBlock>
     </View>
   );
 }

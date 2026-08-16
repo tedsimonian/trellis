@@ -1,5 +1,7 @@
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useNavigationRail } from '../layout/use-width';
+
 /**
  * The clear space the app keeps at the two edges the phone can take.
  *
@@ -86,4 +88,28 @@ export function useFootPadding(gap: number): number {
  */
 export function useHeadPadding(): number {
   return Math.max(useSafeAreaInsets().top, STATUS_BAR_STRIP);
+}
+
+/**
+ * What a tab's own surface owes the phone at the bottom of the glass.
+ *
+ * Nothing while the bottom bar is under it, because the bar already grows to
+ * swallow exactly what the phone reserved and a second payment would put every
+ * tab's last row a navigation bar clear of it.
+ *
+ * **From `layout.bandMediumFrom` the bar is a rail beside the content**, so the
+ * four tab surfaces reach the bottom of the glass themselves and each one owes
+ * the strip. `screens-at-every-width.html` draws that: on every medium
+ * specimen the rail and the content region both stop above the phone's own
+ * navigation rather than running under it.
+ *
+ * It is the strip alone and never a gap on top of it. Each of the four already
+ * draws its own clear space under its last row, and adding another here would
+ * be paying the same thing twice.
+ *
+ * @returns The padding to add to a tab surface, in dp.
+ */
+export function useTabBottomInset(): number {
+  const reserved = useBottomInset();
+  return useNavigationRail() ? reserved : 0;
 }

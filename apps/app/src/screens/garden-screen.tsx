@@ -9,6 +9,8 @@ import type { GardenScreen as GardenScreenValue, SpaceView } from '../garden/scr
 import { useGarden, type GardenHandle } from '../garden/use-garden';
 import { useThemed } from '../theme';
 import { AppBar, UpPill } from '../ui/app-bar';
+import { ContentBlock } from '../ui/block';
+import { useTabBottomInset } from '../ui/screen-edges';
 import { BackIcon } from '../ui/icons';
 import { SpaceCarousel } from '../ui/garden/space-carousel';
 import { SpaceIndex } from '../ui/garden/space-index';
@@ -29,6 +31,13 @@ import { SpaceViewBody } from '../ui/garden/space-view';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
+    // The one block the tab is drawn in: the bar, the drawing, the words under
+    // it and the carousel all take the same left edge and the same width. The
+    // drawing is the one thing inside it that runs wider than the prose, and it
+    // takes its own inset rather than a gutter; see `plot-scene.tsx`.
+    block: {
+      flex: 1,
+    },
     carousel: {
       borderTopColor: color('border.hairline', scheme),
       borderTopWidth: tokens.border.hairline,
@@ -115,36 +124,39 @@ function OpenSpace({
   readonly onAddSpace: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const tabInset = useTabBottomInset();
   return (
-    <View style={styles.page}>
-      <AppBar
-        leading={
-          steppable(screen.rung) ? (
-            <UpPill glyph={BackIcon} label={UP_TO_GARDEN} onPress={garden.openIndex} />
-          ) : null
-        }
-        meta={space.shortlist ?? space.meta}
-        title={space.name}
-        trailing={null}
-      />
-      <ScrollView>
-        <SpaceViewBody
-          at={screen.at}
-          onMark={garden.mark}
-          onOpenGroup={garden.openCount}
-          onOpenPurpose={() => {
-            onOpenPurpose(space.spaceId);
-          }}
-          space={space}
-          units={units}
+    <View style={[styles.page, { paddingBottom: tabInset }]}>
+      <ContentBlock style={styles.block}>
+        <AppBar
+          leading={
+            steppable(screen.rung) ? (
+              <UpPill glyph={BackIcon} label={UP_TO_GARDEN} onPress={garden.openIndex} />
+            ) : null
+          }
+          meta={space.shortlist ?? space.meta}
+          title={space.name}
+          trailing={null}
         />
-      </ScrollView>
+        <ScrollView>
+          <SpaceViewBody
+            at={screen.at}
+            onMark={garden.mark}
+            onOpenGroup={garden.openCount}
+            onOpenPurpose={() => {
+              onOpenPurpose(space.spaceId);
+            }}
+            space={space}
+            units={units}
+          />
+        </ScrollView>
+        {screen.carousel === null ? null : (
+          <View style={styles.carousel}>
+            <SpaceCarousel cards={screen.carousel} onAdd={onAddSpace} onOpen={garden.open} />
+          </View>
+        )}
+      </ContentBlock>
       <CountedFieldSheet garden={garden} space={space} />
-      {screen.carousel === null ? null : (
-        <View style={styles.carousel}>
-          <SpaceCarousel cards={screen.carousel} onAdd={onAddSpace} onOpen={garden.open} />
-        </View>
-      )}
     </View>
   );
 }

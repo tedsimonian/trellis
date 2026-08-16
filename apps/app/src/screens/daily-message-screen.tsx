@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { FAILED_HEADING, FAILED_SENTENCE, TRY_AGAIN } from '../day/copy';
 import { textStyle, useThemed } from '../theme';
 import { BackBar } from '../ui/app-bar';
+import { ContentBlock } from '../ui/block';
 import { useFootPadding } from '../ui/screen-edges';
 import { ChoiceButton } from '../ui/controls';
 import { FailureCard } from '../ui/statements';
@@ -84,6 +85,11 @@ function createStyles(scheme: ColorScheme) {
       color: color('text.muted', scheme),
       paddingBottom: tokens.space['2xs'],
     },
+    // The one block the screen is drawn in: the bar and everything under it take
+    // the same left edge and the same width.
+    block: {
+      flex: 1,
+    },
     page: {
       backgroundColor: color('bg.canvas', scheme),
       flex: 1,
@@ -159,31 +165,33 @@ export function DailyMessageScreen({
 
   return (
     <View style={styles.page}>
-      <BackBar backLabel={BACK_TO_YOU} onBack={onBack} title={HOW_I_REACH_YOU} />
-      <ScrollView contentContainerStyle={[styles.body, { paddingBottom: footPadding }]}>
-        {reach.saveFailed ? (
-          <FailureCard heading={FAILED_HEADING} sentence={FAILED_SENTENCE}>
-            <ChoiceButton label={TRY_AGAIN} onPress={reach.retry} />
-          </FailureCard>
-        ) : null}
-        <View style={styles.answers}>
-          <ChoiceButton
-            label={messagesPerDayLine(MESSAGES_PER_DAY)}
-            onPress={() => {
-              reach.setEnabled(true);
-            }}
-            selected={enabled}
-          />
-          <ChoiceButton
-            label={FROST_WARNINGS_ONLY}
-            onPress={() => {
-              reach.setEnabled(false);
-            }}
-            selected={!enabled}
-          />
-        </View>
-        {enabled ? <HourChoices chosen={hourLocal} onChoose={reach.setHour} /> : null}
-      </ScrollView>
+      <ContentBlock style={styles.block}>
+        <BackBar backLabel={BACK_TO_YOU} onBack={onBack} title={HOW_I_REACH_YOU} />
+        <ScrollView contentContainerStyle={[styles.body, { paddingBottom: footPadding }]}>
+          {reach.saveFailed ? (
+            <FailureCard heading={FAILED_HEADING} sentence={FAILED_SENTENCE}>
+              <ChoiceButton label={TRY_AGAIN} onPress={reach.retry} />
+            </FailureCard>
+          ) : null}
+          <View style={styles.answers}>
+            <ChoiceButton
+              label={messagesPerDayLine(MESSAGES_PER_DAY)}
+              onPress={() => {
+                reach.setEnabled(true);
+              }}
+              selected={enabled}
+            />
+            <ChoiceButton
+              label={FROST_WARNINGS_ONLY}
+              onPress={() => {
+                reach.setEnabled(false);
+              }}
+              selected={!enabled}
+            />
+          </View>
+          {enabled ? <HourChoices chosen={hourLocal} onChoose={reach.setHour} /> : null}
+        </ScrollView>
+      </ContentBlock>
     </View>
   );
 }

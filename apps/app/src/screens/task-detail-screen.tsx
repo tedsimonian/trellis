@@ -18,6 +18,7 @@ import { useDay } from '../day/use-day';
 import { HIDE_THE_REASON } from '../garden/copy';
 import { textStyle, useThemed } from '../theme';
 import { BackControl } from '../ui/app-bar';
+import { ContentBlock } from '../ui/block';
 import { Disclosure, DisclosureButton, PrimaryButton } from '../ui/controls';
 import { DayPickerSheet } from '../ui/day-picker';
 import { FiguresTable } from '../ui/figures-table';
@@ -86,6 +87,13 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('bodyMedium'),
       color: color('text.primary', scheme),
       marginTop: tokens.space.md,
+    },
+    // The one block the screen is drawn in: the bar and everything under it
+    // take the same left edge and the same width. Without it the figures table
+    // is what an uncapped width damages most, because each row is a label and a
+    // figure at opposite ends of whatever it sits in.
+    block: {
+      flex: 1,
     },
     page: {
       backgroundColor: color('bg.canvas', scheme),
@@ -301,13 +309,15 @@ function TaskInFull({
 
   return (
     <View style={styles.page}>
-      <View style={styles.bar}>
-        <BackControl label={BACK} onPress={onClose} />
-      </View>
-      <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: footPadding }]}>
-        <DetailBody detail={taskDetail(season, task, at, units)} />
-        <DetailFooter answering={answering} />
-      </ScrollView>
+      <ContentBlock style={styles.block}>
+        <View style={styles.bar}>
+          <BackControl label={BACK} onPress={onClose} />
+        </View>
+        <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: footPadding }]}>
+          <DetailBody detail={taskDetail(season, task, at, units)} />
+          <DetailFooter answering={answering} />
+        </ScrollView>
+      </ContentBlock>
       <PickerOver answering={answering} />
     </View>
   );

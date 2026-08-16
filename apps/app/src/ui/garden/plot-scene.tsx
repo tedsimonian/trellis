@@ -349,41 +349,38 @@ function ContainerView({
 const SCENE_INSET = tokens.space.sm;
 
 /**
- * How tall the drawing may be drawn, in dp.
+ * How big the drawing may be drawn, in dp.
  *
- * The captain settled it as a height in device-independent pixels rather than
- * as a proportion of the screen on 14 August 2026, and raised the figure to
- * 256dp on 15 August 2026. A ceiling stops a gardener seeing their garden
- * smaller on a bigger phone, which reads as the app getting worse; the
- * proportional alternative, 200dp against the shortest supported screen's
- * scrolling area, was rejected with it.
+ * The captain settled it as a size in device-independent pixels rather than as
+ * a proportion of the screen on 14 August 2026. A ceiling stops a gardener
+ * seeing their garden smaller on a bigger phone, which reads as the app getting
+ * worse; the proportional alternative, 200dp against the shortest supported
+ * screen's scrolling area, was rejected with it.
  *
- * 256 is the height the design system's own drawing wants at the 412dp it
- * draws: the fixed 348 by 230 shape fills the width the 12dp inset leaves and
- * stands exactly 256dp tall there. The old 250 held it to 378 by 250 instead,
- * which also widened the inset around the picture to 17dp, because the picture
- * is centred in whatever the ceiling leaves. Measured at 412dp before the
- * change: 378.25 by 249.98 inside a 16.88dp inset. After it: 388 by 256.44
- * inside a 12dp inset.
+ * **Both figures are the design system's own as of token version 3.8.0**, and
+ * neither is named here any more. `layout.drawnBoxMaxWidth` is 388, which is
+ * the 412dp reference phone less `space.sm` each side, and that inset is
+ * `SCENE_INSET`. `layout.drawnBoxMaxHeight` is 256, which is that width through
+ * the scene's own 348 by 230 coordinate space: 388 x 230 / 348 = 256.4368,
+ * taken to the four point step it lands on. The two are one cap stated twice
+ * and they agree to 0.44dp, so the height is what binds and the picture stops
+ * 0.66dp short of the width figure. The system's own card says the same thing
+ * from the other side: at 412 the scene's height "lands 0.44 over the height
+ * cap, which is where that cap was derived from".
  *
- * The ceiling still binds where the screen is wider than the design system
- * draws. On the captain's unfolded 707dp screen the shape would otherwise want
- * 451dp of height, and this holds it to 256.
+ * The height is deliberately not `layout.drawnBoxAspect` applied to the width.
+ * That ratio is what a thumbnail box is drawn at, no thumbnail is ever 388
+ * wide, and 388 through it gives 301.78, which the width cap means the system
+ * could state and never reach.
  *
- * The design system publishes no token for this, so it is a named constant here
- * until it does, in the same way `DAY_BAR_MIN_HEIGHT` names the figure its own
- * card draws.
+ * The ceiling binds wherever the screen is wider than the design system draws.
+ * On the captain's unfolded 707dp panel the shape would otherwise want 451dp of
+ * height, and this holds it where the reference phone holds it.
  */
-const PLOT_MAX_HEIGHT = 256;
+const PLOT_MAX_HEIGHT = tokens.layout.drawnBoxMaxHeight;
 
-/**
- * How wide that ceiling leaves the drawing.
- *
- * Derived from the ceiling and the picture's own fixed shape, so the two can
- * never disagree. The picture stops growing rather than being squashed: the
- * shape is `garden-plot.html`'s and the ceiling decides how big it is drawn.
- */
-const PLOT_MAX_WIDTH = PLOT_MAX_HEIGHT * SCENE_ASPECT;
+/** The other half of that cap, which the scene's own shape makes the binding one. */
+const PLOT_MAX_WIDTH = tokens.layout.drawnBoxMaxWidth;
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({

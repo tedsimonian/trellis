@@ -9,6 +9,7 @@ import { elevation } from './elevation';
 import { useBottomInset, useFootPadding } from './screen-edges';
 import { BACK } from '../day/copy';
 import { BACK_TARGET_INSET } from './app-bar';
+import { ContentBlock } from './block';
 import { ChoiceButton } from './controls';
 import { CheckIcon } from './icons';
 import { Pressable } from './pressable';
@@ -314,6 +315,14 @@ function createStyles(scheme: ColorScheme) {
       color: color('text.muted', scheme),
       marginTop: tokens.space.md,
     },
+    // The one block a step is drawn in: the way back, the progress track, the
+    // question and whatever is pinned under it all take the same left edge and
+    // the same width. The track is capped with everything else rather than run
+    // to the panel edge, because a 567dp track over a 372dp question is a bar
+    // pointing at nothing, and it makes one step of seven 81dp of travel.
+    block: {
+      flex: 1,
+    },
     page: {
       backgroundColor: color('bg.canvas', scheme),
       flex: 1,
@@ -514,28 +523,30 @@ export function OnboardingFrame({
       style={[styles.page, foot === null && { paddingBottom: bottomInset }]}
       testID={ONBOARDING_PAGE_ID}
     >
-      <View style={styles.bar}>
-        {onBack === null ? null : (
-          <Pressable
-            accessibilityLabel={BACK}
-            accessibilityRole="button"
-            onPress={onBack}
-            style={({ pressed }) => [styles.backButton, pressed && styles.backPressed]}
-          >
-            <BackChevron colour={color('text.primary', scheme)} />
-          </Pressable>
+      <ContentBlock style={styles.block}>
+        <View style={styles.bar}>
+          {onBack === null ? null : (
+            <Pressable
+              accessibilityLabel={BACK}
+              accessibilityRole="button"
+              onPress={onBack}
+              style={({ pressed }) => [styles.backButton, pressed && styles.backPressed]}
+            >
+              <BackChevron colour={color('text.primary', scheme)} />
+            </Pressable>
+          )}
+        </View>
+        <StepBar count={count} progress={progress} />
+        <ScrollView
+          contentContainerStyle={listed ? styles.stageList : styles.stage}
+          style={styles.scroll}
+        >
+          {children}
+        </ScrollView>
+        {foot === null ? null : (
+          <View style={[styles.foot, { paddingBottom: footPadding }]}>{foot}</View>
         )}
-      </View>
-      <StepBar count={count} progress={progress} />
-      <ScrollView
-        contentContainerStyle={listed ? styles.stageList : styles.stage}
-        style={styles.scroll}
-      >
-        {children}
-      </ScrollView>
-      {foot === null ? null : (
-        <View style={[styles.foot, { paddingBottom: footPadding }]}>{foot}</View>
-      )}
+      </ContentBlock>
     </View>
   );
 }

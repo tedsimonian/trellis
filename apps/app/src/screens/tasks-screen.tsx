@@ -22,11 +22,13 @@ import { useAnswering, type Answering } from '../day/use-answering';
 import { useDay, type DayHandle } from '../day/use-day';
 import { textStyle, useThemed } from '../theme';
 import type { SeasonSheet } from '../season/sheet';
+import { ContentBlock } from '../ui/block';
 import { ChoiceButton, CountedLine, PrimaryButton, QuietButton } from '../ui/controls';
 import { DateHeader } from '../ui/date-header';
 import { DayCount, DayProgress } from '../ui/day-progress';
 import { DayPickerSheet } from '../ui/day-picker';
 import { SeasonSheetView } from '../ui/season-sheet';
+import { useTabBottomInset } from '../ui/screen-edges';
 import { NoticeStrip, Statement } from '../ui/statements';
 import { TaskCard } from '../ui/task-card';
 import { WhenQuestion } from '../ui/when-question';
@@ -70,6 +72,13 @@ import { WhenQuestion } from '../ui/when-question';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
+    // The one block the whole day is drawn in: the bar, the pips, the count
+    // line, the stage and the foot all take the same left edge and the same
+    // width, so the screen reads as one column rather than as a bar over a
+    // column. It fills the page, because the stage is what grows.
+    block: {
+      flex: 1,
+    },
     // The line under the card, which is the other half of the count line above
     // the stage. `counted` is the one step the token document names for a line
     // that counts the day, and muted ink is what keeps it under the card rather
@@ -379,6 +388,7 @@ function DayView({
   onOpenTask,
 }: DayViewProps): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const tabInset = useTabBottomInset();
   const [seasonOpen, setSeasonOpen] = useState(false);
   const onStage = taskOn(screen.stage);
   const confirmation = confirmationOn(screen.stage, day.season, units);
@@ -390,44 +400,48 @@ function DayView({
   };
 
   return (
-    <View style={styles.page}>
-      <DateHeader
-        date={screen.date}
-        onOpenSeason={openSeason}
-        units={units}
-        weather={screen.weather}
-      />
-      <DayProgress segments={screen.progress} />
-      <DayCount label={screen.countLine} />
-      <View style={styles.stage}>
-        {screen.notice === null ? null : <NoticeStrip notice={screen.notice} onRetry={day.retry} />}
-        <StageView
-          at={screen.at}
-          confirmation={confirmation}
-          filed={answering.filed}
-          next={screen.next}
-          onAnswerDegree={answering.answerDegree}
-          onOpenTask={onOpenTask}
-          restReason={screen.restReason}
-          stage={screen.stage}
+    <View style={[styles.page, { paddingBottom: tabInset }]}>
+      <ContentBlock style={styles.block}>
+        <DateHeader
+          date={screen.date}
+          onOpenSeason={openSeason}
           units={units}
+          weather={screen.weather}
         />
-        {screen.afterLine === null ? null : <Text style={styles.after}>{screen.afterLine}</Text>}
-      </View>
-      <View style={styles.footer}>
-        <FooterView
-          asking={answering.asking}
-          asksDegrees={confirmation !== null}
-          onAnswerWhen={answering.answerWhen}
-          onDefer={answering.defer}
-          onDone={answering.done}
-          onOpenGarden={onOpenGarden}
-          onPickADay={answering.pickADay}
-          stage={screen.stage}
-          windowClosed={answering.windowClosed}
-        />
-        {counted === null ? null : <CountedLine label={counted} onPress={openSeason} />}
-      </View>
+        <DayProgress segments={screen.progress} />
+        <DayCount label={screen.countLine} />
+        <View style={styles.stage}>
+          {screen.notice === null ? null : (
+            <NoticeStrip notice={screen.notice} onRetry={day.retry} />
+          )}
+          <StageView
+            at={screen.at}
+            confirmation={confirmation}
+            filed={answering.filed}
+            next={screen.next}
+            onAnswerDegree={answering.answerDegree}
+            onOpenTask={onOpenTask}
+            restReason={screen.restReason}
+            stage={screen.stage}
+            units={units}
+          />
+          {screen.afterLine === null ? null : <Text style={styles.after}>{screen.afterLine}</Text>}
+        </View>
+        <View style={styles.footer}>
+          <FooterView
+            asking={answering.asking}
+            asksDegrees={confirmation !== null}
+            onAnswerWhen={answering.answerWhen}
+            onDefer={answering.defer}
+            onDone={answering.done}
+            onOpenGarden={onOpenGarden}
+            onPickADay={answering.pickADay}
+            stage={screen.stage}
+            windowClosed={answering.windowClosed}
+          />
+          {counted === null ? null : <CountedLine label={counted} onPress={openSeason} />}
+        </View>
+      </ContentBlock>
       <SheetsOver
         answering={answering}
         onCloseSeason={() => {

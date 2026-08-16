@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { deviceDateOf } from '../day/calendar';
 import { textStyle, useThemed } from '../theme';
 import { BackBar } from '../ui/app-bar';
+import { ContentBlock } from '../ui/block';
 import { useFootPadding } from '../ui/screen-edges';
 import { Disclosure } from '../ui/controls';
 import { FiguresTable } from '../ui/figures-table';
@@ -67,6 +68,11 @@ function createStyles(scheme: ColorScheme) {
     // screen. See `useFootPadding`.
     list: {
       paddingHorizontal: tokens.space.sm,
+    },
+    // The one block the screen is drawn in: the bar and everything under it take
+    // the same left edge and the same width.
+    block: {
+      flex: 1,
     },
     page: {
       backgroundColor: color('bg.canvas', scheme),
@@ -166,10 +172,12 @@ export function PlaceScreen({
 
   return (
     <View style={styles.page}>
-      <BackBar backLabel={BACK_TO_YOU} onBack={onBack} title={PLACE_TITLE} />
-      <ScrollView contentContainerStyle={[styles.list, { paddingBottom: footPadding }]}>
-        <PlaceBody detail={placeDetail(season, today, units)} />
-      </ScrollView>
+      <ContentBlock style={styles.block}>
+        <BackBar backLabel={BACK_TO_YOU} onBack={onBack} title={PLACE_TITLE} />
+        <ScrollView contentContainerStyle={[styles.list, { paddingBottom: footPadding }]}>
+          <PlaceBody detail={placeDetail(season, today, units)} />
+        </ScrollView>
+      </ContentBlock>
     </View>
   );
 }

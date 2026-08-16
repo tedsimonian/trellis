@@ -18,6 +18,7 @@ import { gardenCaps, heldFromAddingASpace, roomForAnotherSpace } from './entitle
 import { CURRENT_ALLOWANCES } from './entitlement/plan';
 import { gardenOf } from './garden/garden';
 import { signOut } from './google-auth';
+import { useNavigationRail } from './layout/use-width';
 import { carriedFrom } from './onboarding/carry-over';
 import { AccountScreen } from './screens/account-screen';
 import { DailyMessageScreen } from './screens/daily-message-screen';
@@ -49,6 +50,16 @@ import { Pressable } from './ui/pressable';
  * The current tab is drawn in ink rather than in colour: a short bar above the
  * icon, a full-contrast label, and nothing else. Chrome carries no hue in this
  * system, so the tab bar cannot be the one place it does.
+ *
+ * **From `layout.bandMediumFrom` the bar stands on its left edge and becomes a
+ * rail**, which `component-navigation-rail.html` states in full: the same four
+ * destinations, the same four glyphs and the same mark, with 60dp of height
+ * handed back to every screen and the app's navigation taken off the edge the
+ * system's own navigation sits on. It is one component in two arrangements
+ * rather than two components, so everything inside a destination is the bar's
+ * own and unchanged and only the axis they run along is different. Which
+ * arrangement is drawn is read from `useWindowDimensions` and never from a
+ * device constant, because a window can be resized without the device changing.
  *
  * **Three screens are pushed over You, for the same reason.** A You row that
  * carries a chevron means the screen changes, so each chevron on that tab is a
@@ -164,6 +175,20 @@ function createStyles(scheme: ColorScheme) {
     markCurrent: {
       backgroundColor: color('text.primary', scheme),
     },
+    // The same mark, read correctly for the other arrangement. The surfaces
+    // card states it as "a 2px bar above the icon", and above is where the
+    // content is when the bar is at the foot, so on a rail that edge is the
+    // trailing one. It keeps `border.meaningful`, it keeps the glyph's own
+    // 24dp measure taken across the axis the destinations run along, and its
+    // two rounded corners still face into the chrome.
+    railMark: {
+      borderBottomLeftRadius: tokens.radius.pill,
+      borderTopLeftRadius: tokens.radius.pill,
+      height: tokens.icon.size.md,
+      position: 'absolute',
+      right: 0,
+      width: tokens.border.meaningful,
+    },
     label: {
       ...textStyle('labelSmall'),
     },
@@ -191,60 +216,166 @@ function createStyles(scheme: ColorScheme) {
     tabPressed: {
       backgroundColor: color('bg.sunken', scheme),
     },
+    // The rail. `.railnav` is `flex-direction: column; justify-content: center;
+    // gap: 4px; padding: 8px 0; width: var(--nav-rail-width); border-right:
+    // 1px`, and the hairline is inside the 80 exactly as the bar's 60dp height
+    // carries its own, which is what leaves a destination 79dp of ink.
+    //
+    // The run is centred on the rail's own height because that is the placement
+    // farthest from both system bars, which is the whole reason the bar moved.
+    // At the foot the lowest destination would stand beside the system's own
+    // Back button again, which is the adjacency this arrangement removes.
+    rail: {
+      backgroundColor: color('bg.raised', scheme),
+      borderRightColor: color('border.hairline', scheme),
+      borderRightWidth: tokens.border.hairline,
+      flexGrow: 0,
+      flexShrink: 0,
+      gap: tokens.space['2xs'],
+      justifyContent: 'center',
+      width: tokens.layout.navRailWidth,
+    },
+    // One destination on the rail. Everything inside it is the bar's own and
+    // unchanged: the 24dp glyph, the `2xs` gap, the `xs` padding and
+    // `labelSmall` declared in full, which is what makes it 59dp of ink here
+    // exactly as it is on the bar. What it does not take is the bar's `flex`,
+    // because the four are a centred run on the rail rather than four equal
+    // shares of a row.
+    railTab: {
+      alignItems: 'center',
+      gap: tokens.space['2xs'],
+      justifyContent: 'center',
+      minHeight: tokens.touch.control,
+      paddingBottom: tokens.space.xs,
+      paddingTop: tokens.space.xs,
+    },
   });
 }
 
 /** Both palettes, built once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
+/** What one destination needs, whichever axis the four are running along. */
+interface DestinationProps {
+  readonly name: keyof typeof TABS;
+  readonly current: boolean;
+  /** True while the four stand on the leading edge rather than at the foot. */
+  readonly rail: boolean;
+  readonly onPress: () => void;
+}
+
 /**
- * The tab bar.
+ * One destination: its glyph, its word, and the mark when it is the current one.
  *
- * The height includes the bottom inset rather than a fixed value, because
- * Android gesture navigation and three-button navigation give different insets
- * on the same device.
- *
- * It reads the inset directly rather than through `useFootPadding`, because it
- * is the one surface that adds no gap of its own: the bar grows to swallow
- * exactly what the phone reserved. Every other surface that reaches the bottom
- * of the glass owes the same strip plus its own gap, and takes it from there.
+ * One component for both arrangements, because they are one component in the
+ * design system too. The mark is drawn on every destination and coloured only
+ * on the current one, so the run does not shift as the gardener moves between
+ * them, and it is out of the flex line rather than the first thing in it: on
+ * the bar it hangs off the top edge and on the rail off the trailing edge, and
+ * standing it in the line would make the whole chrome 2 plus 4 larger than the
+ * drawing on every screen.
  */
-function TabBar({ state, navigation }: BottomTabBarProps): React.JSX.Element | null {
+function Destination({ name, current, rail, onPress }: DestinationProps): React.JSX.Element {
   const scheme = useScheme();
   const styles = useThemed(THEMES);
-  const insets = useSafeAreaInsets();
-
-  if (coveredByAScreen(state)) return null;
-
+  const tab = TABS[name];
+  const ink = color(current ? 'text.primary' : 'text.muted', scheme);
+  const mark = rail ? styles.railMark : styles.mark;
   return (
-    <View style={[styles.bar, { paddingBottom: insets.bottom }]}>
-      {state.routes.map((route, index) => {
-        const tab = TABS[route.name as keyof typeof TABS];
-        const current = state.index === index;
-        const ink = color(current ? 'text.primary' : 'text.muted', scheme);
-        return (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ selected: current }}
-            key={route.key}
-            onPress={() => {
-              const event = navigation.emit({
-                type: 'tabPress',
-                target: route.key,
-                canPreventDefault: true,
-              });
-              if (!current && !event.defaultPrevented) navigation.navigate(route.name);
-            }}
-            style={({ pressed }) => [styles.tab, pressed && styles.tabPressed]}
-          >
-            <View style={[styles.mark, current && styles.markCurrent]} />
-            <tab.Icon color={ink} size={tokens.icon.size.md} />
-            <Text style={[styles.label, { color: ink }]}>{tab.label}</Text>
-          </Pressable>
-        );
-      })}
-    </View>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: current }}
+      onPress={onPress}
+      style={({ pressed }) => [rail ? styles.railTab : styles.tab, pressed && styles.tabPressed]}
+    >
+      <View style={[mark, current && styles.markCurrent]} />
+      <tab.Icon color={ink} size={tokens.icon.size.md} />
+      <Text style={[styles.label, { color: ink }]}>{tab.label}</Text>
+    </Pressable>
   );
+}
+
+/**
+ * The four destinations, in the arrangement this width asks for.
+ *
+ * The bar goes away behind a pushed screen because the two want the same edge
+ * of one column, and a pushed screen has already replaced everything the bar
+ * would sit under. **The rail stays**, because it is on the other axis: a
+ * pushed screen replaces the content region beside it and nothing competes.
+ * Taking it away and putting it back on every push would also slide the whole
+ * content region 80dp sideways twice per visit, which is a larger movement than
+ * the one it would be hiding.
+ *
+ * The bar's height includes the bottom inset rather than a fixed value, because
+ * Android gesture navigation and three-button navigation give different insets
+ * on the same device. It reads the inset directly rather than through
+ * `useFootPadding`, because it is the one surface that adds no gap of its own:
+ * the bar grows to swallow exactly what the phone reserved.
+ *
+ * **A rail is nearest three edges instead of one, and it pays all three.** The
+ * top is already paid by the shell, which keeps every surface under the strip
+ * the design system draws each screen with. The leading edge is the display
+ * cutout, which is nothing in portrait and is where the rail stands in
+ * landscape, and it is paid as width rather than out of the destination so that
+ * a destination is 79dp of ink on every configuration. The bottom is whatever
+ * the phone reserved for its own navigation. The reserve and the clearance stay
+ * two figures: the run keeps its `space.xs` at each end whether the phone
+ * reserved anything or not.
+ */
+function TabBar({ state, navigation }: BottomTabBarProps): React.JSX.Element | null {
+  const styles = useThemed(THEMES);
+  const insets = useSafeAreaInsets();
+  const rail = useNavigationRail();
+
+  if (!rail && coveredByAScreen(state)) return null;
+
+  const press = (route: BottomTabBarProps['state']['routes'][number], current: boolean): void => {
+    const event = navigation.emit({
+      type: 'tabPress',
+      target: route.key,
+      canPreventDefault: true,
+    });
+    if (!current && !event.defaultPrevented) navigation.navigate(route.name);
+  };
+
+  const destinations = state.routes.map((route, index) => (
+    <Destination
+      current={state.index === index}
+      key={route.key}
+      name={route.name as keyof typeof TABS}
+      onPress={() => {
+        press(route, state.index === index);
+      }}
+      rail={rail}
+    />
+  ));
+
+  if (rail) {
+    // Both figures are worked out here rather than in the style, because the
+    // lint rule that keeps a size on the scale reads arithmetic inside one as a
+    // size landing on the scale by accident. The end of the run is the run's own
+    // clearance over whatever the phone reserved, and the width grows by the
+    // leading inset so that a destination keeps its 79dp of ink whatever the
+    // cutout takes.
+    const runEnd = insets.bottom + tokens.space.xs;
+    const railWidth = tokens.layout.navRailWidth + insets.left;
+    return (
+      <View
+        style={[
+          styles.rail,
+          {
+            paddingBottom: runEnd,
+            paddingLeft: insets.left,
+            paddingTop: tokens.space.xs,
+            width: railWidth,
+          },
+        ]}
+      >
+        {destinations}
+      </View>
+    );
+  }
+  return <View style={[styles.bar, { paddingBottom: insets.bottom }]}>{destinations}</View>;
 }
 
 /**
@@ -557,11 +688,18 @@ function renderTabBar(props: BottomTabBarProps): React.JSX.Element | null {
  * The four-tab shell, with Tasks as home.
  */
 export function TabShell(): React.JSX.Element {
+  // Which edge the four destinations stand on. It is a screen option rather
+  // than something the bar decides for itself, because the navigator is what
+  // lays the chrome and the content region out: at the foot they stack, and
+  // beside each other they are a row. Read from the window on every render, so
+  // a phone unfolded while the app is open redraws rather than keeping the
+  // arrangement it opened in.
+  const rail = useNavigationRail();
   return (
     <NavigationContainer>
       <Tab.Navigator
         initialRouteName="Tasks"
-        screenOptions={{ headerShown: false }}
+        screenOptions={{ headerShown: false, tabBarPosition: rail ? 'left' : 'bottom' }}
         tabBar={renderTabBar}
       >
         <Tab.Screen component={TasksTab} name="Tasks" />
