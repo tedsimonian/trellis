@@ -1145,6 +1145,13 @@ The status rule down the side of a card and the diary's changed-rule quote are `
 `focus.ringWidth` 3, `focus.ringOffset` 2 and `focus.haloWidth` 2, and the system states plainly that an accessibility surface is not thinned to settle a question about borders.
 Never reach for a `border.*` width in `apps/app/src/ui/pressable.tsx`.
 
+**An inline mark beside text is `icon.size.sm`, and that is a floor rather than a size to be judged against the words.**
+`foundations-iconography.html` names the case in full: a snowflake on a status line, a chevron on a link, a leaf on a diary badge, an arrow on a back control.
+Where 20 looks heavy against the words, the drawing around it changes and the mark does not shrink, and the card lists 12, 13, 15, 16 and 19 as the drift it was written to end.
+So a glyph that reads as needing to be smaller is a row that needs more room, and there is no step below 20 to reach for.
+The last surviving 12 was the counted line's arrow, retired on 16 August 2026; at 20 it draws 12px of ink beside 15px of letters, so the weight argument it carried was never true.
+Hold a new glyph to `tokens.icon.size.*` in its own test, the way `ui/controls.test.tsx` and `ui/diary-entry.test.tsx` do.
+
 **A box that holds a drawing never carries a height.**
 Every one of them is `layout.drawnBoxAspect`, which is 9:7; the width comes from the column it sits in and the height follows.
 The three the app draws, in the space carousel, the space index and the folded panel of quiet containers, had each guessed that shape by eye and now all derive it.
