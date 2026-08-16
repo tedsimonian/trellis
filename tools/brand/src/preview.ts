@@ -265,8 +265,15 @@ async function themedPreviews(): Promise<readonly Preview[]> {
   return previews;
 }
 
-/** The phone the splash is drawn on, in dp. The size the visual harness uses. */
-const PHONE_DP = { width: 412, height: 760 } as const;
+/**
+ * The phone the splash is drawn on, in dp.
+ *
+ * The size the visual harness uses, so it follows `DEVICE_HEIGHT` in
+ * `tools/visual-harness/src/device.ts` rather than being chosen here. Both read
+ * 760 until 2026-08-16, when the design system's own drawn phone moved to
+ * `.screen.tall`.
+ */
+const PHONE_DP = { width: 412, height: 812 } as const;
 
 /**
  * How wide the splash mark is drawn, in dp.

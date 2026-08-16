@@ -41,8 +41,17 @@ const STATUS_BAR = 34;
  */
 const HOME_BAR = 24;
 
-/** The frame the design system draws, in density-independent pixels. `.phone` and `.screen`. */
-const FRAME = { x: 0, y: 0, width: 412, height: 760 };
+/**
+ * The frame the design system draws, in density-independent pixels.
+ *
+ * `.phone` and `.screen.tall` in `ds-shared.css`, which is the same frame
+ * `DEVICE_HEIGHT` in `tools/visual-harness/src/device.ts` sizes the capture
+ * viewport to. The height read 760 until 2026-08-16, when the design system
+ * and the prototype both moved to the tall variant; the two figures have to
+ * agree, or the app lays itself out against a screen 52dp shorter than the one
+ * it is being photographed in.
+ */
+const FRAME = { x: 0, y: 0, width: 412, height: 812 };
 
 /** The four insets, as the context wants them. */
 const INSETS = { top: STATUS_BAR, bottom: HOME_BAR, left: 0, right: 0 };

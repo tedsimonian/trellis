@@ -66,11 +66,15 @@ const COVERAGE_PULL_REQUEST = 92;
  * was and the drawing's was six rows lower: the app stood the current-tab mark
  * in the flex column where the design system hangs it off the top edge, so the
  * bar was 6dp taller. Taking the higher of the two judged the six rows they
- * disagreed about, which is what caught it. Re-measured on the 412 by 760
- * captures of 2026-08-15, in both palettes and on all four tabbed screens: both
- * hairlines are row 676 and both marks are rows 677 and 678.
+ * disagreed about, which is what caught it.
+ *
+ * It then read 676 until 2026-08-16, when the frame moved from 760 to 812 and
+ * took the bar down with it: the tab bar and the home bar are both anchored to
+ * the foot, so the whole 52 lands above them. Re-measured on the 412 by 812
+ * captures of 2026-08-16, in both palettes and on all four tabbed screens: both
+ * hairlines are row 728 and both marks are rows 729 and 730.
  */
-const TAB_BAR_TOP = 676;
+const TAB_BAR_TOP = 728;
 
 /**
  * The first row below the diary's own title.

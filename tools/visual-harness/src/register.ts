@@ -113,7 +113,7 @@ export function appliesTo(entry: Divergence, picture: PictureIdentity): boolean 
  * The region an entry takes out of a picture.
  *
  * The picture's own size rather than the phone size in `device.ts`, because the
- * two are not always the same thing: the design system draws one 412 by 760
+ * two are not always the same thing: the design system draws one 412 by 812
  * frame and the captain's own handset reports 707 by 823 unfolded, so a run that
  * assumed the frame would silently mask the wrong part of any other capture.
  *

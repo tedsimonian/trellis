@@ -10,7 +10,7 @@ pnpm shots compare                     # read those pictures back and say how fa
 pnpm shots baseline                    # refresh the checked-in prototype pictures
 ```
 
-The two capture commands write `<out>/<surface>.<theme>.<side>.png` at 412 by 760, into `shots/` at the repository root unless `--out` says otherwise.
+The two capture commands write `<out>/<surface>.<theme>.<side>.png` at 412 by 812, into `shots/` at the repository root unless `--out` says otherwise.
 `shots/` is not in git.
 So `tasks.light.proto.png` and `tasks.light.app.png` are the same surface, the same palette and the same rectangle, and a reviewer compares them by opening two files whose names differ by one word.
 
@@ -24,7 +24,7 @@ A phone picture is evidence rather than one half of a pair, so `compare` does no
 
 ## Width is an axis, and the tiers are not decided
 
-The design system draws one width, 412 by 760, and that is the width every picture in the repository is taken at.
+The design system draws one width, 412 by 812, and that is the width every picture in the repository is taken at.
 The captain's own handset has two screens and neither of them is that one: 707 by 823 unfolded and 369 by 905 folded.
 The app is becoming responsive, so a screen will be right at one width and wrong at another, and a comparison that assumed one width would be silent about the case that matters.
 
@@ -78,7 +78,7 @@ Each is a correction at capture time rather than an exclusion in the register, b
 All three are stated here and none is silent.
 
 **The two strips at the edges.**
-The design system's frame reserves them: `.screen` in `ds-shared.css` is 760 tall and holds a 34 status bar, 702 of content and a 24 home bar.
+The design system's frame reserves them: `.screen.tall` in `ds-shared.css` is 812 tall and holds a 34 status bar, 754 of content and a 24 home bar.
 A browser reports no safe-area insets at all, so `react-native-safe-area-context` measures zero on all four sides, and an uncorrected web capture drew every screen 34 pixels higher than the drawing with 58 more pixels of content, on every surface at once.
 
 The app's own head now has a floor of the same 34, in `apps/app/src/ui/screen-edges.ts`, so that edge is right in a browser whether the harness says anything or not.
@@ -288,7 +288,7 @@ Maestro needs nothing on the phone beyond developer mode, drives the build that 
 
 ### It photographs both screens
 
-The captain's handset is a fold with two panels, and neither of them is the 412 by 760dp the design system draws.
+The captain's handset is a fold with two panels, and neither of them is the 412 by 812dp the design system draws.
 The inner panel is 707dp wide and the cover is 369dp.
 Since the captain decided the app becomes responsive across widths, both are photographed on every run, and the side label carries the width so they cannot overwrite each other:
 
@@ -311,7 +311,7 @@ So a screen is identified here by the `uniqueId` out of `dumpsys display`, `scre
 **A phone capture is never resampled.**
 It is written at the phone's own pixels and the run records the unit in `device-frames.json` beside the pictures: the serial, the model, the physical id of the panel, the measured pixels of the PNG, the density, the width in dp, and the size the design system draws for.
 
-The tempting alternative was to scale each capture to 412 by 760 so it lies on top of a browser picture.
+The tempting alternative was to scale each capture to 412 by 812 so it lies on top of a browser picture.
 Two things are wrong with it.
 Resampling destroys the exact evidence this route exists to collect, which is what the real renderer did with real fonts at real density, and a downscaled 1856-pixel panel proves nothing about text shaping any more.
 It would also not work: 707dp and 369dp are not 412dp, so the layout inside is genuinely a different layout and no amount of scaling makes the two pictures overlay.
