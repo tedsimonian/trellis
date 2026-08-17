@@ -9,7 +9,7 @@ import { ContentBlock } from '../ui/block';
 import { useFootPadding } from '../ui/screen-edges';
 import { Disclosure } from '../ui/controls';
 import { FiguresTable } from '../ui/figures-table';
-import { DueBand } from '../ui/weather-band';
+import { Band } from '../ui/band';
 import { useClock } from '../use-clock';
 import { useSeason } from '../use-season';
 import {
@@ -136,7 +136,11 @@ function PlaceBody({ detail }: { readonly detail: PlaceDetail }): React.JSX.Elem
         <Text style={styles.panelTitle}>{WHAT_THE_RECORD_SAYS}</Text>
         <FiguresTable columns="questionLed" rows={detail.figures} />
       </View>
-      {detail.warning === null ? null : <DueBand sentence={detail.warning} />}
+      {/* Due and the alert, which is the hue and the mark `component-states.html`
+          gives a caution about how certain a figure the product is already showing
+          really is. A number the gardener will act on, which the product knows
+          less about than usual, has to say so where the number is. */}
+      {detail.warning === null ? null : <Band hue="due" mark="alert" sentence={detail.warning} />}
       <Disclosure
         closed={WHERE_THESE_COME_FROM}
         open={HIDE_WHERE_THESE_COME_FROM}

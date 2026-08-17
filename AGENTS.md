@@ -1245,6 +1245,16 @@ The same shape drew nothing whatsoever in the visual harness: `react-native-web`
 Measured 2026-08-12; the React Native tree had all three circles, so a phone drew them and only the picture was wrong.
 That is the shape of this class of defect, and the cure for both halves is the same one: a control is a control, and a drawing only draws.
 
+**The band is one component and its mark is a property of the band, never of its hue.**
+`apps/app/src/ui/band.tsx` draws it and `apps/app/src/band.ts` holds the table of which hue and which mark each state takes.
+`scenario-add-space.html` states the whole component and bans one drawing by name: a coloured rectangle with no boundary and no mark is not this component, because two bands in the resting hue say entirely different things and the glyph is the only thing telling them apart at arm's length in the sun.
+The quiet strip's three bands are the readers today, and the sign-in and place screens are the other two callers.
+
+**A glyph in a flex row must be given a box of its own size, because on the web it shrinks.**
+`react-native-svg` draws a bare `<svg>` on the web, which is a flex item with the CSS default of shrinking, so on a band whose sentence wraps the mark came out 10dp against the 20dp the system states; measured 2026-08-17.
+Yoga defaults a node to not shrinking, so a phone drew it right and only the picture was wrong, which is the same shape as the SVG-control defect above.
+The design system's own stylesheet says `flex: 0 0 auto` for this; the app says `flexShrink: 0` with the size on a wrapper.
+
 **A mark the design system draws as a pseudo-element takes no space, and its counterpart may not take any either.**
 `.tabbar button::before` is the current-tab mark, hung off the top edge of the destination at `position: absolute; top: 0`, so it costs neither its own 2dp nor the column's 4dp gap.
 Standing it in the flex column cost both, so the app's tab bar was 6dp taller than the drawing's on every tabbed screen and its mark sat 9dp below the hairline rather than against it; measured 2026-08-14, fixed 2026-08-15.
@@ -1478,6 +1488,11 @@ Neither side names a file for its text: the design system leaves the text face t
 `tools/visual-harness/src/pinned-face.ts` serves one committed Roboto to both pages and rewrites every sans declaration to it, then proves the page took it rather than assuming; the serif is untouched because it was already one file on both sides.
 Nothing in the product changed and nothing on a phone reads it.
 `--face-port` moves the server off 4322, which a second worktree capturing at the same time needs.
+
+**One check the harness makes is not about words, and it is the only one that can see a geometry.**
+`tools/visual-harness/src/proof.ts` reads a computed value off the page between the title check and the shutter, for the surfaces whose whole subject is a shape rather than a sentence.
+Text cannot tell a band with a boundary and a mark from a coloured rectangle with neither, because both draw the same sentence.
+It is a staleness guard rather than a measurement: what a picture is judged on is measured off the picture, and this only refuses a capture taken against a bundle Metro cached before the change.
 
 **Neither command belongs in CI.**
 They start servers and a browser, and the workflow below is deliberately one that needs no service and no credential.

@@ -466,6 +466,20 @@ The router already publishes the answer, this harness already trusts it for the 
 
 A surface with no steps is already the one the harness asked for, so it waits on the same `drawnWhen` the shutter checks.
 
+## What proves the picture is of the change
+
+Everything above is words: the sentence a surface draws, and the screen the router says is on top.
+Words cannot tell a band with a boundary and a mark from a coloured rectangle with neither, because both draw the same sentence.
+
+So a surface whose whole subject is a geometry states one figure the stylesheet has to produce, and `src/proof.ts` reads it off the page between the title check and the shutter.
+The five `notice-*` surfaces are the whole of it today: the three bands claim `1px 1px 8px 12px` and the two ruled cards claim `1px 4px 12px 16px`, each read off the innermost box that carries a boundary and holds that surface's own sentence.
+
+It is a staleness guard rather than a measurement.
+What a picture is judged on is measured off the picture.
+This only refuses a capture taken against a bundle that is not the one the branch is about, which is a real failure here: Metro caches, and the figure asked for is one no palette and no hue changes, so a run that answers something else is drawing another stylesheet.
+
+Every other surface is judged against its counterpart picture, which is a stronger claim than any one figure, and none of them states one.
+
 ## Where a run says its time went
 
 Every picture prints one line, whether it was taken or the capture failed on the way to it.

@@ -10,6 +10,7 @@ import { tokens } from '@trellis/design-tokens';
 import * as chrome from './chrome.js';
 import { captureFileName, DRAWN_FRAME, type Frame, type Theme } from './device.js';
 import { pinTextFace, servePinnedFace } from './pinned-face.js';
+import { claimFor, computedClaimSource } from './proof.js';
 import { readySignalFor, sentenceSignal, SIGN_IN_SCREEN, type Signal } from './ready.js';
 import { closeServer, LOOPBACK, portAnswers } from './server.js';
 import type { AppSurface } from './surfaces.js';
@@ -105,6 +106,16 @@ const HARNESS_DIARY_KEY = 'trellis.harness.diary.v1';
 
 /** The one state that key takes, which `use-diary.harness.ts` names. */
 const HARNESS_DIARY_LOADING = 'loading';
+
+/**
+ * Where the app reads which of the quiet strip's five states to draw.
+ *
+ * `notice.harness.ts` states the key and the five names it takes. Without it four
+ * of the five have no picture at all and the two freshness states depend on the
+ * day the run happened, so the set `scenario-add-space.html` draws as one set
+ * could never be reviewed as one.
+ */
+const HARNESS_NOTICE_KEY = 'trellis.harness.notice.v1';
 
 /**
  * How long the Expo dev server is given to start listening, in milliseconds.
@@ -522,21 +533,36 @@ function markWhen(wanted: boolean, value: string): string | null {
 }
 
 /**
+ * The stand-ins a surface names outright, and where each one reads its state.
+ *
+ * A table rather than a line each, so adding one is a row rather than another
+ * branch in the function below.
+ */
+const NAMED_STAND_INS: readonly {
+  readonly key: string;
+  readonly named: (surface: AppSurface) => string | undefined;
+}[] = [
+  { key: HARNESS_ONBOARDING_KEY, named: (surface) => surface.onboardingAt },
+  { key: HARNESS_AUTH_KEY, named: (surface) => surface.authAt },
+  { key: HARNESS_REACH_KEY, named: (surface) => surface.reachAt },
+  { key: HARNESS_NOTICE_KEY, named: (surface) => surface.noticeAt },
+];
+
+/**
  * The marks a surface names outright, each one the state a stand-in reads.
  *
- * Separate from the marks below because these three are written through rather
- * than decided: the surface names a state and the stand-in gets it. Keeping them
- * apart is also what keeps either half legible as the list grows.
+ * Separate from the marks below because these are written through rather than
+ * decided: the surface names a state and the stand-in gets it. Keeping them apart
+ * is also what keeps either half legible as the list grows.
  *
  * @param surface - The surface being reached.
- * @returns The three, with a null against every one this surface does not name.
+ * @returns One entry per stand-in, with a null against every one this surface
+ *          does not name.
  */
 function namedMarks(surface: AppSurface): Readonly<Record<string, string | null>> {
-  return {
-    [HARNESS_ONBOARDING_KEY]: surface.onboardingAt ?? null,
-    [HARNESS_AUTH_KEY]: surface.authAt ?? null,
-    [HARNESS_REACH_KEY]: surface.reachAt ?? null,
-  };
+  return Object.fromEntries(
+    NAMED_STAND_INS.map((standIn) => [standIn.key, standIn.named(surface) ?? null]),
+  );
 }
 
 /**
@@ -892,6 +918,27 @@ interface CaptureContext {
 }
 
 /**
+ * Refuses a capture whose page is not drawing the stylesheet this branch is about.
+ *
+ * The one check that is not about words. A surface whose whole subject is a
+ * geometry says what its own box has to compute to, so a capture taken against a
+ * bundle Metro cached before the change fails here rather than being filed as a
+ * picture of the change. `proof.ts` says what it proves and what it does not.
+ *
+ * @param surface - The surface about to be photographed.
+ * @throws {Error} When the page answers something other than the surface's claim.
+ */
+async function refuseAnotherStylesheet(surface: AppSurface): Promise<void> {
+  const claim = claimFor(surface);
+  if (claim === null) return;
+  const drawn = await chrome.evaluate<string>(computedClaimSource(surface.drawnWhen));
+  if (drawn === claim.is) return;
+  throw new Error(
+    `${surface.name} would be filed with ${claim.named} reading ${drawn} rather than ${claim.is}. The page is drawing another stylesheet than the one this branch is about.`,
+  );
+}
+
+/**
  * Drives the app to one surface in one palette and photographs it.
  *
  * @param surface - The surface to reach.
@@ -943,6 +990,8 @@ async function capture(
       `The picture would be filed as ${surface.name}, and the screen under it is ${title} rather than ${surface.titledWhen}.`,
     );
   }
+
+  await refuseAnotherStylesheet(surface);
 
   // Pinned here rather than as the page loaded, because the declarations that
   // have to be rewritten are read off what the page is asking for and a page
@@ -1001,22 +1050,25 @@ async function tracedCapture(
 }
 
 /**
- * Stops a run that would photograph the wrong garden.
+ * Stops a run that would photograph the wrong garden, or the wrong day.
  *
- * A dev server somebody else started does not carry the flag that links the
- * fixture in, and a bundle without it draws the app's own one-space garden. The
- * surfaces that need the fixture would then quietly photograph the wrong thing
- * under the right name, which is the one failure a comparison harness must
- * never produce.
+ * A dev server somebody else started does not carry the flag that links a
+ * stand-in in, and a bundle without it draws the app's own one-space garden and
+ * the app's own answer about how fresh it is. The surfaces that name one of those
+ * two would then quietly photograph the wrong thing under the right name, which
+ * is the one failure a comparison harness must never produce.
  *
  * @param started - What `startAppServer` returned.
  * @param surfaces - The surfaces this run was asked for.
- * @throws {Error} When a fixture surface was asked for on a reused server.
+ * @throws {Error} When such a surface was asked for on a reused server.
  */
 function refuseReusedServer(started: StartedServer, surfaces: readonly AppSurface[]): void {
   if (started.process !== null) return;
   const needing = surfaces.filter(
-    (surface) => surface.fixtureGarden !== undefined || surface.onboardingAt !== undefined,
+    (surface) =>
+      surface.fixtureGarden !== undefined ||
+      surface.onboardingAt !== undefined ||
+      surface.noticeAt !== undefined,
   );
   if (needing.length === 0) return;
   throw new Error(

@@ -570,6 +570,10 @@ const CANNOT_DRIVE: readonly {
     why: 'the diary is held unread by `use-diary.harness.ts` off a mark in `localStorage`, which Hermes does not have',
   },
   {
+    holds: (surface) => surface.noticeAt !== undefined,
+    why: "the quiet strip's state is named by `notice.harness.ts` off a mark in `localStorage`, which Hermes does not have, and four of the five cannot be arrived at on a phone either",
+  },
+  {
     holds: (surface) => surface.answersAJob === true,
     why: "reaching it answers one of the gardener's own jobs, which files a real entry in their own diary. The web route answers a stub, and this route must not answer a real one",
   },
