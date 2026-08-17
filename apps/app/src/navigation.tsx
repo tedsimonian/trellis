@@ -583,8 +583,15 @@ function SpacePurposeRoute({
   );
 }
 
-/** The Garden tab: the gardener's spaces, with one answer's screen over them. */
-function GardenTab(): React.JSX.Element {
+/**
+ * The Garden tab: the gardener's spaces, with one answer's screen over them.
+ *
+ * Exported so that a walk can press the add card and land where a gardener
+ * lands, rather than mounting a route by name. `screens/add-space-walkthrough.test.tsx`
+ * is the one caller outside this file, and it is the stack rather than the tab
+ * bar because what it walks is the three screens inside this navigator.
+ */
+export function GardenTab(): React.JSX.Element {
   return (
     <GardenStack.Navigator screenOptions={{ headerShown: false }}>
       <GardenStack.Screen component={GardenScreenRoute} name="Garden" />

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  FREE_GARDEN_SPACES,
   FREE_HEALTHY_VERDICTS,
   LIFETIME_FREE_DIAGNOSES,
   PLAN_ALLOWANCES,
@@ -75,8 +76,16 @@ const ONE_ROW_OF_THIRTY = spaceOf(
 );
 
 describe('the figures the captain settled', () => {
-  it('holds one space, three containers and ten plantings on the free plan', () => {
-    expect(PLAN_ALLOWANCES.free.garden).toEqual({ spaces: 1, containers: 3, plantings: 10 });
+  it('holds three spaces, three containers and ten plantings on the free plan', () => {
+    expect(PLAN_ALLOWANCES.free.garden).toEqual({ spaces: 3, containers: 3, plantings: 10 });
+  });
+
+  it('takes the space figure from the constant that carries its reasoning', () => {
+    // The figure is the last count at which the app still draws a way in to
+    // adding a space, so it is a named constant with that reasoning on it
+    // rather than a literal in the table. `apps/app/src/entitlement/caps.test.ts`
+    // is where the ladder and this figure are held to each other.
+    expect(PLAN_ALLOWANCES.free.garden.spaces).toBe(FREE_GARDEN_SPACES);
   });
 
   it('sets no garden ceiling on the paid plan, because the captain set none', () => {
@@ -154,10 +163,10 @@ describe('the two counts, which are two questions', () => {
 describe('where a garden stands against a ceiling', () => {
   const FREE = PLAN_ALLOWANCES.free;
 
-  it('reaches the space ceiling on the first space', () => {
-    expect(capState({ spaces: 1, containers: 1, plantings: 0 }, FREE, 'spaces')).toEqual({
-      held: 1,
-      ceiling: 1,
+  it('reaches the space ceiling on the last space the plan holds', () => {
+    expect(capState({ spaces: 3, containers: 1, plantings: 0 }, FREE, 'spaces')).toEqual({
+      held: 3,
+      ceiling: 3,
       left: 0,
       reached: true,
     });
@@ -202,11 +211,11 @@ describe('changing a figure, which needs no migration and no code change', () =>
    */
   const REVISED: PlanAllowances = {
     ...PLAN_ALLOWANCES.free,
-    garden: { spaces: 2, containers: 6, plantings: 20 },
+    garden: { spaces: 6, containers: 6, plantings: 20 },
   };
 
   it('answers against whatever table it is given', () => {
-    const scale = { spaces: 1, containers: 5, plantings: 12 };
+    const scale = { spaces: 3, containers: 5, plantings: 12 };
     expect(capState(scale, PLAN_ALLOWANCES.free, 'spaces').reached).toBe(true);
     expect(capState(scale, REVISED, 'spaces').reached).toBe(false);
     expect(capState(scale, PLAN_ALLOWANCES.free, 'containers').left).toBe(0);
@@ -216,7 +225,7 @@ describe('changing a figure, which needs no migration and no code change', () =>
   });
 
   it('leaves the published table untouched, so a revision is a table and not a mutation', () => {
-    expect(PLAN_ALLOWANCES.free.garden).toEqual({ spaces: 1, containers: 3, plantings: 10 });
+    expect(PLAN_ALLOWANCES.free.garden).toEqual({ spaces: 3, containers: 3, plantings: 10 });
   });
 });
 

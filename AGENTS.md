@@ -835,9 +835,18 @@ It is counted per profile over a trailing week, because it is the gardener's tim
 Retuning the promise is retuning that one table and nothing else.
 
 **What a plan holds is configuration, and it is never schema.**
-`packages/domain/src/entitlements.ts` is the whole of it: one space, three containers and ten plantings on the free tier, four AI review cycles per rolling 30 days, eight photo diagnoses a calendar month on the paid one, a 14-day trial, one lifetime free diagnosis and one free healthy verdict, all settled by the captain on 10 August 2026.
+`packages/domain/src/entitlements.ts` is the whole of it: three spaces, three containers and ten plantings on the free tier, four AI review cycles per rolling 30 days, eight photo diagnoses a calendar month on the paid one, a 14-day trial, one lifetime free diagnosis and one free healthy verdict, settled by the captain on 10 August 2026 and the space figure raised on 17 August.
 Every check takes the allowance table as an argument rather than looking it up, so moving a figure is moving that table and nothing else; `entitlements.test.ts` proves it by putting a different table through the same functions, and `packages/db/src/entitlements-are-not-schema.test.ts` proves the migrations have no name for a plan, a tier, a ceiling or a trial.
 Adding one would be the moment to decide whether an entitlement has become a fact about a person.
+
+**The free space allowance is the last count at which the app draws a way in to adding one.**
+`FREE_GARDEN_SPACES` carries that reasoning and the table reads it, because it is not a figure that can be picked on its own: `garden/add-entry.ts` draws the "Add a space" card on the ladder's first two rungs and nowhere else, so from four spaces the tab opens on the index and there is no add control at all.
+A ceiling above three would therefore take the refusal off the screen along with the flow, and the refusal has to stay reachable until a paid tier exists.
+`entitlement/caps.test.ts` holds the figure and the ladder to each other, and `screens/add-space-walkthrough.test.tsx` presses the real card from both sides of the ceiling.
+
+**The container ceiling is the next one a garden meets, and raising it is design-system work.**
+Three is the largest exact answer onboarding's own count question can give: `offeredWithin` in `onboarding/questions.ts` drops "Four or more" the moment a plan sets any ceiling, and the note over the answers states the room the plan has.
+So a container figure above three would print a number the question does not offer, which is why the seeded garden's four containers still reach the plan-held screen and why `garden-plan-held` in the visual harness is the container ceiling rather than the space one.
 
 **The entitlement and the drawing count different things, and they must not be collapsed.**
 `gardenScale` counts plantings as records, because one sowing, one bed of radishes or one row is one planting whether it holds three seedlings or thirty; `plantCount` in `apps/app/src/garden/planting.ts` counts the plants, because drawing asks how crowded the picture is.

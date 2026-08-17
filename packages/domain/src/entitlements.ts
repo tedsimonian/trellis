@@ -123,6 +123,36 @@ export const LIFETIME_FREE_DIAGNOSES = 1;
 export const FREE_HEALTHY_VERDICTS = 1;
 
 /**
+ * How many garden spaces the free plan holds.
+ *
+ * **It is the last count at which the app still draws a way in to adding one.**
+ * `garden/add-entry.ts` draws the "Add a space" card on the first two rungs of
+ * `garden-scale.html`'s ladder and on no other: one space, where the card is
+ * alone in the row under the plot, and two or three, where it is the last card
+ * of the carousel. From four the tab opens on the garden index, which carries
+ * no add control at all, so four is the count at which the way in disappears.
+ * A plan that held four would therefore take the refusal off the screen along
+ * with the flow, and the refusal has to stay reachable until a paid tier
+ * exists.
+ *
+ * That the ladder breaks where it does is `layout.spaceCarouselVisible`: three
+ * space cards and the add card fill the carousel row exactly, so a free
+ * garden's row never scrolls and the way in is never a card the gardener has to
+ * scroll to find. It is the same reasoning the container figure below already
+ * rests on, and the two are meant to agree: a free garden is always drawn in
+ * the simplest form the design system has.
+ *
+ * It was one until 17 August 2026, and one made the add card a control that led
+ * to a wall. The free tier is the only tier this product can put anybody on, so
+ * the six-step flow behind that card was finished work no gardener could reach.
+ * The captain's decision `free-plan-space-allowance` raised it for the MVP.
+ * Nothing about the cost model moved: the spread between a light and a heavy
+ * gardener is still driven by spaces and review cadence, which is why this is
+ * three rather than the eight the design system's own You screen draws.
+ */
+export const FREE_GARDEN_SPACES = 3;
+
+/**
  * What each plan allows.
  *
  * The captain's figures of 10 August 2026, and the only place any of them is
@@ -131,12 +161,13 @@ export const FREE_HEALTHY_VERDICTS = 1;
  */
 export const PLAN_ALLOWANCES: Readonly<Record<PlanTier, PlanAllowances>> = {
   free: {
-    // One space is the cap that does the work: the cost model found the spread
-    // between a light and a heavy gardener is driven by spaces and review
-    // cadence, and almost not at all by plant count. Three containers sits
-    // inside the rung `garden-scale.html` draws at full size. Ten plantings is
-    // a real garden, and it cannot be reached by a single sowing.
-    garden: { spaces: 1, containers: 3, plantings: 10 },
+    // Three containers sits inside the rung `garden-scale.html` draws at full
+    // size, and it is also the largest exact answer onboarding's own count
+    // question can give: `offeredWithin` drops "Four or more" the moment a plan
+    // sets any ceiling, so a container figure above three would need the design
+    // system to write more answers first. Ten plantings is a real garden, and
+    // it cannot be reached by a single sowing. The space figure is above.
+    garden: { spaces: FREE_GARDEN_SPACES, containers: 3, plantings: 10 },
     // The budget-safe number rather than the generous one. Four cycles puts a
     // free gardener at about the modelled monthly constraint; eight would be
     // 2.3 times it and only pays off if conversion beats three percent.
