@@ -551,7 +551,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     },
     headline: 'Water the {plant_name}',
     card_body:
-      'The {container_label} needs about {water_depth} of water. Water the soil at the base of the plants and not the leaves.',
+      'About {water_depth} of water over the {container_label}. Water the soil at the base of the plants and not the leaves.',
     instructions: [
       '{connective_weather_clause}',
       'Give the bed about {water_depth} of water.',
@@ -593,7 +593,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     },
     headline: 'Water the {plant_name}',
     card_body:
-      'The {container_label} needs about {water_depth} of water. Keeping it even is what stops {fault_names}.',
+      'About {water_depth} of water over the {container_label}. Keeping it even is what stops {fault_names}.',
     instructions: [
       '{connective_weather_clause}',
       'Give the bed about {water_depth} of water.',
@@ -1016,7 +1016,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: { water_depth: MILLIMETRES, water_per_area: WATER_OVER_AREA },
     headline: 'Water the {plant_name} under glass',
     card_body:
-      'The {container_label} needs about {water_depth}. No rain reaches it, so this one is entirely on you.',
+      'About {water_depth} over the {container_label}. No rain reaches these plants, so this one is entirely on you.',
     instructions: [
       'Give the {container_label} about {water_depth}.',
       'That is {water_per_area} of bench.',
@@ -1128,15 +1128,14 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: { medium_volume: LITRES },
     headline: 'Find {medium_name} for the {plant_name}',
     card_body:
-      'The {container_label} takes about {medium_volume} of {medium_name}. Have it by {needed_by}, before anything is sown into it.',
+      'About {medium_volume} of {medium_name} for the {container_label}. Have it by {needed_by}, before anything is sown in.',
     instructions: [
-      'The {container_label} holds about {medium_volume}, so that is how much {medium_name} it takes to fill.',
-      'Have it by {needed_by}, which is before the first sowing into it.',
+      'It takes about {medium_volume} of {medium_name} to fill the {container_label}.',
+      'Have it by {needed_by}, which is before the first sowing.',
       'Garden soil out of the ground is not a substitute in a container. It packs down and leaves the roots no air, which is the failure this fill exists to prevent.',
     ].join('\n'),
     diary_headline: 'Got the {medium_name} in',
-    diary_note:
-      'About {medium_volume} for the {container_label}, before anything was sown into it.',
+    diary_note: 'About {medium_volume} for the {container_label}, before anything was sown in.',
     success_criterion:
       'There is enough {medium_name} to fill the {container_label} to the top, with none of it made up out of garden soil.',
     model_writable_slots: [],

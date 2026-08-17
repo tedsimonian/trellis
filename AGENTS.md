@@ -1036,6 +1036,14 @@ The gate is `packages/task-engine/src/copy-length.test.ts`, a test rather than a
 It reads both caps from `@trellis/design-tokens`, so moving one in the design system moves the gate with it.
 No headline carries a slot the gardener typed, such as a container label, because free text has no length a cap can hold it to; the card body carries it instead.
 
+**A container label may be plural, so no template makes it the subject of a verb.**
+Onboarding builds the label out of the gardener's own answer: `spaceLabelFor` takes the plural noun above one and `containerPhrase` puts the count word in front of it, so a gardener who answered three grow bags has a container labelled exactly `three grow bags`.
+A template that wrote `The {container_label} needs about {water_depth}` therefore read "The three grow bags needs about 3/4 in of water" on the day's card, which is what the walkthrough of 2026-08-17 found.
+Every template now writes the label inside a prepositional phrase instead, such as `Sow thinly in the {container_label}` or `About {water_depth} over the {container_label}`, which reads the same however many containers there are.
+`packages/task-engine/src/container-plurality.test.ts` is the gate: it renders every template against a singular and a plural label and refuses a number-inflected verb where the label heads a clause.
+It shares `candidateForTemplate` with the copy-length gate, so a template that gains a slot fails both on the same day.
+Pronoun reference is deliberately outside it, because telling an "it" that means the container from one that means anything else needs a parser.
+
 **The status kicker has its own gate, and the cap it has to meet is 31.**
 The kicker over a task card on the day is written by `apps/app/src/day/copy.ts`, not by the engine, so `copy-length.test.ts` never sees it.
 `renderRule.kickerMaxChars` moved from 28 to 31 on 15 August 2026, and `apps/app/src/day/kicker-length.test.ts` is what honours it: it reads the cap from the tokens and sweeps every shape at every slot it takes.
