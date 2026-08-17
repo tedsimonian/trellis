@@ -522,6 +522,17 @@ Containers run 1 to 6 at full size, 7 to 12 scaled, and 13 upward become a short
 The carousel's 73dp card and 57dp thumbnail are derived from the row width rather than fixed, so "exactly four cards fit the row" stays true on every phone instead of only on the one the system drew.
 **The seeded garden has one space, so the app itself only ever draws the bottom rung today.** Every rung above it is covered by `screen.test.ts` and `scale.test.ts` against hand-built gardens.
 
+**A plant glyph has a floor, and the picture stops shrinking when it reaches it.**
+`renderRule.plotGlyphMinSize` is 12 scene units, and `apps/app/src/garden/plot.ts` applies it in two places because one is not enough.
+`canPackDenser` refuses the next, narrower column count when it would put a plant under the floor, so a crowded garden stops shrinking and `rowsThatFit` leaves whole rows out.
+`glyphSize` then floors what is drawn, which is the half a pot needs: `soilOf` gives a pot the rim its plants stand on rather than a volume, so a pot holding three plants or more offered half a rim at every count and no amount of re-packing reaches that.
+The plants overlap instead, which is what a pot of seedlings looks like.
+Before this the picture went on shrinking past every readable size and past zero: 3.667 units at thirty raised beds, and -1.222 for windowsill trays at forty. See `data/trellis-ds-responsive/report.md` finding 3, re-run in full by `plot.test.ts`.
+
+**`notDrawn` counts what the picture meant to draw and could not fit, never what the shortlist rung set aside.**
+A space past 12 containers has already decided to draw only what is asking, and the heading over the drawing and the panel of quiet containers state that twice over, so the picture counting it again would be arguing with the screen it sits on.
+`sceneCaptions` in `garden/copy.ts` puts the whole caption block together, the leftover line last, and `ui/garden/plot-scene.tsx` renders what it is given.
+
 **The row under the plot is drawn from one space up, and `apps/app/src/garden/add-entry.ts` is where that is decided.**
 The captain settled it on 13 August 2026, after the two cards were found to disagree, and both now say the same thing: `garden-plot.html` draws the row at one space holding the add card by itself, and `garden-scale.html`'s ladder answers for one space with "the add card alone in the row under it" while keeping "There is no switcher" beside it.
 Switching and adding are two jobs sharing one row, and only switching needs a second space to exist.

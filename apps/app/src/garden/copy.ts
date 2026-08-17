@@ -1,8 +1,9 @@
 import { formatMeasurement, type Measurement, type UnitPreferences } from '@trellis/domain';
 
-import { countWord } from '../day/copy';
+import { countWord, countWordCapitalised } from '../day/copy';
 import { bearingFromDegrees } from '../onboarding/answers';
 import { BEARING_WORD } from '../onboarding/copy';
+import type { PlotScene } from './plot';
 
 /**
  * Every sentence the Garden tab writes, in one file.
@@ -179,6 +180,56 @@ export function spaceMeta(
 export function containerCaption(label: string | null, tally: string | null): string | null {
   if (label === null) return tally;
   return tally === null ? label : `${label}${CAPTION_JOINER}${tally}`;
+}
+
+/**
+ * What the picture says when it could not fit everything at a readable size.
+ *
+ * The design system's own rule for a scene at the plant-size floor: it stops
+ * shrinking, draws as many containers as fit, and says how many it left out
+ * underneath, in real type. Without the sentence the picture would be reporting
+ * a garden it is not showing, which is worse than being one line longer.
+ *
+ * It counts and never apologises, and it says *more* because the containers it
+ * names are the ones beyond those already drawn above it.
+ *
+ * @param count - How many containers the picture could not fit.
+ * @returns The line, or null where the picture holds everything it meant to.
+ */
+export function notInThePicture(count: number): string | null {
+  if (count <= 0) return null;
+  const containers = count === 1 ? 'container is' : 'containers are';
+  return `${countWordCapitalised(count)} more ${containers} not in the picture.`;
+}
+
+/** One line under a drawing, with the thing it speaks for. */
+export interface SceneCaption {
+  readonly key: string;
+  readonly line: string;
+}
+
+/** What the line about a crowded picture is keyed on, which is the picture itself. */
+const CROWDED_CAPTION_KEY = 'not-in-the-picture';
+
+/**
+ * Everything a drawing cannot carry, in the order it is read.
+ *
+ * One line per container the picture drew, in the order the picture draws them,
+ * and then the one line about what it could not draw at all. That order is the
+ * picture's own: a gardener reads down the captions against the scene above
+ * them, and a sentence about what is missing belongs after the things that are
+ * there rather than in front of them.
+ *
+ * @param scene - The geometry, already worked out.
+ * @returns The lines, each with a stable key.
+ */
+export function sceneCaptions(scene: PlotScene): readonly SceneCaption[] {
+  const drawn = scene.containers.flatMap((container) => {
+    const line = containerCaption(container.label, container.tally);
+    return line === null ? [] : [{ key: container.key, line }];
+  });
+  const crowded = notInThePicture(scene.notDrawn);
+  return crowded === null ? drawn : [...drawn, { key: CROWDED_CAPTION_KEY, line: crowded }];
 }
 
 /**

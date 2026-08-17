@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 
 import type { Need } from '../../garden/attention';
-import { containerCaption } from '../../garden/copy';
+import { sceneCaptions } from '../../garden/copy';
 import {
   SCENE_ASPECT,
   SCENE_GUTTER,
@@ -488,8 +488,10 @@ export function SceneDrawing({
  *
  * A container is named here whatever is standing in it, because the name is the
  * gardener's own word for the thing; only the count of what is in it waits for
- * the counting threshold. `containerCaption` holds both halves of that rule, so
- * this component renders the lines it is given and decides nothing.
+ * the counting threshold. The last line is what the picture could not fit at
+ * all, which a crowded space reaches once the plant-size floor stops the scene
+ * shrinking. `sceneCaptions` holds every one of those rules, so this component
+ * renders the lines it is given and decides nothing.
  *
  * The captions live on this component and not on `SceneDrawing`, which is what
  * keeps them off a thumbnail: a thumbnail is a space at a glance and the row it
@@ -513,10 +515,7 @@ export function PlotSceneView({
   readonly width?: SceneWidth;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const captions = scene.containers.flatMap((container) => {
-    const line = containerCaption(container.label, container.tally);
-    return line === null ? [] : [{ key: container.key, line }];
-  });
+  const captions = sceneCaptions(scene);
 
   return (
     <View style={styles.frame}>
