@@ -11,10 +11,12 @@ import {
 } from 'react-native';
 
 import { STATUS_BASE_ROLE, type StatusRole } from '../day/card';
+import { useRailInset } from '../layout/use-width';
 import { ARRIVING, LEAVING, motionDuration } from '../motion';
 import type { SeasonSheet, SeasonSheetGroup, SeasonSheetRow } from '../season/sheet';
 import { textStyle, useThemed } from '../theme';
 import { useReducedMotion } from '../use-reduced-motion';
+import { ContentBlock } from './block';
 import { elevation } from './elevation';
 import { useFootPadding } from './screen-edges';
 import { Pressable } from './pressable';
@@ -125,6 +127,12 @@ const STATUS_COLOURS = { light: statusColours('light'), dark: statusColours('dar
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
+    // The reading block inside the sheet's own frame. It shrinks with the sheet
+    // rather than filling it, because the sheet is as tall as its rows up to
+    // its own ceiling.
+    block: {
+      flexShrink: 1,
+    },
     body: {
       flexShrink: 1,
     },
@@ -358,6 +366,9 @@ export function SeasonSheetView({
   const styles = useThemed(THEMES);
   const reduced = useReducedMotion();
   const footPadding = useFootPadding(SHEET_BODY_BOTTOM);
+  // Where a rail is beside the content, the sheet and its scrim start after it
+  // rather than at the screen edge. See `useRailInset`.
+  const railInset = useRailInset();
   // Held in state with a lazy initialiser rather than in a ref, because it is
   // read while rendering. It is never replaced.
   const [travel] = useState(() => new Animated.Value(0));
@@ -405,7 +416,7 @@ export function SeasonSheetView({
 
   return (
     <Modal animationType="none" onRequestClose={leave} transparent visible>
-      <View style={styles.surface}>
+      <View style={[styles.surface, { paddingLeft: railInset }]}>
         <Pressable accessibilityRole="button" onPress={leave} style={styles.scrim}>
           <Animated.View
             style={[
@@ -425,19 +436,29 @@ export function SeasonSheetView({
           testID={SEASON_SHEET_ID}
         >
           <SheetGrab />
-          <View style={styles.head}>
-            <Text style={styles.title}>{sheet.title}</Text>
-            <Text style={styles.meta}>{sheet.meta}</Text>
-          </View>
-          <ScrollView
-            contentContainerStyle={[styles.bodyContent, { paddingBottom: footPadding }]}
-            style={styles.body}
-            testID={SEASON_SHEET_BODY_ID}
-          >
-            {sheet.groups.map((group) => (
-              <MonthGroup group={group} key={group.heading} />
-            ))}
-          </ScrollView>
+          {/*
+            The frame is the screen and the reading block caps inside it. The
+            heading, the month rules and every row therefore sit in the same 412
+            as the day underneath, so a when-label lands where it lands on the
+            reference phone at every width. Without it a row's name and its
+            when-label stand 443.59dp apart on the unfolded panel and the eye
+            stops making the pairing.
+          */}
+          <ContentBlock style={styles.block}>
+            <View style={styles.head}>
+              <Text style={styles.title}>{sheet.title}</Text>
+              <Text style={styles.meta}>{sheet.meta}</Text>
+            </View>
+            <ScrollView
+              contentContainerStyle={[styles.bodyContent, { paddingBottom: footPadding }]}
+              style={styles.body}
+              testID={SEASON_SHEET_BODY_ID}
+            >
+              {sheet.groups.map((group) => (
+                <MonthGroup group={group} key={group.heading} />
+              ))}
+            </ScrollView>
+          </ContentBlock>
         </Animated.View>
       </View>
     </Modal>

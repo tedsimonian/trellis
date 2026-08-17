@@ -1,7 +1,9 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { Modal, StyleSheet, View } from 'react-native';
 
+import { useRailInset } from '../layout/use-width';
 import { useThemed } from '../theme';
+import { ContentBlock } from './block';
 import { elevation } from './elevation';
 import { useFootPadding } from './screen-edges';
 import { Pressable } from './pressable';
@@ -129,15 +131,28 @@ export function SheetSurface({
   // The sheet stands on the bottom of the glass, so it and not the tab bar owes
   // the phone whatever it reserved there. See `useFootPadding`.
   const footPadding = useFootPadding(tokens.space.md);
+  // Where a rail is beside the content, the sheet and its scrim start after it
+  // rather than at the screen edge. See `useRailInset`.
+  const railInset = useRailInset();
   return (
     <Modal animationType="slide" onRequestClose={onDismiss} transparent visible>
-      <View style={styles.surface}>
+      <View style={[styles.surface, { paddingLeft: railInset }]}>
         <Pressable accessibilityRole="button" onPress={onDismiss} style={styles.scrim}>
           <View style={styles.scrimFill} />
         </Pressable>
         <View style={[styles.sheet, { paddingBottom: footPadding }]} testID={SHEET_SURFACE_ID}>
           <SheetGrab />
-          {children}
+          {/*
+            The frame is the screen and the block inside it caps, which is
+            `screens-at-every-width.html`'s answer for every sheet in the
+            product. A sheet rises from the bottom edge, so its frame has to be
+            the full width or it stops reading as the screen's own drawer. The
+            sheet has already spent `space.md` each side by here, which is
+            narrower than a gutter, so the measure inside a sheet is 380 rather
+            than 372: a difference the reference phone already draws and this
+            does not touch.
+          */}
+          <ContentBlock inset={tokens.space.md}>{children}</ContentBlock>
         </View>
       </View>
     </Modal>

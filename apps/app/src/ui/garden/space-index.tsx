@@ -13,8 +13,10 @@ import {
 import type { GardenIndex, SpaceRow } from '../../garden/rows';
 import { textStyle, useScheme, useThemed } from '../../theme';
 import { AppBar, UpPill } from '../app-bar';
+import { ContentBlock } from '../block';
 import { GridIcon } from '../icons';
 import { Pressable } from '../pressable';
+import { useTabBottomInset } from '../screen-edges';
 import { SpaceThumbnail } from './space-thumbnail';
 
 /**
@@ -142,6 +144,13 @@ function createStyles(scheme: ColorScheme) {
     },
     needWord: {
       ...textStyle('label'),
+    },
+    // The one block the index is drawn in: the bar and every row take the same
+    // left edge and the same width. The index is a list at every width and
+    // never a grid, because the measure is the same 372 at 707 as at 412 and
+    // there is no surplus to put a second column in.
+    block: {
+      flex: 1,
     },
     page: {
       backgroundColor: color('bg.canvas', scheme),
@@ -306,21 +315,24 @@ export function SpaceIndex({
   readonly onOpen: (spaceId: string) => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const tabInset = useTabBottomInset();
   const spaces = index.asking.length + index.quiet.length;
 
   return (
-    <View style={styles.page}>
-      <AppBar
-        leading={null}
-        meta={gardenMeta(spaces, plantings)}
-        title={GARDEN_HEADING}
-        trailing={<UpPill glyph={GridIcon} label={AT_THE_INDEX} onPress={null} />}
-      />
-      <ScrollView contentContainerStyle={styles.pageContent}>
-        <GroupView heading={NEEDS_YOU_TODAY} onOpen={onOpen} quiet={false} rows={index.asking} />
-        <GroupView heading={GROWING_QUIETLY} onOpen={onOpen} quiet rows={index.quiet} />
-        {index.summary === null ? null : <Text style={styles.summary}>{index.summary}</Text>}
-      </ScrollView>
+    <View style={[styles.page, { paddingBottom: tabInset }]}>
+      <ContentBlock style={styles.block}>
+        <AppBar
+          leading={null}
+          meta={gardenMeta(spaces, plantings)}
+          title={GARDEN_HEADING}
+          trailing={<UpPill glyph={GridIcon} label={AT_THE_INDEX} onPress={null} />}
+        />
+        <ScrollView contentContainerStyle={styles.pageContent}>
+          <GroupView heading={NEEDS_YOU_TODAY} onOpen={onOpen} quiet={false} rows={index.asking} />
+          <GroupView heading={GROWING_QUIETLY} onOpen={onOpen} quiet rows={index.quiet} />
+          {index.summary === null ? null : <Text style={styles.summary}>{index.summary}</Text>}
+        </ScrollView>
+      </ContentBlock>
     </View>
   );
 }

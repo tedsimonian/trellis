@@ -8,7 +8,7 @@ import { REPO_ROOT } from '@trellis/config';
 import { tokens } from '@trellis/design-tokens';
 
 import * as chrome from './chrome.js';
-import { captureFileName, type Theme } from './device.js';
+import { captureFileName, DRAWN_FRAME, type Frame, type Theme } from './device.js';
 import { pinTextFace, servePinnedFace } from './pinned-face.js';
 import { readySignalFor, sentenceSignal, SIGN_IN_SCREEN, type Signal } from './ready.js';
 import { closeServer, LOOPBACK, portAnswers } from './server.js';
@@ -887,6 +887,8 @@ interface CaptureContext {
   readonly outputDirectory: string;
   /** The port the pinned text face is served on. */
   readonly facePort: number;
+  /** The rectangle the picture is taken in. */
+  readonly frame: Frame;
 }
 
 /**
@@ -899,6 +901,7 @@ interface CaptureContext {
  * @param context.storageKey - Where the app's Supabase client keeps its session.
  * @param context.outputDirectory - Where the picture goes.
  * @param context.facePort - The port the pinned text face is served on.
+ * @param context.frame - The rectangle the picture is taken in.
  * @returns The file that was written.
  */
 async function capture(
@@ -950,13 +953,16 @@ async function capture(
   // Resized before the page is asked whether it has stopped changing, because
   // the resize is itself a change: a layout at another width is one more commit,
   // and a shutter that beat it would photograph the page mid-reflow.
-  await chrome.resizeToDevice();
+  await chrome.resizeToFrame(context.frame);
   // After the resize and not before it. A layout at another width is a reflow,
   // and a box scrolled to its foot at one width is not at its foot at another.
   if (surface.scrolledToFoot === true) await scrollToFoot();
   await trace.measure('still', async () => await chrome.waitUntilStill(), describeStillness);
 
-  const file = join(context.outputDirectory, captureFileName(surface.name, theme, 'app'));
+  const file = join(
+    context.outputDirectory,
+    captureFileName(surface.name, theme, 'app', context.frame.width),
+  );
   await chrome.screenshot(file);
   return file;
 }
@@ -975,6 +981,7 @@ async function capture(
  * @param context.storageKey - Where the app's Supabase client keeps its session.
  * @param context.outputDirectory - Where the picture goes.
  * @param context.facePort - The port the pinned text face is served on.
+ * @param context.frame - The rectangle the picture is taken in.
  * @returns The file that was written.
  */
 async function tracedCapture(
@@ -983,11 +990,12 @@ async function tracedCapture(
   context: CaptureContext,
 ): Promise<string> {
   const trace = startTrace();
+  const at = context.frame.width === DRAWN_FRAME.width ? '' : `@${String(context.frame.width)}`;
   try {
     return await capture(surface, theme, trace, context);
   } finally {
     process.stdout.write(
-      `${surface.name}.${theme}  ${formatDuration(trace.elapsed())}  ${formatSpans(trace.spans())}\n`,
+      `${surface.name}${at}.${theme}  ${formatDuration(trace.elapsed())}  ${formatSpans(trace.spans())}\n`,
     );
   }
 }
@@ -1021,6 +1029,7 @@ function refuseReusedServer(started: StartedServer, surfaces: readonly AppSurfac
  *
  * @param options.surfaces - The surfaces to capture.
  * @param options.themes - The palettes to capture each one in.
+ * @param options.frames - The rectangles to capture each one in.
  * @param options.outputDirectory - Where the pictures go.
  * @param options.port - The port the dev server runs on.
  * @param options.facePort - The port to serve the pinned text face on.
@@ -1029,34 +1038,52 @@ function refuseReusedServer(started: StartedServer, surfaces: readonly AppSurfac
 export async function captureAppWeb({
   surfaces,
   themes,
+  frames,
   outputDirectory,
   port,
   facePort,
 }: {
   readonly surfaces: readonly AppSurface[];
   readonly themes: readonly Theme[];
+  readonly frames: readonly Frame[];
   readonly outputDirectory: string;
   readonly port: number;
   readonly facePort: number;
 }): Promise<readonly string[]> {
-  const started = await startAppServer(port);
-  refuseReusedServer(started, surfaces);
+  // The face server first, because it is the one that can refuse. A port a
+  // neighbour already answers on is the ordinary way this run ends, and taking
+  // the dev server first left an Expo process running with nothing to stop it:
+  // the guard below throws before the `finally` that would have.
   const faceServer = await servePinnedFace(facePort);
+  const started = await startAppServer(port);
   try {
+    refuseReusedServer(started, surfaces);
     const url = `http://${LOOPBACK}:${String(port)}/`;
     const storageKey = sessionStorageKey(await readSupabaseUrl(port));
 
     // The first navigation is what pays for the cold bundle, so that the first
     // capture's own deadline is not spent on it. Nothing is captured from it.
     await navigate(url);
-    await chrome.resizeToDevice();
+    await chrome.resizeToFrame();
 
     const written: string[] = [];
-    for (const surface of surfaces) {
-      for (const theme of themes) {
-        written.push(
-          await tracedCapture(surface, theme, { url, storageKey, outputDirectory, facePort }),
-        );
+    // The frame is the outermost loop, because a surface is reached from a cold
+    // navigation either way and the resize is the cheap half. Grouping by frame
+    // instead keeps the printed trace in the order a reviewer reads the
+    // pictures in: one whole width, then the next.
+    for (const frame of frames) {
+      for (const surface of surfaces) {
+        for (const theme of themes) {
+          written.push(
+            await tracedCapture(surface, theme, {
+              url,
+              storageKey,
+              outputDirectory,
+              facePort,
+              frame,
+            }),
+          );
+        }
       }
     }
     return written;

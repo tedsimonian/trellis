@@ -9,7 +9,9 @@ import { settingValueLabel } from '../settings';
 import { textStyle, useThemed, useThemeHandle } from '../theme';
 import { nextThemeChoice } from '../theme-choice';
 import type { ThemeHandle } from '../use-theme';
+import { ContentBlock } from '../ui/block';
 import { PickGroup, type PickRowProps } from '../ui/pick-row';
+import { useTabBottomInset } from '../ui/screen-edges';
 import { useClock } from '../use-clock';
 import { useSeason } from '../use-season';
 import {
@@ -77,6 +79,13 @@ function createStyles(scheme: ColorScheme) {
       paddingBottom: tokens.space.xs,
       paddingHorizontal: tokens.layout.screenGutter,
       paddingTop: tokens.space['2xs'],
+    },
+    // The one block the list is drawn in: the title and every row take the same
+    // left edge and the same width. Uncapped, a row's name and its value stand
+    // at opposite ends of the panel with a chevron a screen away from the
+    // setting it belongs to.
+    block: {
+      flex: 1,
     },
     // The scroll's own content. The card pads it `0 12px 16px`, so the rows sit
     // closer to the edge than the screen gutter puts anything else: a full-width
@@ -294,6 +303,7 @@ export function YouScreen({
   readonly onOpenAccount: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const tabInset = useTabBottomInset();
   const theme = useThemeHandle();
   const clock = useClock();
   const today = deviceDateOf(clock);
@@ -305,20 +315,22 @@ export function YouScreen({
   const settingsAreKnown = units.ready && theme.ready;
 
   return (
-    <View style={styles.page}>
-      <View style={styles.bar}>
-        <Text style={styles.title}>{YOU_TITLE}</Text>
-      </View>
-      <ScrollView contentContainerStyle={styles.list}>
-        <PickGroup
-          label={YOUR_GARDEN}
-          rows={gardenRows(season, today, onOpenPlace, onOpenGarden)}
-        />
-        <PickGroup label={HOW_I_REACH_YOU} rows={reachRows(reach, onOpenMessage)} />
-        {settingsAreKnown ? (
-          <PickGroup label={THE_APP} rows={appRows(units, theme, session, onOpenAccount)} />
-        ) : null}
-      </ScrollView>
+    <View style={[styles.page, { paddingBottom: tabInset }]}>
+      <ContentBlock style={styles.block}>
+        <View style={styles.bar}>
+          <Text style={styles.title}>{YOU_TITLE}</Text>
+        </View>
+        <ScrollView contentContainerStyle={styles.list}>
+          <PickGroup
+            label={YOUR_GARDEN}
+            rows={gardenRows(season, today, onOpenPlace, onOpenGarden)}
+          />
+          <PickGroup label={HOW_I_REACH_YOU} rows={reachRows(reach, onOpenMessage)} />
+          {settingsAreKnown ? (
+            <PickGroup label={THE_APP} rows={appRows(units, theme, session, onOpenAccount)} />
+          ) : null}
+        </ScrollView>
+      </ContentBlock>
     </View>
   );
 }

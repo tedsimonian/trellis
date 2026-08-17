@@ -233,7 +233,7 @@ async function capture(
 
   await chrome.wait(TRANSITION_SETTLE_MS);
   await chrome.evaluate(STRIP_CHROME);
-  await chrome.resizeToDevice();
+  await chrome.resizeToFrame();
 
   const file = join(outputDirectory, captureFileName(surface.name, theme, 'proto'));
   await chrome.screenshot(file);

@@ -247,11 +247,18 @@ describe.each(SCHEMES)('the first run, in %s', (scheme) => {
     });
   });
 
-  it('draws the canvas out to the screen gutter and no further', async () => {
+  it('draws the canvas out to the screen edge and insets the block by the gutter', async () => {
     await drawSignIn(scheme, false);
 
+    // Two blocks and not one, since the reading column started capping: the
+    // canvas is the app's own ground and runs the whole screen at every width,
+    // and the gutter is on the block that stops growing at 412. Where the two
+    // were one view the surplus either side of a capped block would have been
+    // bare rather than canvas.
     expect(styleOf(ancestorStyled(line(FIRST_RUN_TITLE), 'backgroundColor'))).toMatchObject({
       backgroundColor: color('bg.canvas', scheme),
+    });
+    expect(styleOf(ancestorStyled(line(FIRST_RUN_TITLE), 'paddingHorizontal'))).toMatchObject({
       paddingHorizontal: tokens.layout.screenGutter,
     });
   });

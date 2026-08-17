@@ -34,7 +34,7 @@
     // Lints a probe through the repository's real ESLint configuration, so it
     // runs in Node beside the two above rather than on the device.
     "app-globals.test.ts",
-    "pressable-import.test.ts",
+    "import-bans.test.ts",
     // Reads the EAS workflow files off disk, so it runs in Node beside the
     // others rather than on the device.
     "eas-workflows.test.ts",

@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { SignOutOutcome } from '../sign-out';
 import { textStyle, useThemed } from '../theme';
 import { BackBar } from '../ui/app-bar';
+import { ContentBlock } from '../ui/block';
 import { OutlineButton } from '../ui/controls';
 import { useFootPadding } from '../ui/screen-edges';
 import { FailureCard } from '../ui/statements';
@@ -73,6 +74,11 @@ function createStyles(scheme: ColorScheme) {
     list: {
       paddingBottom: tokens.space.md,
       paddingHorizontal: tokens.space.sm,
+    },
+    // The one block the screen is drawn in: the bar, the rows and the control
+    // pinned under them take the same left edge and the same width.
+    block: {
+      flex: 1,
     },
     page: {
       backgroundColor: color('bg.canvas', scheme),
@@ -154,32 +160,34 @@ export function AccountScreen({ email, onSignOut, onBack }: AccountScreenProps):
 
   return (
     <View style={styles.page}>
-      <BackBar backLabel={BACK_TO_YOU} onBack={onBack} title={ACCOUNT_TITLE} />
-      <ScrollView contentContainerStyle={styles.list}>
-        <View style={styles.signedInAs}>
-          <Text style={styles.legend}>{SIGNED_IN_AS}</Text>
-          <View>
-            <Text style={styles.who}>{email ?? NO_ADDRESS}</Text>
-            <Text style={styles.provider}>{SIGNED_IN_WITH_GOOGLE}</Text>
+      <ContentBlock style={styles.block}>
+        <BackBar backLabel={BACK_TO_YOU} onBack={onBack} title={ACCOUNT_TITLE} />
+        <ScrollView contentContainerStyle={styles.list}>
+          <View style={styles.signedInAs}>
+            <Text style={styles.legend}>{SIGNED_IN_AS}</Text>
+            <View>
+              <Text style={styles.who}>{email ?? NO_ADDRESS}</Text>
+              <Text style={styles.provider}>{SIGNED_IN_WITH_GOOGLE}</Text>
+            </View>
           </View>
-        </View>
-      </ScrollView>
-      <View style={[styles.foot, { paddingBottom: footPadding }]}>
-        {/* Above the control, because the control is the action the message
+        </ScrollView>
+        <View style={[styles.foot, { paddingBottom: footPadding }]}>
+          {/* Above the control, because the control is the action the message
             offers. Nothing else on the screen changes while a sign-out runs:
             the rows above are still true, and dimming them would say something
             about the account that is not the case. */}
-        {problem === null ? null : (
-          <FailureCard heading={COULD_NOT_SIGN_YOU_OUT} sentence={problem} />
-        )}
-        <OutlineButton
-          label={signingOut ? SIGNING_YOU_OUT : SIGN_OUT}
-          onPress={() => {
-            void handleSignOut();
-          }}
-          working={signingOut}
-        />
-      </View>
+          {problem === null ? null : (
+            <FailureCard heading={COULD_NOT_SIGN_YOU_OUT} sentence={problem} />
+          )}
+          <OutlineButton
+            label={signingOut ? SIGNING_YOU_OUT : SIGN_OUT}
+            onPress={() => {
+              void handleSignOut();
+            }}
+            working={signingOut}
+          />
+        </View>
+      </ContentBlock>
     </View>
   );
 }

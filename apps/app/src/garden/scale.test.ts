@@ -2,6 +2,8 @@ import { tokens } from '@trellis/design-tokens';
 import { containerCount } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
+import { CONTENT_BLOCK_MAX, readingMeasure } from '../layout/width';
+import { UNFOLDED_LANDSCAPE, UNFOLDED_PORTRAIT } from '../layout/widths.test-helper';
 import { gardenSpaceOf } from './garden.test-helper';
 import { carouselCardWidth, carouselThumbWidth, containerRung, spaceRung } from './scale';
 
@@ -66,20 +68,54 @@ describe('the count the ladder rungs are read against', () => {
 });
 
 describe('carouselCardWidth', () => {
-  /** The frame the design system draws the carousel in. */
-  const DESIGN_ROW = 348;
+  /**
+   * The two tracks the row is ever drawn on.
+   *
+   * The row sits in the same capped block as everything else on the tab, so its
+   * track is the reading measure and never the window. There are exactly two of
+   * them, because the block is either capped or it is the whole of a narrow
+   * phone: 372 from the reference phone up, and 320 at the 360dp floor.
+   */
+  const REFERENCE_TRACK = readingMeasure(CONTENT_BLOCK_MAX);
+  const FLOOR_TRACK = readingMeasure(tokens.layout.bandNarrowFrom);
 
-  it('lands on the width the design system drew, on the frame it drew it in', () => {
-    expect(carouselCardWidth(DESIGN_ROW)).toBe(73);
-    expect(carouselThumbWidth(carouselCardWidth(DESIGN_ROW))).toBe(57);
+  /** The card `.spacecar button` measures in `garden-plot.html`, in dp. */
+  const DESIGN_CARD_WIDTH = 79;
+
+  /** The drawing on it, which is that card less its own padding. */
+  const DESIGN_THUMB_WIDTH = 63;
+
+  /** The same card at the floor, where the track is two gutters narrower. */
+  const FLOOR_CARD_WIDTH = 66;
+
+  it('lands on the width the design system published, on the track it published it for', () => {
+    expect(REFERENCE_TRACK).toBe(tokens.layout.readingColumnMax);
+    expect(carouselCardWidth(REFERENCE_TRACK)).toBe(DESIGN_CARD_WIDTH);
+    expect(carouselThumbWidth(carouselCardWidth(REFERENCE_TRACK))).toBe(DESIGN_THUMB_WIDTH);
   });
 
-  it('fits exactly four cards on any row, which is what the first rung rests on', () => {
-    for (const row of [320, 348, 375, 412, 480]) {
-      const card = carouselCardWidth(row);
-      const CARDS = 4;
-      const used = card * CARDS + tokens.touch.gap * (CARDS - 1) + tokens.space.md * 2;
-      expect(used).toBeCloseTo(row);
+  it('narrows the card at the 360dp floor rather than dropping one', () => {
+    expect(carouselCardWidth(FLOOR_TRACK)).toBe(FLOOR_CARD_WIDTH);
+    expect(carouselCardWidth(FLOOR_TRACK)).toBeGreaterThanOrEqual(tokens.touch.min);
+  });
+
+  it('draws the same card from the reference phone up, however wide the window', () => {
+    // The cap is what makes this true: an unfolded panel is the reference phone
+    // with canvas either side, so the card cannot grow into a picture with a
+    // caption. Fed the window instead it reached 163 at 707dp.
+    for (const width of [CONTENT_BLOCK_MAX, UNFOLDED_PORTRAIT, UNFOLDED_LANDSCAPE]) {
+      expect(carouselCardWidth(readingMeasure(width))).toBe(DESIGN_CARD_WIDTH);
+    }
+  });
+
+  it('fits exactly the visible count on any track, which is what the first rung rests on', () => {
+    for (const track of [FLOOR_TRACK, REFERENCE_TRACK, 348, 480]) {
+      const card = carouselCardWidth(track);
+      const visible = tokens.layout.spaceCarouselVisible;
+      // One gap per card rather than one per join, because the last gap is what
+      // lets the peek show a fifth card's edge.
+      const used = card * visible + tokens.touch.gap * visible + tokens.layout.spaceCarouselPeek;
+      expect(used).toBeCloseTo(track);
     }
   });
 });

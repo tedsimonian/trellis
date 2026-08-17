@@ -1,9 +1,10 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ADD_A_SPACE } from '../../garden/copy';
 import { carouselCardWidth, carouselThumbWidth } from '../../garden/scale';
 import type { SpaceCard } from '../../garden/screen';
+import { useReadingMeasure } from '../../layout/use-width';
 import { textStyle, useScheme, useThemed } from '../../theme';
 import { PlusIcon } from '../icons';
 import { Pressable } from '../pressable';
@@ -32,8 +33,15 @@ import { SpaceThumbnail } from './space-thumbnail';
  * already says about something else.
  */
 
-/** The card width the design system draws, on the frame it draws it in. */
-const DESIGN_ROW_WIDTH = 348;
+/**
+ * The track the design system draws the row of cards in, in dp.
+ *
+ * `.spacecar` is `padding: 12px var(--gutter) 16px` inside the 412dp reference
+ * phone, so the track is `layout.readingColumnMax`, and a card on it is exactly
+ * 79dp. It is the fallback for the one frame in which a window has no width
+ * yet, and never the row's real width, which is read from the window.
+ */
+const DESIGN_ROW_WIDTH = tokens.layout.readingColumnMax;
 
 /**
  * How many lines a card's name is allowed.
@@ -84,10 +92,15 @@ function createStyles(scheme: ColorScheme) {
     nameCurrent: {
       color: color('text.primary', scheme),
     },
+    // `.spacecar` is `gap: var(--space-carousel-gap); padding: 12px
+    // var(--gutter) 16px`, so the row is inset by the screen's own gutter like
+    // everything else in the block and not by the `md` step it had been drawing.
+    // That inset is what makes the track the reading measure, which is what
+    // lands a card on the 79dp the design system publishes.
     row: {
       alignItems: 'flex-start',
       gap: tokens.touch.gap,
-      paddingHorizontal: tokens.space.md,
+      paddingHorizontal: tokens.layout.screenGutter,
     },
     // The frame around the drawing, which is also the mark on the space being
     // looked at. Two dp, so the edge survives against the canvas in both themes.
@@ -129,9 +142,10 @@ function SpaceCardView({
       style={({ pressed }) => [styles.card, { width }, pressed && styles.cardPressed]}
     >
       {/*
-        The width comes from the phone, so the rule the rung rests on stays true
-        on every screen, and the height follows it at the one shape the system
-        gives every box that holds a drawing. Neither is a declared number.
+        The width comes from the block the row is drawn in, so the rule the rung
+        rests on stays true on every screen, and the height follows it at the one
+        shape the system gives every box that holds a drawing. Neither is a
+        declared number.
       */}
       <SpaceThumbnail
         height={thumbWidth / tokens.layout.drawnBoxAspect}
@@ -210,12 +224,13 @@ export function SpaceCarousel({
   readonly onAdd: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  // The row is the width of the phone, so the card width is worked out from the
-  // phone rather than fixed. Exactly four cards fit any screen, which is what
-  // the rung above the carousel rests on; on the frame the design system draws
-  // in, that arithmetic lands on the width it drew.
-  const { width } = useWindowDimensions();
-  const cardWidth = carouselCardWidth(width || DESIGN_ROW_WIDTH);
+  // The track is the reading measure and not the window, because the row sits
+  // in the same capped block as everything else on the tab. Exactly four cards
+  // fit it at every width, which is what the rung above the carousel rests on:
+  // 79dp from the reference phone up and 66 at the 360dp floor. Fed the window
+  // it gave 89 on the reference phone and 163 on an unfolded panel.
+  const measure = useReadingMeasure();
+  const cardWidth = carouselCardWidth(measure || DESIGN_ROW_WIDTH);
 
   return (
     <ScrollView

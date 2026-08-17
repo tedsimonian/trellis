@@ -15,6 +15,7 @@ import {
 } from '../sign-in/copy';
 import { textStyle, useThemed } from '../theme';
 import { AppMark } from '../ui/app-mark';
+import { ContentBlock } from '../ui/block';
 import { useFootPadding } from '../ui/screen-edges';
 import { GoogleButton } from '../ui/google-button';
 import { FailureCard } from '../ui/statements';
@@ -78,6 +79,16 @@ import { RestBand } from '../ui/weather-band';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
+    // The one block the screen is drawn in, and the gutter is on it rather than
+    // on the canvas: the canvas is the ground and runs the whole screen, and the
+    // block is what stops growing. The mark, the title, the line and the control
+    // therefore all take the same left edge at every width. At 707 that leaves
+    // 147.5dp of canvas each side, and no rail, because sign-in is the one
+    // surface with no navigation at any width.
+    block: {
+      flex: 1,
+      paddingHorizontal: tokens.layout.screenGutter,
+    },
     // The one control, and whatever has to be said about it, pinned to the
     // bottom of the screen. One gap rather than a margin on each line, because
     // the card's measurement table gives the same 12dp to all three of the gaps
@@ -96,7 +107,6 @@ function createStyles(scheme: ColorScheme) {
     page: {
       backgroundColor: color('bg.canvas', scheme),
       flex: 1,
-      paddingHorizontal: tokens.layout.screenGutter,
     },
     promise: {
       ...textStyle('bodyLarge'),
@@ -184,32 +194,34 @@ export function SignInScreen({
 
   return (
     <View style={styles.page}>
-      <ScrollView contentContainerStyle={styles.stage} style={styles.scroll}>
-        <AppMark />
-        <Text style={styles.title}>{returning ? RETURNING_TITLE : FIRST_RUN_TITLE}</Text>
-        {returning ? null : <Text style={styles.promise}>{FIRST_RUN_PROMISE}</Text>}
-      </ScrollView>
-      <View style={[styles.foot, { paddingBottom: footPadding }]}>
-        {returning ? <RestBand sentence={landingNote ?? RETURNING_PROVIDER_LINE} /> : null}
-        {/* Above the control, because the control underneath is the retry the
+      <ContentBlock style={styles.block}>
+        <ScrollView contentContainerStyle={styles.stage} style={styles.scroll}>
+          <AppMark />
+          <Text style={styles.title}>{returning ? RETURNING_TITLE : FIRST_RUN_TITLE}</Text>
+          {returning ? null : <Text style={styles.promise}>{FIRST_RUN_PROMISE}</Text>}
+        </ScrollView>
+        <View style={[styles.foot, { paddingBottom: footPadding }]}>
+          {returning ? <RestBand sentence={landingNote ?? RETURNING_PROVIDER_LINE} /> : null}
+          {/* Above the control, because the control underneath is the retry the
             message offers and the card carries no second one of its own. */}
-        {problem === null ? null : (
-          <FailureCard heading={COULD_NOT_SIGN_YOU_IN} sentence={problem} />
-        )}
-        <GoogleButton
-          label={CONTINUE_WITH_GOOGLE}
-          onPress={() => {
-            void handleSignIn();
-          }}
-          working={signingIn}
-          workingLabel={SIGNING_YOU_IN}
-        />
-        {/* The promise, which stays where it is whatever else is on the screen.
+          {problem === null ? null : (
+            <FailureCard heading={COULD_NOT_SIGN_YOU_IN} sentence={problem} />
+          )}
+          <GoogleButton
+            label={CONTINUE_WITH_GOOGLE}
+            onPress={() => {
+              void handleSignIn();
+            }}
+            working={signingIn}
+            workingLabel={SIGNING_YOU_IN}
+          />
+          {/* The promise, which stays where it is whatever else is on the screen.
             It shared a slot with the failure until 2026-08-12, when the failure
             moved above the control and left this one its own. The card gives
             the returning variant no note at all. */}
-        {returning ? null : <Text style={styles.note}>{FIRST_RUN_NOTE}</Text>}
-      </View>
+          {returning ? null : <Text style={styles.note}>{FIRST_RUN_NOTE}</Text>}
+        </View>
+      </ContentBlock>
     </View>
   );
 }

@@ -22,7 +22,7 @@ import { whichDayQuestion } from './copy';
  *
  * This suite compiles probes through the app's real TypeScript configuration
  * rather than asserting that the record looks exhaustive, which is the same
- * shape as `pressable-import.test.ts` and for the same reason: a gate nobody has
+ * shape as `import-bans.test.ts` and for the same reason: a gate nobody has
  * seen refuse anything is a gate nobody knows still works.
  */
 

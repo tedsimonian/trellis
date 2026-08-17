@@ -7,6 +7,7 @@ import { DIARY_TITLE, seasonProgressLine } from '../diary/copy';
 import { useDiary } from '../diary/use-diary';
 import type { Notice } from '../notice';
 import { textStyle, useThemed } from '../theme';
+import { ContentBlock } from '../ui/block';
 import {
   DiaryChapter,
   DiaryEntryRow,
@@ -14,6 +15,7 @@ import {
   DiaryQuietLine,
   DiaryTodayMark,
 } from '../ui/diary-entry';
+import { useTabBottomInset } from '../ui/screen-edges';
 import { DiarySkeleton } from '../ui/skeleton';
 import { NoticeStrip } from '../ui/statements';
 
@@ -55,6 +57,13 @@ function createStyles(scheme: ColorScheme) {
       paddingBottom: tokens.space.xs,
       paddingHorizontal: tokens.layout.screenGutter,
       paddingTop: tokens.space['2xs'],
+    },
+    // The one block the book is drawn in: the bar, the month strip and the lane
+    // all take the same left edge and the same width. The strip stays six equal
+    // shares of the block rather than of the panel, and the date lane stays
+    // beside the entry it dates rather than a screen of canvas away from it.
+    block: {
+      flex: 1,
     },
     lane: {
       paddingBottom: tokens.space.xl,
@@ -187,25 +196,28 @@ function BookView({
   readonly onRetry: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const tabInset = useTabBottomInset();
   return (
-    <View style={styles.page}>
-      <View style={styles.bar}>
-        <Text style={styles.title}>{DIARY_TITLE}</Text>
-        <Text style={styles.meta}>{seasonProgressLine(chrome.weeksIn)}</Text>
-      </View>
-      <MonthStrip months={chrome.strip} />
-      {notice === null ? null : (
-        <View style={styles.notice}>
-          <NoticeStrip notice={notice} onRetry={onRetry} />
+    <View style={[styles.page, { paddingBottom: tabInset }]}>
+      <ContentBlock style={styles.block}>
+        <View style={styles.bar}>
+          <Text style={styles.title}>{DIARY_TITLE}</Text>
+          <Text style={styles.meta}>{seasonProgressLine(chrome.weeksIn)}</Text>
         </View>
-      )}
-      <ScrollView contentContainerStyle={styles.lane}>
-        {rows === null ? (
-          <DiarySkeleton />
-        ) : (
-          rows.map((row, index) => <LaneRow key={keyOf(row, index)} row={row} />)
+        <MonthStrip months={chrome.strip} />
+        {notice === null ? null : (
+          <View style={styles.notice}>
+            <NoticeStrip notice={notice} onRetry={onRetry} />
+          </View>
         )}
-      </ScrollView>
+        <ScrollView contentContainerStyle={styles.lane}>
+          {rows === null ? (
+            <DiarySkeleton />
+          ) : (
+            rows.map((row, index) => <LaneRow key={keyOf(row, index)} row={row} />)
+          )}
+        </ScrollView>
+      </ContentBlock>
     </View>
   );
 }
