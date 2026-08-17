@@ -119,8 +119,12 @@ const POT_RIM = 7;
  *
  * A container is a rim around soil, so a column narrower than two rims has no
  * soil left in it at all and the drawing stops being a drawing of a place.
- * Derived from the rim rather than chosen, so it moves the day the rim does. It
- * is where the re-packing below runs out of room and nothing else reads it.
+ * Derived from the rim rather than chosen, so it moves the day the rim does.
+ *
+ * It is one of the two limits on the re-packing below and nothing else reads
+ * it. The other is `renderRule.plotGlyphMinSize`, which bites first in any
+ * space with something planted in it: a container keeps a usable rim long after
+ * the plants standing in it have stopped being legible.
  */
 const MIN_COLUMN_WIDTH = BED_RIM * 2;
 
@@ -185,7 +189,16 @@ export interface PlotScene {
   readonly height: number;
   readonly ground: GroundLayer;
   readonly containers: readonly PlacedContainer[];
-  /** How many containers the space has that the scene is not drawing. */
+  /**
+   * How many containers the picture meant to draw and could not fit.
+   *
+   * The picture's own count and not the space's. A space past the shortlist
+   * rung has already decided to draw only what is asking, and the surface
+   * around the drawing states that in words twice over, so counting it again
+   * here would be the picture arguing with the screen it sits on. This counts
+   * the ones the box ran out of room for at the plant-size floor, which is the
+   * one fact nothing else on the screen knows.
+   */
   readonly notDrawn: number;
 }
 
@@ -413,26 +426,21 @@ interface PackedRow {
  *
  * @param units - The containers, in the order the gardener added them.
  * @param columns - How many columns a row holds.
- * @param heightScale - How much shorter than full size each container is drawn.
  * @returns The rows.
  */
-function packRows(
-  units: readonly ContainerUnit[],
-  columns: number,
-  heightScale: number,
-): readonly PackedRow[] {
+function packRows(units: readonly ContainerUnit[], columns: number): readonly PackedRow[] {
   const rows: { units: ContainerUnit[]; height: number }[] = [];
   let used = columns;
   for (const unit of units) {
-    const shape = SHAPE_BY_KIND[unit.container.kind];
-    const span = Math.min(shape.columns, columns);
+    const span = spanOf(unit.container.kind, columns);
+    const { height } = boxOf(unit.container.kind, columns);
     const row = used + span > columns ? undefined : rows.at(-1);
     if (row === undefined) {
-      rows.push({ units: [unit], height: shape.height * heightScale });
+      rows.push({ units: [unit], height });
       used = span;
     } else {
       row.units.push(unit);
-      row.height = Math.max(row.height, shape.height * heightScale);
+      row.height = Math.max(row.height, height);
       used += span;
     }
   }
@@ -456,6 +464,40 @@ function columnWidth(columns: number): number {
  */
 function heightScaleOf(columns: number): number {
   return columnWidth(columns) / columnWidth(COLUMNS_AT_FULL_SIZE);
+}
+
+/**
+ * How many columns of a row one kind of container takes up.
+ *
+ * Its own span, unless the row is narrower than that, in which case it takes
+ * the whole row: open ground is four columns wide and a scene packed into
+ * fewer than four columns still has to draw it.
+ *
+ * @param kind - What the container is.
+ * @param columns - How many columns a row holds.
+ * @returns The span, in columns.
+ */
+function spanOf(kind: ContainerKind, columns: number): number {
+  return Math.min(SHAPE_BY_KIND[kind].columns, columns);
+}
+
+/**
+ * The box one container is drawn in, at a column count.
+ *
+ * The one place a column count becomes a size. The packing, the placement and
+ * the glyph floor all measure the same container through this, rather than each
+ * keeping an arithmetic of its own that has to be kept in step with the others.
+ *
+ * @param kind - What the container is.
+ * @param columns - How many columns a row holds.
+ * @returns Its width and height, in the scene's own units.
+ */
+function boxOf(kind: ContainerKind, columns: number): { width: number; height: number } {
+  const span = spanOf(kind, columns);
+  return {
+    width: columnWidth(columns) * span + SCENE_GUTTER * (span - 1),
+    height: SHAPE_BY_KIND[kind].height * heightScaleOf(columns),
+  };
 }
 
 /**
@@ -516,7 +558,7 @@ function gridOf(density: Density, plants: number): { columns: number; rows: numb
 }
 
 /**
- * How big one plant is drawn.
+ * How big the cell a plant sits in offers to draw it, before the floor.
  *
  * The cell it sits in is the ceiling, and above that the design system's own two
  * caps: a plant in a grid or a field is small enough that a dozen of them fit,
@@ -524,12 +566,51 @@ function gridOf(density: Density, plants: number): { columns: number; rows: numb
  * at full size then overflows its cell by the system's mature scale, centred, so
  * that a bed in July reads as a closed canopy rather than as plants sitting
  * politely apart with soil showing between them.
+ *
+ * This is what the cell offers rather than what is drawn, and the difference is
+ * the floor below. The packing reads this one, because a floored size would tell
+ * it every column count was fine and it would go on shrinking the picture behind
+ * a figure that had stopped moving.
+ *
+ * @param density - Which of the three layouts the container's plants take.
+ * @param cellWidth - How wide one plant's cell is, in the scene's own units.
+ * @param cellHeight - How tall it is.
+ * @returns The size the cell offers.
  */
-function glyphSize(density: Density, cellWidth: number, cellHeight: number): number {
+function cellGlyphSize(density: Density, cellWidth: number, cellHeight: number): number {
   if (density === 'portrait') {
     return Math.min(cellWidth * PORTRAIT_WIDTH_SHARE, tokens.renderRule.plotDetailGlyphMaxSize);
   }
   return Math.min(cellWidth, cellHeight, tokens.renderRule.plotGlyphMaxSize);
+}
+
+/**
+ * How big one plant is drawn: what its cell offers, never under the floor.
+ *
+ * `renderRule.plotGlyphMinSize` is the size below which a plant's growth stages
+ * stop being distinguishable, so a drawing past it is decoration claiming to be
+ * a garden. The packing above stops shrinking the scene when the next column
+ * count would cross it, and this is the other half of the same rule: a cell that
+ * is under the floor at the count the scene starts at draws the floor anyway.
+ *
+ * A pot is why that half is needed. Its soil is the rim its plants stand on
+ * rather than a volume they stand in, so `soilOf` gives it `POT_RIM` of height
+ * whatever size the pot is drawn at, and a pot holding three plants or more
+ * therefore offered half a rim at every column count and every container count.
+ * Nothing the packing can do reaches that, because it is not a crowding
+ * failure: the plants overlap instead, which is what a pot of seedlings looks
+ * like.
+ *
+ * @param density - Which of the three layouts the container's plants take.
+ * @param cellWidth - How wide one plant's cell is, in the scene's own units.
+ * @param cellHeight - How tall it is.
+ * @returns The size it is drawn at.
+ */
+function glyphSize(density: Density, cellWidth: number, cellHeight: number): number {
+  return Math.max(
+    cellGlyphSize(density, cellWidth, cellHeight),
+    tokens.renderRule.plotGlyphMinSize,
+  );
 }
 
 /** Where the plants in one container go. */
@@ -586,25 +667,20 @@ function placeRow(
   top: number,
   columns: number,
   asking: ReadonlySet<string>,
-  heightScale: number,
 ): readonly PlacedContainer[] {
-  const width = columnWidth(columns);
   const placed: PlacedContainer[] = [];
   let x = SCENE_GUTTER;
   for (const unit of row.units) {
-    const shape = SHAPE_BY_KIND[unit.container.kind];
-    const span = Math.min(shape.columns, columns);
-    const unitWidth = width * span + SCENE_GUTTER * (span - 1);
-    const height = shape.height * heightScale;
+    const box = boxOf(unit.container.kind, columns);
     const frame = frameOf(unit, {
       x,
-      y: top + row.height - height,
-      width: unitWidth,
-      height,
+      y: top + row.height - box.height,
+      width: box.width,
+      height: box.height,
       asking: asking.has(unit.container.id),
     });
     placed.push({ ...frame, glyphs: placeGlyphs(frame, unit.plants), tally: tallyOf(unit.plants) });
-    x += unitWidth + SCENE_GUTTER;
+    x += box.width + SCENE_GUTTER;
   }
   return placed;
 }
@@ -647,8 +723,67 @@ function columnsAt(rung: ContainerRung): number {
 /** A packing of the containers into the fixed box: the rows, and what made them. */
 interface Packing {
   readonly columns: number;
-  readonly heightScale: number;
   readonly rows: readonly PackedRow[];
+}
+
+/**
+ * What one container's cells would offer a plant, at a column count.
+ *
+ * The whole of `placeGlyphs` without placing anything, so the figure the packing
+ * weighs is the figure the drawing would produce rather than an estimate of it.
+ * The box is measured at the origin because only its size is being read.
+ *
+ * @param unit - The container and the plants standing in it.
+ * @param columns - How many columns a row would hold.
+ * @returns The size its cells would offer, before the floor.
+ */
+function offeredGlyphSize(unit: ContainerUnit, columns: number): number {
+  const kind = unit.container.kind;
+  const box = boxOf(kind, columns);
+  const soil = soilOf(FORM_BY_KIND[kind], 0, 0, box.width, box.height);
+  const density = densityOf(unit.plants.length);
+  const grid = gridOf(density, unit.plants.length);
+  return cellGlyphSize(density, soil.width / grid.columns, soil.height / grid.rows);
+}
+
+/**
+ * The smallest plant the scene would draw, at a column count.
+ *
+ * Containers with nothing in them are skipped rather than counted as zero: an
+ * empty bed has no plant to be illegible, and letting one hold the packing back
+ * would make a bare garden pack as loosely as a planted one. A space with
+ * nothing planted anywhere has no smallest plant at all, which is what the
+ * infinity means, and the floor then never binds.
+ *
+ * @param units - The containers the scene would draw.
+ * @param columns - How many columns a row would hold.
+ * @returns The smallest offered size, or infinity where nothing is planted.
+ */
+function smallestOfferedGlyph(units: readonly ContainerUnit[], columns: number): number {
+  return units.reduce(
+    (smallest, unit) =>
+      unit.plants.length === 0 ? smallest : Math.min(smallest, offeredGlyphSize(unit, columns)),
+    Number.POSITIVE_INFINITY,
+  );
+}
+
+/**
+ * Whether the scene may pack into one more, narrower column.
+ *
+ * Two limits, and the plant is the one that bites in a planted garden. A column
+ * narrower than two rims has no soil left in it, and a plant under
+ * `renderRule.plotGlyphMinSize` has stopped showing which stage it is at, which
+ * is what the picture is for. The design system's own rule is that the scene
+ * stops shrinking there and draws as many containers as fit at that size.
+ *
+ * @param units - The containers the scene would draw.
+ * @param columns - The column count it is packing at now.
+ * @returns True where one more column is still a drawing of a place.
+ */
+function canPackDenser(units: readonly ContainerUnit[], columns: number): boolean {
+  const next = columns + 1;
+  if (columnWidth(next) < MIN_COLUMN_WIDTH) return false;
+  return smallestOfferedGlyph(units, next) >= tokens.renderRule.plotGlyphMinSize;
 }
 
 /**
@@ -661,8 +796,10 @@ interface Packing {
  *
  * The column count is the only lever, and it moves both dimensions at once
  * through `heightScaleOf`, so a denser row is a shorter one as well. The search
- * stops where a column has no soil left in it, which is the point the drawing
- * would stop being one.
+ * stops where the picture would stop being one, which `canPackDenser` decides:
+ * a column with no soil left in it, or a plant under the design system's own
+ * floor. A garden past that point is drawn as far as the box goes rather than
+ * shrunk further, and `rowsThatFit` below counts what that leaves out.
  *
  * @param units - The containers to draw, in the order the gardener added them.
  * @param from - The column count the rung starts at.
@@ -671,22 +808,22 @@ interface Packing {
  */
 function packToFit(units: readonly ContainerUnit[], from: number, available: number): Packing {
   let columns = from;
-  let rows = packRows(units, columns, heightScaleOf(columns));
-  while (stackHeight(rows) > available && columnWidth(columns + 1) >= MIN_COLUMN_WIDTH) {
+  let rows = packRows(units, columns);
+  while (stackHeight(rows) > available && canPackDenser(units, columns)) {
     columns += 1;
-    rows = packRows(units, columns, heightScaleOf(columns));
+    rows = packRows(units, columns);
   }
-  return { columns, heightScale: heightScaleOf(columns), rows };
+  return { columns, rows };
 }
 
 /**
  * The rows the box holds, which is all of them unless the re-packing ran out.
  *
- * A guard rather than a policy. `packToFit` fits every garden that reaches the
- * densest column count it is allowed, and a garden past that is drawn as far as
- * the box goes with the rest counted in `notDrawn`, because a row drawn over the
- * edge of the viewBox would be cropped and cropping is what the decision above
- * rejects.
+ * `packToFit` stops shrinking at the plant-size floor, so a crowded garden
+ * reaches this with rows still to place. Those rows are left out rather than
+ * drawn over the edge of the viewBox, because cropping is what the decision
+ * above rejects and a plant nobody can read is what the floor rejects. What is
+ * left out is counted in `notDrawn` and said in words under the picture.
  *
  * @param rows - The packed rows, in order.
  * @param available - How much height they have.
@@ -738,7 +875,7 @@ export function plotScene(input: PlotInput): PlotScene {
   const containers: PlacedContainer[] = [];
   let y = top + SCENE_GUTTER;
   for (const row of rowsThatFit(packing.rows, available)) {
-    containers.push(...placeRow(row, y, packing.columns, input.asking, packing.heightScale));
+    containers.push(...placeRow(row, y, packing.columns, input.asking));
     y += row.height + SCENE_GUTTER;
   }
 
@@ -747,6 +884,6 @@ export function plotScene(input: PlotInput): PlotScene {
     height: SCENE_HEIGHT,
     ground,
     containers,
-    notDrawn: all.length - containers.length,
+    notDrawn: drawn.length - containers.length,
   };
 }

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { containerCaption, spaceAspect, spaceMeta } from './copy';
+import { containerCaption, notInThePicture, sceneCaptions, spaceAspect, spaceMeta } from './copy';
 import { cropOf, cropsOf, gardenSpaceOf } from './garden.test-helper';
 import { plantsByContainer } from './planting';
-import { plotScene, type PlacedContainer } from './plot';
+import { plotScene, type PlacedContainer, type PlotScene } from './plot';
 
 /**
  * What the drawing states underneath itself.
@@ -63,6 +63,73 @@ describe('containerCaption', () => {
 
   it('states what is in an unnamed container on its own', () => {
     expect(containerCaption(null, '22 Radish')).toBe('22 Radish');
+  });
+});
+
+/**
+ * A garden of raised beds, each holding the same number of radish.
+ *
+ * Everything is asking, so the shortlist rung still has something to draw. The
+ * point of the fixture is crowding: past the plant-size floor the picture stops
+ * shrinking and leaves containers out, which is the one thing this caption says.
+ *
+ * @param beds - How many beds the space holds.
+ * @param plants - How many radish stand in each of them.
+ * @returns The scene.
+ */
+function gardenOf(beds: number, plants: number): PlotScene {
+  const held = Array.from({ length: beds }, (_unused, index) => ({
+    id: `bed-${String(index)}`,
+    kind: 'raised_bed' as const,
+    label: `Bed ${String(index)}`,
+  }));
+  const space = gardenSpaceOf({
+    id: 'space',
+    containers: held,
+    plantings: held.map((bed) => ({
+      id: `planting-${bed.id}`,
+      container: bed.id,
+      crop: 'radish',
+      quantity: plants,
+    })),
+  });
+  return plotScene({
+    space,
+    plants: plantsByContainer(space, CROPS),
+    asking: new Set(held.map((bed) => bed.id)),
+  });
+}
+
+describe('notInThePicture', () => {
+  it('says nothing where the picture holds everything it meant to draw', () => {
+    expect(notInThePicture(0)).toBeNull();
+  });
+
+  it('counts one container in the singular and the rest in words', () => {
+    expect(notInThePicture(1)).toBe('One more container is not in the picture.');
+    expect(notInThePicture(6)).toBe('Six more containers are not in the picture.');
+  });
+});
+
+describe('sceneCaptions', () => {
+  it('names each drawn container and says nothing more where they all fit', () => {
+    const captions = sceneCaptions(gardenOf(2, 2));
+    expect(captions.map((caption) => caption.line)).toStrictEqual(['Bed 0', 'Bed 1']);
+  });
+
+  it('states what a crowded picture left out, after the containers it drew', () => {
+    // Twelve beds of a dozen plants no longer fit at a size a gardener can read,
+    // so the picture stops shrinking and says how many it left out.
+    const scene = gardenOf(12, 12);
+    const captions = sceneCaptions(scene);
+    expect(scene.notDrawn).toBeGreaterThan(0);
+    expect(captions).toHaveLength(scene.containers.length + 1);
+    expect(captions.at(-1)?.line).toBe(notInThePicture(scene.notDrawn));
+  });
+
+  it('keys every line apart, so no two lines of one picture collide', () => {
+    const captions = sceneCaptions(gardenOf(12, 12));
+    expect(new Set(captions.map((caption) => caption.key)).size).toBe(captions.length);
   });
 });
 

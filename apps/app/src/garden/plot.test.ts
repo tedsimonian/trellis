@@ -1,4 +1,5 @@
 import { tokens } from '@trellis/design-tokens';
+import type { ContainerKind } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { cropOf, cropsOf, gardenSpaceOf } from './garden.test-helper';
@@ -52,6 +53,72 @@ function gardenOf(containers: number, kind: 'raised_bed' | 'ground' | 'pot'): Pl
     plants: new Map(),
     asking: new Set(held.map((container) => container.id)),
   });
+}
+
+/**
+ * Every combination the design system's own finding was enumerated over.
+ *
+ * `data/trellis-ds-responsive/report.md` finding 3 ran the real `plotScene`
+ * across every container kind, every exposure, every container count and every
+ * plant count, and found glyphs at 3.667 units, at 3.500 and at -1.222. The
+ * counts below are that sweep: one either side of each rung of the container
+ * ladder, then the crowded gardens the negative sizes came out of.
+ */
+const EVERY_KIND: readonly ContainerKind[] = [
+  'ground',
+  'raised_bed',
+  'grow_bag',
+  'windowsill_tray',
+  'pot',
+  'plastic_container',
+];
+const EVERY_EXPOSURE = ['outdoor', 'greenhouse', 'indoor'] as const;
+const EVERY_CONTAINER_COUNT = [1, 2, 3, 6, 7, 12, 13, 14, 20, 30, 40];
+const EVERY_PLANT_COUNT = [1, 2, 3, 6, 12, 20];
+
+/**
+ * A garden of one kind of container, each holding the same number of plants.
+ *
+ * Everything is asking, because the shortlist rung draws only what is asking and
+ * a quiet garden of thirty would draw nothing at all to measure.
+ *
+ * @param containers - How many containers the space holds.
+ * @param kind - What kind they all are.
+ * @param plants - How many plants stand in each of them.
+ * @param exposure - Where the space is, which sets how much room the ground layer leaves.
+ * @returns The scene.
+ */
+function plantedGardenOf(
+  containers: number,
+  kind: ContainerKind,
+  plants: number,
+  exposure: 'outdoor' | 'greenhouse' | 'indoor' = 'outdoor',
+): PlotScene {
+  const held = Array.from({ length: containers }, (_unused, index) => ({
+    id: `container-${String(index)}`,
+    kind,
+  }));
+  const space = gardenSpaceOf({
+    id: 'space',
+    exposure,
+    containers: held,
+    plantings: held.map((container) => ({
+      id: `planting-${container.id}`,
+      container: container.id,
+      crop: 'radish',
+      quantity: plants,
+    })),
+  });
+  return plotScene({
+    space,
+    plants: plantsByContainer(space, CROPS),
+    asking: new Set(held.map((container) => container.id)),
+  });
+}
+
+/** Every plant the scene drew, at whatever size it drew them. */
+function glyphSizesOf(scene: PlotScene): readonly number[] {
+  return scene.containers.flatMap((container) => container.glyphs.map((glyph) => glyph.size));
 }
 
 describe('densityOf', () => {
@@ -178,6 +245,61 @@ describe('plotScene', () => {
     }
   });
 
+  it('never draws a plant under the floor, in any garden the enumeration reached', () => {
+    // The whole of `data/trellis-ds-responsive/report.md` finding 3, re-run. It
+    // found 3.667 units at thirty raised beds and went past zero at forty, to
+    // -0.111 for grow bags and -1.222 for windowsill trays. A negative size is
+    // not a small drawing, it is an invalid one.
+    for (const kind of EVERY_KIND) {
+      for (const exposure of EVERY_EXPOSURE) {
+        for (const containers of EVERY_CONTAINER_COUNT) {
+          for (const plants of EVERY_PLANT_COUNT) {
+            const scene = plantedGardenOf(containers, kind, plants, exposure);
+            const where = `${kind} in a ${exposure} space, ${String(containers)} of them holding ${String(plants)}`;
+            // A picture of a place has to hold something, whatever the count.
+            expect(scene.containers.length, where).toBeGreaterThan(0);
+            for (const size of glyphSizesOf(scene)) {
+              expect(size, where).toBeGreaterThanOrEqual(tokens.renderRule.plotGlyphMinSize);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('draws a crowded pot at the floor, which no amount of re-packing reaches', () => {
+    // The one case that failed at every count rather than only in a crowded
+    // space: `soilOf` gives a pot the rim its plants stand on rather than a
+    // volume they stand in, so a pot holding three plants or more offered half
+    // a rim, which is 3.500 units, at every container count in the sweep.
+    for (const containers of EVERY_CONTAINER_COUNT) {
+      for (const plants of [3, 6, 12, 20]) {
+        const scene = plantedGardenOf(containers, 'pot', plants);
+        const sizes = glyphSizesOf(scene);
+        expect(sizes.length).toBeGreaterThan(0);
+        for (const size of sizes) {
+          expect(size).toBeGreaterThanOrEqual(tokens.renderRule.plotGlyphMinSize);
+        }
+      }
+    }
+  });
+
+  it('stops shrinking at the floor and counts what that leaves out', () => {
+    // Twelve beds of a dozen plants each is the last count the scaled rung
+    // covers, and it no longer fits at a size a gardener can read. The picture
+    // draws as many as fit and the rest are counted rather than shrunk into
+    // decoration.
+    const crowded = plantedGardenOf(12, 'raised_bed', 12);
+    expect(crowded.containers.length).toBeLessThan(12);
+    expect(crowded.notDrawn).toBe(12 - crowded.containers.length);
+
+    // The same twelve beds holding one plant each stay legible at a denser
+    // packing, so nothing is left out of that picture at all.
+    const roomy = plantedGardenOf(12, 'raised_bed', 1);
+    expect(roomy.containers).toHaveLength(12);
+    expect(roomy.notDrawn).toBe(0);
+  });
+
   it('shortlists to what is asking once the scene can no longer hold them all', () => {
     const containers = Array.from({ length: 14 }, (_unused, index) => ({
       id: `pot-${String(index)}`,
@@ -186,7 +308,11 @@ describe('plotScene', () => {
     const space = gardenSpaceOf({ id: 'space', containers });
     const scene = plotScene({ space, plants: new Map(), asking: new Set(['pot-0', 'pot-1']) });
     expect(scene.containers).toHaveLength(2);
-    expect(scene.notDrawn).toBe(12);
+    // Nothing was crowded out: the twelve quiet pots were never going to be
+    // drawn, and the surface around the picture says so in words. `notDrawn`
+    // counts what the picture meant to draw and could not fit, which is none of
+    // them.
+    expect(scene.notDrawn).toBe(0);
   });
 
   it('draws a place rather than a diagram of one', () => {
