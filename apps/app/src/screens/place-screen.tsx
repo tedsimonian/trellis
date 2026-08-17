@@ -140,9 +140,7 @@ function PlaceBody({ detail }: { readonly detail: PlaceDetail }): React.JSX.Elem
           gives a caution about how certain a figure the product is already showing
           really is. A number the gardener will act on, which the product knows
           less about than usual, has to say so where the number is. */}
-      {detail.warning === null ? null : (
-        <Band hue="due" mark="alert" sentence={detail.warning} />
-      )}
+      {detail.warning === null ? null : <Band hue="due" mark="alert" sentence={detail.warning} />}
       <Disclosure
         closed={WHERE_THESE_COME_FROM}
         open={HIDE_WHERE_THESE_COME_FROM}

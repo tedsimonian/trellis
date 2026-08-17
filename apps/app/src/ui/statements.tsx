@@ -238,4 +238,3 @@ function quietLine(notice: QuietNotice): string {
     ? offlineLine(weekdayName(notice.lastKnown))
     : staleWeatherLine(weekdayName(notice.lastKnown));
 }
-

@@ -74,6 +74,20 @@ function createStyles(scheme: ColorScheme) {
     dueSentence: {
       color: color('status.due.ink', scheme),
     },
+    // The mark holds its size while the sentence beside it takes what is left.
+    // `.weatherband svg` in the shared stylesheet says `flex: 0 0 auto` for the
+    // same reason, and the box is here rather than on the glyph because
+    // `react-native-svg` draws a bare `<svg>` on the web, which is a flex item
+    // with the CSS default of shrinking. Measured on 17 August 2026: on the two
+    // bands whose sentence wraps to a second line the mark came out 10dp rather
+    // than 20, which is half the size the design system states and under the
+    // size an outline can be told apart at in sunlight. Yoga defaults a node to
+    // not shrinking, so a phone drew it right and only the picture was wrong.
+    mark: {
+      flexShrink: 0,
+      height: BAND_MARK_SIZE,
+      width: BAND_MARK_SIZE,
+    },
     restBand: {
       backgroundColor: color('status.rest.surface', scheme),
       borderColor: color('status.rest.line', scheme),
@@ -121,7 +135,9 @@ export function Band({
   const glyph: IconProps = { color: color(BAND_INK[hue], scheme), size: BAND_MARK_SIZE };
   return (
     <View style={[styles.band, styles[HUE_STYLE[hue].band]]}>
-      <Glyph {...glyph} />
+      <View style={styles.mark}>
+        <Glyph {...glyph} />
+      </View>
       <Text style={[styles.sentence, styles[HUE_STYLE[hue].sentence]]}>{sentence}</Text>
     </View>
   );

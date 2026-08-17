@@ -63,7 +63,7 @@ The three fractional steps are named after the state machine's own transitions r
 
 ## The app side
 
-Fifty-four names, which is what `pnpm shots:app --list` prints.
+Sixty names, which is what `pnpm shots:app --list` prints.
 Two of the prototype's onboarding states still have no counterpart, and each is missing for a stated reason rather than by omission.
 `onboarding-1-allow` is the operating system's own permission sheet, which the app raises and does not draw, so there is nothing of the app's in that picture.
 `onboarding-3` is the camera route, which is not built: the app has no way to read a photograph, and the three facts that screen states back could only be invented.
@@ -114,6 +114,11 @@ The task detail view is pushed over the Tasks tab rather than being a fifth dest
 | `day-closing`             | The closing status garden.                                                                 | None. The prototype draws no job three quarters through its window.                                                                                                                                                                                                                              |
 | `day-routine`             | The routine status garden.                                                                 | None. The prototype draws a routine job as the third of its three.                                                                                                                                                                                                                               |
 | `day-unconfirmed`         | The unconfirmed status garden.                                                             | None. `voice-confirmation.html` draws the question and the prototype does not.                                                                                                                                                                                                                   |
+| `notice-replanned`        | Stub session, and the notice stand-in named. The band that says the plan moved.            | None. `scenario-add-space.html` draws all five states of the quiet strip and the prototype's state machine has none of them.                                                                                                                                                                     |
+| `notice-offline`          | The same, on the offline band.                                                             | None. `component-states.html` draws this band as a specimen and places it on no screen.                                                                                                                                                                                                          |
+| `notice-stale`            | The same, on the stale forecast band.                                                      | None, and it is the one band that leaves the resting hue.                                                                                                                                                                                                                                        |
+| `notice-failed`           | The same, on the card for an answer that did not save.                                     | None. The ruled late card with the one action under it.                                                                                                                                                                                                                                          |
+| `notice-refused`          | The same, on the card for an answer the record would not take.                             | None, with nothing under it, and the absence is the specimen.                                                                                                                                                                                                                                    |
 | `season-sheet`            | Stub session, then the ringed control called The whole season.                             | `season-sheet`. The app's season is the seeded one, so it holds fewer jobs than the prototype's picture and the sheet stands at a different height. The register excuses everything below the head strip.                                                                                        |
 | `season-sheet-garden`     | The fixture garden, then the ringed control called The whole season.                       | No prototype counterpart. The prototype draws one garden; this is the same sheet over eight spaces, where each row says which one it is in.                                                                                                                                                      |
 | `task-detail`             | Stub session, then the card on the stage.                                                  | `task-detail`. The seeded day opens on a watering job, so the app's picture has no figures table and no technique. The register excuses the instruction and everything under it, and judges the head down to the window bar's legend.                                                            |
@@ -180,7 +185,7 @@ A step that opens an animated surface is waited out rather than raced: `STEP_SET
 ## The device route
 
 `--via device` drives a real phone to a surface rather than photographing whatever is open, so it accepts the same names as the app side and they mean the same screens.
-It reaches 13 of the 48 and refuses the other 35 by name.
+It reaches 13 of the 60 and refuses the other 47 by name.
 `pnpm shots:app --via device --list` prints the whole table, with the reason on each refusal.
 
 **Reachable.**
@@ -203,21 +208,25 @@ It reaches 13 of the 48 and refuses the other 35 by name.
 
 **Refused, grouped by the reason.**
 
-| Count | Surfaces                                                                                                                               | Why                                                                                                                                             |
-| ----- | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| 18    | every `onboarding-*`, `add-space-grow`, `add-space-name`                                                                               | Onboarding is opened by naming a screen, and the stand-in reads that name out of `localStorage`, which Hermes does not have.                    |
-| 7     | `garden-index`, `garden-space`, `garden-count`, `garden-allotment`, `garden-allotment-quiets`, `garden-crowded`, `season-sheet-garden` | Each is drawn on a fixture garden, which is linked in off a `localStorage` mark.                                                                |
-| 5     | every `signin-*`                                                                                                                       | Each is drawn with no session, and the only way to reach that on a phone is `clearState`, which would sign the captain out of their own garden. |
-| 2     | `daily-message`, `daily-message-off`                                                                                                   | The screen is opened off a `localStorage` mark, and the shipped row carries no handler.                                                         |
-| 2     | `account-working`, `account-failed`                                                                                                    | Both are driven by the sign-in stand-in, which reads its state out of `localStorage`.                                                           |
-| 1     | `diary-loading`                                                                                                                        | The diary is held unread off a `localStorage` mark.                                                                                             |
-| 1     | `diary-filed`                                                                                                                          | Reaching it answers one of the captain's own jobs, which files a real entry in their real diary.                                                |
+A surface that trips two rules is counted once, under the first that holds, which is the order `CANNOT_DRIVE` in `src/flow.ts` lists them in.
 
-33 of the 35 are the same fact wearing different clothes.
+| Count | Surfaces                                                                                                                                              | Why                                                                                                                                             |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| 18    | every `onboarding-*`, `add-space-grow`, `add-space-name`                                                                                              | Onboarding is opened by naming a screen, and the stand-in reads that name out of `localStorage`, which Hermes does not have.                    |
+| 13    | every `day-*`, `garden-index`, `garden-space`, `garden-count`, `garden-allotment`, `garden-allotment-quiets`, `garden-crowded`, `season-sheet-garden` | Each is drawn on a fixture garden, which is linked in off a `localStorage` mark.                                                                |
+| 5     | every `signin-*`                                                                                                                                      | Each is drawn with no session, and the only way to reach that on a phone is `clearState`, which would sign the captain out of their own garden. |
+| 5     | every `notice-*`                                                                                                                                      | The quiet strip's state is named off a `localStorage` mark, and four of the five cannot be arrived at on a phone either.                        |
+| 2     | `daily-message`, `daily-message-off`                                                                                                                  | The screen is opened off a `localStorage` mark, and the shipped row carries no handler.                                                         |
+| 2     | `account-working`, `account-failed`                                                                                                                   | Both are driven by the sign-in stand-in, which reads its state out of `localStorage`.                                                           |
+| 1     | `diary-loading`                                                                                                                                       | The diary is held unread off a `localStorage` mark.                                                                                             |
+| 1     | `diary-filed`                                                                                                                                         | Reaching it answers one of the captain's own jobs, which files a real entry in their real diary.                                                |
+
+41 of the 47 are the same fact wearing different clothes.
 The browser route reaches a stand-in by writing a mark into `localStorage` before the bundle loads; Hermes has no `localStorage`, so on a phone every mark reads as absent and the stand-in delegates to the real module and draws the real thing.
 Lifting that is a change to the app, not to this harness: the stand-ins would have to take their answer from somewhere Hermes has, such as an intent extra on the launch, and `use-onboarding.harness.ts` is where it would start.
 
-The other two are refused because the cost is the captain's rather than the harness's, and no change to the app makes them free.
+The other six are refused because the cost is the captain's rather than the harness's, and no change to the app makes them free.
+Five of them would sign the captain out of their own garden and the sixth would write in their diary.
 
 **Two of the thirteen are recognised by something other than the web route's sentence.**
 `drawnWhen` describes a surface as the browser route stages it, on the seeded Minneapolis garden.
@@ -238,6 +247,9 @@ A surface in neither fails `src/coverage.test.ts`, which is deliberate: a surfac
 A prototype surface needs the state patch that reaches it.
 An app surface needs whether it is behind the session, and the accessible names of the controls pressed after load, in order.
 An onboarding surface needs `onboardingAt` instead: the route's own name, and a question index after a colon for step three.
+
+A surface that names one of the quiet strip's five states needs `noticeAt` instead: the surface's own name, which `apps/app/src/notice.harness.ts` reads.
+A surface whose whole subject is a geometry rather than a sentence also needs a claim in `src/proof.ts`, which is read off the page between the title check and the shutter; the README says what that proves and what it does not.
 
 Then say whether a phone can reach it.
 `unreachableReason` in `src/flow.ts` is the whole of that answer and it is read off the surface's own fields, so a surface that names a stand-in is refused without anybody remembering to refuse it.

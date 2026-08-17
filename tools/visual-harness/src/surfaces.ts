@@ -205,6 +205,22 @@ export interface AppSurface {
    * withholds the read instead.
    */
   readonly diaryLoading?: boolean;
+
+  /**
+   * Which of the quiet strip's five states the day is drawn with, where this
+   * surface is about one of them.
+   *
+   * The surface's own name, which is what `apps/app/src/notice.harness.ts` reads
+   * out of device storage. Four of the five cannot be reached in a browser at
+   * all: a refusal needs the record to have settled a job first, a failed save
+   * needs a write the harness has no server to refuse, and a rebuilt plan needs a
+   * space added today. The two freshness states are read off a stubbed season and
+   * a stubbed network, so which of them a run drew would depend on the day it ran.
+   *
+   * `scenario-add-space.html` draws all five as one set, and until 17 August 2026
+   * not one of them had a picture on either side of the comparison.
+   */
+  readonly noticeAt?: string;
 }
 
 /**
@@ -544,6 +560,28 @@ const SIGNED_IN_AS = 'Signed in as';
 /** The one control on the account screen. */
 const SIGN_OUT = 'Sign out';
 
+/**
+ * What each of the quiet strip's five states says, which nothing else draws.
+ *
+ * The band's own sentence rather than a word off the screen behind it, because
+ * the strip is the whole subject of these five pictures and the day under it is
+ * the same day in all of them. Restated here rather than imported, for the reason
+ * `ready.ts` restates the sign-in screen's sentence: the app is bundled by Metro
+ * and this harness is run by Node. `apps/app/src/day/copy.ts` and
+ * `apps/app/src/onboarding/copy.ts` are where the app writes them.
+ *
+ * Three of the five are the half of the sentence that carries no slot in it. The
+ * day and the count are written into the other half at run time, and a surface
+ * recognised by a rendered figure would be recognised by what
+ * `apps/app/src/notice.harness.ts` happens to have fixed rather than by the
+ * product's own words, which is what `surfaces.test.ts` refuses.
+ */
+const PLAN_MOVED_LINE = 'to fit your new space in. Your week is shared across the whole garden.';
+const NO_SIGNAL_LINE = 'No signal here. This is what I knew on';
+const STALE_WEATHER_LINE = 'I have not been able to check your weather since';
+const COULD_NOT_SAVE_HEADING = 'I could not save that';
+const DID_NOT_STAND_HEADING = 'That one did not stand';
+
 export const APP_SURFACES: readonly AppSurface[] = [
   {
     name: 'signin',
@@ -650,6 +688,53 @@ export const APP_SURFACES: readonly AppSurface[] = [
     drawnWhen: 'Nothing written down',
     steps: [],
     fixtureGarden: 'status-unconfirmed',
+  },
+  {
+    name: 'notice-replanned',
+    summary: 'The day under the band that says the plan moved to fit a new space in.',
+    signedIn: true,
+    titledWhen: 'Tasks',
+    drawnWhen: PLAN_MOVED_LINE,
+    steps: [],
+    noticeAt: 'notice-replanned',
+  },
+  {
+    name: 'notice-offline',
+    summary: 'The day under the band that says nothing could be reached.',
+    signedIn: true,
+    titledWhen: 'Tasks',
+    drawnWhen: NO_SIGNAL_LINE,
+    steps: [],
+    noticeAt: 'notice-offline',
+  },
+  {
+    name: 'notice-stale',
+    summary: 'The day under the band that says the forecast is old. The one band in the due hue.',
+    signedIn: true,
+    titledWhen: 'Tasks',
+    drawnWhen: STALE_WEATHER_LINE,
+    steps: [],
+    noticeAt: 'notice-stale',
+  },
+  {
+    name: 'notice-failed',
+    summary:
+      'The day under the ruled card for an answer that did not save, which offers one action.',
+    signedIn: true,
+    titledWhen: 'Tasks',
+    drawnWhen: COULD_NOT_SAVE_HEADING,
+    steps: [],
+    noticeAt: 'notice-failed',
+  },
+  {
+    name: 'notice-refused',
+    summary:
+      'The day under the ruled card for an answer the record would not take, which offers none.',
+    signedIn: true,
+    titledWhen: 'Tasks',
+    drawnWhen: DID_NOT_STAND_HEADING,
+    steps: [],
+    noticeAt: 'notice-refused',
   },
   {
     name: 'season-sheet',

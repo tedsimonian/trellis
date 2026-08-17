@@ -147,6 +147,31 @@ export const WITHOUT_COUNTERPART: readonly Uncounterparted[] = [
   },
   {
     side: 'app',
+    surface: 'notice-replanned',
+    why: "The quiet strip. `scenario-add-space.html` draws all five of its states and the prototype's state machine has none of them.",
+  },
+  {
+    side: 'app',
+    surface: 'notice-offline',
+    why: 'The same. `component-states.html` draws this band as a specimen and places it on no screen.',
+  },
+  {
+    side: 'app',
+    surface: 'notice-stale',
+    why: 'The same, and it is the one band that leaves the resting hue.',
+  },
+  {
+    side: 'app',
+    surface: 'notice-failed',
+    why: 'The same. The ruled late card with the one action under it.',
+  },
+  {
+    side: 'app',
+    surface: 'notice-refused',
+    why: 'The same, with nothing under it, and the absence is the specimen.',
+  },
+  {
+    side: 'app',
     surface: 'signin-returning',
     why: 'No prototype counterpart. `screens-sign-in.html` draws it.',
   },
