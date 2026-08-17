@@ -1,23 +1,24 @@
 import { tokens } from '@trellis/design-tokens';
 import {
   ENUM_DEFINITIONS,
-  FORECAST_HORIZON_DAYS,
   GROWING_MEDIUM_NAMES,
-  HARDENING_FULL_DAY_HOURS,
-  HEAT_RELIEF_VALUES,
   parseIsoDate,
   type SlotValue,
   type TaskCandidate,
   type UnitPreferences,
 } from '@trellis/domain';
-import { HARDENING_OFF_DAYS_BOUND } from '@trellis/crop-schema';
 import { describe, expect, it } from 'vitest';
 
 import { namePhrase, ripenessDetail } from './crop-copy.js';
 import { synthesise } from './synthesise.js';
-import { heatReliefSteps, TEMPLATES, type TaskTemplate } from './templates.js';
+import { TEMPLATES, type TaskTemplate } from './templates.js';
 import { COMPLETION_VERB_BY_FAMILY } from './verbs.js';
-import { IMPERIAL_UNITS, METRIC_UNITS, realCrops } from './fixtures.test-helper.js';
+import {
+  candidateForTemplate,
+  IMPERIAL_UNITS,
+  METRIC_UNITS,
+  realCrops,
+} from './fixtures.test-helper.js';
 
 /**
  * The design system's two copy caps, made real.
@@ -64,72 +65,6 @@ const CARD_BODY_MAX_CHARS = tokens.renderRule.cardBodyMaxChars;
  * drawn card's problem to handle rather than the copy's.
  */
 const LONGEST_FIXTURE_CONTAINER_LABEL = 'raised bed by the porch';
-
-/**
- * Figures at the top of the range a curated record states, in the units the
- * records use.
- *
- * They are here to make the rendered string long rather than to be right about
- * any one crop: a spacing of 45 cm reads `18 in`, and a sowing depth of 6 mm
- * reads `1/4 in`, so the gate sees what the conversion layer will actually print
- * on both settings. The generator's own figures are checked against the crop
- * records by `validate.ts`, which is a different job from this one.
- */
-const REPRESENTATIVE_FIGURES: Readonly<Record<string, SlotValue>> = {
-  sow_depth: 6,
-  spacing: 45,
-  soil_temp: 14,
-  soil_temp_min: 10,
-  weeks_to_planting_out: 6,
-  days_since_last_sowing: 10,
-  // The longest hardening-off run the crop schema's own bound permits, so the
-  // card is measured against the longest day number and day count a curated
-  // record could ever put on it rather than against the fourteen days every
-  // record states today.
-  hardening_days: HARDENING_OFF_DAYS_BOUND.max,
-  hardening_day: HARDENING_OFF_DAYS_BOUND.max,
-  // The most hours a day of the run can ever ask for, which is where the ramp
-  // stops climbing.
-  outdoor_hours: HARDENING_FULL_DAY_HOURS.max,
-  // A date slot as the generator actually writes one, which is an ISO date and
-  // not a friendlier short form. Measuring the short form would let a template
-  // pass here and overflow the card in the simulator.
-  planting_out_date: '2027-05-12',
-  needed_by: '2027-04-19',
-  // Every plant of one crop in a space, because the acquisition task counts
-  // across plantings rather than per planting. Forty is the largest planting
-  // quantity in the committed fixture gardens.
-  plant_count: 40,
-  // The whole of a raised bed, which is the largest container volume the
-  // committed fixture gardens hold.
-  medium_volume: 340,
-  water_depth: 25,
-  water_per_area: 25,
-  rain_depth: 2,
-  frost_probability_percent: 65,
-  temperature_min: -1,
-  day_temp_min: 21,
-  day_temp_max: 27,
-  night_temp_min: 16,
-  night_temp_max: 18,
-  damage_temp_min: 10,
-  // The longest a heat run can be is the whole forecast horizon, and the peak
-  // is picked to render at its widest: 37.8 C is 100 F, which is the only
-  // three-digit figure the imperial reading of this slot can produce.
-  // The two figures the ventilation task states, both at their widest reading.
-  // 37.8 C is 100 F, the only three-digit figure the imperial reading of an
-  // outdoor maximum can produce, and the ceiling is the highest ventilation
-  // trigger any curated greenhouse target carries.
-  outdoor_max: 37.8,
-  crop_ceiling: 27,
-  run_days: FORECAST_HORIZON_DAYS,
-  peak_temperature: 37.8,
-  onset_temperature: 26.7,
-  relief_steps: heatReliefSteps(HEAT_RELIEF_VALUES),
-  // The day the missed job's window closed, written the way the generator
-  // writes every other date slot, which is an ISO date.
-  closed_on: '2027-04-19',
-};
 
 /** The longest verb the confirmation family can put in its question. */
 function longestCompletionVerb(): string {
@@ -204,10 +139,16 @@ async function curatedLongest(): Promise<CuratedLongest> {
   };
 }
 
-/** Every slot a template asks for, at the longest value that slot may hold. */
-function slotValuesFor(template: TaskTemplate, curated: CuratedLongest): Record<string, SlotValue> {
-  const source: Readonly<Record<string, SlotValue>> = {
-    ...REPRESENTATIVE_FIGURES,
+/**
+ * The three slot values this gate reads from the curated records.
+ *
+ * Everything else comes from `TEMPLATE_SLOT_VALUES` in the shared fixtures,
+ * which already holds each slot at the longest value it may carry. These three
+ * are the ones a curated record decides, so they are read rather than typed and
+ * a longer plant name moves the gate the day it lands.
+ */
+function curatedOverrides(curated: CuratedLongest): Readonly<Record<string, SlotValue>> {
+  return {
     plant_name: curated.plantName,
     container_label: LONGEST_FIXTURE_CONTAINER_LABEL,
     support_kind: longestSupportKind(),
@@ -220,43 +161,11 @@ function slotValuesFor(template: TaskTemplate, curated: CuratedLongest): Record<
     // new family is measured the day it lands.
     job: longestCompletionVerb(),
   };
-  const values: Record<string, SlotValue> = {};
-  for (const slot of template.required_slots) {
-    const value = source[slot];
-    if (value === undefined) {
-      throw new Error(
-        `Template ${template.id} needs a ${slot} slot and this test has no value for it. ` +
-          'Add one to REPRESENTATIVE_FIGURES, at the longest value that slot may hold.',
-      );
-    }
-    values[slot] = value;
-  }
-  return values;
 }
 
-/** A candidate carrying nothing but what synthesis reads, so the copy is the only variable. */
+/** A candidate at the longest value every slot may hold. */
 function candidateFor(template: TaskTemplate, curated: CuratedLongest): TaskCandidate {
-  return {
-    id: `candidate-${template.id}`,
-    garden_space_id: 'space-test',
-    planting_id: 'planting-test',
-    subject_task_id: null,
-    family: template.family,
-    rule_id: `rule-${template.id}`,
-    template_id: template.id,
-    slot_values: slotValuesFor(template, curated),
-    urgency: 3,
-    weather_dependent: false,
-    window_start: parseIsoDate('2027-04-15'),
-    window_end: parseIsoDate('2027-04-22'),
-    justification: {
-      crop_fields: [],
-      crop_version: 1,
-      weather_rows: [],
-      observations: [],
-      precondition: 'The copy-length gate does not re-test a precondition.',
-    },
-  };
+  return candidateForTemplate(template, curatedOverrides(curated));
 }
 
 /** Both settings, because a converted figure is not the same length as its source. */
