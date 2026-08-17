@@ -389,6 +389,10 @@ The narrowest supported width is 360; check every surface there as well as at 41
 A pushed screen keeps the rail and loses the bar, because the two chrome pieces are on different axes; sign-in and onboarding carry neither at any width.
 A sheet and its scrim start after the rail through `useRailInset()`, because a rail is persistent navigation and a sheet that covered it would put a gardener behind a scrim with no way back to another tab.
 The four tab surfaces pay the bottom inset themselves once the bar is no longer at the foot, which is `useTabBottomInset()`.
+**The rail runs the full height of the window and pays no head strip**, on the captain's answer of 17 August 2026, which `docs/design-requests/2026-08-14-running-full-screen.md` item 1 records along with its scope.
+So no ancestor of the rail keeps clear space at the top: the shell in `app.tsx` is edge to edge, and the strip is kept by the three surfaces that owe it, which are `HeadStrip` for sign-in and onboarding and `sceneStyle` on the tab navigator for the content region beside the rail.
+All three read `useHeadPadding` in `ui/screen-edges.ts`, so there is one strip and one floor under it, and `head-strip.test.tsx` fails if any of the three moves.
+Nothing below `layout.bandMediumFrom` changes: at the foot the content region is the whole window less the bar, so a strip kept at the top of it and one kept above it are the same strip.
 
 **Every screen is split into decisions and drawing, and the decisions are where the rules live.**
 `apps/app/src/day/`, `apps/app/src/garden/` and `apps/app/src/diary/` are pure TypeScript with no React in them: the day's stack, its order and its cap, the window bar arithmetic, the status hues, the whole garden ladder and its geometry, the diary's chapters, and every sentence the product writes around the engine's own copy.
@@ -1345,6 +1349,7 @@ So the components under test render the same JavaScript that ships in the app, t
 The first two exist because a live defect got past the pure suite on 2026-08-10: `use-clock.test.tsx` for the day rollover, and `ui/garden/container-spec-card.test.tsx` for the have-or-need mark.
 The other three cover motion and the platform split, which are the same kind of thing: `theme.test.tsx`, `ui/skeleton.test.tsx` and `ui/elevation.test.tsx`.
 Three more cover the three stores, because a lost write only happens when two changes land in one tick and no pure module can hold a tick: `use-unit-preferences.test.tsx`, `garden/use-garden.test.tsx` and `record/provider.test.tsx`.
+`head-strip.test.tsx` is the one that mounts `App` itself, because which view carries the head strip is a claim about the whole composition and no smaller module holds it; it stands down the leaves the app reaches at import time, which are the environment, the Supabase client, Play Services, the system bars, the bundled faces, push registration and a location fix.
 
 **`screens/onboarding-walkthrough.test.tsx` is the one test that walks the app the way a person does, and it is the only guard against a surface nobody can reach.**
 It presses controls from a fresh install to a planted garden, on the branch where the gardener refuses the location permission, and it seeds no answer and names no route.
