@@ -25,15 +25,6 @@ import { readDeviceRegion } from './profile';
  */
 
 /**
- * The storage key, carrying its own version.
- *
- * A stored shape that changes gets a new key rather than a migration, because the
- * value is a preference a gardener can restate in one tap and not data worth
- * rescuing.
- */
-export const UNIT_PREFERENCES_KEY = 'trellis.unit-preferences.v1';
-
-/**
  * What a stored choice has to look like to be believed.
  *
  * Both halves come from the enumeration catalogue rather than being retyped, so a

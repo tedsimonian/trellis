@@ -1,7 +1,6 @@
 import { loadSeason, type Season } from './day/season';
 import { harnessGardenAsked, harnessSeasonFor } from './garden/use-garden.harness.ts';
 import {
-  SEASON_KEY,
   SeasonProvider as RealProvider,
   useSeason as useRealSeason,
   useSeasonStore as useRealStore,
@@ -136,5 +135,3 @@ export function useSeasonStore(): SeasonHandle {
   // eslint-disable-next-line react-hooks/rules-of-hooks
   return seededAsked() ? HARNESS_HANDLE : useRealStore();
 }
-
-export { SEASON_KEY };

@@ -3,9 +3,10 @@ import type { TaskStatus } from '@trellis/domain';
 import { useEffect, useRef, useState } from 'react';
 
 import type { SeasonOrigin } from '../day/season';
+import { OUTBOX_KEY } from '../device-keys';
 
 import type { AnswerLog } from './answers';
-import { OUTBOX_KEY, outboxFrom, refusals, stillOwed, type Outbox } from './outbox';
+import { outboxFrom, refusals, stillOwed, type Outbox } from './outbox';
 import { postStatus } from './post-status';
 import { drain, type PostStatus } from './send';
 

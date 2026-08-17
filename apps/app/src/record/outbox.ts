@@ -50,15 +50,6 @@ const outboxSchema = z.record(z.string(), deliverySchema);
 export type Outbox = z.infer<typeof outboxSchema>;
 
 /**
- * Where the bookkeeping is kept.
- *
- * Its own key rather than a field on the log, for the reason above. Version 1,
- * and a shape that changes gets a version 2 rather than a migration: throwing
- * this away costs one round of repeated sends and nothing else.
- */
-export const OUTBOX_KEY = 'trellis.outbox.v1';
-
-/**
  * What identifies one answer in the outbox.
  *
  * The job and the instant we heard, because the log is append-only and a

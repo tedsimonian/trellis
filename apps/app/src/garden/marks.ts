@@ -26,14 +26,6 @@ import type { ReadinessMark } from '@trellis/domain';
 /** What the gardener has said, keyed by planting. */
 export type SupplyMarks = Readonly<Record<string, ReadinessMark>>;
 
-/**
- * The storage key.
- *
- * Not keyed by day, unlike the day's answers: owning a pot is a fact about the
- * gardener's shed rather than about today, so it carries across the season.
- */
-export const MARKS_KEY = 'trellis.garden-marks.v1';
-
 /** What a stored mark set has to look like to be believed. */
 const marksSchema = z.record(z.string(), z.enum(['have_it', 'need_it', 'not_said']));
 

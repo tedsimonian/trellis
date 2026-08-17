@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ThemeProvider } from './theme';
 import { Pressable } from './ui/pressable';
-import { UNIT_PREFERENCES_KEY } from './unit-preferences';
+import { UNIT_PREFERENCES_KEY } from './device-keys';
 import { useUnitPreferences } from './use-unit-preferences';
 
 /**

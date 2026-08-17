@@ -2,9 +2,10 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { Text } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ANSWER_LOG_KEY } from '../device-keys';
 import { ThemeProvider } from '../theme';
 import { Pressable } from '../ui/pressable';
-import { ANSWER_LOG_KEY, type AnswerDraft, type AnswerLog } from './answers';
+import { type AnswerDraft, type AnswerLog } from './answers';
 import { RecordProvider, useRecord } from './provider';
 
 /**

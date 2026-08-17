@@ -128,21 +128,6 @@ export type AnswerLog = readonly AnswerRecord[];
 const answerLogSchema = z.array(answerRecordSchema);
 
 /**
- * Where the log is kept.
- *
- * A stored shape that changes gets a new version rather than a migration, in the
- * same way the unit settings do. Version 2 is the append-only log; version 1 was
- * a map of answers keyed by day, which could not say when the work happened and
- * so could not fill a diary.
- *
- * The decline joined version 2 rather than starting a version 3, because a new
- * member of the union is not a change to any shape already stored: every log
- * written before it still parses, and throwing one away would lose a season of
- * a gardener's own answers to add a kind of answer they had never given.
- */
-export const ANSWER_LOG_KEY = 'trellis.answers.v2';
-
-/**
  * A stored log, or nothing when there is nothing to believe.
  *
  * A malformed value is discarded rather than repaired. It can only come from a
