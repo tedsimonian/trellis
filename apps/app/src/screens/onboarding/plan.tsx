@@ -11,6 +11,7 @@ import {
   NEXT,
   NOT_SURE_WHICH_WAY,
   PURPOSE_BODY,
+  PURPOSE_BODY_SETTING_UP,
   PURPOSE_NOTE,
   STAND_WITH_YOUR_BACK,
   TEN_MINUTES,
@@ -127,7 +128,20 @@ export function PurposeScreen({ flow }: { readonly flow: OnboardingHandle }): Re
   const styles = useThemed(THEMES);
   return (
     <>
-      <Question body={PURPOSE_BODY} title={WHAT_IS_THIS_BED_FOR} />
+      {/*
+        The second sentence is setting up's alone. "Your bed suits food and
+        flowers equally well" is a claim the agent earned about the one bed it
+        had just been told about, and `garden-plot.html` ruled that it has to be
+        derived per bed rather than said of all of them. A gardener adding a
+        space has just described a shaded pot under a roof, so the claim is
+        dropped and nothing is written to fill the gap, which is the same
+        omission `GrowScreen` makes with `START_WITH_ONE` and for the same
+        reason. The first sentence is exactly as true here as it is in setting up.
+      */}
+      <Question
+        body={flow.state.kind === 'first-garden' ? PURPOSE_BODY_SETTING_UP : PURPOSE_BODY}
+        title={WHAT_IS_THIS_BED_FOR}
+      />
       <View style={styles.answers}>
         <PurposeChoices
           chosen={flow.state.answers.purpose}

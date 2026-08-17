@@ -1,6 +1,7 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { bandAppearance, type QuietNotice } from '../band';
 import { weekdayName } from '../day/calendar';
 import {
   FAILED_HEADING,
@@ -17,6 +18,7 @@ import type { NextThing } from '../day/day';
 import type { Notice } from '../notice';
 import { planMovedLine } from '../onboarding/copy';
 import { textStyle, useScheme, useThemed } from '../theme';
+import { Band } from './band';
 import { ChoiceButton } from './controls';
 import { RingedCheck } from './icons';
 
@@ -81,18 +83,6 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('label'),
       color: color('text.muted', scheme),
       textAlign: 'center',
-    },
-    // The quiet strip. It states what is true, timestamps it, and gets out of
-    // the way, which is why it is a line above the day rather than a card over it.
-    notice: {
-      alignSelf: 'stretch',
-      backgroundColor: color('status.rest.surface', scheme),
-      borderRadius: tokens.radius.sm,
-      padding: tokens.space.sm,
-    },
-    noticeText: {
-      ...textStyle('bodyMedium'),
-      color: color('status.rest.ink', scheme),
     },
     // The one thing on the stage when there is no card on it, which is what
     // `displayStage` is for: its stated use is the task in hand or the reason
@@ -213,8 +203,6 @@ export function NoticeStrip({
   readonly notice: Notice;
   readonly onRetry: () => void;
 }): React.JSX.Element {
-  const styles = useThemed(THEMES);
-
   // The ruled late card carries at most one action, and a refusal has none: the
   // lattice has spoken and pressing anything would ask it the same question
   // again. Saying so with nothing under it is the honest drawing.
@@ -230,11 +218,11 @@ export function NoticeStrip({
     );
   }
 
-  return (
-    <View style={styles.notice}>
-      <Text style={styles.noticeText}>{quietLine(notice)}</Text>
-    </View>
-  );
+  // The three remaining states are the one band component, which carries the
+  // boundary and the mark the strip used to be drawn without. Which hue and which
+  // mark is `band.ts`'s table rather than a choice made here.
+  const { hue, mark } = bandAppearance(notice);
+  return <Band hue={hue} mark={mark} sentence={quietLine(notice)} />;
 }
 
 /**
@@ -251,5 +239,3 @@ function quietLine(notice: QuietNotice): string {
     : staleWeatherLine(weekdayName(notice.lastKnown));
 }
 
-/** The states drawn as a line on the strip rather than as a ruled card. */
-type QuietNotice = Exclude<Notice, { kind: 'refused' } | { kind: 'failed' }>;

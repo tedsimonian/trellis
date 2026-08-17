@@ -124,11 +124,15 @@ const BEARING_TARGET_REACH = tokens.touch.gap;
 /**
  * The tick and the empty box on a shortlist row, in dp.
  *
- * `.pick .tk` and `.pick .box` are both 22 square, which is off the icon scale
- * and is the size that makes the two states the same size. A tick that grew the
- * row when it appeared would move every row under it.
+ * `.pick .tk` and `.pick .box` are both 24 square, which is the icon scale's own
+ * `md` step and the size that makes the two states the same size. A tick that
+ * grew the row when it appeared would move every row under it.
+ *
+ * It was 22 until 17 August 2026, taken from a card that drew the row before the
+ * system settled it. `scenario-add-space.html` copies the row unchanged at 24, so
+ * the system has moved onto the scale and the app follows it.
  */
-const PICK_MARK_SIZE = 22;
+const PICK_MARK_SIZE = tokens.icon.size.md;
 
 /** How thick the outline of a chosen shortlist row is. */
 const PICK_CHOSEN_BORDER = tokens.border.meaningful;

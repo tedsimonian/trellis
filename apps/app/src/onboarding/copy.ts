@@ -424,8 +424,30 @@ export const NOT_SURE_WHICH_WAY = 'I am not sure which way it faces';
 export const WHAT_IS_THIS_BED_FOR = 'What is this bed for?';
 
 /** Why the question exists at all, which is the one thing nothing else can answer. */
-export const PURPOSE_BODY =
-  'This is the one thing I cannot work out from anywhere else. Your bed suits food and flowers equally well.';
+export const PURPOSE_BODY = 'This is the one thing I cannot work out from anywhere else.';
+
+/**
+ * The claim the agent earned about one bed, which only setting up has earned.
+ *
+ * `garden-plot.html` ruled on this sentence for the surface that *changes* the
+ * answer: it is true of a south-facing bed with six hours of sun and false of a
+ * shaded one, so it stays where it was earned rather than being said of every
+ * bed. `scenario-add-space.html` carries the same ruling into adding a space,
+ * where the gardener has just described a shaded pot under a roof and this
+ * sentence would tell them it suits flowers as well as food.
+ *
+ * Not exported, because the one surface that still says it says it through the
+ * constant below. Where the claim can be derived per bed it can come back.
+ */
+const SUITS_FOOD_AND_FLOWERS = 'Your bed suits food and flowers equally well.';
+
+/**
+ * The two sentences setting up says under the question.
+ *
+ * Composed here rather than at the screen, for the reason `PURPOSE_NOTE` below is:
+ * a sentence two surfaces share is written once and joined once.
+ */
+export const PURPOSE_BODY_SETTING_UP = `${PURPOSE_BODY} ${SUITS_FOOD_AND_FLOWERS}`;
 
 /**
  * What the shortlist's own line says the bed is for.

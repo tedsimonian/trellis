@@ -514,6 +514,32 @@ export function SunIcon({ size, color }: IconProps): React.JSX.Element {
 }
 
 /**
+ * A cloud, which stands beside the band that says nothing could be reached.
+ *
+ * `#i-cloud` in the design system's own set, and the one glyph in this file that
+ * names weather rather than a plant or a place. It is the mark on the offline
+ * band, where the resting hue is shared with the plan-moved line and the glyph is
+ * the only thing telling the two apart at arm's length in the sun.
+ *
+ * One closed path at the standard stroke, joined round, as the set draws it: the
+ * three lobes and the flat underside are one outline rather than three circles,
+ * because three overlapping strokes at 20dp read as a smudge.
+ */
+export function CloudIcon({ size, color }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      <Path
+        d="M7 18a4.6 4.6 0 010-9.2 6 6 0 0111.5 1.6A3.9 3.9 0 0117.6 18z"
+        fill="none"
+        stroke={color}
+        strokeLinejoin="round"
+        strokeWidth={tokens.icon.stroke}
+      />
+    </Svg>
+  );
+}
+
+/**
  * A clock, which stands over the question about how much time a gardener has.
  *
  * It is the one question in the flow that is about the gardener rather than

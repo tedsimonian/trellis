@@ -19,7 +19,7 @@ import { ContentBlock } from '../ui/block';
 import { useFootPadding } from '../ui/screen-edges';
 import { GoogleButton } from '../ui/google-button';
 import { FailureCard } from '../ui/statements';
-import { RestBand } from '../ui/weather-band';
+import { Band } from '../ui/band';
 
 /**
  * The first surface anybody sees, drawn the way the design system draws it.
@@ -201,7 +201,11 @@ export function SignInScreen({
           {returning ? null : <Text style={styles.promise}>{FIRST_RUN_PROMISE}</Text>}
         </ScrollView>
         <View style={[styles.foot, { paddingBottom: footPadding }]}>
-          {returning ? <RestBand sentence={landingNote ?? RETURNING_PROVIDER_LINE} /> : null}
+          {/* Resting and the question mark, which is the band `component-states.html`
+              draws for a fact with no urgency in it. */}
+          {returning ? (
+            <Band hue="rest" mark="question" sentence={landingNote ?? RETURNING_PROVIDER_LINE} />
+          ) : null}
           {/* Above the control, because the control underneath is the retry the
             message offers and the card carries no second one of its own. */}
           {problem === null ? null : (

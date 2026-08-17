@@ -1,0 +1,73 @@
+import type { Notice } from './notice';
+
+/**
+ * The design system's band, as hue and mark rather than as drawing.
+ *
+ * `scenario-add-space.html` settles the component and states the rule this
+ * module exists for: "A band drawn as a coloured rectangle with no boundary and
+ * no mark is not this component: it loses the one thing that tells two bands in
+ * the same hue apart at arm's length in the sun, which is the mark."
+ *
+ * Two of the three bands on the quiet strip share the resting hue, so the hue
+ * cannot be the signal. The glyph names what the band is about, which is the same
+ * reading `component-status-line.html` uses: a cloud for weather nobody could
+ * reach, a clock for work that is now at a different time, and the alert for the
+ * one band that leaves the resting hue because it is the one asking to be read.
+ *
+ * The pair lives here, apart from the drawing, for the reason
+ * `garden/mark-appearance.ts` gives: a table of three states can be proved
+ * distinct and a component cannot, and the one thing worth asserting about this
+ * band is that no two of its states render the same once the colour is taken off.
+ */
+
+/** The states of the quiet strip that are drawn as a band rather than as a ruled card. */
+export type QuietNotice = Exclude<Notice, { kind: 'failed' } | { kind: 'refused' }>;
+
+/**
+ * Which of the status hues a band is drawn in.
+ *
+ * Two, and never a third until the system draws one. Resting is the hue for a
+ * band that states something and asks for nothing; due is the hue for a band that
+ * asks to be read, because a frost warning silently resting on an old forecast is
+ * the worst failure in the product. The shared stylesheet also gives the band a
+ * `cold` hue, which no surface in this app has needed yet, so it arrives with the
+ * surface that needs it rather than being written on speculation.
+ */
+export type BandHue = 'due' | 'rest';
+
+/**
+ * Which glyph stands beside the words, named rather than drawn.
+ *
+ * A name rather than a component, so the whole vocabulary can be stated in a pure
+ * module and the drawing half holds one table turning each name into a glyph.
+ */
+export type BandMark = 'alert' | 'clock' | 'cloud' | 'question';
+
+/** What a band is drawn as: the hue it takes, and the mark that identifies it. */
+export interface BandAppearance {
+  readonly hue: BandHue;
+  readonly mark: BandMark;
+}
+
+/**
+ * What each of the quiet strip's three bands is drawn as.
+ *
+ * `scenario-add-space.html`'s own table, transcribed: the plan moved is rest and
+ * a clock, offline is rest and a cloud, and the stale forecast is due and the
+ * alert.
+ */
+export const BAND_APPEARANCE = {
+  offline: { hue: 'rest', mark: 'cloud' },
+  replanned: { hue: 'rest', mark: 'clock' },
+  stale: { hue: 'due', mark: 'alert' },
+} as const satisfies Readonly<Record<QuietNotice['kind'], BandAppearance>>;
+
+/**
+ * The hue and the mark for one band of the quiet strip.
+ *
+ * @param notice - Whichever of the three states the strip is saying.
+ * @returns Its hue and its mark.
+ */
+export function bandAppearance(notice: QuietNotice): BandAppearance {
+  return BAND_APPEARANCE[notice.kind];
+}
