@@ -35,6 +35,7 @@ import { textStyle, useScheme, useThemed } from './theme';
 import { useSeason, useSeasonStore } from './use-season';
 import { DiaryIcon, GardenIcon, TasksIcon, YouIcon } from './ui/icons';
 import { Pressable } from './ui/pressable';
+import { useHeadPadding } from './ui/screen-edges';
 
 /**
  * Four destinations, and nothing else competing with them.
@@ -249,6 +250,18 @@ function createStyles(scheme: ColorScheme) {
       paddingBottom: tokens.space.xs,
       paddingTop: tokens.space.xs,
     },
+    // The content region the navigator lays a screen out in, which is what
+    // keeps the head strip now that the rail runs the full height of the glass.
+    //
+    // It states the canvas because the strip is the one part of this region no
+    // screen paints over. React Navigation's own default theme paints
+    // `rgb(242, 242, 242)` there, which is not a colour in either palette, and
+    // it drew a grey band across the top of every tab the day the strip moved
+    // here. Measured 17 August 2026 at 823dp: `#F2F2F2` against the canvas's
+    // own `#F7F0E5`.
+    scene: {
+      backgroundColor: color('bg.canvas', scheme),
+    },
   });
 }
 
@@ -312,15 +325,18 @@ function Destination({ name, current, rail, onPress }: DestinationProps): React.
  * `useFootPadding`, because it is the one surface that adds no gap of its own:
  * the bar grows to swallow exactly what the phone reserved.
  *
- * **A rail is nearest three edges instead of one, and it pays all three.** The
- * top is already paid by the shell, which keeps every surface under the strip
- * the design system draws each screen with. The leading edge is the display
- * cutout, which is nothing in portrait and is where the rail stands in
- * landscape, and it is paid as width rather than out of the destination so that
- * a destination is 79dp of ink on every configuration. The bottom is whatever
- * the phone reserved for its own navigation. The reserve and the clearance stay
- * two figures: the run keeps its `space.xs` at each end whether the phone
- * reserved anything or not.
+ * **A rail is nearest three edges instead of one, and it pays two of them.**
+ * The top it does not pay at all: the captain answered on 17 August 2026 that
+ * the rail runs the full height of the glass, so its band, its hairline and its
+ * background reach the top edge of the window and the head strip is kept by the
+ * content region beside it instead. See `TabShell` below and `HeadStrip` in
+ * `app.tsx`. The leading edge is the display cutout, which is nothing in
+ * portrait and is where the rail stands in landscape, and it is paid as width
+ * rather than out of the destination so that a destination is 79dp of ink on
+ * every configuration. The bottom is whatever the phone reserved for its own
+ * navigation. The reserve and the clearance stay two figures: the run keeps its
+ * `space.xs` at each end whether the phone reserved anything or not, and it is
+ * now centred on the whole window rather than on what was left under a strip.
  */
 function TabBar({ state, navigation }: BottomTabBarProps): React.JSX.Element | null {
   const styles = useThemed(THEMES);
@@ -686,6 +702,20 @@ function renderTabBar(props: BottomTabBarProps): React.JSX.Element | null {
 
 /**
  * The four-tab shell, with Tasks as home.
+ *
+ * **The head strip is the navigator's to keep, not the shell's.** `sceneStyle`
+ * is the style of the view the navigator wraps a screen in, which is the
+ * content region: at the foot it is everything above the bar, and beside a rail
+ * it is everything after it. Paying the strip there rather than above the whole
+ * app is what lets the rail reach the top of the glass, which is the captain's
+ * answer of 17 August 2026. The figure is `useHeadPadding` here as it is in
+ * `app.tsx`, so the two surfaces cannot drift apart.
+ *
+ * Nothing moves below `layout.bandMediumFrom`. At the foot the content region
+ * is the whole window less the bar, so a strip kept at the top of it and a
+ * strip kept above it are the same strip in the same place.
+ *
+ * @returns The four destinations, and whichever screen is open in one of them.
  */
 export function TabShell(): React.JSX.Element {
   // Which edge the four destinations stand on. It is a screen option rather
@@ -695,11 +725,17 @@ export function TabShell(): React.JSX.Element {
   // a phone unfolded while the app is open redraws rather than keeping the
   // arrangement it opened in.
   const rail = useNavigationRail();
+  const styles = useThemed(THEMES);
+  const headPadding = useHeadPadding();
   return (
     <NavigationContainer>
       <Tab.Navigator
         initialRouteName="Tasks"
-        screenOptions={{ headerShown: false, tabBarPosition: rail ? 'left' : 'bottom' }}
+        screenOptions={{
+          headerShown: false,
+          sceneStyle: [styles.scene, { paddingTop: headPadding }],
+          tabBarPosition: rail ? 'left' : 'bottom',
+        }}
         tabBar={renderTabBar}
       >
         <Tab.Screen component={TasksTab} name="Tasks" />

@@ -51,6 +51,60 @@ function createStyles(scheme: ColorScheme) {
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
 /**
+ * How the app's own frame is found in a test.
+ *
+ * It is here rather than in the test because the claim being made about it is
+ * that it keeps nothing clear of the top of the glass, and a frame a test cannot
+ * name is a frame nothing can hold to that.
+ */
+export const APP_FRAME_ID = 'app-frame';
+
+/** How a surface that keeps the head strip is found in a test. */
+export const HEAD_STRIP_ID = 'head-strip';
+
+/** What a surface that keeps its own clear space at the head of the glass wraps. */
+interface HeadStripProps {
+  /** The surface. */
+  readonly children: React.ReactNode;
+}
+
+/**
+ * A surface that keeps the design system's own strip clear of the top of the glass.
+ *
+ * The shell kept this strip for the whole app until 17 August 2026, which was
+ * right while every arrangement stacked under it. It stopped being right at
+ * `layout.bandMediumFrom`: the bottom bar stands on its leading edge and becomes
+ * a rail there, and a strip paid above the whole app is a strip that rail cannot
+ * get out of, so it stood 34dp down the glass with canvas over it. The captain
+ * saw that on a wide screen the same day and answered the question
+ * `docs/design-requests/2026-08-14-running-full-screen.md` item 1 had left open:
+ * the rail reclaims the strip and runs the full height of the window.
+ *
+ * So the strip moved down to the surfaces that owe it. Two of them are here,
+ * because they are what the app draws when the four destinations are not on the
+ * screen at all, and the third is the content region beside the rail, which the
+ * navigator gives it to; see `TabShell` in `navigation.tsx`.
+ *
+ * There is still one strip and one floor under it: all three read
+ * `useHeadPadding`, and no surface writes the figure down. It is a plain view
+ * rather than a `SafeAreaView` because of that floor: with both bars hidden the
+ * phone can reserve nothing at all, the design system draws no screen that way,
+ * and a floor is not something `SafeAreaView` can express.
+ *
+ * @param props.children - The surface to keep clear of the glass.
+ * @returns The surface, under the strip.
+ */
+function HeadStrip({ children }: HeadStripProps): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const headPadding = useHeadPadding();
+  return (
+    <View style={[styles.shell, { paddingTop: headPadding }]} testID={HEAD_STRIP_ID}>
+      {children}
+    </View>
+  );
+}
+
+/**
  * The sign-in screen, wired to the two things only this app can answer: whether
  * the phone has signed in before, and what pressing the button does.
  *
@@ -87,7 +141,13 @@ function Garden(): React.JSX.Element {
   const store = useSeasonStore();
   const { units } = useAccount();
   if (store.reading || !units.ready) return <View style={styles.page} />;
-  if (store.season === null) return <OnboardingScreen units={units.preferences} />;
+  if (store.season === null) {
+    return (
+      <HeadStrip>
+        <OnboardingScreen units={units.preferences} />
+      </HeadStrip>
+    );
+  }
   return <TabShell />;
 }
 
@@ -151,7 +211,11 @@ function Root(): React.JSX.Element {
       </AccountProvider>
     );
   }
-  return <SignIn />;
+  return (
+    <HeadStrip>
+      <SignIn />
+    </HeadStrip>
+  );
 }
 
 /**
@@ -164,10 +228,11 @@ function Root(): React.JSX.Element {
  * is the app being light while the phone is dark because the gardener is
  * standing in the sun. Both bars are hidden; see `system-bars.tsx`.
  *
- * The top strip is a plain view rather than a `SafeAreaView` because the rule
- * is no longer "whatever the phone reserved". With the bars hidden that can be
- * nothing at all, and the design system draws no screen that way, so the strip
- * has a floor and `SafeAreaView` cannot express one.
+ * The frame keeps neither edge clear, which is what lets the navigation rail
+ * run the full height of the window; `HeadStrip` above says who keeps the top
+ * strip now and why. It is also why nothing here is a `SafeAreaView`: the rule
+ * is not "whatever the phone reserved", because with the bars hidden that can
+ * be nothing at all, and a floor is not something `SafeAreaView` can express.
  *
  * The font gate is inside the palette rather than around it, because the frame it
  * holds is drawn in the app's own canvas colour. It is above the session because
@@ -176,16 +241,13 @@ function Root(): React.JSX.Element {
 function Shell(): React.JSX.Element {
   const styles = useThemed(THEMES);
   const scheme = useScheme();
-  const headPadding = useHeadPadding();
   return (
     <>
       <SystemBars scheme={scheme} />
-      {/* The top edge only, and a floor rather than the phone's own figure:
-          with the status bar hidden a handset whose camera is under the display
-          reserves nothing at all, and the design system draws every screen
-          under a status bar. The bottom is each surface's own, because the tab
-          bar is not under all of them. Both are `ui/screen-edges.ts`. */}
-      <View style={[styles.shell, { paddingTop: headPadding }]}>
+      {/* The glass, edge to edge. Neither edge is kept clear here: each surface
+          keeps its own, which is what lets the navigation rail run the whole
+          height of the window. `HeadStrip` above and `ui/screen-edges.ts`. */}
+      <View style={styles.shell} testID={APP_FRAME_ID}>
         <BundledFontGate>
           <Root />
         </BundledFontGate>
