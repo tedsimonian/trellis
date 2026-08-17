@@ -437,6 +437,12 @@ Nothing is confirmed, because the garden is not on the phone and the next sign-i
 `performSignOut` in `apps/app/src/sign-out.ts` answers `failed` when the session refused, because the gardener is still signed in and the control is the retry; it answers `signed-out` with a `note` when the session went and the cached Google account stayed, because there is nothing left to press.
 By the time that note exists the account screen has been replaced, so `apps/app/src/sign-in/landing-note.ts` carries it across to the sign-in screen, which says it on the band in place of the provider line.
 
+**Every key the app writes on the device is declared in `apps/app/src/device-keys.ts`, with an owner.**
+A `gardener` key holds something one person told the product and is cleared by the third act of `performSignOut`; a `handset` key describes this phone and survives, which today is the theme choice alone.
+The two unit settings are gardener keys, because they are `profiles.length_unit_system` and `profiles.temperature_unit` kept on the device until the slice that writes them at run time exists.
+A store takes its key from that module rather than naming one, and `device-keys.test.ts` reads the app's own source to prove it: a key literal anywhere else, or an `AsyncStorage` call passing something the registry has not classified, fails the build.
+Until the app can read a garden back out of the database, leaving a gardener key behind shows the next person to sign in the last person's garden and never offers them onboarding.
+
 **A failure the app has to say is `FailureCard` in `apps/app/src/ui/statements.tsx`**, which is `component-states.html`'s ruled late card: the agent's own heading, the reason under it, and at most one action.
 It goes above the control that failed, never under it, because that control is the retry the message offers and a reason printed after it is a reason read too late.
 No code reaches the surface, and `voice-rules.html` bans _error_, _invalid_ and _failed_ by name.

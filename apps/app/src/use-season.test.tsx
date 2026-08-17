@@ -13,7 +13,8 @@ import {
 } from './season/season.test-helper';
 import { ThemeProvider } from './theme';
 import { Pressable } from './ui/pressable';
-import { SEASON_KEY, SeasonProvider, useSeasonStore } from './use-season';
+import { SEASON_KEY } from './device-keys';
+import { SeasonProvider, useSeasonStore } from './use-season';
 
 /**
  * The seam between a gardener finishing the six steps and the day telling them

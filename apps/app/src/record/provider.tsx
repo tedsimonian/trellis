@@ -2,14 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 
 import { now } from '../clock';
-import {
-  ANSWER_LOG_KEY,
-  answersFrom,
-  stamp,
-  withAnswer,
-  type AnswerDraft,
-  type AnswerLog,
-} from './answers';
+import { ANSWER_LOG_KEY } from '../device-keys';
+import { answersFrom, stamp, withAnswer, type AnswerDraft, type AnswerLog } from './answers';
 
 /**
  * The one copy of what the gardener has answered, for every screen behind the

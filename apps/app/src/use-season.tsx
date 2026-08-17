@@ -10,6 +10,7 @@ import {
   withSpacePurpose,
   type Season,
 } from './day/season';
+import { SEASON_KEY } from './device-keys';
 import type { WireSeededSeason } from './generated/seeded-season';
 import { reforecastSeason, replannedSeason } from './season/replan';
 
@@ -33,22 +34,6 @@ import { reforecastSeason, replannedSeason } from './season/replan';
  * `tools/season-seed` writes and the same shape Supabase will hand over, so
  * `seasonFromWire` is the only place any of the three becomes a drawn season.
  */
-
-/**
- * Where the gardener's season lives on the device.
- *
- * The version moved to two when the garden grew past one bed. A season written
- * by an earlier build names one `space` rather than a list of them, and records
- * neither the week the gardener said they have nor anything about a rebuild.
- * The list can be lifted; the week cannot, because the field did not exist when
- * the value was written, and it is the one answer a rebuild has to spend rather
- * than guess. So a version one season is not read at all and its gardener walks
- * setting up once more, which is the only place that answer has ever come from.
- *
- * That costs a development garden and nothing else: nothing has shipped, so no
- * gardener holds a version one season.
- */
-export const SEASON_KEY = 'trellis.season.v2';
 
 /** What every screen behind the tab bar can read, and what onboarding writes. */
 export interface SeasonHandle {

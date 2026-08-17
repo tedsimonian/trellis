@@ -3,12 +3,13 @@ import type { ReadinessMark, UnitPreferences } from '@trellis/domain';
 import { useEffect, useRef, useState } from 'react';
 
 import { deviceDateOf } from '../day/calendar';
+import { MARKS_KEY } from '../device-keys';
 
 import { useClock } from '../use-clock';
 import { useSeason, useSeasonStore } from '../use-season';
 import { gardenOf } from './garden';
 import { countAfterStep } from './group';
-import { MARKS_KEY, marksFrom, nextMark, withMark, type SupplyMarks } from './marks';
+import { marksFrom, nextMark, withMark, type SupplyMarks } from './marks';
 import { gardenScreen, type GardenScreen } from './screen';
 
 /**

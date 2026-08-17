@@ -3,11 +3,12 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { DeviceEventEmitter, Text } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { SEASON_KEY } from '../device-keys';
 import { SEEDED_SEASON, type WireSeededSeason } from '../generated/seeded-season';
 import { reforecastSeason } from './replan';
 import { ThemeProvider } from '../theme';
 import { Pressable } from '../ui/pressable';
-import { SEASON_KEY, SeasonProvider, useSeasonStore } from '../use-season';
+import { SeasonProvider, useSeasonStore } from '../use-season';
 import { useForecastRefresh } from './use-forecast-refresh';
 
 /**

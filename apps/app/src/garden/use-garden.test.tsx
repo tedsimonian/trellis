@@ -3,12 +3,13 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { Text } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { MARKS_KEY } from '../device-keys';
 import { ThemeProvider } from '../theme';
 import { loadSeason } from '../day/season';
 import { SeededSeasonProvider } from '../use-season.test-helper';
 import { Pressable } from '../ui/pressable';
 import { gardenOf } from './garden';
-import { MARKS_KEY, type SupplyMarks } from './marks';
+import { type SupplyMarks } from './marks';
 import { useGarden } from './use-garden';
 
 /**

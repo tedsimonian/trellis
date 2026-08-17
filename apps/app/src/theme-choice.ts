@@ -26,15 +26,6 @@ export const THEME_CHOICE_VALUES = ['system', 'light', 'dark'] as const;
 /** What the gardener chose. */
 export type ThemeChoice = (typeof THEME_CHOICE_VALUES)[number];
 
-/**
- * The storage key, carrying its own version.
- *
- * The same rule as the unit settings: a stored shape that changes gets a new key
- * rather than a migration, because the value is a preference a gardener can
- * restate in one tap.
- */
-export const THEME_CHOICE_KEY = 'trellis.theme-choice.v1';
-
 /** What a stored choice has to look like to be believed. */
 const themeChoiceSchema = z.enum(THEME_CHOICE_VALUES);
 

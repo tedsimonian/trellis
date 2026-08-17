@@ -5,7 +5,8 @@ import { useColorScheme } from 'react-native';
 
 import { watchAmbientLight } from './ambient-light';
 import { nextOverride, resolveScheme, type AmbientOverride } from './ambient-scheme';
-import { THEME_CHOICE_KEY, themeChoiceFrom, type ThemeChoice } from './theme-choice';
+import { THEME_CHOICE_KEY } from './device-keys';
+import { themeChoiceFrom, type ThemeChoice } from './theme-choice';
 
 /**
  * The gardener's theme setting, the light around the phone, and the palette the
