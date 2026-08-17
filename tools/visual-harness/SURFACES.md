@@ -71,9 +71,10 @@ Two of the prototype's onboarding states still have no counterpart, and each is 
 The lock screen is a later slice.
 The gap is what the instrument is for.
 
-One of the three surfaces that states what a plan holds has no picture, and for the same kind of reason.
-`onboarding-how-many` is the container ceiling and `garden-plan-held` is the space one, both photographed, and both are the same card with different words in it.
-The planting ceiling needs ten crops ticked and the harness seeds three.
+Two of the three surfaces that state what a plan holds have no picture, and for the same kind of reason.
+`onboarding-how-many` and `garden-plan-held` are both the container ceiling: the seeded garden holds one space and four containers, so the space count is under the free plan's three and the container count is over its three.
+The space ceiling needs three spaces and the harness seeds one, and the planting ceiling needs ten crops ticked where the harness seeds three.
+Both counts are walked instead, by `apps/app/src/screens/add-space-walkthrough.test.tsx` and `apps/app/src/entitlement/caps.test.ts`.
 All three sets of words are gated by `apps/app/src/entitlement/copy.test.ts`.
 
 An onboarding surface is reached by naming the screen rather than by walking to it.

@@ -1,9 +1,10 @@
-import { PLAN_ALLOWANCES, type PlanAllowances } from '@trellis/domain';
+import { FREE_GARDEN_SPACES, PLAN_ALLOWANCES, type PlanAllowances } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
+import { drawsSpaceRow } from '../garden/add-entry';
 import { cropOf, cropsOf, gardenSpaceOf } from '../garden/garden.test-helper';
 import { plantCount } from '../garden/planting';
-import { containerRung } from '../garden/scale';
+import { containerRung, spaceRung } from '../garden/scale';
 import {
   gardenCaps,
   heldFromAddingASpace,
@@ -86,6 +87,33 @@ describe('the container ceiling', () => {
   });
 });
 
+describe('the space ceiling and the way in to adding one', () => {
+  /**
+   * The reasoning behind `FREE_GARDEN_SPACES`, held to the ladder that produced
+   * it.
+   *
+   * The domain package cannot import the app, so the figure carries its reason
+   * in prose there and is proved here, which is the one place both halves are
+   * on the same side of the fence. Two things have to stay true together: every
+   * count up to the ceiling draws the add card, so the flow is reachable at all
+   * of them, and the ceiling itself draws it, so the refusal a gardener meets
+   * at the cap is reachable by pressing the real control rather than only by a
+   * test naming the route.
+   */
+  it('draws the add card at every count the plan holds, the ceiling included', () => {
+    for (let spaces = 1; spaces <= FREE_GARDEN_SPACES; spaces += 1) {
+      expect(drawsSpaceRow(spaceRung(spaces))).toBe(true);
+    }
+  });
+
+  it('is the last count that draws one, so a wider plan would hide its own refusal', () => {
+    // From here the tab opens on the garden index, which carries no add control
+    // at all. A ceiling above this would leave a gardener with no way to reach
+    // either the flow or the screen that refuses it.
+    expect(drawsSpaceRow(spaceRung(FREE_GARDEN_SPACES + 1))).toBe(false);
+  });
+});
+
 describe('the room a flow is given', () => {
   it('gives a first garden the whole of what the plan allows', () => {
     expect(roomForAFirstGarden(FREE)).toEqual({ containers: 3, plantings: 10 });
@@ -105,11 +133,20 @@ describe('the room a flow is given', () => {
 });
 
 describe('what stops a gardener adding a space', () => {
-  it('is the space ceiling itself, on the first space of a free garden', () => {
-    expect(heldFromAddingASpace(gardenCaps([oneRowOf(1)], FREE))).toEqual({
+  it('is the space ceiling itself, once a free garden holds every space it may', () => {
+    const full = Array.from({ length: FREE_GARDEN_SPACES }, (_, index) =>
+      gardenSpaceOf({ id: `space-${String(index)}`, containers: [{ id: `bed-${String(index)}` }] }),
+    );
+    expect(heldFromAddingASpace(gardenCaps(full, FREE))).toEqual({
       cap: 'spaces',
-      ceiling: 1,
+      ceiling: FREE_GARDEN_SPACES,
     });
+  });
+
+  it('is nothing at all while the garden is under every one of the three', () => {
+    // The whole point of raising the space figure: the add card leads to the
+    // flow rather than to the refusal for a gardener who has room left.
+    expect(heldFromAddingASpace(gardenCaps([oneRowOf(1)], FREE))).toBeNull();
   });
 
   it('is what would go in it, where the space count still has room', () => {
@@ -118,7 +155,7 @@ describe('what stops a gardener adding a space', () => {
     // would ask six questions and refuse the second one.
     const roomForSpaces: PlanAllowances = {
       ...FREE,
-      garden: { ...FREE.garden, spaces: 4 },
+      garden: { ...FREE.garden, spaces: FREE_GARDEN_SPACES + 1 },
     };
     const bags = gardenSpaceOf({
       id: 'space-1',

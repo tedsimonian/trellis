@@ -849,9 +849,11 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // Pushed over the Garden tab, like the purpose screen, so the innermost
     // focused route is what tells this picture from the space it came off.
     titledWhen: 'AddSpace',
-    // The app's own seeded garden is one space on the free tier, so pressing the
-    // card reaches this screen rather than the first question, which is the
-    // whole of what the cap is for.
+    // The app's own seeded garden holds four individual containers on the free
+    // tier, which holds three, so pressing the card reaches this screen rather
+    // than the first question. It is the container ceiling that stops it rather
+    // than the space one: `heldFromAddingASpace` asks about all three before a
+    // flow is built, and one space is under the three the free plan holds.
     drawnWhen: ADDING_A_SPACE_IS_PAID,
     steps: ['Garden', ADD_A_SPACE],
   },
