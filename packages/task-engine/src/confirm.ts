@@ -7,7 +7,7 @@ import {
 
 import type { GenerationContext } from './context.js';
 import { familyOf } from './templates.js';
-import { COMPLETION_VERB_BY_FAMILY } from './verbs.js';
+import { COMPLETION_WORDS_BY_FAMILY } from './verbs.js';
 
 /**
  * The question the engine asks instead of assuming.
@@ -119,7 +119,7 @@ export function confirmationsDue(context: GenerationContext): readonly Confirmat
     .sort(oldestFirst)
     .map((missed) => ({
       missed,
-      job: COMPLETION_VERB_BY_FAMILY[familyOf(missed.template_id)],
+      job: COMPLETION_WORDS_BY_FAMILY[familyOf(missed.template_id)].asked,
       windowDays: CONFIRMATION_WINDOW_DAYS,
     }));
 }

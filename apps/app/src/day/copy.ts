@@ -5,7 +5,7 @@ import {
   type TaskFamily,
   type UnitPreferences,
 } from '@trellis/domain';
-import { COMPLETION_VERB_BY_FAMILY } from '@trellis/task-engine';
+import { COMPLETION_WORDS_BY_FAMILY } from '@trellis/task-engine';
 
 /**
  * Every sentence this slice writes for a gardener, in one file.
@@ -426,13 +426,66 @@ const DONE = 'Done';
 const MARK_DONE = 'Mark done';
 
 /**
- * Which of the two the primary carries.
+ * Which of the two the primary on the day carries.
+ *
+ * The day is a stack worked through one job at a time, and the design system
+ * draws these two words on every specimen of it: `screens-season-today.html`,
+ * `screens-at-every-width.html` at all five widths, `foundations-dark-theme.html`
+ * and the captain's own prototype. The task detail view is the one surface that
+ * departs from them; see `jobPrimaryLabel`.
  *
  * @param windowClosed - True once the job is past its own window.
  * @returns The label the primary draws.
  */
 export function donePrimaryLabel(windowClosed: boolean): string {
   return windowClosed ? MARK_DONE : DONE;
+}
+
+/**
+ * How the gardener claims an act, which is the opening of the one sentence they
+ * are the subject of.
+ *
+ * The present perfect rather than the past simple: the gardener is saying the
+ * job is now done, not narrating when. The diary is what narrates, and it writes
+ * the past simple, one `diary_headline` per template.
+ */
+const I_HAVE = 'I have';
+
+/**
+ * The primary on the task detail view, in the job's own words.
+ *
+ * The captain settled this on 2026-08-17, decision `task-detail-primary-label`:
+ * the task detail screen's main control says the job's own words, not "Done".
+ * `timeline-task-detail.html` draws "I have sown them" and the prototype draws
+ * it too; the app drew "Done" until then.
+ *
+ * **It is the day card's words that stay "Done", and only this screen that
+ * changes.** The day hands over one job at a time and the same two controls are
+ * pressed all season, so the words there are short and never change under the
+ * stack. This screen is a document about one job, its primary is the only
+ * full-width control on it, and the gardener arrived by asking a question about
+ * that job in particular. `donePrimaryLabel` above is the other half, and every
+ * drawn specimen of the day card in the design system and in the prototype says
+ * "Done", so that half is not drift.
+ *
+ * **The words are read rather than written here.** They are the family's own,
+ * out of `COMPLETION_WORDS_BY_FAMILY`, which is the same record
+ * `whichDayQuestion` reads and the same one the engine's "Did you water it?"
+ * reads. There is no second table of completion wording, because a second table
+ * drifts away from the first: a family added to `data/enums/task_family.yaml`
+ * has to declare both forms of its phrase or the build stops.
+ *
+ * **There is no second label for a closed window.** "Done" needs "Mark done"
+ * because "Done" reads as done now, and the tap on a late job opens the question
+ * of which day instead. A claim in the perfect states no day at all, so the
+ * question that follows it is the natural next one rather than a surprise, and
+ * one label covers both.
+ *
+ * @param family - The kind of job the screen is about.
+ * @returns The label the primary draws.
+ */
+export function jobPrimaryLabel(family: TaskFamily): string {
+  return `${I_HAVE} ${COMPLETION_WORDS_BY_FAMILY[family].claimed}`;
 }
 
 /** The quiet action beside it. Deferral is the pressure valve, so it is always there. */
@@ -472,7 +525,7 @@ export const PICK_A_DAY = 'Pick a day';
  * @returns The question, naming the work rather than the tap.
  */
 export function whichDayQuestion(family: TaskFamily): string {
-  return `Which day did you ${COMPLETION_VERB_BY_FAMILY[family]}?`;
+  return `Which day did you ${COMPLETION_WORDS_BY_FAMILY[family].asked}?`;
 }
 
 /** What the row for the day the window closed says about itself. */
@@ -615,7 +668,7 @@ export function daysRange(low: number, high: number): string {
  *
  * Frost is the one weather the design system draws, and the one the app has to
  * name in words wherever it states a figure below freezing. Typed against
- * `TaskFamily` for the reason `COMPLETION_VERB_BY_FAMILY` is: a family renamed
+ * `TaskFamily` for the reason `COMPLETION_WORDS_BY_FAMILY` is: a family renamed
  * in `data/enums/task_family.yaml` has to fail to compile here rather than
  * quietly stop matching.
  */
@@ -634,7 +687,7 @@ export const FROST_WORD = 'Frost';
  * the card: `12 days left` against `Sowing window`.
  *
  * **The record is exhaustive over `TaskFamily`, for the reason
- * `COMPLETION_VERB_BY_FAMILY` is.** A family added to
+ * `COMPLETION_WORDS_BY_FAMILY` is.** A family added to
  * `data/enums/task_family.yaml` with no word here fails to compile, and there
  * is deliberately no fallback: a window nobody has named is a window the
  * gardener would be shown an invented word for.

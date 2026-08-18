@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { namePhrase, ripenessDetail } from './crop-copy.js';
 import { synthesise } from './synthesise.js';
 import { TEMPLATES, type TaskTemplate } from './templates.js';
-import { COMPLETION_VERB_BY_FAMILY } from './verbs.js';
+import { COMPLETION_WORDS_BY_FAMILY } from './verbs.js';
 import {
   candidateForTemplate,
   IMPERIAL_UNITS,
@@ -68,7 +68,7 @@ const LONGEST_FIXTURE_CONTAINER_LABEL = 'raised bed by the porch';
 
 /** The longest verb the confirmation family can put in its question. */
 function longestCompletionVerb(): string {
-  return longest(Object.values(COMPLETION_VERB_BY_FAMILY));
+  return longest(Object.values(COMPLETION_WORDS_BY_FAMILY).map((words) => words.asked));
 }
 
 /** The longest of a set of curated strings, which is the one the caps have to hold. */

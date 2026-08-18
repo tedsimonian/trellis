@@ -13,7 +13,7 @@ import { confirmationsDue } from './confirm.js';
 import { generateCandidates } from './generate.js';
 import { synthesise } from './synthesise.js';
 import { validateCandidates } from './validate.js';
-import { COMPLETION_VERB_BY_FAMILY } from './verbs.js';
+import { COMPLETION_WORDS_BY_FAMILY } from './verbs.js';
 import {
   APRIL_DATES,
   METRIC_UNITS,
@@ -196,7 +196,7 @@ describe('the question the gardener is handed', () => {
     // both, so the two halves of a conversation cannot drift.
     const { task } = await questionAboutAWatering();
 
-    expect(task.headline).toBe(`Did you ${COMPLETION_VERB_BY_FAMILY['water.outdoor']}?`);
+    expect(task.headline).toBe(`Did you ${COMPLETION_WORDS_BY_FAMILY['water.outdoor'].asked}?`);
   });
 
   it('cites no crop field and no weather row', async () => {

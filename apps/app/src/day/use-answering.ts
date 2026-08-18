@@ -21,6 +21,11 @@ import {
  * tapping it there does" - so they are the same code rather than two readings
  * of one rule that drift the first time either is edited.
  *
+ * The words on the two controls are not the same, and that is the one thing the
+ * two surfaces do not share: the day says "Done" and the detail view says the
+ * job's own verb, settled by the captain on 2026-08-17. It is a label, not a
+ * behaviour, so it is decided in `day/copy.ts` and never here.
+ *
  * **The question of which day is part of answering, not part of the day.** A
  * job answered after its window has closed is asked when it happened, and that
  * question has to be asked wherever the answer was given: a detail view that

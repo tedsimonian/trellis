@@ -462,6 +462,14 @@ No code reaches the surface, and `voice-rules.html` bans _error_, _invalid_ and 
 There is no second list of what a template ought to show, because a second list drifts away from the first.
 The technique behind a figure and the reason a job is being asked for now are two closed disclosures that open in place, and both the day's card and this screen file an answer through `apps/app/src/day/use-answering.ts`, because the design system says they are one action.
 
+**One action, two labels: the day says `Done` and the detail view says the job's own words, as in `I have sown them`.**
+The captain settled it on 2026-08-17, decision `task-detail-primary-label`.
+`donePrimaryLabel` and `jobPrimaryLabel` in `apps/app/src/day/copy.ts` are the two, and the second reads the family's own claim out of `COMPLETION_WORDS_BY_FAMILY` in `packages/task-engine/src/verbs.ts`.
+That record carries both forms of one phrase on one entry, `asked` for "Which day did you sow it?" and `claimed` for "I have sown them", so a family added to `data/enums/task_family.yaml` cannot ship with one form and not the other; `day/completion-verb.test.ts` compiles a probe that proves the gate bites.
+`Done` on the day is not drift: every drawn specimen of the day card says it, in the design system and in the captain's prototype, and the detail view is the one surface that departs.
+The detail view has no late variant of the label either, because a claim in the perfect states no day and the question of which day is the natural next one.
+`apps/app/src/screens/task-detail-primary.test.tsx` mounts both screens for two families and holds each to its own words, because `day/copy.ts` was right about this on the day the screen drew `Done` anyway.
+
 **The season sheet is the one surface that shows a whole season, and it has no close control.**
 `apps/app/src/season/sheet.ts` folds the whole season onto one row per job, groups the rows by month, collapses a run of thin months into `June to August`, and picks each row's when-label off a closed vocabulary: `Done`, `Late`, `Today`, `By Sat`, `Wk of 20`, `Ongoing`, `Early Jun`.
 Every threshold behind that ladder is a named constant carrying the design-system example it was read off, and `sheet.test.ts` holds all of them.
