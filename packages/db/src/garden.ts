@@ -378,3 +378,49 @@ function recordFor(planting: Planting, crops: ReadonlyMap<string, CropRecord>): 
   }
   return record;
 }
+
+/**
+ * One planting for a space that already exists, as one document.
+ *
+ * The argument `add_planting` takes. It is the same planting columns the
+ * garden document carries, addressed differently: a garden names its container
+ * by a key inside its own document because neither row exists yet, and this
+ * names the two rows it is going into by the identities the database already
+ * minted for them.
+ *
+ * `crop_slug` stays a slug here for the reason it is one there. Which `crops`
+ * row a slug means, and which version of it this project has published, are
+ * both facts about the project being written to rather than about the garden.
+ */
+export interface NewPlantingInSpace extends PlantingColumns {
+  /** The space it goes into, which the function checks the caller owns. */
+  readonly garden_space_id: string;
+  /** The container it stands in, which the function checks is in that space. */
+  readonly container_id: string;
+  /** The crop it names, which the function resolves to a published row. */
+  readonly crop_slug: string;
+}
+
+/** Everything one new planting is built from. */
+export interface NewPlantingInput {
+  readonly garden_space_id: string;
+  readonly container_id: string;
+  readonly planting: Planting;
+  /** The curated record behind the crop it names. */
+  readonly record: CropRecord;
+}
+
+/**
+ * A planting, as the one document `add_planting` writes it from.
+ *
+ * @param input - The two rows it goes into, the planting, and its crop record.
+ * @returns The document.
+ */
+export function newPlanting(input: NewPlantingInput): NewPlantingInSpace {
+  return {
+    garden_space_id: input.garden_space_id,
+    container_id: input.container_id,
+    crop_slug: input.planting.crop_slug,
+    ...plantingColumns(input.planting, input.record),
+  };
+}
