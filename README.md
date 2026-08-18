@@ -82,3 +82,5 @@ The outside tools Trellis leans on are [Expo](https://expo.dev/) for the phone a
 Expo and Supabase are the two doing work today: the app runs on a phone and signs a gardener in against a real project.
 Inngest and the Vercel AI Gateway are wired and idle, because the service that would call them has planned nothing yet, and the gateway key is deliberately kept out of the phone's bundle.
 The Maestro flows are written and are started by hand, because running them on every change needs a paid plan the project is not on.
+New builds of the phone app are started by hand too, once enough work has gathered to be worth one, because every build spends credit on the Expo account.
+The contributor notes carry the command and what to weigh before running it.

@@ -82,37 +82,38 @@ Passing `--now` equal to a `--date` years away asks for a live forecast that can
 
 Other commands:
 
-| Command                  | What it does                                                                                                                                                                                                |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm enums:generate`    | Rewrites the five generated artefacts from `data/enums/*.yaml`, and writes the catch-up migration.                                                                                                          |
-| `pnpm enums:check`       | Fails when a generated artefact and the catalogue disagree.                                                                                                                                                 |
-| `pnpm design:pull`       | Rewrites `packages/design-tokens` from a design-system token file. Firstmate runs the fresh pull.                                                                                                           |
-| `pnpm design:check`      | Drift check: fails when the five design-token artefacts disagree, naming the keys.                                                                                                                          |
-| `pnpm seed:generate`     | Replays the engine over the seeded garden into the artefact the app opens on.                                                                                                                               |
-| `pnpm seed:check`        | Fails when that artefact and the curated data disagree.                                                                                                                                                     |
-| `pnpm gate`              | The whole branch gate, in CI's own order. See "Gate policy".                                                                                                                                                |
-| `pnpm crops:validate`    | Schema, bounds, citations and the cross-crop consistency linter.                                                                                                                                            |
-| `pnpm crops:publish`     | Publishes the curated crop records into the development Supabase project. See "The database".                                                                                                               |
-| `pnpm models:pull`       | Rewrites `data/models/catalogue.json` from the AI Gateway's own listing. Needs the gateway key.                                                                                                             |
-| `pnpm agent:probe`       | Rewrites `data/models/conformance.json` from a live probe run. Needs the gateway key and costs money.                                                                                                       |
-| `pnpm curator`           | The crop curation tool, on `http://127.0.0.1:4319`. Local only, no framework, writes the YAML in place.                                                                                                     |
-| `pnpm climate:derive`    | Derives a climate cell from the ERA5-Land archive into `data/climate`. Takes `--latitude`, `--longitude`, `--timezone` and `--today`, and optionally `--zone` with `--zone-source`.                         |
-| `pnpm weather:record`    | Records a forecast, or replays observed weather, into `data/fixtures/weather`. Takes `--latitude`, `--longitude`, `--timezone` and `--now`; replay mode adds `--observed-from`, `--replay-as` and `--days`. |
-| `pnpm simulate:season`   | Replays a whole recorded season with a scripted gardener. See `tools/simulate-season/README.md`.                                                                                                            |
-| `pnpm db:verify`         | The Appendix A immutability probes, against the real migrations.                                                                                                                                            |
-| `pnpm engine:dev`        | Serves the scheduler on `http://127.0.0.1:3010/api/inngest`, for `inngest-cli dev`. See "The engine".                                                                                                       |
-| `pnpm engine:pass`       | Runs one pass over one garden space by hand, against the live project. Writes.                                                                                                                              |
-| `pnpm engine:build`      | Bundles the engine's serverless entry the way Vercel does. See "How it deploys" in its README.                                                                                                              |
-| `pnpm dev:garden`        | Loads a committed garden fixture into the development project, under one profile.                                                                                                                           |
-| `pnpm app:start`         | The Expo dev server for the development build. The phone attaches over the network.                                                                                                                         |
-| `pnpm app:build:android` | An installable Android APK on EAS, on the `development` profile. See "The phone app".                                                                                                                       |
-| `pnpm app:build:preview` | The same, on the `preview` profile.                                                                                                                                                                         |
-| `pnpm app:update`        | Publishes a JavaScript-only update to the `preview` branch.                                                                                                                                                 |
-| `pnpm app:env:push`      | Copies the public half of `.env` and `.env.production` up to the three EAS environments.                                                                                                                    |
-| `pnpm eas <command>`     | Any EAS command, run inside `apps/app`. See "Expo commands run inside the app".                                                                                                                             |
-| `pnpm shots:proto`       | Photographs every prototype surface, light and dark. See "The visual harness".                                                                                                                              |
-| `pnpm shots:app`         | Photographs every app surface the app has, light and dark.                                                                                                                                                  |
-| `pnpm expo <command>`    | Any Expo command, run inside `apps/app`.                                                                                                                                                                    |
+| Command                        | What it does                                                                                                                                                                                                |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm enums:generate`          | Rewrites the five generated artefacts from `data/enums/*.yaml`, and writes the catch-up migration.                                                                                                          |
+| `pnpm enums:check`             | Fails when a generated artefact and the catalogue disagree.                                                                                                                                                 |
+| `pnpm design:pull`             | Rewrites `packages/design-tokens` from a design-system token file. Firstmate runs the fresh pull.                                                                                                           |
+| `pnpm design:check`            | Drift check: fails when the five design-token artefacts disagree, naming the keys.                                                                                                                          |
+| `pnpm seed:generate`           | Replays the engine over the seeded garden into the artefact the app opens on.                                                                                                                               |
+| `pnpm seed:check`              | Fails when that artefact and the curated data disagree.                                                                                                                                                     |
+| `pnpm gate`                    | The whole branch gate, in CI's own order. See "Gate policy".                                                                                                                                                |
+| `pnpm crops:validate`          | Schema, bounds, citations and the cross-crop consistency linter.                                                                                                                                            |
+| `pnpm crops:publish`           | Publishes the curated crop records into the development Supabase project. See "The database".                                                                                                               |
+| `pnpm models:pull`             | Rewrites `data/models/catalogue.json` from the AI Gateway's own listing. Needs the gateway key.                                                                                                             |
+| `pnpm agent:probe`             | Rewrites `data/models/conformance.json` from a live probe run. Needs the gateway key and costs money.                                                                                                       |
+| `pnpm curator`                 | The crop curation tool, on `http://127.0.0.1:4319`. Local only, no framework, writes the YAML in place.                                                                                                     |
+| `pnpm climate:derive`          | Derives a climate cell from the ERA5-Land archive into `data/climate`. Takes `--latitude`, `--longitude`, `--timezone` and `--today`, and optionally `--zone` with `--zone-source`.                         |
+| `pnpm weather:record`          | Records a forecast, or replays observed weather, into `data/fixtures/weather`. Takes `--latitude`, `--longitude`, `--timezone` and `--now`; replay mode adds `--observed-from`, `--replay-as` and `--days`. |
+| `pnpm simulate:season`         | Replays a whole recorded season with a scripted gardener. See `tools/simulate-season/README.md`.                                                                                                            |
+| `pnpm db:verify`               | The Appendix A immutability probes, against the real migrations.                                                                                                                                            |
+| `pnpm engine:dev`              | Serves the scheduler on `http://127.0.0.1:3010/api/inngest`, for `inngest-cli dev`. See "The engine".                                                                                                       |
+| `pnpm engine:pass`             | Runs one pass over one garden space by hand, against the live project. Writes.                                                                                                                              |
+| `pnpm engine:build`            | Bundles the engine's serverless entry the way Vercel does. See "How it deploys" in its README.                                                                                                              |
+| `pnpm dev:garden`              | Loads a committed garden fixture into the development project, under one profile.                                                                                                                           |
+| `pnpm app:start`               | The Expo dev server for the development build. The phone attaches over the network.                                                                                                                         |
+| `pnpm app:build:android`       | An installable Android APK on EAS, on the `development` profile. See "The phone app".                                                                                                                       |
+| `pnpm app:build:preview`       | The same, on the `preview` profile.                                                                                                                                                                         |
+| `pnpm app:update`              | Publishes a JavaScript-only update to the `preview` branch.                                                                                                                                                 |
+| `pnpm eas workflow:run <file>` | Runs one EAS pipeline by hand, which is the only way either shipping pipeline starts. See "Shipping a build is a deliberate act".                                                                           |
+| `pnpm app:env:push`            | Copies the public half of `.env` and `.env.production` up to the three EAS environments.                                                                                                                    |
+| `pnpm eas <command>`           | Any EAS command, run inside `apps/app`. See "Expo commands run inside the app".                                                                                                                             |
+| `pnpm shots:proto`             | Photographs every prototype surface, light and dark. See "The visual harness".                                                                                                                              |
+| `pnpm shots:app`               | Photographs every app surface the app has, light and dark.                                                                                                                                                  |
+| `pnpm expo <command>`          | Any Expo command, run inside `apps/app`.                                                                                                                                                                    |
 
 ## Where the data lives
 
@@ -728,7 +729,7 @@ A new native module is the obvious case, and React Native Skia arrives in build 
 
 **Four build profiles, in `apps/app/eas.json`.**
 `development` is the one on the phone: a development client, internal distribution, an APK.
-`preview` is an internal-distribution APK of the real app, with no development client, and it is what a merge to `develop` refreshes.
+`preview` is an internal-distribution APK of the real app, with no development client, and it is what the development pipeline refreshes when somebody runs it.
 `production` is the store shape, an app bundle, and nothing submits it yet.
 `e2e-test` is the throwaway APK the Maestro run drives: `withoutCredentials`, so EAS signs it with a debug key rather than the project keystore.
 That last point is why the end-to-end flows cannot sign in even once the OAuth client exists, because Google matches the signing certificate.
@@ -737,20 +738,47 @@ That last point is why the end-to-end flows cannot sign in even once the OAuth c
 `expo-updates` is installed and `app.config.ts` points it at `https://u.expo.dev/<project id>`.
 Each build profile names a channel of the same name, and the runtime version is the fingerprint policy, so a build only accepts an update whose native side matches its own.
 That channel is baked into the binary, which is what keeps the two environments apart: see "Branches and environments".
-`pnpm app:update` publishes to the `preview` branch by hand; the workflows below do it on a merge.
+`pnpm app:update` publishes to the `preview` branch by hand, and the pipelines below publish the same way, inside a run somebody started.
+
+**Shipping a build is a deliberate act, because a build costs credits.**
+The captain's direction of 18 August 2026: automatic building was disconnected on Expo, because it built too often and ate the account's build credits, and a build now happens from a terminal once enough has landed on `develop`.
+So neither shipping pipeline declares a trigger of any kind, and neither can start itself.
+Reconnecting automatic building is the captain's decision and nobody else's, rather than a convenience to be restored while tidying.
+
+Run the development pipeline against what is on `develop`:
+
+```
+pnpm eas workflow:run .eas/workflows/preview-android.yml --ref develop
+```
+
+and the production one against a release that is already on `main`:
+
+```
+pnpm eas workflow:run .eas/workflows/production-android.yml --ref main
+```
+
+`--ref` runs the pipeline from exactly what that branch holds rather than uploading this working copy, so an uncommitted experiment cannot reach the `preview` channel by accident.
+EAS resolves the ref through the project's own GitHub connection, so where that connection is off, check the branch out clean and run the same command without the flag.
+`pnpm app:build:preview` is the other route and is not the same one: it builds an APK unconditionally, with no fingerprint comparison in front of it, so it always spends a build.
+
+**Batch the work, then spend one run.**
+Three things are worth knowing before starting either pipeline, and none of them costs anything to check.
+What has landed on the branch since the last run, because a run that builds costs the same whether it carries one merge or a fortnight of them.
+Whether the native side moved, because a run whose changes are JavaScript alone publishes an over-the-air update and spends no build at all; a new native module, a bundled font and a change to `app.config.ts` are the three that move it.
+And whether `pnpm app:env:push` has run since any value changed, because the fingerprint job reads the EAS environment and a production run fails outright without it.
 
 **The pipeline lives on EAS, not in GitHub Actions.**
-`apps/app/.eas/workflows/` holds the workflow files, beside `eas.json` as Expo requires, and the Expo GitHub App triggers them.
+`apps/app/.eas/workflows/` holds the workflow files, beside `eas.json` as Expo requires.
 Because the app is not at the repository root, the project's GitHub settings on expo.dev need `Base directory` set to `apps/app`, otherwise nothing is found.
-`preview-android.yml` runs on every push to `develop`, and `production-android.yml` is the same file against `main`: each fingerprints the native project, and publishes an update when a matching build already exists rather than building again.
-They differ only in the branch, the environment, the profile and the update branch, so change one and change the other.
+`preview-android.yml` and `production-android.yml` are one pipeline written twice: each fingerprints the native project, and publishes an update when a matching build already exists rather than building again.
+They differ only in the environment, the profile and the update branch, and in the git branch a person runs them against, so change one and change the other.
 
-**Neither one carries a paths filter, and adding one back fails the suite.**
-A filter over `apps/app/**` looked like a cost control and was really a way for the pipeline to skip itself in silence, because a merge commit whose tip changes no file matches no path and so starts no run.
-It was wrong about the app as well: the bundle carries the workspace packages and the generated season, so a change with nothing under `apps/app` in it can still change what the phone draws.
-The stop is the fingerprint job instead, which stops the build from inside the run rather than skipping the run, and the comparison is EAS's own rather than a hash this repository works out for itself.
-`apps/app/eas-workflows.test.ts` reads the shipped YAML and holds both halves.
-`e2e-test-android.yml` builds an APK and runs the flows in `apps/app/.maestro/`, and it is manual because a `maestro` job needs a paid Expo plan.
+**The fingerprint stops a build from inside a run; the absent trigger stops the run.**
+They are two different jobs and neither replaces the other, which is why the captain's cost control is on the trigger and the pipeline's shape is untouched.
+A paths filter was the outside control once and was wrong twice over: it let the pipeline skip itself in silence, because a merge commit whose tip changes no file matches no path, and it was wrong about the app as well, since the bundle carries the workspace packages and the generated season.
+It is gone along with the push trigger it filtered.
+`apps/app/eas-workflows.test.ts` reads the shipped YAML and proves the absence rather than tolerating it: the two files must declare no `on` key at all, and no workflow in the directory may declare a trigger kind that fires without somebody asking.
+`e2e-test-android.yml` builds an APK and runs the flows in `apps/app/.maestro/`, and it is manual for a reason of its own, which is that a `maestro` job needs a paid Expo plan.
 Validate any of them with `pnpm eas workflow:validate .eas/workflows/<file>`.
 
 **The signing key and the OAuth client are a pair.**
@@ -1622,7 +1650,7 @@ The flag is the browser route only: `--via device` photographs the panels a hand
 **The app has a web target now, and it exists only for this.**
 `platforms` in `app.config.ts` names `web`, and `react-dom` and `react-native-web` are devDependencies of the workspace root.
 Nothing is built or shipped for the web.
-Both changes move the EAS fingerprint, so the first merge after they landed builds an APK rather than publishing an update.
+Both changes move the EAS fingerprint, so the first shipping run after they landed builds an APK rather than publishing an update.
 
 **Adding a space is photographed by naming the flow in front of the screen.**
 `another-space/Grow` and `another-space/Name` are the two of its six screens with a picture: the one screen the two flows draw differently, and the one screen only this flow has.
@@ -1711,7 +1739,8 @@ It needs no service and no credential, because every check reads committed data 
 Keep it that way: a step that needs a secret does not belong in this workflow.
 
 That workflow checks the code, and the EAS workflows build and ship the app.
-The split is deliberate and there is no Expo token in GitHub: EAS runs its own workflows on its own infrastructure, triggered by the Expo GitHub App watching this repository.
+The split is deliberate and there is no Expo token in GitHub: EAS runs its own workflows on its own infrastructure, and since 18 August 2026 a person starts each one from a terminal rather than the Expo GitHub App starting it on a push.
+See "Shipping a build is a deliberate act" for why, and for the two commands.
 Anything that builds, tests on a device or publishes an update belongs in `apps/app/.eas/workflows/`, never in `.github/workflows/`.
 
 `scripts/dev-setup.sh` is the prerequisites walkthrough for a new machine, and `--check` reports what is in place without changing anything.
