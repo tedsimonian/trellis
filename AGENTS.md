@@ -1512,6 +1512,12 @@ They start servers and a browser, and the workflow below is deliberately one tha
 Both worktrees serve the same app on the same default port, and a neighbour freeing that port ends your run part way through a capture.
 That happened twice on 2026-08-12.
 
+**`--via device` photographs the build installed on the handset and never the working tree.**
+The phone carries a `preview` build, which has no development launcher and loads its own embedded bundle, so `pnpm app:start` reaches it only when the installed build is a `development` one.
+To photograph a commit, install the EAS artefact built from it.
+The route also reads the panel's width: from `layout.bandMediumFrom` the destinations are a rail that stays up behind a pushed screen, so what a flow can truthfully assert about the chrome differs between the two panels of a fold.
+`tools/visual-harness/README.md` carries both in full.
+
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs the gate above on every pull request and on a push to `develop` or `main`, in the same fail-fast order, then `pnpm test` and `pnpm db:verify`.
