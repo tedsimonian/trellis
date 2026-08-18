@@ -1,4 +1,9 @@
-import { TASK_FAMILY_VALUES, defaultUnitPreferences, type ForecastDay } from '@trellis/domain';
+import {
+  GREENHOUSE_SUNNY_DAY_FRACTION,
+  TASK_FAMILY_VALUES,
+  defaultUnitPreferences,
+  type ForecastDay,
+} from '@trellis/domain';
 import { COMPLETION_WORDS_BY_FAMILY } from '@trellis/task-engine';
 import { describe, expect, it } from 'vitest';
 
@@ -33,11 +38,12 @@ const IMPERIAL = defaultUnitPreferences('US');
 /** A night warm enough that nothing the header says is about frost. */
 const MILD_NIGHT_C = 18;
 
-/** A forecast row with the two figures the header states, and nothing decided about it. */
+/** A forecast row with the figures the header states, and nothing decided about it. */
 function forecastDay(
   temperatureMax: number,
   precipitation: number,
   temperatureMin = MILD_NIGHT_C,
+  sunshine: number | null = null,
 ): ForecastDay {
   return {
     date: '2026-08-09',
@@ -46,7 +52,7 @@ function forecastDay(
     precipitation_mm: precipitation,
     precipitation_probability: null,
     soil_temperature_c: null,
-    sunshine_fraction: null,
+    sunshine_fraction: sunshine,
     // Null because no rule reads either yet: the two came back so a threshold
     // can be derived from recordings, and deriving one is a design decision.
     wind_speed_max_kmh: null,
@@ -241,9 +247,73 @@ describe('the header weather', () => {
     expect(weatherLine(forecastDay(29.6, 0), IMPERIAL).sentence).toBe('85°F');
   });
 
-  it('names rain only once there is enough of it to matter', () => {
-    expect(weatherLine(forecastDay(22, 0.1), METRIC).sentence).toBe('22°C');
+  it('says nothing about the sky where the source published no share of it', () => {
+    // Shape 4. A missing measurement is a drawn state rather than a gap
+    // somebody fills with a hedging word.
+    expect(weatherLine(forecastDay(22, 0, MILD_NIGHT_C, null), METRIC).sentence).toBe('22°C');
+  });
+
+  it('names the sky in three words and never in a fourth', () => {
+    // Shape 3, and the ladder the card publishes: half and above is bright, an
+    // eighth and under is overcast, and everything between is the broken cloud.
+    expect(weatherLine(forecastDay(14, 0, MILD_NIGHT_C, 0.92), METRIC).sentence).toBe(
+      '14°C, bright',
+    );
+    expect(weatherLine(forecastDay(14, 0, MILD_NIGHT_C, 0.3), METRIC).sentence).toBe(
+      '14°C, cloudy',
+    );
+    expect(weatherLine(forecastDay(14, 0, MILD_NIGHT_C, 0.05), METRIC).sentence).toBe(
+      '14°C, overcast',
+    );
+  });
+
+  it('reads each threshold at the figure itself, in the direction the card states it', () => {
+    // Bright is half and above, and overcast is under an eighth, so a day
+    // sitting on either figure takes the word above it.
+    expect(weatherLine(forecastDay(14, 0, MILD_NIGHT_C, 0.5), METRIC).sentence).toBe(
+      '14°C, bright',
+    );
+    expect(weatherLine(forecastDay(14, 0, MILD_NIGHT_C, 0.4999), METRIC).sentence).toBe(
+      '14°C, cloudy',
+    );
+    expect(weatherLine(forecastDay(14, 0, MILD_NIGHT_C, 0.125), METRIC).sentence).toBe(
+      '14°C, cloudy',
+    );
+    expect(weatherLine(forecastDay(14, 0, MILD_NIGHT_C, 0.1249), METRIC).sentence).toBe(
+      '14°C, overcast',
+    );
+  });
+
+  it('calls a day bright on the same share the greenhouse rule calls it bright on', () => {
+    // The card asks for one number behind one word rather than two, so the
+    // header reads the ventilation rule's own figure off the same field.
+    const day = forecastDay(14, 0, MILD_NIGHT_C, GREENHOUSE_SUNNY_DAY_FRACTION);
+
+    expect(weatherLine(day, METRIC).sentence).toBe('14°C, bright');
+  });
+
+  it('names rain only once there is enough of it to be rain', () => {
+    // Shape 2. One millimetre, because 0.2 is a trace a gardener standing in it
+    // would not call rain.
+    expect(weatherLine(forecastDay(22, 1), METRIC).sentence).toBe('22°C, rain');
     expect(weatherLine(forecastDay(22, 4), METRIC).sentence).toBe('22°C, rain');
+  });
+
+  it('gives the sky back to a day whose rain is only a trace', () => {
+    // The 37 days a season that sit between the old figure and the new one. At
+    // 0.2 this day said rain and hid the sky; it now says what the sky did.
+    expect(weatherLine(forecastDay(22, 0.4, MILD_NIGHT_C, 0.9), METRIC).sentence).toBe(
+      '22°C, bright',
+    );
+    expect(weatherLine(forecastDay(22, 0.4, MILD_NIGHT_C, null), METRIC).sentence).toBe('22°C');
+  });
+
+  it('drops the sky on a day that reaches the rain figure, rather than naming both', () => {
+    // Rain replaces the sky and never competes with it: there is one second half
+    // and never two, on a day that was sunny in the afternoon and wet at night.
+    expect(weatherLine(forecastDay(22, 12, MILD_NIGHT_C, 0.92), METRIC).sentence).toBe(
+      '22°C, rain',
+    );
   });
 
   it('names frost in words, before the figure, in both scales', () => {
@@ -265,9 +335,11 @@ describe('the header weather', () => {
     expect(weatherLine(forecastDay(6, 0, 0.4), METRIC).frost).toBe(false);
   });
 
-  it('still names the rain on a freezing day', () => {
-    expect(weatherLine(forecastDay(1, 4, -1), METRIC).sentence).toBe(
-      'Frost, a low around -1°C, rain',
+  it('is the frost sentence and nothing else on a day that also rained and shone', () => {
+    // Shape 1 is the whole line. The frost sentence carried ", rain" after it
+    // until 17 August 2026, which was two second halves on one line.
+    expect(weatherLine(forecastDay(1, 4, -1, 0.9), METRIC).sentence).toBe(
+      'Frost, a low around -1°C',
     );
   });
 });

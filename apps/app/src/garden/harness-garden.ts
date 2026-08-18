@@ -1,3 +1,6 @@
+import type { ForecastDay } from '@trellis/domain';
+import { frostBandFor } from '@trellis/weather/pure';
+
 import { candidateOf, type CandidateSpec } from '../day/season.test-helper';
 import { loadSeason, type Season, type SeededDay, type Spaces } from '../day/season';
 import {
@@ -55,6 +58,31 @@ export const HARNESS_CLOCK = new Date('2027-04-15T12:42:00.000Z');
 
 /** How cold a frost job's forecast low is, in the Celsius every source states one in. */
 const FROST_LOW_C = -2;
+
+/**
+ * The ordinary April day the five gardens that are not about frost are drawn on.
+ *
+ * A mid-April Minneapolis day, which is the place and the date every one of
+ * these fixtures already sits at. The share is above the bright threshold
+ * `component-surfaces.html` publishes; the frost garden carries none, because
+ * that day's line is the frost sentence and a share it never states would be a
+ * figure nobody could see.
+ */
+const STATUS_DAY_LOW_C = 6;
+const STATUS_DAY_HIGH_C = 14;
+const STATUS_DAY_SUNSHINE = 0.9;
+
+/** The day the frost garden is drawn on, which is cold rather than mild. */
+const STATUS_FROST_DAY_HIGH_C = 4;
+
+/**
+ * How a fixture's frost probability is counted, and over how many models.
+ *
+ * The free tier's own path: four independent national models, which is what
+ * every committed forecast recording carries.
+ */
+const RESOLUTION = 'multi_model';
+const STATUS_DAY_MODELS = 4;
 
 /**
  * How many pots stand on the porch step inside the Back beds scene.
@@ -596,6 +624,51 @@ function statusSpaces(status: StatusFixture): Spaces {
 }
 
 /**
+ * The day's own weather in each status garden, which the header states.
+ *
+ * The season these gardens are cut from is the seeded one, whose recording runs
+ * seven days from August 2026 and reaches nothing at `HARNESS_TODAY`, so every
+ * status picture used to head itself with the offline band instead of the
+ * weather. A fixture claiming a frost on the stage and saying it does not know
+ * the weather at the top of the same screen is a fixture that cannot photograph
+ * either. So each of the six carries the day it is drawn for.
+ *
+ * Nothing is invented past what the status already claims. The frost garden
+ * takes the same `FROST_LOW_C` its own card is written from, so the header and
+ * the card state one night once. The other five take an ordinary April day, and
+ * they carry a sunshine share above the bright threshold because
+ * `component-surfaces.html` measured the real distribution and put 82.6 per cent
+ * of recorded days there: a fixture drawing a sky word should draw the one a
+ * gardener actually reads most mornings.
+ *
+ * @param status - Which of the six.
+ * @returns The forecast row for `HARNESS_TODAY`.
+ */
+function statusWeather(status: StatusFixture): ForecastDay {
+  const freezing = status === 'frost';
+  const probability = freezing ? 1 : 0;
+  return {
+    date: HARNESS_TODAY,
+    temperature_min_c: freezing ? FROST_LOW_C : STATUS_DAY_LOW_C,
+    temperature_max_c: freezing ? STATUS_FROST_DAY_HIGH_C : STATUS_DAY_HIGH_C,
+    precipitation_mm: 0,
+    precipitation_probability: null,
+    soil_temperature_c: null,
+    sunshine_fraction: freezing ? null : STATUS_DAY_SUNSHINE,
+    // Null on both, because no rule reads either yet and a fixture may not
+    // invent a reading the product has no threshold for.
+    wind_speed_max_kmh: null,
+    reference_evapotranspiration_mm: null,
+    frost_probability: probability,
+    // Derived rather than stated, so a fixture cannot carry a band its own
+    // probability would not produce.
+    frost_band: frostBandFor(probability, RESOLUTION),
+    frost_probability_resolution: RESOLUTION,
+    frost_member_count: STATUS_DAY_MODELS,
+  };
+}
+
+/**
  * The season behind it: one day, holding that one job.
  *
  * One job rather than six, because the day shows at most
@@ -606,8 +679,10 @@ function statusSpaces(status: StatusFixture): Spaces {
  * @returns The season, on that garden's own space.
  */
 export function statusSeason(status: StatusFixture): Season {
+  const seeded = loadSeason();
   return {
-    ...loadSeason(),
+    ...seeded,
+    forecast: { ...seeded.forecast, days: [statusWeather(status)] },
     spaces: statusSpaces(status),
     days: [
       {

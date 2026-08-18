@@ -1127,10 +1127,18 @@ Feeding and composting are deliberately not in that group: they are things a gar
 It agrees at every lowland location and fails in mountain terrain, so a derived cell in complex terrain is not trustworthy.
 Changing a frost constant fails that test: read the comparison before deciding the new value is the right one.
 
-**The weather line states the temperature and the rain, and no sky.**
-Not an omission: every card draws a second half in the `.wx` span and no two agree on what it is, across bright, clear, cloudy, overcast, dry, damp, still and "rain Wed".
-That is four claims about the sky, two about moisture, one about wind and one about a later day, with no vocabulary and no threshold stated behind any of them.
-The captain deferred it to the design system on 13 August 2026; `docs/design-requests/2026-08-13-weather-line-sky.md` stages what the system has to answer, and `weatherLine` in `apps/app/src/day/copy.ts` is where it lands when it does.
+**The weather line is a closed set of four shapes, and the first one that fits is the whole line.**
+`component-surfaces.html` settled it on 17 August 2026 and `weatherLine` in `apps/app/src/day/copy.ts` is the only place it is written: a freezing day is the frost sentence and nothing else, a day reaching 1 mm names the rain, a day carrying a published sunshine share names the sky, and a day carrying none is the temperature alone.
+There is one second half and never two, so rain replaces the sky rather than competing with it.
+The sky is three words and not four, `bright`, `cloudy` and `overcast`, because the forecast row holds a share of daylight with direct sun and nothing that counts cloud: a share can say the sun was out and cannot say the sky was empty, which is why `clear` has no threshold at any figure.
+`bright` reads the ventilation rule's own `GREENHOUSE_SUNNY_DAY_FRACTION` off the same field, so the header and that rule cannot call one day two things.
+`still`, `damp` and `dry` stay retired; see the entry below on the two variables that came back.
+
+**The day bar takes a second row when the date and the weather will not share one.**
+The same card, and `weatherTakesItsOwnRow` in `apps/app/src/day/day-bar.ts` is the arithmetic: the date, the weather and the 36dp season control with an 8dp gap each side of the weather, against the block's width.
+Every word is kept, nothing is shortened and nothing is dropped, and the control never moves.
+**It is decided by measuring the two strings, never by a width breakpoint**, because both change length with the gardener's units and with the date itself; `ui/date-header.tsx` measures them in a hidden pair of boxes that draw exactly what the bar draws, glyph included.
+It is ordinary behaviour rather than an edge case: the frost sentence takes the second row on 78 per cent of the date strings the product can write at the 360dp floor, and on 8 per cent at the widest the bar is ever drawn.
 
 **The forecast row carries wind and reference evapotranspiration, and neither has a reader yet.**
 The captain asked for both on 17 August 2026 so the retired words `still` and `damp` could come back on measurements rather than on a guess.
