@@ -4,6 +4,7 @@ import {
   type Forecast,
   type ForecastDay,
 } from '@trellis/domain';
+import { readOpenMeteo } from '@trellis/open-meteo';
 import { z } from 'zod';
 
 import { MULTI_MODEL_MEMBERS, type FrostProbabilityProvider } from './frost.js';
@@ -124,14 +125,6 @@ function buildUrl(request: ForecastRequest, path: string, params: Record<string,
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
   if (request.apiKey !== undefined) url.searchParams.set('apikey', request.apiKey);
   return url;
-}
-
-async function getJson(url: URL, timeoutMs: number): Promise<unknown> {
-  const response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
-  if (!response.ok) {
-    throw new Error(`Open-Meteo returned ${String(response.status)} for ${url.pathname}.`);
-  }
-  return response.json();
 }
 
 /** The three readings a day row cannot be built without. */
@@ -316,10 +309,20 @@ export function toForecastDays(
  * third of the models are below freezing, and it is what the day's own stated
  * temperature is the median of.
  *
+ * Both reads go through `readOpenMeteo`, so one blink of the forecast host is a
+ * longer pause rather than a lost forecast. It is the same vendor and the same
+ * free tier the archive read already retried, and until this shared the policy a
+ * gardener who answered seven onboarding questions could reach the end of them
+ * and be given no forecast at all. `timeoutMs` stays the ceiling on one attempt,
+ * so the worst case is that ceiling three times over plus the backoff: thirty
+ * seconds and a bit at the phone's ten second forecast ceiling, and just over a
+ * minute at the command line's twenty second default. The two reads run
+ * together, so that is the worst case for the pair and not for each in turn.
+ *
  * @param request - Host, coordinate, timeout and the frost provider to use.
  * @param issuedAt - When the forecast was retrieved, injected rather than read.
  * @returns The forecast, truncated to the trustworthy horizon.
- * @throws {Error} On a transport failure, a timeout, or a response the schema rejects.
+ * @throws {Error} When every attempt blinked, on a status no attempt would clear, or on a response the schema rejects.
  */
 export async function fetchForecast(request: ForecastRequest, issuedAt: Date): Promise<Forecast> {
   const aggregateUrl = buildUrl(request, '/v1/forecast', {
@@ -334,8 +337,8 @@ export async function fetchForecast(request: ForecastRequest, issuedAt: Date): P
   });
 
   const [aggregateRaw, memberRaw] = await Promise.all([
-    getJson(aggregateUrl, request.timeoutMs),
-    getJson(memberUrl, request.timeoutMs),
+    readOpenMeteo(aggregateUrl, request.timeoutMs),
+    readOpenMeteo(memberUrl, request.timeoutMs),
   ]);
 
   const aggregate = forecastResponseSchema.parse(aggregateRaw);

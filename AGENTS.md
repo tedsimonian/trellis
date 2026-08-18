@@ -889,16 +889,19 @@ The two identities also differ on purpose: the device keeps `space-<epoch>` and 
 `packages/climate/pure.ts` and `packages/weather/pure.ts` are the Metro-bundlable halves of `pnpm climate:derive` and `pnpm weather:record`, and `replaySeason` in `packages/task-engine` is the same function `tools/season-seed` calls at build time.
 So a first season is the real engine over the gardener's own coordinate, not a fixture reshaped.
 
-**The archive read asks three times, and every figure in that policy is somebody else's.**
+**Every Open-Meteo read asks three times, and every figure in that policy is somebody else's.**
 The walkthrough of 17 August 2026 watched `archive-api.open-meteo.com` accept connections and answer nothing for about two minutes.
-A gardener setting up inside that window lost the flow at the place question, and a weather recording taken inside it was lost outright.
-`readArchive` in `packages/climate/src/archive.ts` holds the retry and every reader of that host goes through it: `fetchArchive` for the climate cell on the command line and on the phone, and `fetchObserved` in `packages/weather` for `pnpm weather:record`.
-It answers the body unparsed, because each reader asks the archive for different variables and holds its own schema for the answer, and because a response that read as JSON and then failed a schema is a disagreement about shape rather than a blink.
+A gardener setting up inside that window lost the flow at the place question, a weather recording taken inside it was lost outright, and a blink of the forecast host handed a gardener who had answered seven onboarding questions no forecast at all.
+`readOpenMeteo` in `packages/open-meteo` holds the retry and every reader goes through it, on both hosts: `fetchArchive` for the climate cell, `fetchObserved` for `pnpm weather:record`, and `fetchForecast`, which reads twice per forecast and so felt one blink twice as often.
+That package exists because the thing that blinks is the vendor rather than either reader, and because `@trellis/weather` already depends on `@trellis/climate`, so a policy either package owned would either lie about its subject or close a cycle.
+It answers the body unparsed, because each reader asks for different variables and holds its own schema for the answer, and because a response that read as JSON and then failed a schema is a disagreement about shape rather than a blink.
 The count is `packages/db/src/postgrest.ts`'s own three, the backoff and the retryable statuses are Open-Meteo's own published client, and each constant names where it came from.
 What a gardener sees is the control's existing working state held for longer, because `component-states.html` gives this product no spinner and `component-controls.html` has a control mid-act draw its working state.
 A host that stays dark still ends on the ruled failure card with every answer kept.
 The per-attempt ceiling is unchanged, so it is the ceiling on one attempt of three rather than on the whole read, and the worst case is that ceiling three times over plus 400 ms of backoff.
-The live forecast endpoint is not covered: `getJson` in `packages/weather/src/open-meteo.ts` is still one attempt, and a blink there still fails `fetchForecast` outright.
+That worst case is longest where the patience is shortest.
+Onboarding's two reads are two different waits at two different steps: 90.4 s at the place question, on the archive's thirty second ceiling, and 30.4 s at the finish, on the forecast's ten.
+Half a minute is a long time to watch a control say `Looking...` after seven questions, and it is the price of not losing the forecast to a blink; shortening it means shortening a per-attempt ceiling in `apps/app/src/onboarding/season-for.ts`, which is a product call rather than a policy one.
 
 ## Things that are load bearing
 

@@ -9,8 +9,8 @@ import { fetchArchive, type ArchiveRequest } from './archive.js';
  * TLS connections and return nothing at all, for every coordinate, for about two
  * minutes. Onboarding derives a gardener's climate cell through this one
  * function, so a blink inside that window ended the flow in the ruled failure
- * card. These tests are what hold the retry in place: take the loop out of
- * `fetchArchive` and the first three fail.
+ * card. These tests are what hold the retry in place: take `readOpenMeteo` back
+ * out of `fetchArchive` and the first three fail.
  */
 
 /** One request, small enough to read and short enough not to slow the suite. */

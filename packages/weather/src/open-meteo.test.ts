@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { multiModelProvider } from './frost.js';
-import { median, toForecastDays } from './open-meteo.js';
+import { fetchForecast, median, toForecastDays, type ForecastRequest } from './open-meteo.js';
 
 /** Three days of the aggregate response, in the shape Open-Meteo returns it. */
 function aggregate(overrides: Record<string, unknown> = {}): Parameters<typeof toForecastDays>[0] {
@@ -216,5 +216,112 @@ describe('the median', () => {
 
   it('answers null rather than zero when nothing answered', () => {
     expect(median([])).toBeNull();
+  });
+});
+
+/**
+ * What the forecast read does when the service blinks.
+ *
+ * The walkthrough of 17 August 2026 watched Open-Meteo accept TLS connections
+ * and answer nothing at all for about two minutes. PR 156 gave the archive read
+ * a retry for that and said plainly that the forecast endpoint still had none,
+ * so a gardener who answered seven onboarding questions could reach the end of
+ * them and be handed no forecast. `fetchForecast` reads twice per forecast, so
+ * one blink of either read was enough. Both now share `readOpenMeteo`: take that
+ * away and both of these fail.
+ */
+
+/** One request, small enough to read and short enough not to slow the suite. */
+const FORECAST_REQUEST: ForecastRequest = {
+  host: 'https://api.example',
+  latitude: 44.98,
+  longitude: -93.26,
+  timezone: 'America/Chicago',
+  cellKey: '44.98_-93.26',
+  timeoutMs: 1_000,
+  provider: multiModelProvider,
+};
+
+/** When the forecast was retrieved, injected rather than read off the clock. */
+const ISSUED_AT = new Date('2027-04-15T06:00:00Z');
+
+/** The parameter only the per-model request carries, which is what tells the two reads apart. */
+const MEMBER_PARAMETER = 'models';
+
+/** An empty 200, which is what a host that returns nothing at all sends. */
+function nothingAtAll(): Response {
+  return new Response('', { status: 200 });
+}
+
+/** The body Open-Meteo would answer one of the two forecast URLs with. */
+function answerFor(url: URL): Response {
+  const body = url.searchParams.has(MEMBER_PARAMETER) ? members() : aggregate();
+  return new Response(JSON.stringify(body), { status: 200 });
+}
+
+/**
+ * Puts a `fetch` in place that answers each forecast URL, after blinking at some.
+ *
+ * The two reads run together, so a count of leading calls is not a count of
+ * attempts at one URL. `blinks` is how many calls answer with nothing at all
+ * before the host comes back, and `dark` names a URL that never comes back at
+ * all: it is the aggregate read, so the per-model read finishes on its first
+ * attempt and the attempt count left in the spy is the dark read's own.
+ *
+ * @param options - How many calls blink, and whether the aggregate read stays dark.
+ * @returns The spy, so a test can count the attempts and read what each was asked with.
+ */
+function scriptedFetch(options: {
+  blinks?: number;
+  dark?: boolean;
+}): ReturnType<typeof vi.fn<(url: URL, init?: RequestInit) => Response>> {
+  let blinked = 0;
+  const fake = vi.fn<(url: URL, init?: RequestInit) => Response>((url) => {
+    if (options.dark === true && !url.searchParams.has(MEMBER_PARAMETER)) return nothingAtAll();
+    if (blinked < (options.blinks ?? 0)) {
+      blinked += 1;
+      return nothingAtAll();
+    }
+    return answerFor(url);
+  });
+  vi.stubGlobal('fetch', fake);
+  return fake;
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('the forecast read', () => {
+  it('asks again when the host answers with nothing at all, so the forecast still arrives', async () => {
+    const fake = scriptedFetch({ blinks: 1 });
+
+    const forecast = await fetchForecast(FORECAST_REQUEST, ISSUED_AT);
+
+    // Three calls for two reads: the blink, the retry that cleared it, and the
+    // other read, which answered first time.
+    expect(fake).toHaveBeenCalledTimes(3);
+    expect(forecast.days).toHaveLength(3);
+    expect(forecast.days[0]?.date).toBe('2027-04-15');
+  });
+
+  it('gives up after three attempts, so a host that stays dark is a failure and not a hang', async () => {
+    const fake = scriptedFetch({ dark: true });
+
+    await expect(fetchForecast(FORECAST_REQUEST, ISSUED_AT)).rejects.toThrow(/in 3 attempts/);
+
+    // Four calls: three at the dark read and one at the read that answered. The
+    // retry lengthens the read and must never unbind it, so every attempt still
+    // carries its own `AbortSignal.timeout(timeoutMs)` and the worst case is
+    // that ceiling three times over rather than a request with no ceiling.
+    expect(fake.mock.calls).toHaveLength(4);
+    const signals = fake.mock.calls.map((call) => call[1]?.signal);
+    for (const signal of signals) expect(signal).toBeInstanceOf(AbortSignal);
+
+    // A distinct signal per attempt, which is the half that says the bound is
+    // still there rather than merely present once. One signal shared across the
+    // three attempts would already have fired by the second, so the retry would
+    // be reaching a host with no ceiling left on it.
+    expect(new Set(signals).size).toBe(signals.length);
   });
 });

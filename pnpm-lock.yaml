@@ -329,6 +329,9 @@ importers:
       '@trellis/domain':
         specifier: workspace:*
         version: link:../domain
+      '@trellis/open-meteo':
+        specifier: workspace:*
+        version: link:../open-meteo
       yaml:
         specifier: ^2.8.1
         version: 2.9.0
@@ -389,6 +392,8 @@ importers:
         specifier: ^4.1.12
         version: 4.4.3
 
+  packages/open-meteo: {}
+
   packages/task-engine:
     dependencies:
       '@trellis/config':
@@ -415,6 +420,9 @@ importers:
       '@trellis/domain':
         specifier: workspace:*
         version: link:../domain
+      '@trellis/open-meteo':
+        specifier: workspace:*
+        version: link:../open-meteo
       zod:
         specifier: ^4.1.12
         version: 4.4.3

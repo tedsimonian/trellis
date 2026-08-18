@@ -8,7 +8,8 @@ import {
   type Forecast,
   type ForecastDay,
 } from '@trellis/domain';
-import { archiveUrl, readArchive } from '@trellis/climate';
+import { archiveUrl } from '@trellis/climate';
+import { readOpenMeteo } from '@trellis/open-meteo';
 import { z } from 'zod';
 
 import { frostBandFor } from './frost.js';
@@ -198,7 +199,7 @@ export function replayNoteFor(replayAs: string | undefined): string {
  * does exist is what the weather actually did on the same days of a past year
  * at the same coordinate, and that is what this returns, labelled as such.
  *
- * The read goes through `readArchive`, so a recording survives a blink the same
+ * The read goes through `readOpenMeteo`, so a recording survives a blink the same
  * way onboarding's climate read does. It is the same host and the same free
  * tier, and the walkthrough of 17 August 2026 lost a recording to a two minute
  * outage of it. `timeoutMs` stays the ceiling on one attempt, so the worst case
@@ -230,7 +231,7 @@ export async function fetchObserved(
   // change meaning the day the default does.
   url.searchParams.set(WIND_SPEED_UNIT_PARAMETER, WIND_SPEED_UNIT);
 
-  const parsed = archiveSchema.parse(await readArchive(url, request.timeoutMs));
+  const parsed = archiveSchema.parse(await readOpenMeteo(url, request.timeoutMs));
   const time = parsed.daily['time'];
   if (!Array.isArray(time)) throw new Error('The archive returned no time series.');
 
