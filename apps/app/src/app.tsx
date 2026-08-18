@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { AccountProvider } from './account';
 import { BundledFontGate } from './bundled-fonts';
+import { useGardenCatchUp } from './garden/use-catch-up';
 import { useGardenRestore } from './garden/use-restore';
 import { useHandsetSettled } from './garden/use-claim';
 import { hasSignedInBefore, signInWithGoogle } from './google-auth';
@@ -206,6 +207,23 @@ function ForecastRefresh(): null {
   return null;
 }
 
+/**
+ * A garden that never reached the account being handed over, wherever the
+ * gardener is.
+ *
+ * A component that draws nothing, for the reason `ForecastRefresh` is one: the
+ * question is about the app rather than about a screen. It sits beside the
+ * forecast because both follow the app's one clock, and coming back to the
+ * gardener's hand is when a phone that had no signal has one again.
+ *
+ * See `garden/use-catch-up.ts`, which is the wiring, and `garden/catch-up.ts`,
+ * which is the rule and the proof that nothing here can mint a second garden.
+ */
+function GardenCatchUp(): null {
+  useGardenCatchUp();
+  return null;
+}
+
 /** Whichever of the three the session is in. */
 function Root(): React.JSX.Element {
   const styles = useThemed(THEMES);
@@ -253,6 +271,7 @@ function SignedIn({ session }: { readonly session: Session }): React.JSX.Element
         <PushRegistration />
         <SeasonProvider>
           <ForecastRefresh />
+          <GardenCatchUp />
           <Garden />
         </SeasonProvider>
       </RecordProvider>

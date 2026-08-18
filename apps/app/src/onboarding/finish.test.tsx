@@ -34,6 +34,23 @@ const postGarden = vi.fn<(garden: NewGarden) => Promise<{ error: { message: stri
 vi.mock('./post-garden', () => ({ postGarden: (garden: NewGarden) => postGarden(garden) }));
 
 /**
+ * The measurements this handset kept, replaced by one value.
+ *
+ * The store itself is device storage, and what it holds is proved in
+ * `garden/measured-cells.test.ts`. What this file is here to prove about it is
+ * the wiring: the second flow carries the season's own cell over, which the
+ * terrain guard has already had its say about, and what reaches `create_garden`
+ * has to be the measurement rather than that reading. `climate_cells` records
+ * what the archive said, because the guard runs where a cell is read.
+ */
+const readMeasuredCell = vi.fn<(cellKey: string) => Promise<unknown>>();
+
+vi.mock('../garden/measured-cell-store', () => ({
+  readMeasuredCell: (cellKey: string) => readMeasuredCell(cellKey),
+  rememberMeasuredCell: () => Promise.resolve(),
+}));
+
+/**
  * The device's own location, replaced with nothing.
  *
  * `expo-location` is the flow's one native import and loading it for real drags
@@ -66,6 +83,20 @@ vi.mock('../use-theme', () => ({
 
 /** The seeded garden's own place, which is a real derived climate cell. */
 const PLACE = { location: loadSeason().spaces[0].location, climate: loadSeason().climate };
+
+/**
+ * The cell a second flow is carrying, which is the season's own.
+ *
+ * `onboarding/carry-over.ts` hands the season's cell to the second flow, and
+ * that cell is the guarded reading the plan was built against rather than what
+ * the archive measured. It is stood apart from the measurement by its source
+ * note alone, because what is under test is which of the two reaches
+ * `create_garden` and not what the terrain guard does to a cell.
+ */
+const CARRIED = {
+  location: PLACE.location,
+  climate: { ...PLACE.climate, source_note: 'the reading the season was planned against' },
+};
 
 /** Which band table the answers below are picked from, by the place's own country. */
 const UNITS = defaultUnitPreferences(PLACE.location.country);
@@ -107,12 +138,27 @@ const ROOM = { containers: 3, plantings: 3 };
 /** Every season the store was asked to hold, in the order it was asked. */
 const planted: WireSeededSeason[] = [];
 
+/**
+ * Everything the second flow is asked, which is everything but the place.
+ *
+ * The key is left out rather than set to nothing, because the reducer folds a
+ * patch in and a key naming nothing would take the carried place away.
+ */
+const ANSWERED_AGAIN: Partial<OnboardingAnswers> = Object.fromEntries(
+  Object.entries(ANSWERED).filter(([field]) => field !== 'place'),
+);
+
 /** A flow with every question answered by one press, and a control that ends it. */
-function Probe(): React.JSX.Element {
+function Probe({
+  again = false,
+}: {
+  /** Whether this is the flow that adds a second space to a garden. */
+  readonly again?: boolean;
+}): React.JSX.Element {
   const flow = useOnboarding({
     units: UNITS,
-    kind: 'first-garden',
-    carried: null,
+    kind: again ? 'another-space' : 'first-garden',
+    carried: again ? { place: CARRIED, timeBudget: 'thirty_minutes' } : null,
     room: ROOM,
   });
   return (
@@ -121,7 +167,7 @@ function Probe(): React.JSX.Element {
       <Pressable
         testID={ANSWER}
         onPress={() => {
-          flow.answer(ANSWERED);
+          flow.answer(again ? ANSWERED_AGAIN : ANSWERED);
         }}
       />
       <Pressable testID={FINISH} onPress={flow.finish} />
@@ -130,7 +176,7 @@ function Probe(): React.JSX.Element {
 }
 
 /** Draws the probe over a store that records what it was handed. */
-async function drawProbe(): Promise<void> {
+async function drawProbe(again = false): Promise<void> {
   await render(
     <ThemeProvider>
       <SeasonContextForTests.Provider
@@ -146,15 +192,15 @@ async function drawProbe(): Promise<void> {
           saveFailed: false,
         }}
       >
-        <Probe />
+        <Probe again={again} />
       </SeasonContextForTests.Provider>
     </ThemeProvider>,
   );
 }
 
 /** Answers everything and presses the control that ends the flow. */
-async function finishTheGarden(): Promise<void> {
-  await drawProbe();
+async function finishTheGarden(again = false): Promise<void> {
+  await drawProbe(again);
   await fireEvent.press(screen.getByTestId(ANSWER));
   await fireEvent.press(screen.getByTestId(FINISH));
 }
@@ -162,6 +208,8 @@ async function finishTheGarden(): Promise<void> {
 beforeEach(() => {
   planted.length = 0;
   postGarden.mockReset();
+  readMeasuredCell.mockReset();
+  readMeasuredCell.mockResolvedValue(PLACE.climate);
 });
 
 describe('finishing setting up', () => {
@@ -188,6 +236,28 @@ describe('finishing setting up', () => {
     expect(planted[0]?.spaces[0]?.plantings.map((planting) => planting.crop_slug)).toStrictEqual([
       PLANTED,
     ]);
+    expect(screen.getByTestId(PHASE)).not.toHaveTextContent('failed');
+  });
+
+  it('sends the cell this handset measured, and not the one the season carries', async () => {
+    postGarden.mockResolvedValue({ error: null });
+
+    await finishTheGarden(true);
+
+    expect(readMeasuredCell).toHaveBeenCalledWith(CARRIED.climate.cell_key);
+    const [garden] = postGarden.mock.calls[0] ?? [];
+    expect(garden?.climate_cell.source_note).toBe(PLACE.climate.source_note);
+  });
+
+  it('sends no garden at all where this handset kept no measurement', async () => {
+    postGarden.mockResolvedValue({ error: null });
+    readMeasuredCell.mockResolvedValue(null);
+
+    await finishTheGarden(true);
+
+    // The space is in the gardener's own garden either way. What it must not do
+    // is reach the account carrying a cell nothing measured.
+    expect(postGarden).not.toHaveBeenCalled();
     expect(screen.getByTestId(PHASE)).not.toHaveTextContent('failed');
   });
 

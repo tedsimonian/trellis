@@ -1,9 +1,17 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { GardenSpace, Location as GardenLocation, UnitPreferences } from '@trellis/domain';
+import type {
+  ClimateCell,
+  GardenSpace,
+  Location as GardenLocation,
+  UnitPreferences,
+} from '@trellis/domain';
 import * as Device from 'expo-location';
 import { useReducer } from 'react';
 
 import { rememberSpace } from '../garden/identity-store';
+import { readMeasuredCell, rememberMeasuredCell } from '../garden/measured-cell-store';
+import { mintOneAtATime } from '../garden/minting';
+import { NO_MEASUREMENT } from '../garden/measured-cells';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { deviceDateOf } from '../day/calendar';
 import { refusesPick, type FlowRoom } from '../entitlement/caps';
@@ -22,7 +30,7 @@ import type { CarriedAnswers } from './carry-over';
 import { backFrom, firstCursor, nextAfter, TOWN_CURSOR, type Cursor } from './flow';
 import { placeFromDevice, searchPlaces, type DeviceFix } from './geocode';
 import { postGarden } from './post-garden';
-import { finishGarden, mintedIn, writeGarden } from './publish';
+import { finishGarden, mintedIn, notWritten, writeGarden } from './publish';
 import { climateFor, forecastFor, plannedSeason } from './season-for';
 import { isComplete, spaceFrom, type CompletedAnswers } from './space';
 import type { FlowKind } from './steps';
@@ -371,6 +379,12 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     dispatch({ type: 'working' });
     try {
       const climate = await climateFor(location, clock);
+      // Written down where it is measured, because nothing can state it again:
+      // the season keeps the guarded reading, and a fresh derivation months
+      // later reads a different thirty years. It is what a garden that never
+      // reached the account is handed over with. See
+      // `garden/measured-cells.ts`.
+      await rememberMeasuredCell(climate);
       dispatch({ type: 'answer', patch: { place: { location, climate } } });
       dispatch({ type: 'next' });
     } catch {
@@ -494,6 +508,30 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     onFinished?.();
   };
 
+  /**
+   * The measured cell to hand over with this garden, or null where there is
+   * none to hand.
+   *
+   * The first flow measured it a moment ago and `settle` wrote it down, so the
+   * answer in hand is the measurement. The second flow never measured anything:
+   * `onboarding/carry-over.ts` carries the season's own cell over, which is the
+   * guarded reading the plan was built against and not what the archive said,
+   * and `climate_cells` records the measurement because the terrain guard runs
+   * where a cell is read. So the second flow reads back what this handset
+   * measured rather than sending what it is holding.
+   *
+   * Null is a garden that is not sent. A handset with no measurement recorded
+   * has none to send and none it could honestly work out, and the garden stays
+   * whole on the phone exactly as it would have.
+   *
+   * @param answers - Every answer the gardener gave.
+   * @returns The measured cell, or null.
+   */
+  const measuredCell = async (answers: CompletedAnswers): Promise<ClimateCell | null> =>
+    state.kind === 'another-space'
+      ? await readMeasuredCell(answers.place.climate.cell_key)
+      : answers.place.climate;
+
   const finish = async (): Promise<void> => {
     const { answers } = state;
     if (!isComplete(answers)) return;
@@ -515,24 +553,34 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
       // before it answers. `publish.ts` says why the screen is still silent,
       // what stopped being true on 14 August 2026, and which design request is
       // waiting on an answer.
-      publish: async () => {
-        const written = await writeGarden(postGarden, {
-          space,
-          cell: answers.place.climate,
-          crops: plantedCrops(space),
-          // The week step 6 asked for, written with the garden it planned. It
-          // is the one answer a rebuild has to spend rather than guess, so a
-          // garden read back onto a new handset needs it to have travelled.
-          timeBudget: answers.timeBudget,
-        });
-        // What the database calls the rows it just wrote, written down beside
-        // the garden. Without it the app holds no identifier for the container
-        // a later plant would go into, which is what stopped adding one from
-        // ever reaching the database. See `garden/identities.ts`.
-        const minted = mintedIn(written);
-        if (minted !== null) await rememberSpace(space.id, minted);
-        return written;
-      },
+      //
+      // It takes its turn through `garden/minting.ts`, and the turn covers the
+      // ledger as well as the write. The catch-up in `garden/catch-up.ts` reads
+      // the account and mints a garden it finds no row for, and its own trigger
+      // fires the moment the season lands on the device, which is while this is
+      // still in the air: without the turn it would read an account this write
+      // has not reached yet and the gardener would end up with two gardens.
+      publish: async () =>
+        mintOneAtATime(async () => {
+          const cell = await measuredCell(answers);
+          if (cell === null) return notWritten(NO_MEASUREMENT);
+          const written = await writeGarden(postGarden, {
+            space,
+            cell,
+            crops: plantedCrops(space),
+            // The week step 6 asked for, written with the garden it planned. It
+            // is the one answer a rebuild has to spend rather than guess, so a
+            // garden read back onto a new handset needs it to have travelled.
+            timeBudget: answers.timeBudget,
+          });
+          // What the database calls the rows it just wrote, written down beside
+          // the garden. Without it the app holds no identifier for the container
+          // a later plant would go into, which is what stopped adding one from
+          // ever reaching the database. See `garden/identities.ts`.
+          const minted = mintedIn(written);
+          if (minted !== null) await rememberSpace(space.id, minted);
+          return written;
+        }),
     });
     if (outcome.kind === 'failed') {
       // Its own sentence rather than the map's. Nothing here looks a place up:

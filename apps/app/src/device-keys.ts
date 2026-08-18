@@ -107,6 +107,18 @@ export const GARDEN_IDENTITIES_KEY = 'trellis.garden-identities.v2';
 export const OUTBOX_KEY = 'trellis.outbox.v1';
 
 /**
+ * Where the climate cells this phone measured are kept.
+ *
+ * The gardener's, because a cell is measured for the place they named and is
+ * carried so their own garden can reach their account later. Version 1, and a
+ * shape that changes gets a version 2 rather than a migration: throwing this
+ * away costs the catch-up write for a garden that has not reached the account
+ * yet, which is a garden that is still whole on the phone. See
+ * `garden/measured-cells.ts`.
+ */
+export const MEASURED_CELLS_KEY = 'trellis.measured-cells.v1';
+
+/**
  * Where the two unit settings are kept.
  *
  * A stored shape that changes gets a new key rather than a migration, because the
@@ -142,6 +154,7 @@ export const DEVICE_KEYS: readonly DeviceKey[] = [
   { key: MARKS_KEY, owner: 'gardener' },
   { key: GARDEN_IDENTITIES_KEY, owner: 'gardener' },
   { key: OUTBOX_KEY, owner: 'gardener' },
+  { key: MEASURED_CELLS_KEY, owner: 'gardener' },
   { key: UNIT_PREFERENCES_KEY, owner: 'gardener' },
   { key: THEME_CHOICE_KEY, owner: 'handset' },
 ];
