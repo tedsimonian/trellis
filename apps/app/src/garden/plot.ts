@@ -402,9 +402,14 @@ function plantsDrawn(plants: readonly GlyphPlant[], size: SceneSize): readonly G
   return size === 'thumbnail' ? plants.slice(0, THUMBNAIL_PLANTS_PER_CONTAINER) : plants;
 }
 
+/** How big this scene is drawn, which is the plot itself unless it says otherwise. */
+function sceneSizeOf(input: PlotInput): SceneSize {
+  return input.drawnAs ?? 'plot';
+}
+
 /** Every container the space has, one entry per actual container, with its plants. */
 function unitsOf(input: PlotInput): readonly ContainerUnit[] {
-  const size = input.drawnAs ?? 'plot';
+  const size = sceneSizeOf(input);
   const units: ContainerUnit[] = [];
   for (const container of input.space.containers) {
     const dealt = dealPlants(input.plants.get(container.id) ?? [], container.quantity);
@@ -848,6 +853,9 @@ function rowsThatFit(rows: readonly PackedRow[], available: number): readonly Pa
  * the containers with something to say are drawn, and the rest are a list under
  * the picture, because a gardener with fourteen containers does not need to see
  * all fourteen, they need to know which three to walk to.
+ *
+ * That is the plot's answer and only the plot's: `rungDrawnAt` below never hands
+ * a thumbnail this rung, so a thumbnail always reaches here with everything.
  */
 function drawnUnits(
   units: readonly ContainerUnit[],
@@ -858,6 +866,34 @@ function drawnUnits(
 }
 
 /**
+ * The rung this drawing packs against, which a thumbnail caps at `scaled`.
+ *
+ * `garden-scale.html` settled it on 18 August 2026: a thumbnail has no third
+ * rung. The shortlist rung is derived from `renderRule.plotGlyphMinSize`, the
+ * size below which a plant's growth stages stop being distinguishable, and that
+ * floor is what selects thirteen. A thumbnail is a far smaller box, so the same
+ * scene units are a far smaller size on glass: on the widest thumbnail the app
+ * has ever drawn, `plotGlyphMaxSize` itself lands under that floor, so a
+ * thumbnail of one container is already past it. A threshold derived from the
+ * floor therefore picks out no count on this surface, and reading it here drew
+ * every space of thirteen containers as a picture of soil.
+ *
+ * So a thumbnail goes on drawing the way the 7 to 12 rung draws, all of its
+ * containers scaled to the same floor, and whatever the box will not hold at
+ * that floor is left out and counted in `notDrawn` rather than said in words.
+ * The row a thumbnail heads already carries the count.
+ *
+ * @param containers - How many containers the space holds.
+ * @param size - How big the scene will be drawn.
+ * @returns The rung the packing starts at.
+ */
+function rungDrawnAt(containers: number, size: SceneSize): ContainerRung {
+  const rung = containerRung(containers);
+  if (size === 'thumbnail' && rung === 'asking') return 'scaled';
+  return rung;
+}
+
+/**
  * Works out the whole scene.
  *
  * @param input - The space, its plants and what is asking today.
@@ -865,7 +901,7 @@ function drawnUnits(
  */
 export function plotScene(input: PlotInput): PlotScene {
   const all = unitsOf(input);
-  const rung = containerRung(all.length);
+  const rung = rungDrawnAt(all.length, sceneSizeOf(input));
   const drawn = drawnUnits(all, rung, input.asking);
   const ground = groundOf(input.space);
   const top = ground.kind === 'outdoor' ? ground.skyHeight : ground.windowHeight;
