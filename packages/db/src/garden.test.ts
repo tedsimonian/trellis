@@ -2,7 +2,13 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { ClimateCell, GardenSpace, Planting } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
-import { newGarden, plantingColumns, propagationMethodFor } from './garden.js';
+import {
+  climateCellColumns,
+  climateCellFrom,
+  newGarden,
+  plantingColumns,
+  propagationMethodFor,
+} from './garden.js';
 
 /**
  * The derivations this mapping makes, which are the only values in it that a
@@ -166,5 +172,28 @@ describe('newGarden', () => {
 
   it('refuses a garden that plants a crop it supplied no record for', () => {
     expect(() => newGarden({ space: SPACE, cell: CELL, crops: new Map() })).toThrow(/radish/);
+  });
+});
+
+describe('climateCellFrom', () => {
+  it('brings a whole cell back out of the columns it was written to', () => {
+    // The round trip, which is the claim the two halves of this file make about
+    // each other: what the writer put in the columns is what the reader gets.
+    expect(climateCellFrom(climateCellColumns(CELL))).toStrictEqual(CELL);
+  });
+
+  it('brings back a cell whose soil never reaches the gate', () => {
+    // Null rather than absent. A cell with no soil date is a measurement about
+    // a cold place, and the domain requires the field precisely so that it
+    // cannot be confused with a cell nobody derived one for.
+    const cold: ClimateCell = { ...CELL, soil_temp_10c_day_of_year: null };
+
+    expect(climateCellFrom(climateCellColumns(cold))).toStrictEqual(cold);
+  });
+
+  it('brings back a cell with no derived zone of its own', () => {
+    const official: ClimateCell = { ...CELL, zone_source: 'usda_phzm' };
+
+    expect(climateCellFrom(climateCellColumns(official))).toStrictEqual(official);
   });
 });

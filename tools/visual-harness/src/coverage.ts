@@ -305,6 +305,11 @@ export const WITHOUT_COUNTERPART: readonly Uncounterparted[] = [
     surface: 'add-space-name',
     why: 'None drawn. `component-inputs.html` draws the field it holds, pre-filled with a name.',
   },
+  {
+    side: 'app',
+    surface: 'garden-out-of-reach',
+    why: 'None drawn. The prototype has no database behind it, so it never draws the screen that stands where setting up would when a garden cannot be reached.',
+  },
 ];
 
 /**

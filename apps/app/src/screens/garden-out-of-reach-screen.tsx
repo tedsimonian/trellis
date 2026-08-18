@@ -1,0 +1,79 @@
+import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
+import { StyleSheet, View } from 'react-native';
+
+import {
+  COULD_NOT_REACH_YOUR_GARDEN,
+  TRY_YOUR_GARDEN_AGAIN,
+  YOUR_GARDEN_IS_SAFE,
+} from '../garden/copy';
+import { useThemed } from '../theme';
+import { ContentBlock } from '../ui/block';
+import { ChoiceButton } from '../ui/controls';
+import { FailureCard } from '../ui/statements';
+
+/**
+ * What a gardener sees when the app cannot read the garden they already have.
+ *
+ * The one thing a phone with no season on it must not do is offer to set a
+ * garden up before it knows whether there is one. So this stands in the place
+ * setting up would otherwise take, and it is drawn out of the components
+ * `component-states.html` already gives a failure: the ruled late card, the
+ * agent's own heading, the sentence that says what is still true, and one
+ * action. Nothing here is a new component and nothing here is a new colour.
+ *
+ * The action sits inside the card rather than under it, which is that card's own
+ * rule read the other way round: a failure card carries no action where the
+ * control that would retry is already on the screen, and here there is no other
+ * control at all. The day's own failed notice is drawn exactly this way.
+ *
+ * It is centred on the canvas rather than pinned to a foot, because there is one
+ * thing on the screen and nothing above it to be the subject. The sign-in
+ * screen's arrangement, a stage and a foot, exists to put a control under a
+ * thumb on a tall phone while a title stays at the top; there is no title here.
+ */
+
+function createStyles(scheme: ColorScheme) {
+  return StyleSheet.create({
+    // The block stops growing at the design system's own measure, and the
+    // gutter is on it rather than on the canvas: the canvas is the ground and
+    // runs the whole screen.
+    block: {
+      flex: 1,
+      justifyContent: 'center',
+      paddingHorizontal: tokens.layout.screenGutter,
+    },
+    page: {
+      backgroundColor: color('bg.canvas', scheme),
+      flex: 1,
+    },
+  });
+}
+
+/** Both palettes, built once at module load. */
+const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+
+/** How the surface is found in a test. */
+export const GARDEN_OUT_OF_REACH_ID = 'garden-out-of-reach';
+
+/**
+ * The surface, and the one control on it.
+ *
+ * @param props.onRetry - Asks the database for the garden again.
+ * @returns The screen.
+ */
+export function GardenOutOfReachScreen({
+  onRetry,
+}: {
+  readonly onRetry: () => void;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <View style={styles.page} testID={GARDEN_OUT_OF_REACH_ID}>
+      <ContentBlock style={styles.block}>
+        <FailureCard heading={COULD_NOT_REACH_YOUR_GARDEN} sentence={YOUR_GARDEN_IS_SAFE}>
+          <ChoiceButton label={TRY_YOUR_GARDEN_AGAIN} onPress={onRetry} />
+        </FailureCard>
+      </ContentBlock>
+    </View>
+  );
+}

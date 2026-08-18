@@ -1,0 +1,525 @@
+import type { CropRecord } from '@trellis/crop-schema/pure';
+import { createProbeDatabase } from '@trellis/db';
+import type { ClimateCell, Forecast, GardenSpace } from '@trellis/domain';
+import { beforeAll, describe, expect, it } from 'vitest';
+
+import { loadSeason } from '../day/season';
+import { CROP_CATALOGUE } from '../generated/crop-catalogue';
+import { mintedIn, writeGarden, type CreateGardenCall } from '../onboarding/publish';
+import { plantingFor } from './add-planting';
+import { settleHandset, type ClaimSteps } from './claim';
+import { curatedCrop, gardenSpaceOf } from './garden.test-helper';
+import {
+  claimedBy,
+  withSpaceIdentity,
+  NO_LEDGER,
+  type GardenIdentities,
+  type GardenLedger,
+} from './identities';
+import {
+  publishPlantings,
+  type AddPlantingCall,
+  type PlantingWriteSteps,
+} from './publish-planting';
+import {
+  readIsWanted,
+  restoreGarden,
+  type GardenReadSteps,
+  type GardenRestoreOutcome,
+  type ReadAnswer,
+} from './restore';
+
+/**
+ * A gardener's garden coming back to them after a reinstall, against a real
+ * database.
+ *
+ * Nothing is stood in for on the database side. The migrations are applied to an
+ * in-process PostgreSQL, `create_garden` is the real function, every read runs
+ * as the signed-in role under the real row level security, and what comes back
+ * is what those rows hold. What stands in for a device is a variable, which is
+ * what makes throwing it away meaningful.
+ *
+ * The app's own modules are what is driven: `writeGarden` is setting up's write,
+ * `settleHandset` is the question asked of the handset before anything reads it,
+ * `restoreGarden` is the read, and `publishPlantings` is the write that proves
+ * the garden which came back can be added to. Nothing here restates a rule any
+ * of them holds.
+ *
+ * **Five cases, and the last one is the one that matters most.** A phone that
+ * has never seen the garden. A gardener who has none. A phone that already holds
+ * it. A phone holding somebody else's. And a read that did not happen, which
+ * must never look like a gardener with no garden.
+ *
+ * The garden set up with no network at all is deliberately not here. That
+ * garden never reached the database, so no read can find it, and catching it up
+ * is its own piece of work.
+ */
+
+/** The day the plant added after setting up is added. */
+const TODAY = '2026-08-18';
+
+/** The moment the read considers now, which only the forecast would use. */
+const NOW = new Date(`${TODAY}T09:00:00Z`);
+
+/** The bed every garden below is one raised bed of. */
+const CONTAINER_LABEL = 'one raised bed';
+
+/** The crop this project has published, which is the only one any garden here plants. */
+const RADISH: CropRecord = curatedCrop('radish');
+
+/** The curated record behind it, keyed the way every write takes it. */
+const CROPS: ReadonlyMap<string, CropRecord> = new Map([[RADISH.slug, RADISH]]);
+
+/** The week the gardener said they have, which is not the column's own default. */
+const TIME_BUDGET = 'thirty_minutes';
+
+/** A real derived cell and a real recorded forecast, taken off the seeded season. */
+const CELL: ClimateCell = loadSeason().climate;
+const FORECAST: Forecast = loadSeason().forecast;
+
+/** The probe database, as the type its own constructor answers with. */
+type ProbeDatabase = Awaited<ReturnType<typeof createProbeDatabase>>;
+
+/** One garden of one bed, holding one radish the gardener sowed at setting up. */
+function spaceOf(id: string, name: string): GardenSpace {
+  return gardenSpaceOf({
+    id,
+    name,
+    containers: [{ id: `${id}-bed`, label: CONTAINER_LABEL }],
+    plantings: [{ id: `${id}-radish`, container: `${id}-bed`, crop: RADISH.slug }],
+  });
+}
+
+/** Becomes the signed-in gardener, which is who every call below is made as. */
+async function signIn(db: ProbeDatabase, profile: string): Promise<void> {
+  await db.exec(`RESET ROLE;`);
+  await db.exec(`SELECT set_config('request.jwt.claim.sub', '${profile}', false);`);
+  await db.exec(`SET ROLE authenticated;`);
+}
+
+/** The gardeners the probe database was seeded with, in a fixed order. */
+async function gardeners(db: ProbeDatabase): Promise<readonly string[]> {
+  const rows = await db.query<{ id: string }>(`SELECT id::text AS id FROM profiles ORDER BY id;`);
+  return rows.rows.map((row) => row.id);
+}
+
+/** `create_garden`, called the way the phone calls it. */
+function createGardenOver(db: ProbeDatabase): CreateGardenCall {
+  return async (garden) => {
+    const rows = await db.query<{ minted: unknown }>(`SELECT create_garden($1::jsonb) AS minted;`, [
+      JSON.stringify(garden),
+    ]);
+    return { data: rows.rows[0]?.minted ?? null, error: null };
+  };
+}
+
+/** `add_planting`, called the way the phone calls it. */
+function addPlantingOver(db: ProbeDatabase): AddPlantingCall {
+  return async (planting) => {
+    await db.query(`SELECT add_planting($1::jsonb);`, [JSON.stringify(planting)]);
+    return { error: null };
+  };
+}
+
+/**
+ * A read, as SQL that answers in PostgREST's own shape.
+ *
+ * An embedded parent comes back as an object and an embedded child as an array,
+ * which is what `read-garden.ts` asks Supabase for and what the schemas in
+ * `@trellis/db/garden` parse. A timestamp is handed over as the ISO string
+ * Postgres renders it as in JSON, which is what PostgREST sends and what
+ * `dayOf` inverts; `to_jsonb(...) #>> '{}'` is how a bare column is rendered the
+ * same way an embedded one already is.
+ *
+ * Every one of them runs as the signed-in role, so the read policies decide
+ * which rows come back rather than these queries.
+ */
+function answering(
+  db: ProbeDatabase,
+  sql: string,
+  params: readonly string[] = [],
+): () => Promise<ReadAnswer> {
+  return async (): Promise<ReadAnswer> => {
+    const rows = await db.query<Record<string, unknown>>(sql, [...params]);
+    return { data: rows.rows, error: null };
+  };
+}
+
+const SPACES_SQL = `
+  SELECT s.id::text AS id, s.name, s.exposure::text AS exposure,
+         s.placement::text AS placement, s.purpose::text AS purpose,
+         s.aspect_degrees, s.sun_hours_estimate,
+         s.shade_level::text AS shade_level, s.grow_light::text AS grow_light,
+         to_jsonb(s.created_at) #>> '{}' AS created_at,
+         jsonb_build_object(
+           'label', l.label, 'latitude', l.latitude, 'longitude', l.longitude,
+           'timezone', l.timezone, 'country', l.country, 'admin1', l.admin1,
+           'source', l.source::text, 'climate_cell_key', l.climate_cell_key) AS locations,
+         coalesce((SELECT jsonb_agg(jsonb_build_object(
+                     'id', c.id::text, 'kind', c.kind::text, 'label', c.label,
+                     'depth_cm', c.depth_cm, 'volume_l', c.volume_l,
+                     'growing_medium', c.growing_medium::text,
+                     'quantity', c.quantity))
+                   FROM containers c WHERE c.garden_space_id = s.id), '[]'::jsonb) AS containers,
+         coalesce((SELECT jsonb_agg(jsonb_build_object(
+                     'id', p.id::text, 'container_id', p.container_id::text,
+                     'cultivar', p.cultivar, 'quantity', p.quantity,
+                     'source', p.source::text, 'status', p.status::text,
+                     'current_stage_key', p.current_stage_key::text,
+                     'stage_entered_at', p.stage_entered_at,
+                     'started_at', p.started_at,
+                     'planting_year_index', p.planting_year_index,
+                     'crops', jsonb_build_object('slug', k.slug)))
+                   FROM plantings p JOIN crops k ON k.id = p.crop_id
+                  WHERE p.garden_space_id = s.id), '[]'::jsonb) AS plantings
+    FROM garden_spaces s
+    JOIN locations l ON l.id = s.location_id
+   WHERE s.archived_at IS NULL;`;
+
+const GREENHOUSES_SQL = `
+  SELECT g.garden_space_id::text AS garden_space_id, g.structure::text AS structure,
+         g.heating::text AS heating, g.heater_set_point_c,
+         g.ventilation::text AS ventilation, g.shading::text AS shading,
+         g.thermometer::text AS thermometer, g.glazing_layers, g.floor_area_m2
+    FROM greenhouse_profiles g;`;
+
+const PROFILE_SQL = `SELECT p.weekly_time_budget::text AS weekly_time_budget FROM profiles p;`;
+
+const CELL_SQL = `
+  SELECT cc.cell_key, cc.latitude, cc.longitude, cc.hardiness_zone,
+         cc.zone_source::text AS zone_source, cc.derived_hardiness_zone,
+         cc.mean_annual_extreme_min_c,
+         cc.last_frost_doy_p10, cc.last_frost_doy_p50, cc.last_frost_doy_p90,
+         cc.first_frost_doy_p10, cc.first_frost_doy_p50, cc.first_frost_doy_p90,
+         cc.growing_season_days, cc.soil_temp_10c_doy, cc.source_note,
+         to_jsonb(cc.computed_at) #>> '{}' AS computed_at
+    FROM climate_cells cc
+   WHERE cc.cell_key = $1;`;
+
+/** The four reads, and a forecast that is a committed recording rather than the sky. */
+function readStepsOver(db: ProbeDatabase): GardenReadSteps {
+  return {
+    readSpaces: answering(db, SPACES_SQL),
+    readGreenhouses: answering(db, GREENHOUSES_SQL),
+    readProfile: answering(db, PROFILE_SQL),
+    readCell: (cellKey: string) => answering(db, CELL_SQL, [cellKey])(),
+    readForecast: () => Promise.resolve(FORECAST),
+  };
+}
+
+/** A phone: a ledger, a season, and the calls both writes are made through. */
+interface Device {
+  readonly write: PlantingWriteSteps;
+  readonly claim: ClaimSteps;
+  /** What the ledger holds now, which a reinstall is the emptying of. */
+  held: () => GardenLedger;
+  /** Whether this phone holds a garden to draw, which is what stops a second read. */
+  hasGarden: () => boolean;
+  /** Writes down the garden a read came back with, the way `use-restore.ts` does. */
+  plant: (identities: GardenIdentities) => void;
+  /** Throws everything away, which is what a reinstall does. */
+  reinstall: () => void;
+}
+
+/** One phone, with the database calls behind it. */
+function deviceOver(db: ProbeDatabase): Device {
+  let ledger: GardenLedger = NO_LEDGER;
+  let season = false;
+  return {
+    write: {
+      readIdentities: () => Promise.resolve(ledger.spaces),
+      readSpaces: answering(db, SPACES_SQL),
+      addPlanting: addPlantingOver(db),
+      remember: (spaceId, minted) => {
+        ledger = withSpaceIdentity(ledger, spaceId, minted);
+        return Promise.resolve();
+      },
+    },
+    claim: {
+      readLedger: () => Promise.resolve(ledger),
+      forgetGardener: () => {
+        ledger = NO_LEDGER;
+        season = false;
+        return Promise.resolve(null);
+      },
+      claim: (profile: string) => {
+        ledger = claimedBy(ledger, profile);
+        return Promise.resolve(null);
+      },
+    },
+    held: () => ledger,
+    hasGarden: () => season,
+    plant: (identities: GardenIdentities) => {
+      for (const [spaceId, minted] of Object.entries(identities)) {
+        ledger = withSpaceIdentity(ledger, spaceId, minted);
+      }
+      season = true;
+    },
+    reinstall: () => {
+      ledger = NO_LEDGER;
+      season = false;
+    },
+  };
+}
+
+/** The days every plant in one space was stamped with, in order. */
+async function plantingDaysIn(db: ProbeDatabase, spaceName: string): Promise<readonly string[]> {
+  const rows = await db.query<{ day: string }>(
+    `SELECT p.stage_entered_at::date::text AS day
+       FROM plantings p
+       JOIN garden_spaces s ON s.id = p.garden_space_id
+      WHERE s.name = $1
+      ORDER BY day;`,
+    [spaceName],
+  );
+  return rows.rows.map((row) => row.day);
+}
+
+/** Sets a garden up the way onboarding does, and writes down what it was called. */
+async function setUpGarden(db: ProbeDatabase, device: Device, space: GardenSpace): Promise<void> {
+  const written = await writeGarden(createGardenOver(db), {
+    space,
+    cell: CELL,
+    crops: CROPS,
+    timeBudget: TIME_BUDGET,
+  });
+  const minted = mintedIn(written);
+  if (minted === null) throw new Error('create_garden answered with no identities.');
+  await device.write.remember(space.id, minted);
+  device.plant({ [space.id]: minted });
+}
+
+/** Adds one plant to a space the way the Garden tab does. */
+async function addRadishTo(device: Device, space: GardenSpace): Promise<void> {
+  const planting = plantingFor({ space, crop: RADISH, struggle: null, today: TODAY });
+  if (planting === null) throw new Error('No container in that bed could hold a radish.');
+  const outcome = await publishPlantings(device.write, {
+    space,
+    cellKey: CELL.cell_key,
+    plantings: [planting],
+    crops: CROPS,
+  });
+  expect(outcome).toStrictEqual({ kind: 'written', count: 1 });
+}
+
+/** What one read came back with, in the shape it is only in when it found a garden. */
+type RestoredGarden = Extract<GardenRestoreOutcome, { kind: 'restored' }>;
+
+/**
+ * The garden one read came back with, refusing anything else.
+ *
+ * @param outcome - What the read answered.
+ * @returns The garden.
+ * @throws {Error} When it answered anything but a garden.
+ */
+function restoredBy(outcome: GardenRestoreOutcome): RestoredGarden {
+  if (outcome.kind !== 'restored') {
+    throw new Error(`The read answered ${outcome.kind} rather than with a garden.`);
+  }
+  return outcome;
+}
+
+let db: ProbeDatabase;
+let gardenerA: string;
+let gardenerB: string;
+
+beforeAll(async () => {
+  db = await createProbeDatabase();
+  const [first, second] = await gardeners(db);
+  if (first === undefined || second === undefined) {
+    throw new Error('The probe database seeds two gardeners; it seeded fewer.');
+  }
+  gardenerA = first;
+  gardenerB = second;
+
+  // The probe database seeds one garden per gardener, so that the row level
+  // security probes have something to be about. Neither is this slice's, and a
+  // whole-garden read finds every space a gardener owns, so both are put behind
+  // the gardener the same way the app would. Archived rather than deleted,
+  // because that is the state a real garden reaches and the read has to skip.
+  await db.exec(`RESET ROLE;`);
+  await db.exec(`UPDATE garden_spaces SET archived_at = now();`);
+});
+
+describe('a phone that has never seen the garden', () => {
+  it('finds the whole garden waiting for it', async () => {
+    const space = spaceOf('space-reinstalled', 'The bed that was set up first');
+    await signIn(db, gardenerA);
+
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, space);
+    await addRadishTo(phone, space);
+
+    // The reinstall. Everything the phone knew is gone: the ledger, and with it
+    // the season every tab is drawn from.
+    phone.reinstall();
+    expect(phone.held()).toStrictEqual(NO_LEDGER);
+    expect(phone.hasGarden()).toBe(false);
+
+    // Signing in on the new handset. Nothing is claimed yet, so nothing is
+    // thrown away, and the database is asked because the device holds nothing.
+    expect(await settleHandset(phone.claim, gardenerA)).toBe('kept');
+    expect(readIsWanted(false, phone.hasGarden())).toBe(true);
+
+    const outcome = restoredBy(
+      await restoreGarden(readStepsOver(db), { now: NOW, catalogue: CROP_CATALOGUE }),
+    );
+
+    // The garden, whole: the bed the gardener made, and both plants in it. The
+    // one sown at setting up, and the one added afterwards which before this
+    // slice reached the database and could never be read back out of it.
+    const [restored] = outcome.wire.spaces;
+    if (restored === undefined) throw new Error('The read came back with no space.');
+    expect(outcome.wire.spaces).toHaveLength(1);
+    expect(restored.name).toBe(space.name);
+    expect(restored.containers.map((held) => held.label)).toStrictEqual([CONTAINER_LABEL]);
+    expect(restored.plantings.map((held) => held.crop_slug)).toStrictEqual([
+      RADISH.slug,
+      RADISH.slug,
+    ]);
+    expect(restored.plantings.map((held) => held.stage_entered_on).sort()).toStrictEqual([
+      TODAY,
+      '2027-04-14',
+    ]);
+
+    // The week the gardener answered at setting up, not the column's default.
+    // A default coming back would replan the whole season smaller than they
+    // asked for, with nothing on any screen to say why.
+    expect(outcome.wire.timeBudget).toBe(TIME_BUDGET);
+    expect(Object.keys(outcome.wire.crops)).toStrictEqual([RADISH.slug]);
+    expect(outcome.wire.climate.cell_key).toBe(CELL.cell_key);
+
+    // Every identifier is the database's own, on both sides, which is what lets
+    // the next plant reach it with no second mapping beside the ledger.
+    const [identity] = outcome.identities;
+    if (identity === undefined) throw new Error('The read named no space.');
+    expect(identity.spaceId).toBe(restored.id);
+    expect(identity.minted.space).toBe(restored.id);
+    expect(identity.minted.containers).toStrictEqual(
+      Object.fromEntries(restored.containers.map((held) => [held.id, held.id])),
+    );
+
+    // And the proof that it is a garden and not a picture of one: a third plant
+    // added to the garden that came back lands in the database.
+    phone.plant(Object.fromEntries(outcome.identities.map((one) => [one.spaceId, one.minted])));
+    await addRadishTo(phone, restored);
+    expect(await plantingDaysIn(db, space.name)).toStrictEqual([TODAY, TODAY, '2027-04-14']);
+
+    // The phone now holds the garden, so nothing asks the database again. That
+    // is the whole of the rule that stops one garden becoming two.
+    expect(readIsWanted(false, phone.hasGarden())).toBe(false);
+  });
+
+  it('leaves a plant standing whose crop this build does not carry', async () => {
+    // A build whose catalogue is older or newer than the crops this project has
+    // published. The row stays exactly where it is and comes back the next time
+    // the app carries its record; refusing the whole garden over one crop would
+    // leave no way back.
+    await signIn(db, gardenerA);
+    const outcome = restoredBy(await restoreGarden(readStepsOver(db), { now: NOW, catalogue: {} }));
+
+    const [restored] = outcome.wire.spaces;
+    if (restored === undefined) throw new Error('The read came back with no space.');
+    expect(restored.containers).toHaveLength(1);
+    expect(restored.plantings).toStrictEqual([]);
+  });
+});
+
+describe('a gardener who has no garden', () => {
+  it('is sent to setting up rather than told nothing could be read', async () => {
+    await signIn(db, gardenerB);
+
+    const outcome = await restoreGarden(readStepsOver(db), {
+      now: NOW,
+      catalogue: CROP_CATALOGUE,
+    });
+
+    expect(outcome).toStrictEqual({ kind: 'no-garden' });
+  });
+});
+
+describe('a read that did not happen', () => {
+  it('is never mistaken for a gardener with no garden', async () => {
+    await signIn(db, gardenerA);
+    const phone = deviceOver(db);
+    // A phone holding a season and no ledger, which is every garden written
+    // before `create_garden` handed its identities back.
+    phone.plant({});
+
+    const refused: GardenReadSteps = {
+      ...readStepsOver(db),
+      readSpaces: () => Promise.resolve({ data: null, error: { message: 'no signal' } }),
+    };
+    const timedOut: GardenReadSteps = {
+      ...readStepsOver(db),
+      readSpaces: () => Promise.reject(new Error('the request timed out')),
+    };
+
+    // Neither is `no-garden`, which is the one thing that must never happen: a
+    // gardener with a season of work sent back through seven screens because a
+    // phone was on a train.
+    expect(await restoreGarden(refused, { now: NOW, catalogue: CROP_CATALOGUE })).toStrictEqual({
+      kind: 'out-of-reach',
+      reason: 'no signal',
+    });
+    expect(await restoreGarden(timedOut, { now: NOW, catalogue: CROP_CATALOGUE })).toStrictEqual({
+      kind: 'out-of-reach',
+      reason: 'the request timed out',
+    });
+
+    // And the copy the phone already had is untouched, because nothing about a
+    // failed read is written anywhere.
+    expect(phone.hasGarden()).toBe(true);
+    expect(await plantingDaysIn(db, 'The bed that was set up first')).toHaveLength(3);
+  });
+
+  it('is what a read half of which failed answers with too', async () => {
+    // The spaces came back and the week did not. A garden planned against a
+    // default week is a garden planned wrong, and there is nothing on any screen
+    // that would say so, so nothing is drawn at all.
+    await signIn(db, gardenerA);
+    const halfRead: GardenReadSteps = {
+      ...readStepsOver(db),
+      readProfile: () => Promise.resolve({ data: null, error: { message: 'no signal' } }),
+    };
+
+    expect((await restoreGarden(halfRead, { now: NOW, catalogue: CROP_CATALOGUE })).kind).toBe(
+      'out-of-reach',
+    );
+  });
+});
+
+describe('a phone holding a garden already', () => {
+  it('is not read into a second copy of the same garden', () => {
+    // The device has the last word and is read first. A phone that already holds
+    // the gardener's season asks the database nothing at all, whether it has
+    // finished answering or not.
+    expect(readIsWanted(true, false)).toBe(false);
+    expect(readIsWanted(false, true)).toBe(false);
+    expect(readIsWanted(false, false)).toBe(true);
+  });
+
+  it("shows one gardener nothing of another gardener's garden", async () => {
+    const theirs = spaceOf('space-second-gardener', "The second gardener's bed");
+    const phone = deviceOver(db);
+
+    await signIn(db, gardenerA);
+    await setUpGarden(db, phone, spaceOf('space-first-gardener', "The first gardener's bed"));
+    expect(phone.hasGarden()).toBe(true);
+    expect(await settleHandset(phone.claim, gardenerA)).toBe('kept');
+
+    await signIn(db, gardenerB);
+    await setUpGarden(db, deviceOver(db), theirs);
+
+    // The same handset, a different account. Everything the first gardener told
+    // this phone goes, because none of it is the second gardener's.
+    expect(await settleHandset(phone.claim, gardenerB)).toBe('cleared');
+    expect(phone.held()).toStrictEqual(claimedBy(NO_LEDGER, gardenerB));
+    expect(phone.hasGarden()).toBe(false);
+
+    const outcome = restoredBy(
+      await restoreGarden(readStepsOver(db), { now: NOW, catalogue: CROP_CATALOGUE }),
+    );
+    expect(outcome.wire.spaces.map((held) => held.name)).toStrictEqual([theirs.name]);
+  });
+});

@@ -1,12 +1,16 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type {
-  ClimateCell,
-  Container,
-  GardenSpace,
-  GreenhouseProfile,
-  Planting,
-  PropagationMethod,
+import {
+  climateCellSchema,
+  gardenSpaceSchema,
+  type ClimateCell,
+  type Container,
+  type GardenSpace,
+  type GreenhouseProfile,
+  type Planting,
+  type PropagationMethod,
+  type WeeklyTimeBudget,
 } from '@trellis/domain';
+import { z } from 'zod';
 
 /**
  * A garden, as the columns the schema declares.
@@ -331,6 +335,20 @@ export interface NewGarden {
   readonly greenhouse: GreenhouseColumns | null;
   readonly containers: readonly NewContainer[];
   readonly plantings: readonly NewPlanting[];
+  /**
+   * The week the gardener said they have, or null where nobody asked.
+   *
+   * The one field of this document that is not about the garden. It lands on
+   * `profiles.weekly_time_budget`, which is where the schema has always said it
+   * belongs, and it travels with the garden because it is the answer the plan
+   * beside those rows was built against: writing it separately would let a
+   * garden reach the database carrying a week that did not.
+   *
+   * Null leaves whatever the profile already holds. The column has a default
+   * and a gardener may have answered before, so a caller with nothing to say
+   * says nothing rather than overwriting an answer with a guess.
+   */
+  readonly time_budget: WeeklyTimeBudget | null;
 }
 
 /**
@@ -365,6 +383,8 @@ export interface NewGardenInput {
   readonly cell: ClimateCell;
   /** The curated record behind every crop the space plants, keyed by slug. */
   readonly crops: ReadonlyMap<string, CropRecord>;
+  /** The week the gardener said they have, or absent where nobody asked. */
+  readonly timeBudget?: WeeklyTimeBudget;
 }
 
 /**
@@ -379,6 +399,7 @@ export interface NewGardenInput {
 export function newGarden(input: NewGardenInput): NewGarden {
   const { space, cell, crops } = input;
   return {
+    time_budget: input.timeBudget ?? null,
     climate_cell: climateCellColumns(cell),
     location: locationColumns(space),
     space: spaceColumns(space),
@@ -448,4 +469,325 @@ export function newPlanting(input: NewPlantingInput): NewPlantingInSpace {
     crop_slug: input.planting.crop_slug,
     ...plantingColumns(input.planting, input.record),
   };
+}
+
+// ---------------------------------------------------------------------------
+// Reading a garden back.
+// ---------------------------------------------------------------------------
+
+/**
+ * The other direction, and it is here rather than in a file of its own so that
+ * each reader sits beside the writer it inverts.
+ *
+ * A garden written by a phone and read back by the same phone has to arrive as
+ * the same garden. Two files describing one set of columns would drift, and the
+ * drift would surface as a garden that came back subtly wrong rather than as
+ * anything a test in either file could see. `garden.test.ts` round-trips one.
+ *
+ * `apps/engine/src/read/space.ts` reads the same tables and is deliberately not
+ * this. It reads with the engine's own role rather than the gardener's, it
+ * joins the task history for three fields no column holds yet, and it turns the
+ * two planting timestamps into calendar days in the garden's own timezone with
+ * `Intl`, which Hermes does not ship on every platform. The two agree on the
+ * day because of the convention `MIDDAY_UTC` above states: a planting's day is
+ * stamped at noon UTC, so the UTC date of the instant is the day that was
+ * written, everywhere.
+ *
+ * Every schema here is deliberately loose about the closed vocabularies. A
+ * column typed as a Postgres enum can only hold one of its values, and
+ * `gardenSpaceSchema` checks all of them at the end, so restating each one here
+ * would be a second copy of the enumeration catalogue to keep in step.
+ */
+
+/** One `containers` row, as a read hands it back. */
+export const heldContainerSchema = z.object({
+  id: z.string().min(1),
+  kind: z.string().min(1),
+  label: z.string(),
+  depth_cm: z.number(),
+  volume_l: z.number().nullable(),
+  growing_medium: z.string().nullable(),
+  quantity: z.number().int(),
+});
+
+/** One `plantings` row, with the slug of the crop it names. */
+export const heldPlantingSchema = z.object({
+  id: z.string().min(1),
+  container_id: z.string().min(1),
+  cultivar: z.string().nullable(),
+  quantity: z.number().int(),
+  source: z.string().min(1),
+  status: z.string().min(1),
+  current_stage_key: z.string().min(1),
+  stage_entered_at: z.string().min(1),
+  started_at: z.string().nullable(),
+  planting_year_index: z.number().int(),
+  /**
+   * The embedded `crops` row, which PostgREST hands over as an object.
+   *
+   * The slug and nothing else. A planting names its crop by identity in the
+   * database, because which row a slug means is a fact about the project, and
+   * by slug everywhere above it, because that is what a curated record is keyed
+   * on. This is the one place the two meet.
+   */
+  crops: z.object({ slug: z.string().min(1) }),
+});
+
+/** One `locations` row, as the space that sits in it embeds it. */
+export const heldLocationSchema = z.object({
+  label: z.string(),
+  latitude: z.number(),
+  longitude: z.number(),
+  timezone: z.string().min(1),
+  country: z.string(),
+  admin1: z.string().nullable(),
+  source: z.string().min(1),
+  /** The cell the place sits in, which is what a plan is built against. */
+  climate_cell_key: z.string().nullable(),
+});
+
+/**
+ * The columns that tell one gardener's spaces apart.
+ *
+ * Its own schema because two reads begin from it and neither is the other. This
+ * one goes on to read the whole space; `apps/app/src/garden/link-space.ts` asks
+ * for these four and the place, because all it has to do is recognise a row it
+ * wrote itself. One description of what identifies a space, rather than two that
+ * would drift.
+ */
+export const heldSpaceIdentitySchema = z.object({
+  id: z.string().min(1),
+  name: z.string(),
+  exposure: z.string().min(1),
+  placement: z.string().min(1),
+});
+
+/** One `garden_spaces` row, with its place, its containers and its plantings. */
+export const heldSpaceSchema = heldSpaceIdentitySchema.extend({
+  purpose: z.string().nullable(),
+  aspect_degrees: z.number().nullable(),
+  sun_hours_estimate: z.number(),
+  shade_level: z.string().min(1),
+  grow_light: z.string().min(1),
+  /** When the space was written, which is the order a garden's spaces are in. */
+  created_at: z.string().min(1),
+  /** The embedded `locations` row, which PostgREST hands over as an object. */
+  locations: heldLocationSchema,
+  containers: z.array(heldContainerSchema),
+  plantings: z.array(heldPlantingSchema),
+});
+
+/** One `greenhouse_profiles` row, which only a greenhouse space has. */
+export const heldGreenhouseSchema = z.object({
+  garden_space_id: z.string().min(1),
+  structure: z.string().min(1),
+  heating: z.string().min(1),
+  heater_set_point_c: z.number().nullable(),
+  ventilation: z.string().min(1),
+  shading: z.string().min(1),
+  thermometer: z.string().min(1),
+  glazing_layers: z.number().nullable(),
+  floor_area_m2: z.number().nullable(),
+});
+
+/** One `climate_cells` row, which is exactly the row `climateCellColumns` writes. */
+export const heldCellSchema = z.object({
+  cell_key: z.string().min(1),
+  latitude: z.number(),
+  longitude: z.number(),
+  hardiness_zone: z.string().min(1),
+  zone_source: z.string().min(1),
+  derived_hardiness_zone: z.string().nullable(),
+  mean_annual_extreme_min_c: z.number(),
+  last_frost_doy_p10: z.number().int(),
+  last_frost_doy_p50: z.number().int(),
+  last_frost_doy_p90: z.number().int(),
+  first_frost_doy_p10: z.number().int(),
+  first_frost_doy_p50: z.number().int(),
+  first_frost_doy_p90: z.number().int(),
+  growing_season_days: z.number().int(),
+  soil_temp_10c_doy: z.number().int().nullable(),
+  source_note: z.string().min(1),
+  computed_at: z.string().min(1),
+});
+
+/**
+ * The `profiles` columns a garden is planned against.
+ *
+ * The week and nothing else. The two unit settings sit in the same row and are
+ * not read here: they are a display preference the device already holds, and
+ * the slice that first writes them at run time is where they start coming back.
+ */
+export const heldProfileSchema = z.object({
+  weekly_time_budget: z.string().min(1),
+});
+
+/** One space the database holds, with everything in it. */
+export type HeldSpace = z.infer<typeof heldSpaceSchema>;
+
+/** One greenhouse profile the database holds. */
+export type HeldGreenhouse = z.infer<typeof heldGreenhouseSchema>;
+
+/** One climate cell the database holds. */
+export type HeldCell = z.infer<typeof heldCellSchema>;
+
+/** How many characters of an ISO instant are its calendar date. */
+const ISO_DATE_LENGTH = 10;
+
+/**
+ * The calendar day a stamped instant falls on.
+ *
+ * The UTC date, which is the exact inverse of `instantFor` above: every
+ * planting this product writes is stamped at noon UTC precisely so that the day
+ * survives the round trip whatever offset the garden is on.
+ *
+ * @param instant - The column's value, as the read hands it over.
+ * @returns The date, as `YYYY-MM-DD`.
+ * @throws {RangeError} When the value is not an instant at all, which is a
+ *   database that disagrees with its own column type.
+ */
+function dayOf(instant: string): string {
+  return new Date(instant).toISOString().slice(0, ISO_DATE_LENGTH);
+}
+
+/** Turns a nullable column into an absent property, which is what the domain expects. */
+function optional<TValue>(key: string, value: TValue | null): Record<string, TValue> {
+  return value === null ? {} : { [key]: value };
+}
+
+/** One container, as the domain states it. */
+function containerFrom(row: z.infer<typeof heldContainerSchema>): unknown {
+  return {
+    id: row.id,
+    kind: row.kind,
+    label: row.label,
+    depth_cm: row.depth_cm,
+    quantity: row.quantity,
+    ...optional('volume_l', row.volume_l),
+    ...optional('growing_medium', row.growing_medium),
+  };
+}
+
+/**
+ * One planting, as the domain states it.
+ *
+ * Four fields have no column to come back from. `hardening_off_days_done`,
+ * `last_hardened_off_on`, `last_watered_on` and `supply_marks` are all things a
+ * gardener answers on the day, and the slice that first writes a planting at run
+ * time is where their columns arrive; `plantingSchema` says so on each of them.
+ * They take the domain's own defaults here rather than being guessed at, which
+ * means a run of hardening off starts again after a reinstall and says so.
+ */
+function plantingFrom(row: z.infer<typeof heldPlantingSchema>): unknown {
+  return {
+    id: row.id,
+    container_id: row.container_id,
+    crop_slug: row.crops.slug,
+    quantity: row.quantity,
+    source: row.source,
+    status: row.status,
+    current_stage_key: row.current_stage_key,
+    stage_entered_on: dayOf(row.stage_entered_at),
+    planting_year_index: row.planting_year_index,
+    ...optional('cultivar', row.cultivar),
+    ...optional('started_on', row.started_at === null ? null : dayOf(row.started_at)),
+  };
+}
+
+/** The greenhouse profile, as the domain states it. */
+function greenhouseFrom(row: HeldGreenhouse): unknown {
+  return {
+    structure: row.structure,
+    heating: row.heating,
+    ventilation: row.ventilation,
+    shading: row.shading,
+    thermometer: row.thermometer,
+    ...optional('heater_set_point_c', row.heater_set_point_c),
+    ...optional('glazing_layers', row.glazing_layers),
+    ...optional('floor_area_m2', row.floor_area_m2),
+  };
+}
+
+/**
+ * One garden space, as the domain states it.
+ *
+ * Containers and plantings are put in identifier order, so a garden read twice
+ * is the same garden both times whatever order the rows arrived in.
+ *
+ * @param space - The space row, with its place and everything in it.
+ * @param greenhouse - Its greenhouse profile, or null where it has none.
+ * @returns The space.
+ * @throws {Error} When the rows do not make a space the domain accepts, which
+ *   is a database that disagrees with the schema rather than anything a
+ *   gardener can cause.
+ */
+export function gardenSpaceFrom(space: HeldSpace, greenhouse: HeldGreenhouse | null): GardenSpace {
+  return gardenSpaceSchema.parse({
+    id: space.id,
+    name: space.name,
+    exposure: space.exposure,
+    placement: space.placement,
+    location: {
+      label: space.locations.label,
+      latitude: space.locations.latitude,
+      longitude: space.locations.longitude,
+      timezone: space.locations.timezone,
+      country: space.locations.country,
+      source: space.locations.source,
+      ...optional('admin1', space.locations.admin1),
+    },
+    sun_hours_estimate: space.sun_hours_estimate,
+    shade_level: space.shade_level,
+    grow_light: space.grow_light,
+    containers: [...space.containers].sort(byId).map(containerFrom),
+    plantings: [...space.plantings].sort(byId).map(plantingFrom),
+    ...optional('purpose', space.purpose),
+    ...optional('aspect_degrees', space.aspect_degrees),
+    ...(greenhouse === null ? {} : { greenhouse: greenhouseFrom(greenhouse) }),
+  });
+}
+
+/** Puts two rows in identifier order. */
+function byId(left: { readonly id: string }, right: { readonly id: string }): number {
+  return left.id < right.id ? -1 : Number(left.id > right.id);
+}
+
+/**
+ * The measured cell, as the domain states it.
+ *
+ * The measurement and not the guarded reading, which is what the column holds:
+ * the terrain guard runs where a cell is read rather than where it is stored,
+ * and every caller of this runs it next. See `climateCellColumns` above.
+ *
+ * @param row - The cell row.
+ * @returns The cell.
+ * @throws {Error} When the row does not make a cell the domain accepts.
+ */
+export function climateCellFrom(row: HeldCell): ClimateCell {
+  return climateCellSchema.parse({
+    cell_key: row.cell_key,
+    latitude: row.latitude,
+    longitude: row.longitude,
+    hardiness_zone: row.hardiness_zone,
+    zone_source: row.zone_source,
+    mean_annual_extreme_min_c: row.mean_annual_extreme_min_c,
+    last_spring_frost: {
+      p10_day_of_year: row.last_frost_doy_p10,
+      p50_day_of_year: row.last_frost_doy_p50,
+      p90_day_of_year: row.last_frost_doy_p90,
+    },
+    first_autumn_frost: {
+      p10_day_of_year: row.first_frost_doy_p10,
+      p50_day_of_year: row.first_frost_doy_p50,
+      p90_day_of_year: row.first_frost_doy_p90,
+    },
+    growing_season_days: row.growing_season_days,
+    // Nullable rather than absent, unlike every other column read back here:
+    // the domain requires the field and lets it be null, because a cell whose
+    // soil never reaches the gate is a measurement and not a gap.
+    soil_temp_10c_day_of_year: row.soil_temp_10c_doy,
+    source_note: row.source_note,
+    computed_at: row.computed_at,
+    ...optional('derived_hardiness_zone', row.derived_hardiness_zone),
+  });
 }

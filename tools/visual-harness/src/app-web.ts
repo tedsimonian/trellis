@@ -129,6 +129,15 @@ const HARNESS_DIARY_LOADING = 'loading';
 const HARNESS_NOTICE_KEY = 'trellis.harness.notice.v1';
 
 /**
+ * Where the app reads what the read of the gardener's garden answered.
+ *
+ * `garden/restore.harness.ts` states the key and the one name it takes. Without
+ * it the surface the app draws instead of setting up has no picture: reaching it
+ * needs a Supabase project that refuses a read, and this route carries none.
+ */
+const HARNESS_GARDEN_READ_KEY = 'trellis.harness.garden-read.v1';
+
+/**
  * How long the Expo dev server is given to start listening, in milliseconds.
  *
  * Metro's cold start is the slow part, and on a first run it is also resolving
@@ -558,6 +567,7 @@ const NAMED_STAND_INS: readonly {
   { key: HARNESS_REACH_KEY, named: (surface) => surface.reachAt },
   { key: HARNESS_NOTIFICATIONS_KEY, named: (surface) => surface.notificationsAt },
   { key: HARNESS_NOTICE_KEY, named: (surface) => surface.noticeAt },
+  { key: HARNESS_GARDEN_READ_KEY, named: (surface) => surface.gardenReadAt },
 ];
 
 /**
@@ -594,7 +604,14 @@ function marksFor(
   return {
     [storageKey]: markWhen(surface.signedIn, JSON.stringify(stubSession())),
     [HARNESS_GARDEN_KEY]: surface.fixtureGarden ?? null,
-    [HARNESS_SEASON_KEY]: markWhen(surface.signedIn && surface.onboardingAt === undefined, 'on'),
+    // A season, a screen of onboarding and a read that did not happen are three
+    // readings of one gate, so exactly one of them is ever written: the app
+    // asks the database only where the device holds no season, and draws
+    // setting up only once the database has said there is no garden.
+    [HARNESS_SEASON_KEY]: markWhen(
+      surface.signedIn && surface.onboardingAt === undefined && surface.gardenReadAt === undefined,
+      'on',
+    ),
     [HARNESS_DIARY_KEY]: markWhen(surface.diaryLoading === true, HARNESS_DIARY_LOADING),
     ...namedMarks(surface),
   };
@@ -1080,7 +1097,8 @@ function refuseReusedServer(started: StartedServer, surfaces: readonly AppSurfac
     (surface) =>
       surface.fixtureGarden !== undefined ||
       surface.onboardingAt !== undefined ||
-      surface.noticeAt !== undefined,
+      surface.noticeAt !== undefined ||
+      surface.gardenReadAt !== undefined,
   );
   if (needing.length === 0) return;
   throw new Error(

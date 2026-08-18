@@ -6,7 +6,8 @@ import { BEARING_WORD } from '../onboarding/copy';
 import type { PlotScene } from './plot';
 
 /**
- * Every sentence the Garden tab writes, in one file.
+ * Every sentence the Garden tab writes, in one file, and the one surface drawn
+ * before the tab bar that says the garden could not be reached.
  *
  * The same arrangement `day/copy.ts` is in, and for the same reason:
  * `eslint.config.mjs` names both files in the folk-measure and hardcoded-unit
@@ -23,6 +24,35 @@ import type { PlotScene } from './plot';
 
 /** The heading over the whole garden, which is what the index is called. */
 export const GARDEN_HEADING = 'The garden';
+
+/**
+ * What the agent says when it cannot reach the garden a gardener already has.
+ *
+ * Drawn before the tab bar rather than on it, which is the one surface in this
+ * file that is not the Garden tab. It is here because it is a sentence about
+ * somebody's garden, and because this file is the one the folk-measure gate
+ * already reads for that subject.
+ *
+ * The heading is what the agent could not do, in its own voice, and the sentence
+ * under it says what is still true. Neither names a code, a service or a
+ * network, because none of those is a thing a gardener can act on, and
+ * `voice-rules.html` bans the words a platform would use for them.
+ *
+ * **It never offers to set a garden up.** That is the whole point of the
+ * surface: nothing has been read, so nobody knows whether this gardener has a
+ * garden already, and a second garden written beside their first one is the one
+ * mistake with no way back from it. Setting up needs the network anyway, for the
+ * gardener's own climate and their first forecast, so a phone that cannot reach
+ * the garden could not have finished setting one up either.
+ */
+export const COULD_NOT_REACH_YOUR_GARDEN = 'I could not reach your garden.';
+
+/** The line under it: what is safe, in the two facts that are true either way. */
+export const YOUR_GARDEN_IS_SAFE =
+  'Everything in it is still there. I will try again when you are back in range.';
+
+/** The one control on that surface. */
+export const TRY_YOUR_GARDEN_AGAIN = 'Try again';
 
 /**
  * The word in the pill at the right of the garden index's bar.

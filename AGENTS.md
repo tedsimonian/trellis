@@ -253,9 +253,31 @@ No planting identities come back, because a planting in the document carries no 
 Where two rows answer to that description, neither is taken and the plant stays on the device, because guessing which of two beds a plant belongs in would be the product inventing a fact about the garden.
 It runs only for a space the ledger cannot name and it writes down what it learns, so it is a catching-up rather than how identities are learned.
 
-**The app still never reads its garden back from the database.**
-A plant added after onboarding is now in both places, so losing the handset no longer loses it, but a reinstall still lands the gardener in onboarding: restoring a garden onto a new phone is a read path that does not exist.
-`apps/app/src/garden/survives-a-reinstall.test.ts` is what holds the half that does work, against the real migrations.
+**A garden comes back after a reinstall, and the device is asked before the database is.**
+`apps/app/src/garden/restore.ts` is the read and `garden/read-garden.ts` is the Supabase edge; `garden/use-restore.ts` is the wiring and runs only where the device holds no season, which is `readIsWanted` and is the whole of the rule that stops one garden becoming two.
+Everything is read out of the gardener's own rows and nothing is invented: the spaces, their places, their containers and their plants, the greenhouse profile of a space under glass, the measured cell and the week they said they have, then the same engine setting up runs, against a fresh forecast for the place those rows name.
+After a read the ledger maps each row to itself, so a plant added to a garden this phone never set up reaches the database through the ledger that already existed rather than through a second mapping.
+
+**Three answers, and the difference between two of them is the point.**
+No space at all means the gardener has no garden and setting up is where they belong; a read that failed means nothing is known, and `screens/garden-out-of-reach-screen.tsx` stands where setting up would rather than either of the other two pretending.
+**A read that failed must never look like an empty garden**, so rows that exist and will not parse are out of reach too, and nothing about a failed read is written anywhere.
+`apps/app/src/garden/comes-back-after-a-reinstall.test.ts` drives all of it against the real migrations, and `pnpm db:verify` holds the read policies behind it.
+
+**The ledger also records whose garden this handset holds, and that question is asked above every provider that reads the device.**
+`garden/claim.ts` and `garden/use-claim.ts`, from `app.tsx`: a garden nobody has claimed is claimed and never thrown away, and a garden another gardener claimed is cleared through the same wiring signing out uses.
+A sign-out that could not reach the network, a storage restored onto a second handset and an account simply switched all end the same way without it, which is one gardener being shown another's garden.
+
+**`create_garden` also writes the week the garden was planned against.**
+`0020_the_week_a_garden_was_planned_against.sql`: nothing wrote `profiles.weekly_time_budget` before it, so a garden read back was replanned against the column's default with nothing on any screen to say why.
+Additive, like every migration here: the same signature and return type, no table, column, policy or grant moved, and a document without the field leaves the profile alone.
+
+**`packages/db/src/garden.ts` holds both directions, and each reader sits beside the writer it inverts.**
+Two files describing one set of columns would drift, and the drift would surface as a garden that came back subtly wrong rather than as anything either file could see.
+`apps/engine/src/read/space.ts` reads the same tables and is deliberately not this: it reads with the engine's role, joins the task history, and uses `Intl`, which Hermes does not ship everywhere.
+The two agree on a planting's day because a planting is stamped at noon UTC, so the UTC date of the instant is the day that was written, everywhere.
+
+**The garden set up with no network at all is a different problem and is filed separately.**
+That garden never reached the database, so no read can find it; catching it up is `trellis-app-offline-garden-catchup`.
 
 **Promotion is the only way a row enters `tasks`, and `set_task_status` is the only way one moves.**
 `0015_promotion_and_the_written_diary.sql` made both of those rules rather than conventions.
@@ -779,8 +801,8 @@ It is the one place a wire shape becomes a domain shape, with both window dates 
 When the scheduler lands, only `seasonFromWire` changes.
 
 **The seeded season is a fixture, not a fallback.**
-`apps/app/src/use-season.tsx` reads the gardener's own season off the device, and `app.tsx` draws onboarding while there is none.
-Putting one committed Minneapolis garden in front of somebody in Seville would be the product inventing a garden.
+`apps/app/src/use-season.tsx` reads the gardener's own season off the device, and `app.tsx` draws onboarding once the database has said there is none too.
+Putting one committed Minneapolis garden in front of somebody in Seville would be the product inventing a garden, and so would putting setting up in front of somebody whose garden a read could not reach; see "A garden comes back after a reinstall".
 
 **Replaying a recording shortens the forecast each morning.**
 The engine reads `forecast.days` as the days ahead of it, so a fixed recording fed whole to a later day plans against weather that has already happened and warns about a heat run that is over.

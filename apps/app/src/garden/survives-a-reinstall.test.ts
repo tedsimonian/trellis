@@ -7,7 +7,12 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { loadSeason } from '../day/season';
 import { mintedIn, writeGarden, type CreateGardenCall } from '../onboarding/publish';
 import { plantingFor } from './add-planting';
-import { NO_IDENTITIES, withSpaceIdentity, type GardenIdentities } from './identities';
+import {
+  NO_LEDGER,
+  withSpaceIdentity,
+  type GardenIdentities,
+  type GardenLedger,
+} from './identities';
 import { curatedCrop, gardenSpaceOf } from './garden.test-helper';
 import {
   publishPlantings,
@@ -135,10 +140,10 @@ interface Device {
 
 /** One phone, with the two database calls behind it. */
 function deviceOver(db: ProbeDatabase): Device {
-  let ledger: GardenIdentities = NO_IDENTITIES;
+  let ledger: GardenLedger = NO_LEDGER;
   return {
     steps: {
-      readIdentities: () => Promise.resolve(ledger),
+      readIdentities: () => Promise.resolve(ledger.spaces),
       readSpaces: readSpacesOver(db),
       addPlanting: addPlantingOver(db),
       remember: (spaceId: string, minted: MintedGarden) => {
@@ -146,9 +151,9 @@ function deviceOver(db: ProbeDatabase): Device {
         return Promise.resolve();
       },
     },
-    held: () => ledger,
+    held: () => ledger.spaces,
     reinstall: () => {
-      ledger = NO_IDENTITIES;
+      ledger = NO_LEDGER;
     },
   };
 }
@@ -213,7 +218,7 @@ describe('a plant added after setting up', () => {
     // The reinstall. Everything the phone knew is gone: the ledger, and with it
     // the season the app draws its garden from.
     device.reinstall();
-    expect(device.held()).toStrictEqual(NO_IDENTITIES);
+    expect(device.held()).toStrictEqual(NO_LEDGER.spaces);
 
     // The bed holds both, in the order the query sorts them: the one added
     // today, which before this could never have got here, and the radish sown
@@ -230,7 +235,7 @@ describe('a plant added after setting up', () => {
     await writeGarden(createGardenOver(db), { space, cell: CELL, crops: CROPS });
 
     const device = deviceOver(db);
-    expect(device.held()).toStrictEqual(NO_IDENTITIES);
+    expect(device.held()).toStrictEqual(NO_LEDGER.spaces);
 
     const planting = plantAddedTo(space);
     if (planting === null) throw new Error('No container in that bed could hold a radish.');

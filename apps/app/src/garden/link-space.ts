@@ -1,4 +1,4 @@
-import type { MintedGarden } from '@trellis/db/garden';
+import { heldSpaceIdentitySchema, type MintedGarden } from '@trellis/db/garden';
 import type { Container, GardenSpace } from '@trellis/domain';
 import { z } from 'zod';
 
@@ -39,12 +39,15 @@ const heldContainerSchema = z.object({
   label: z.string(),
 });
 
-/** One space the database holds, with the place it sits in and what stands in it. */
-const heldSpaceSchema = z.object({
-  id: z.string().min(1),
-  name: z.string(),
-  exposure: z.string().min(1),
-  placement: z.string().min(1),
+/**
+ * One space the database holds, with the place it sits in and what stands in it.
+ *
+ * The four identifying columns come from `@trellis/db/garden`, which is where
+ * the read that pulls a whole garden back describes the same row. This read asks
+ * for fewer columns because recognising a row needs fewer, and the four it does
+ * ask for are the same four described once.
+ */
+const heldSpaceSchema = heldSpaceIdentitySchema.extend({
   /** The embedded `locations` row, which PostgREST hands over as an object. */
   locations: z.object({ climate_cell_key: z.string().nullable() }),
   containers: z.array(heldContainerSchema),
