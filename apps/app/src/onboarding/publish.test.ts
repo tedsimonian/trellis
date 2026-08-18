@@ -1,7 +1,7 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { NewGarden } from '@trellis/db/garden';
 import type { ClimateCell, GardenSpace } from '@trellis/domain';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { loadSeason } from '../day/season';
@@ -24,6 +24,11 @@ import {
  * The third is newer: that what the function minted is carried back rather than
  * discarded. Nothing else in the app can name the container a later plant goes
  * into, and discarding it is why adding a plant never reached the database.
+ *
+ * The fourth is newer still, and it is the one this file is longest about: that
+ * every way this write can fail leaves a line in the log. The product says
+ * nothing on the day about a garden that did not reach the account, so a silent
+ * failure that is also unrecorded is a garden lost with no trace of why.
  */
 
 /** The seeded garden, which is a real space with a real derived cell behind it. */
@@ -107,6 +112,97 @@ describe('writeGarden', () => {
     const outcome = await writeGarden(call, { ...GARDEN, crops: new Map() });
 
     expect(outcome.kind).toBe('not-written');
+  });
+});
+
+/**
+ * Every way this write can fail, and the reason each one produces.
+ *
+ * Driven through the real `writeGarden` rather than asserted on the log module,
+ * because what was wrong was the wiring: the reason existed, was returned, and
+ * was thrown away by the only caller.
+ */
+describe('a write that did not happen', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  /**
+   * Every line the platform log takes from here on, in order.
+   *
+   * The array is handed back before the act and filled during it, so a test
+   * reads it after the write rather than holding the mock itself.
+   *
+   * @returns The lines, which fill as they are written.
+   */
+  function heldLog(): readonly string[] {
+    const lines: string[] = [];
+    vi.spyOn(console, 'warn').mockImplementation((line: string) => {
+      lines.push(line);
+    });
+    return lines;
+  }
+
+  it('records what the database said, where it said no', async () => {
+    const logged = heldLog();
+    const call: CreateGardenCall = () =>
+      Promise.resolve({ data: null, error: { message: 'no such function' } });
+
+    await writeGarden(call, GARDEN);
+
+    // The failure the hosted project has produced for everybody since
+    // 14 August 2026: the migration carrying `create_garden` was never applied,
+    // so PostgREST answers that there is no such function.
+    expect(logged).toStrictEqual([
+      'trellis: the garden did not reach the account: no such function',
+    ]);
+  });
+
+  it('records what was thrown, where the request never got there', async () => {
+    const logged = heldLog();
+    const call: CreateGardenCall = () => Promise.reject(new Error('the network is not there'));
+
+    await writeGarden(call, GARDEN);
+
+    expect(logged).toStrictEqual([
+      'trellis: the garden did not reach the account: the network is not there',
+    ]);
+  });
+
+  it('records something thrown that is not an error at all', async () => {
+    const logged = heldLog();
+    // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- what a library throws is not this app's to choose, and the reason has to survive whatever it is.
+    const call: CreateGardenCall = () => Promise.reject('the session went');
+
+    await writeGarden(call, GARDEN);
+
+    expect(logged).toStrictEqual([
+      'trellis: the garden did not reach the account: the session went',
+    ]);
+  });
+
+  it('records a garden that could not be described at all', async () => {
+    const logged = heldLog();
+    const call: CreateGardenCall = () => Promise.resolve({ data: MINTED, error: null });
+
+    // A crop with no curated record behind it. It is a defect rather than
+    // anything a gardener can cause, and it is the one failure of the four that
+    // never reaches the network, so nothing outside this line would show it.
+    await writeGarden(call, { ...GARDEN, crops: new Map() });
+
+    expect(logged).toHaveLength(1);
+    expect(logged[0]).toContain('the garden did not reach the account');
+  });
+
+  it('says nothing at all when the garden was written', async () => {
+    const logged = heldLog();
+    const call: CreateGardenCall = () => Promise.resolve({ data: MINTED, error: null });
+
+    await writeGarden(call, GARDEN);
+
+    // The ordinary case has to cost nothing and say nothing. A log that speaks
+    // on a success is a log nobody reads on a failure.
+    expect(logged).toStrictEqual([]);
   });
 });
 

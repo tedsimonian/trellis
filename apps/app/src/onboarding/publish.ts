@@ -3,6 +3,7 @@ import { newGarden, type MintedGarden, type NewGarden } from '@trellis/db/garden
 import type { ClimateCell, GardenSpace, WeeklyTimeBudget } from '@trellis/domain';
 
 import { mintedFrom } from '../garden/identities';
+import { logFailure } from '../log';
 
 /**
  * Writing the garden the gardener just built into the database, and the order
@@ -17,9 +18,26 @@ import { mintedFrom } from '../garden/identities';
  * **The device copy is written first and it is what the flow depends on.** A
  * gardener has just answered seven screens, and losing that because a hosted
  * database was unreachable would be the worst failure this flow has. So the
- * database write happens after the garden is already safe on the phone, it
- * cannot fail the flow, and it says nothing to the gardener: there is nothing
- * they could do about it and nothing has been lost.
+ * database write happens after the garden is already safe on the phone and it
+ * cannot fail the flow.
+ *
+ * **The screen still says nothing, and that is now a decision rather than an
+ * obvious one.** This comment used to close on "nothing has been lost", which
+ * was true when it was written and stopped being true on 14 August 2026:
+ * `create_garden` arrived in `0017_garden_creation.sql`, the hosted project has
+ * never had that migration, and the write has therefore failed for everybody
+ * every time since. A garden that is only on a handset is lost with the
+ * handset. What a gardener is told about that is the design system's to write
+ * and no card draws the state, so
+ * `docs/design-requests/2026-08-18-a-garden-that-did-not-reach-the-account.md`
+ * asks for one and nothing here invents a sentence in the meantime.
+ *
+ * **Until it is answered the failure is recorded rather than spoken.** Every
+ * `not-written` reason goes to the log on its way back, which is what
+ * `component-states.html` means by "the code goes to the log", and it is done
+ * here rather than at the call site because the call site is where it was
+ * dropped: a reason a caller has to remember to read is a reason that goes
+ * missing again.
  *
  * Nothing here retries, and that is the deliberate half. `create_garden` mints
  * a new garden every time it is called, because a garden carries no identity of
@@ -49,7 +67,13 @@ export type GardenWriteOutcome =
        */
       readonly minted: MintedGarden | null;
     }
-  /** Nothing was written, and the reason is for a log rather than for a screen. */
+  /**
+   * Nothing was written, and the reason is for a log rather than for a screen.
+   *
+   * It is already in that log by the time this is answered, so a caller that
+   * only wants to know whether the garden reached the account may read `kind`
+   * and drop the rest. See `notWritten` below.
+   */
   | { readonly kind: 'not-written'; readonly reason: string };
 
 /**
@@ -99,11 +123,35 @@ export async function writeGarden(
 ): Promise<GardenWriteOutcome> {
   try {
     const { data, error } = await call(newGarden(garden));
-    if (error !== null) return { kind: 'not-written', reason: error.message };
+    if (error !== null) return notWritten(error.message);
     return { kind: 'written', minted: mintedFrom(data) };
   } catch (thrown) {
-    return { kind: 'not-written', reason: reasonFrom(thrown) };
+    return notWritten(reasonFrom(thrown));
   }
+}
+
+/**
+ * What the log calls a garden that did not reach the database.
+ *
+ * A fixed phrase rather than a sentence, because it is what a maintainer greps
+ * for. It is not gardener prose and no screen draws it; what a screen would say
+ * is the open request the module header names.
+ */
+const GARDEN_NOT_WRITTEN = 'the garden did not reach the account';
+
+/**
+ * One write that did not happen, with its reason recorded before it is
+ * answered.
+ *
+ * Both ways this write can fail come through here, so there is one place the
+ * recording can be forgotten from rather than three.
+ *
+ * @param reason - Why it did not happen, in the words of whatever refused it.
+ * @returns The outcome the caller gets.
+ */
+function notWritten(reason: string): GardenWriteOutcome {
+  logFailure(GARDEN_NOT_WRITTEN, reason);
+  return { kind: 'not-written', reason };
 }
 
 /**
