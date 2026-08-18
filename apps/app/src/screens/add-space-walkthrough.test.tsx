@@ -200,6 +200,7 @@ function storeOf(count: number): SeasonHandle {
     plant: () => undefined,
     setPurpose: () => undefined,
     setCount: () => undefined,
+    addPlanting: () => undefined,
     addSpace: () => undefined,
     refreshForecast: () => undefined,
     saveFailed: false,

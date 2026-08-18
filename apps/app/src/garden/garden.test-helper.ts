@@ -1,11 +1,14 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
+  MEDIA_BY_CONTAINER_KIND,
   gardenSpaceSchema,
   type ContainerKind,
+  type GrowingMedium,
   type GardenSpace,
   type LeafTone,
   type PlantArchetype,
   type PlantingStatus,
+  type SpacePurpose,
   type StageKey,
 } from '@trellis/domain';
 
@@ -79,6 +82,10 @@ export interface ContainerFixture {
   readonly label?: string;
   /** How many real containers this one record stands for. */
   readonly quantity?: number;
+  /** How deep it is, where a test is about depth. */
+  readonly depthCm?: number;
+  /** How much it holds, where a test is about which container has more room. */
+  readonly volumeL?: number;
 }
 
 /** What a test says about one planting. */
@@ -100,6 +107,10 @@ export interface SpaceFixture {
   readonly aspect?: number;
   readonly containers: readonly ContainerFixture[];
   readonly plantings?: readonly PlantingFixture[];
+  /** What the gardener said it is for, where a test is about the shortlist. */
+  readonly purpose?: SpacePurpose;
+  /** How much sun it gets, where a test is about what will grow there. */
+  readonly sunHours?: number;
 }
 
 /** Which placement each exposure implies, so a test never has to name one. */
@@ -135,6 +146,23 @@ const LOCATION = {
  * @param spec - What the test cares about.
  * @returns The space.
  */
+/**
+ * A fill this kind of container can actually hold.
+ *
+ * The container and its fill are two questions and the schema refuses a pair
+ * that disagrees, so a fixture that named one fill for every kind could not
+ * build a tray or a pot at all. The raised bed keeps its own mix where the kind
+ * allows it, so nothing already written moves.
+ *
+ * @param kind - What the container is.
+ * @returns What is in it.
+ */
+function mediumFor(kind: ContainerKind): GrowingMedium {
+  const allowed = MEDIA_BY_CONTAINER_KIND[kind];
+  if (allowed.includes('raised_bed_mix')) return 'raised_bed_mix';
+  return allowed[0] ?? 'garden_soil';
+}
+
 export function gardenSpaceOf(spec: SpaceFixture): GardenSpace {
   return gardenSpaceSchema.parse({
     id: spec.id,
@@ -143,17 +171,18 @@ export function gardenSpaceOf(spec: SpaceFixture): GardenSpace {
     placement: PLACEMENT[spec.exposure ?? 'outdoor'],
     location: LOCATION,
     aspect_degrees: spec.aspect,
+    purpose: spec.purpose,
     greenhouse: spec.exposure === 'greenhouse' ? UNHEATED : undefined,
-    sun_hours_estimate: 7,
+    sun_hours_estimate: spec.sunHours ?? 7,
     shade_level: 'light',
     grow_light: 'none',
     containers: spec.containers.map((container) => ({
       id: container.id,
       kind: container.kind ?? 'raised_bed',
       label: container.label ?? container.id,
-      depth_cm: 30,
-      volume_l: 340,
-      growing_medium: 'raised_bed_mix',
+      depth_cm: container.depthCm ?? 30,
+      volume_l: container.volumeL ?? 340,
+      growing_medium: mediumFor(container.kind ?? 'raised_bed'),
       quantity: container.quantity ?? 1,
     })),
     plantings: (spec.plantings ?? []).map((planting) => ({

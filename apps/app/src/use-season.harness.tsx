@@ -87,6 +87,10 @@ const HARNESS_HANDLE: SeasonHandle = {
     // The same, for the count on a group. The counted field is photographed by
     // opening it, and a run never has to see the number move.
   },
+  addPlanting: () => {
+    // The same again. The one screen of adding a plant is photographed by
+    // naming it, so a run reaches it without ever finishing the flow.
+  },
   addSpace: () => {
     // The same again. Every screen of adding a space is photographed by naming
     // it, so a run reaches all six without ever finishing the flow.

@@ -1,3 +1,5 @@
+import type { WireReplan, WireReplanAdded } from './generated/seeded-season';
+
 /**
  * The quiet strip at the top of the day, and everything it can say.
  *
@@ -37,8 +39,17 @@ export type Notice =
    * It carries the count because `voice-rules.html` asks for a number rather
    * than an adjective, and it is stated on the day the rebuild happened and not
    * after: by the next morning the plan is simply the plan.
+   *
+   * It carries what was added as well, because adding a plant rebuilds the plan
+   * for the same reason and says the same sentence with one word moved. The
+   * captain made that word a counted slot on 17 August 2026 rather than have a
+   * second sentence written for plants.
    */
-  | { readonly kind: 'replanned'; readonly movedJobs: number };
+  | {
+      readonly kind: 'replanned';
+      readonly movedJobs: number;
+      readonly added: WireReplanAdded;
+    };
 
 /** Whether the app could reach anything the last time it tried. */
 export type Reachability = 'reachable' | 'unreachable' | 'unknown';
@@ -67,7 +78,7 @@ export interface NoticeInput {
    * flag is what keeps this module pure and what makes the notice go away on
    * its own.
    */
-  readonly replan: { readonly on: string; readonly movedJobs: number } | null;
+  readonly replan: WireReplan | null;
 }
 
 /**
@@ -105,7 +116,7 @@ function replanNotice(input: NoticeInput): Notice | null {
   // The day it happened and nothing moved are the same answer: say nothing. A
   // plan with no rebuild behind it reads as neither, which is the null case.
   if (replan?.on !== input.today || replan.movedJobs === 0) return null;
-  return { kind: 'replanned', movedJobs: replan.movedJobs };
+  return { kind: 'replanned', movedJobs: replan.movedJobs, added: replan.added };
 }
 
 /** What the app has to say about how fresh what it is drawing is. */

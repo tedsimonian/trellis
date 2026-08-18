@@ -77,6 +77,7 @@ async function draw(
           plant: () => undefined,
           setPurpose: () => undefined,
           setCount: () => undefined,
+          addPlanting: () => undefined,
           addSpace: () => undefined,
           refreshForecast: () => undefined,
           saveFailed: false,

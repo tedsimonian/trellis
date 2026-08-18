@@ -1295,7 +1295,6 @@ async function probeGardenCreation(db: PGlite): Promise<ProbeResult[]> {
   ];
 }
 
-
 /**
  * One planting for a space that already exists, in the document the function
  * takes.

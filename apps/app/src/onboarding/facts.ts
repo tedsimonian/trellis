@@ -33,8 +33,16 @@ function spaceFactsFrom(
   if (given === null) return null;
   return {
     exposure: given.exposure,
-    containerKind: given.containerKind,
-    depthCm: figureOf(bandById(depthBands(units.length), given.depthBandId)),
+    // One container, because that is what this flow describes: the gardener
+    // answers one kind and one depth and every container in the space is that.
+    // A space that already exists can hold several, which is why the field is a
+    // list at all.
+    containers: [
+      {
+        kind: given.containerKind,
+        depthCm: figureOf(bandById(depthBands(units.length), given.depthBandId)),
+      },
+    ],
     sunHours: ASSUMED_SUN_HOURS,
     climate: given.place.climate,
     today,

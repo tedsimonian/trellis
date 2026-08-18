@@ -1,10 +1,11 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import type { ClimateCell, UnitPreferences } from '@trellis/domain';
+import type { ClimateCell, SpacePurpose, UnitPreferences } from '@trellis/domain';
 import { StyleSheet, Text, View } from 'react-native';
 
 import {
   dateOfDayOfYear,
   dayAndMonth,
+  dayStartOf,
   deviceDateOf,
   monthName,
   windowDateOf,
@@ -36,7 +37,7 @@ import {
   shortlistBody,
   shortlistTitle,
 } from '../../onboarding/copy';
-import type { OnboardingAnswers } from '../../onboarding/answers';
+import type { AspectAnswer } from '../../onboarding/answers';
 import { carriedTicks, plantListGroups } from '../../onboarding/chosen';
 import { shortlistFrom } from '../../onboarding/facts';
 import type { Shortlist, ShortlistRow } from '../../onboarding/shortlist';
@@ -140,6 +141,49 @@ function NothingToNarrow({ flow }: { readonly flow: OnboardingHandle }): React.J
 }
 
 /**
+ * Everything the two narrowing screens are drawn from, whichever act reached
+ * them.
+ *
+ * Stated rather than taken off a flow, because two acts reach these screens and
+ * only one of them has a flow behind it. `scenario-add-planting.html` says the
+ * component is setting up's own and that "four things about the answer are not"
+ * the same: the list is shorter, the line names a place rather than six answers
+ * just given, what is already growing is carried on to it, and the month is this
+ * month. All four fall out of the values below, which is why the drawing needs
+ * no branch for which act it is serving.
+ */
+export interface NarrowingProps {
+  /** The narrowing itself, already computed against this place and this day. */
+  readonly shortlist: Shortlist;
+  /** The cell for this place, which every season bar is drawn against. */
+  readonly climate: ClimateCell;
+  /** The day the phone thinks it is, as its own calendar states it. */
+  readonly today: string;
+  /** What the gardener has ticked, in the order they ticked it. */
+  readonly picks: readonly string[];
+  /** How many more plantings the plan holds, or null where it sets no ceiling. */
+  readonly roomLeft: number | null;
+  /** Which way the place faces, which the line under the title names. */
+  readonly aspect: AspectAnswer;
+  /** What the place is for, which the same line names. */
+  readonly purpose: SpacePurpose;
+  /** What ticking or unticking one crop does. */
+  readonly onToggle: (slug: string) => void;
+  /** What the escape route opens. */
+  readonly onOpenPlants: () => void;
+  /** What choosing a crop that will struggle does. */
+  readonly onGrowAnyway: (slug: string) => void;
+  /**
+   * What is already growing here, drawn under the line, or nothing.
+   *
+   * A node rather than a list, because the roll call is the space's own chip
+   * row: "Not a new component, and not a fourth group on the escape-route
+   * screen." Setting up has no garden behind it and passes nothing.
+   */
+  readonly growing?: React.ReactNode;
+}
+
+/**
  * Step 7: the crops that suit this bed.
  *
  * @param props.flow - The flow.
@@ -152,28 +196,80 @@ export function ShortlistScreen({
   readonly flow: OnboardingHandle;
   readonly units: UnitPreferences;
 }): React.JSX.Element {
-  const today = deviceDateOf(useClock());
-  const shortlist = shortlistFrom(flow.state.answers, units, flow.catalogue, dayOf(today));
-  const place = flow.state.answers.place;
-  if (shortlist === null || place === null) return <NothingToNarrow flow={flow} />;
+  const narrowing = useNarrowing(flow, units);
+  if (narrowing === null) return <NothingToNarrow flow={flow} />;
+  return <ShortlistBody {...narrowing} />;
+}
+
+/**
+ * The crops that suit this bed, drawn.
+ *
+ * @param props - The narrowing, the ticks, and what each control does.
+ */
+export function ShortlistBody(props: NarrowingProps): React.JSX.Element {
+  const at = dayStartOf(props.today);
   return (
     <>
       <Narrowing
-        answers={flow.state.answers}
-        climate={place.climate}
-        shortlist={shortlist}
-        today={today}
+        aspect={props.aspect}
+        climate={props.climate}
+        purpose={props.purpose}
+        shortlist={props.shortlist}
+        today={props.today}
       />
-      <PlantingRoom flow={flow} />
-      <PickList at={dayOf(today)} flow={flow} rows={shortlist.offered} />
+      {props.growing}
+      <PlantingRoom picks={props.picks} roomLeft={props.roomLeft} />
+      <PickList
+        at={at}
+        climate={props.climate}
+        onToggle={props.onToggle}
+        picks={props.picks}
+        rows={props.shortlist.offered}
+      />
       <CarriedTicks
-        at={dayOf(today)}
-        flow={flow}
-        rows={carriedTicks(shortlist, flow.state.answers.picks)}
+        at={at}
+        climate={props.climate}
+        onToggle={props.onToggle}
+        picks={props.picks}
+        rows={carriedTicks(props.shortlist, props.picks)}
       />
-      <EscapeRoute flow={flow} />
+      <EscapeRoute onOpenPlants={props.onOpenPlants} />
     </>
   );
+}
+
+/**
+ * The flow's own state, in the shape both screens read.
+ *
+ * One adapter for the two of them, so the flow is named in one place and the
+ * drawing in none. It reads the clock as well as the answers, because the
+ * narrowing is computed against a day and two screens reading it separately is
+ * how the shortlist and the escape route behind it come to disagree about which
+ * crops the year has run down past.
+ *
+ * @param flow - The flow.
+ * @param units - The gardener's own units.
+ * @returns Everything the drawing reads, or null where there is nothing to narrow.
+ */
+function useNarrowing(flow: OnboardingHandle, units: UnitPreferences): NarrowingProps | null {
+  const today = deviceDateOf(useClock());
+  const shortlist = shortlistFrom(flow.state.answers, units, flow.catalogue, dayStartOf(today));
+  const place = flow.state.answers.place;
+  if (shortlist === null || place === null) return null;
+  return {
+    shortlist,
+    climate: place.climate,
+    today,
+    picks: flow.state.answers.picks,
+    roomLeft: flow.room.plantings,
+    aspect: flow.state.answers.aspect ?? 'not_sure',
+    purpose: flow.state.answers.purpose ?? 'trying_it',
+    onToggle: flow.toggle,
+    onOpenPlants: () => {
+      flow.openPlants(true);
+    },
+    onGrowAnyway: flow.growAnyway,
+  };
 }
 
 /**
@@ -185,18 +281,21 @@ export function ShortlistScreen({
  * of the two decisions where a reader can see it whole.
  *
  * @param props.shortlist - The narrowing, which says which sentence this is.
- * @param props.answers - Everything said so far, which the shortlist line names.
+ * @param props.aspect - Which way the place faces.
+ * @param props.purpose - What the place is for.
  * @param props.climate - The cell for this place.
  * @param props.today - The day the phone thinks it is.
  */
 function Narrowing({
   shortlist,
-  answers,
+  aspect,
+  purpose,
   climate,
   today,
 }: {
   readonly shortlist: Shortlist;
-  readonly answers: OnboardingAnswers;
+  readonly aspect: AspectAnswer;
+  readonly purpose: SpacePurpose;
   readonly climate: ClimateCell;
   readonly today: string;
 }): React.JSX.Element {
@@ -206,7 +305,7 @@ function Narrowing({
   }
   return (
     <Question
-      body={shortlistLine(answers, offered, climate, today)}
+      body={shortlistLine(aspect, purpose, offered, climate, today)}
       title={shortlistTitle(offered.length)}
     />
   );
@@ -215,28 +314,32 @@ function Narrowing({
 /**
  * A list of crops to tick, or nothing where there are none.
  *
- * @param props.rows - The crops, in the order they are drawn.
- * @param props.flow - The flow, for what is ticked and what a press does.
- * @param props.at - The day the season bars are drawn against.
+ * @param props - The crops, what is ticked, and what a press does.
  */
-function PickList({
-  rows,
-  flow,
-  at,
-}: {
-  readonly rows: readonly ShortlistRow[];
-  readonly flow: OnboardingHandle;
-  readonly at: Date;
-}): React.JSX.Element | null {
+function PickList(props: PickListProps): React.JSX.Element | null {
   const styles = useThemed(THEMES);
-  if (rows.length === 0) return null;
+  if (props.rows.length === 0) return null;
   return (
     <View style={styles.list}>
-      {rows.map((row) => (
-        <Pick at={at} flow={flow} key={row.crop.slug} row={row} />
+      {props.rows.map((row) => (
+        <Pick {...props} key={row.crop.slug} row={row} />
       ))}
     </View>
   );
+}
+
+/** What a list of tickable crops is drawn from. */
+interface PickListProps {
+  /** The crops, in the order they are drawn. */
+  readonly rows: readonly ShortlistRow[];
+  /** What is ticked. */
+  readonly picks: readonly string[];
+  /** What ticking or unticking one does. */
+  readonly onToggle: (slug: string) => void;
+  /** The cell each season bar is drawn against. */
+  readonly climate: ClimateCell;
+  /** The day the season bars are drawn against. */
+  readonly at: Date;
 }
 
 /**
@@ -255,25 +358,16 @@ function PickList({
  * come from vocabulary the system already publishes. Unticking works here, which
  * is the whole reason the rows are controls rather than statements.
  *
- * @param props.rows - The ticked crops the shortlist did not offer.
- * @param props.flow - The flow.
- * @param props.at - The day the season bars are drawn against.
+ * @param props - The ticked crops the shortlist did not offer, and the rest of
+ *        what a list of them is drawn from.
  */
-function CarriedTicks({
-  rows,
-  flow,
-  at,
-}: {
-  readonly rows: readonly ShortlistRow[];
-  readonly flow: OnboardingHandle;
-  readonly at: Date;
-}): React.JSX.Element | null {
+function CarriedTicks(props: PickListProps): React.JSX.Element | null {
   const styles = useThemed(THEMES);
-  if (rows.length === 0) return null;
+  if (props.rows.length === 0) return null;
   return (
     <>
-      <Text style={styles.group}>{groupHeading(ALREADY_TICKED, rows.length)}</Text>
-      <PickList at={at} flow={flow} rows={rows} />
+      <Text style={styles.group}>{groupHeading(ALREADY_TICKED, props.rows.length)}</Text>
+      <PickList {...props} />
     </>
   );
 }
@@ -288,18 +382,13 @@ function CarriedTicks({
  * was not: the sentence there says "Look at everything that does grow here" and
  * there was no control to do it with.
  *
- * @param props.flow - The flow.
+ * @param props.onOpenPlants - What it opens.
  */
-function EscapeRoute({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
+function EscapeRoute({ onOpenPlants }: { readonly onOpenPlants: () => void }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
     <View style={styles.escape}>
-      <QuietButton
-        label={SEE_EVERYTHING_ELSE}
-        onPress={() => {
-          flow.openPlants(true);
-        }}
-      />
+      <QuietButton label={SEE_EVERYTHING_ELSE} onPress={onOpenPlants} />
       <Text style={styles.escapeNote}>{INCLUDING_THE_ONES_I_LEFT_OFF}</Text>
     </View>
   );
@@ -340,11 +429,6 @@ function NothingOffered({
   );
 }
 
-/** The day the phone thinks it is, as the instant every date rule takes. */
-function dayOf(today: string): Date {
-  return new Date(`${today}T00:00:00.000Z`);
-}
-
 /**
  * What the agent says once the plan has room for no more plantings.
  *
@@ -354,15 +438,21 @@ function dayOf(today: string): Date {
  * refused by the same ceiling and a screen that refused silently would be a
  * control that does not behave.
  *
- * @param props.flow - The flow, for what is ticked and how much room is left.
+ * @param props.picks - What is ticked.
+ * @param props.roomLeft - How much room is left, or null where there is no ceiling.
  */
-function PlantingRoom({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element | null {
+function PlantingRoom({
+  picks,
+  roomLeft,
+}: {
+  readonly picks: readonly string[];
+  readonly roomLeft: number | null;
+}): React.JSX.Element | null {
   const styles = useThemed(THEMES);
-  const left = flow.room.plantings;
-  if (left === null || !plantingRoomIsSpent(flow.state.answers.picks, left)) return null;
+  if (roomLeft === null || !plantingRoomIsSpent(picks, roomLeft)) return null;
   return (
     <View style={styles.capped}>
-      <Card body={PLANTING_ROOM_NOTE} heading={roomHeading('plantings', left)} />
+      <Card body={PLANTING_ROOM_NOTE} heading={roomHeading('plantings', roomLeft)} />
     </View>
   );
 }
@@ -381,14 +471,16 @@ function PlantingRoom({ flow }: { readonly flow: OnboardingHandle }): React.JSX.
  * about the list, so a gardener setting a garden up in August read "starting in
  * April" under four crops they could not sow.
  *
- * @param answers - Everything said so far.
+ * @param aspect - Which way the place faces.
+ * @param purpose - What the place is for.
  * @param offered - The crops the shortlist offers, which decide the month.
  * @param climate - The cell for this place.
  * @param today - The day the phone thinks it is.
  * @returns The line.
  */
 function shortlistLine(
-  answers: OnboardingAnswers,
+  aspect: AspectAnswer,
+  purpose: SpacePurpose,
   offered: readonly ShortlistRow[],
   climate: ClimateCell,
   today: string,
@@ -396,12 +488,12 @@ function shortlistLine(
   const opens = shortlistOpensOn(
     offered.map((row) => row.crop),
     climate,
-    dayOf(today),
+    dayStartOf(today),
   );
   return shortlistBody(
-    BEARING_CLAUSE[answers.aspect ?? 'not_sure'],
+    BEARING_CLAUSE[aspect],
     climate.hardiness_zone,
-    PURPOSE_CLAUSE[answers.purpose ?? 'trying_it'],
+    PURPOSE_CLAUSE[purpose],
     opens === null ? '' : monthName(windowDateOf(opens)),
   );
 }
@@ -409,23 +501,20 @@ function shortlistLine(
 /** One row of the shortlist, which is the only place a crop is ticked. */
 function Pick({
   row,
-  flow,
+  picks,
+  onToggle,
+  climate,
   at,
-}: {
-  readonly row: ShortlistRow;
-  readonly flow: OnboardingHandle;
-  readonly at: Date;
-}): React.JSX.Element {
-  const place = flow.state.answers.place;
+}: PickListProps & { readonly row: ShortlistRow }): React.JSX.Element {
   return (
     <CropPick
-      chosen={flow.state.answers.picks.includes(row.crop.slug)}
+      chosen={picks.includes(row.crop.slug)}
       name={row.crop.common_name}
       onToggle={() => {
-        flow.toggle(row.crop.slug);
+        onToggle(row.crop.slug);
       }}
       reason={row.reason}
-      span={place === null ? null : seasonSpanFor(row.crop, place.climate, at)}
+      span={seasonSpanFor(row.crop, climate, at)}
     />
   );
 }
@@ -483,16 +572,20 @@ export function PlantsScreen({
   readonly flow: OnboardingHandle;
   readonly units: UnitPreferences;
 }): React.JSX.Element {
+  const narrowing = useNarrowing(flow, units);
+  if (narrowing === null) return <></>;
+  return <PlantsBody {...narrowing} />;
+}
+
+/**
+ * Everything that grows here, drawn.
+ *
+ * @param props - The narrowing, the ticks, and what each control does.
+ */
+export function PlantsBody(props: NarrowingProps): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const shortlist = shortlistFrom(
-    flow.state.answers,
-    units,
-    flow.catalogue,
-    dayOf(deviceDateOf(useClock())),
-  );
-  const place = flow.state.answers.place;
-  if (shortlist === null || place === null) return <></>;
-  const sorted = plantListGroups(shortlist, flow.state.answers.picks);
+  const { shortlist, climate } = props;
+  const sorted = plantListGroups(shortlist, props.picks);
   const groups: readonly {
     readonly label: string;
     readonly rows: readonly ShortlistRow[];
@@ -508,14 +601,18 @@ export function PlantsScreen({
     { label: FITS_YOUR_SEASON, rows: sorted.fits, rule: null, offersGrowing: false },
     { label: WILL_STRUGGLE_HERE, rows: sorted.struggles, rule: 'late', offersGrowing: true },
   ];
-  const aspect = BEARING_CLAUSE[flow.state.answers.aspect ?? 'not_sure'];
   return (
     <>
       <Question
-        body={everythingBody(shortlist.fits.length, aspect, place.climate.hardiness_zone)}
+        body={everythingBody(
+          shortlist.fits.length,
+          BEARING_CLAUSE[props.aspect],
+          climate.hardiness_zone,
+        )}
         title={EVERYTHING_THAT_GROWS_HERE}
       />
-      <PlantingRoom flow={flow} />
+      {props.growing}
+      <PlantingRoom picks={props.picks} roomLeft={props.roomLeft} />
       {groups.map((group) =>
         group.rows.length === 0 ? null : (
           <View key={group.label}>
@@ -526,7 +623,7 @@ export function PlantsScreen({
                 onGrowAnyway={
                   group.offersGrowing
                     ? () => {
-                        flow.growAnyway(row.crop.slug);
+                        props.onGrowAnyway(row.crop.slug);
                       }
                     : null
                 }

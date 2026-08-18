@@ -103,6 +103,39 @@ export function heldFromAddingASpace(caps: GardenCaps): HeldBy | null {
 }
 
 /**
+ * Which ceiling stops the gardener adding a plant, or null where none does.
+ *
+ * The plantings ceiling alone, and that is the whole difference from the space
+ * above it. This flow describes no place and buys no container: it stands in a
+ * space that already exists and puts one more thing in a container that already
+ * exists, so the other two counts cannot move and asking about them would refuse
+ * a gardener for room they were not spending.
+ *
+ * Asked before the flow starts, for the reason the space one is: a refusal at
+ * the door is honest and a refusal after the question has been answered is not.
+ *
+ * @param caps - Where the garden stands against the plan.
+ * @returns The ceiling that stops it, or null.
+ */
+export function heldFromAddingAPlant(caps: GardenCaps): HeldBy | null {
+  return heldAt('plantings', caps.plantings);
+}
+
+/**
+ * The room one more plant has, which is what the garden has not already spent.
+ *
+ * No containers at all, and nought rather than null: null on this shape means
+ * the plan sets no ceiling, which is the opposite of what is true here. This
+ * flow adds none, so there is none to offer.
+ *
+ * @param caps - Where the garden stands.
+ * @returns What the flow may still add.
+ */
+export function roomForAPlant(caps: GardenCaps): FlowRoom {
+  return { containers: 0, plantings: caps.plantings.left };
+}
+
+/**
  * Whether the plan has room for one more planting.
  *
  * @param picks - What is ticked.

@@ -12,8 +12,11 @@ const FRESH: NoticeInput = {
   replan: null,
 };
 
+/** What the gardener had just added, which is the sentence's second slot. */
+const ADDED_A_SPACE = { noun: 'space', count: 1 } as const;
+
 /** A plan rebuilt today, which moved two jobs the gardener had already seen. */
-const REPLANNED_TODAY = { on: FRESH.today, movedJobs: 2 };
+const REPLANNED_TODAY = { on: FRESH.today, movedJobs: 2, added: ADDED_A_SPACE };
 
 describe('what the app says when it could not check something', () => {
   it('says a refusal before anything else, because it is the only final one', () => {
@@ -64,18 +67,23 @@ describe('what the app says when a new space rebuilt the plan', () => {
     expect(noticeFor({ ...FRESH, replan: REPLANNED_TODAY })).toEqual({
       kind: 'replanned',
       movedJobs: 2,
+      added: ADDED_A_SPACE,
     });
   });
 
   it('says nothing the next morning, because by then the plan is the plan', () => {
-    expect(noticeFor({ ...FRESH, replan: { on: '2026-08-11', movedJobs: 2 } })).toBeNull();
+    expect(
+      noticeFor({ ...FRESH, replan: { on: '2026-08-11', movedJobs: 2, added: ADDED_A_SPACE } }),
+    ).toBeNull();
   });
 
   it('says nothing where a rebuild moved nothing', () => {
     // A plan rebuilt into exactly the shape it already had gives the gardener
     // nothing to be told, and saying so anyway would be the product narrating
     // its own arithmetic.
-    expect(noticeFor({ ...FRESH, replan: { on: FRESH.today, movedJobs: 0 } })).toBeNull();
+    expect(
+      noticeFor({ ...FRESH, replan: { on: FRESH.today, movedJobs: 0, added: ADDED_A_SPACE } }),
+    ).toBeNull();
   });
 
   it('is outranked by an answer the record refused and by a failed save', () => {
@@ -91,6 +99,7 @@ describe('what the app says when a new space rebuilt the plan', () => {
     expect(noticeFor({ ...FRESH, replan: REPLANNED_TODAY, reachability: 'unreachable' })).toEqual({
       kind: 'replanned',
       movedJobs: 2,
+      added: ADDED_A_SPACE,
     });
   });
 });

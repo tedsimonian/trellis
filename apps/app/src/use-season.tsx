@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { Forecast, GardenSpace, SpacePurpose } from '@trellis/domain';
+import type { Forecast, GardenSpace, Planting, SpacePurpose } from '@trellis/domain';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 
 import {
@@ -77,6 +77,16 @@ export interface SeasonHandle {
    */
   readonly addSpace: (added: AddedSpace) => void;
   /**
+   * Adds plants to a space the gardener already has, and rebuilds the plan.
+   *
+   * The same rebuild adding a space makes, for the same reason: a new planting
+   * brings jobs with it and the week those jobs are released against belongs to
+   * the gardener rather than to a bed. `scenario-add-planting.html` calls it
+   * "one of its five states rather than a sixth", so what the day says is the
+   * settled sentence with one word moved. See `season/replan.ts`.
+   */
+  readonly addPlanting: (added: AddedPlantings) => void;
+  /**
    * Takes a fresher forecast and rebuilds the plan on it.
    *
    * The whole garden again, for the same reason adding a space rebuilds the
@@ -97,6 +107,20 @@ export interface SeasonHandle {
 
 /** A fresher forecast for a garden that already exists. */
 export interface RefreshedForecast {
+  /** A fresh forecast for the garden, reaching forward from today. */
+  readonly forecast: Forecast;
+  /** Today, as the phone's own calendar states it. */
+  readonly today: string;
+}
+
+/** Plants the gardener has just chosen for a space they already have. */
+export interface AddedPlantings {
+  /** Which of their spaces the plants are going into. */
+  readonly spaceId: string;
+  /** The plantings, one per crop ticked, already resolved to a container. */
+  readonly plantings: readonly Planting[];
+  /** The curated record behind every crop they name, keyed by slug. */
+  readonly crops: ReadonlyMap<string, CropRecord>;
   /** A fresh forecast for the garden, reaching forward from today. */
   readonly forecast: Forecast;
   /** Today, as the phone's own calendar states it. */
@@ -235,6 +259,10 @@ export function SeasonProvider({
     setWire((current) => (current === null ? current : withSpace(current, added)));
   };
 
+  const addPlanting = (added: AddedPlantings): void => {
+    setWire((current) => (current === null ? current : withPlantings(current, added)));
+  };
+
   // Folded in the same way, and for the same reason the rebuild above is: the
   // plan is a function of the whole season, and a fetch takes long enough that
   // the gardener can have answered something while it was in the air.
@@ -253,6 +281,7 @@ export function SeasonProvider({
         setPurpose,
         setCount,
         addSpace,
+        addPlanting,
         refreshForecast,
         saveFailed,
       }}
@@ -279,6 +308,40 @@ function withSpace(current: WireSeededSeason, added: AddedSpace): WireSeededSeas
     crops: new Map([...Object.entries(current.crops), ...added.crops]),
     forecast: added.forecast,
     today: added.today,
+    added: { noun: 'space', count: 1 },
+  });
+}
+
+/**
+ * The season with new plants standing in one space, and the plan rebuilt.
+ *
+ * The whole garden again, and not the space that grew. The weekly budget is the
+ * gardener's rather than the bed's, so a sowing dropped into a full week has to
+ * be able to move work in another bed, which is the same decision adding a space
+ * rests on.
+ *
+ * A space the identifier no longer names leaves the season exactly as it is. It
+ * is a race rather than a fault, and rebuilding a plan around plants that reach
+ * nothing would be worse than doing nothing at all.
+ *
+ * @param current - The season as it stands.
+ * @param added - The plants, their records, a fresh forecast and today.
+ * @returns The season to store.
+ */
+function withPlantings(current: WireSeededSeason, added: AddedPlantings): WireSeededSeason {
+  const spaces = current.spaces.map((space) =>
+    space.id === added.spaceId
+      ? { ...space, plantings: [...space.plantings, ...added.plantings] }
+      : space,
+  );
+  if (spaces.every((space, at) => space === current.spaces[at])) return current;
+  return replannedSeason({
+    wire: current,
+    spaces,
+    crops: new Map([...Object.entries(current.crops), ...added.crops]),
+    forecast: added.forecast,
+    today: added.today,
+    added: { noun: 'plant', count: added.plantings.length },
   });
 }
 

@@ -1,20 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
-import { NO_ANSWERS } from './answers';
 import {
   ADDING_THIS_SPACE,
   ADD_THIS_SPACE,
   COULD_NOT_ADD_THIS_SPACE,
   COULD_NOT_FINISH,
+  COULD_NOT_PLANT_THAT,
   COULD_NOT_PLANT_YOUR_GARDEN,
+  PLANTING_IT,
   PLANTING_YOUR_GARDEN,
   PLANT_NOTHING_YET,
   plantLabel,
 } from './copy';
-import { endingControl } from './ending';
-import { firstCursor } from './flow';
-import type { FlowKind } from './steps';
-import type { OnboardingState, Phase } from './use-onboarding';
+import { endingControl, type EndingKind, type EndingState } from './ending';
+import type { Phase } from './use-onboarding';
 
 /**
  * The control that ends a flow, in all three of the states it has.
@@ -36,21 +35,13 @@ import type { OnboardingState, Phase } from './use-onboarding';
  * Built rather than driven, because what is under test is what one state says
  * about one control. `use-onboarding.test.ts` is where the reducer is walked.
  *
- * @param kind - Which of the two flows.
+ * @param kind - Which of the three acts.
  * @param picks - The slugs the gardener has ticked.
  * @param phase - Where the flow stands.
  * @returns The state.
  */
-function standing(kind: FlowKind, picks: readonly string[], phase: Phase): OnboardingState {
-  return {
-    kind,
-    cursor: firstCursor(kind),
-    answers: { ...NO_ANSWERS, picks },
-    phase,
-    matches: [],
-    town: '',
-    plantsOpen: false,
-  };
+function standing(kind: EndingKind, picks: readonly string[], phase: Phase): EndingState {
+  return { kind, picks: picks.length, phase };
 }
 
 /** Nothing has happened yet, which is where every flow starts. */
@@ -115,5 +106,35 @@ describe('the control that adds one more space', () => {
     const ending = endingControl(standing('another-space', [], failed));
 
     expect(ending.problem?.heading).toBe(COULD_NOT_ADD_THIS_SPACE);
+  });
+});
+
+describe('the control that adds one plant to a space that exists', () => {
+  it('offers the count while it waits to be pressed, like a first garden', () => {
+    const ending = endingControl(standing('a-plant-here', ['radish'], ASKING));
+    expect(ending.label).toBe(plantLabel(1));
+    expect(ending.disabled).toBe(false);
+  });
+
+  it('is shut with nothing ticked, because the one question is what it acts on', () => {
+    const ending = endingControl(standing('a-plant-here', [], ASKING));
+    expect(ending.label).toBe(PLANT_NOTHING_YET);
+    expect(ending.disabled).toBe(true);
+  });
+
+  it('says what it is doing while it plants, and is never shut for it', () => {
+    const ending = endingControl(standing('a-plant-here', ['radish'], { kind: 'working' }));
+    expect(ending.label).toBe(PLANTING_IT);
+    expect(ending.working).toBe(true);
+    expect(ending.disabled).toBe(false);
+  });
+
+  it('names the act that did not happen, in its own words', () => {
+    const failed: Phase = { kind: 'failed', message: COULD_NOT_FINISH };
+    const ending = endingControl(standing('a-plant-here', ['radish'], failed));
+    expect(ending.problem).toEqual({
+      heading: COULD_NOT_PLANT_THAT,
+      sentence: COULD_NOT_FINISH,
+    });
   });
 });

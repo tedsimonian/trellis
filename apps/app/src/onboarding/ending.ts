@@ -2,13 +2,15 @@ import {
   ADDING_THIS_SPACE,
   ADD_THIS_SPACE,
   COULD_NOT_ADD_THIS_SPACE,
+  COULD_NOT_PLANT_THAT,
   COULD_NOT_PLANT_YOUR_GARDEN,
+  PLANTING_IT,
   PLANTING_YOUR_GARDEN,
   PLANT_NOTHING_YET,
   plantLabel,
 } from './copy';
 import type { FlowKind } from './steps';
-import type { OnboardingState, Phase } from './use-onboarding';
+import type { Phase } from './use-onboarding';
 
 /**
  * The control that ends a flow, and everything drawn around it.
@@ -27,9 +29,29 @@ import type { OnboardingState, Phase } from './use-onboarding';
  * out, and a failure the app has to say is the ruled card above the control that
  * failed.
  *
- * One module for both flows, because they end in two different acts through one
- * `finish` and two copies of this would eventually disagree about one of them.
+ * One module for all three flows, because they end in three different acts
+ * through one control and three copies of this would eventually disagree about
+ * one of them. Adding a plant is the third, and it walks no steps at all:
+ * `scenario-add-planting.html` asks one question, so it has a `finish` and a
+ * shortlist and nothing else the two onboarding flows have.
  */
+
+/**
+ * Which act the control ends.
+ *
+ * The two flows `steps.ts` knows about, and adding one plant, which is not one
+ * of them: it has no steps, no progress bar and no count, and it is drawn in the
+ * bar of the screen it is pushed under rather than in the flow frame.
+ */
+export type EndingKind = FlowKind | 'a-plant-here';
+
+/** Where a flow stands, as far as its last control is concerned. */
+export interface EndingState {
+  readonly kind: EndingKind;
+  /** How many crops are ticked. */
+  readonly picks: number;
+  readonly phase: Phase;
+}
 
 /** The card above the control, where the flow did not finish. */
 export interface EndingProblem {
@@ -59,9 +81,9 @@ export interface EndingControl {
  * @param working - Whether the flow is writing.
  * @returns The label.
  */
-function labelFor(kind: FlowKind, picks: number, working: boolean): string {
+function labelFor(kind: EndingKind, picks: number, working: boolean): string {
   if (kind === 'another-space') return working ? ADDING_THIS_SPACE : ADD_THIS_SPACE;
-  if (working) return PLANTING_YOUR_GARDEN;
+  if (working) return kind === 'a-plant-here' ? PLANTING_IT : PLANTING_YOUR_GARDEN;
   return picks === 0 ? PLANT_NOTHING_YET : plantLabel(picks);
 }
 
@@ -72,11 +94,17 @@ function labelFor(kind: FlowKind, picks: number, working: boolean): string {
  * @param phase - Where the flow stands.
  * @returns The problem, or null.
  */
-function problemFor(kind: FlowKind, phase: Phase): EndingProblem | null {
+function problemFor(kind: EndingKind, phase: Phase): EndingProblem | null {
   if (phase.kind !== 'failed') return null;
-  const heading = kind === 'another-space' ? COULD_NOT_ADD_THIS_SPACE : COULD_NOT_PLANT_YOUR_GARDEN;
-  return { heading, sentence: phase.message };
+  return { heading: FAILED_HEADING[kind], sentence: phase.message };
 }
+
+/** What each of the three acts calls the thing that did not happen. */
+const FAILED_HEADING: Readonly<Record<EndingKind, string>> = {
+  'first-garden': COULD_NOT_PLANT_YOUR_GARDEN,
+  'another-space': COULD_NOT_ADD_THIS_SPACE,
+  'a-plant-here': COULD_NOT_PLANT_THAT,
+};
 
 /**
  * The whole of the control that ends a flow.
@@ -84,15 +112,17 @@ function problemFor(kind: FlowKind, phase: Phase): EndingProblem | null {
  * @param state - Where the flow stands.
  * @returns What to draw.
  */
-export function endingControl(state: OnboardingState): EndingControl {
+export function endingControl(state: EndingState): EndingControl {
   const working = state.phase.kind === 'working';
-  const picks = state.answers.picks.length;
+  const { picks } = state;
   return {
     label: labelFor(state.kind, picks, working),
     working,
     // Shut because nothing is ticked, which the naming step does not ask about.
     // Never because the flow is mid-act: the control draws that state instead.
-    disabled: state.kind === 'first-garden' && picks === 0,
+    // Adding a plant is shut for the same reason a first garden is: the one
+    // question it asks is the one the control acts on.
+    disabled: state.kind !== 'another-space' && picks === 0,
     problem: problemFor(state.kind, state.phase),
   };
 }

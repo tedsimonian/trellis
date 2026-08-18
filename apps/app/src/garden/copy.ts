@@ -43,6 +43,22 @@ export const ASKING_TODAY = 'Asking today';
 export const ADD_A_SPACE = 'Add a space';
 
 /**
+ * The control under the roll call of what is growing here, which adds one plant.
+ *
+ * `scenario-add-planting.html` settles the string and the component together on
+ * 17 August 2026, and it is built out of the label above it with the noun this
+ * product already uses for one thing growing in a container. It sits beside that
+ * label because both name what they add and both are verbs a gardener would say,
+ * and because the two are told apart by where they are drawn rather than by how
+ * they read: the add card is a dashed box in a row that scrolls sideways, and
+ * this is the outlined control standing alone in the space's own column.
+ *
+ * It is also the title of the bar over the refusal a spent plan draws, which is
+ * that card's own rule: the bar is titled with the thing the gardener pressed.
+ */
+export const ADD_A_PLANT = 'Add a plant';
+
+/**
  * The heading over the one row at the foot of a space the gardener wrote.
  *
  * `garden-plot.html` puts the purpose row "under a label of its own, because

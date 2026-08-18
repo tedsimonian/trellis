@@ -14,9 +14,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAccount } from './account';
 import { TAB_LABELS } from './day/copy';
-import { gardenCaps, heldFromAddingASpace, roomForAnotherSpace } from './entitlement/caps';
+import {
+  gardenCaps,
+  heldFromAddingAPlant,
+  heldFromAddingASpace,
+  roomForAnotherSpace,
+} from './entitlement/caps';
+import { ADDING_A_SPACE_IS_PAID, GROWING_MORE_IS_PAID } from './entitlement/copy';
 import { CURRENT_ALLOWANCES } from './entitlement/plan';
+import { ADD_A_PLANT, ADD_A_SPACE } from './garden/copy';
 import { gardenOf } from './garden/garden';
+import { plantGroups } from './garden/group';
 import { signOut } from './google-auth';
 import { useNavigationRail } from './layout/use-width';
 import { carriedFrom } from './onboarding/carry-over';
@@ -24,6 +32,7 @@ import { readBuildIdentity } from './read-build-identity';
 import { AccountScreen } from './screens/account-screen';
 import { DailyMessageScreen } from './screens/daily-message-screen';
 import { DiaryScreen } from './screens/diary-screen';
+import { AddPlantingScreen } from './screens/add-planting-screen';
 import { GardenScreen } from './screens/garden-screen';
 import { AddSpaceScreen } from './screens/onboarding-screen';
 import { PlaceScreen } from './screens/place-screen';
@@ -482,6 +491,7 @@ interface GardenStackParamList extends Record<string, object | undefined> {
   Garden: undefined;
   Purpose: { spaceId: string };
   AddSpace: undefined;
+  AddPlanting: { spaceId: string };
 }
 
 const GardenStack = createNativeStackNavigator<GardenStackParamList>();
@@ -493,6 +503,9 @@ function GardenScreenRoute({
   const { units } = useAccount();
   return (
     <GardenScreen
+      onAddPlanting={(spaceId) => {
+        navigation.navigate('AddPlanting', { spaceId });
+      }}
       onAddSpace={() => {
         navigation.navigate('AddSpace');
       }}
@@ -532,7 +545,17 @@ function AddSpaceRoute({
   // Before the flow rather than inside it. The plan is asked once, here, so a
   // gardener whose plan holds no more garden is told so instead of being walked
   // through six questions and refused at the end of them.
-  if (held !== null) return <PlanHeldScreen cap={held.cap} ceiling={held.ceiling} onBack={back} />;
+  if (held !== null) {
+    return (
+      <PlanHeldScreen
+        body={ADDING_A_SPACE_IS_PAID}
+        cap={held.cap}
+        ceiling={held.ceiling}
+        onBack={back}
+        title={ADD_A_SPACE}
+      />
+    );
+  }
   if (carried === null) return null;
   return (
     <AddSpaceScreen
@@ -540,6 +563,59 @@ function AddSpaceRoute({
       onFinished={back}
       onLeave={back}
       room={roomForAnotherSpace(caps)}
+      units={units.preferences}
+    />
+  );
+}
+
+/**
+ * The one question that puts a plant in a space the gardener already has.
+ *
+ * The plan is asked before the flow starts, exactly as adding a space asks it,
+ * and only the plantings ceiling is asked about: this flow describes no place
+ * and buys no container, so the other two counts cannot move.
+ *
+ * A season that names no week draws nothing and is stepped out of, for the
+ * reason adding a space does the same: that is the seeded garden and only the
+ * seeded garden, a fixture with nobody behind it, and a shortlist sized from a
+ * band nobody gave would be the product guessing.
+ *
+ * A space the identifier no longer names is stepped out of too. It is a race
+ * rather than a fault, and the garden behind it is the honest place to land.
+ */
+function AddPlantingRoute({
+  navigation,
+  route,
+}: NativeStackScreenProps<GardenStackParamList, 'AddPlanting'>): React.JSX.Element | null {
+  const { units } = useAccount();
+  const season = useSeason();
+  const caps = gardenCaps(season.spaces, CURRENT_ALLOWANCES);
+  const held = heldFromAddingAPlant(caps);
+  const space = season.spaces.find((held_) => held_.id === route.params.spaceId);
+  const back = (): void => {
+    navigation.popTo('Garden');
+  };
+
+  if (held !== null) {
+    return (
+      <PlanHeldScreen
+        body={GROWING_MORE_IS_PAID}
+        cap={held.cap}
+        ceiling={held.ceiling}
+        onBack={back}
+        title={ADD_A_PLANT}
+      />
+    );
+  }
+  if (space === undefined || season.timeBudget === null) return null;
+  return (
+    <AddPlantingScreen
+      climate={season.climate}
+      groups={plantGroups(space, season.crops)}
+      onLeave={back}
+      roomLeft={caps.plantings.left}
+      space={space}
+      timeBudget={season.timeBudget}
       units={units.preferences}
     />
   );
@@ -598,6 +674,7 @@ export function GardenTab(): React.JSX.Element {
       <GardenStack.Screen component={GardenScreenRoute} name="Garden" />
       <GardenStack.Screen component={SpacePurposeRoute} name="Purpose" />
       <GardenStack.Screen component={AddSpaceRoute} name="AddSpace" />
+      <GardenStack.Screen component={AddPlantingRoute} name="AddPlanting" />
     </GardenStack.Navigator>
   );
 }

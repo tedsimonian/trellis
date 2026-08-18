@@ -1,5 +1,4 @@
-import { endingControl } from '../../onboarding/ending';
-import type { OnboardingHandle } from '../../onboarding/use-onboarding';
+import { endingControl, type EndingState } from '../../onboarding/ending';
 import { PrimaryButton } from '../../ui/controls';
 import { FailureCard } from '../../ui/statements';
 
@@ -15,10 +14,17 @@ import { FailureCard } from '../../ui/statements';
  * rule the whole product keeps: the control is the retry the message offers, and
  * a reason printed after it is a reason read too late.
  *
- * @param props.flow - The flow.
+ * @param props.state - Where the flow stands, as its last control sees it.
+ * @param props.onFinish - What pressing it does.
  */
-export function FlowFoot({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
-  const ending = endingControl(flow.state);
+export function FlowFoot({
+  state,
+  onFinish,
+}: {
+  readonly state: EndingState;
+  readonly onFinish: () => void;
+}): React.JSX.Element {
+  const ending = endingControl(state);
   return (
     <>
       {ending.problem === null ? null : (
@@ -27,7 +33,7 @@ export function FlowFoot({ flow }: { readonly flow: OnboardingHandle }): React.J
       <PrimaryButton
         disabled={ending.disabled}
         label={ending.label}
-        onPress={flow.finish}
+        onPress={onFinish}
         working={ending.working}
       />
     </>

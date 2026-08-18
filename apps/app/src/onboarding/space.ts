@@ -163,7 +163,7 @@ function greenhouseProfileOf(structure: GreenhouseStructure): GreenhouseProfile 
  * spacing when the day comes. It becomes a real count when the gardener records
  * what they actually sowed.
  */
-const PLANTS_PER_FIRST_PLANTING = 1;
+export const PLANTS_PER_FIRST_PLANTING = 1;
 
 /** What the space is made of, and the day its plantings were planned. */
 export interface SpaceInput {
@@ -273,9 +273,30 @@ const SOWN_FROM_SEED: readonly string[] = ['direct_sow', 'sow_indoor_transplant'
  * @param crop - The curated record, or undefined where the catalogue has none.
  * @returns The planting's source.
  */
-function sourceOf(crop: CropRecord | undefined): 'seed' | 'seedling' {
+export function sourceOf(crop: CropRecord | undefined): 'seed' | 'seedling' {
   const methods: readonly string[] = crop?.sowing.propagation_methods ?? [];
   return methods.some((method) => SOWN_FROM_SEED.includes(method)) ? 'seed' : 'seedling';
+}
+
+/**
+ * Where on the stage spine a planting starts, which its beginning decides.
+ *
+ * A seed starts at `sown` and a plant somebody else raised starts at
+ * `seedling`, because that is what `plantings.source` means: sowing and
+ * germination have already happened to it and nothing in this product is going
+ * to ask the gardener to do them again. The engine reads the stage rather than
+ * the source in three weather rules, so a bought plant standing at `sown` is a
+ * tray of seedlings the frost rule believes is a bare row of seed.
+ *
+ * Both flows read this rather than writing a stage of their own, because a
+ * planting made by adding a plant and a planting made by setting up are the same
+ * record and would otherwise start in two different places.
+ *
+ * @param source - Where this planting begins.
+ * @returns The stage it enters the garden at.
+ */
+export function startingStageFor(source: 'seed' | 'seedling'): 'sown' | 'seedling' {
+  return source === 'seed' ? 'sown' : 'seedling';
 }
 
 /**
@@ -339,9 +360,11 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
       quantity: PLANTS_PER_FIRST_PLANTING,
       source: sourceOf(catalogue[slug]),
       // Chosen, not yet in the ground, which is exactly what the seeded
-      // fixture's next batch of radish carries.
+      // fixture's next batch of radish carries. The stage follows the beginning
+      // rather than being fixed at `sown`: a crop no record ever sows arrives as
+      // a plant and starts where a plant starts.
       status: 'planned',
-      current_stage_key: 'sown',
+      current_stage_key: startingStageFor(sourceOf(catalogue[slug])),
       stage_entered_on: plannedOn,
     })),
   });

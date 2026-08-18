@@ -1,8 +1,7 @@
 import type { GardenCap } from '@trellis/domain';
 
 import { BACK } from '../day/copy';
-import { ADDING_A_SPACE_IS_PAID, capHeading } from '../entitlement/copy';
-import { ADD_A_SPACE } from '../garden/copy';
+import { capHeading } from '../entitlement/copy';
 import { Card } from '../ui/onboarding';
 import { PushedScreen } from '../ui/pushed-screen';
 
@@ -27,25 +26,35 @@ import { PushedScreen } from '../ui/pushed-screen';
  *
  * The bar is titled with the thing the gardener pressed rather than with a word
  * about plans, because `garden-plot.html` calls that card `Add a space` and a
- * screen should say where it came from.
+ * screen should say where it came from. So the title and the sentence are the
+ * caller's, and only the heading is worked out here: two flows reach this screen
+ * and each was opened by a different control.
+ * `scenario-add-planting.html` follows the shape "without change" for its own
+ * ceiling, which is what makes it one screen rather than two.
  *
+ * @param props.title - What the gardener pressed, in the bar.
+ * @param props.body - What the plan costs, said about the thing they pressed.
  * @param props.cap - Which ceiling stopped it, which decides what the card is
  *        headed with: the space itself, what would go in it, or what would grow.
  * @param props.ceiling - What the plan holds, which is the number in the heading.
  * @param props.onBack - The way back to the garden, unchanged.
  */
 export function PlanHeldScreen({
+  title,
+  body,
   cap,
   ceiling,
   onBack,
 }: {
+  readonly title: string;
+  readonly body: string;
   readonly cap: GardenCap;
   readonly ceiling: number;
   readonly onBack: () => void;
 }): React.JSX.Element {
   return (
-    <PushedScreen backLabel={BACK} onBack={onBack} title={ADD_A_SPACE}>
-      <Card body={ADDING_A_SPACE_IS_PAID} heading={capHeading(cap, ceiling)} />
+    <PushedScreen backLabel={BACK} onBack={onBack} title={title}>
+      <Card body={body} heading={capHeading(cap, ceiling)} />
     </PushedScreen>
   );
 }

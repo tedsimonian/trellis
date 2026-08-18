@@ -63,7 +63,11 @@ const STATES: Readonly<Record<string, Notice>> = {
   'notice-failed': { kind: 'failed' },
   'notice-offline': { kind: 'offline', lastKnown: LAST_KNOWN },
   'notice-refused': { kind: 'refused', job: REFUSED_JOB },
-  'notice-replanned': { kind: 'replanned', movedJobs: MOVED_JOBS },
+  'notice-replanned': {
+    kind: 'replanned',
+    movedJobs: MOVED_JOBS,
+    added: { noun: 'space', count: 1 },
+  },
   'notice-stale': { kind: 'stale', lastKnown: LAST_KNOWN },
 };
 

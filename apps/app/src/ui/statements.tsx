@@ -233,7 +233,7 @@ export function NoticeStrip({
  * @returns The line.
  */
 function quietLine(notice: QuietNotice): string {
-  if (notice.kind === 'replanned') return planMovedLine(notice.movedJobs);
+  if (notice.kind === 'replanned') return planMovedLine(notice.movedJobs, notice.added);
   return notice.kind === 'offline'
     ? offlineLine(weekdayName(notice.lastKnown))
     : staleWeatherLine(weekdayName(notice.lastKnown));

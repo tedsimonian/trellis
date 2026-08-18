@@ -235,6 +235,18 @@ A planting names its crop by slug and its container by the name the same documen
 The cell is written `ON CONFLICT DO NOTHING`, which is a security property: two gardeners a mile apart share a cell, and the first measurement of one stands.
 It is deliberately not idempotent, so nothing retries it: a garden carries no identity before the call, and a request that timed out may well have landed.
 
+**A garden could never change after onboarding, and `add_planting` is the second write.**
+`0018_add_planting.sql` puts one planting into a space and a container that already exist, and it is the only other door into `plantings`.
+It takes one `jsonb` document for the reason `create_garden` does: `@trellis/db/garden` already builds a planting's columns from the same domain planting and the same curated crop record, and a parameter list here would be a second mapping of that shape to keep in step.
+Ownership is checked here and not only in the app, because `SECURITY DEFINER` bypasses the read policies `0006` wrote: the space is found by its identifier and the caller's profile in one predicate, and an identifier naming somebody else's space is refused in the same words one naming nothing gets, so a caller cannot enumerate other gardeners' spaces.
+The container is then found by its identifier and that space, which is the only thing making a planting's two columns agree.
+It writes no `planting_stage_events` row and moves nothing, because each of those is a surface nobody has drawn.
+
+**Nothing on the phone calls it yet, and that is an identity gap rather than an oversight.**
+`create_garden` mints every identity a garden keeps and returns only the space's, so the app holds no database identifier for the container a new plant would go into, and the garden it draws is the one on the device keyed on identifiers the phone minted.
+Reconciling the two belongs to the scheduler slice, which is the same seam `tasks.id` sits on.
+Until then adding a plant changes the gardener's own copy, and `pnpm db:verify` is what reaches the function.
+
 **Promotion is the only way a row enters `tasks`, and `set_task_status` is the only way one moves.**
 `0015_promotion_and_the_written_diary.sql` made both of those rules rather than conventions.
 `promote_candidate` copies one validated candidate into `tasks` inside one transaction, and the engine role's table-level `INSERT` is revoked, so a task that no candidate stands behind cannot exist.
@@ -892,6 +904,24 @@ Changing it moves nothing else: `garden-plot.html` says the answer "changes what
 The card that opens it is a control at every count, because the row is drawn from one space up; see the entry above.
 `AddSpaceRoute` in `navigation.tsx` asks the plan before it builds a flow at all, so the free tier's one space is met on the screen the card opens rather than at question one.
 
+**Adding a plant to a space that already exists asks one question, and infers the other two.**
+Captain's decision, 17 August 2026, on `scenario-add-planting.html`: only the crop is asked, because where the gardener grows, what is in the space and which way it faces were all answered when the space was described.
+`apps/app/src/garden/add-planting.ts` is the pure half: `shortlistForSpace` narrows the catalogue against the space's own facts, `containerForCrop` ranks the containers the crop suits by fewest plants standing and then by largest volume, and `sourceForPick` reads seed or bought plant off how the crop was reached.
+A crop taken from the shortlist is a seed, and one taken through `Grow it anyway` behind `Past its sowing window` or `Too late to start this year` is a bought plant; `Runs past your season` leaves it a seed, because a season too short is a gardener choosing a short crop rather than one who came home with a tray.
+A wrong inference is accepted, since asking would cost a question to settle a field the gardener can already see.
+`garden/use-add-planting.ts` is the flow, `screens/add-planting-screen.tsx` draws it, and `AddPlantingRoute` in `navigation.tsx` asks the plan first, so a plan ceiling is met on the screen the control opens rather than after the question.
+Finishing re-plans from today across every space under the one shared weekly budget, exactly as adding a space does, and the moved-jobs line takes a counted noun slot so it says the same sentence about a plant that it says about a space.
+
+**The shortlist and the escape route behind it are one drawing, and both flows read it.**
+`ShortlistBody` and `PlantsBody` in `screens/onboarding/crops.tsx` take a `NarrowingProps` and hold every rule; `ShortlistScreen` and `PlantsScreen` are thin adapters over `useNarrowing`, which is the one place the onboarding flow is named.
+Adding a plant hands the same props from its own hook, so step 7 and the space screen cannot come to offer two different lists of the same catalogue.
+
+**A bed with no room in it is a state of a garden rather than a door, and the product cannot state it yet.**
+`scenario-plant-list.html` publishes a fourth refusal, `No room in this bed`, whose sentence needs what is free in the bed and what one plant of that crop needs.
+The first is derivable and the second is not: only `spacing_in_row_cm` is curated, no consulted source publishes a row spacing, and `suitability.container_volume_min_l` is the smallest container a crop grows in rather than one plant's share of a shared bed.
+So `Nothing fits this bed today` and `No room in this bed` are unused, on the rule that already silences a task built from a low-confidence field: say nothing rather than invent the second figure.
+`garden/add-planting.ts` carries the whole argument, and a curated footprint is what would close it.
+
 **Never invent a number.**
 Every figure a task states comes from a curated crop record with three citations behind it.
 Nothing averages two sources, and nothing substitutes a constant for a value that exists in the data.
@@ -1409,6 +1439,9 @@ It presses controls from a fresh install to a planted garden, on the branch wher
 Everything else about onboarding either calls the reducer or opens a screen by name, and the visual harness opens every surface by name, which is exactly why a completely unreachable route survived nine slices.
 The four things it stands in for are all outside the app: the device's own location, the geocoder, the climate archive and the forecast.
 Extend this file rather than adding a second walk.
+**A walk cannot press its way through the navigator, so it presses each half.**
+Every screen a stack registers is rendered under this runner and `navigate()` never moves focus, so a walk through a tab asserts that a screen exists rather than that a press reached it.
+`screens/add-planting-walkthrough.test.tsx` therefore drives the Garden tab and the screen its control opens as two halves, joined by the space identifier the tab hands back, which is the whole of what the route does with it.
 **A drawn test that mounts anything reaching the Supabase client has to stand that call down.**
 `apps/app/src/supabase.ts` reads its address out of the build's own manifest and pulls in a URL polyfill only Metro can load, so a screen that reaches it cannot be rendered under this suite.
 Setting up reaches it through `onboarding/post-garden.ts`, which is why the three drawn tests that render onboarding each `vi.mock` that one module.

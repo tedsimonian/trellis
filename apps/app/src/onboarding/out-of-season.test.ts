@@ -232,8 +232,7 @@ describe('the season a gardener gets from it', () => {
 function generousBedOn(today: string): SpaceFacts {
   return {
     exposure: 'outdoor',
-    containerKind: 'raised_bed',
-    depthCm: 90,
+    containers: [{ kind: 'raised_bed', depthCm: 90 }],
     sunHours: 10,
     climate: MINNEAPOLIS,
     today: new Date(`${today}T00:00:00.000Z`),

@@ -18,6 +18,14 @@ import { useFootPadding } from './screen-edges';
  * The bar carries the way back and the name of what the screen is about, and
  * nothing else. The block under it is centred in whatever the bar left, and it
  * grows rather than fills, so a long answer scrolls instead of being clipped.
+ *
+ * A screen that is a list rather than an answer starts at the top instead, and
+ * may pin one control under it, which is the same pair `OnboardingFrame` draws
+ * and for the same two reasons: a list centred in a tall phone reads as having
+ * ended, and the control that closes an act has to stay reachable while the list
+ * scrolls. `scenario-add-planting.html` is what needs both: it is setting up's
+ * own shortlist with the step counter taken off, "and the screen keeps the app
+ * bar it is pushed under instead".
  */
 
 function createStyles(scheme: ColorScheme) {
@@ -32,6 +40,18 @@ function createStyles(scheme: ColorScheme) {
       justifyContent: 'center',
       paddingHorizontal: tokens.layout.screenGutter,
       paddingTop: tokens.space.lg,
+    },
+    // The same stage for a screen that is a list. It starts at the top and takes
+    // the list's own gap above it, which is what `OnboardingFrame` draws.
+    bodyListed: {
+      flexGrow: 1,
+      paddingHorizontal: tokens.layout.screenGutter,
+      paddingTop: tokens.space.md,
+    },
+    // What is pinned under the list, drawn exactly as the flow frame draws it.
+    foot: {
+      gap: tokens.space.xs,
+      paddingHorizontal: tokens.layout.screenGutter,
     },
     // The one block the screen is drawn in: the bar and the block under it take
     // the same left edge and the same width. It fills the page, because the
@@ -64,30 +84,45 @@ export const PUSHED_SCREEN_BODY_ID = 'pushed-screen-body';
  * @param props.backLabel - What a screen reader says in place of the chevron.
  * @param props.onBack - What the way back does.
  * @param props.children - The block, centred in what the bar left.
+ * @param props.foot - One control pinned under it, or null.
+ * @param props.listed - True where the block is a list and starts at the top.
  */
 export function PushedScreen({
   title,
   backLabel,
   onBack,
   children,
+  foot = null,
+  listed = false,
 }: {
   readonly title: string;
   readonly backLabel: string;
   readonly onBack: () => void;
   readonly children: React.ReactNode;
+  readonly foot?: React.ReactNode;
+  readonly listed?: boolean;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const footPadding = useFootPadding(tokens.space.lg);
+  // The card's own gap under whatever is at the bottom, above whatever the phone
+  // reserved for its own navigation. The flow frame's 16 where a control is
+  // pinned, and the block's own 24 where the block itself is the last thing.
+  const footPadding = useFootPadding(foot === null ? tokens.space.lg : tokens.space.md);
   return (
     <View style={styles.page}>
       <ContentBlock style={styles.block}>
         <BackBar backLabel={backLabel} onBack={onBack} title={title} />
         <ScrollView
-          contentContainerStyle={[styles.body, { paddingBottom: footPadding }]}
+          contentContainerStyle={[
+            listed ? styles.bodyListed : styles.body,
+            foot === null && { paddingBottom: footPadding },
+          ]}
           testID={PUSHED_SCREEN_BODY_ID}
         >
           {children}
         </ScrollView>
+        {foot === null ? null : (
+          <View style={[styles.foot, { paddingBottom: footPadding }]}>{foot}</View>
+        )}
       </ContentBlock>
     </View>
   );
