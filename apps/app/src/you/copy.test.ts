@@ -3,13 +3,18 @@ import { describe, expect, it } from 'vitest';
 
 import {
   FROST_WARNINGS_ONLY,
+  NOTIFICATIONS_ARE_OFF,
   NO_BUILD_NUMBER,
   NO_COMMIT,
+  TURN_THEM_ON_IN_YOUR_PHONE_SETTINGS,
   WHENEVER_THEY_COME,
   buildLine,
   commitLine,
+  couldNotSaveSentence,
   digestCaption,
   digestLine,
+  frostPromise,
+  hourBoundLine,
   hourLabel,
   lastFrostLine,
   messagesPerDayLine,
@@ -33,6 +38,12 @@ const AT_SEVEN: Reach = { enabled: true, hourLocal: 7 };
 
 /** The same account with the daily message switched off. */
 const SWITCHED_OFF: Reach = { enabled: false, hourLocal: 7 };
+
+/** A phone that will let the product's messages through, which is the resting state. */
+const DELIVERS = true;
+
+/** One that will not, which is the card's third row state. */
+const REFUSED = false;
 
 describe('what the screen says about the garden’s own place', () => {
   it('names the zone and nothing else, because a zone is a name and not a measurement', () => {
@@ -58,14 +69,16 @@ describe('what the screen says about the garden’s own place', () => {
 
 describe('what the screen says about being reached', () => {
   it('states the count in words and the hour in digits', () => {
-    expect(digestLine(AT_SEVEN)).toBe('One message a day');
-    expect(digestCaption(AT_SEVEN)).toBe('At 7:00, and frost warnings whenever they come');
+    expect(digestLine(AT_SEVEN, DELIVERS)).toBe('One message a day');
+    expect(digestCaption(AT_SEVEN, DELIVERS)).toBe(
+      'At 7:00, and frost warnings whenever they come',
+    );
   });
 
   it('follows the account when the hour is not seven', () => {
     // The whole point of reading the column: a gardener who has moved their
     // digest to the evening must not be told it arrives in the morning.
-    expect(digestCaption({ enabled: true, hourLocal: 19 })).toBe(
+    expect(digestCaption({ enabled: true, hourLocal: 19 }, DELIVERS)).toBe(
       'At 19:00, and frost warnings whenever they come',
     );
   });
@@ -74,7 +87,7 @@ describe('what the screen says about being reached', () => {
     // One message a day is a cap, and the frost interrupt is the one class
     // allowed through it. A row that stated the cap alone would be a lie about
     // what the product does.
-    expect(digestCaption(AT_SEVEN)).toContain('frost warnings whenever they come');
+    expect(digestCaption(AT_SEVEN, DELIVERS)).toContain('frost warnings whenever they come');
   });
 
   it('says messages rather than message if the budget ever rises', () => {
@@ -86,12 +99,78 @@ describe('what the screen says about being reached', () => {
     // frost warning survives it. Both halves have to move together: a heading
     // that still counted messages under a caption promising only frost would
     // state two different products.
-    expect(digestLine(SWITCHED_OFF)).toBe(FROST_WARNINGS_ONLY);
-    expect(digestCaption(SWITCHED_OFF)).toBe(WHENEVER_THEY_COME);
+    expect(digestLine(SWITCHED_OFF, DELIVERS)).toBe(FROST_WARNINGS_ONLY);
+    expect(digestCaption(SWITCHED_OFF, DELIVERS)).toBe(WHENEVER_THEY_COME);
   });
 
   it('names no hour at all with the daily message off, because there is not one', () => {
-    expect(digestCaption(SWITCHED_OFF)).not.toContain(':');
+    expect(digestCaption(SWITCHED_OFF, DELIVERS)).not.toContain(':');
+  });
+
+  it('leads with the condition where the phone will let nothing through', () => {
+    // `screens-daily-message.html`: what the app will do is nothing, so that is
+    // the line the row leads with. A row headed `One message a day` over a phone
+    // that will not deliver one is the row saying something that is not true.
+    expect(digestLine(AT_SEVEN, REFUSED)).toBe(NOTIFICATIONS_ARE_OFF);
+    expect(digestCaption(AT_SEVEN, REFUSED)).toBe(TURN_THEM_ON_IN_YOUR_PHONE_SETTINGS);
+  });
+
+  it('says the same thing whichever answer the account holds, because nothing arrives either way', () => {
+    expect(digestLine(SWITCHED_OFF, REFUSED)).toBe(digestLine(AT_SEVEN, REFUSED));
+    expect(digestCaption(SWITCHED_OFF, REFUSED)).toBe(digestCaption(AT_SEVEN, REFUSED));
+  });
+});
+
+describe('what the screen behind that row says', () => {
+  it('promises the frost warning under the answers, so the smaller one is safe', () => {
+    expect(frostPromise(DELIVERS)).toBe(
+      'A frost warning comes either way. It is the one thing that will not wait until the morning.',
+    );
+  });
+
+  it('puts a condition in front of that promise rather than withdrawing it', () => {
+    // The card: the promise is not true while nothing can be delivered, and the
+    // second sentence is unchanged because it is still what a frost warning is.
+    expect(frostPromise(REFUSED)).toBe(
+      'Once notifications are on, a frost warning comes either way. ' +
+        'It is the one thing that will not wait until the morning.',
+    );
+    expect(frostPromise(REFUSED)).toContain(
+      'It is the one thing that will not wait until the morning.',
+    );
+  });
+
+  it('names both ends of the hour list off the hours it actually offers', () => {
+    // Read rather than written down, so a change to quiet hours cannot leave the
+    // sentence describing a list that is no longer there.
+    expect(hourBoundLine(CHOOSABLE_HOURS)).toBe(
+      'Anything from 7:00 to 20:00. I stay quiet overnight.',
+    );
+    expect(hourBoundLine([9, 10, 11])).toBe('Anything from 9:00 to 11:00. I stay quiet overnight.');
+  });
+
+  it('refuses to state a bound for a list with no hours in it', () => {
+    expect(() => hourBoundLine([])).toThrow(/no hours to offer/u);
+  });
+
+  it('names the answer the account still holds when a change did not land', () => {
+    // The card's own rule for that card: it states what could not be done and
+    // what is still true, and the mark below it has not moved.
+    expect(couldNotSaveSentence(AT_SEVEN)).toBe(
+      'You still get one message a day and nothing has changed. Try again.',
+    );
+    expect(couldNotSaveSentence(SWITCHED_OFF)).toBe(
+      'You still get frost warnings only and nothing has changed. Try again.',
+    );
+  });
+
+  it('states that answer in the row’s own words, so the two cannot drift apart', () => {
+    expect(couldNotSaveSentence(AT_SEVEN).toLowerCase()).toContain(
+      digestLine(AT_SEVEN, DELIVERS).toLowerCase(),
+    );
+    expect(couldNotSaveSentence(SWITCHED_OFF).toLowerCase()).toContain(
+      FROST_WARNINGS_ONLY.toLowerCase(),
+    );
   });
 });
 
@@ -109,8 +188,8 @@ describe('where those two figures come from', () => {
   });
 
   it('is the row the design system draws', () => {
-    expect(digestLine(ACCOUNT_DEFAULT_REACH)).toBe('One message a day');
-    expect(digestCaption(ACCOUNT_DEFAULT_REACH)).toBe(
+    expect(digestLine(ACCOUNT_DEFAULT_REACH, DELIVERS)).toBe('One message a day');
+    expect(digestCaption(ACCOUNT_DEFAULT_REACH, DELIVERS)).toBe(
       'At 7:00, and frost warnings whenever they come',
     );
   });
@@ -132,7 +211,7 @@ describe('the hours the daily message may be moved to', () => {
     // states afterwards cannot be written two different ways.
     expect(hourLabel(7)).toBe('7:00');
     expect(hourLabel(20)).toBe('20:00');
-    expect(digestCaption({ enabled: true, hourLocal: 20 })).toContain(hourLabel(20));
+    expect(digestCaption({ enabled: true, hourLocal: 20 }, DELIVERS)).toContain(hourLabel(20));
   });
 });
 

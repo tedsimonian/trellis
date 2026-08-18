@@ -3,7 +3,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { describe, expect, it, vi } from 'vitest';
 
 import { ThemeProvider } from '../theme';
-import { drawn, holdDown, styleOf } from './drawn.test-helper';
+import { drawn, holdDown, styleOf, type Drawn } from './drawn.test-helper';
 import { PickGroup, PickRow, SQUARED_CORNER } from './pick-row';
 
 /**
@@ -48,6 +48,29 @@ const MANAGE = 'Add, rename or archive a space';
 /** The row whose answer stands on the right. */
 const THEME = 'Theme';
 const SYSTEM = 'System';
+
+/**
+ * How many drawn marks stand at the end of a row.
+ *
+ * A chevron and a tick are both one `Svg`, and which of the two a row carries is
+ * the claim each case names for itself. This counts them, so a row that carries
+ * neither can be told from one that carries either.
+ *
+ * @param root - The row.
+ * @returns How many marks it drew.
+ */
+function marksUnder(root: Drawn): number {
+  let found = 0;
+  for (const child of root.children) {
+    if (typeof child === 'string') continue;
+    found += child.type === 'Svg' ? 1 : marksUnder(child);
+  }
+  return found;
+}
+
+/** Two rows of a list of answers, which is what the hours of the daily message are. */
+const SEVEN = '7:00';
+const EIGHT = '8:00';
 
 /** The heading over a group. */
 const YOUR_GARDEN = 'Your garden';
@@ -132,6 +155,62 @@ describe('a row that leads nowhere', () => {
   });
 });
 
+describe.each(SCHEMES)('a row in a list of answers, in %s', (scheme) => {
+  it('fills the row that stands and ticks it, and does neither to the others', async () => {
+    // `screens-daily-message.html` is explicit that both are needed and neither
+    // may be dropped: `bg.sunken` on the canvas measures 1.11 in light and 1.06
+    // in dark, so it carries nothing on its own, and without it the tick has no
+    // row to sit in.
+    await draw(
+      <>
+        <PickRow label={SEVEN} onPress={() => undefined} selected />
+        <PickRow label={EIGHT} onPress={() => undefined} selected={false} />
+      </>,
+      scheme,
+    );
+
+    const standing = screen.getByRole('button', { name: SEVEN });
+    const other = screen.getByRole('button', { name: EIGHT });
+
+    expect(styleOf(standing)['backgroundColor']).toBe(color('bg.sunken', scheme));
+    expect(styleOf(other)['backgroundColor']).toBeUndefined();
+  });
+
+  it('announces the answer that stands as well as drawing it', async () => {
+    await draw(
+      <>
+        <PickRow label={SEVEN} onPress={() => undefined} selected />
+        <PickRow label={EIGHT} onPress={() => undefined} selected={false} />
+      </>,
+      scheme,
+    );
+
+    expect(screen.getByRole('button', { name: SEVEN }).props['accessibilityState']).toMatchObject({
+      selected: true,
+    });
+    expect(screen.getByRole('button', { name: EIGHT }).props['accessibilityState']).toMatchObject({
+      selected: false,
+    });
+  });
+
+  it('promises no destination, because a list of answers leads nowhere', async () => {
+    // The chevron and the tick are two different claims. A row in a list of
+    // answers carries the one that is true of it, so the row that stands draws a
+    // mark and the row that does not draws nothing at all. The same row with no
+    // answer to give would carry a chevron, which is the case above.
+    await draw(
+      <>
+        <PickRow label={SEVEN} onPress={() => undefined} selected />
+        <PickRow label={EIGHT} onPress={() => undefined} selected={false} />
+      </>,
+      scheme,
+    );
+
+    expect(marksUnder(drawn(screen.getByText(SEVEN).parent?.parent, 'row that stands'))).toBe(1);
+    expect(marksUnder(drawn(screen.getByText(EIGHT).parent?.parent, 'row that does not'))).toBe(0);
+  });
+});
+
 describe.each(SCHEMES)('a row whose answer stands on the right, in %s', (scheme) => {
   it('states the answer in words at the secondary step', async () => {
     await draw(<PickRow label={THEME} onPress={() => undefined} value={SYSTEM} />, scheme);
@@ -163,11 +242,14 @@ describe('a group', () => {
   it('draws its heading as an uppercase kicker in the quiet ink', async () => {
     await draw(<PickGroup label={YOUR_GARDEN} rows={[{ label: ZONE }]} />, 'light');
 
+    // `labelSmall`, which is what `component-surfaces.html` draws all three of
+    // this tab's headings at, down to the 0.9 tracking. It was `label`, one step
+    // up, until 2026-08-18.
     expect(styleOf(screen.getByText(YOUR_GARDEN))).toMatchObject({
       color: color('text.muted', 'light'),
-      fontSize: tokens.type.scale.label.size,
-      fontWeight: tokens.type.scale.label.weight,
-      letterSpacing: tokens.type.scale.label.letterSpacing,
+      fontSize: tokens.type.scale.labelSmall.size,
+      fontWeight: tokens.type.scale.labelSmall.weight,
+      letterSpacing: tokens.type.scale.labelSmall.letterSpacing,
       textTransform: 'uppercase',
     });
   });

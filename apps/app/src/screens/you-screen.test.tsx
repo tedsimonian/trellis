@@ -11,12 +11,14 @@ import type { UnitPreferencesHandle } from '../use-unit-preferences';
 import {
   ACCOUNT,
   HOW_I_REACH_YOU,
+  NOTIFICATIONS_ARE_OFF,
   MEASUREMENTS,
   SEE_THE_GARDEN,
   SIGN_OUT,
   TEMPERATURE,
   THEME,
   THE_APP,
+  TURN_THEM_ON_IN_YOUR_PHONE_SETTINGS,
   YOUR_GARDEN,
   YOU_TITLE,
   digestCaption,
@@ -44,6 +46,23 @@ import { YouScreen } from './you-screen';
 
 /** The palette the screen is drawn in, swapped per test. */
 const palette = vi.hoisted<{ scheme: ColorScheme }>(() => ({ scheme: 'light' }));
+
+/** What the phone says about letting messages through, swapped per test. */
+const platform = vi.hoisted<{ permission: 'granted' | 'denied' }>(() => ({
+  permission: 'granted',
+}));
+
+/**
+ * The notification permission, fixed rather than read.
+ *
+ * The real hook is a platform call and an `AppState` subscription, and both are
+ * proved in `notify/permission-watch.test.ts`. Replacing it is what lets this
+ * file draw the daily-message row in each of its three states.
+ */
+vi.mock('../notify/use-permission', () => ({
+  useNotificationPermission: () => platform.permission,
+  refreshNotificationPermission: () => undefined,
+}));
 
 /** What the theme row was told to become, so a press can be read back. */
 const chosen = vi.hoisted<{ value: string | null }>(() => ({ value: null }));
@@ -87,7 +106,6 @@ function reachHandle(reach: Reach = ACCOUNT_DEFAULT_REACH, ready = true): ReachH
     saveFailed: false,
     setEnabled: () => undefined,
     setHour: () => undefined,
-    retry: () => undefined,
   };
 }
 
@@ -134,7 +152,9 @@ function unitsHandle(
  *
  * @param scheme - The palette to draw it in.
  * @param units - The two unit settings, or the metric defaults.
- * @param leads - Where each of the three rows that lead somewhere goes.
+ * @param leads - Where each of the four rows that lead somewhere goes.
+ * @param reach - What the account says about being reached.
+ * @param notifications - What the phone says about letting messages through.
  */
 async function draw(
   scheme: ColorScheme,
@@ -146,9 +166,11 @@ async function draw(
     readonly message?: () => void;
   } = {},
   reach: ReachHandle = reachHandle(),
+  notifications: 'granted' | 'denied' = 'granted',
 ): Promise<void> {
   palette.scheme = scheme;
   chosen.value = null;
+  platform.permission = notifications;
   await render(
     <ThemeProvider>
       <SeededSeasonProvider>
@@ -194,8 +216,8 @@ describe.each(SCHEMES)('the shape of the screen, in %s', (scheme) => {
   it('states what the account says about being reached, rather than a written-down hour', async () => {
     await draw(scheme);
 
-    expect(screen.getByText(digestLine(ACCOUNT_DEFAULT_REACH))).toBeTruthy();
-    expect(screen.getByText(digestCaption(ACCOUNT_DEFAULT_REACH))).toBeTruthy();
+    expect(screen.getByText(digestLine(ACCOUNT_DEFAULT_REACH, true))).toBeTruthy();
+    expect(screen.getByText(digestCaption(ACCOUNT_DEFAULT_REACH, true))).toBeTruthy();
   });
 
   it('states the address that is signed in, under the account row’s own name', async () => {
@@ -233,20 +255,26 @@ describe('what leads somewhere, and what does not', () => {
     expect(opened).toHaveBeenCalledTimes(1);
   });
 
-  it('leaves the digest as a statement, not as a button', async () => {
-    await draw('light');
+  it('opens the daily message from the row that states it', async () => {
+    const opened = vi.fn();
+    await draw('light', unitsHandle().handle, { message: opened });
 
-    // The screen behind that row is built. What is missing is a design card
-    // drawing either of its two controls, so `you/message-entry.ts` holds it
-    // back and the row is a statement. The chevron follows the handler, so this
-    // is one decision and not two, and flipping that constant is what makes the
-    // row a button. It is asserted here rather than assumed because a helpful
-    // later change could wire the handler in without noticing the constant.
-    const names = screen
-      .getAllByRole('button')
-      .map((control) => String(control.props['accessibilityLabel'] ?? ''));
+    await userEvent.press(screen.getByRole('button', { name: /message a day/u }));
 
-    expect(names.some((name) => name.includes('message a day'))).toBe(false);
+    expect(opened).toHaveBeenCalledTimes(1);
+  });
+
+  it('leads with what the phone will do where it will do nothing', async () => {
+    await draw('light', unitsHandle().handle, {}, reachHandle(), 'denied');
+
+    // `screens-daily-message.html` draws a third row state, and the chevron
+    // stays on it, "because the screen behind it is where the way through is".
+    expect(screen.getByText(NOTIFICATIONS_ARE_OFF)).toBeTruthy();
+    expect(screen.getByText(TURN_THEM_ON_IN_YOUR_PHONE_SETTINGS)).toBeTruthy();
+    expect(screen.queryByText(digestLine(ACCOUNT_DEFAULT_REACH, true))).toBeNull();
+    expect(
+      screen.getByRole('button', { name: new RegExp(NOTIFICATIONS_ARE_OFF, 'u') }),
+    ).toBeTruthy();
   });
 
   it('states nothing about being reached until the account has answered', async () => {
@@ -257,7 +285,7 @@ describe('what leads somewhere, and what does not', () => {
     // daily message off that it was still on for as long as the read took. The
     // heading stays, because the group is the design system's own.
     expect(screen.getByText(HOW_I_REACH_YOU)).toBeTruthy();
-    expect(screen.queryByText(digestLine(ACCOUNT_DEFAULT_REACH))).toBeNull();
+    expect(screen.queryByText(digestLine(ACCOUNT_DEFAULT_REACH, true))).toBeNull();
   });
 
   it('carries no way out of its own, because the account screen holds it', async () => {

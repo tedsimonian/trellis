@@ -169,17 +169,30 @@ export interface AppSurface {
   /**
    * What the daily message is doing, where this surface is about it.
    *
-   * `on` or `off`, and naming either one does two things, because they are one
-   * request. `apps/app/src/you/reach-account.harness.ts` answers the two columns
-   * `profiles` holds, and `you/message-entry.harness.ts` opens the row, which
-   * the shipped app does not: the screen behind it is held back by
-   * `you/message-entry.ts` until the design system draws its two controls, so
-   * without this it has no picture at all in either palette.
+   * `on` or `off`. `apps/app/src/you/reach-account.harness.ts` answers the two
+   * columns `profiles` holds, because the session the harness seeds is a stub
+   * the real project would refuse and a live read would leave the row off every
+   * picture of the tab.
    *
-   * A surface that leaves it off gets the row exactly as the app draws it, which
-   * is a statement with no chevron, and an account reached once a day at seven.
+   * A surface that leaves it off gets an account reached once a day at seven,
+   * which is what a fresh one holds.
    */
   readonly reachAt?: 'on' | 'off';
+
+  /**
+   * Whether the phone will let anything through, where this surface is about
+   * that.
+   *
+   * `off` is the only name it takes, and it draws the refused state:
+   * `screens-daily-message.html`'s plain card, its outlined way out to the
+   * phone's own settings, and the promise with its condition in front of it.
+   * `apps/app/src/notify/use-permission.harness.ts` answers it.
+   *
+   * A surface that leaves it off gets a phone that delivers, which is the
+   * resting state of every other picture. It has to be said rather than read,
+   * because a browser answers the real platform call with a refusal.
+   */
+  readonly notificationsAt?: 'off';
 
   /**
    * Whether reaching this surface answers one of the gardener's own jobs.
@@ -503,8 +516,14 @@ const ZONE_ROW = 'Zone';
 const DAILY_MESSAGE_ROW = 'One message a day';
 const DAILY_MESSAGE_OFF_ROW = 'Frost warnings only';
 
+/** The same row on a phone that will let nothing through, which is its third state. */
+const DAILY_MESSAGE_REFUSED_ROW = 'Notifications are off';
+
 /** The heading over the hours, which only that screen draws and only while it is on. */
 const WHEN_IT_ARRIVES = 'When it arrives';
+
+/** The heading on the card that screen puts up when nothing can be delivered. */
+const NOTIFICATIONS_ARE_OFF_FOR_TRELLIS = 'Notifications are off for Trellis';
 
 /** The answer that stands when it is off, which is the same words the row carries. */
 const FROST_WARNINGS_ONLY = DAILY_MESSAGE_OFF_ROW;
@@ -991,6 +1010,19 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // check is the answer that stands instead. There is no hour to name.
     drawnWhen: FROST_WARNINGS_ONLY,
     steps: ['You', DAILY_MESSAGE_OFF_ROW],
+  },
+  {
+    name: 'daily-message-refused',
+    summary: 'The same screen on a phone that will let nothing through.',
+    signedIn: true,
+    reachAt: 'on',
+    notificationsAt: 'off',
+    titledWhen: 'Message',
+    // The card at the top of the screen, which is the whole of what this state
+    // adds. The heading rather than the sentence, because it is the line the
+    // gardener reads first and the one the row behind it repeats.
+    drawnWhen: NOTIFICATIONS_ARE_OFF_FOR_TRELLIS,
+    steps: ['You', DAILY_MESSAGE_REFUSED_ROW],
   },
   {
     name: 'account',

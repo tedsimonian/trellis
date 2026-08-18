@@ -226,6 +226,22 @@ export function weatherLine(day: ForecastDay, units: UnitPreferences): WeatherLi
 }
 
 /**
+ * A phrase as the thing it opens spells it.
+ *
+ * The one place this app changes the case of copy, and it exists because two
+ * surfaces state the same phrase in two positions: the counted line opens on a
+ * number and the finished sentence carries the same word mid-clause, and the
+ * You tab's daily-message row opens on an answer the card's failure card states
+ * mid-sentence. Writing each phrase twice would be two strings to keep in step.
+ *
+ * @param phrase - The phrase, as a sentence carries it.
+ * @returns The same phrase with a capital first letter.
+ */
+export function capitalised(phrase: string): string {
+  return phrase.charAt(0).toUpperCase() + phrase.slice(1);
+}
+
+/**
  * The same count, as the first word of a sentence spells it.
  *
  * The counted line opens on the number, so the number is capitalised there. The
@@ -236,8 +252,7 @@ export function weatherLine(day: ForecastDay, units: UnitPreferences): WeatherLi
  * @returns The word or the digits, with a capital first letter.
  */
 export function countWordCapitalised(count: number): string {
-  const word = countWord(count);
-  return word.charAt(0).toUpperCase() + word.slice(1);
+  return capitalised(countWord(count));
 }
 
 /**

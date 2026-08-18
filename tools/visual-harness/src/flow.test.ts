@@ -204,7 +204,8 @@ describe('what a phone can be driven to', () => {
     ['onboarding-live', 'localStorage'],
     ['season-sheet-garden', 'fixture garden'],
     ['account-working', 'google-auth.harness.ts'],
-    ['daily-message', 'message-entry.harness.ts'],
+    ['daily-message', 'reach-account.harness.ts'],
+    ['daily-message-refused', 'use-permission.harness.ts'],
     ['diary-loading', 'use-diary.harness.ts'],
     ['diary-filed', "gardener's own jobs"],
   ])('refuses %s, and says why', (name, because) => {

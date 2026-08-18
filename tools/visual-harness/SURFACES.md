@@ -63,7 +63,7 @@ The three fractional steps are named after the state machine's own transitions r
 
 ## The app side
 
-Sixty names, which is what `pnpm shots:app --list` prints.
+Sixty-one names, which is what `pnpm shots:app --list` prints.
 Two of the prototype's onboarding states still have no counterpart, and each is missing for a stated reason rather than by omission.
 `onboarding-1-allow` is the operating system's own permission sheet, which the app raises and does not draw, so there is nothing of the app's in that picture.
 `onboarding-3` is the camera route, which is not built: the app has no way to read a photograph, and the three facts that screen states back could only be invented.
@@ -92,10 +92,10 @@ The other six are one status each, and they exist because `component-status-line
 Each is one space holding one job, because the day draws at most four cards and a stack would bury whichever status the order put last.
 `apps/app/src/garden/harness-garden.test.ts` runs the real day builder over all six and fails if a window drifts off the status it is named for.
 
-The two daily-message surfaces are reached by pressing the row, but the shipped app does not let that row be pressed.
-`apps/app/src/you/message-entry.ts` holds the screen back behind one constant until the design system draws its two controls, so `you/message-entry.harness.ts` opens it for the harness and for nothing else.
-A picture of the You tab still shows the row exactly as a gardener sees it, which is a statement with no chevron, because only a surface that names `reachAt` asks for the row to open.
+The three daily-message surfaces are reached by pressing the row, which the shipped app now lets a gardener press.
+`screens-daily-message.html` governs the screen behind it as of 17 August 2026, so `apps/app/src/you/message-entry.ts` no longer holds it back and there is no stand-in for the row at all.
 `you/reach-account.harness.ts` answers the two account columns behind it, on every signed-in surface: the session the harness seeds is a stub the real project would refuse, so a live read would leave the row off every picture of the tab.
+`notify/use-permission.harness.ts` answers the third one, because a browser refuses notifications outright and every picture of the tab would otherwise draw the refused state rather than the resting one.
 
 `read-build-identity.harness.ts` is the same shape, on the three `account` surfaces.
 The Account screen names the build drawing it, and both of those figures come off an installed copy: `expo-application` answers nothing in a browser and no build worker published a commit into a bundle the development server made, so every picture would otherwise draw the block's absent state.
@@ -144,8 +144,9 @@ The task detail view is pushed over the Tasks tab rather than being a fifth dest
 | `garden-plan-held`        | Stub session, the Garden tab, then the add card at the foot of the row under the plot.     | None. The design system writes no tier voice, so the words are an extension staged in `docs/design-requests/2026-08-13-reaching-a-cap.md`.                                                                                                                                                       |
 | `place`                   | Stub session, the You tab, then the row that states the zone.                              | None. The prototype draws the chevron and no screen behind it, and no card draws it either.                                                                                                                                                                                                      |
 | `place-source`            | The same, then the control called Where these numbers come from.                           | None, for the same reason.                                                                                                                                                                                                                                                                       |
-| `daily-message`           | Stub session, the You tab, then the row that states the daily message.                     | None, and no card either: the design system draws neither control this screen carries.                                                                                                                                                                                                           |
-| `daily-message-off`       | The same, with the account saying the daily message is off, so no hour is offered.         | None, for the same reason. It is the state the scenario writes no copy at all for.                                                                                                                                                                                                               |
+| `daily-message`           | Stub session, the You tab, then the row that states the daily message.                     | None. `screens-daily-message.html` draws it.                                                                                                                                                                                                                                                     |
+| `daily-message-off`       | The same, with the account saying the daily message is off, so no hour is offered.         | None. `screens-daily-message.html` draws it.                                                                                                                                                                                                                                                     |
+| `daily-message-refused`   | The same, with the phone saying notifications are off for Trellis.                         | None. `screens-daily-message.html` draws it.                                                                                                                                                                                                                                                     |
 | `account`                 | Stub session, the You tab, then the row that names the account.                            | No prototype counterpart. `component-sign-out.html` draws it.                                                                                                                                                                                                                                    |
 | `account-working`         | The same, then the control called Sign out, with a sign-out that never answers.            | No prototype counterpart. `component-sign-out.html` draws it.                                                                                                                                                                                                                                    |
 | `account-failed`          | The same, with a sign-out that refuses.                                                    | No prototype counterpart. `component-sign-out.html` draws it.                                                                                                                                                                                                                                    |
@@ -191,7 +192,7 @@ A step that opens an animated surface is waited out rather than raced: `STEP_SET
 ## The device route
 
 `--via device` drives a real phone to a surface rather than photographing whatever is open, so it accepts the same names as the app side and they mean the same screens.
-It reaches 13 of the 60 and refuses the other 47 by name.
+It reaches 13 of the 61 and refuses the other 48 by name.
 `pnpm shots:app --via device --list` prints the whole table, with the reason on each refusal.
 
 **Reachable.**
@@ -222,12 +223,13 @@ A surface that trips two rules is counted once, under the first that holds, whic
 | 13    | every `day-*`, `garden-index`, `garden-space`, `garden-count`, `garden-allotment`, `garden-allotment-quiets`, `garden-crowded`, `season-sheet-garden` | Each is drawn on a fixture garden, which is linked in off a `localStorage` mark.                                                                |
 | 5     | every `signin-*`                                                                                                                                      | Each is drawn with no session, and the only way to reach that on a phone is `clearState`, which would sign the captain out of their own garden. |
 | 5     | every `notice-*`                                                                                                                                      | The quiet strip's state is named off a `localStorage` mark, and four of the five cannot be arrived at on a phone either.                        |
-| 2     | `daily-message`, `daily-message-off`                                                                                                                  | The screen is opened off a `localStorage` mark, and the shipped row carries no handler.                                                         |
+| 2     | `daily-message`, `daily-message-off`                                                                                                                  | The account behind the row is answered off a `localStorage` mark.                                                                               |
 | 2     | `account-working`, `account-failed`                                                                                                                   | Both are driven by the sign-in stand-in, which reads its state out of `localStorage`.                                                           |
+| 1     | `daily-message-refused`                                                                                                                               | The refusal is answered off a `localStorage` mark, and a phone cannot be driven into one it has already been asked about.                       |
 | 1     | `diary-loading`                                                                                                                                       | The diary is held unread off a `localStorage` mark.                                                                                             |
 | 1     | `diary-filed`                                                                                                                                         | Reaching it answers one of the captain's own jobs, which files a real entry in their real diary.                                                |
 
-41 of the 47 are the same fact wearing different clothes.
+42 of the 48 are the same fact wearing different clothes.
 The browser route reaches a stand-in by writing a mark into `localStorage` before the bundle loads; Hermes has no `localStorage`, so on a phone every mark reads as absent and the stand-in delegates to the real module and draws the real thing.
 Lifting that is a change to the app, not to this harness: the stand-ins would have to take their answer from somewhere Hermes has, such as an intent extra on the launch, and `use-onboarding.harness.ts` is where it would start.
 

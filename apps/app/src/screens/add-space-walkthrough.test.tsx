@@ -113,6 +113,17 @@ vi.mock('expo-constants', () => ({
 vi.mock('../supabase', () => ({ supabase: null }));
 
 /**
+ * The notification permission, which is `expo-notifications` and an `AppState`
+ * subscription. The module cannot be loaded in this runner at all, which is why
+ * `notify/use-push` is replaced beside it, and the You tab's daily-message row
+ * draws this answer. `notify/permission-watch.test.ts` holds the rule.
+ */
+vi.mock('../notify/use-permission', () => ({
+  useNotificationPermission: () => 'granted',
+  refreshNotificationPermission: () => undefined,
+}));
+
+/**
  * The phone's own location, which adding a space never asks for.
  *
  * Where the garden is is an account fact carried over from the season, so this

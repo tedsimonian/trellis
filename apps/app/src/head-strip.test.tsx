@@ -104,6 +104,17 @@ vi.mock('expo-location', () => ({
 /** Push registration, which is the platform's own permission dialog and draws nothing. */
 vi.mock('./notify/use-push', () => ({ usePushRegistration: () => undefined }));
 
+/**
+ * The notification permission, which is `expo-notifications` and an `AppState`
+ * subscription. The module cannot be loaded in this runner at all, which is why
+ * `notify/use-push` is replaced beside it, and the You tab's daily-message row
+ * draws this answer. `notify/permission-watch.test.ts` holds the rule.
+ */
+vi.mock('./notify/use-permission', () => ({
+  useNotificationPermission: () => 'granted',
+  refreshNotificationPermission: () => undefined,
+}));
+
 /** The system bars, which are the platform rather than a drawn surface. */
 vi.mock('./system-bars', () => ({ SystemBars: () => null }));
 
