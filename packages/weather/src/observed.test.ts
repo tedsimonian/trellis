@@ -115,7 +115,7 @@ describe('the replay note', () => {
  * `pnpm weather:record` reads the same free host onboarding derives a climate
  * cell from, and the walkthrough of 17 August 2026 watched that host accept TLS
  * connections and answer nothing at all for about two minutes. The recording had
- * no retry then and was lost. It shares `readArchive` now, so these tests are
+ * no retry then and was lost. It shares `readOpenMeteo` now, so these tests are
  * the weather half of `packages/climate/src/archive.test.ts`: take the shared
  * read back out and the first two fail.
  */

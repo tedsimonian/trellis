@@ -13,6 +13,7 @@
   "dependencies": {
     "@trellis/config": "workspace:*",
     "@trellis/domain": "workspace:*",
+    "@trellis/open-meteo": "workspace:*",
     "yaml": "^2.8.1",
     "zod": "^4.1.12"
   }
