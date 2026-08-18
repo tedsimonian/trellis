@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { anythingDrifted, compare, coverageOf, runCouldNotDoItsJob } from './compare.js';
 import { captureFileName, DEVICE_HEIGHT, DEVICE_WIDTH } from './device.js';
-import { canvasOf, fill, writeRaster } from './raster.js';
+import { canvasOf, fill, writeRaster, type Canvas } from './raster.js';
 import {
   appliesTo,
   authorityOf,
@@ -48,6 +48,18 @@ const BAND = { x: 0, y: 600, width: DEVICE_WIDTH, height: DEVICE_HEIGHT - 600 };
 
 /** A part of the screen the two pictures agree about, which is what makes an entry stale. */
 const AGREEING = { x: 0, y: 0, width: DEVICE_WIDTH, height: 100 };
+
+/**
+ * A mark every picture here carries, in the same place and the same colour.
+ *
+ * Not part of what this file is about. The comparison refuses a picture of one
+ * flat colour, because that is what a capture of a page that drew no screen
+ * looks like, so a stand-in painted entirely in one colour would be refused
+ * before any register entry was read. It sits between `AGREEING` and `BAND` so
+ * that it is inside neither, and it is identical on both sides so that nothing
+ * measured below moves because of it.
+ */
+const DRAWN_MARK = { x: 16, y: 200, width: 120, height: 24 };
 
 /** The entry that excuses the band, which is the difference that is really there. */
 const REAL: Divergence = {
@@ -155,12 +167,17 @@ describe('a register read against real pictures', () => {
 
   beforeAll(async () => {
     directory = await mkdtemp(join(tmpdir(), 'trellis-register-'));
-    const proto = canvasOf(DEVICE_WIDTH, DEVICE_HEIGHT, GROUND);
-    const striped = canvasOf(DEVICE_WIDTH, DEVICE_HEIGHT, GROUND);
+    const ground = (): Canvas => {
+      const canvas = canvasOf(DEVICE_WIDTH, DEVICE_HEIGHT, GROUND);
+      fill(canvas, DRAWN_MARK, DRIFTED);
+      return canvas;
+    };
+    const proto = ground();
+    const striped = ground();
     for (let row = BAND.y; row < BAND.y + BAND.height; row += STRIPE * 2) {
       fill(striped, { x: BAND.x, y: row, width: BAND.width, height: STRIPE }, DRIFTED);
     }
-    const repainted = canvasOf(DEVICE_WIDTH, DEVICE_HEIGHT, GROUND);
+    const repainted = ground();
     fill(repainted, BAND, DRIFTED);
     for (const surface of ['tasks', 'you']) {
       await writeRaster(join(directory, captureFileName(surface, 'light', 'proto')), proto);

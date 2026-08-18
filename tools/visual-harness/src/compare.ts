@@ -27,7 +27,7 @@ import {
   type PairMeasurement,
   type Score,
 } from './measure.js';
-import { readRaster, type Raster } from './raster.js';
+import { isOneColour, readRaster, type Raster } from './raster.js';
 import type { Region } from './region.js';
 import {
   appliesTo,
@@ -47,7 +47,9 @@ export type Outcome =
   /** The register took the whole picture out, so nothing was judged. */
   | 'excluded'
   /** One of the two pictures is not on the disk. */
-  | 'missing';
+  | 'missing'
+  /** One of the two pictures is on the disk and drew nothing. */
+  | 'blank';
 
 /** One register entry, as it was applied to one pair. */
 export interface AppliedExclusion {
@@ -80,6 +82,14 @@ export interface PairOutcome {
   /** The picture files that were asked for and are not there. */
   readonly absent: readonly string[];
   /**
+   * The picture files that are there and carry one colour and nothing else.
+   *
+   * Paths rather than surface names, because the prototype's side of a pair is
+   * read from the output directory or from the checked-in baseline and the one
+   * that has to be retaken is the one that was read.
+   */
+  readonly blank: readonly string[];
+  /**
    * Where the two pictures were actually read from, or null when one was absent.
    *
    * Recorded rather than derived a second time, because a prototype picture can
@@ -88,6 +98,16 @@ export interface PairOutcome {
    * output directory and fail on a picture the comparison had just read.
    */
   readonly sources: PairSources | null;
+}
+
+/** One pair's two pictures, read, with where each of them came from. */
+interface PairPictures {
+  /** The prototype's picture. */
+  readonly proto: Raster;
+  /** The app's picture. */
+  readonly app: Raster;
+  /** Where the two were read from. */
+  readonly sources: PairSources;
 }
 
 /** Where one pair's two pictures were read from. */
@@ -172,7 +192,7 @@ async function picturesFor(
   pair: Pairing,
   theme: Theme,
   width: number,
-): Promise<{ proto: Raster; app: Raster; sources: PairSources } | { absent: readonly string[] }> {
+): Promise<PairPictures | { absent: readonly string[] }> {
   const files = filesFor(pair, theme, width);
   const proto = await found(files.proto, [request.directory, request.baseline]);
   const app = await found(files.app, [request.directory]);
@@ -286,7 +306,20 @@ async function comparePairAt(
       measurement: null,
       exclusions: [],
       absent: pictures.absent,
+      blank: [],
       sources: null,
+    };
+  }
+  const blank = blankPictures(pictures);
+  if (blank.length > 0) {
+    return {
+      ...shared,
+      outcome: 'blank',
+      measurement: null,
+      exclusions: [],
+      absent: [],
+      blank,
+      sources: pictures.sources,
     };
   }
   const maps = comparePair(pictures.proto, pictures.app);
@@ -301,8 +334,27 @@ async function comparePairAt(
     measurement,
     exclusions,
     absent: [],
+    blank: [],
     sources: pictures.sources,
   };
+}
+
+/**
+ * Which of a pair's two pictures drew nothing.
+ *
+ * Both sides are asked, because a capture that produced one flat colour is the
+ * same failure whichever side took it, and the sentence a run prints names the
+ * file so that the reader knows which one to retake.
+ *
+ * @param pictures - The two pictures and where they were read from.
+ * @returns The paths of the ones that carry one colour, in reading order.
+ */
+function blankPictures(pictures: PairPictures): readonly string[] {
+  const sides = [
+    { raster: pictures.proto, path: pictures.sources.proto },
+    { raster: pictures.app, path: pictures.sources.app },
+  ];
+  return sides.filter((side) => isOneColour(side.raster)).map((side) => side.path);
 }
 
 /**
@@ -440,6 +492,8 @@ export interface CoverageCounts {
   readonly excluded: number;
   /** Pairs whose pictures are not on the disk. */
   readonly missing: number;
+  /** Pairs one of whose pictures is on the disk and drew nothing. */
+  readonly blank: number;
   /** Surfaces photographed on one side with nothing to judge them against. */
   readonly withoutCounterpart: number;
   /** Of the pairs judged, how many matched. */
@@ -461,6 +515,7 @@ export function coverageOf(comparison: Comparison): CoverageCounts {
     compared: count('matches') + count('drifted'),
     excluded: count('excluded'),
     missing: count('missing'),
+    blank: count('blank'),
     withoutCounterpart: comparison.withoutCounterpart.length,
     matched: count('matches'),
     widths: comparison.widths.length,
@@ -470,12 +525,17 @@ export function coverageOf(comparison: Comparison): CoverageCounts {
 /**
  * Whether the run could not do its job, which always fails the command.
  *
- * Three things, and none of them is a finding about the app. A register entry
+ * Four things, and none of them is a finding about the app. A register entry
  * that cannot be read, or one whose region the two sides now agree about, means
  * the exclusions cannot be trusted. A pair with a picture missing means that
- * pair was not looked at. Each of those is the instrument being broken or the
- * work having silently skipped, and a run that reported either while exiting 0
- * would be a check that passes by not having run.
+ * pair was not looked at. A pair with a blank picture means the same, and it is
+ * the one of the four that hid: a picture that is present and empty was scored
+ * eight times before anybody read it, because every check the harness had asked
+ * whether a file was there rather than whether anything was in it.
+ *
+ * Each of those is the instrument being broken or the work having silently
+ * skipped, and a run that reported any of them while exiting 0 would be a check
+ * that passes by not having run.
  *
  * @param comparison - The run.
  * @returns Whether the run is untrustworthy.
@@ -484,7 +544,7 @@ export function runCouldNotDoItsJob(comparison: Comparison): boolean {
   return (
     comparison.registerFaults.length > 0 ||
     comparison.stale.length > 0 ||
-    comparison.pairs.some((pair) => pair.outcome === 'missing')
+    comparison.pairs.some((pair) => pair.outcome === 'missing' || pair.outcome === 'blank')
   );
 }
 

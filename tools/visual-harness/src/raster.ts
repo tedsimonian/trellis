@@ -91,6 +91,32 @@ export async function writeRaster(path: string, raster: Raster): Promise<void> {
   await writeFile(path, encode({ width, height, data: rgb, channels: CHANNELS, depth: 8 }));
 }
 
+/**
+ * Whether a picture is one flat colour and nothing else.
+ *
+ * A capture that carries a single colour drew nothing. The prototype's
+ * read-back was photographed at a step its state machine no longer has for two
+ * days, and every one of those pictures was 334,544 pixels of the canvas
+ * colour; the comparison scored the app against them eight times and said
+ * nothing, because a file that is present passes every check a file that is
+ * absent fails. So this is the same failure as a missing picture and is read
+ * the same way, in `compare.ts`.
+ *
+ * Deliberately the whole of the test. One colour is what a page that rendered
+ * no screen produces, and anything finer would be this instrument judging the
+ * quality of a capture rather than saying whether one happened.
+ *
+ * @param raster - The picture.
+ * @returns Whether every pixel is the same colour.
+ */
+export function isOneColour(raster: Raster): boolean {
+  const { rgb } = raster;
+  for (let at = CHANNELS; at < rgb.length; at += 1) {
+    if (rgb[at] !== rgb[at % CHANNELS]) return false;
+  }
+  return true;
+}
+
 /** A picture that can still be drawn into. */
 export interface Canvas extends Raster {
   /** Red, green and blue for every pixel, in reading order. */

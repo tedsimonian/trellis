@@ -370,12 +370,12 @@ export const PROTOTYPE_SURFACES: readonly PrototypeSurface[] = [
   },
   {
     name: 'onboarding-1-ask',
-    summary: 'Onboarding, the app asking before the operating system does.',
+    summary: "Onboarding, the operating system's own permission sheet over a dimmed step one.",
     state: { flow: 'onboarding', step: 1.5 },
   },
   {
     name: 'onboarding-1-allow',
-    summary: "Onboarding, the operating system's own permission sheet.",
+    summary: 'Onboarding, step 1c: the place it found, its zone and its two frost dates.',
     state: { flow: 'onboarding', step: 1.8 },
   },
   {
@@ -385,13 +385,28 @@ export const PROTOTYPE_SURFACES: readonly PrototypeSurface[] = [
   },
   {
     name: 'onboarding-3',
-    summary: 'Onboarding, step three.',
+    summary: 'Onboarding, step three, question one of four: what will you plant in.',
     state: { flow: 'onboarding', step: 3 },
   },
   {
-    name: 'onboarding-3-photo',
-    summary: 'Onboarding, the photo step.',
-    state: { flow: 'onboarding', step: 3.5 },
+    name: 'onboarding-3-q2',
+    summary: 'Onboarding, step three, question two: how long is each bed.',
+    state: { flow: 'onboarding', step: 3.2 },
+  },
+  {
+    name: 'onboarding-3-q3',
+    summary: 'Onboarding, step three, question three: what is beside it.',
+    state: { flow: 'onboarding', step: 3.4 },
+  },
+  {
+    name: 'onboarding-3-q4',
+    summary: 'Onboarding, step three, question four: what is over the top of it.',
+    state: { flow: 'onboarding', step: 3.6 },
+  },
+  {
+    name: 'onboarding-3-read-back',
+    summary: 'Onboarding, the read-back the four questions end on.',
+    state: { flow: 'onboarding', step: 3.8 },
   },
   {
     name: 'onboarding-4',
@@ -428,12 +443,11 @@ export const PROTOTYPE_SURFACES: readonly PrototypeSurface[] = [
 /**
  * The surfaces the app has today.
  *
- * The gap against the prototype's twenty-seven is the point of the instrument
- * rather than a shortcoming of it. Three of the prototype's onboarding states
- * have no counterpart and are named where they are missed: `onboarding-1-allow`
- * is the operating system's own permission sheet, which the app raises and does
- * not draw, and `onboarding-3` and `onboarding-3-photo` are the camera route,
- * which is not built. The lock screen is a later slice.
+ * The gap against the prototype's own catalogue is the point of the instrument
+ * rather than a shortcoming of it. One of the prototype's onboarding states has
+ * no counterpart and is named where it is missed: `onboarding-1-ask` is the
+ * operating system's own permission sheet, which the app raises and does not
+ * draw. The lock screen is a later slice.
  *
  * The garden surfaces after the first and the second season sheet are drawn on a
  * fixture garden, for the reason `fixtureGarden` gives, and every onboarding

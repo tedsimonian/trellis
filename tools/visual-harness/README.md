@@ -44,7 +44,7 @@ Every run prints which widths it judged and says plainly that it says nothing ab
 **The prototype side has one width and cannot be given another, so a four-width capture wants `--width 412` when it is compared.**
 The prototype is a fixed drawing of the reference phone, and the design system's responsive specimens are a different document this harness has no mapping for, so there is nothing to photograph a prototype surface at 707 against.
 `compare` therefore reports one missing counterpart per app picture away from 412 and fails the run, which is a true statement rather than a defect: the pictures it was asked to judge are not there.
-`pnpm shots compare --out <dir> --width 412` narrows it to the width both sides have and the run judges its 44 pairs and passes.
+`pnpm shots compare --out <dir> --width 412` narrows it to the width both sides have and the run judges its 50 pairs and passes.
 
 ## The flags
 
@@ -219,17 +219,17 @@ If a pair fails and no authority can be found for it, that is a finding for the 
 One line a pair, worst first, then what the register excused, then the counts.
 
 ```
-garden-space.light    412  shape 0.673  colour 0.499  cells  62%  judged 100%  drifted   rows 40 to 688 across the full width
-tasks.light           412  shape 0.943  colour 1.000  cells  10%  judged  16%  matches   rows 668 to 688 across the full width at the foot
+garden-space.light    412  shape 0.698  colour 0.508  cells  57%  judged 100%  drifted   rows 40 to 728 across the full width
+onboarding-found.light  412  shape 0.883  colour 0.987  cells  15%  judged 100%  matches   rows 36 to 520 across the full width
 
-44 pairs judged, 18 of them matching.
-2 pairs the register excused whole.
-33 surfaces photographed with no counterpart to judge them against.
-Judged at one width: 412. Nothing here says anything about any other width.
+50 pairs judged, 40 of them matching.
+4 pairs the register excused whole.
+41 surfaces photographed with no counterpart to judge them against.
+Judged at 1 width: 412. Nothing here says anything about any other width.
 ```
 
 The last of the four figures is how much of the picture the register left to be judged, and it is on the line rather than only in the account of the exclusions below it.
-A shape of 0.943 over a sixth of a screen and one over the whole of a screen are not the same claim, and a reader comparing two lines has to be able to see which they are reading.
+A shape of 0.883 over a sixth of a screen and one over the whole of a screen are not the same claim, and a reader comparing two lines has to be able to see which they are reading.
 
 The counts are printed on every run whether or not anything failed, because a green run that never said how much it looked at reads as "everything was checked".
 That is the failure this instrument exists to end rather than to repeat.
@@ -269,8 +269,12 @@ Doing it per surface would need the register to carry a fourth kind of entry, wh
 Issue #98 is where both halves of that are tracked, because a note in a file is not the same as a ticket somebody is going to be handed.
 
 **A run that could not do its job fails whether or not it is gating.**
-Three things count as that, and none of them is a finding about the app: a register entry that cannot be read, one whose region the two sides now agree about, and a pair whose picture is missing.
+Four things count as that, and none of them is a finding about the app: a register entry that cannot be read, one whose region the two sides now agree about, a pair whose picture is missing, and a pair one of whose pictures is one flat colour.
 Each is the instrument being broken or the work having silently skipped, and a run that reported one while exiting 0 would be a check that passes by not having run.
+
+The last of the four was added on 18 August 2026, after a prototype picture of a state the prototype no longer has was scored eight times without anybody noticing.
+A picture that is present and empty is the same failure as a missing one wearing a file name, and every check the harness had asked whether a file was there rather than whether anything was in it.
+The test is that a capture carries more than one colour, which is deliberately the whole of it: a page that rendered no screen produces one flat colour, and anything finer would be this instrument judging how good a capture is rather than saying whether one happened.
 
 **The prototype side is a checked-in baseline and the app side is captured in the run.**
 That is not a convenience.
