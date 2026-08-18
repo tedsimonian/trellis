@@ -37,31 +37,80 @@ import { fetchForecast, multiModelProvider } from '@trellis/weather/pure';
  */
 
 /**
- * How long one request may take before it is a failure.
+ * How long one attempt at one read may take before it is a failure.
  *
- * Thirty seconds for the archive, because it is thirty years of daily rows and
- * the service computes it per request; ten for the forecast, which is a
- * fortnight. The command line sends one number for both, which is
- * `TRELLIS_REQUEST_TIMEOUT_MS` in `packages/config/src/env.ts` and twenty
- * seconds by default; these two are the app's own, and the split is the size of
- * what is being asked for.
+ * A ceiling bounds an honest answer. It is not a budget for a gardener's
+ * patience: patience is spent on the whole read, and the shared retry policy in
+ * `packages/open-meteo/src/read.ts` fixes that at three attempts, so what
+ * somebody actually sits through is the ceiling three times over plus 400 ms of
+ * backoff. The ceiling is the only lever this file has on that wait, and it
+ * moves it in threes.
  *
- * The archive figure is a ceiling on one attempt rather than on the whole read.
- * `fetchArchive` asks up to three times, because the walkthrough of 17 August
- * 2026 watched the host accept connections and answer nothing for two minutes,
- * and a gardener setting up inside a window like that saw the flow fail. The
- * policy and where every figure in it came from are in
- * `packages/climate/src/archive.ts`.
+ * That cuts both ways, which is why neither figure below is picked.
  *
- * The gardener sees a pause and not a spinner. `component-states.html` gives
- * this product no spinner at all, and `component-controls.html` has a control
- * mid-act draw its working state, so the control that started the read carries
- * `FINDING_YOU` or `LOOKING` for as long as the retries run and the flow says
- * nothing new. A read that blinks three times still ends on the ruled card, with
- * every answer behind it kept.
+ * Above the slowest honest answer, every extra second buys nothing. A host that
+ * answers has already answered, so the seconds past that point are only ever
+ * spent on a host that was never going to answer, three times over.
+ *
+ * Below it, a host that is alive and working is cut off, and that does not save
+ * the wait. The gardener is handed the ruled failure card and their one move is
+ * to press the control again, so the whole wait is paid twice and a failure is
+ * added to it. Too low is worse than too high, which is why each figure is
+ * rounded up to the next whole second rather than to the nearest one.
+ *
+ * So each is the slowest that host was measured to answer, carried onto Chrome
+ * DevTools' Fast 3G profile, which is the standard stand-in for a usable but
+ * poor mobile connection. `docs/open-meteo-response-times.md` holds the
+ * measurement, the nineteen coordinates it was taken at and the arithmetic.
+ *
+ * The command line is deliberately not these two. It sends one number for both
+ * hosts, which is `TRELLIS_REQUEST_TIMEOUT_MS` in `packages/config/src/env.ts`
+ * and twenty seconds by default, because a script has nobody watching it and
+ * does not care which of the two is the slow one.
+ *
+ * What the gardener sees meanwhile is unchanged and is not this file's to
+ * decide. `component-states.html` gives this product no spinner at all and
+ * `component-controls.html` has a control mid-act draw its own working state,
+ * so the control that started the read carries `FINDING_YOU` or `LOOKING` for
+ * as long as the attempts run. A read that blinks three times still ends on the
+ * ruled failure card with every answer behind it kept.
  */
-const ARCHIVE_TIMEOUT_MS = 30_000;
-const FORECAST_TIMEOUT_MS = 10_000;
+
+/**
+ * The archive read, which is the place question.
+ *
+ * The archive is a computation rather than a lookup: thirty years of two daily
+ * variables, computed per request, and a gardener's own coordinate is a cold
+ * one by construction because the vendor caches on the URL. The slowest of
+ * nineteen cold coordinates spent 15.52 s on its own work and returned 248 kB,
+ * and seven of the nineteen landed within 2.5 s of it with none past it, so the
+ * slow end is a shoulder rather than an open tail.
+ * On Fast 3G that is 4.05 s of setup and request, 15.52 s of the host's own
+ * work, and 1.24 s of body, which is 20.81 s.
+ *
+ * Thirty seconds was 1.8 times that, so most of the ninety second wait it
+ * produced was never slack. It is the read that cannot be brought
+ * inside anybody's attention span, because its own work is already past ten
+ * seconds before a phone has been reached.
+ */
+const ARCHIVE_ATTEMPT_CEILING_MS = 21_000;
+
+/**
+ * The forecast read, which is the finish.
+ *
+ * The forecast is a lookup. Sixteen reads at eight coordinates landed inside a
+ * 40 ms band around 1.13 s, of which 0.98 s was DNS, the connection, TLS and one
+ * round trip, so the host's own share is 0.18 s and the 1.2 kB body is under one
+ * packet. On Fast 3G that is 4.05 s of setup and request plus 0.18 s, which is
+ * 4.23 s.
+ *
+ * Ten seconds was 8.6 times the measured worst, which is where the slack in
+ * onboarding's wait actually was. Five puts the whole read inside the ten
+ * seconds Miller 1968 and Nielsen 1993 give as the limit for holding somebody's
+ * attention on what they are doing: the common case reads in 1.16 s and one
+ * blink still clears in 2.3 s, and only a host that has gone dark takes it past.
+ */
+const FORECAST_ATTEMPT_CEILING_MS = 5_000;
 
 /** The free hosts, which is what the tools read and what needs no key. */
 const ARCHIVE_HOST = 'https://archive-api.open-meteo.com';
@@ -97,7 +146,7 @@ export async function climateFor(place: PlaceRequest, now: Date): Promise<Climat
     timezone: place.timezone,
     startDate: window.startDate,
     endDate: window.endDate,
-    timeoutMs: ARCHIVE_TIMEOUT_MS,
+    timeoutMs: ARCHIVE_ATTEMPT_CEILING_MS,
   };
   const days = await fetchArchive(request);
   return deriveClimateCell({
@@ -129,7 +178,7 @@ export async function forecastFor(place: PlaceRequest, now: Date): Promise<Forec
       longitude: place.longitude,
       timezone: place.timezone,
       cellKey: climateCellKey(place.latitude, place.longitude),
-      timeoutMs: FORECAST_TIMEOUT_MS,
+      timeoutMs: FORECAST_ATTEMPT_CEILING_MS,
       provider: multiModelProvider,
     },
     now,
