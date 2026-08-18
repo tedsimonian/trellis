@@ -889,6 +889,14 @@ A phone does not end, so it holds one clock for the whole app, in `createClock`,
 A screen that reads the clock for itself is the defect that hook exists to prevent.
 The SQL side agrees: `trellis_task_window_state(status, start, end, at)` holds the rule and `task_view` passes `now()` into it.
 
+**A window ends at an instant, and the day the gardener is told is the day before it.**
+`lastUsableDate` in `@trellis/domain` is the one place that conversion happens, and it is read in UTC because the engine places every window on a UTC day boundary.
+A window closing at midnight on Sunday leaves the whole of Saturday and none of Sunday, so the end instant itself is never named to anybody.
+Six readers take it: the task card's kicker, the window bar's right-hand end, the completion picker's closed row, the season sheet's due date, the garden row's `By Sat`, and the engine's own `closed_on` slot on a confirmation.
+The garden row read the end instant straight until 2026-08-18 and so was a day late on every job with a window.
+`apps/app/src/ui/last-day.test.tsx` drives all four drawn surfaces and `apps/app/src/day/last-day.test.ts` asks the same question from nine hours either side of UTC, because reading the last instant in the device's zone would put every gardener east of UTC a day out.
+The same rule sets where "closing this week" turns: `daysLeft` in `apps/app/src/day/window.ts` counts to that day, and `day/day.ts` ranks a job and justifies a quiet day off the same count.
+
 **The forecast is fetched again on the two events that clock reads on, and the plan is rebuilt with it.**
 The captain settled it on 14 August 2026: the forecast used to be fetched once, at the end of onboarding, so after seven days the weather line emptied and the plan ran on for two more months against weather nobody had checked.
 `season/use-forecast-refresh.ts` follows the same clock, so the day turning over and the app returning to the foreground are the only two triggers and there is no third to add.
@@ -1538,6 +1546,7 @@ Five things a drawn test needs to know:
 - Reach the platform through public React Native, not through internals. `DeviceEventEmitter.emit('appStateDidChange', ...)` is how a test is the operating system, and mocking `use-theme` is how it fixes the palette without dragging in device storage and the light sensor.
 - `vitest-native` replaces whole native modules with its own, and `react-native-safe-area-context` is one of them: its `useSafeAreaInsets` answers from the preset's fixed state and ignores any provider or context put around the tree. A test that needs to say what the phone reserved has to `vi.mock` the module, which `screens/sign-in-screen.test.tsx` does.
 - `Animated` is a mock here, and its animations finish the instant they are started. So a duration cannot be measured by waiting, and a looping animation recurses until the stack gives out. `apps/app/src/motion.test-helper.ts` holds every animation instead: it records what each one was asked for and lets a test release them one at a time.
+- The zone cannot be changed in the drawn suite. `vi.stubEnv('TZ', ...)` reaches the runtime's own timezone in the pure project and does not under `vitest-native`, so a test that has to stand in two zones is a pure test. Measured 2026-08-18.
 
 **The engine's readers are proved against the real migrations, not against a query written for the occasion.**
 `apps/engine/src/read/postgrest-over-pglite.test-helper.ts` is enough of PostgREST for `readSpaceState` and its neighbours to run unchanged over an in-process PostgreSQL, with their own select lists and their own Zod schemas at the boundary.

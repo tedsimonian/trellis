@@ -1,3 +1,4 @@
+import { formatIsoDate } from './clock.js';
 import { APPROACHING_WINDOW_HOURS } from './constants.js';
 import type {
   TaskCandidateStatus,
@@ -147,11 +148,49 @@ export interface Task {
   readonly created_at: Date;
 }
 
+/** The part of a window that says when it closes. Anything window-bearing will do. */
+export interface WindowClosing {
+  readonly window_end: Date;
+}
+
 /** The parts of a task the window-state function reads. Anything task-shaped will do. */
-export interface WindowBearing {
+export interface WindowBearing extends WindowClosing {
   readonly status: TaskStatus;
   readonly window_start: Date;
-  readonly window_end: Date;
+}
+
+/**
+ * One millisecond, which is the step back from a window's exclusive end to the
+ * last instant that still falls inside it.
+ */
+const LAST_INSTANT_STEP_MS = 1;
+
+/**
+ * The last day the job can still be done on.
+ *
+ * A window ends at an instant, and a window closing at midnight on Wednesday
+ * leaves the whole of Tuesday and none of Wednesday. So the day a gardener is
+ * told about is the day the window's final instant falls on, not the day it
+ * expires into.
+ *
+ * Read in UTC, because that is the zone the window's own ends were placed in:
+ * the engine puts every window on a UTC day boundary so that a season can be
+ * replayed, and `parseIsoDate` and `formatIsoDate` are the pair that keeps a
+ * calendar date and its instant the same day. Reading the last instant in the
+ * device's zone instead would give the day after it everywhere east of UTC,
+ * which is the very defect this function exists to state once.
+ *
+ * It lives here rather than on either side of the wire because both sides name
+ * the day: the app draws it on a task card, a window bar, a garden row and the
+ * completion picker, and the engine writes it into the sentence a confirmation
+ * asks. One definition is what stops two surfaces naming two different days for
+ * one job.
+ *
+ * @param window - The task or candidate, or anything carrying a window end.
+ * @returns The date in `YYYY-MM-DD` form, in UTC.
+ */
+export function lastUsableDate(window: WindowClosing): string {
+  return formatIsoDate(new Date(window.window_end.getTime() - LAST_INSTANT_STEP_MS));
 }
 
 /**

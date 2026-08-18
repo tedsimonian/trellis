@@ -7,9 +7,10 @@ import {
 } from '@trellis/domain';
 import { synthesise } from '@trellis/task-engine';
 
-import { dayBounds, daysBetween, monthAfter, monthKey, windowDateOf } from './calendar';
+import { dayBounds, monthAfter, monthKey } from './calendar';
 import { REST_REASON_NOTHING_CLOSING, THIS_MONTH, beforeMonth } from './copy';
 import { dayOf, lastDate, type Season, type SeededDay } from './season';
+import { daysLeft } from './window';
 
 /**
  * The day's stack: which jobs it holds, in what order, and how much is behind it.
@@ -26,6 +27,11 @@ import { dayOf, lastDate, type Season, type SeededDay } from './season';
  * Read twice: it ranks a job on the day, and it is what the quiet day's reason
  * means by "this week". Two definitions of that phrase would let the order and
  * the sentence disagree about the same job for a reason nobody could see.
+ *
+ * Counted to the last day the job can be done on, which is what `daysLeft`
+ * answers. Counting to the window's end instant instead put the boundary a day
+ * early, so a job with a week left ranked as an open window and a week with one
+ * job closing on its last day still said nothing was closing.
  */
 const CLOSING_WITHIN_DAYS = 7;
 
@@ -42,8 +48,7 @@ const RANK = { weather: 0, late: 1, closing: 2, open: 3 } as const;
 function rankOf(task: Task, at: Date): number {
   if (task.weather_dependent) return RANK.weather;
   if (taskWindowState(task, at) === 'overdue') return RANK.late;
-  const left = daysBetween(windowDateOf(at), windowDateOf(task.window_end)) ?? 0;
-  return left <= CLOSING_WITHIN_DAYS ? RANK.closing : RANK.open;
+  return daysLeft(task, at) <= CLOSING_WITHIN_DAYS ? RANK.closing : RANK.open;
 }
 
 /**
@@ -219,11 +224,11 @@ function nextThing(season: Season, date: string, units: UnitPreferences): NextTh
  * round for a line whose whole job is to justify a screen with nothing on it.
  */
 function anythingClosingThisWeek(season: Season, date: string): boolean {
-  const from = windowDateOf(dayBounds(date)?.from ?? new Date(0));
+  const from = dayBounds(date)?.from ?? new Date(0);
   return season.days.some((day) =>
     day.released.some((candidate) => {
-      const left = daysBetween(from, windowDateOf(candidate.window_end));
-      return left !== null && left >= 0 && left <= CLOSING_WITHIN_DAYS;
+      const left = daysLeft(candidate, from);
+      return left >= 0 && left <= CLOSING_WITHIN_DAYS;
     }),
   );
 }
