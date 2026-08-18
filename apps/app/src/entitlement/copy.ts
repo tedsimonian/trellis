@@ -25,6 +25,13 @@ import { countWordCapitalised } from '../day/copy';
  * `eslint.config.mjs` names each of them in the folk-measure and hardcoded-unit
  * gates, so prose the product speaks cannot be written anywhere the gates are
  * not watching.
+ *
+ * **No gardener has read any of it since 18 August 2026.** No plan is in force
+ * while the MVP is being tested, so no ceiling is reached and every surface
+ * that would say one of these draws nothing instead; `MVP_ALLOWANCES` in
+ * `@trellis/domain` carries the direction. The sentences are kept and kept
+ * gated, because they come back with the plan and re-deriving them from the
+ * voice rules a second time would not produce the same words.
  */
 
 /** What each ceiling counts, singular and plural, in the words a gardener uses. */

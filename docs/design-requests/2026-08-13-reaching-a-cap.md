@@ -6,6 +6,12 @@ Each item names the card it belongs beside, what the app does today, and why.
 
 Raised 13 August 2026, building the entitlement model and the free-tier caps.
 
+**Nothing below is reachable today, and item 1 is no longer blocking anything.**
+The captain's direction of 18 August 2026 is that no feature is locked behind a plan while the MVP is being tested, so no plan is in force and no gardener meets a ceiling.
+`MVP_ALLOWANCES` in `packages/domain/src/entitlements.ts` carries the direction and the reasoning.
+Everything this document asks for is still wanted, because plans arrive once the MVP settles and the app is one word away from putting them back.
+It is left as it was raised, with what that direction changes noted under each item it lands on: items 4, 5 and 6.
+
 ## 1. The system writes no tier voice at all
 
 **Blocking for anything beyond the three sentences below.**
@@ -70,8 +76,11 @@ When the plan holds no more garden, the app draws the card as the system draws i
 The alternative is to stop drawing the card, which the repository's own rule of 12 August 2026 argues for: a mark that promises a destination is drawn only where the destination exists.
 That was not taken, because a card that quietly disappears tells the gardener nothing, and being told is the whole point of a cap.
 
-This is the path a free gardener actually takes, as of 13 August 2026.
-The captain settled the add card at one space that day, so the row under the plot draws it from the first space up and the free plan's ceiling of one space is met on the screen the card opens rather than at question one.
+This was the path a free gardener actually took between 13 and 18 August 2026.
+The captain settled the add card at one space on the first of those days, so the row under the plot draws it from the first space up, and the plan's ceiling was met on the screen the card opens rather than at question one.
+Since the second, no plan is in force, so the card opens the flow at every count the row is drawn at and this screen is unreachable.
+It is still built and still walked by `apps/app/src/screens/add-space-walkthrough.test.tsx`, which presses the real card with a plan put back behind the route.
+What the ceiling was hiding is now visible instead, and it belongs to `garden-scale.html` rather than here: see item 5 of `2026-08-13-add-a-space.md`.
 
 ## 5. The count question cannot express a ceiling above three
 
@@ -79,12 +88,15 @@ The captain settled the add card at one space that day, so the row under the plo
 The last is open ended, so no finite ceiling holds it, and the app drops it whenever a plan sets one.
 That leaves three as the largest answer the question can give.
 
-Three is exactly what the free plan holds today, so nothing is lost.
-A ceiling above three would need the question itself to offer more answers, and that is the system's to write.
+Three was exactly what the free plan held, so nothing was lost by it.
+Since 18 August 2026 no plan sets a ceiling at all, so `Four or more` stands and the question offers every answer it has for the first time.
+That leaves the open-ended answer doing real work: it is stored as the number it opens at, which is four, so a gardener with seven pots still describes four.
+Asking them for a number, or offering more answers, is the system's to write and is tracked as `trellis-ds-container-count-answers`.
 
 ## 6. Nothing states what plan a gardener is on
 
 `component-surfaces.html` gives the You screen a Your garden section whose rows state a value in words.
 A row naming the plan would sit there naturally and is not built, because no card draws one and the wording would be invented twice over.
 
-Until it exists, a gardener learns what their plan holds only by reaching a ceiling.
+Until it exists, a gardener learns what their plan holds only by reaching a ceiling, and since 18 August 2026 there is no ceiling to reach.
+So nothing in the product names a plan at all today, which is the honest state while there is nothing to buy.

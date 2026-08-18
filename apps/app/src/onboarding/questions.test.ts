@@ -1,6 +1,8 @@
 import type { Exposure } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
+import { roomForAFirstGarden } from '../entitlement/caps';
+import { CURRENT_ALLOWANCES } from '../entitlement/plan';
 import { isBed, offeredWithin, questionsFor, totalQuestions } from './questions';
 
 /**
@@ -133,6 +135,16 @@ describe('what the plan leaves the count question to offer', () => {
 
   it('offers every answer where the plan sets no ceiling', () => {
     expect(offeredWithin(countQuestion(), allAnswers(), null)).toEqual(allAnswers());
+  });
+
+  it('offers all four to a gardener setting up today, the open ended one included', () => {
+    // The rule above joined to what the app really hands it. Setting up and
+    // adding a space both pass the room a first garden has, and while the MVP
+    // is being tested that is no ceiling at all, so `Four or more` stands for
+    // the first time and nobody with four pots is told to say three.
+    const room = roomForAFirstGarden(CURRENT_ALLOWANCES);
+    const offered = offeredWithin(countQuestion(), allAnswers(), room.containers);
+    expect(offered).toEqual(allAnswers());
   });
 
   it('stops at the number the plan has room for', () => {

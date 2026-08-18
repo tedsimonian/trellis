@@ -210,11 +210,6 @@ export const WITHOUT_COUNTERPART: readonly Uncounterparted[] = [
   },
   {
     side: 'app',
-    surface: 'garden-plan-held',
-    why: 'The design system writes no tier voice, so the words are an extension staged in `docs/design-requests/2026-08-13-reaching-a-cap.md`.',
-  },
-  {
-    side: 'app',
     surface: 'place',
     why: 'The prototype draws the chevron and no screen behind it, and no card draws it either.',
   },

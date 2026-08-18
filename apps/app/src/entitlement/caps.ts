@@ -19,6 +19,12 @@ import {
  * below is about what may be added next, so a gardener whose plan changed under
  * them keeps every space, container and planting they already have. That is why
  * `capState` floors its remainder at nought rather than reporting a debt.
+ *
+ * **No cap is set today.** The allowances the app passes in meter nothing while
+ * the MVP is being tested, so every function here answers null or nothing at
+ * all, which is the answer each of them already had for a plan that sets no
+ * figure. Nothing here changed for it: see `MVP_ALLOWANCES` in
+ * `@trellis/domain` and `plan.ts` beside this file.
  */
 
 /** Where the garden stands against each of the three ceilings. */

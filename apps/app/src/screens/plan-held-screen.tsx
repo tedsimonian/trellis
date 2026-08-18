@@ -9,6 +9,14 @@ import { PushedScreen } from '../ui/pushed-screen';
  * What the gardener gets instead of the six questions, when their plan holds no
  * more garden.
  *
+ * **Nobody has reached it since 18 August 2026, and it is kept whole for the
+ * day they do.** No plan is in force while the MVP is being tested, so no
+ * ceiling is ever reached and neither route ever renders this. It is still
+ * wired to both, and `screens/add-space-walkthrough.test.tsx` presses the real
+ * add card with a plan put back behind the route, so the path to it stays
+ * proved rather than assumed. `MVP_ALLOWANCES` in `@trellis/domain` is the
+ * posture and `entitlement/plan.ts` is the one word that ends it.
+ *
  * **The flow never starts.** A cap that fired on the last step would be six
  * answers taken and then refused, which is the worst version of this screen, so
  * the route asks `heldFromAddingASpace` before it builds a flow at all and every

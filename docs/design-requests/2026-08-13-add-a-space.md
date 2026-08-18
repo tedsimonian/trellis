@@ -33,9 +33,9 @@ Four ways it can go.
    It contradicts the sentence about where the count is set.
 4. Leave it, and accept that the flow is unreachable at one space.
 
-The app holds the answer behind one constant, `ADD_CARD_AT_ONE_SPACE` in `apps/app/src/garden/add-entry.ts`, currently off.
-Off is what the system actually says today rather than a guess dressed as a default.
-Wiring any of the four in is one change to that file.
+The app holds the answer behind one constant, `ADD_CARD_AT_ONE_SPACE` in `apps/app/src/garden/add-entry.ts`.
+**Settled: the captain took option 1 on 13 August 2026**, both cards now say so in the same words, and the constant is on.
+It stays a named constant because it is the one figure either card could move, and wiring a different answer in is one change to that file.
 
 ## 2. Three strings the system does not write
 
@@ -79,3 +79,31 @@ Both palettes are photographed by the visual harness, as `add-space-grow` and `a
 ```
 pnpm shots:app --surface add-space-grow,add-space-name --out <a fresh directory>
 ```
+
+## 5. The way in disappears again from four spaces
+
+**Blocking for a gardener with four spaces, from 18 August 2026.**
+
+Raised 18 August 2026, taking every plan out of force for the MVP.
+
+`garden-scale.html`'s ladder opens the Garden tab on the garden index from four spaces up, and the index carries no add control at all.
+The row under the plot is where the add card lives, and the ladder stops drawing that row at the same count.
+So a gardener with four spaces has no way to describe a fifth, which is item 1 again one rung higher: the flow is finished work they cannot reach.
+
+It was hidden until now because a plan was standing in front of it.
+The free plan held three spaces, and three was chosen for exactly this reason: it is the last count at which the add card is drawn, so the refusal a gardener met at the cap was reachable by pressing a real control.
+The captain's direction of 18 August 2026 takes every plan out of force while the MVP is being tested, so there is no longer a ceiling under the rung and the gap is what a gardener meets instead.
+
+Four ways it can go, in the shape item 1 took.
+
+1. Draw the add control on the garden index, wherever the system decides it sits.
+   The index is a screen of its own and the system has drawn it, so this is a slot on a card that exists rather than a new component.
+   **Recommended**, because it is item 1's own answer read at the next rung.
+2. Keep the row under the plot at every rung, so the carousel and the index both carry the way in.
+   The ladder is explicit that the index replaces the row, so this contradicts it.
+3. Point the You screen's "Add, rename or archive a space" row at the flow.
+   Item 1 already recorded why this loses: `garden-plot.html` says the carousel is where the count is set.
+4. Leave it, and accept that a garden stops growing at four spaces.
+
+Nothing is wired in the app, because all four are the system's to choose between.
+`apps/app/src/entitlement/caps.test.ts` holds the count the way in ends at, so whichever answer lands has one place to change and one test to move.

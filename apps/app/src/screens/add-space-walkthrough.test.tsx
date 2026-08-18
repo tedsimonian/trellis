@@ -1,12 +1,19 @@
 import { NavigationContainer } from '@react-navigation/native';
 import { render, screen, userEvent, waitFor } from '@testing-library/react-native';
-import { FREE_GARDEN_SPACES, defaultUnitPreferences, type GardenSpace } from '@trellis/domain';
+import {
+  FREE_GARDEN_SPACES,
+  PLAN_ALLOWANCES,
+  defaultUnitPreferences,
+  type GardenSpace,
+  type PlanAllowances,
+} from '@trellis/domain';
 import type { EdgeInsets } from 'react-native-safe-area-context';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { loadSeason, type Season, type Spaces } from '../day/season';
 import { PUBLIC_ENV_EXTRA_KEY } from '../env-contract';
 import { capHeading } from '../entitlement/copy';
+import type * as PlanModule from '../entitlement/plan';
 import { ADD_A_SPACE } from '../garden/copy';
 import { gardenSpaceOf } from '../garden/garden.test-helper';
 import { GardenTab } from '../navigation';
@@ -21,8 +28,9 @@ import { SeasonContextForTests, type SeasonHandle } from '../use-season';
  * `PLAN_ALLOWANCES.free.garden.spaces` was one, every gardener is on the free
  * tier because nothing in the product can put them on another, and so pressing
  * the card on the Garden tab landed on the screen that refuses it, always. The
- * walkthrough of 17 August 2026 called that a permanent dead end and the
- * captain raised the allowance for it.
+ * walkthrough of 17 August 2026 called that a permanent dead end, the captain
+ * raised the allowance for it, and on 18 August 2026 took every plan out of
+ * force for the MVP.
  *
  * So this file presses the real card. It names no route: it mounts the Garden
  * stack, finds the control the design system puts at the end of the row under
@@ -30,16 +38,41 @@ import { SeasonContextForTests, type SeasonHandle } from '../use-season';
  * `caps.test.ts` cannot say, because a cap that is right in a pure module is
  * still a cap nobody can reach.
  *
- * Both sides are here, because both matter. A garden with room reaches the
- * first question, and a garden at the ceiling reaches the refusal, which is a
- * well-made screen that becomes correct again the day a paid tier exists and
- * must stay reachable until then.
+ * Both sides are here, because both matter, and it is the same garden on each.
+ * With nothing in force it reaches the first question, which is what the MVP
+ * promises. With the captain's own table put back behind the route it reaches
+ * the refusal, which is what proves the screen, the sentence and the door in
+ * front of the flow are all still built and still wired.
  *
  * Everything stood in for is outside the app: the phone's clock, its storage,
  * the light sensor, what the phone reserves for itself, and the account. The
  * navigator, the ladder, the cap, the carousel and every screen in the walk are
  * the real ones.
  */
+
+/**
+ * Which allowances the two Garden routes measure a garden against.
+ *
+ * Left alone it is the app's own answer, which is no plan at all. A case that
+ * sets it puts a real plan behind the real route, which is the only thing in
+ * the walk that moves: the ladder, the carousel, the card, the door and every
+ * screen behind it are untouched.
+ */
+const planInForce = vi.hoisted((): { allowances: PlanAllowances | null } => ({ allowances: null }));
+
+vi.mock('../entitlement/plan', async (importOriginal) => {
+  const actual = await importOriginal<typeof PlanModule>();
+  return {
+    ...actual,
+    get CURRENT_ALLOWANCES(): PlanAllowances {
+      return planInForce.allowances ?? actual.CURRENT_ALLOWANCES;
+    },
+  };
+});
+
+afterEach(() => {
+  planInForce.allowances = null;
+});
 
 /** The gardener's units, stated rather than read off the device. */
 const UNITS = defaultUnitPreferences('US');
@@ -238,22 +271,31 @@ async function pressTheAddCard(spaces: number): Promise<void> {
 }
 
 describe('the add card on the Garden tab', () => {
-  it('opens the first of the six steps for a garden under the ceiling', async () => {
-    await pressTheAddCard(FREE_GARDEN_SPACES - 1);
+  it('opens the first of the six steps for a garden that held every space it may', async () => {
+    await pressTheAddCard(FREE_GARDEN_SPACES);
 
-    // The question the flow opens on, and the refusal's own sentence nowhere on
-    // the screen. Until 17 August 2026 this press landed on the refusal for
-    // every gardener in the product.
+    // The question the flow opens on, and not one word about a plan. This is
+    // the exact garden that met the refusal until 18 August 2026, so it is the
+    // one press that says the gate is off rather than merely wider.
     expect(screen.getByText(WHERE_WILL_YOU_GROW)).toBeTruthy();
     expect(screen.queryByText(capHeading('spaces', FREE_GARDEN_SPACES))).toBeNull();
   });
 
-  it('opens the screen that refuses it for a garden at the ceiling', async () => {
+  it('opens it for a garden of one space too, which is where every gardener starts', async () => {
+    await pressTheAddCard(1);
+
+    expect(screen.getByText(WHERE_WILL_YOU_GROW)).toBeTruthy();
+  });
+
+  it('opens the screen that refuses it again the moment a plan is put back in force', async () => {
+    planInForce.allowances = PLAN_ALLOWANCES.free;
+
     await pressTheAddCard(FREE_GARDEN_SPACES);
 
-    // Still reachable by pressing the real control, which is what stops a wider
-    // allowance quietly taking this screen out of the product: from one space
-    // above the ceiling the Garden tab draws no add card at all.
+    // The same garden and the same press. The door in front of the flow, the
+    // screen it opens instead and the sentence on it are all still here, so
+    // turning plans back on is the one word in `entitlement/plan.ts` and
+    // nothing else.
     expect(screen.getByText(capHeading('spaces', FREE_GARDEN_SPACES))).toBeTruthy();
     expect(screen.queryByText(WHERE_WILL_YOU_GROW)).toBeNull();
   });

@@ -1,4 +1,10 @@
-import { FREE_GARDEN_SPACES, PLAN_ALLOWANCES, type PlanAllowances } from '@trellis/domain';
+import {
+  FREE_GARDEN_SPACES,
+  MVP_ALLOWANCES,
+  PLAN_ALLOWANCES,
+  type GardenSpace,
+  type PlanAllowances,
+} from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { drawsSpaceRow } from '../garden/add-entry';
@@ -20,6 +26,13 @@ import { CURRENT_ALLOWANCES, CURRENT_TIER } from './plan';
 /**
  * What a plan lets the gardener add next, and the one thing this must never do:
  * count a row of thirty radishes as thirty plantings.
+ *
+ * Two plans are put through the same code here and both matter. `FREE` is the
+ * captain's own table and every block that reads it proves the entitlement is
+ * still built, still enforced where it is given figures, and one word away from
+ * being in force again. `CURRENT_ALLOWANCES` is what the app actually measures
+ * against while the MVP is being tested, which is nothing at all, and the block
+ * that reads it walks a garden well past all three of the old figures.
  */
 
 const FREE = PLAN_ALLOWANCES.free;
@@ -35,9 +48,20 @@ function oneRowOf(plants: number) {
 }
 
 describe('the plan the app enforces against', () => {
-  it('is the free one, because nothing in the product can put a gardener on another', () => {
+  it('is no plan at all while the MVP is being tested', () => {
+    // The tier is unchanged and is still the free one, because nothing in the
+    // product can put a gardener on another. What moved on 18 August 2026 is
+    // that its figures are not in force; `MVP_ALLOWANCES` carries the reason.
     expect(CURRENT_TIER).toBe('free');
-    expect(CURRENT_ALLOWANCES).toBe(FREE);
+    expect(CURRENT_ALLOWANCES).toBe(MVP_ALLOWANCES);
+  });
+
+  it('meters none of the three counts, so none of them can ever be reached', () => {
+    expect(CURRENT_ALLOWANCES.garden).toEqual({
+      spaces: null,
+      containers: null,
+      plantings: null,
+    });
   });
 });
 
@@ -89,30 +113,96 @@ describe('the container ceiling', () => {
   });
 });
 
-describe('the space ceiling and the way in to adding one', () => {
+describe('the way in to adding a space, now that no plan stops one', () => {
   /**
-   * The reasoning behind `FREE_GARDEN_SPACES`, held to the ladder that produced
-   * it.
+   * The ladder `FREE_GARDEN_SPACES` was derived from, kept under test.
    *
    * The domain package cannot import the app, so the figure carries its reason
    * in prose there and is proved here, which is the one place both halves are
-   * on the same side of the fence. Two things have to stay true together: every
-   * count up to the ceiling draws the add card, so the flow is reachable at all
-   * of them, and the ceiling itself draws it, so the refusal a gardener meets
-   * at the cap is reachable by pressing the real control rather than only by a
-   * test naming the route.
+   * on the same side of the fence. It was chosen as the last count at which the
+   * add card is drawn, so that the refusal a gardener met at the cap was
+   * reachable by pressing the real control. With no ceiling under it that
+   * reasoning has nothing left to protect, and what it was standing on is now
+   * plainly visible: the way in ends one count later whatever a plan says.
    */
-  it('draws the add card at every count the plan holds, the ceiling included', () => {
+  it('is drawn at every count up to the figure the free plan used to hold', () => {
     for (let spaces = 1; spaces <= FREE_GARDEN_SPACES; spaces += 1) {
       expect(drawsSpaceRow(spaceRung(spaces))).toBe(true);
     }
   });
 
-  it('is the last count that draws one, so a wider plan would hide its own refusal', () => {
-    // From here the tab opens on the garden index, which carries no add control
-    // at all. A ceiling above this would leave a gardener with no way to reach
-    // either the flow or the screen that refuses it.
+  it('is not drawn one count above it, which is the one wall taking the plan off leaves', () => {
+    // From here the tab opens on the garden index, which the design system
+    // draws with no add control at all, so a gardener with four spaces has no
+    // way to describe a fifth. That is `garden-scale.html`'s rung rather than
+    // anything a plan does, and it is staged in
+    // `docs/design-requests/2026-08-13-add-a-space.md`.
     expect(drawsSpaceRow(spaceRung(FREE_GARDEN_SPACES + 1))).toBe(false);
+  });
+});
+
+describe('a garden past every figure the free plan holds', () => {
+  /**
+   * How many spaces, and how much is in each one.
+   *
+   * Each is past the figure the free plan holds for it rather than on it, so a
+   * rule that was wrong by one would still be caught, and the first test below
+   * reads the captain's own table to prove all three really are past it. That
+   * is why nothing here is derived from those figures: a fixture that moved
+   * with the table would keep passing on the day one of them changed.
+   */
+  const SPACES = 5;
+  const BAGS_IN_EACH = 5;
+  const SOWINGS_IN_EACH = 12;
+
+  /** The garden itself, which is 5 spaces, 25 containers and 60 sowings. */
+  const BIG: readonly GardenSpace[] = Array.from({ length: SPACES }, (_, space) =>
+    gardenSpaceOf({
+      id: `space-${String(space)}`,
+      containers: [{ id: `bags-${String(space)}`, kind: 'grow_bag', quantity: BAGS_IN_EACH }],
+      plantings: Array.from({ length: SOWINGS_IN_EACH }, (_, row) => ({
+        id: `row-${String(space)}-${String(row)}`,
+        container: `bags-${String(space)}`,
+        crop: 'radish',
+      })),
+    }),
+  );
+
+  it('is over all three of them, which is what makes the rest of this mean anything', () => {
+    // Read off the captain's own table rather than restated, so this stays a
+    // statement about that table on the day one of its figures moves.
+    const underFree = gardenCaps(BIG, FREE);
+    expect(underFree.spaces.reached).toBe(true);
+    expect(underFree.containers.reached).toBe(true);
+    expect(underFree.plantings.reached).toBe(true);
+  });
+
+  it('is stopped from growing by nothing that is in force today', () => {
+    const caps = gardenCaps(BIG, CURRENT_ALLOWANCES);
+    expect(heldFromAddingASpace(caps)).toBeNull();
+    expect(heldFromAddingAPlant(caps)).toBeNull();
+  });
+
+  it('hands both flows no ceiling to work to, so neither states one', () => {
+    // Null is what every screen reads as offer everything, and it is what keeps
+    // the two sentences about a plan off the count question and the shortlist.
+    const caps = gardenCaps(BIG, CURRENT_ALLOWANCES);
+    expect(roomForAnotherSpace(caps)).toEqual({ containers: null, plantings: null });
+    expect(roomForAPlant(caps)).toEqual({ containers: 0, plantings: null });
+  });
+
+  it('refuses no tick on the shortlist, however many are already on it', () => {
+    const picks = BIG.flatMap((space) => space.plantings.map((planting) => planting.id));
+    const room = roomForAPlant(gardenCaps(BIG, CURRENT_ALLOWANCES));
+    expect(plantingRoomIsSpent(picks, room.plantings)).toBe(false);
+    expect(refusesPick(picks, 'radish', room.plantings)).toBe(false);
+  });
+
+  it('gives a first garden no ceiling either, which is what setting up reads', () => {
+    expect(roomForAFirstGarden(CURRENT_ALLOWANCES)).toEqual({
+      containers: null,
+      plantings: null,
+    });
   });
 });
 

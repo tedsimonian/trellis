@@ -1,14 +1,14 @@
-import { PLAN_ALLOWANCES, type PlanAllowances, type PlanTier } from '@trellis/domain';
+import { allowancesInForce, type PlanAllowances, type PlanTier } from '@trellis/domain';
 
 /**
- * Which plan the gardener on this phone is on.
+ * Which plan the gardener on this phone is on, and whether any plan is in force.
  *
  * One place, and it is a constant rather than a read, because there is nothing
  * to read. There is no store receipt, no purchase flow and no column holding a
- * tier: `0012` is the newest migration and the schema has no name for a plan at
- * all, which `packages/db/src/entitlements-are-not-schema.test.ts` proves and
- * keeps proving. So every gardener is on the free tier today because nothing in
- * the product can put them on another one, and saying that here once is honest
+ * tier: the schema has no name for a plan at all, which
+ * `packages/db/src/entitlements-are-not-schema.test.ts` proves and keeps
+ * proving. So every gardener is on the free tier today because nothing in the
+ * product can put them on another one, and saying that here once is honest
  * where scattering a default through three screens would not be.
  *
  * **A tier is not a preference, so this is not the unit settings' pattern.** The
@@ -28,5 +28,26 @@ import { PLAN_ALLOWANCES, type PlanAllowances, type PlanTier } from '@trellis/do
 /** The tier every gardener is on, because nothing can put them on another. */
 export const CURRENT_TIER: PlanTier = 'free';
 
-/** What that tier allows, which every cap in the app is measured against. */
-export const CURRENT_ALLOWANCES: PlanAllowances = PLAN_ALLOWANCES[CURRENT_TIER];
+/**
+ * Whether that tier's figures are enforced.
+ *
+ * False, and it is the whole of the MVP posture. The captain's direction of 18
+ * August 2026 is that no feature is locked behind a plan while the MVP is being
+ * tested, because every feature has to be reachable to be tested and a gardener
+ * cannot buy their way past a ceiling that has no store behind it.
+ * `MVP_ALLOWANCES` in `@trellis/domain` carries the direction in full and says
+ * why the absence of a limit is written as an absence rather than as a very
+ * large number.
+ *
+ * **This word is how plans come back.** Nothing else has to move: the tier
+ * above, the captain's figures, every check that reads them, the screen that
+ * states a ceiling and the three sentences it says are all still here and still
+ * tested. `entitlement/caps.test.ts` walks both positions.
+ */
+const PLANS_ARE_IN_FORCE = false;
+
+/** What the app measures a garden against, which is no plan at all today. */
+export const CURRENT_ALLOWANCES: PlanAllowances = allowancesInForce(
+  CURRENT_TIER,
+  PLANS_ARE_IN_FORCE,
+);

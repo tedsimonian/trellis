@@ -4,8 +4,10 @@ import {
   FREE_GARDEN_SPACES,
   FREE_HEALTHY_VERDICTS,
   LIFETIME_FREE_DIAGNOSES,
+  MVP_ALLOWANCES,
   PLAN_ALLOWANCES,
   TRIAL_DAYS,
+  allowancesInForce,
   capState,
   containerCount,
   gardenScale,
@@ -118,6 +120,63 @@ describe('the figures the captain settled', () => {
   it('runs the trial for fourteen days and gives one free healthy verdict', () => {
     expect(TRIAL_DAYS).toBe(14);
     expect(FREE_HEALTHY_VERDICTS).toBe(1);
+  });
+});
+
+describe('what is in force while the MVP is being tested', () => {
+  it('meters no count at all, and says so with an absence rather than a big number', () => {
+    // The captain's direction of 18 August 2026. Null is the shape `Ceiling`
+    // already publishes for a count a plan does not meter, and every reader
+    // already treats it as offer everything, so nothing had to learn a new
+    // state. A large number would leave the gardener counted against a total
+    // and one step from a paywall nobody can reach.
+    expect(MVP_ALLOWANCES.garden).toEqual({ spaces: null, containers: null, plantings: null });
+  });
+
+  it('leaves the two meters exactly as the free plan set them', () => {
+    // Neither of the features they meter is built, so nobody can be refused
+    // one, and a null `photoDiagnoses` would mean "the plan pays for none"
+    // rather than unlimited, which would tighten the posture instead of
+    // opening it.
+    expect(MVP_ALLOWANCES.aiReviewCycles).toBe(PLAN_ALLOWANCES.free.aiReviewCycles);
+    expect(MVP_ALLOWANCES.photoDiagnoses).toBe(PLAN_ALLOWANCES.free.photoDiagnoses);
+  });
+
+  it('reaches no ceiling however much garden it is given', () => {
+    const huge = gardenScale([ONE_ROW_OF_THIRTY, ONE_ROW_OF_THIRTY, ONE_ROW_OF_THIRTY]);
+    for (const cap of ['spaces', 'containers', 'plantings'] as const) {
+      expect(capState(huge, MVP_ALLOWANCES, cap)).toEqual({
+        held: huge[cap],
+        ceiling: null,
+        left: null,
+        reached: false,
+      });
+    }
+  });
+});
+
+describe('turning plans back on', () => {
+  it("is one argument, and the captain's own figures answer again", () => {
+    // The whole of the reversal. Nothing else moves: the table above is
+    // untouched, every function still takes an allowance as an argument, and
+    // `apps/app/src/entitlement/plan.ts` is the one call site.
+    expect(allowancesInForce('free', true)).toBe(PLAN_ALLOWANCES.free);
+    expect(allowancesInForce('paid', true)).toBe(PLAN_ALLOWANCES.paid);
+  });
+
+  it('answers with the unmetered table for either tier while they are off', () => {
+    expect(allowancesInForce('free', false)).toBe(MVP_ALLOWANCES);
+    expect(allowancesInForce('paid', false)).toBe(MVP_ALLOWANCES);
+  });
+
+  it('brings back a refusal a free garden really would meet', () => {
+    // The concept proved end to end rather than by reading a table: three
+    // spaces is what the free plan holds, and it is held again the moment the
+    // switch is on.
+    const three = gardenScale([ONE_ROW_OF_THIRTY, ONE_ROW_OF_THIRTY, ONE_ROW_OF_THIRTY]);
+    expect(capState(three, allowancesInForce('free', true), 'spaces').reached).toBe(true);
+    expect(capState(three, allowancesInForce('free', false), 'spaces').reached).toBe(false);
+    expect(three.spaces).toBe(FREE_GARDEN_SPACES);
   });
 });
 

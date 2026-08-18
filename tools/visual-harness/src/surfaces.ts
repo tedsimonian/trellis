@@ -592,25 +592,6 @@ const PURPOSE_ROW = 'What this bed is for';
 /** The question that screen asks, which is step 5's own question word for word. */
 const WHAT_IS_THIS_BED_FOR = 'What is this bed for?';
 
-/**
- * The add card at the foot of the row under the plot, which is the way in.
- *
- * The card's own words, and the row draws it at every count as of 13 August
- * 2026, so a garden of one space reaches it as well as a garden of three.
- */
-const ADD_A_SPACE = 'Add a space';
-
-/**
- * What that screen says under its heading, which no other surface draws.
- *
- * The body rather than the heading, because the heading is assembled from a
- * count and a noun at run time and no file holds the finished sentence. This
- * one is a literal in `entitlement/copy.ts`, so the check that a surface waits
- * on words the app really draws stays live for it.
- */
-const ADDING_A_SPACE_IS_PAID =
-  'Adding a space comes with the paid plan. Everything you already have carries on as it is.';
-
 /** The kicker over the place, which only the place screen draws. */
 const YOUR_GARDEN_IS_IN = 'Your garden is in';
 
@@ -1006,21 +987,6 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // side by side and are meant to be the same words.
     drawnWhen: WHAT_IS_THIS_BED_FOR,
     steps: ['Garden', PURPOSE_ROW],
-  },
-  {
-    name: 'garden-plan-held',
-    summary: 'The screen the add card opens while the plan holds no more garden.',
-    signedIn: true,
-    // Pushed over the Garden tab, like the purpose screen, so the innermost
-    // focused route is what tells this picture from the space it came off.
-    titledWhen: 'AddSpace',
-    // The app's own seeded garden holds four individual containers on the free
-    // tier, which holds three, so pressing the card reaches this screen rather
-    // than the first question. It is the container ceiling that stops it rather
-    // than the space one: `heldFromAddingASpace` asks about all three before a
-    // flow is built, and one space is under the three the free plan holds.
-    drawnWhen: ADDING_A_SPACE_IS_PAID,
-    steps: ['Garden', ADD_A_SPACE],
   },
   {
     name: 'place',
