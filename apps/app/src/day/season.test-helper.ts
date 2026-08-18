@@ -1,5 +1,6 @@
 import {
   defaultUnitPreferences,
+  type Forecast,
   type Justification,
   type Task,
   type TaskCandidate,
@@ -198,14 +199,44 @@ export function taskOf(spec: CandidateSpec, units: UnitPreferences = METRIC): Ta
 }
 
 /**
- * A season with the given days on it.
+ * A season with the given days on it, and a forecast that covers them.
  *
- * The spaces, the climate and the forecast come from the seeded season, and
- * `SEEDED_SPACE_ID` above is what keeps a candidate inside one of them.
+ * The spaces and the climate come from the seeded season, and `SEEDED_SPACE_ID`
+ * above is what keeps a candidate inside one of them. The forecast is the
+ * seeded one relabelled onto these days rather than carried across whole,
+ * because the committed recording covers one week of one August and a hand-built
+ * season names whatever days its own test needs. Carrying it across meant every
+ * one of these seasons claimed weather for a week it had no plan for, and the
+ * day's freshness band read that as the app knowing about today.
+ *
+ * The readings are one row copied, so nothing here is a claim about the weather
+ * on those dates. A test that is about a reading builds its own forecast.
  *
  * @param days - The days, each with the candidates released into it.
  * @returns The season.
  */
 export function seasonOf(days: readonly SeededDay[]): Season {
-  return { ...loadSeason(), days };
+  const season = loadSeason();
+  return {
+    ...season,
+    days,
+    forecast: forecastOver(
+      season,
+      days.map((day) => day.date),
+    ),
+  };
+}
+
+/**
+ * The seeded forecast relabelled onto the days named, in order.
+ *
+ * @param season - The season whose forecast rows are copied.
+ * @param dates - The days to cover, in `YYYY-MM-DD` form.
+ * @returns The forecast.
+ * @throws {Error} When the seeded forecast carries no row to copy.
+ */
+export function forecastOver(season: Season, dates: readonly string[]): Forecast {
+  const [row] = season.forecast.days;
+  if (row === undefined) throw new Error('The seeded forecast carries no day to copy.');
+  return { ...season.forecast, days: dates.map((date) => ({ ...row, date })) };
 }

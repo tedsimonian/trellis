@@ -31,7 +31,7 @@ const AT = new Date('2026-08-12T09:30:00.000Z');
 const SEEDED_SPACE_ID = loadSeason().spaces[0].id;
 
 /** The planting of the crop this garden direct sows. */
-const RADISH_PLANTING = 'planting-radish-july';
+const RADISH_PLANTING = 'planting-radish-first';
 
 /** The planting of the crop it starts under cover, which the table is short on. */
 const TOMATO_PLANTING = 'planting-cherry-tomato';

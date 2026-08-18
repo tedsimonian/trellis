@@ -3,15 +3,15 @@
 # Onboarding does not exist yet, and neither does the scheduler that will one
 # day write a gardener's own tasks into the database. Until both land, the app
 # has to open on something, so it opens on this: one raised bed and three grow
-# bags in a Minneapolis back yard, in the second week of August.
+# bags in a Minneapolis back yard, in the third week of August.
 #
 # It is a fixture like the others, which means the simulator can run it and the
 # same engine that produces the printed season produces what the phone draws:
 #
-#   pnpm simulate --space fixtures/minneapolis-app-seed.yaml --date 2026-08-09
+#   pnpm simulate --space fixtures/minneapolis-app-seed.yaml --date 2026-08-18
 #
 # The dates match the committed weather recording beside it,
-# `weather/44.98_-93.26_2026-08-09.json`, because a seeded garden whose
+# `weather/44.98_-93.26_2026-08-18.json`, because a seeded garden whose
 # plantings sit in a different month from its weather is not a garden at all.
 # Move one and move the other.
 
@@ -64,9 +64,9 @@ plantings:
     source: seed
     status: active
     current_stage_key: fruiting
-    stage_entered_on: '2026-07-18'
-    started_on: '2026-03-24'
-    last_watered_on: '2026-08-06'
+    stage_entered_on: '2026-07-27'
+    started_on: '2026-04-02'
+    last_watered_on: '2026-08-15'
     planting_year_index: 1
 
   # Sown in June and picked from all summer.
@@ -78,13 +78,16 @@ plantings:
     source: seed
     status: active
     current_stage_key: vegetative
-    stage_entered_on: '2026-07-05'
-    started_on: '2026-06-14'
-    last_watered_on: '2026-08-06'
+    stage_entered_on: '2026-07-14'
+    started_on: '2026-06-23'
+    last_watered_on: '2026-08-15'
     planting_year_index: 1
 
-  # Sown three weeks ago and still crowded.
-  - id: planting-radish-july
+  # Sown a fortnight ago and still crowded. The two radish plantings are named
+  # first and second rather than by month, because day one of this fixture moves
+  # whenever the recording beside it is retaken and a month in an identifier
+  # would go stale with it.
+  - id: planting-radish-first
     container_id: back-raised-bed
     crop_slug: radish
     cultivar: Cherry Belle
@@ -92,13 +95,13 @@ plantings:
     source: seed
     status: active
     current_stage_key: seedling
-    stage_entered_on: '2026-08-02'
-    started_on: '2026-07-26'
-    last_watered_on: '2026-08-07'
+    stage_entered_on: '2026-08-11'
+    started_on: '2026-08-04'
+    last_watered_on: '2026-08-16'
     planting_year_index: 1
 
   # The next batch, chosen but not yet in the ground.
-  - id: planting-radish-august
+  - id: planting-radish-second
     container_id: back-raised-bed
     crop_slug: radish
     cultivar: French Breakfast
@@ -106,5 +109,5 @@ plantings:
     source: seed
     status: planned
     current_stage_key: sown
-    stage_entered_on: '2026-08-09'
+    stage_entered_on: '2026-08-18'
     planting_year_index: 1

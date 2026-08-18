@@ -1,4 +1,4 @@
-import type { Forecast } from '@trellis/domain';
+import { FORECAST_HORIZON_DAYS, type Forecast } from '@trellis/domain';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { DeviceEventEmitter, Text } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -52,6 +52,24 @@ const NEXT_MORNING = new Date(2026, 7, 11, 8, 0, 0);
 
 /** Half an hour, in milliseconds. Inside the refresh interval, so a fetch is not owed. */
 const HALF_AN_HOUR_MS = 30 * 60 * 1000;
+
+/** A day, in milliseconds, which is the step `A_WEEK_IN_A_DRAWER` counts back in. */
+const A_DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * A stored forecast old enough to be worth fetching, as an instant of this
+ * file's own.
+ *
+ * Three tests below used to name `A_WEEK_IN_A_DRAWER` here, which
+ * was old only while the committed recording sat behind `EVENING`. Retaking
+ * that recording on 18 August 2026 moved it past this file's clock and the
+ * three turned red. Counted back from `EVENING` by the horizon the forecast
+ * itself reaches, `FORECAST_HORIZON_DAYS`, so it stays the case this file is
+ * about: a phone that has been in a drawer for a week.
+ */
+const A_WEEK_IN_A_DRAWER = new Date(
+  EVENING.getTime() - FORECAST_HORIZON_DAYS * A_DAY_MS,
+).toISOString();
 
 /** Long enough to carry `EVENING` past midnight without reaching the following one. */
 const PAST_MIDNIGHT_MS = 2 * 60 * 60 * 1000;
@@ -302,7 +320,7 @@ describe('an ordinary render', () => {
     // A season old enough to be worth fetching, opened and then changed by the
     // gardener rather than by the clock. Counting a plant up is the smallest
     // real thing that redraws every screen holding the season.
-    await openOn(SEEDED_SEASON.forecast.issued_at);
+    await openOn(A_WEEK_IN_A_DRAWER);
     await waitForTheNewForecast();
     forecastFor.mockClear();
 
@@ -314,7 +332,7 @@ describe('an ordinary render', () => {
 
 describe('a fetch that fails', () => {
   it('leaves the forecast and the plan the gardener already had', async () => {
-    const stored = SEEDED_SEASON.forecast.issued_at;
+    const stored = A_WEEK_IN_A_DRAWER;
     forecastFor.mockRejectedValue(new Error('the network is not there'));
     await openOn(stored);
     const plan = lineOn(DAYS);
@@ -332,7 +350,7 @@ describe('a fetch that fails', () => {
 
   it('does not try again until the next time the day turns or the app returns', async () => {
     forecastFor.mockRejectedValue(new Error('the network is not there'));
-    await openOn(SEEDED_SEASON.forecast.issued_at);
+    await openOn(A_WEEK_IN_A_DRAWER);
     await waitFor(() => {
       expect(forecastFor).toHaveBeenCalledTimes(1);
     });

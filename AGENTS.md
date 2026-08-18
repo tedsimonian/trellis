@@ -787,6 +787,12 @@ Nothing is invented: the same `generateCandidates` and `validateCandidates` the 
 **Three files have to move together**, and `SEED` in `tools/season-seed/src/season.ts` names them: the space fixture `data/fixtures/minneapolis-app-seed.yaml`, the weather recording for the same cell and first day, and the planting dates inside that fixture.
 Move one and move all three, then run `pnpm seed:generate`.
 
+**The recording has a fixed end and is deliberately not rolled forward.**
+A forecast reaches seven days and the plan reaches the autumn frost, so from the eighth day the app has no weather for the day it is drawing.
+Generating against today would make the artefact a function of the clock, so `pnpm seed:check` would fail every morning; stretching the recording to cover the season would be shipping weather nobody published.
+So the day's own quiet strip says the weather is out of date instead, which is what the design system asks it to do, and the generated artefact states in its own banner which week the recording covers.
+The retake recipe is on `SEED`, and the planting dates move by the same number of days so the garden stays the same garden.
+
 **The artefact also carries the crop records the garden plants.**
 The Garden tab states what each plant needs to grow in, and every figure on that card is read from a curated record rather than chosen, so the records have to be on the device.
 Only the crops the seeded space actually plants are written, keyed by slug and sorted, because the app has no crop browser and bundling the catalogue would put forty records in the binary to draw four.
@@ -906,6 +912,11 @@ The captain settled it on 14 August 2026: the forecast used to be fetched once, 
 `season/refresh.ts` holds the one rule on top of that, which is that a forecast under an hour old is left alone, because the fastest of the four models the app reads publishes hourly and the free service carries a non-commercial allowance.
 `reforecastSeason` in `season/replan.ts` is the rebuild: the same replay adding a space runs, leaving the account of the last rebuild alone, because `planMovedLine` says "to fit your new space in" and a forecast arriving is not that.
 A fetch that fails changes nothing at all and says nothing: the season keeps the forecast and the plan it had, and the day's own quiet strip is what states the weather is out of date.
+
+**A blank weather line is never drawn on its own, and the strip is what stops it.**
+`component-states.html` puts the answer under "Where there is none": the Tasks screen has no skeleton, and a stale forecast is said out loud on the status line instead.
+So the day measures how far the recording reaches with `lastForecastDateBy`, which is the last row **at or before** the day being shown rather than the last row there is: reading the last row said the app knew about today for a recording that stops short of it, and the band stayed silent while the header drew a gap.
+A season the app has no weather for at all is the one case the design system has written no sentence for, so `notice.ts` draws nothing and names the gap where it is made rather than leaving it as arithmetic.
 
 **The engine's serverless entry is bundled, and it is the only bundle Node ever runs.**
 Every workspace package exports `./src/index.ts`, which is what lets Metro and `tsx` read the source and is why there is no build step; Vercel's Node builder does not compile TypeScript reached through `node_modules`, so the deployed function could not load its own imports.

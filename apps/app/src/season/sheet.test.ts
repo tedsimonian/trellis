@@ -321,7 +321,7 @@ describe('where each job is', () => {
   }
 
   it("says the gardener's own name for the space", () => {
-    const season = twoBeds([day(MONDAY, [inBed('job', SEEDED_SPACE.id, 'planting-radish-july')])]);
+    const season = twoBeds([day(MONDAY, [inBed('job', SEEDED_SPACE.id, 'planting-radish-first')])]);
 
     expect(allRows(sheetOf(season))[0]?.place).toBe(SEEDED_SPACE.name);
   });
@@ -329,8 +329,8 @@ describe('where each job is', () => {
   it('tells two beds apart where the headline and the container label cannot', () => {
     const season = twoBeds([
       day(MONDAY, [
-        inBed('here', SEEDED_SPACE.id, 'planting-radish-july'),
-        inBed('there', SECOND_BED, `${SECOND_BED}-planting-radish-july`),
+        inBed('here', SEEDED_SPACE.id, 'planting-radish-first'),
+        inBed('there', SECOND_BED, `${SECOND_BED}-planting-radish-first`),
       ]),
     ]);
     const rows = allRows(sheetOf(season));
@@ -364,7 +364,9 @@ describe('where each job is', () => {
   });
 
   it('says nothing at all in a garden of one space, where the space is the garden', () => {
-    const season = seasonOf([day(MONDAY, [inBed('job', SEEDED_SPACE.id, 'planting-radish-july')])]);
+    const season = seasonOf([
+      day(MONDAY, [inBed('job', SEEDED_SPACE.id, 'planting-radish-first')]),
+    ]);
 
     expect(season.spaces).toHaveLength(1);
     expect(allRows(sheetOf(season))[0]?.place).toBeNull();
