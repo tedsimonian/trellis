@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { lastUsableDate } from '@trellis/domain';
+
 import { shortWeekdayName } from '../day/calendar';
 import { taskOf } from '../day/season.test-helper';
 import { whenByWeekday } from '../season/copy';
@@ -41,9 +43,17 @@ describe('needOf', () => {
   });
 
   it('names that day in the three-letter form the season sheet uses', () => {
-    const need = needOf(taskOf({ id: 'd', from: '2027-04-15', to: '2027-04-18' }), AT);
-    expect(need.word).toBe(whenByWeekday(shortWeekdayName('2027-04-18')));
-    expect(need.word).toBe('By Sun');
+    const task = taskOf({ id: 'd', from: '2027-04-15', to: '2027-04-18' });
+    const need = needOf(task, AT);
+    expect(need.word).toBe(whenByWeekday(shortWeekdayName(lastUsableDate(task))));
+  });
+
+  it('names the last day the job can be done on, not the day the window expires into', () => {
+    // The window runs to midnight on Sunday the 18th, which leaves the whole of
+    // Saturday the 17th and none of Sunday. The row said `By Sun` until
+    // 2026-08-18, a day later than the card, the bar and the picker.
+    const need = needOf(taskOf({ id: 'e', from: '2027-04-15', to: '2027-04-18' }), AT);
+    expect(need.word).toBe('By Sat');
   });
 });
 

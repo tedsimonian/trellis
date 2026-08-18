@@ -388,18 +388,23 @@ describe('why a quiet day is quiet', () => {
   });
 
   it('reads the same week the day orders its jobs by, to the day', () => {
+    // A window is named by the last day it can be done on, which is the day
+    // before the instant it ends: a job whose window runs to midnight on the
+    // 17th is a job to be done on the 16th. Seven days from the 9th is the
+    // 16th, so that job is the last one inside the week and the one a day
+    // later is the first one outside it.
     const closesOnTheEdge = seasonOf([
       { date: '2026-08-09', released: [] },
       {
-        date: '2026-08-15',
-        released: [candidateOf({ id: 'job-edge', from: '2026-08-15', to: '2026-08-16' })],
+        date: '2026-08-16',
+        released: [candidateOf({ id: 'job-edge', from: '2026-08-16', to: '2026-08-17' })],
       },
     ]);
     const closesTheDayAfter = seasonOf([
       { date: '2026-08-09', released: [] },
       {
-        date: '2026-08-16',
-        released: [candidateOf({ id: 'job-past', from: '2026-08-16', to: '2026-08-17' })],
+        date: '2026-08-17',
+        released: [candidateOf({ id: 'job-past', from: '2026-08-17', to: '2026-08-18' })],
       },
     ]);
 

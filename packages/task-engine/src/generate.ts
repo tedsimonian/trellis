@@ -12,6 +12,7 @@ import {
   differenceInDays,
   formatIsoDate,
   formatMeasurement,
+  lastUsableDate,
   parseIsoDate,
   type ForecastDay,
   type FrostBand,
@@ -2361,7 +2362,12 @@ function pushConfirmation(builder: Builder, request: ConfirmationRequest): void 
       // The day the missed job's window closed, not today. The design system is
       // explicit that a confirmation "is filed against the thing it asks about",
       // and a card that dated itself would be asking about the wrong day.
-      closed_on: formatIsoDate(missed.window_end),
+      //
+      // The last day the job could still be done on, which is `lastUsableDate`
+      // and not the end instant itself: a window closing at midnight on Sunday
+      // leaves the whole of Saturday and none of Sunday, so naming the end
+      // instant would tell the gardener they had a day they never had.
+      closed_on: lastUsableDate(missed),
     },
     weather_dependent: false,
     window_start: bounds.start,
@@ -2373,7 +2379,7 @@ function pushConfirmation(builder: Builder, request: ConfirmationRequest): void 
       crop_version: missed.crop_version ?? 0,
       weather_rows: [],
       observations: [],
-      precondition: `nothing has been said about the ${missed.template_id} job whose window closed on ${formatIsoDate(missed.window_end)}`,
+      precondition: `nothing has been said about the ${missed.template_id} job whose window closed on ${lastUsableDate(missed)}`,
     },
   });
 }

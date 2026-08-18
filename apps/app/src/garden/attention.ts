@@ -1,6 +1,6 @@
-import { taskWindowState, type GardenSpace, type Task } from '@trellis/domain';
+import { lastUsableDate, taskWindowState, type GardenSpace, type Task } from '@trellis/domain';
 
-import { dayAndShortMonth, shortWeekdayName, windowDateOf } from '../day/calendar';
+import { dayAndShortMonth, shortWeekdayName } from '../day/calendar';
 import { statusRole, type StatusRole } from '../day/card';
 import { weatherTag } from '../day/weather';
 import { whenByWeekday } from '../season/copy';
@@ -54,6 +54,13 @@ export interface Need {
  * 2026-08-14 and they disagreed, so a ring said `By Sunday` where the sheet said
  * `By Sun` about the same job.
  *
+ * The day itself is `lastUsableDate`, which is the one place a window's end
+ * instant becomes a day. This row read the end instant straight until 2026-08-18
+ * and so named the day after the last one the job could be done on: a window
+ * closing at midnight on Sunday leaves the whole of Saturday and none of Sunday,
+ * and the card, the window bar and the completion picker all said `Sat` while
+ * this row said `By Sun` about the same job.
+ *
  * @param task - The job.
  * @param at - The instant the row is being drawn at.
  * @returns The need.
@@ -63,7 +70,7 @@ export function needOf(task: Task, at: Date): Need {
   if (taskWindowState(task, at) === 'overdue') return { role, word: LATE };
   const tag = weatherTag(task);
   if (tag !== null) return { role, word: tag.word };
-  return { role, word: whenByWeekday(shortWeekdayName(windowDateOf(task.window_end))) };
+  return { role, word: whenByWeekday(shortWeekdayName(lastUsableDate(task))) };
 }
 
 /** Which hue outranks which, so the row shows the job that matters most. */

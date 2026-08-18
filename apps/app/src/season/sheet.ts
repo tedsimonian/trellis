@@ -1,5 +1,6 @@
 import { tokens } from '@trellis/design-tokens';
 import {
+  lastUsableDate,
   taskWindowState,
   type ClimateCell,
   type Task,
@@ -22,7 +23,6 @@ import {
 } from '../day/calendar';
 import { jobKey } from '../day/day';
 import { placeOf, type Season } from '../day/season';
-import { lastUsableDate } from '../day/window';
 import { completions, type AnswerLog } from '../record/answers';
 import {
   SEASON_TITLE,

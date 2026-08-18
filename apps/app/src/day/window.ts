@@ -1,4 +1,4 @@
-import { taskWindowState, type Task } from '@trellis/domain';
+import { lastUsableDate, taskWindowState, type Task, type WindowClosing } from '@trellis/domain';
 import { familyOf } from '@trellis/task-engine';
 
 import { daysBetween, shortDate, windowDateOf } from './calendar';
@@ -95,39 +95,26 @@ export function windowFill(task: Task, spent: number): WindowFill {
 }
 
 /**
- * The last day the job can still be done on.
- *
- * A window ends at an instant, and a window closing at midnight on Wednesday
- * leaves the whole of Tuesday and none of Wednesday. So the day a gardener is
- * told about is the day the window's final instant falls on, not the day it
- * expires into.
- *
- * Exported because the completion picker names the same day: it is both the
- * right-hand end of the bar and the row the list marks as the day the window
- * closed, and the two must never disagree.
- *
- * @param task - The released task.
- * @returns The date in `YYYY-MM-DD` form.
- */
-export function lastUsableDate(task: Task): string {
-  return windowDateOf(new Date(task.window_end.getTime() - 1));
-}
-
-/**
  * Whole days from the day being shown to the last day the job can be done.
  *
  * Counted between calendar days rather than between instants, because "3 days
- * left" is a promise about days and not about a rolling 72 hours.
+ * left" is a promise about days and not about a rolling 72 hours. The last day
+ * is `lastUsableDate` in `@trellis/domain`, which is the one place a window's
+ * end instant becomes a day; counting to the end instant itself would be a day
+ * out, and every reader that names the deadline would then disagree with the
+ * one that draws it.
  *
  * Exported because the status kicker above the card names the same deadline in
- * words. The kicker and the bar under it are two statements about one window,
- * so they count it once.
+ * words, and because the day's own ordering asks the same question of a
+ * candidate that has not been written into a task yet. The kicker, the bar
+ * under it and the rank the job takes are three statements about one window, so
+ * they count it once.
  *
- * @param task - The released task.
+ * @param task - The released task, or anything carrying a window end.
  * @param at - The instant the day is being drawn at.
  * @returns Whole days left, negative once the window has closed.
  */
-export function daysLeft(task: Task, at: Date): number {
+export function daysLeft(task: WindowClosing, at: Date): number {
   return daysBetween(windowDateOf(at), lastUsableDate(task)) ?? 0;
 }
 

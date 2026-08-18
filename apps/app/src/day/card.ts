@@ -1,17 +1,11 @@
 import type { ColorRole } from '@trellis/design-tokens';
-import { taskWindowState, type Task } from '@trellis/domain';
+import { lastUsableDate, taskWindowState, type Task } from '@trellis/domain';
 
 import { weekdayName } from './calendar';
 import { isConfirmation } from './confirmation';
 import { NOTHING_WRITTEN_DOWN, deadlineKicker } from './copy';
 import { weatherTag } from './weather';
-import {
-  CLOSING_FROM_SPENT_SHARE,
-  daysLeft,
-  lastUsableDate,
-  overdueSentence,
-  spentShare,
-} from './window';
+import { CLOSING_FROM_SPENT_SHARE, daysLeft, overdueSentence, spentShare } from './window';
 
 /**
  * A task card, as decisions rather than as drawing.
