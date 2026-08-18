@@ -8,6 +8,7 @@ import { parseEnv } from 'node:util';
 // lets Node resolve whatever it imports, and Node resolves a path exactly as
 // written. Everything under `src/` goes through Metro instead, which resolves
 // extensionless paths the way a bundler does.
+import { EAS_COMMIT_ENV_KEY } from './src/build-identity.ts';
 import { readPartialPublicEnv, readPublicEnv } from './src/env-contract.ts';
 import type { PartialPublicEnv, PublicEnv } from './src/env-contract.ts';
 
@@ -115,4 +116,27 @@ export function resolveBuildEnv(appDir: string, origin: string): PublicEnv {
 export function resolveProductionEnv(appDir: string, origin: string): PartialPublicEnv {
   const source = readRepositoryEnvFile(appDir, PRODUCTION_ENV_FILE) ?? process.env;
   return readPartialPublicEnv(source, origin);
+}
+
+/**
+ * Which commit this build is being made from, where a build worker said so.
+ *
+ * EAS sets `EAS_BUILD_GIT_COMMIT_HASH` on every build it runs and nothing sets
+ * it anywhere else, so this answers null on a developer's machine, which is
+ * what the Account screen states rather than papering over. Read here rather
+ * than in `app.config.ts` for the reason everything else in this file is: the
+ * environment is read in one place.
+ *
+ * Deliberately not read out of the repository's own environment files. The
+ * commit is a fact about the build rather than a value somebody configures, and
+ * a name a developer could set on their own machine would be a way to publish a
+ * commit no build was ever made from.
+ *
+ * @returns The full commit hash, or null where nothing recorded one.
+ */
+export function resolveBuildCommit(): string | null {
+  // Bound to a record first, because a dynamic read of `process.env` is typed
+  // `any` in this program and an `any` is not something to hand a screen.
+  const environment: Record<string, string | undefined> = process.env;
+  return environment[EAS_COMMIT_ENV_KEY] ?? null;
 }

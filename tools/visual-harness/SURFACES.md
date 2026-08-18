@@ -97,6 +97,11 @@ The two daily-message surfaces are reached by pressing the row, but the shipped 
 A picture of the You tab still shows the row exactly as a gardener sees it, which is a statement with no chevron, because only a surface that names `reachAt` asks for the row to open.
 `you/reach-account.harness.ts` answers the two account columns behind it, on every signed-in surface: the session the harness seeds is a stub the real project would refuse, so a live read would leave the row off every picture of the tab.
 
+`read-build-identity.harness.ts` is the same shape, on the three `account` surfaces.
+The Account screen names the build drawing it, and both of those figures come off an installed copy: `expo-application` answers nothing in a browser and no build worker published a commit into a bundle the development server made, so every picture would otherwise draw the block's absent state.
+The stand-in's own figures are deliberately not plausible as a real build, because a picture of that block is a picture of its shape and neither number is a fact about anything.
+The device route draws the real ones, since a build carries no harness flag.
+
 Every row also names the page title it sits under and one sentence only it draws, and both are checked in the moment before the shutter.
 The tab bar draws `TASKS` on every signed-in screen and the Garden screen embeds the day's own card, so a run that watched for either photographed whichever screen happened to be up and filed it under the name it meant to capture.
 The task detail view is pushed over the Tasks tab rather than being a fifth destination, so the title under it is `Task` and the title under the day it came off is `Tasks`.

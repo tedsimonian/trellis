@@ -618,6 +618,15 @@ The chevron follows the same constant, since a mark promising a destination the 
 The visual harness opens it through a stand-in so both of its states can be photographed; a picture of the You tab still shows the row as a gardener sees it.
 This is the same shape as `garden/add-entry.ts`, and both are staged in `docs/design-requests/`.
 
+**The Account screen names the build drawing it, and neither figure is written down.**
+The app drew no version anywhere until 2026-08-18, so nothing a gardener or the captain reported from a handset said which code produced it, and a phone sat four days and six builds behind `develop` for a week with nothing on any screen to say so.
+`apps/app/src/build-identity.ts` is the contract and `read-build-identity.ts` is the edge, in the split every other boundary in this app keeps, and `AccountScreen` takes the result as a prop so the block can be drawn and tested from a supplied identity.
+The version code is `expo-application`'s `nativeBuildVersion`, which reads Android's own package information: `eas.json` sets `appVersionSource: remote`, so EAS owns the version code and the app config never carries one, and anything reading the config would answer nothing on every build there has ever been.
+The commit is `EAS_BUILD_GIT_COMMIT_HASH`, read in `build-env.ts` and published into the manifest by `app.config.ts` under one key both halves name.
+**It is a build variable and not an update one**, so a build that later takes an over-the-air update reads whatever that update's manifest carried, which today is nothing, and the row says the commit is not recorded rather than showing the build's own.
+That is the honest answer, because after an update the build's commit is no longer the commit the running JavaScript came from; closing it means giving the two `type: update` jobs a commit of their own.
+The design system draws no such block, so this is a second drawing of the one `component-sign-out.html` already states, with no new component and no new token, and it is routed back to the system rather than settled locally.
+
 **Expo commands run inside the app, never at the repository root.**
 `expo` resolves from `apps/app` and does not resolve from the root, so a bare `npx expo` or `eas` command at the root fails with `ConfigError: Cannot determine the project's Expo SDK version because the module 'expo' is not installed`, or with `eas.json could not be found at <repo root>/eas.json`.
 Either run the command from `apps/app`, or use the root passthroughs `pnpm eas <command>` and `pnpm expo <command>`, which delegate with `pnpm --filter @trellis/app exec`.
