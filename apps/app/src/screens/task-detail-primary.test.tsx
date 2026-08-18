@@ -163,6 +163,7 @@ function handleFor(season: Season): SeasonHandle {
     setPurpose: refuse,
     setCount: refuse,
     addSpace: refuse,
+    addPlanting: refuse,
     refreshForecast: refuse,
     saveFailed: false,
   };
