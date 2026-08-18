@@ -5,6 +5,7 @@ import { useClock } from '../use-clock';
 import { useSeasonStore } from '../use-season';
 
 import { rememberSpace } from './identity-store';
+import { rememberMeasuredCell } from './measured-cell-store';
 import { gardenReadSteps } from './read-garden';
 import { readIsWanted, restoreGarden, type GardenRestoreOutcome } from './restore';
 
@@ -101,12 +102,18 @@ export function useGardenRestore(): GardenRestoreState {
         // database; a season on the screen with no ledger behind it is the
         // state this whole slice exists to end.
         //
-        // It is written whether or not this hook is still mounted, because what
-        // the database calls those rows is true either way and writing it twice
-        // writes the same thing. Only the season waits on the screen.
-        await Promise.all(
-          outcome.identities.map((held) => rememberSpace(held.spaceId, held.minted)),
-        );
+        // The measurement is written beside it, because the season keeps the
+        // guarded reading and a space added to this garden afterwards has to be
+        // handed over with what the archive said. See `garden/measured-cells.ts`.
+        //
+        // All of it is written whether or not this hook is still mounted,
+        // because what the database calls those rows is true either way and
+        // writing it twice writes the same thing. Only the season waits on the
+        // screen.
+        await Promise.all([
+          ...outcome.identities.map((held) => rememberSpace(held.spaceId, held.minted)),
+          rememberMeasuredCell(outcome.measured),
+        ]);
         if (alive) plant.current(outcome.wire);
       },
     );

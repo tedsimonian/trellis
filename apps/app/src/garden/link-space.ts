@@ -30,6 +30,15 @@ import { z } from 'zod';
  * guessing which one a plant belongs in would be the product inventing a fact
  * about their garden. The same holds for the containers inside a matched space.
  * The plant then stays on the device, which is where it was before any of this.
+ *
+ * **Two rows answering and no row answering are the same answer to a plant and
+ * opposite answers to a garden.** Adding a plant only wants to know whether the
+ * space can be named, so `linkSpace` folds both into null. The catch-up in
+ * `garden/catch-up.ts` writes a garden the account does not hold, and for it
+ * the difference is everything: no row means the garden really is on this
+ * handset alone, and two rows mean the account already holds a garden this
+ * cannot be told apart from, so writing would make a third. `recogniseSpace`
+ * is therefore the function and `linkSpace` is the fold.
  */
 
 /** One container the database holds, as this link asks for it. */
@@ -139,6 +148,63 @@ function linkedContainers(
 }
 
 /**
+ * What tells one space of the garden on this handset apart from the rest.
+ *
+ * The same four fields a row is recognised by, read off the device's own copy.
+ * Exported because the catch-up needs to know when two spaces on one handset
+ * would answer to the same description, which is the one case where a row
+ * matching a space says nothing about which space it is.
+ *
+ * @param space - The space, as the device's own copy holds it.
+ * @param cellKey - The climate cell the garden's place sits in.
+ * @returns The fingerprint.
+ */
+export function deviceSpaceFingerprint(space: GardenSpace, cellKey: string): string {
+  return spaceFingerprint(space.name, space.exposure, space.placement, cellKey);
+}
+
+/** What the database can say about one space this handset holds. */
+export type SpaceRecognition =
+  /** Exactly one row answers to it, and this is what the database calls it. */
+  | { readonly kind: 'linked'; readonly minted: MintedGarden }
+  /** No row answers to it, so the account does not hold this space at all. */
+  | { readonly kind: 'absent' }
+  /** More than one row answers to it, so nothing here can say which. */
+  | { readonly kind: 'alike' };
+
+/** Built once, because neither carries anything. */
+const ABSENT: SpaceRecognition = { kind: 'absent' };
+const ALIKE: SpaceRecognition = { kind: 'alike' };
+
+/**
+ * What the database says about one space of this garden.
+ *
+ * @param space - The space, as the device's own copy holds it.
+ * @param cellKey - The climate cell the garden's place sits in.
+ * @param held - The spaces of this gardener's that are still to be recognised.
+ * @returns Which of the three the account's answer is.
+ */
+export function recogniseSpace(
+  space: GardenSpace,
+  cellKey: string,
+  held: readonly HeldSpace[],
+): SpaceRecognition {
+  const want = deviceSpaceFingerprint(space, cellKey);
+  const answering = held.filter(
+    (row) =>
+      spaceFingerprint(row.name, row.exposure, row.placement, row.locations.climate_cell_key) ===
+      want,
+  );
+  const [only] = answering;
+  if (only === undefined) return ABSENT;
+  if (answering.length > 1) return ALIKE;
+  return {
+    kind: 'linked',
+    minted: { space: only.id, containers: linkedContainers(space.containers, only.containers) },
+  };
+}
+
+/**
  * What the database calls one space of this garden, or null where it cannot say.
  *
  * @param space - The space, as the device's own copy holds it.
@@ -151,13 +217,6 @@ export function linkSpace(
   cellKey: string,
   held: readonly HeldSpace[],
 ): MintedGarden | null {
-  const want = spaceFingerprint(space.name, space.exposure, space.placement, cellKey);
-  const answering = held.filter(
-    (row) =>
-      spaceFingerprint(row.name, row.exposure, row.placement, row.locations.climate_cell_key) ===
-      want,
-  );
-  const [only] = answering;
-  if (only === undefined || answering.length > 1) return null;
-  return { space: only.id, containers: linkedContainers(space.containers, only.containers) };
+  const found = recogniseSpace(space, cellKey, held);
+  return found.kind === 'linked' ? found.minted : null;
 }

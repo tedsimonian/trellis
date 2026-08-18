@@ -30,7 +30,9 @@ import { logFailure } from '../log';
  * handset. What a gardener is told about that is the design system's to write
  * and no card draws the state, so
  * `docs/design-requests/2026-08-18-a-garden-that-did-not-reach-the-account.md`
- * asks for one and nothing here invents a sentence in the meantime.
+ * asks for one and nothing here invents a sentence in the meantime. The
+ * catch-up below is what gives that state an honest end, which is the one thing
+ * the request said it was missing.
  *
  * **Until it is answered the failure is recorded rather than spoken.** Every
  * `not-written` reason goes to the log on its way back, which is what
@@ -42,9 +44,17 @@ import { logFailure } from '../log';
  * Nothing here retries, and that is the deliberate half. `create_garden` mints
  * a new garden every time it is called, because a garden carries no identity of
  * its own before the call, so a request that timed out may well have landed and
- * asking again is how one garden becomes two. A garden that did not reach the
- * database is a garden still on the device, which is the case the carry-over
- * slice exists for.
+ * asking again is how one garden becomes two.
+ *
+ * **A garden that did not reach the database is a garden still on the device,
+ * and it is caught up rather than abandoned.** `garden/catch-up.ts` is that
+ * write, and it is not a retry: it asks the account which spaces the gardener
+ * owns, hands over only a garden no row answers to, and leaves a garden it
+ * cannot tell apart from one already there exactly where it is. That is why it
+ * is a separate module reached from a separate trigger rather than a loop
+ * around this call. The write here takes its turn through `garden/minting.ts`
+ * so the two can never be in the air together; `use-onboarding.ts` is where the
+ * turn is taken and says why.
  *
  * The rules are here and the Supabase call is passed in, which is the split
  * `profile.ts`, `sign-out.ts` and `record/send.ts` already keep in this app.
@@ -146,10 +156,16 @@ const GARDEN_NOT_WRITTEN = 'the garden did not reach the account';
  * Both ways this write can fail come through here, so there is one place the
  * recording can be forgotten from rather than three.
  *
+ * Exported for the one caller that refuses to make the write at all: setting up
+ * a second space sends the measured cell this handset kept, and a handset that
+ * kept none has nothing honest to send. Answering through here is what keeps
+ * that refusal in the log beside every other reason a garden did not reach the
+ * account.
+ *
  * @param reason - Why it did not happen, in the words of whatever refused it.
  * @returns The outcome the caller gets.
  */
-function notWritten(reason: string): GardenWriteOutcome {
+export function notWritten(reason: string): GardenWriteOutcome {
   logFailure(GARDEN_NOT_WRITTEN, reason);
   return { kind: 'not-written', reason };
 }

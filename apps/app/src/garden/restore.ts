@@ -85,6 +85,15 @@ export type GardenRestoreOutcome =
       readonly wire: WireSeededSeason;
       /** What the database calls each space, ready for the ledger. */
       readonly identities: readonly RestoredIdentity[];
+      /**
+       * The measured cell the garden's place sits in, as the column holds it.
+       *
+       * Carried out rather than left inside, because the season keeps only the
+       * guarded reading and a handset that has just read a garden back has no
+       * other way to learn the measurement. It is what a space added to this
+       * garden afterwards is handed over with. See `garden/measured-cells.ts`.
+       */
+      readonly measured: ClimateCell;
     }
   /** The database answered, and this gardener owns no garden. Setting up is next. */
   | { readonly kind: 'no-garden' }
@@ -314,6 +323,7 @@ async function plannedFrom(
     kind: 'restored',
     wire: wireOf({ spaces, crops: grown, planned }),
     identities: identitiesFor(garden.spaces),
+    measured: garden.cell,
   };
 }
 

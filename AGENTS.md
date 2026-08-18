@@ -253,6 +253,19 @@ No planting identities come back, because a planting in the document carries no 
 Where two rows answer to that description, neither is taken and the plant stays on the device, because guessing which of two beds a plant belongs in would be the product inventing a fact about the garden.
 It runs only for a space the ledger cannot name and it writes down what it learns, so it is a catching-up rather than how identities are learned.
 
+**A garden that never reached the account at all is caught up too, and the safety property is the read before the write.**
+`apps/app/src/garden/catch-up.ts`, triggered by `garden/use-catch-up.ts` off the app's own clock, which is re-read when the day turns over and when the app comes back to the gardener's hand.
+It is not a retry: it asks the account which spaces the gardener owns, hands over only a space no row answers to, links a space one row does answer to, and leaves alone a space two rows answer to, because writing then would make a third.
+A row another space is already known by is taken out of what may be recognised, and two spaces on one handset that answer to the same description are both left alone, for the same reason `link-space.ts` refuses two rows.
+**Every act that can mint a garden takes its turn through `garden/minting.ts`**, setting up's own write included, because the catch-up's trigger fires while that write is still in the air and a read that misses it would mint a second garden.
+`garden/catch-up.test.ts` drives every one of those cases and `garden/reaches-the-account-later.test.ts` drives the whole path against the real migrations.
+
+**The climate cell the phone measured is kept, and a late write sends it rather than measuring again.**
+`apps/app/src/garden/measured-cells.ts` under a device key of its own, written where a cell is derived at setting up and where one is read back by a restore.
+`climate_cells` records what the archive said and the season keeps the guarded reading, so the season's own cell is not a measurement and must never be written as one.
+Re-deriving instead is not the same measurement either: `climateNormalWindow` takes its thirty years from the year it is called in, so a fresh read on the other side of a new year answers with different frost dates, and the account would then disagree with the plan the gardener is looking at.
+A handset with no measurement recorded sends no garden at all rather than a guess, which is why adding a second space reads the store instead of sending the cell `onboarding/carry-over.ts` handed it.
+
 **A garden comes back after a reinstall, and the device is asked before the database is.**
 `apps/app/src/garden/restore.ts` is the read and `garden/read-garden.ts` is the Supabase edge; `garden/use-restore.ts` is the wiring and runs only where the device holds no season, which is `readIsWanted` and is the whole of the rule that stops one garden becoming two.
 Everything is read out of the gardener's own rows and nothing is invented: the spaces, their places, their containers and their plants, the greenhouse profile of a space under glass, the measured cell and the week they said they have, then the same engine setting up runs, against a fresh forecast for the place those rows name.

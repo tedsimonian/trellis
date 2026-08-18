@@ -67,8 +67,34 @@ Every strip state names one.
 This one ends when the garden reaches the account, which needs the catch-up write that is filed separately.
 If the answer is a band, the band and that write are one piece of work rather than two.
 
+## 3a. What changed on 18 August 2026: the catch-up is built
+
+Written after the rest of this request, and it changes one thing in it rather than the question.
+
+`apps/app/src/garden/catch-up.ts` now hands a garden that never reached the account over when the network comes back.
+It runs on the app's own clock, which is re-read when the day turns over and when the app comes back to the gardener's hand, so a garden built on a train reaches the account the next time it is opened somewhere with a signal.
+It is not a retry: it asks the account which spaces the gardener owns, hands over only a garden no row answers to, and leaves alone a garden it cannot tell apart from one already there.
+Nothing about it is drawn and nothing about it is said, because that is still this request's question.
+
+Two things follow for the answer.
+
+**The state now has an honest _until_.**
+Section 3 said this one had none, and that shape 2, a sixth strip state, could only be written alongside a write that ends it.
+That write exists, so a band that says the garden is on this phone and not yet in the account can now say what ends it, and it goes away on its own when the catch-up lands.
+
+**Shape 1, silence, is more defensible than it was and is still not obviously right.**
+Section 3 argued silence is honest only while the catch-up is close.
+It is now here, so on a phone that is opened again with a signal the state clears without the gardener doing anything, and telling them about a condition that ends by itself is the kind of noise the voice rules argue against.
+What silence still hides is the case the catch-up cannot end on its own: a gardener whose phone never gets a signal again, and a garden the catch-up deliberately leaves alone because the account already holds a space it cannot be told apart from.
+Whether those deserve a sentence, and whether it is the same sentence, is the part still open.
+
+**One state was not there when this was written.**
+The catch-up hands over the climate cell the phone measured, because the account records the measurement and the season keeps only the guarded reading.
+A handset that kept no measurement therefore has a garden that cannot be handed over at all.
+It is a narrow case and no card covers it either, so it goes to the log with the rest and is named here rather than being given words nobody asked for.
+
 ## 4. What this does not ask about
 
 The hosted database being four migrations behind, which is the captain's and is not a design question.
-The catch-up itself, which is filed against the same function.
+The catch-up itself, which is now built; section 3a says what that changed.
 The same silence in `apps/app/src/garden/publish-planting.ts`, where adding a plant to an existing space fails the same way: it has a partial write and a count of its own to reason about, so it is named here rather than folded in.
