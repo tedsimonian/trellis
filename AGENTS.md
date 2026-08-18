@@ -467,6 +467,17 @@ Nothing is confirmed, because the garden is not on the phone and the next sign-i
 `performSignOut` in `apps/app/src/sign-out.ts` answers `failed` when the session refused, because the gardener is still signed in and the control is the retry; it answers `signed-out` with a `note` when the session went and the cached Google account stayed, because there is nothing left to press.
 By the time that note exists the account screen has been replaced, so `apps/app/src/sign-in/landing-note.ts` carries it across to the sign-in screen, which says it on the band in place of the provider line.
 
+**The daily message is answered on its own screen, and both answers live on the account.**
+`screens-daily-message.html` governs it, `apps/app/src/screens/daily-message-screen.tsx` draws it, and `apps/app/src/you/copy.ts` holds every word.
+Two answers and no toggle: a two-answer choice control for the state, and a `FlatList` of fourteen `PickRow` hours opened on the one that stands, which the card refuses to draw as fourteen buttons.
+`set_digest_preference` is the write, through `apps/app/src/you/use-reach.ts`, which rolls the answer back when the account refuses it, because nothing is marked until it is stored and the answers are themselves the retry.
+So the failure card carries no control, which is what the card says.
+
+**Whether the phone will let a message through is followed, not read once.**
+`apps/app/src/notify/permission-watch.ts` is the rule and `use-permission.ts` is the edge, in the same shape the clock and the reachability watch are: one module-scope store, asked again on every return to the foreground, because leaving for the phone's own settings and coming back is the whole of what the refused state asks for.
+Anything other than `granted` is the refused state and nothing branches on `canAskAgain`, which the card states outright.
+It changes three surfaces: the refused notice and the way out of it on the daily-message screen, the promise sentence over the hours, and a third thing for the You tab's row to say.
+
 **Every key the app writes on the device is declared in `apps/app/src/device-keys.ts`, with an owner.**
 A `gardener` key holds something one person told the product and is cleared by the third act of `performSignOut`; a `handset` key describes this phone and survives, which today is the theme choice alone.
 The two unit settings are gardener keys, because they are `profiles.length_unit_system` and `profiles.temperature_unit` kept on the device until the slice that writes them at run time exists.

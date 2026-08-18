@@ -1,18 +1,30 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
 
-import { FAILED_HEADING, FAILED_SENTENCE, TRY_AGAIN } from '../day/copy';
+import { FAILED_HEADING } from '../day/copy';
+import { notificationsAreOn } from '../notify/permission-watch';
+import { openNotificationSettings } from '../notify/settings-link';
+import { useNotificationPermission } from '../notify/use-permission';
 import { textStyle, useThemed } from '../theme';
-import { BackBar } from '../ui/app-bar';
+import { BackControl } from '../ui/app-bar';
 import { ContentBlock } from '../ui/block';
+import { ChoiceButton, OutlineButton } from '../ui/controls';
+import { Question } from '../ui/onboarding';
+import { PickRow } from '../ui/pick-row';
 import { useFootPadding } from '../ui/screen-edges';
-import { ChoiceButton } from '../ui/controls';
 import { FailureCard } from '../ui/statements';
 import {
   BACK_TO_YOU,
   FROST_WARNINGS_ONLY,
-  HOW_I_REACH_YOU,
+  HOW_OFTEN_SHOULD_I_WRITE,
+  NOTHING_I_WRITE_REACHES_YOU,
+  NOTIFICATIONS_ARE_OFF_FOR_TRELLIS,
+  OPEN_YOUR_PHONE_SETTINGS,
+  THE_MESSAGE_THAT_ARRIVES,
   WHEN_IT_ARRIVES,
+  couldNotSaveSentence,
+  frostPromise,
+  hourBoundLine,
   hourLabel,
   messagesPerDayLine,
 } from '../you/copy';
@@ -23,76 +35,158 @@ import type { ReachHandle } from '../you/use-reach';
  * The screen behind the daily-message row: whether the product speaks each day,
  * and when.
  *
- * **No design card draws this screen, and it is held off the app until one
- * does.** `component-surfaces.html` draws the row as a statement and
- * `scenario-notifications.html` writes the three channels without ever writing a
- * control that turns one off. `you/message-entry.ts` is the one constant that
- * decides whether the row opens it, and it is false;
- * `docs/design-requests/2026-08-13-notifications.md` is the request that would
- * settle it. Everything drawn here is the system's own vocabulary applied to a
- * question it has not been asked, rather than a component invented for it.
+ * `screens-daily-message.html` draws it in full, in four phone drawings and
+ * three row states, and this is that card. **One question, and a follow-up that
+ * belongs to one of its answers**: the question is singular and sits at the top
+ * in `actionTitle`, the hour is a detail of *One message a day* rather than a
+ * second question, and so the hours are drawn only while that answer stands.
+ * The app bar carries the way back and nothing else, because the question is the
+ * heading and "a title above it would say the same thing at a smaller size".
  *
- * **The two answers are the single-choice control, not a switch.** The tab's own
- * rule is values, not switches, and the account screen's card works through all
- * five controls and gives this one its job: "choice comes in a row of answers
- * that are equal to each other". A daily message and frost warnings alone are
- * equal answers to one question, so each is stated in full and the one that
- * stands is marked. A toggle would state one of them and leave the gardener to
- * work out the other.
+ * **The two answers are the choice control and never a switch.** The card's rule
+ * is *values, not switches, holds all the way down*: a gardener presses the
+ * answer they want to be true, in the same words the row will state afterwards.
+ * "A toggle would state one of the two answers and leave the gardener to work
+ * out the other, and the other is the one that matters: the frost warning."
  *
- * **The hours are the same control, over the hours quiet hours leave open.**
- * `NOTIFICATION_POLICY` closes 21:00 to 07:00, so the list is fourteen rather
- * than twenty-four, and it is read from the same constant the sweep sends
- * against: a screen offering an hour the server would then refuse to speak on
- * would be a control that does not behave. There is no wheel and no platform
- * picker, for the reasons `ui/day-picker.tsx` already sets out: a bounded list of
- * real targets is usable with wet hands and a wheel is not.
+ * **The hours are a list and not fourteen controls**, which is the line the card
+ * draws between the two: "A choice control is for answers a gardener weighs
+ * against each other. A list is for targets a gardener finds... nobody compares
+ * nine in the morning against ten." So they are the shared row, `bg.sunken` and
+ * a tick on the one that stands, and the bound is said rather than hidden.
  *
- * **The hours are drawn only while the daily message is on.** With it off there
- * is no hour, and offering one would be the screen asking about something that
- * will not happen.
+ * **One press is the whole act and there is no Save**, and nothing is announced
+ * afterwards: the change shows on the row that opened this screen, which the
+ * card calls a truer receipt than a banner. Both answers are stored on the
+ * account rather than on the device, because the server is what sends; see
+ * `you/reach.ts`.
+ *
+ * **The screen is top aligned in both of its states.** The card says why: with
+ * frost warnings only there is no hour list, and centring would lift the two
+ * answers a couple of hundred points up the screen the moment one of them was
+ * pressed, "which moves a control out from under the thumb that just pressed
+ * it".
  */
+
+/**
+ * How tall one hour row is, in dp.
+ *
+ * `touch.control`, which is what `PickRow` sets as its own minimum and what
+ * `.pickrow` draws. The row's content is one 23dp line inside 8dp of padding
+ * and a hairline, so the minimum is what the row actually measures and the
+ * figure is exact rather than an estimate.
+ *
+ * It is stated because `FlatList` cannot open on the hour that stands without
+ * knowing where the rows are. See `HourList`.
+ */
+const HOUR_ROW_HEIGHT = tokens.touch.control;
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
-    // One block of answers. The same 8dp `PurposeChoices` puts between the four
-    // answers of step 5, which is the gap the design system draws between two
-    // single-choice controls.
+    // The two answers, 8dp apart, which is the gap the design system draws
+    // between two choice controls and what step 6 already puts between its own.
     answers: {
       alignSelf: 'stretch',
       gap: tokens.space.xs,
     },
-    // Between the failure card, the state and the hours. The 16dp the You tab
-    // puts between one group and the next, because these are the same thing:
-    // groups of a list, under a bar, on the same tab.
-    // The 16 at the foot is added to whatever the phone reserved, because the
-    // tab bar is not drawn over this screen. See `useFootPadding`.
-    body: {
-      gap: tokens.space.md,
+    // The bar over a screen pushed over a tab, carrying the way back alone. The
+    // same geometry `BackBar` draws, without the title: `.appbar` is `padding:
+    // 4px var(--gutter) 8px`, which is the 2xs step over the gutter over the xs
+    // step. `task-detail-screen.tsx` draws the same bar for the same reason.
+    bar: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      paddingBottom: tokens.space.xs,
       paddingHorizontal: tokens.layout.screenGutter,
-      paddingTop: tokens.space.xs,
-    },
-    // The heading over the hours: the label step, which is uppercase by
-    // definition, in the quiet ink, at the gap `PickGroup` leaves under a group
-    // heading on the You tab.
-    //
-    // Flush with the answers rather than inset the 4dp `PickGroup` insets its
-    // own. That inset puts a heading a little left of the names it labels, and a
-    // single-choice control centres its label, so there is no name here for it
-    // to sit left of and the inset only pushes the heading off the block.
-    groupLabel: {
-      ...textStyle('label'),
-      color: color('text.muted', scheme),
-      paddingBottom: tokens.space['2xs'],
+      paddingTop: tokens.space['2xs'],
     },
     // The one block the screen is drawn in: the bar and everything under it take
     // the same left edge and the same width.
     block: {
       flex: 1,
     },
+    // Where the list of hours stops, and why. `bodyMedium` in the secondary ink,
+    // as the card draws it, with the 8dp it leaves over the first row.
+    bound: {
+      ...textStyle('bodyMedium'),
+      color: color('text.secondary', scheme),
+      paddingBottom: tokens.space.xs,
+    },
+    // The card and the way out of it are one block, so the control takes the sm
+    // step above it; the answers are another, so it takes the lg step below.
+    // The card states that outright: "Three full-width 56dp boxes in a stack
+    // would otherwise read as three answers to the question at the top, and the
+    // largest gap on the screen is what says where the block ends."
+    escape: {
+      alignSelf: 'stretch',
+      paddingBottom: tokens.space.lg,
+      paddingTop: tokens.space.sm,
+    },
+    // The heading over the hours, at the same step and in the same ink `PickGroup`
+    // draws a group heading on the tab this screen hangs off.
+    //
+    // Flush with the answers rather than inset the 8dp `PickGroup` insets its
+    // own. That inset puts a heading a little left of the names it labels, and
+    // the card draws this one at `margin: 16px 0 4px`, which is no inset at all.
+    groupLabel: {
+      ...textStyle('labelSmall'),
+      color: color('text.muted', scheme),
+      paddingBottom: tokens.space['2xs'],
+      paddingTop: tokens.space.md,
+    },
+    // What sits above the answers, which is the question, and either card the
+    // screen has to put up. The 16 under it is the gap the card draws between
+    // the question's own sentence and whatever comes next.
+    head: {
+      paddingBottom: tokens.space.md,
+    },
     page: {
       backgroundColor: color('bg.canvas', scheme),
       flex: 1,
+    },
+    // The card a phone that will let nothing through puts up: the plain raised
+    // card `component-surfaces.html` publishes, and deliberately not the ruled
+    // late one two states along. "One is the product's problem to fix and the
+    // other is the gardener's decision to keep."
+    refused: {
+      alignSelf: 'stretch',
+      backgroundColor: color('bg.raised', scheme),
+      borderColor: color('border.hairline', scheme),
+      borderRadius: tokens.radius.md,
+      borderWidth: tokens.border.hairline,
+      gap: tokens.space['2xs'],
+      paddingBottom: tokens.space.md,
+      paddingHorizontal: tokens.space.md,
+      paddingTop: tokens.space.sm,
+    },
+    refusedHeading: {
+      ...textStyle('titleMedium'),
+      color: color('text.primary', scheme),
+    },
+    refusedSentence: {
+      ...textStyle('bodyMedium'),
+      color: color('text.secondary', scheme),
+    },
+    // The promise under the answers, which is what makes the smaller answer
+    // safe. `text.secondary` and never `text.muted`: the card measures the quiet
+    // ink on the canvas at 5.33 in light and 4.98 in dark, and a 15dp sentence
+    // is body, whose floor is 7.
+    promise: {
+      ...textStyle('bodyMedium'),
+      color: color('text.secondary', scheme),
+      paddingTop: tokens.space.md,
+    },
+    // The whole scroll, gutter to gutter. The 16 at the foot is added to
+    // whatever the phone reserved, because the tab bar is not drawn over this
+    // screen. See `useFootPadding`.
+    scroll: {
+      paddingHorizontal: tokens.layout.screenGutter,
+    },
+    // The gap the failure card leaves under itself, above the answers it is
+    // about. It goes above them and never under, because the control it is about
+    // is the one the gardener is looking at next.
+    saveFailed: {
+      paddingBottom: tokens.space.sm,
     },
   });
 }
@@ -101,52 +195,184 @@ function createStyles(scheme: ColorScheme) {
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
 /**
- * The hours the daily message may arrive on, with the one that stands marked.
+ * What the screen says when the phone will let nothing through.
  *
- * Its own component so the screen below reads as the two questions it asks
- * rather than as one question and a loop.
+ * A refusal is an answer rather than a fault, so no status hue, no ruled edge
+ * and no alert glyph: it is the plain card and the outlined control, which is
+ * what the design system gives to leaving the product rather than leaving a
+ * screen. Nothing under it is disabled, because the answers still store and the
+ * hour chosen here is the hour the message arrives at on the day notifications
+ * come back on.
  *
- * @param props.chosen - The hour that stands.
- * @param props.onChoose - What choosing another one does.
- * @returns The heading and the fourteen answers.
+ * @param props.onOpenSettings - The way through, which is the phone's own settings.
+ * @returns The card and the control under it.
  */
-function HourChoices({
-  chosen,
-  onChoose,
+function RefusedNotice({
+  onOpenSettings,
 }: {
-  readonly chosen: number;
-  readonly onChoose: (hour: number) => void;
+  readonly onOpenSettings: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
-    <View>
-      <Text style={styles.groupLabel}>{WHEN_IT_ARRIVES}</Text>
-      <View style={styles.answers}>
-        {CHOOSABLE_HOURS.map((hour) => (
-          // No glyph. The design system puts none on a choice that names a
-          // quantity, so a chosen hour takes the tick in the glyph's own place.
-          <ChoiceButton
-            key={String(hour)}
-            label={hourLabel(hour)}
-            onPress={() => {
-              onChoose(hour);
-            }}
-            selected={hour === chosen}
-          />
-        ))}
+    <>
+      <View style={styles.refused}>
+        <Text style={styles.refusedHeading}>{NOTIFICATIONS_ARE_OFF_FOR_TRELLIS}</Text>
+        <Text style={styles.refusedSentence}>{NOTHING_I_WRITE_REACHES_YOU}</Text>
       </View>
-    </View>
+      <View style={styles.escape}>
+        <OutlineButton label={OPEN_YOUR_PHONE_SETTINGS} onPress={onOpenSettings} />
+      </View>
+    </>
+  );
+}
+
+/**
+ * The question, whatever the screen has to say before the answers, and the
+ * answers themselves.
+ *
+ * It is the list's header rather than a block above it because the hours are a
+ * `FlatList` and the whole screen is one scroll: see `HourList`.
+ *
+ * @param props.reach - The stored answer and the ways to change it.
+ * @param props.notificationsOn - Whether the phone will let anything through.
+ * @param props.onOpenSettings - The way through where it will not.
+ * @returns Everything above the hours.
+ */
+function Answers({
+  reach,
+  notificationsOn,
+  onOpenSettings,
+}: {
+  readonly reach: ReachHandle;
+  readonly notificationsOn: boolean;
+  readonly onOpenSettings: () => void;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const { enabled } = reach.reach;
+  return (
+    <>
+      <View style={styles.head}>
+        <Question body={THE_MESSAGE_THAT_ARRIVES} title={HOW_OFTEN_SHOULD_I_WRITE} />
+      </View>
+      {/* The refused card goes first and the late card second, directly over the
+          answers: the refusal was already true when the screen opened and the
+          failure is about the press just made. */}
+      {notificationsOn ? null : <RefusedNotice onOpenSettings={onOpenSettings} />}
+      {reach.saveFailed ? (
+        <View style={styles.saveFailed}>
+          {/* No control of its own. The answers under it are the retry it
+              offers, and a second copy inside the message would be two offers of
+              one thing. The mark below has not moved, because nothing is marked
+              until it is stored. */}
+          <FailureCard heading={FAILED_HEADING} sentence={couldNotSaveSentence(reach.reach)} />
+        </View>
+      ) : null}
+      <View style={styles.answers}>
+        <ChoiceButton
+          label={messagesPerDayLine(MESSAGES_PER_DAY)}
+          leading
+          onPress={() => {
+            reach.setEnabled(true);
+          }}
+          selected={enabled}
+        />
+        <ChoiceButton
+          label={FROST_WARNINGS_ONLY}
+          leading
+          onPress={() => {
+            reach.setEnabled(false);
+          }}
+          selected={!enabled}
+        />
+      </View>
+      <Text style={styles.promise}>{frostPromise(notificationsOn)}</Text>
+      {enabled ? (
+        <>
+          <Text style={styles.groupLabel}>{WHEN_IT_ARRIVES}</Text>
+          <Text style={styles.bound}>{hourBoundLine(CHOOSABLE_HOURS)}</Text>
+        </>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * The whole screen, drawn as one list so that it can open on the hour that
+ * stands.
+ *
+ * The card asks for a `FlatList` of the hours with `initialScrollIndex` on that
+ * hour, and gives the reason: "The list runs in clock order, which is the only
+ * order an hour list can be in, so an hour late in the day sits below the fold.
+ * Without that, a gardener who set 18:00 arrives at a screen whose answer is off
+ * the bottom and reads the list as having no answer at all."
+ *
+ * **Everything above the hours is that list's header**, because React Native
+ * refuses a virtualised list inside a scroll view of the same orientation and
+ * the card draws one scrolling screen rather than a scrolling list under a fixed
+ * block. `getItemLayout` therefore states each row's offset within the list's
+ * own rows and not within the content: the header's height is not known until it
+ * has been laid out, and by the time the initial scroll runs the row it is
+ * aiming at has been measured for real, which is the offset the list uses.
+ *
+ * **The hour that stands is read before the list is built, and it has to be.**
+ * `initialScrollIndex` is taken once, when the list is constructed. The row that
+ * opens this screen is drawn only once the account has answered, so the hour is
+ * already the gardener's own by the time anything here mounts; see `reachRows`
+ * in `you-screen.tsx`.
+ *
+ * @param props.reach - The stored answer and the ways to change it.
+ * @param props.notificationsOn - Whether the phone will let anything through.
+ * @param props.onOpenSettings - The way through where it will not.
+ * @returns The list.
+ */
+function HourList({
+  reach,
+  notificationsOn,
+  onOpenSettings,
+}: {
+  readonly reach: ReachHandle;
+  readonly notificationsOn: boolean;
+  readonly onOpenSettings: () => void;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const footPadding = useFootPadding(tokens.space.md);
+  const { enabled, hourLocal } = reach.reach;
+  const hours = enabled ? CHOOSABLE_HOURS : [];
+  const standing = hours.indexOf(hourLocal);
+
+  return (
+    <FlatList
+      contentContainerStyle={[styles.scroll, { paddingBottom: footPadding }]}
+      data={hours}
+      getItemLayout={(_, index) => ({
+        index,
+        length: HOUR_ROW_HEIGHT,
+        offset: HOUR_ROW_HEIGHT * index,
+      })}
+      // A gardener whose hour is the first one is already looking at it, and
+      // asking a list to scroll to its own head is what makes React Native warn
+      // about an index it has not measured.
+      initialScrollIndex={standing > 0 ? standing : undefined}
+      keyExtractor={(hour) => String(hour)}
+      ListHeaderComponent={
+        <Answers notificationsOn={notificationsOn} onOpenSettings={onOpenSettings} reach={reach} />
+      }
+      renderItem={({ item, index }) => (
+        <PickRow
+          divided={index > 0}
+          label={hourLabel(item)}
+          onPress={() => {
+            reach.setHour(item);
+          }}
+          selected={item === hourLocal}
+        />
+      )}
+    />
   );
 }
 
 /**
  * The screen the daily-message row opens.
- *
- * The failure card sits above both answers, because the control that failed is
- * whichever one was last pressed and the message has to be read before the
- * gardener presses anything again. It offers one action, which sends the same
- * answer a second time; the answer itself stays on the screen, marked, because
- * nothing has been lost.
  *
  * @param props.reach - The stored answer and the ways to change it.
  * @param props.onBack - The way back to the You tab.
@@ -160,37 +386,25 @@ export function DailyMessageScreen({
   readonly onBack: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const footPadding = useFootPadding(tokens.space.md);
-  const { enabled, hourLocal } = reach.reach;
+  // Read again every time the app comes back to the front rather than once on
+  // mount, which the card asks for by name: leaving for the phone's own settings
+  // and coming back is the whole of what the refused state asks the gardener to
+  // do. See `notify/permission-watch.ts`.
+  const notificationsOn = notificationsAreOn(useNotificationPermission());
 
   return (
     <View style={styles.page}>
       <ContentBlock style={styles.block}>
-        <BackBar backLabel={BACK_TO_YOU} onBack={onBack} title={HOW_I_REACH_YOU} />
-        <ScrollView contentContainerStyle={[styles.body, { paddingBottom: footPadding }]}>
-          {reach.saveFailed ? (
-            <FailureCard heading={FAILED_HEADING} sentence={FAILED_SENTENCE}>
-              <ChoiceButton label={TRY_AGAIN} onPress={reach.retry} />
-            </FailureCard>
-          ) : null}
-          <View style={styles.answers}>
-            <ChoiceButton
-              label={messagesPerDayLine(MESSAGES_PER_DAY)}
-              onPress={() => {
-                reach.setEnabled(true);
-              }}
-              selected={enabled}
-            />
-            <ChoiceButton
-              label={FROST_WARNINGS_ONLY}
-              onPress={() => {
-                reach.setEnabled(false);
-              }}
-              selected={!enabled}
-            />
-          </View>
-          {enabled ? <HourChoices chosen={hourLocal} onChoose={reach.setHour} /> : null}
-        </ScrollView>
+        <View style={styles.bar}>
+          <BackControl label={BACK_TO_YOU} onPress={onBack} />
+        </View>
+        <HourList
+          notificationsOn={notificationsOn}
+          onOpenSettings={() => {
+            void openNotificationSettings();
+          }}
+          reach={reach}
+        />
       </ContentBlock>
     </View>
   );

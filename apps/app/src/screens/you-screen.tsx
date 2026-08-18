@@ -5,6 +5,8 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { dateOfDayOfYear, dayAndMonth, deviceDateOf } from '../day/calendar';
 import type { Season } from '../day/season';
 import { gardenOf } from '../garden/garden';
+import { notificationsAreOn } from '../notify/permission-watch';
+import { useNotificationPermission } from '../notify/use-permission';
 import { settingValueLabel } from '../settings';
 import { textStyle, useThemed, useThemeHandle } from '../theme';
 import { nextThemeChoice } from '../theme-choice';
@@ -59,10 +61,9 @@ import type { ReachHandle } from '../you/use-reach';
  * the failure the design system's own rule for the counted line already names: a
  * target that answers nothing is worse than a line that simply states it. So the
  * mark follows the handler rather than the shape, which is what `PickRow` draws
- * from. The daily-message row is the one row whose destination is built and held
- * back: the design system draws neither control on it, so `you/message-entry.ts`
- * decides whether it leads anywhere and currently says no. Flipping that one
- * constant gives the row its handler and its chevron together.
+ * from. `you/message-entry.ts` is what decides that for the daily-message row,
+ * and `screens-daily-message.html` is why it now says yes: the mark and the
+ * destination are one change rather than two.
  *
  * **Signing out is not on this screen.** It was, under the list, until
  * 2026-08-12. `component-sign-out.html` puts it on the Account screen the
@@ -178,27 +179,38 @@ function gardenRows(
  * place the app reads or writes either. Switching the message off changes both
  * halves of the row, because the promise underneath it is what is left.
  *
- * The chevron follows the handler, and the handler is `opensDailyMessage()`.
- * The screen behind it is built; what is missing is a design card that draws
- * either of its two controls, which is why the answer is a constant and not a
- * guess. See `you/message-entry.ts`.
+ * **Three states, and the third is about the phone rather than the account.**
+ * `screens-daily-message.html` draws it: where nothing will be delivered the row
+ * leads with that, because "a row headed *One message a day* over a phone that
+ * will not deliver one is the row telling a gardener something that is not
+ * true". The chevron stays in that state, "because the screen behind it is where
+ * the way through is".
+ *
+ * The chevron follows the handler, and the handler is `opensDailyMessage()`,
+ * which the card also settles: "restoring the chevron on this row and opening
+ * this screen are one change rather than two". See `you/message-entry.ts`.
  *
  * @param reach - What the account says, and whether it has been read.
+ * @param notificationsOn - Whether the phone will let anything through.
  * @param onOpenMessage - Where the row leads, once it leads anywhere.
  * @returns The row, or nothing at all until the account has been read.
  */
-function reachRows(reach: ReachHandle, onOpenMessage: () => void): readonly PickRowProps[] {
+function reachRows(
+  reach: ReachHandle,
+  notificationsOn: boolean,
+  onOpenMessage: () => void,
+): readonly PickRowProps[] {
   // Nothing is stated until the account has answered. Drawing the row from the
   // account default would tell a gardener who had switched the daily message off
   // that it was still on, for as long as the read took.
   if (!reach.ready) return [];
   const row: PickRowProps = {
-    label: digestLine(reach.reach),
-    caption: digestCaption(reach.reach),
+    label: digestLine(reach.reach, notificationsOn),
+    caption: digestCaption(reach.reach, notificationsOn),
   };
   // The handler is added rather than passed as undefined, because `PickRow`
   // draws the chevron from whether it has one at all: a row carrying an absent
-  // handler is a statement, and that is the state the design system is in.
+  // handler is a statement rather than a way through.
   return [opensDailyMessage() ? { ...row, onPress: onOpenMessage } : row];
 }
 
@@ -308,6 +320,10 @@ export function YouScreen({
   const clock = useClock();
   const today = deviceDateOf(clock);
   const season = useSeason();
+  // Whether anything the product sends would actually arrive. Followed rather
+  // than read once, so the row states what the phone says now: see
+  // `notify/permission-watch.ts`.
+  const notificationsOn = notificationsAreOn(useNotificationPermission());
   // The group is drawn whole or not at all: a row that appeared a moment after
   // the ones beside it would state a stored answer the gardener had already read
   // as something else. The account row is inside that group, so it waits with
@@ -325,7 +341,10 @@ export function YouScreen({
             label={YOUR_GARDEN}
             rows={gardenRows(season, today, onOpenPlace, onOpenGarden)}
           />
-          <PickGroup label={HOW_I_REACH_YOU} rows={reachRows(reach, onOpenMessage)} />
+          <PickGroup
+            label={HOW_I_REACH_YOU}
+            rows={reachRows(reach, notificationsOn, onOpenMessage)}
+          />
           {settingsAreKnown ? (
             <PickGroup label={THE_APP} rows={appRows(units, theme, session, onOpenAccount)} />
           ) : null}

@@ -8,6 +8,11 @@ Raised 13 August 2026, building the daily digest, the frost interrupt and the se
 
 ## 1. No surface anywhere switches the daily message off or moves its hour
 
+**Answered 17 August 2026, and the answer was route 2.**
+`screens-daily-message.html` now draws the screen, and the app has been rebuilt to it.
+`DAILY_MESSAGE_SCREEN` is on, the row opens the screen and carries the chevron, and `set_digest_preference` has its caller.
+What follows is the request as it was raised, kept because it records what the app did before the card existed and why.
+
 **Blocking. This is a decision, not a gap in the vocabulary.**
 
 `component-surfaces.html` draws the daily-message row on the You tab and states what it says.
@@ -31,18 +36,22 @@ Three ways it can go.
 3. Leave it, and accept that the daily message cannot be switched off from the phone at all.
    The database function that writes it would then have no caller.
 
-The app holds the answer behind one constant, `DAILY_MESSAGE_SCREEN` in `apps/app/src/you/message-entry.ts`, currently off.
-Off is what the system actually says today rather than a guess dressed as a default: it draws the row as a statement, and the row is drawn as a statement.
-The chevron follows the same constant, because a mark promising a destination the app will not open is a control that does not behave.
-Wiring any of the three in is one change to that file.
+The app held the answer behind one constant, `DAILY_MESSAGE_SCREEN` in `apps/app/src/you/message-entry.ts`, off until the card arrived.
+Off was what the system actually said at the time rather than a guess dressed as a default: it drew the row as a statement, and the row was drawn as a statement.
+The chevron followed the same constant, because a mark promising a destination the app will not open is a control that does not behave.
 
-Both states of the screen are photographed in both palettes.
+The card took route 2 and moved a good deal more than the two controls: the hours became a list rather than fourteen buttons, the screen gained a state for a phone that will deliver nothing, and the row gained a third thing to say.
+The eleven differences and what each one cost are in `data/trellis-ds-daily-message-controls/report.md`.
+
+All three states of the screen are photographed in both palettes.
 See section 8.
 
 ## 2. Three strings the system does not write
 
-Each is built out of vocabulary the system already publishes rather than written fresh.
-They sit in `apps/app/src/you/copy.ts`, each marked as an extension.
+**Answered 17 August 2026, and the answer is that none of the three was an extension.**
+`screens-daily-message.html` writes `Frost warnings only`, `Whenever they come` and `When it arrives` verbatim, in the same three places the app had already put them.
+`apps/app/src/you/copy.ts` now cites the card for each rather than claiming an extension.
+The table below is the reasoning as it was raised, and it is kept because it records that the app reached the card's own words from the vocabulary alone.
 
 | String                | Where it is                                                                | What it is built from                                                                                                                                                                 |
 | --------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -130,12 +139,12 @@ A quiet day with nothing at all coming says the title and nothing else.
 
 ## 8. Where the pictures are
 
-The screen has no card, so there is nothing to compare it against.
-Both states are photographed in both palettes so there is something to review at all:
+`screens-daily-message.html` is what the pictures are compared against.
+All three states are photographed in both palettes:
 
 ```
-pnpm shots:app --surface daily-message,daily-message-off --out <a fresh directory>
+pnpm shots:app --surface daily-message,daily-message-off,daily-message-refused --out <a fresh directory>
 ```
 
-The row is drawn as a statement in the shipped app, so the harness opens it through a stand-in rather than by flipping the constant.
-A picture of the You tab still shows the row exactly as a gardener sees it, with no chevron on it.
+The row opens the screen in the shipped app, so nothing stands in for the row itself.
+Two stand-ins sit behind the pictures and neither draws anything: `you/reach-account.harness.ts` answers the account, because the harness seeds a stub session the real project would refuse, and `notify/use-permission.harness.ts` answers the phone, because a browser refuses notifications outright and every picture would otherwise be the refused one.

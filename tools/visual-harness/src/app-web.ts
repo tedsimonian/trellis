@@ -88,12 +88,23 @@ const HARNESS_AUTH_KEY = 'trellis.harness.auth.v1';
 /**
  * Where the app reads what to do about the daily message.
  *
- * `you/reach-account.harness.ts` and `you/message-entry.harness.ts` both read
- * it, and between them it decides what the account says and whether the row
- * opens the screen behind it. The shipped app draws that row as a statement, so
- * a surface that names nothing here gets exactly that.
+ * `you/reach-account.harness.ts` reads it, and it decides what the account says
+ * about being reached. Without it the row is missing from every picture of the
+ * You tab: the session the harness seeds is a stub the real project would
+ * refuse, so a live read answers nothing at all.
  */
 const HARNESS_REACH_KEY = 'trellis.harness.reach.v1';
+
+/**
+ * Where the app reads whether the phone will let anything through.
+ *
+ * `notify/use-permission.harness.ts` states the key and the one name it takes.
+ * The real read is a platform call a browser answers with a refusal, so without
+ * this every picture of the You tab and of the screen behind its daily-message
+ * row would draw the refused state, which is one of three rather than the
+ * resting one.
+ */
+const HARNESS_NOTIFICATIONS_KEY = 'trellis.harness.notifications.v1';
 
 /**
  * Where the app reads whether to hold the diary's answer log unread.
@@ -545,6 +556,7 @@ const NAMED_STAND_INS: readonly {
   { key: HARNESS_ONBOARDING_KEY, named: (surface) => surface.onboardingAt },
   { key: HARNESS_AUTH_KEY, named: (surface) => surface.authAt },
   { key: HARNESS_REACH_KEY, named: (surface) => surface.reachAt },
+  { key: HARNESS_NOTIFICATIONS_KEY, named: (surface) => surface.notificationsAt },
   { key: HARNESS_NOTICE_KEY, named: (surface) => surface.noticeAt },
 ];
 

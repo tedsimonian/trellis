@@ -233,12 +233,17 @@ export const WITHOUT_COUNTERPART: readonly Uncounterparted[] = [
   {
     side: 'app',
     surface: 'daily-message',
-    why: 'No prototype counterpart, and no card either: the design system draws neither control this screen carries.',
+    why: 'No prototype counterpart. `screens-daily-message.html` draws it, and the prototype was made before that card existed.',
   },
   {
     side: 'app',
     surface: 'daily-message-off',
-    why: 'The same, and it is the state the scenario writes no copy at all for.',
+    why: 'The same. It is the state the notification scenario writes no copy at all for, and the card writes all of it.',
+  },
+  {
+    side: 'app',
+    surface: 'daily-message-refused',
+    why: 'The same. The card adds this state itself, on the captain\u2019s decision of 15 August 2026.',
   },
   {
     side: 'app',

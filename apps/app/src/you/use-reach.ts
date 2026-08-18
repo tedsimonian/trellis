@@ -19,6 +19,18 @@ import { ACCOUNT_DEFAULT_REACH, type Reach } from './reach';
  * were drawn from, and the write follows the settled value rather than being
  * computed beside it. Switching the message off and moving its hour in one tick
  * then keeps both, on the screen and in the database alike.
+ *
+ * **Nothing is marked until it is stored.** `screens-daily-message.html` states
+ * that as a rule of its own: "The answer that stands is the answer the account
+ * holds. A press that failed leaves the mark where it was, because moving it and
+ * then moving it back would tell the gardener the change happened." So a write
+ * that did not land puts the held answer back to whatever the account still
+ * holds, and the screen draws the failure over it.
+ *
+ * **The failed state offers no action of its own**, for the same card's reason:
+ * the two answers are already on the screen and they are the retry it offers, so
+ * a control inside the message would be "a second control for the same act,
+ * sitting below the one that already does it".
  */
 
 /** The stored answer, and the two ways to change it. */
@@ -33,8 +45,6 @@ export interface ReachHandle {
   readonly setHour: (value: number) => void;
   /** True when the last change did not reach the account. */
   readonly saveFailed: boolean;
-  /** Sends the same answer again. The one action the failed state offers. */
-  readonly retry: () => void;
 }
 
 /**
@@ -74,9 +84,10 @@ export function useReach(): ReachHandle {
 
   useEffect(() => {
     // Nothing to write before the read lands, and nothing to write when the
-    // account already holds this answer. Nothing to write while the app sits in
-    // the failed state either: one gardener action is one attempt, and the two
-    // actions that leave that state are answering again and tapping retry.
+    // account already holds this answer, which is also what the roll-back below
+    // leaves behind. Nothing to write while the app sits in the failed state
+    // either: one gardener action is one attempt, and the way out of that state
+    // is answering again.
     if (!ready || reach === stored.current || saveFailed) return;
 
     // Disarmed by the cleanup below when a later change starts its own write, so
@@ -90,9 +101,14 @@ export function useReach(): ReachHandle {
         setSaveFailed(false);
       },
       () => {
-        // The answer stays on screen. Nothing has been lost, which is what the
-        // failed state says, and the retry sends the same answer again.
-        if (current) setSaveFailed(true);
+        if (!current) return;
+        // The mark goes back where the account still has it, which is the card's
+        // own rule. The same object rather than a copy of it, so the guard above
+        // recognises it as the stored answer and no second write follows the
+        // roll-back.
+        const held = stored.current;
+        if (held !== null) setReach(held);
+        setSaveFailed(true);
       },
     );
 
@@ -111,9 +127,6 @@ export function useReach(): ReachHandle {
     },
     setHour: (value) => {
       setReach((current) => ({ ...current, hourLocal: value }));
-      setSaveFailed(false);
-    },
-    retry: () => {
       setSaveFailed(false);
     },
   };

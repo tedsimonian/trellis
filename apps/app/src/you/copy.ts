@@ -1,6 +1,6 @@
 import type { ZoneSource } from '@trellis/domain';
 
-import { LOOK_AT_THE_GARDEN, countWordCapitalised } from '../day/copy';
+import { LOOK_AT_THE_GARDEN, capitalised, countWord } from '../day/copy';
 import { MESSAGES_PER_DAY, type Reach } from './reach';
 
 /**
@@ -107,42 +107,88 @@ export function spacesLine(count: number): string {
 export const SEE_THE_GARDEN = LOOK_AT_THE_GARDEN;
 
 /**
- * How many messages a day the product sends, in words.
+ * How many messages a day the product sends, in words, mid-sentence.
  *
  * The count is spelled rather than written in digits, which is the prose rule
- * `countWordCapitalised` already holds for the day. It is plural-aware because
- * the figure is `renderRule.digestPerDay` and belongs to the design system, so
- * this sentence has to stay true if the system ever moves it.
+ * `countWord` already holds for the day. It is plural-aware because the figure
+ * is `renderRule.digestPerDay` and belongs to the design system, so this phrase
+ * has to stay true if the system ever moves it.
+ *
+ * @param count - How many messages a day the product sends at most.
+ * @returns The phrase, in the case a sentence carries it in.
+ */
+function messagesPerDayPhrase(count: number): string {
+  return `${countWord(count)} ${count === 1 ? 'message' : 'messages'} a day`;
+}
+
+/**
+ * The same phrase where it opens something, which is a row and an answer.
+ *
+ * Capitalised from the phrase rather than written twice, which is the
+ * arrangement `countWordCapitalised` already keeps beside `countWord`.
  *
  * @param count - How many messages a day the product sends at most.
  * @returns The row's own heading, and the answer that switches the digest on.
  */
 export function messagesPerDayLine(count: number): string {
-  return `${countWordCapitalised(count)} ${count === 1 ? 'message' : 'messages'} a day`;
+  return capitalised(messagesPerDayPhrase(count));
 }
 
 /**
  * The same row, for a gardener who does not want a daily message.
  *
- * **Declared extension.** `scenario-notifications.html` writes three channels
- * and every sentence they carry, and writes nothing at all for the gardener who
- * has switched the digest off. This is built from the system's own words rather
- * than invented beside them: `frost.interrupt` is the channel that survives, and
- * *frost warning* is what the scenario calls what it carries. See
- * `docs/design-requests/2026-08-13-notifications.md`.
+ * `screens-daily-message.html` settles it, in the table *Three strings this
+ * card settles*: it is built out of vocabulary the system already publishes
+ * rather than written fresh, because `frost.interrupt` is the channel that
+ * survives being switched off and *frost warning* is what
+ * `scenario-notifications.html` calls what it carries. It was carried here as a
+ * declared extension until the card landed on 15 August 2026.
  *
  * It is the row's heading and the answer that switches the digest off, in one
- * string used twice, because the screen has to offer the state the row states.
+ * string used twice, and the card says why: "the screen has to offer the state
+ * the row states, so the answer a gardener presses and the row they read
+ * afterwards are the same words".
  */
 export const FROST_WARNINGS_ONLY = 'Frost warnings only';
+
+/** The same answer where a sentence carries it, which is the card's failure card. */
+const FROST_WARNINGS_ONLY_PHRASE = 'frost warnings only';
+
+/**
+ * The row's headline for a phone that will let nothing through.
+ *
+ * The card's own words, and its own reason for them: "The phone's own word for
+ * the thing that is off, stated as a fact about now. Not *turned off* and not
+ * *blocked*: neither says who did it, and one of them sounds like an
+ * accusation."
+ */
+export const NOTIFICATIONS_ARE_OFF = 'Notifications are off';
+
+/**
+ * The sentence under that row, which is the way through rather than a promise.
+ *
+ * The card: "The slot the row's other two states give to the promise. With no
+ * message to promise, it is the way through, in the words the control on the
+ * screen behind repeats."
+ */
+export const TURN_THEM_ON_IN_YOUR_PHONE_SETTINGS = 'Turn them on in your phone settings';
 
 /**
  * How often the product speaks, in words.
  *
+ * The condition comes first where there is one. `screens-daily-message.html`
+ * draws a third row state for the phone that will let nothing through, and says
+ * why it leads with that rather than with the stored answer: "What it will do is
+ * nothing, so that is the line the row leads with... a row headed *One message a
+ * day* over a phone that will not deliver one is the row telling a gardener
+ * something that is not true." It is the same row whichever answer is stored.
+ *
  * @param reach - What the account says about reaching the gardener.
+ * @param notificationsOn - Whether the phone will let anything through.
  * @returns The row's own heading.
  */
-export function digestLine(reach: Reach): string {
+export function digestLine(reach: Reach, notificationsOn: boolean): string {
+  if (!notificationsOn) return NOTIFICATIONS_ARE_OFF;
   return reach.enabled ? messagesPerDayLine(MESSAGES_PER_DAY) : FROST_WARNINGS_ONLY;
 }
 
@@ -167,7 +213,15 @@ export function hourLabel(hour: number): string {
 /** The half of the caption that is the same promise whichever state the row is in. */
 const FROST_PROMISE = 'frost warnings whenever they come';
 
-/** The same promise on its own, which is the whole of the caption with the digest off. */
+/**
+ * The same promise on its own, which is the whole of the caption with the
+ * digest off.
+ *
+ * `screens-daily-message.html` settles it, and says what it is built from: "the
+ * second half of the row's own sentence when it is on... With no hour left, the
+ * promise is all there is to say." It was carried here as a declared extension
+ * until the card landed on 15 August 2026.
+ */
 export const WHENEVER_THEY_COME = 'Whenever they come';
 
 /**
@@ -180,12 +234,18 @@ export const WHENEVER_THEY_COME = 'Whenever they come';
  *
  * With the daily message off there is no hour left to state and the promise is
  * the whole of what the row has to say, so the sentence is its second half
- * alone. **Declared extension**, for the reason `FROST_WARNINGS_ONLY` is.
+ * alone.
+ *
+ * With notifications off there is no promise to make at all, so the slot goes
+ * to the way through instead. The stored answer has not gone anywhere and the
+ * screen behind states it.
  *
  * @param reach - What the account says about reaching the gardener.
+ * @param notificationsOn - Whether the phone will let anything through.
  * @returns The sentence under the heading.
  */
-export function digestCaption(reach: Reach): string {
+export function digestCaption(reach: Reach, notificationsOn: boolean): string {
+  if (!notificationsOn) return TURN_THEM_ON_IN_YOUR_PHONE_SETTINGS;
   return reach.enabled
     ? `At ${hourLabel(reach.hourLocal)}, and ${FROST_PROMISE}`
     : WHENEVER_THEY_COME;
@@ -196,15 +256,150 @@ export function digestCaption(reach: Reach): string {
  * ------------------------------------------------------------------------ */
 
 /**
+ * The question the screen exists to ask, which is its heading.
+ *
+ * `screens-daily-message.html` writes it, and states that there is one thing
+ * being asked: the hour is a detail of one of the two answers rather than a
+ * second question, which is why the question is singular and why nothing is
+ * titled above it.
+ */
+export const HOW_OFTEN_SHOULD_I_WRITE = 'How often should I write to you?';
+
+/**
+ * What the question is about, under it.
+ *
+ * The card puts it in the slot the time budget screen gives to *This sets how
+ * many jobs I hand you in a week. It does not decide what you can grow.* Both
+ * scope the question by saying what the answer does not change.
+ */
+export const THE_MESSAGE_THAT_ARRIVES =
+  'This is the message that arrives each morning. It does not change what I ask you to do.';
+
+/** What a frost warning is, which is the half of the promise no state changes. */
+const NOT_WAIT_UNTIL_THE_MORNING = 'It is the one thing that will not wait until the morning.';
+
+/** The promise under the answers, which is what makes the smaller answer safe. */
+const A_FROST_WARNING_COMES_EITHER_WAY = 'A frost warning comes either way.';
+
+/** The same promise with its condition in front of it, for a phone that will let nothing through. */
+const ONCE_NOTIFICATIONS_ARE_ON = 'Once notifications are on, a frost warning comes either way.';
+
+/**
+ * The promise under the two answers.
+ *
+ * *Frost warnings only* reads as switching the product off unless the screen
+ * says otherwise, so the promise is stated where the answer is pressed and not
+ * only on the row afterwards.
+ *
+ * It is the only sentence on the screen that changes with the phone's own
+ * answer, and it takes a condition rather than being withdrawn: the card is
+ * explicit that "*A frost warning comes either way* is not true while nothing
+ * can be delivered", and that the second sentence is unchanged "because it is
+ * still what a frost warning is".
+ *
+ * @param notificationsOn - Whether the phone will let anything through.
+ * @returns The promise, in whichever of its two states applies.
+ */
+export function frostPromise(notificationsOn: boolean): string {
+  const opening = notificationsOn ? A_FROST_WARNING_COMES_EITHER_WAY : ONCE_NOTIFICATIONS_ARE_ON;
+  return `${opening} ${NOT_WAIT_UNTIL_THE_MORNING}`;
+}
+
+/**
  * The heading over the hours.
  *
- * **Declared extension**, for the reason `FROST_WARNINGS_ONLY` is: the design
- * system draws no surface for moving the hour, so it writes no heading over
- * one. Four words in the system's own register for a group heading, which is a
- * noun phrase naming what the group answers, as `How I reach you` and `Your
- * garden` on the same tab are.
+ * `screens-daily-message.html` settles it, in the same table as the other two:
+ * "a noun phrase naming what the group answers, which is what *How I reach you*
+ * and *Your garden* are on the same tab". It was carried here as a declared
+ * extension until the card landed on 15 August 2026.
  */
 export const WHEN_IT_ARRIVES = 'When it arrives';
+
+/** What the product does with the hours the list does not offer. */
+const I_STAY_QUIET_OVERNIGHT = 'I stay quiet overnight.';
+
+/**
+ * Where the list of hours stops, and why.
+ *
+ * The bound is said rather than hidden, which is the shape the day picker
+ * already uses for its own: "a list that simply stopped at 20:00 with nothing
+ * said would read as a list that had failed to load the rest".
+ *
+ * Both ends are read off the hours the screen actually offers rather than
+ * written down, so a change to quiet hours cannot leave the sentence describing
+ * a list that is no longer there.
+ *
+ * @param hours - The hours the gardener may choose between, in clock order.
+ * @returns The sentence under the heading.
+ * @throws {Error} When there are no hours at all, which would leave the
+ *         sentence with no bound to name.
+ */
+export function hourBoundLine(hours: readonly number[]): string {
+  const first = hours.at(0);
+  const last = hours.at(-1);
+  if (first === undefined || last === undefined) {
+    throw new Error('The daily message has no hours to offer, so there is no bound to state.');
+  }
+  return `Anything from ${hourLabel(first)} to ${hourLabel(last)}. ${I_STAY_QUIET_OVERNIGHT}`;
+}
+
+/**
+ * The heading on the card a phone that will let nothing through puts up.
+ *
+ * The card: "The row's headline with the two words that make it findable. A
+ * gardener is about to look for one application in a list of every application
+ * on the phone, and the name is what they are looking for."
+ *
+ * This is the one place the product says the word notifications, and the card
+ * gives a rule of its own to why: everywhere else it speaks of a message a day
+ * and a frost warning, and here the gardener has to find a switch on a screen
+ * this product does not draw.
+ */
+export const NOTIFICATIONS_ARE_OFF_FOR_TRELLIS = 'Notifications are off for Trellis';
+
+/** What that card says: two facts and no instruction, per `component-states.html`. */
+export const NOTHING_I_WRITE_REACHES_YOU =
+  'Nothing I write reaches you until they are on, not even a frost warning. ' +
+  'Your answers are kept and I will use them the moment they are on.';
+
+/**
+ * The way through, which is the outlined control under that card.
+ *
+ * It names no screen, because Android lands on the notification list and iOS
+ * lands one row above it, and the label has to be true at both destinations.
+ */
+export const OPEN_YOUR_PHONE_SETTINGS = 'Open your phone settings';
+
+/** The half of the failure sentence before the answer that is still stored. */
+const STILL_GET = 'You still get ';
+
+/** The half after it, which says nothing moved and offers the answers as the retry. */
+const NOTHING_HAS_CHANGED = ' and nothing has changed. Try again.';
+
+/**
+ * What the card above the answers says when the account would not take one.
+ *
+ * The heading is `FAILED_HEADING`, which the card states word for word. This is
+ * the sentence under it, and it names the answer the account still holds,
+ * because the card's rule is that it "states two facts and no code: what I could
+ * not do, and what is still true", and the mark below it has not moved.
+ *
+ * **The card draws one of the two answers here and this builds the other.** Its
+ * specimen is a gardener whose press of *Frost warnings only* did not land, so
+ * the sentence reads *You still get one message a day*. The other way round the
+ * same sentence has to name the other answer, and it is built from the row's own
+ * words for it, which is the construction the card uses everywhere else: the
+ * answer a gardener presses and the words they read afterwards are the same.
+ *
+ * @param stored - What the account still holds.
+ * @returns The sentence under the heading.
+ */
+export function couldNotSaveSentence(stored: Reach): string {
+  const answer = stored.enabled
+    ? messagesPerDayPhrase(MESSAGES_PER_DAY)
+    : FROST_WARNINGS_ONLY_PHRASE;
+  return `${STILL_GET}${answer}${NOTHING_HAS_CHANGED}`;
+}
 
 /* ---------------------------------------------------------------------------
  * The place screen, which the zone row opens

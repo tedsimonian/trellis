@@ -736,8 +736,12 @@ const CANNOT_DRIVE: readonly {
     why: 'it is drawn on the fixture garden, which `use-garden.harness.ts` links in off a mark in `localStorage`, which Hermes does not have',
   },
   {
+    holds: (surface) => surface.notificationsAt !== undefined,
+    why: 'the refused state is answered by `use-permission.harness.ts` off a mark in `localStorage`, which Hermes does not have, and a phone cannot be driven into a refusal it has already been asked about',
+  },
+  {
     holds: (surface) => surface.reachAt !== undefined,
-    why: 'the daily-message screen is opened by `message-entry.harness.ts` off a mark in `localStorage`, which Hermes does not have, and the shipped row carries no handler',
+    why: 'the account behind the daily-message row is answered by `reach-account.harness.ts` off a mark in `localStorage`, which Hermes does not have',
   },
   {
     holds: (surface) => surface.diaryLoading === true,

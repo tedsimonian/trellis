@@ -4,6 +4,7 @@ import { useRecord } from '../record/provider';
 import { shouldAskNow, type PermissionState } from './asking';
 import { createNotificationChannels, readPermission, registrationCalls } from './platform';
 import { registerThisPhone } from './register';
+import { refreshNotificationPermission } from './use-permission';
 
 /**
  * Being reachable, asked for at the moment it is earned.
@@ -48,6 +49,12 @@ export function usePushRegistration(): void {
     asked.current = true;
     void registerThisPhone(registrationCalls).then((outcome) => {
       setPermission(outcome.kind === 'registered' ? 'granted' : 'denied');
+      // The platform's own dialog is answered without the app ever leaving the
+      // foreground, so the watch that follows the permission would not hear
+      // about it until the gardener next put the phone down and picked it up.
+      // The You tab's daily-message row draws that answer; see
+      // `notify/permission-watch.ts`.
+      refreshNotificationPermission();
     });
   }, [log, permission]);
 }
