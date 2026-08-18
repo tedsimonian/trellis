@@ -1,20 +1,29 @@
 # Builds a throwaway APK and drives it with Maestro on a cloud emulator.
 #
-# Manual for now, and that is not a cost preference. `eas workflow:validate`
-# refuses this file on the account's current plan with "Running maestro_test
-# jobs requires a paid plan", so an automatic trigger would pay for an Android
-# build on every pull request and then fail at the job the build exists for.
-# Manual runs cost the same build but only when somebody asks for one.
+# Manual, and the reason is this file's own. A `maestro` job needs a paid Expo
+# plan, so an automatic trigger would pay for an Android build on every pull
+# request and then fail at the job the build exists for. Manual runs cost the
+# same build but only when somebody asks for one. `eas workflow:validate` used
+# to refuse this file outright with "Running maestro_test jobs requires a paid
+# plan" and on 18 August 2026 it accepted it, so validation is no longer the
+# place that answer shows up and the plan is worth checking before anyone
+# relies on the run.
 #
-# Once the Expo account is on a paid plan, replace `workflow_dispatch` with the
-# trigger this was written for. The paths filter is the cost control: it keeps
-# the build off pull requests that never touch the app. It is safe on a pull
-# request, which is compared against its base branch, and is exactly what the
-# two shipping pipelines had to drop: a push filter reads one commit, so an
-# empty merge commit matches nothing and skips the run in silence.
-# The concurrency group is the other half, cancelling a run the moment a newer
-# commit lands on the same pull request, so a branch pushed three times in a
-# row costs one build.
+# The two shipping pipelines are manual as well, and not for this reason and
+# not while waiting on anything: an EAS build costs credits, so the captain
+# decides when one is worth spending. That is written in full in
+# preview-android.yml, and it is the settled posture rather than a state either
+# of them is passing through.
+#
+# The trigger below is what this workflow was written for and is commented out
+# rather than deleted, because a paid plan is what it waits on. Restoring it is
+# still a captain decision, because it would spend a build on every pull
+# request that touches the app, which is exactly the spend the shipping
+# pipelines have just stopped making. The paths filter is safe here in a way it
+# never was on a push, because a pull request is compared against its base
+# branch rather than reading one commit. The concurrency group is the other
+# half, cancelling a run the moment a newer commit lands on the same pull
+# request, so a branch pushed three times in a row costs one build.
 #
 #   on:
 #     pull_request:
