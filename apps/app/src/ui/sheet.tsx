@@ -143,16 +143,15 @@ export function SheetSurface({
         <View style={[styles.sheet, { paddingBottom: footPadding }]} testID={SHEET_SURFACE_ID}>
           <SheetGrab />
           {/*
-            The frame is the screen and the block inside it caps, which is
-            `screens-at-every-width.html`'s answer for every sheet in the
+            The frame is the screen and the block inside it fills, which is
+            `foundations-screen-size.html`'s answer for every sheet in the
             product. A sheet rises from the bottom edge, so its frame has to be
             the full width or it stops reading as the screen's own drawer. The
-            sheet has already spent `space.md` each side by here, which is
-            narrower than a gutter, so the measure inside a sheet is 380 rather
-            than 372: a difference the reference phone already draws and this
-            does not touch.
+            sheet has already spent `space.md` each side by here and its
+            children spend nothing more, so the block is the container itself
+            and its floor is measured with no gutter inside it.
           */}
-          <ContentBlock inset={tokens.space.md}>{children}</ContentBlock>
+          <ContentBlock gutter={0}>{children}</ContentBlock>
         </View>
       </View>
     </Modal>

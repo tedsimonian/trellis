@@ -20,6 +20,7 @@ import { useFootPadding } from '../ui/screen-edges';
 import { GoogleButton } from '../ui/google-button';
 import { FailureCard } from '../ui/statements';
 import { Band } from '../ui/band';
+import { PROSE_MEASURE } from '../ui/prose';
 
 /**
  * The first surface anybody sees, drawn the way the design system draws it.
@@ -110,6 +111,7 @@ function createStyles(scheme: ColorScheme) {
     },
     promise: {
       ...textStyle('bodyLarge'),
+      ...PROSE_MEASURE,
       color: color('text.secondary', scheme),
       marginTop: tokens.space.sm,
     },

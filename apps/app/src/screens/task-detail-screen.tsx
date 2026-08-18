@@ -25,6 +25,7 @@ import { FiguresTable } from '../ui/figures-table';
 import { useFootPadding } from '../ui/screen-edges';
 import { WhenQuestion } from '../ui/when-question';
 import { WindowBar } from '../ui/window-bar';
+import { PROSE_MEASURE } from '../ui/prose';
 
 /**
  * The task detail view: where a gardener goes when the card is not enough.
@@ -85,13 +86,16 @@ function createStyles(scheme: ColorScheme) {
     },
     instruction: {
       ...textStyle('bodyMedium'),
+      ...PROSE_MEASURE,
       color: color('text.primary', scheme),
       marginTop: tokens.space.md,
     },
     // The one block the screen is drawn in: the bar and everything under it
-    // take the same left edge and the same width. Without it the figures table
-    // is what an uncapped width damages most, because each row is a label and a
-    // figure at opposite ends of whatever it sits in.
+    // take the same left edge and the same width, and it fills. The figures
+    // table is the part that feels it most, because each row is a label and a
+    // figure at opposite ends of the container. It is a row rather than a run,
+    // so the prose measure deliberately does not reach it; what a two-ended row
+    // does on a wide screen belongs to the design system.
     block: {
       flex: 1,
     },
@@ -125,6 +129,7 @@ function createStyles(scheme: ColorScheme) {
     },
     success: {
       ...textStyle('bodyMedium'),
+      ...PROSE_MEASURE,
       color: color('text.secondary', scheme),
     },
     window: {

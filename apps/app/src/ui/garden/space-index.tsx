@@ -18,6 +18,7 @@ import { GridIcon } from '../icons';
 import { Pressable } from '../pressable';
 import { useTabBottomInset } from '../screen-edges';
 import { SpaceThumbnail } from './space-thumbnail';
+import { PROSE_MEASURE } from '../prose';
 
 /**
  * The garden index: one row per space, grouped into what is asking and what is
@@ -146,9 +147,10 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('label'),
     },
     // The one block the index is drawn in: the bar and every row take the same
-    // left edge and the same width. The index is a list at every width and
-    // never a grid, because the measure is the same 372 at 707 as at 412 and
-    // there is no surplus to put a second column in.
+    // left edge and the same width, and the block fills. The index is a list at
+    // every width and never a grid: a second region is the widest band's own
+    // arrangement and it is ruled and undrawn, so there is nothing to grid into
+    // below `layout.bandWideFrom`.
     block: {
       flex: 1,
     },
@@ -205,6 +207,7 @@ function createStyles(scheme: ColorScheme) {
     },
     summary: {
       ...textStyle('bodyLarge'),
+      ...PROSE_MEASURE,
       color: color('text.secondary', scheme),
       paddingTop: tokens.space.lg,
     },

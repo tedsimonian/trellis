@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ADD_A_SPACE } from '../../garden/copy';
 import { carouselCardWidth, carouselThumbWidth } from '../../garden/scale';
 import type { SpaceCard } from '../../garden/screen';
-import { useReadingMeasure } from '../../layout/use-width';
+import { useContainerWidth } from '../../layout/use-width';
 import { textStyle, useScheme, useThemed } from '../../theme';
 import { PlusIcon } from '../icons';
 import { Pressable } from '../pressable';
@@ -32,16 +32,6 @@ import { SpaceThumbnail } from './space-thumbnail';
  * appears and disappears, and it would say with a bar what the tab bar's bar
  * already says about something else.
  */
-
-/**
- * The track the design system draws the row of cards in, in dp.
- *
- * `.spacecar` is `padding: 12px var(--gutter) 16px` inside the 412dp reference
- * phone, so the track is `layout.readingColumnMax`, and a card on it is exactly
- * 79dp. It is the fallback for the one frame in which a window has no width
- * yet, and never the row's real width, which is read from the window.
- */
-const DESIGN_ROW_WIDTH = tokens.layout.readingColumnMax;
 
 /**
  * How many lines a card's name is allowed.
@@ -224,13 +214,12 @@ export function SpaceCarousel({
   readonly onAdd: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  // The track is the reading measure and not the window, because the row sits
-  // in the same capped block as everything else on the tab. Exactly four cards
-  // fit it at every width, which is what the rung above the carousel rests on:
-  // 79dp from the reference phone up and 66 at the 360dp floor. Fed the window
-  // it gave 89 on the reference phone and 163 on an unfolded panel.
-  const measure = useReadingMeasure();
-  const cardWidth = carouselCardWidth(measure || DESIGN_ROW_WIDTH);
+  // The track is the container and not the window, because the row sits in the
+  // same block as everything else on the tab and the rail is not part of it.
+  // Exactly four cards fit it at every width, which is what the rung above the
+  // carousel rests on: 79dp on the reference phone, 66 at the 360dp floor, and
+  // 132.75 on the captain's unfolded panel, because a container fills.
+  const cardWidth = carouselCardWidth(useContainerWidth());
 
   return (
     <ScrollView

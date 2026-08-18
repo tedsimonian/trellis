@@ -14,6 +14,7 @@ import { ChoiceButton } from './controls';
 import { CheckIcon } from './icons';
 import { Pressable } from './pressable';
 import { FailureCard } from './statements';
+import { PROSE_MEASURE } from './prose';
 
 /**
  * The frame every onboarding screen is drawn in, and the four pieces only this
@@ -191,6 +192,7 @@ function createStyles(scheme: ColorScheme) {
     },
     body: {
       ...textStyle('bodyLarge'),
+      ...PROSE_MEASURE,
       color: color('text.secondary', scheme),
       marginTop: tokens.space.sm,
     },
@@ -221,6 +223,7 @@ function createStyles(scheme: ColorScheme) {
     },
     cardBody: {
       ...textStyle('bodyMedium'),
+      ...PROSE_MEASURE,
       color: color('text.secondary', scheme),
       marginTop: tokens.space['2xs'],
     },
@@ -380,6 +383,7 @@ function createStyles(scheme: ColorScheme) {
     // the gap goes back to the system rather than being invented here.
     pickWhy: {
       ...textStyle('bodyMedium'),
+      ...PROSE_MEASURE,
       color: color('text.secondary', scheme),
       marginTop: tokens.space.xs,
     },

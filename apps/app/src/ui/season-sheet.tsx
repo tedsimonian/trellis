@@ -437,12 +437,16 @@ export function SeasonSheetView({
         >
           <SheetGrab />
           {/*
-            The frame is the screen and the reading block caps inside it. The
-            heading, the month rules and every row therefore sit in the same 412
-            as the day underneath, so a when-label lands where it lands on the
-            reference phone at every width. Without it a row's name and its
-            when-label stand 443.59dp apart on the unfolded panel and the eye
-            stops making the pairing.
+            The frame is the screen and the block inside it fills, so the
+            heading, the month rules and every row take the same left edge and
+            the same width as the day underneath. A row is a name and a
+            when-label at opposite ends of the container, which the block held
+            to 372 at every width until 17 August 2026; a container fills now,
+            so on the captain's unfolded panel the pair stands 587 apart. The
+            row is not prose and no measure caps it: `garden-scale.html`'s
+            sibling question, how a two-ended row reads on a wide screen, is one
+            the design system owes an answer to rather than one this file may
+            settle.
           */}
           <ContentBlock style={styles.block}>
             <View style={styles.head}>

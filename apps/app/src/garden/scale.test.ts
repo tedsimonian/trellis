@@ -2,8 +2,12 @@ import { tokens } from '@trellis/design-tokens';
 import { containerCount } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
-import { CONTENT_BLOCK_MAX, readingMeasure } from '../layout/width';
-import { UNFOLDED_LANDSCAPE, UNFOLDED_PORTRAIT } from '../layout/widths.test-helper';
+import { containerWidth } from '../layout/width';
+import {
+  REFERENCE_PHONE,
+  UNFOLDED_LANDSCAPE,
+  UNFOLDED_PORTRAIT,
+} from '../layout/widths.test-helper';
 import { gardenSpaceOf } from './garden.test-helper';
 import { carouselCardWidth, carouselThumbWidth, containerRung, spaceRung } from './scale';
 
@@ -69,15 +73,14 @@ describe('the count the ladder rungs are read against', () => {
 
 describe('carouselCardWidth', () => {
   /**
-   * The two tracks the row is ever drawn on.
+   * The tracks the row is drawn on.
    *
-   * The row sits in the same capped block as everything else on the tab, so its
-   * track is the reading measure and never the window. There are exactly two of
-   * them, because the block is either capped or it is the whole of a narrow
-   * phone: 372 from the reference phone up, and 320 at the 360dp floor.
+   * The row sits in the same block as everything else on the tab, so its track
+   * is the container and never the window: the container is what the rail has
+   * already been taken off. It fills, so the track grows with the screen.
    */
-  const REFERENCE_TRACK = readingMeasure(CONTENT_BLOCK_MAX);
-  const FLOOR_TRACK = readingMeasure(tokens.layout.bandNarrowFrom);
+  const REFERENCE_TRACK = containerWidth(REFERENCE_PHONE);
+  const FLOOR_TRACK = containerWidth(tokens.layout.bandNarrowFrom);
 
   /** The card `.spacecar button` measures in `garden-plot.html`, in dp. */
   const DESIGN_CARD_WIDTH = 79;
@@ -89,7 +92,7 @@ describe('carouselCardWidth', () => {
   const FLOOR_CARD_WIDTH = 66;
 
   it('lands on the width the design system published, on the track it published it for', () => {
-    expect(REFERENCE_TRACK).toBe(tokens.layout.readingColumnMax);
+    expect(REFERENCE_TRACK).toBe(372);
     expect(carouselCardWidth(REFERENCE_TRACK)).toBe(DESIGN_CARD_WIDTH);
     expect(carouselThumbWidth(carouselCardWidth(REFERENCE_TRACK))).toBe(DESIGN_THUMB_WIDTH);
   });
@@ -99,13 +102,13 @@ describe('carouselCardWidth', () => {
     expect(carouselCardWidth(FLOOR_TRACK)).toBeGreaterThanOrEqual(tokens.touch.min);
   });
 
-  it('draws the same card from the reference phone up, however wide the window', () => {
-    // The cap is what makes this true: an unfolded panel is the reference phone
-    // with canvas either side, so the card cannot grow into a picture with a
-    // caption. Fed the window instead it reached 163 at 707dp.
-    for (const width of [CONTENT_BLOCK_MAX, UNFOLDED_PORTRAIT, UNFOLDED_LANDSCAPE]) {
-      expect(carouselCardWidth(readingMeasure(width))).toBe(DESIGN_CARD_WIDTH);
-    }
+  it('grows the card with the container, because a container fills', () => {
+    // The card was held at 79 by a block capped at 412 until 17 August 2026.
+    // The captain reversed that, so the row takes the width it is given and the
+    // card takes a quarter of it. Fed the window rather than the container it
+    // would reach 163 at 707dp, because the rail's 80 would be in the sum.
+    expect(carouselCardWidth(containerWidth(UNFOLDED_PORTRAIT))).toBe(132.75);
+    expect(carouselCardWidth(containerWidth(UNFOLDED_LANDSCAPE))).toBe(161.75);
   });
 
   it('fits exactly the visible count on any track, which is what the first rung rests on', () => {

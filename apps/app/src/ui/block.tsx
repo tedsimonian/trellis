@@ -1,60 +1,72 @@
+import { tokens } from '@trellis/design-tokens';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { CONTENT_BLOCK_MAX } from '../layout/width';
-
 /**
- * The one block every surface is drawn in, capped and centred.
+ * The one block every surface is drawn in, filling the width it is given.
  *
- * `screens-at-every-width.html` states it as the first of its four rules: the
- * app bar's title, the column under it and anything pinned to the foot take the
- * same left edge and the same width, so a screen reads as one column rather
- * than as a bar over a column. **Cap the block, never each child**, because
- * capping each child lets a short one and a wide one settle on different edges.
+ * `foundations-screen-size.html` states it in one line: **a container fills the
+ * width it is given.** So the app bar's title, the column under it and anything
+ * pinned to the foot take the same left edge and the same width, a screen reads
+ * as one column rather than as a bar over a column, and a wide screen is used
+ * rather than framed. There is no surplus beside the block and therefore no
+ * bare canvas: whatever is left over after the gutters is the block.
  *
- * The surplus either side is `bg.canvas`, which is the page's own ground, and
- * it holds nothing: never a letterbox in another tone, never a second surface
- * put there because the space was there, and never a phone in a box. Anything
- * put there would be a second thing to read on a product whose whole promise is
- * that there is only one.
+ * It carried a `maxWidth` of 412 until 17 August 2026, which on the captain's
+ * own 707dp panel drew 372dp of content and left 127.5dp of bare canvas down
+ * each side. The captain reversed that, and the cap now lives on the paragraph
+ * instead. See `ui/prose.ts`.
+ *
+ * **The one width rule left here is the floor.** A container never draws
+ * narrower than `layout.containerMin`, because the widest status kicker the
+ * product can write has nothing to give: it is one line and a card that wrapped
+ * it would push the job's own name down. Below a region of `gutter` plus 300
+ * plus `gutter` the block holds at 300 and stands past the gutters, which
+ * narrows them toward nothing. That is the right thing to give up, because a
+ * gutter holds nothing and a container holds the product.
  *
  * A control needs no rule of its own. `touch.control` and `touch.primary` set a
  * control's height and nothing has ever set its width, and a control is inside
- * the block, so it is inside the cap.
- *
- * **A sheet passes `inset`.** A sheet's frame is the screen, because it rises
- * from the bottom edge and stops reading as the screen's own drawer if it does
- * not, so the block is the thing inside it that caps. The sheet has already
- * spent its own padding on each side by then, and the block is what the two
- * together must add up to.
+ * the block, so it fills with it.
  */
+
+/**
+ * The floor on a block whose children spend the screen gutter, in dp.
+ *
+ * Derived rather than declared, so the container floor and the gutter the
+ * screens actually draw can never disagree.
+ */
+const BLOCK_MIN = tokens.layout.containerMin + tokens.layout.screenGutter * 2;
 
 const styles = StyleSheet.create({
   block: {
     alignSelf: 'center',
-    maxWidth: CONTENT_BLOCK_MAX,
+    minWidth: BLOCK_MIN,
     width: '100%',
   },
 });
 
 /**
- * The capped, centred block.
+ * The filling block.
  *
  * @param props.children - Everything the surface draws.
  * @param props.style - How the block sits in its parent, such as filling it.
- * @param props.inset - Horizontal padding the parent has already spent on each
- *        side, in dp, which comes off the cap so that the two add up to the
- *        block. Nought on a screen, and the sheet's own padding inside a sheet.
+ * @param props.gutter - What the block's own children spend on each side, in
+ *        dp, which is what the floor is measured inside. The screen gutter on a
+ *        screen, and nought inside a sheet, which has already spent its own
+ *        padding before the block.
  */
 export function ContentBlock({
   children,
   style,
-  inset = 0,
+  gutter = tokens.layout.screenGutter,
 }: {
   readonly children: React.ReactNode;
   readonly style?: StyleProp<ViewStyle>;
-  readonly inset?: number;
+  readonly gutter?: number;
 }): React.JSX.Element {
-  const capped =
-    inset === 0 ? styles.block : [styles.block, { maxWidth: CONTENT_BLOCK_MAX - inset * 2 }];
-  return <View style={[capped, style]}>{children}</View>;
+  const floored =
+    gutter === tokens.layout.screenGutter
+      ? styles.block
+      : [styles.block, { minWidth: tokens.layout.containerMin + gutter * 2 }];
+  return <View style={[floored, style]}>{children}</View>;
 }
