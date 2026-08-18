@@ -67,11 +67,13 @@ function neverCompleted(): Response {
  * can only be read once.
  *
  * @param outcomes - What each attempt gets, in order.
- * @returns The spy, so a test can count the attempts.
+ * @returns The spy, so a test can count the attempts and read what each was asked with.
  */
-function scriptedFetch(outcomes: readonly Outcome[]): ReturnType<typeof vi.fn<() => Response>> {
+function scriptedFetch(
+  outcomes: readonly Outcome[],
+): ReturnType<typeof vi.fn<(url: URL, init?: RequestInit) => Response>> {
   let attempt = 0;
-  const fake = vi.fn<() => Response>(() => {
+  const fake = vi.fn<(url: URL, init?: RequestInit) => Response>(() => {
     const outcome = outcomes[Math.min(attempt, outcomes.length - 1)];
     attempt += 1;
     if (outcome === undefined) throw new Error('The test scripted no outcomes.');
@@ -135,6 +137,20 @@ describe('the archive read', () => {
     await expect(fetchArchive(REQUEST)).rejects.toThrow(/returned 429/);
 
     expect(fake).toHaveBeenCalledTimes(1);
+  });
+
+  it('bounds every attempt, so a slow host cannot hold a read open past the timeout', async () => {
+    const fake = scriptedFetch([nothingAtAll]);
+
+    await expect(fetchArchive(REQUEST)).rejects.toThrow();
+
+    // The retry lengthens the read and must never unbind it. Each attempt
+    // carries its own `AbortSignal.timeout(timeoutMs)`, so the worst case is
+    // that ceiling three times over and not a request with no ceiling at all.
+    expect(fake.mock.calls).toHaveLength(3);
+    for (const call of fake.mock.calls) {
+      expect(call[1]?.signal).toBeInstanceOf(AbortSignal);
+    }
   });
 
   it('does not ask again when the answer read but the shape was not the one agreed', async () => {
