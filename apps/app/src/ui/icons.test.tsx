@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { ThemeProvider } from '../theme';
 import { drawn, holdDown, styleOf, type Drawn } from './drawn.test-helper';
-import { SeasonButton } from './icons';
+import { CheckIcon, RingedCheck, SeasonButton, TasksIcon } from './icons';
 
 /**
  * The ringed season control, proved against the day bar the system draws it in.
@@ -141,5 +141,69 @@ describe.each(SCHEMES)('the season control, in %s', (scheme) => {
     await userEvent.press(screen.getByRole('button', { name: THE_WHOLE_SEASON }));
 
     expect(pressed).toHaveBeenCalledTimes(1);
+  });
+});
+
+/**
+ * The one tick this product draws.
+ *
+ * Until 17 August 2026 the Tasks tab drew a second path of its own, stroked at
+ * 2.3, which was neither published weight. Captain's answer of 2026-08-17,
+ * recorded in `data/decisions/icons2/tab-tick-second-path.md` and settled on
+ * `component-navigation-rail.html`: two ticks that are almost but not quite the
+ * same is a defect a gardener can see and cannot name. This is what stops a
+ * second one coming back.
+ */
+describe('the tick', () => {
+  /** The design system's canonical path, in the icon box's own units. */
+  const CANONICAL = 'M4 12.5l5.2 5.2L20 6.4';
+
+  /** The retired second path, held here so a return of it is a failure. */
+  const RETIRED = 'M4.6 12.7l4.6 4.6L19.3 7.2';
+
+  /**
+   * Every path an icon drew, read off the rendered tree.
+   *
+   * @param element - The drawn icon, or a branch of it.
+   * @returns The `d` of every path under it.
+   */
+  function pathsOf(element: Drawn): readonly unknown[] {
+    const here = element.props['d'] === undefined ? [] : [element.props['d']];
+    return element.children.reduce<readonly unknown[]>(
+      (found, child) =>
+        typeof child === 'string' ? found : [...found, ...pathsOf(drawn(child, 'a shape'))],
+      here,
+    );
+  }
+
+  /**
+   * Draws one icon on its own and reads its paths.
+   *
+   * @param icon - The icon to draw.
+   * @returns The `d` of every path in it.
+   */
+  async function pathsIn(icon: React.JSX.Element): Promise<readonly unknown[]> {
+    const view = await render(icon);
+    return pathsOf(drawn(view.root, 'an icon'));
+  }
+
+  it('is the canonical one on the Tasks tab, and never the retired second path', async () => {
+    const paths = await pathsIn(
+      <TasksIcon color={color('text.primary', 'light')} size={tokens.icon.size.md} />,
+    );
+
+    expect(paths).toStrictEqual([CANONICAL]);
+    expect(paths).not.toContain(RETIRED);
+  });
+
+  it('is the same path the two checks draw', async () => {
+    expect(
+      await pathsIn(
+        <CheckIcon color={color('text.primary', 'light')} size={tokens.icon.size.md} />,
+      ),
+    ).toStrictEqual([CANONICAL]);
+    expect(await pathsIn(<RingedCheck color={color('text.primary', 'light')} />)).toStrictEqual([
+      CANONICAL,
+    ]);
   });
 });

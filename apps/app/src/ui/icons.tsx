@@ -77,7 +77,13 @@ export function TasksIcon({ size, color }: IconProps): React.JSX.Element {
   return (
     <Svg height={size} viewBox={VIEW_BOX} width={size}>
       <Path
-        d="M4.6 12.7l4.6 4.6L19.3 7.2"
+        // The canonical tick, shared with `CheckIcon` and `RingedCheck`. This tab
+        // drew a second one of its own until 17 August 2026, stroked at 2.3, which
+        // was neither published weight. Captain's answer of 2026-08-17, recorded in
+        // `data/decisions/icons2/tab-tick-second-path.md` and settled in the system
+        // on `component-navigation-rail.html`: two ticks that are almost but not
+        // quite the same is a defect a gardener can see and cannot name.
+        d="M4 12.5l5.2 5.2L20 6.4"
         fill="none"
         stroke={color}
         strokeLinecap="round"
