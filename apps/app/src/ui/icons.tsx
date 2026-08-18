@@ -725,7 +725,7 @@ export function QuestionIcon({ size, color }: IconProps): React.JSX.Element {
  * either, so it is taken as the card draws it rather than rounded onto a size
  * the system never used. The day bar is built around this ring.
  */
-const SEASON_RING_SIZE = 36;
+export const SEASON_RING_SIZE = 36;
 
 /**
  * What brings the ring up to the system's own target floor, in dp.

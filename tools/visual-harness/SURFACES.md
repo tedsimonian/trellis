@@ -91,6 +91,9 @@ There are eight fixture gardens, and a surface names which of them it wants.
 The other six are one status each, and they exist because `component-status-line.html` settled six statuses on 16 August 2026 with one glyph and one hue apiece, and the season the app opens on releases watering jobs and nothing else.
 Each is one space holding one job, because the day draws at most four cards and a stack would bury whichever status the order put last.
 `apps/app/src/garden/harness-garden.test.ts` runs the real day builder over all six and fails if a window drifts off the status it is named for.
+Each also carries the weather for the day it is drawn on, as of 18 August 2026.
+The season these gardens are cut from is the seeded one, whose recording reaches nothing at the fixture's own date, so every one of the six used to head itself with the offline band rather than with the weather and none of them could photograph the day bar at all.
+The frost garden takes the same forecast low its own card is written from, and the other five take an ordinary April day carrying a sunshine share, so `day-frost` is the bar's second row and `day-routine` is its one row.
 
 The three daily-message surfaces are reached by pressing the row, which the shipped app now lets a gardener press.
 `screens-daily-message.html` governs the screen behind it as of 17 August 2026, so `apps/app/src/you/message-entry.ts` no longer holds it back and there is no stand-in for the row at all.

@@ -1,5 +1,6 @@
 import {
   formatMeasurement,
+  GREENHOUSE_SUNNY_DAY_FRACTION,
   isFreezing,
   type ForecastDay,
   type TaskFamily,
@@ -66,8 +67,46 @@ const DAYS_PER_WEEK = 7;
 /** The shortest window that reads better as weeks than as a count of days. */
 const WEEKS_FROM_DAYS = 14;
 
-/** Rain worth naming in the header, in millimetres. Below it the day reads as dry. */
-const RAIN_WORTH_NAMING_MM = 0.2;
+/**
+ * The rainfall a day has to reach before the header names rain, in millimetres.
+ *
+ * `component-surfaces.html` settled it at 1 mm on 17 August 2026, and the reason
+ * is the gardener rather than the arithmetic: 0.2 mm is a trace that a gardener
+ * standing in it would not call rain, so a line naming it tells them about
+ * weather they did not have. The figure this file carried was 0.2 and it cited
+ * nothing at all.
+ *
+ * The card counted both against the 245-day Minneapolis season recording
+ * committed here. 0.2 named rain on 123 days, which is exactly half the season,
+ * and because rain replaces the sky it hid the sky on half the days of the year.
+ * 1 names 86 days, about a third, at a median of 4.7 mm. The 37 days between the
+ * two figures have a median of 0.4 mm, and those are the days that get their sky
+ * back. 2 was measured too, at 66 days, and was not taken because it starts
+ * dropping days a gardener would have felt.
+ */
+const RAIN_WORTH_NAMING_MM = 1;
+
+/**
+ * The share of a day's daylight with direct sun at or above which the sky is
+ * bright, 0 to 1.
+ *
+ * The greenhouse ventilation rule's own figure rather than a second number for
+ * one idea, which is what `component-surfaces.html` asks for by name: the header
+ * and that rule read the same field for the same word, so a day either is bright
+ * to both of them or to neither. Half is the plainest reading a share can carry,
+ * which is that the sun was out for more of the daylight than it was not.
+ */
+const SKY_BRIGHT_FROM = GREENHOUSE_SUNNY_DAY_FRACTION;
+
+/**
+ * The share of a day's daylight with direct sun below which the sky is overcast,
+ * 0 to 1.
+ *
+ * One eighth, from `component-surfaces.html`. The sky is conventionally counted
+ * in eighths and overcast is the whole eight eighths of cloud, so the word is
+ * earned by the sun breaking through for under an eighth of the daylight.
+ */
+const SKY_OVERCAST_BELOW = 0.125;
 
 /**
  * A count as a sentence spells it.
@@ -181,7 +220,36 @@ export interface WeatherLine {
 }
 
 /**
- * The line under the day's date: the temperature, and rain when there is any.
+ * The word for the sky, from the share of the day's daylight that had direct sun.
+ *
+ * Three words and not four, because the forecast row holds a duration of
+ * sunshine over a duration of daylight and nothing that counts cloud. A share
+ * can say the sun was out; it cannot say the sky was empty, since a full share
+ * of sun happens under high cloud as readily as under none. So
+ * `component-surfaces.html` makes `bright` the honest top of this ladder and
+ * publishes no threshold for `clear` at all. `still`, `damp` and `dry` are
+ * retired on the same card and stay retired: the first two rest on quantities
+ * the forecast row only started carrying on 17 August 2026 and whose thresholds
+ * are a second design pass, and the third carried two different claims at once.
+ *
+ * Measured across every weather recording committed here the share is nearly
+ * binary: 82.6 per cent of 266 days read bright, 10.5 overcast and 6.7 cloudy.
+ * The middle word is rare rather than wrong, because both recorded coordinates
+ * are continental and a maritime coast would fill that band every week. What the
+ * measurement does settle is that bright is the default reading and not a
+ * compliment, so no copy anywhere may treat it as one.
+ *
+ * @param share - The share of daylight with direct sun, or null where the source published none.
+ * @returns The word, or null where the share is missing and the line says nothing about the sky.
+ */
+function skyWord(share: number | null): string | null {
+  if (share === null) return null;
+  if (share >= SKY_BRIGHT_FROM) return 'bright';
+  return share < SKY_OVERCAST_BELOW ? 'overcast' : 'cloudy';
+}
+
+/**
+ * The line beside the day's date: the temperature, and what the day is doing.
  *
  * The recording is daily, so the figure is the day's high on an ordinary day.
  * On a freezing one it is the day's low instead, because the low is the figure
@@ -198,17 +266,20 @@ export interface WeatherLine {
  * Every figure goes through the conversion layer like every other measurement in
  * the product, which is why this function needs the gardener's settings.
  *
- * **It states no sky, and that is a deferral rather than an omission.** Every
- * card draws a second half here and no two agree on what it is: across ten cards
- * the `.wx` span reads bright, clear, cloudy, overcast, dry, damp, still and
- * "rain Wed", which is four claims about the sky, two about moisture, one about
- * wind and one about a later day. The system states no vocabulary and no
- * threshold behind any of them, and the forecast row carries no wind and no
- * humidity at all, so three of the eight could only be fabricated. The captain
- * settled it on 13 August 2026: the line stays as it is until the system says
- * which words the product uses and where one becomes another. The whole of it,
- * including what the app can and cannot derive, is staged in
- * `docs/design-requests/2026-08-13-weather-line-sky.md`.
+ * **The second half is a closed set of four shapes in order of precedence, and
+ * the first shape whose condition is met is the whole line.** There is one
+ * second half and never two, which `component-surfaces.html` settled on 17
+ * August 2026: a freezing day is the frost sentence and nothing else, a day that
+ * reaches the rain figure names the rain, a day carrying a published sunshine
+ * share names the sky, and a day carrying none is the temperature on its own.
+ * The 13 August deferral this docblock used to record is answered, and the
+ * design request that staged it has gone with it.
+ *
+ * **Rain replaces the sky rather than competing with it.** The card is explicit
+ * that something real is dropped in saying so, because 52 of the 86 days that
+ * clear the rain figure on the committed season recording are also bright, and
+ * that it is the right way round: a gardener who knows it rained can skip the
+ * watering, and a gardener who knows it was sunny cannot do anything with that.
  *
  * @param day - The forecast row for the day being shown.
  * @param units - The gardener's two unit settings.
@@ -218,11 +289,10 @@ export function weatherLine(day: ForecastDay, units: UnitPreferences): WeatherLi
   const frost = isFreezing({ value: day.temperature_min_c, unit: 'C' });
   const reading = frost ? day.temperature_min_c : day.temperature_max_c;
   const figure = formatMeasurement({ value: reading, unit: 'C' }, units);
-  const named = frost ? `${FROST_OPENING} ${figure}` : figure;
-  return {
-    sentence: day.precipitation_mm >= RAIN_WORTH_NAMING_MM ? `${named}, rain` : named,
-    frost,
-  };
+  if (frost) return { sentence: `${FROST_OPENING} ${figure}`, frost };
+  if (day.precipitation_mm >= RAIN_WORTH_NAMING_MM) return { sentence: `${figure}, rain`, frost };
+  const sky = skyWord(day.sunshine_fraction);
+  return { sentence: sky === null ? figure : `${figure}, ${sky}`, frost };
 }
 
 /**
