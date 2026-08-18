@@ -451,8 +451,13 @@ const THE_JOB_ON_THE_STAGE = 'Water the';
  *
  * `Done` and not `Mark done`: the card draws the second only once the job's own
  * window has closed, and the watering job the seeded season opens on is inside
- * its window on the day it is offered. `answerLabel` in
+ * its window on the day it is offered. `donePrimaryLabel` in
  * `apps/app/src/day/copy.ts` is the rule.
+ *
+ * It is also the day's own word rather than the task detail view's. That screen
+ * says the job's own words instead, which `jobPrimaryLabel` beside it decides,
+ * so a step that answered a job from the detail view would press a different
+ * label.
  */
 const ANSWER_DONE = 'Done';
 

@@ -351,3 +351,23 @@ describe('the whole screen for one job', () => {
     expect(detail.figures).toStrictEqual([]);
   });
 });
+
+describe('the primary at the foot of the screen', () => {
+  it('says the job own words, taken from the family the task belongs to', () => {
+    // Two families, because the whole claim is that the words follow the job.
+    expect(detailOf(DIRECT_SOWING).primaryLabel).toBe('I have sown them');
+    expect(detailOf(THINNING).primaryLabel).toBe('I have thinned them');
+  });
+
+  it('says the same words for a job whose crop has no record at all', () => {
+    // The label is a property of the kind of job, so nothing about a missing
+    // crop record can take it away.
+    const orphan: Season = { ...seasonWith(THINNING), crops: new Map() };
+    const candidate = orphan.days[0]?.released[0];
+    if (candidate === undefined) throw new Error('The hand-built season lost its candidate.');
+
+    const detail = taskDetail(orphan, synthesise(candidate, AT, METRIC), AT, METRIC);
+
+    expect(detail.primaryLabel).toBe('I have thinned them');
+  });
+});

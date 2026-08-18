@@ -2,14 +2,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { Task, UnitPreferences } from '@trellis/domain';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import {
-  BACK,
-  COULD_NOT_DO_THIS_TODAY,
-  KNOW_IT_WORKED,
-  THE_FIGURES,
-  WHY_NOW,
-  donePrimaryLabel,
-} from '../day/copy';
+import { BACK, COULD_NOT_DO_THIS_TODAY, KNOW_IT_WORKED, THE_FIGURES, WHY_NOW } from '../day/copy';
 import { taskDetail, type TaskDetail } from '../day/detail';
 import type { Season } from '../day/season';
 import type { DayScreen } from '../day/state';
@@ -49,11 +42,14 @@ import { PROSE_MEASURE } from '../ui/prose';
  * serif, and it does that because the job is the subject of the whole screen
  * there; here the job is the subject of a document about it.
  *
- * **The action is the card's action.** The design system states it outright:
- * the same primary control as the card, and tapping it here does exactly what
- * tapping it there does. So it carries the same label the card's does, asks the
- * same question of a job answered after its window closed, and files the same
- * answer, all through `useAnswering`, which is the one place that flow lives.
+ * **The action is the card's action, said in the job's own words.** It is the
+ * same control doing the same thing: it asks the same question of a job answered
+ * after its window closed and files the same answer, through `useAnswering`,
+ * which is the one place that flow lives. What it does not share is the label.
+ * The captain settled that on 2026-08-17, decision `task-detail-primary-label`:
+ * the day card says "Done" and this says "I have sown them". `jobPrimaryLabel` in
+ * `day/copy.ts` holds the wording and the reasoning; `day/detail.ts` reads it,
+ * because the screen draws what that module decides.
  * Answering closes this screen, because the job it is about has been answered.
  *
  * **This screen pays the phone's own bottom inset itself.** The tab bar is not
@@ -210,13 +206,22 @@ function DetailBody({ detail }: { readonly detail: TaskDetail }): React.JSX.Elem
 }
 
 /**
- * The action at the foot of the screen, which is the card's action.
+ * The action at the foot of the screen, which is the card's action in this job's
+ * own words.
  *
- * The same primary the card carries, the same question a job answered after its
- * window closed is asked, and the same quiet way out, all through the one hook
- * that files an answer.
+ * The same primary component the card carries, the same question a job answered
+ * after its window closed is asked, and the same quiet way out, all through the
+ * one hook that files an answer. The label is the one thing that differs, and it
+ * is handed down already decided.
  */
-function DetailFooter({ answering }: { readonly answering: Answering }): React.JSX.Element {
+function DetailFooter({
+  answering,
+  label,
+}: {
+  readonly answering: Answering;
+  /** What the primary says, from `TaskDetail`. */
+  readonly label: string;
+}): React.JSX.Element {
   const styles = useThemed(THEMES);
   if (answering.asking) {
     return (
@@ -228,7 +233,7 @@ function DetailFooter({ answering }: { readonly answering: Answering }): React.J
   return (
     <>
       <View style={styles.primary}>
-        <PrimaryButton label={donePrimaryLabel(answering.windowClosed)} onPress={answering.done} />
+        <PrimaryButton label={label} onPress={answering.done} />
       </View>
       <View style={styles.escape}>
         <DisclosureButton label={COULD_NOT_DO_THIS_TODAY} onPress={answering.defer} />
@@ -311,6 +316,9 @@ function TaskInFull({
   // reserves for its own navigation. The tab bar is not drawn here, so this is
   // the only thing paying that inset. See `useFootPadding`.
   const footPadding = useFootPadding(tokens.space.lg);
+  // Built once and read twice: the body draws from it and the primary at the
+  // foot takes its words from it, and the two are one decision about one job.
+  const detail = taskDetail(season, task, at, units);
 
   return (
     <View style={styles.page}>
@@ -319,8 +327,8 @@ function TaskInFull({
           <BackControl label={BACK} onPress={onClose} />
         </View>
         <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: footPadding }]}>
-          <DetailBody detail={taskDetail(season, task, at, units)} />
-          <DetailFooter answering={answering} />
+          <DetailBody detail={detail} />
+          <DetailFooter answering={answering} label={detail.primaryLabel} />
         </ScrollView>
       </ContentBlock>
       <PickerOver answering={answering} />

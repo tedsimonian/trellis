@@ -1,4 +1,5 @@
 import { TASK_FAMILY_VALUES, defaultUnitPreferences, type ForecastDay } from '@trellis/domain';
+import { COMPLETION_WORDS_BY_FAMILY } from '@trellis/task-engine';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -17,10 +18,12 @@ import {
   donePrimaryLabel,
   figureRange,
   finishedSentence,
+  jobPrimaryLabel,
   nextThingLine,
   offlineLine,
   staleWeatherLine,
   weatherLine,
+  whichDayQuestion,
 } from './copy';
 
 /** A gardener reading metric and Celsius, and one reading feet and Fahrenheit. */
@@ -121,6 +124,28 @@ describe('the primary on a card', () => {
   it('says done inside the window and mark done once it has closed', () => {
     expect(donePrimaryLabel(false)).toBe('Done');
     expect(donePrimaryLabel(true)).toBe('Mark done');
+  });
+});
+
+describe('the primary on the task detail view', () => {
+  it('says the job own words rather than done', () => {
+    expect(jobPrimaryLabel('sow.direct')).toBe('I have sown them');
+    expect(jobPrimaryLabel('water.outdoor')).toBe('I have watered it');
+    expect(jobPrimaryLabel('pot_on')).toBe('I have potted it on');
+  });
+
+  it('reads the same entry the rest of the product asks its question from', () => {
+    for (const family of TASK_FAMILY_VALUES) {
+      const words = COMPLETION_WORDS_BY_FAMILY[family];
+      expect(jobPrimaryLabel(family)).toBe(`I have ${words.claimed}`);
+      expect(whichDayQuestion(family)).toContain(words.asked);
+    }
+  });
+
+  it('never says done, on any job the catalogue can produce', () => {
+    for (const family of TASK_FAMILY_VALUES) {
+      expect(jobPrimaryLabel(family).toLowerCase()).not.toContain('done');
+    }
   });
 });
 

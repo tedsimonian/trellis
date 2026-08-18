@@ -18,6 +18,7 @@ import {
   THIN_TO,
   daysRange,
   figureRange,
+  jobPrimaryLabel,
 } from './copy';
 import { spaceIn, type Season } from './season';
 import { windowBar, type WindowBar } from './window';
@@ -253,6 +254,15 @@ export interface TaskDetail {
   readonly technique: TaskTechnique | null;
   /** The timing, in the words the task was written with, or null. */
   readonly whyNow: string | null;
+  /**
+   * What the primary at the foot of the screen says, in the job's own words.
+   *
+   * Decided here rather than in the screen for the reason every other value on
+   * this interface is: the screen draws what this module decides. See
+   * `jobPrimaryLabel`, which is where the wording and the captain's decision
+   * behind it are written down.
+   */
+  readonly primaryLabel: string;
 }
 
 /** The planting a task belongs to, and through it the crop record behind it. */
@@ -297,6 +307,7 @@ export function taskDetail(
   const candidate = candidateFor(season, task);
   const crop = candidate === null ? null : cropFor(season, candidate);
   const whyNow = whyNowFrom(task);
+  const family = familyOf(task.template_id);
   return {
     task,
     bar: windowBar(task, at),
@@ -304,8 +315,9 @@ export function taskDetail(
     figures:
       candidate === null || crop === null
         ? []
-        : figuresFrom(candidate.justification.crop_fields, crop, familyOf(task.template_id), units),
+        : figuresFrom(candidate.justification.crop_fields, crop, family, units),
     technique: techniqueFor(task.template_id),
     whyNow,
+    primaryLabel: jobPrimaryLabel(family),
   };
 }
