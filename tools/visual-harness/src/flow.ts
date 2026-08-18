@@ -1,3 +1,5 @@
+import { tokens } from '@trellis/design-tokens';
+
 import { type Theme } from './device.js';
 import { type AppSurface } from './surfaces.js';
 
@@ -5,11 +7,11 @@ import { type AppSurface } from './surfaces.js';
  * The script that walks a real phone to one surface, written out of the same
  * catalogue the browser route reads.
  *
- * The whole file is pure: it takes a surface, a palette and an application id
- * and hands back the text of a Maestro flow. Nothing here starts a process,
- * reads a file or touches a phone, which is what lets the surface-to-script
- * mapping, the arrival check and every refusal below be tested with no handset
- * in the room.
+ * The whole file is pure: it takes a surface, a palette, an application id and
+ * the width of the panel being driven, and hands back the text of a Maestro
+ * flow. Nothing here starts a process, reads a file or touches a phone, which
+ * is what lets the surface-to-script mapping, the arrival check and every
+ * refusal below be tested with no handset in the room.
  *
  * **Maestro rather than anything else, and the comparison is worth stating.**
  * Expo documents Maestro as the way to run end-to-end tests on EAS Workflows,
@@ -252,6 +254,54 @@ function pressReading(pattern: string, narrower: string | null): string {
 }
 
 /**
+ * A scroll to the control a press is about, taken only when it is off screen.
+ *
+ * **The browser route has always done this and the phone route did not, which
+ * is the whole of the difference.** `clickByName` in `chrome.ts` presses through
+ * the developer tools, which bring the element into view before the click, so a
+ * step naming a control below the fold works there without saying anything. On
+ * a phone nothing scrolls unless a command scrolls it, so the same step
+ * asserted that a row it could not see was visible and stopped the run. This
+ * file's own principle is that a step written once means the same thing on both
+ * routes, and this is what makes that true of a control below the fold.
+ *
+ * **Measured on the captain's own handset on 17 August 2026**, on the purpose
+ * row at the foot of a space, on both panels of an SM-F956N. The unfolded panel
+ * is 823dp tall, which is 82dp shorter than the folded one and 11dp shorter
+ * than the 812dp every design card is drawn at, so unfolding a phone reads as
+ * more room and is vertically less. A flow that assumes a row is on screen is
+ * assuming a height no panel of that handset has.
+ *
+ * **Guarded on the control being off screen, and that guard is not decoration.**
+ * Maestro's own scroll takes a control that is partly visible and scrolls it
+ * fully into view, which would move a screen the shutter is about to
+ * photograph: `task-detail-expanded` presses a disclosure that opens in place,
+ * so the last press before the picture is on the very screen being taken.
+ * Scrolling only what cannot be seen at all leaves every such screen where the
+ * gardener would find it.
+ *
+ * `optional` keeps the failure legible rather than letting it through: a
+ * control the app no longer draws is reported by the assertion below this,
+ * which names the step, rather than by a scroll that ran out of screen.
+ *
+ * @param widest - The widest reading of the control's name.
+ * @returns The conditional scroll.
+ */
+function scrollIntoReach(widest: string): string {
+  return [
+    '- runFlow:',
+    '    when:',
+    indented(`notVisible:\n${indented(selector(widest), 2)}`, 6),
+    '    commands:',
+    '      - scrollUntilVisible:',
+    '          element:',
+    indented(selector(widest), 12),
+    '          direction: DOWN',
+    '          optional: true',
+  ].join('\n');
+}
+
+/**
  * One press, in all three readings of the name, narrowest first.
  *
  * Three blocks rather than one, because Maestro cannot narrow a match the way
@@ -274,6 +324,7 @@ function pressBlocks(step: string): string {
   const patterns = READINGS.map((reading) => reading(escaped));
   const widest = patterns.at(-1) ?? anywhere(step);
   return [
+    scrollIntoReach(widest),
     '- assertVisible:',
     indented(selector(widest), 4),
     ...patterns.map((pattern, index) => pressReading(pattern, patterns[index - 1] ?? null)),
@@ -454,15 +505,109 @@ function scroll(surface: AppSurface): string | null {
 }
 
 /**
- * Why a surface shows no destination selected, for the comment over the check.
+ * The width from which the four destinations stand on the leading edge as a
+ * rail rather than at the foot as a bar, in density-independent pixels.
+ *
+ * Read off the same token the app reads. `railBeside` in
+ * `apps/app/src/layout/width.ts` is the app's own reader of
+ * `layout.bandMediumFrom`, and `component-navigation-rail.html` is where the
+ * design system states it, so a threshold moved in the design system moves this
+ * route with it rather than leaving a number here to be found later.
+ */
+const RAIL_FROM_DP = tokens.layout.bandMediumFrom;
+
+/**
+ * Whether the four destinations stand beside the content on a panel this wide.
+ *
+ * @param widthDp - The panel's width in density-independent pixels.
+ * @returns True where the rail is drawn rather than the bar.
+ */
+function railBeside(widthDp: number): boolean {
+  return widthDp >= RAIL_FROM_DP;
+}
+
+/**
+ * The destination a pushed screen was pushed from.
+ *
+ * Read off the surface's own steps rather than declared beside them, because
+ * the steps are the walk that reached it: a run opens on home and every press
+ * of a destination moves where it stands, so the last destination it pressed is
+ * the destination it was on when the screen was pushed. A surface that pressed
+ * none of them never left home.
+ *
+ * That is exactly what the rail draws as current while the pushed screen is up,
+ * which is why it can be asserted rather than guessed at.
  *
  * @param surface - The surface being reached.
- * @returns The half sentence.
+ * @returns The destination's name, as the bar and the rail draw it.
  */
-function coveredOrPushed(surface: AppSurface): string {
-  return surface.coversTheTabBar === true
-    ? `${surface.titledWhen} is under this surface, which covers the bar`
-    : `${surface.titledWhen} is pushed over a destination`;
+function pushedFrom(surface: AppSurface): string {
+  const walked = surface.steps.filter((named) => (TAB_TITLES as readonly string[]).includes(named));
+  return walked.at(-1) ?? HOME_TAB;
+}
+
+/**
+ * The check that one named destination is the current one.
+ *
+ * @param tab - The destination.
+ * @param why - The comment over it, saying what is being claimed and why.
+ * @returns The YAML.
+ */
+function currentIs(tab: string, why: string): string {
+  return [
+    `# ${why}`,
+    '- assertVisible:',
+    indented(selector(tabPattern([tab]), ['selected: true']), 4),
+  ].join('\n');
+}
+
+/**
+ * The check that no destination at all is the current one.
+ *
+ * @param why - The comment over it, saying what is being claimed and why.
+ * @returns The YAML.
+ */
+function noneCurrent(why: string): string {
+  return [
+    `# ${why}`,
+    '- assertNotVisible:',
+    indented(selector(tabPattern(TAB_TITLES), ['selected: true']), 4),
+  ].join('\n');
+}
+
+/**
+ * The chrome check for a surface with a screen pushed over a destination.
+ *
+ * **The two arrangements pose different questions and only one of them was
+ * being asked.** The bar and a pushed screen want the same edge of one column,
+ * so `navigation.tsx` takes the bar away and nothing is current. The rail is on
+ * the other axis and nothing competes, so the same file deliberately keeps it,
+ * and the destination the gardener came from is still marked. Asserting that
+ * nothing is current is therefore true of a bar and false of a rail, which on
+ * the captain's SM-F956N made eight of the eighteen pictures at 707dp
+ * unobtainable on 17 August 2026: the run reached the right screen and then
+ * refused to photograph it.
+ *
+ * On a rail the check is the stronger of the two claims rather than a weaker
+ * one. It names which destination has to be current instead of only asking that
+ * some destination is, so a pushed screen reached from the wrong tab still
+ * fails.
+ *
+ * @param surface - The surface being reached.
+ * @param widthDp - The panel's width in density-independent pixels.
+ * @returns The YAML.
+ */
+function pushedChrome(surface: AppSurface, widthDp: number): string {
+  const from = pushedFrom(surface);
+  if (!railBeside(widthDp)) {
+    return noneCurrent(
+      `${surface.titledWhen} is pushed over ${from}, and under ${String(RAIL_FROM_DP)}dp the bar goes away behind a pushed screen, so no destination is current.`,
+    );
+  }
+  return currentIs(
+    from,
+    `${surface.titledWhen} is pushed over ${from}, and from ${String(RAIL_FROM_DP)}dp the rail stays beside a pushed screen, so ${from} is still the current destination.`,
+  );
 }
 
 /**
@@ -472,31 +617,29 @@ function coveredOrPushed(surface: AppSurface): string {
  * Navigation writes from the innermost focused route. A phone has no document
  * title, and every navigator in this app runs with `headerShown: false`, so the
  * route's name is drawn nowhere and cannot be read. The tab bar is what can be:
- * it is drawn on a destination and not drawn under a pushed screen, and the
- * current destination is the only element in the app that is selected.
+ * the current destination is the only element in the app that is selected.
  *
  * So a surface whose title is one of the four destinations has to be that
- * destination with the bar up, and a surface whose title is anything else has
- * to have no destination current at all. That is the same claim `titledWhen`
- * makes, read off the only part of a phone that states it.
+ * destination with its own mark on, a surface that covers the chrome outright
+ * has to show nothing current, and a pushed screen asks whichever question its
+ * panel's arrangement of the destinations actually poses.
  *
  * @param surface - The surface being reached.
+ * @param widthDp - The panel's width in density-independent pixels.
  * @returns The YAML.
  */
-function chrome(surface: AppSurface): string {
-  const tab = TAB_TITLES.find((title) => title === surface.titledWhen);
-  if (tab !== undefined && surface.coversTheTabBar !== true) {
-    return [
-      `# ${surface.titledWhen} is a destination, so the bar is up and it is the current one.`,
-      '- assertVisible:',
-      indented(selector(tabPattern([tab]), ['selected: true']), 4),
-    ].join('\n');
+function chrome(surface: AppSurface, widthDp: number): string {
+  if (surface.coversTheTabBar === true) {
+    return noneCurrent(
+      `${surface.titledWhen} is under this surface, which covers the whole window, so no destination is current at either width.`,
+    );
   }
-  return [
-    `# ${coveredOrPushed(surface)}, so no destination is current.`,
-    '- assertNotVisible:',
-    indented(selector(tabPattern(TAB_TITLES), ['selected: true']), 4),
-  ].join('\n');
+  const tab = TAB_TITLES.find((title) => title === surface.titledWhen);
+  if (tab === undefined) return pushedChrome(surface, widthDp);
+  return currentIs(
+    tab,
+    `${tab} is a destination, so the destinations are drawn and it is the current one.`,
+  );
 }
 
 /**
@@ -508,19 +651,50 @@ function chrome(surface: AppSurface): string {
  * the day's own words photographed Garden and filed it as Tasks.
  *
  * @param surface - The surface being reached.
+ * @param widthDp - The panel's width in density-independent pixels.
  * @returns The YAML.
  */
-function arrival(surface: AppSurface): string {
+function arrival(surface: AppSurface, widthDp: number): string {
   return [
     '# The picture is named after a surface, so the surface has to be the one on screen.',
     '- extendedWaitUntil:',
     '    visible:',
     indented(selector(anywhere(recognisedBy(surface))), 6),
     `    timeout: ${String(ARRIVAL_TIMEOUT_MS)}`,
-    chrome(surface),
+    chrome(surface, widthDp),
     '- waitForAnimationToEnd:',
     `    timeout: ${String(SETTLE_CEILING_MS)}`,
   ].join('\n');
+}
+
+/** One thing a flow looks for that only the gardener's own garden can offer. */
+export interface Subject {
+  /** The pattern the flow looks for it with, as Maestro names it in its output. */
+  readonly pattern: string;
+  /** The words behind that pattern, for a person to read. */
+  readonly words: string;
+}
+
+/**
+ * What a flow looks for that a quiet garden may simply not have.
+ *
+ * The sentence the surface is recognised by, and every control it presses that
+ * is not one of the four destinations. Those are the only things in a flow
+ * whose absence is a true statement about a garden rather than about the
+ * instrument: a destination is drawn on every signed-in screen, the theme row
+ * is on the You tab whatever the season is doing, and a job card is there only
+ * while there is a job.
+ *
+ * Maestro prints the pattern of the command it stopped on, so this is what lets
+ * a run tell a garden with nothing to do from a phone that went somewhere else.
+ * `SURFACES.md` names the three surfaces this bites today.
+ *
+ * @param surface - The surface being reached.
+ * @returns The subjects, in the order the flow looks for them.
+ */
+export function subjectsOf(surface: AppSurface): readonly Subject[] {
+  const own = surface.steps.filter((named) => !(TAB_TITLES as readonly string[]).includes(named));
+  return [...own, recognisedBy(surface)].map((words) => ({ pattern: anywhere(words), words }));
 }
 
 /**
@@ -650,13 +824,21 @@ function header(surface: AppSurface, theme: Theme, appId: string): string {
  * The picture is taken afterwards by `adb`, because Maestro's own screenshot
  * writes into its workspace and the file naming here belongs to the harness.
  *
+ * **The panel's width is an argument because the chrome is not the same on
+ * every panel.** From `layout.bandMediumFrom` the four destinations stand
+ * beside the content as a rail instead of at the foot as a bar, and the rail
+ * stays up behind a pushed screen where the bar goes away, so what the flow can
+ * truthfully assert about a pushed screen depends on which panel it is being
+ * driven on. `pushedChrome` says the rest.
+ *
  * @param surface - The surface to reach.
  * @param theme - The palette to draw it in.
  * @param appId - The package to launch.
+ * @param widthDp - The width of the panel being driven, in density-independent pixels.
  * @returns The flow, as the text of a `.yaml` file.
  * @throws {Error} When the surface cannot be driven on a phone.
  */
-export function flowFor(surface: AppSurface, theme: Theme, appId: string): string {
+export function flowFor(surface: AppSurface, theme: Theme, appId: string, widthDp: number): string {
   const refused = unreachableReason(surface);
   if (refused !== null) {
     throw new Error(`${surface.name} cannot be driven on a phone, because ${refused}.`);
@@ -669,7 +851,7 @@ export function flowFor(surface: AppSurface, theme: Theme, appId: string): strin
     backHome(),
     ...surface.steps.map((named, index) => step(named, index + 1, surface.steps.length)),
     scroll(surface),
-    arrival(surface),
+    arrival(surface, widthDp),
   ];
   return `${blocks.filter((block): block is string => block !== null).join('\n\n')}\n`;
 }
