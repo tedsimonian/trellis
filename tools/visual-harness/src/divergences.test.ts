@@ -6,15 +6,19 @@ import { DIVERGENCES } from './divergences.js';
 import { excludedShare, registerFaults } from './register.js';
 
 /**
- * The one pair whose counterpart carries no authority of its own, which is the
- * only thing a whole-picture entry is for.
+ * The pairs whose counterpart carries no authority of its own, which is the only
+ * thing a whole-picture entry is for.
  *
- * `repo` is a photograph of what this repository drew before the design system
- * had a sign-in card, so there is no part of it that judging the app against
- * would mean anything. Every other entry excuses the part of the screen its own
- * sentence is about.
+ * `garden-purpose` is judged against the prototype's onboarding step 5, and
+ * `garden-plot.html` draws this screen as a card that deliberately takes three
+ * of that screen's sentences away and its progress bar with them, so there is no
+ * part of that drawing this screen is meant to match. `signin`'s counterpart is
+ * a photograph of what this repository drew before the design system had a
+ * sign-in card, so there is no part of it that judging the app against would
+ * mean anything. Every other entry excuses the part of the screen its own
+ * sentence is about, and both of these end the day their own drawing exists.
  */
-const NOTHING_TO_JUDGE_AGAINST = ['signin'];
+const NOTHING_TO_JUDGE_AGAINST = ['garden-purpose', 'signin'];
 
 /**
  * The register this repository ships, held to its own rules.

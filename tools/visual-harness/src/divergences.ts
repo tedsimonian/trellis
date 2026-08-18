@@ -55,6 +55,28 @@ const ONBOARDING_PULL_REQUEST = 61;
 const COVERAGE_PULL_REQUEST = 92;
 
 /**
+ * The pull request that built the fixture garden every garden surface but the
+ * first is photographed on, and wrote what it stands in for.
+ *
+ * `apps/app/src/garden/harness-garden.ts` states it in its own header: "Where
+ * the prototype names a crop this repository has not curated, the space plants
+ * one it has rather than inviting a record that does not exist." The app carries
+ * three curated crops and the prototype's garden names thirteen, so a surface
+ * drawn on that fixture can never plant what the prototype planted.
+ */
+const FIXTURE_GARDEN_PULL_REQUEST = 48;
+
+/**
+ * The pull request that read the garden family's pairs picture by picture and
+ * wrote the entries below it.
+ *
+ * `data/trellis-app-garden-drift/report.md` is the run those measurements were
+ * taken in: every block of every garden pair, measured where the harness reads
+ * it and again where the block stands on each side.
+ */
+const GARDEN_DRIFT_PULL_REQUEST = 145;
+
+/**
  * The first row of the tab bar, on a screen that has one.
  *
  * The four tabbed screens are all one shape: a strip the phone reserves at the
@@ -205,6 +227,35 @@ export const DIVERGENCES: readonly Divergence[] = [
     says: "The garden between the two strips is a different garden: the seeded one holds a single space, which the ladder puts on its bottom rung, and the prototype draws one space of eight reached from an index. The scene, its captions, the chips under it and the day's own card inside it all move with the season. The tab bar and both strips are judged.",
     region: band(STATUS_BAR_STRIP, TAB_BAR_TOP),
     authority: { pullRequest: COVERAGE_PULL_REQUEST },
+  },
+  {
+    surface: 'garden-index',
+    says: "The garden between the two strips is a different garden, and here it is the fixture's rather than the app's own: `apps/app/src/garden/harness-garden.ts` plants one of the three crops this repository curates wherever the prototype's eight spaces name one of their thirteen, so no row's crop list, no thumbnail and no count of what is planted can carry the prototype's words. The tab bar and both strips are judged.",
+    region: band(STATUS_BAR_STRIP, TAB_BAR_TOP),
+    authority: { pullRequest: FIXTURE_GARDEN_PULL_REQUEST },
+  },
+  {
+    surface: 'garden-space',
+    says: 'The same fixture garden, one space of it drawn: the plants in the beds, the crops the captions name, the chips under them and the job on the card are all what the fixture planted rather than what the prototype did, because the three curated crops are the only records the app carries. The tab bar and both strips are judged.',
+    region: band(STATUS_BAR_STRIP, TAB_BAR_TOP),
+    authority: { pullRequest: FIXTURE_GARDEN_PULL_REQUEST },
+  },
+  {
+    surface: 'garden-allotment',
+    says: 'The same fixture garden on its largest space: the three containers the drawing shortlists hold the crops the fixture planted, and the cards under it are the jobs those crops asked for, which is a different frost and a different thinning from the two the prototype wrote by hand. The tab bar and both strips are judged.',
+    region: band(STATUS_BAR_STRIP, TAB_BAR_TOP),
+    authority: { pullRequest: FIXTURE_GARDEN_PULL_REQUEST },
+  },
+  {
+    surface: 'garden-allotment-quiets',
+    says: 'The same space with its eleven quiet containers disclosed, and every one of them names the crop the fixture planted rather than the one the prototype did. The tab bar and both strips are judged.',
+    region: band(STATUS_BAR_STRIP, TAB_BAR_TOP),
+    authority: { pullRequest: FIXTURE_GARDEN_PULL_REQUEST },
+  },
+  {
+    surface: 'garden-purpose',
+    says: "The second pair with nothing behind it to judge against. `onboarding-5` is the prototype asking a stranger what a bed is for while setting up, and `garden-plot.html` draws this screen as a card of its own that takes three of that screen's sentences away and its progress bar with them: the reason for asking at all, because this surface is the change rather than the question; the invitation to change it later, for the same reason; and the claim that the bed suits food and flowers equally well, because it is a claim the agent cannot make about every bed. So every difference the pair reports is one the design system asked for, which is why the whole picture is excused rather than a region of it. The measure agrees: the app's own step 5 is judged against this same drawing and scores shape 0.959 where this screen scores 0.672. It stays excused until the prototype gains a picture of this screen.",
+    authority: { pullRequest: GARDEN_DRIFT_PULL_REQUEST },
   },
   {
     surface: 'season-sheet',

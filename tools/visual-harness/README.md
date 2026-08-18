@@ -180,7 +180,10 @@ A screen excused its copy is still a screen whose chrome, whose geometry and who
 
 **A whole-picture entry means nothing on that surface is judged at all**, which is only ever right where nothing on the other side carries the authority to judge against.
 Seven surfaces were excused whole until 2026-08-14, and three of the defects in `data/trellis-visual-difference-inventory/report.md` were found only because a person opened those pictures by hand.
-One entry is whole-picture today, `signin`, whose counterpart is a photograph of the old repository screen rather than a drawing of this one, and `src/divergences.test.ts` fails on any second one.
+Two entries are whole-picture today and `src/divergences.test.ts` names both, so a third fails the build.
+`signin`'s counterpart is a photograph of the old repository screen rather than a drawing of this one.
+`garden-purpose` is judged against the prototype's onboarding step 5, and `garden-plot.html` draws this screen as a card that takes three of that screen's sentences away and its progress bar with them, so the two are not meant to match anywhere.
+Each ends the day the prototype gains a picture of the screen the app actually draws.
 `docs/visual-comparison-register-regions-2026-08-14.md` is what naming the regions measured: what each of the seven previously excused surfaces scores once it is judged, and the defects that were behind them.
 
 Three rules, and all three are enforced rather than written down twice.
