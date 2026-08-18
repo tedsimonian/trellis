@@ -82,37 +82,37 @@ Passing `--now` equal to a `--date` years away asks for a live forecast that can
 
 Other commands:
 
-| Command                                 | What it does                                                                                            |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `pnpm enums:generate`                   | Rewrites the five generated artefacts from `data/enums/*.yaml`, and writes the catch-up migration.      |
-| `pnpm enums:check`                      | Fails when a generated artefact and the catalogue disagree.                                             |
-| `pnpm design:pull`                      | Rewrites `packages/design-tokens` from a design-system token file. Firstmate runs the fresh pull.       |
-| `pnpm design:check`                     | Drift check: fails when the five design-token artefacts disagree, naming the keys.                      |
-| `pnpm seed:generate`                    | Replays the engine over the seeded garden into the artefact the app opens on.                           |
-| `pnpm seed:check`                       | Fails when that artefact and the curated data disagree.                                                 |
-| `pnpm gate`                             | The whole branch gate, in CI's own order. See "Gate policy".                                            |
-| `pnpm crops:validate`                   | Schema, bounds, citations and the cross-crop consistency linter.                                        |
-| `pnpm crops:publish`                    | Publishes the curated crop records into the development Supabase project. See "The database".           |
-| `pnpm models:pull`                      | Rewrites `data/models/catalogue.json` from the AI Gateway's own listing. Needs the gateway key.         |
-| `pnpm agent:probe`                      | Rewrites `data/models/conformance.json` from a live probe run. Needs the gateway key and costs money.   |
-| `pnpm curator`                          | The crop curation tool, on `http://127.0.0.1:4319`. Local only, no framework, writes the YAML in place. |
-| `pnpm climate:derive --lat .. --lon ..` | Derives a climate cell from the ERA5-Land archive into `data/climate`.                                  |
-| `pnpm weather:record --lat .. --lon ..` | Records a forecast, or replays observed weather, into `data/fixtures/weather`.                          |
-| `pnpm simulate:season`                  | Replays a whole recorded season with a scripted gardener. See `tools/simulate-season/README.md`.        |
-| `pnpm db:verify`                        | The Appendix A immutability probes, against the real migrations.                                        |
-| `pnpm engine:dev`                       | Serves the scheduler on `http://127.0.0.1:3010/api/inngest`, for `inngest-cli dev`. See "The engine".   |
-| `pnpm engine:pass`                      | Runs one pass over one garden space by hand, against the live project. Writes.                          |
-| `pnpm engine:build`                     | Bundles the engine's serverless entry the way Vercel does. See "How it deploys" in its README.          |
-| `pnpm dev:garden`                       | Loads a committed garden fixture into the development project, under one profile.                       |
-| `pnpm app:start`                        | The Expo dev server for the development build. The phone attaches over the network.                     |
-| `pnpm app:build:android`                | An installable Android APK on EAS, on the `development` profile. See "The phone app".                   |
-| `pnpm app:build:preview`                | The same, on the `preview` profile.                                                                     |
-| `pnpm app:update`                       | Publishes a JavaScript-only update to the `preview` branch.                                             |
-| `pnpm app:env:push`                     | Copies the public half of `.env` and `.env.production` up to the three EAS environments.                |
-| `pnpm eas <command>`                    | Any EAS command, run inside `apps/app`. See "Expo commands run inside the app".                         |
-| `pnpm shots:proto`                      | Photographs every prototype surface, light and dark. See "The visual harness".                          |
-| `pnpm shots:app`                        | Photographs every app surface the app has, light and dark.                                              |
-| `pnpm expo <command>`                   | Any Expo command, run inside `apps/app`.                                                                |
+| Command                  | What it does                                                                                                                                                                                                |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm enums:generate`    | Rewrites the five generated artefacts from `data/enums/*.yaml`, and writes the catch-up migration.                                                                                                          |
+| `pnpm enums:check`       | Fails when a generated artefact and the catalogue disagree.                                                                                                                                                 |
+| `pnpm design:pull`       | Rewrites `packages/design-tokens` from a design-system token file. Firstmate runs the fresh pull.                                                                                                           |
+| `pnpm design:check`      | Drift check: fails when the five design-token artefacts disagree, naming the keys.                                                                                                                          |
+| `pnpm seed:generate`     | Replays the engine over the seeded garden into the artefact the app opens on.                                                                                                                               |
+| `pnpm seed:check`        | Fails when that artefact and the curated data disagree.                                                                                                                                                     |
+| `pnpm gate`              | The whole branch gate, in CI's own order. See "Gate policy".                                                                                                                                                |
+| `pnpm crops:validate`    | Schema, bounds, citations and the cross-crop consistency linter.                                                                                                                                            |
+| `pnpm crops:publish`     | Publishes the curated crop records into the development Supabase project. See "The database".                                                                                                               |
+| `pnpm models:pull`       | Rewrites `data/models/catalogue.json` from the AI Gateway's own listing. Needs the gateway key.                                                                                                             |
+| `pnpm agent:probe`       | Rewrites `data/models/conformance.json` from a live probe run. Needs the gateway key and costs money.                                                                                                       |
+| `pnpm curator`           | The crop curation tool, on `http://127.0.0.1:4319`. Local only, no framework, writes the YAML in place.                                                                                                     |
+| `pnpm climate:derive`    | Derives a climate cell from the ERA5-Land archive into `data/climate`. Takes `--latitude`, `--longitude`, `--timezone` and `--today`, and optionally `--zone` with `--zone-source`.                         |
+| `pnpm weather:record`    | Records a forecast, or replays observed weather, into `data/fixtures/weather`. Takes `--latitude`, `--longitude`, `--timezone` and `--now`; replay mode adds `--observed-from`, `--replay-as` and `--days`. |
+| `pnpm simulate:season`   | Replays a whole recorded season with a scripted gardener. See `tools/simulate-season/README.md`.                                                                                                            |
+| `pnpm db:verify`         | The Appendix A immutability probes, against the real migrations.                                                                                                                                            |
+| `pnpm engine:dev`        | Serves the scheduler on `http://127.0.0.1:3010/api/inngest`, for `inngest-cli dev`. See "The engine".                                                                                                       |
+| `pnpm engine:pass`       | Runs one pass over one garden space by hand, against the live project. Writes.                                                                                                                              |
+| `pnpm engine:build`      | Bundles the engine's serverless entry the way Vercel does. See "How it deploys" in its README.                                                                                                              |
+| `pnpm dev:garden`        | Loads a committed garden fixture into the development project, under one profile.                                                                                                                           |
+| `pnpm app:start`         | The Expo dev server for the development build. The phone attaches over the network.                                                                                                                         |
+| `pnpm app:build:android` | An installable Android APK on EAS, on the `development` profile. See "The phone app".                                                                                                                       |
+| `pnpm app:build:preview` | The same, on the `preview` profile.                                                                                                                                                                         |
+| `pnpm app:update`        | Publishes a JavaScript-only update to the `preview` branch.                                                                                                                                                 |
+| `pnpm app:env:push`      | Copies the public half of `.env` and `.env.production` up to the three EAS environments.                                                                                                                    |
+| `pnpm eas <command>`     | Any EAS command, run inside `apps/app`. See "Expo commands run inside the app".                                                                                                                             |
+| `pnpm shots:proto`       | Photographs every prototype surface, light and dark. See "The visual harness".                                                                                                                              |
+| `pnpm shots:app`         | Photographs every app surface the app has, light and dark.                                                                                                                                                  |
+| `pnpm expo <command>`    | Any Expo command, run inside `apps/app`.                                                                                                                                                                    |
 
 ## Where the data lives
 
