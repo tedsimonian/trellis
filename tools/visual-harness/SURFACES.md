@@ -81,6 +81,10 @@ An onboarding surface is reached by naming the screen rather than by walking to 
 Every screen after the first sits behind a device location fix and two network lookups, and a browser has neither, so `use-onboarding.harness.ts` opens the real flow on the named screen with the seeded Minneapolis garden already answered.
 The reducer, the route table and every screen in the picture are the real ones.
 A season on the device is what tells the app onboarding is done, so an onboarding surface is deliberately seeded without one.
+That withholds one thing and asks for another: the app reads the database for a garden wherever the device holds none, and the session this harness seeds is a stub no real project can decode.
+So an onboarding surface also names what that read answered, and `restore.harness.ts` gives it back without a request leaving the browser.
+A surface that withholds the season and names no answer draws the out-of-reach screen instead of its own, which is what took all eighteen of them off the comparison on 18 August 2026.
+`readsTheRealDatabase` in `src/surfaces.ts` is the check that stops it, and `src/surfaces.test.ts` runs it over the whole catalogue.
 
 The fixture garden stands the whole app on its own season rather than only the Garden tab.
 The season sheet says which space each row's job is in, and it says it only where a garden holds more than one, so the seeded season can never photograph that line.
@@ -206,7 +210,7 @@ A step that opens an animated surface is waited out rather than raced: `STEP_SET
 ## The device route
 
 `--via device` drives a real phone to a surface rather than photographing whatever is open, so it accepts the same names as the app side and they mean the same screens.
-It reaches 13 of the 61 and refuses the other 48 by name.
+It reaches 13 of the 62 and refuses the other 49 by name.
 `pnpm shots:app --via device --list` prints the whole table, with the reason on each refusal.
 
 **Reachable.**
@@ -242,8 +246,9 @@ A surface that trips two rules is counted once, under the first that holds, whic
 | 1     | `daily-message-refused`                                                                                                                               | The refusal is answered off a `localStorage` mark, and a phone cannot be driven into one it has already been asked about.                       |
 | 1     | `diary-loading`                                                                                                                                       | The diary is held unread off a `localStorage` mark.                                                                                             |
 | 1     | `diary-filed`                                                                                                                                         | Reaching it answers one of the captain's own jobs, which files a real entry in their real diary.                                                |
+| 1     | `garden-out-of-reach`                                                                                                                                 | What the read of the garden answered is named off a `localStorage` mark, and a phone holds a real session whose read really succeeds.           |
 
-42 of the 48 are the same fact wearing different clothes.
+43 of the 49 are the same fact wearing different clothes.
 The browser route reaches a stand-in by writing a mark into `localStorage` before the bundle loads; Hermes has no `localStorage`, so on a phone every mark reads as absent and the stand-in delegates to the real module and draws the real thing.
 Lifting that is a change to the app, not to this harness: the stand-ins would have to take their answer from somewhere Hermes has, such as an intent extra on the launch, and `use-onboarding.harness.ts` is where it would start.
 

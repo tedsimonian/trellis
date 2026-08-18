@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import type { PageReading } from './chrome.js';
-import { readySignalFor, screenSignal, sentenceSignal, SIGN_IN_SCREEN } from './ready.js';
+import {
+  GARDEN_OUT_OF_REACH_SCREEN,
+  readySignalFor,
+  screenSignal,
+  sentenceSignal,
+  SIGN_IN_SCREEN,
+  wrongScreensFor,
+} from './ready.js';
 import { APP_SURFACES, type AppSurface } from './surfaces.js';
 
 /**
@@ -24,6 +31,9 @@ const NO_ROUTER_TITLE = 'Trellis';
 
 /** The sign-in screen's own sentence, restated the way the harness restates it. */
 const SIGN_IN_SENTENCE = 'You will not be asked for anything else until it is needed.';
+
+/** The heading of the screen the app draws when it could not read the garden. */
+const OUT_OF_REACH_SENTENCE = 'I could not reach your garden.';
 
 /**
  * A reading of the page, with everything not named left empty.
@@ -154,5 +164,38 @@ describe('SIGN_IN_SCREEN', () => {
   it('is the sentence only the sign-in screen says', () => {
     expect(SIGN_IN_SCREEN.shown(reading({ visible: SIGN_IN_SENTENCE }))).toBe(true);
     expect(SIGN_IN_SCREEN.shown(reading({ title: HOME_SCREEN, visible: 'Not today' }))).toBe(false);
+  });
+});
+
+describe('the out-of-reach screen', () => {
+  it('is the heading only that screen carries', () => {
+    expect(GARDEN_OUT_OF_REACH_SCREEN.shown(reading({ visible: OUT_OF_REACH_SENTENCE }))).toBe(
+      true,
+    );
+    expect(
+      GARDEN_OUT_OF_REACH_SCREEN.shown(reading({ title: HOME_SCREEN, visible: 'Not today' })),
+    ).toBe(false);
+  });
+
+  it('is watched for on every signed-in surface but the one it belongs to', () => {
+    const watchedBy = (name: string): readonly string[] =>
+      wrongScreensFor(surfaceNamed(name)).map((each) => each.arrival);
+    expect(watchedBy('onboarding-live')).toContain('garden-out-of-reach');
+    expect(watchedBy('tasks')).toContain('garden-out-of-reach');
+    expect(watchedBy('garden-out-of-reach')).not.toContain('garden-out-of-reach');
+  });
+
+  it('is not watched for on a surface drawn with no session', () => {
+    expect(wrongScreensFor(surfaceNamed('signin'))).toHaveLength(0);
+  });
+
+  it('ends the wait on the first surface that fell through, rather than the deadline', () => {
+    // The whole point of watching for it. On 18 August 2026 every onboarding
+    // surface drew this screen, and the run spent ten minutes on the first of
+    // them before failing and taking the other seventeen with it.
+    const fellThrough = reading({ title: 'Trellis', visible: OUT_OF_REACH_SENTENCE });
+    const onboarding = surfaceNamed('onboarding-live');
+    expect(readySignalFor(onboarding).shown(fellThrough)).toBe(false);
+    expect(wrongScreensFor(onboarding).some((each) => each.signal.shown(fellThrough))).toBe(true);
   });
 });

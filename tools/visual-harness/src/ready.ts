@@ -1,5 +1,5 @@
 import type { PageReading } from './chrome.js';
-import type { AppSurface } from './surfaces.js';
+import { COULD_NOT_REACH_HEADING, type AppSurface } from './surfaces.js';
 
 /**
  * What the app has to show before a capture goes on, and how one reading of the
@@ -77,6 +77,69 @@ const SIGNED_OUT_HOME_TEXT = 'You will not be asked for anything else until it i
  * wait early instead of running the whole deadline down and blaming the bundler.
  */
 export const SIGN_IN_SCREEN: Signal = sentenceSignal(SIGNED_OUT_HOME_TEXT);
+
+/**
+ * The screen that stands where setting up would when the garden could not be
+ * read, which every surface that did not ask for it watches for as a failure.
+ *
+ * The harness's session is a stub no real project can decode, so a signed-in
+ * surface that withholds the season and names no answer for the read gets a read
+ * that really goes out and really fails, and this screen where its own screen
+ * belongs. Recognising it is what ends that wait in seconds rather than running
+ * the whole ten-minute deadline down and then taking every surface after it with
+ * it, which is what happened to the eighteen onboarding surfaces on 18 August
+ * 2026.
+ *
+ * `readsTheRealDatabase` in `surfaces.ts` is the check that stops a surface ever
+ * being written that way. This is the second half, for a fall-through that
+ * reaches the browser anyway: a `gardenReadAt` the app's own stand-in has no
+ * state for would pass that check and land here.
+ */
+export const GARDEN_OUT_OF_REACH_SCREEN: Signal = sentenceSignal(COULD_NOT_REACH_HEADING);
+
+/** A screen a wait ends on because it is the wrong one, and what it means. */
+export interface WrongScreen {
+  /** How the wait reports having ended on it. */
+  readonly arrival: 'signed-out' | 'garden-out-of-reach';
+  /** How one reading of the page recognises it. */
+  readonly signal: Signal;
+  /** Whether this surface watches for it. */
+  readonly watched: (surface: AppSurface) => boolean;
+}
+
+/**
+ * The wrong screens a readiness wait ends on, rather than running its deadline
+ * down against a screen that is never going to change.
+ *
+ * Both are the same lesson learned twice: a wait that can only end in a timeout
+ * sends the next person to read the bundler's output, where there is nothing
+ * wrong. Naming the screen the app is actually on names the real cause instead.
+ *
+ * A table rather than a branch each, so that watching for a third one is a row.
+ */
+const WRONG_SCREENS: readonly WrongScreen[] = [
+  {
+    arrival: 'signed-out',
+    signal: SIGN_IN_SCREEN,
+    watched: (surface) => surface.signedIn,
+  },
+  {
+    arrival: 'garden-out-of-reach',
+    signal: GARDEN_OUT_OF_REACH_SCREEN,
+    // Every signed-in surface but the one whose subject this screen is.
+    watched: (surface) => surface.signedIn && surface.gardenReadAt !== 'out-of-reach',
+  },
+];
+
+/**
+ * The wrong screens this surface's readiness wait ends on.
+ *
+ * @param surface - The surface being reached.
+ * @returns The ones it watches for, which may be none.
+ */
+export function wrongScreensFor(surface: AppSurface): readonly WrongScreen[] {
+  return WRONG_SCREENS.filter((each) => each.watched(surface));
+}
 
 /**
  * The screen the tab shell opens on, which is where every signed-in surface's

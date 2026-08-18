@@ -752,6 +752,10 @@ const CANNOT_DRIVE: readonly {
     why: "the quiet strip's state is named by `notice.harness.ts` off a mark in `localStorage`, which Hermes does not have, and four of the five cannot be arrived at on a phone either",
   },
   {
+    holds: (surface) => surface.gardenReadAt !== undefined,
+    why: "what the read of the gardener's garden answered is named by `restore.harness.ts` off a mark in `localStorage`, which Hermes does not have, and a phone holds a real session whose read really succeeds",
+  },
+  {
     holds: (surface) => surface.answersAJob === true,
     why: "reaching it answers one of the gardener's own jobs, which files a real entry in their own diary. The web route answers a stub, and this route must not answer a real one",
   },

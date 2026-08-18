@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { REPO_ROOT } from '@trellis/config';
 import { describe, expect, it } from 'vitest';
 
-import { APP_SURFACES } from './surfaces.js';
+import { APP_SURFACES, readsTheRealDatabase, seasonIsWithheld } from './surfaces.js';
 
 /**
  * The text a surface is recognised by has to be text the app actually draws.
@@ -86,5 +86,33 @@ describe('APP_SURFACES', () => {
   it('exempts nothing that is not a surface', () => {
     const names = new Set(APP_SURFACES.map((surface) => surface.name));
     for (const exempt of COMPOSED_AT_RUN_TIME) expect(names).toContain(exempt);
+  });
+});
+
+/**
+ * A surface that withholds the season has to say what the read of the garden
+ * answered, or it is not photographable at all.
+ *
+ * This is the cheapest half of the lesson of 18 August 2026, when eighteen
+ * onboarding surfaces went unphotographed and uncompared for a whole day.
+ * Onboarding is drawn with no season on the device, the app asks the database
+ * wherever the device holds none, and the session this harness seeds is a stub
+ * no real project can decode. So every one of them drew "I could not reach your
+ * garden." where setting up belonged, the run spent its ten-minute deadline on
+ * the first of them and failed, and the other seventeen never got a picture.
+ *
+ * The omission was two lines in a catalogue. Catching it needs no browser and no
+ * server: it is a question about the catalogue, and it is asked here so that the
+ * next one fails on the pull request that writes it.
+ */
+describe("the read of the gardener's garden", () => {
+  it('is answered by a stand-in on every surface that lets it run', () => {
+    expect(APP_SURFACES.filter(readsTheRealDatabase).map((surface) => surface.name)).toEqual([]);
+  });
+
+  it('is let run on every onboarding surface, which is why they all have to name it', () => {
+    const onboarding = APP_SURFACES.filter((surface) => surface.onboardingAt !== undefined);
+    expect(onboarding.length).toBeGreaterThan(0);
+    expect(onboarding.every(seasonIsWithheld)).toBe(true);
   });
 });

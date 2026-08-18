@@ -195,17 +195,25 @@ export interface AppSurface {
   readonly notificationsAt?: 'off';
 
   /**
-   * What the read of the gardener's garden answered, where this surface is
-   * about that read rather than about what it found.
+   * What the read of the gardener's garden answered.
    *
-   * `apps/app/src/garden/restore.harness.ts` states the key and the one name it
-   * takes. Naming it also withholds the seeded season, because the two are one
-   * gate: the app asks the database only where the device holds no garden.
+   * The read's own two answerable names, which is what
+   * `apps/app/src/garden/restore.harness.ts` is keyed on. Naming one also
+   * withholds the seeded season, because the two are one gate: the app asks the
+   * database only where the device holds no garden.
+   *
+   * **A signed-in surface that withholds the season has to name one.** The
+   * harness's session is a stub no real project can decode, so a surface that
+   * asks the database and names no answer gets a read that really goes out, one
+   * that really fails, and the out-of-reach screen where its own screen belongs.
+   * That is what took every onboarding surface off the comparison for a day on
+   * 18 August 2026. `readsTheRealDatabase` below is the check, and
+   * `surfaces.test.ts` runs it over this catalogue.
    *
    * A surface that leaves it off gets the season the harness seeds, which is
    * what every other signed-in surface is drawn on.
    */
-  readonly gardenReadAt?: 'garden-out-of-reach';
+  readonly gardenReadAt?: 'no-garden' | 'out-of-reach';
 
   /**
    * Whether reaching this surface answers one of the gardener's own jobs.
@@ -621,7 +629,13 @@ const PLAN_MOVED_LINE = 'Your week is shared across the whole garden.';
 const NO_SIGNAL_LINE = 'No signal here. This is what I knew on';
 const STALE_WEATHER_LINE = 'I have not been able to check your weather since';
 const COULD_NOT_SAVE_HEADING = 'I could not save that';
-const COULD_NOT_REACH_HEADING = 'I could not reach your garden.';
+/**
+ * Exported, alone of these lines, because it is also a failure rather than only
+ * a surface. `ready.ts` watches for it on every surface that did not ask for it,
+ * so that a surface which fell through to a real database read gives up in
+ * seconds instead of running its ten-minute deadline down.
+ */
+export const COULD_NOT_REACH_HEADING = 'I could not reach your garden.';
 const DID_NOT_STAND_HEADING = 'That one did not stand';
 
 export const APP_SURFACES: readonly AppSurface[] = [
@@ -673,7 +687,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     name: 'garden-out-of-reach',
     summary: 'What a phone draws when it cannot reach the garden the gardener already has.',
     signedIn: true,
-    gardenReadAt: 'garden-out-of-reach',
+    gardenReadAt: 'out-of-reach',
     titledWhen: 'Trellis',
     drawnWhen: COULD_NOT_REACH_HEADING,
     steps: [],
@@ -1083,6 +1097,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'I read it once, when you press the button.',
     steps: [],
+    gardenReadAt: 'no-garden',
     onboardingAt: 'Live',
   },
   {
@@ -1092,6 +1107,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'A town or a postcode is enough.',
     steps: [],
+    gardenReadAt: 'no-garden',
     onboardingAt: 'Town',
   },
   {
@@ -1101,6 +1117,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'Wrong city?',
     steps: [],
+    gardenReadAt: 'no-garden',
     onboardingAt: 'Found',
   },
   {
@@ -1110,6 +1127,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'You can add more later. Start with one.',
     steps: [],
+    gardenReadAt: 'no-garden',
     onboardingAt: 'Grow',
   },
   {
@@ -1119,6 +1137,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'What kind of greenhouse is it?',
     steps: [],
+    gardenReadAt: 'no-garden',
     onboardingAt: 'Greenhouse',
   },
   {
@@ -1128,6 +1147,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'Pick the one that fits',
     steps: [],
+    gardenReadAt: 'no-garden',
     onboardingAt: 'Question:0',
   },
   {
@@ -1137,6 +1157,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'How many of them?',
     steps: [],
+    gardenReadAt: 'no-garden',
     // The second screen of question one, and the one surface a plan's own
     // ceiling changes: the free tier holds three containers, so this screen
     // offers three answers and says why rather than offering four.
@@ -1149,6 +1170,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'How long is each bed?',
     steps: [],
+    gardenReadAt: 'no-garden',
     onboardingAt: 'Question:2',
   },
   {
@@ -1158,6 +1180,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'Is anything tall right next to it?',
     steps: [],
+    gardenReadAt: 'no-garden',
     onboardingAt: 'Question:5',
   },
   {
@@ -1167,6 +1190,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'Is anything over the top of it?',
     steps: [],
+    gardenReadAt: 'no-garden',
     onboardingAt: 'Question:6',
   },
   {
@@ -1176,6 +1200,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'Here is what I have',
     steps: [],
+    gardenReadAt: 'no-garden',
     onboardingAt: 'ReadBack',
   },
   {
@@ -1185,6 +1210,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'Stand with your back to the house',
     steps: [],
+    gardenReadAt: 'no-garden',
     onboardingAt: 'Facing',
   },
   {
@@ -1194,6 +1220,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'This is the one thing I cannot work out',
     steps: [],
+    gardenReadAt: 'no-garden',
     onboardingAt: 'Purpose',
   },
   {
@@ -1203,6 +1230,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'It does not decide what you can grow.',
     steps: [],
+    gardenReadAt: 'no-garden',
     onboardingAt: 'Time',
   },
   {
@@ -1212,6 +1240,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'See everything else that grows here',
     steps: [],
+    gardenReadAt: 'no-garden',
     onboardingAt: 'Shortlist',
   },
   {
@@ -1221,6 +1250,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'Everything that grows here',
     steps: [],
+    gardenReadAt: 'no-garden',
     onboardingAt: 'Plants',
   },
   {
@@ -1230,6 +1260,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'Where will you grow?',
     steps: [],
+    gardenReadAt: 'no-garden',
     onboardingAt: 'another-space/Grow',
   },
   {
@@ -1239,9 +1270,54 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'What do you call this space?',
     steps: [],
+    gardenReadAt: 'no-garden',
     onboardingAt: 'another-space/Name',
   },
 ];
+
+/**
+ * Whether the harness withholds the seeded season from this surface.
+ *
+ * A season, a screen of onboarding and a read that did not happen are three
+ * readings of one gate, so exactly one of them is ever seeded: the app asks the
+ * database only where the device holds no season, and draws setting up only once
+ * the database has said there is no garden.
+ *
+ * It is here rather than beside the storage it decides, because the check below
+ * is the same question read the other way round and one definition of it is what
+ * keeps the two from disagreeing.
+ *
+ * @param surface - The surface being reached.
+ * @returns Whether the app will find no season on the device.
+ */
+export function seasonIsWithheld(surface: AppSurface): boolean {
+  return (
+    surface.signedIn && (surface.onboardingAt !== undefined || surface.gardenReadAt !== undefined)
+  );
+}
+
+/**
+ * Whether reaching this surface puts a real database read behind it.
+ *
+ * **A surface that answers yes cannot be photographed.** The harness signs in
+ * against a stub session no real project can decode, so the read goes out, comes
+ * back refused, and the app draws the out-of-reach screen where this surface's
+ * own screen belongs. On 18 August 2026 that was all eighteen onboarding
+ * surfaces at once: `gardenReadAt` had one name and none of them said it, so the
+ * run waited its ten-minute deadline out on the first of them and took the
+ * other seventeen down with it.
+ *
+ * So it is a question about the catalogue rather than about a run, and
+ * `surfaces.test.ts` asks it of every surface. That is what makes the next
+ * omission a failed test on the pull request that writes it rather than a day of
+ * missing pictures.
+ *
+ * @param surface - The surface being reached.
+ * @returns Whether the app will ask a real database for this gardener's garden.
+ */
+export function readsTheRealDatabase(surface: AppSurface): boolean {
+  return seasonIsWithheld(surface) && surface.gardenReadAt === undefined;
+}
 
 /**
  * Applies the base state under a surface's patch.
