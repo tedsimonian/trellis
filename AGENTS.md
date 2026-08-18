@@ -790,6 +790,14 @@ The two identities also differ on purpose: the device keeps `space-<epoch>` and 
 `packages/climate/pure.ts` and `packages/weather/pure.ts` are the Metro-bundlable halves of `pnpm climate:derive` and `pnpm weather:record`, and `replaySeason` in `packages/task-engine` is the same function `tools/season-seed` calls at build time.
 So a first season is the real engine over the gardener's own coordinate, not a fixture reshaped.
 
+**The archive read asks three times, and every figure in that policy is somebody else's.**
+The walkthrough of 17 August 2026 watched `archive-api.open-meteo.com` accept connections and answer nothing for about two minutes, and a gardener setting up inside that window lost the flow at the place question.
+`fetchArchive` in `packages/climate/src/archive.ts` now retries a blink, so the command line and the phone get one policy rather than two.
+The count is `packages/db/src/postgrest.ts`'s own three, the backoff and the retryable statuses are Open-Meteo's own published client, and each constant names where it came from.
+What a gardener sees is the control's existing working state held for longer, because `component-states.html` gives this product no spinner and `component-controls.html` has a control mid-act draw its working state.
+A host that stays dark still ends on the ruled failure card with every answer kept.
+The per-attempt ceiling is unchanged, so it is now the ceiling on one attempt of three rather than on the whole read.
+
 ## Things that are load bearing
 
 **Never read the clock inside the engine.**

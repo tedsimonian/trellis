@@ -37,12 +37,28 @@ import { fetchForecast, multiModelProvider } from '@trellis/weather/pure';
  */
 
 /**
- * How long a request may take before it is a failure.
+ * How long one request may take before it is a failure.
  *
  * Thirty seconds for the archive, because it is thirty years of daily rows and
  * the service computes it per request; ten for the forecast, which is a
- * fortnight. Both are the numbers `packages/config` defaults the same two
- * requests to for the command line tools.
+ * fortnight. The command line sends one number for both, which is
+ * `TRELLIS_REQUEST_TIMEOUT_MS` in `packages/config/src/env.ts` and twenty
+ * seconds by default; these two are the app's own, and the split is the size of
+ * what is being asked for.
+ *
+ * The archive figure is a ceiling on one attempt rather than on the whole read.
+ * `fetchArchive` asks up to three times, because the walkthrough of 17 August
+ * 2026 watched the host accept connections and answer nothing for two minutes,
+ * and a gardener setting up inside a window like that saw the flow fail. The
+ * policy and where every figure in it came from are in
+ * `packages/climate/src/archive.ts`.
+ *
+ * The gardener sees a pause and not a spinner. `component-states.html` gives
+ * this product no spinner at all, and `component-controls.html` has a control
+ * mid-act draw its working state, so the control that started the read carries
+ * `FINDING_YOU` or `LOOKING` for as long as the retries run and the flow says
+ * nothing new. A read that blinks three times still ends on the ruled card, with
+ * every answer behind it kept.
  */
 const ARCHIVE_TIMEOUT_MS = 30_000;
 const FORECAST_TIMEOUT_MS = 10_000;
