@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { cropOf, cropsOf, gardenSpaceOf } from './garden.test-helper';
 import { plantsByContainer } from './planting';
-import { densityOf, plotScene, sunPathOf, type PlotScene } from './plot';
+import { densityOf, plotScene, sunPathOf, type PlotScene, type SceneSize } from './plot';
 
 /**
  * The drawing, as geometry.
@@ -376,6 +376,37 @@ describe('plotScene', () => {
  * before 2026-08-14 the app's own index drew plants five pixels across.
  */
 describe('a thumbnail scene', () => {
+  /**
+   * The last count before the ladder's third rung, which `garden-scale.html`
+   * writes as `7 to 12` and then `13+`.
+   */
+  const CONTAINERS_BEFORE_THE_SHORTLIST_RUNG = 12;
+
+  /** The sweep's own counts past that rung, up to the crowded gardens. */
+  const PAST_THE_SHORTLIST_RUNG = EVERY_CONTAINER_COUNT.filter(
+    (count) => count > CONTAINERS_BEFORE_THE_SHORTLIST_RUNG,
+  );
+
+  /**
+   * A garden of plain raised beds with nothing asking, at a given size.
+   *
+   * Quiet is the case, not a simplification: every surface that draws a
+   * thumbnail hands `plotScene` an empty asking set, because a thumbnail carries
+   * no asking ring and the row it heads already carries the count.
+   *
+   * @param containers - How many beds the space holds.
+   * @param drawnAs - How big the scene will be drawn.
+   * @returns The scene, as geometry.
+   */
+  function quietGardenOf(containers: number, drawnAs: SceneSize): PlotScene {
+    const held = Array.from({ length: containers }, (_unused, index) => ({
+      id: `container-${String(index)}`,
+      kind: 'raised_bed' as const,
+    }));
+    const space = gardenSpaceOf({ id: 'space', containers: held });
+    return plotScene({ space, plants: new Map(), asking: QUIET, drawnAs });
+  }
+
   /** The same bed, at both sizes. */
   function bedDrawnAs(drawnAs: 'plot' | 'thumbnail'): PlotScene {
     const space = gardenSpaceOf({
@@ -412,6 +443,20 @@ describe('a thumbnail scene', () => {
   it('leaves the place itself alone: the same ground and the same containers', () => {
     expect(bedDrawnAs('thumbnail').ground).toStrictEqual(bedDrawnAs('plot').ground);
     expect(bedDrawnAs('thumbnail').containers).toHaveLength(bedDrawnAs('plot').containers.length);
+  });
+
+  it('goes on drawing past the rung the plot turns into a shortlist', () => {
+    const past = PAST_THE_SHORTLIST_RUNG[0] ?? 0;
+    expect(quietGardenOf(past, 'thumbnail').containers).toHaveLength(past);
+    expect(quietGardenOf(past, 'plot').containers).toHaveLength(0);
+  });
+
+  it('loses none of them: every container it owns is drawn or counted', () => {
+    for (const containers of PAST_THE_SHORTLIST_RUNG) {
+      const scene = quietGardenOf(containers, 'thumbnail');
+      expect(scene.containers.length).toBeGreaterThan(0);
+      expect(scene.containers.length + scene.notDrawn).toBe(containers);
+    }
   });
 });
 
