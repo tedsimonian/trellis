@@ -511,6 +511,11 @@ It goes above the control that failed, never under it, because that control is t
 No code reaches the surface, and `voice-rules.html` bans _error_, _invalid_ and _failed_ by name.
 `apps/app/src/notice.ts` ranks the four things it can say, and a refused answer is the one that carries no action at all: something else settled that job first, so there is nothing to try again and the card says what the record holds instead.
 
+**The reason behind a failure goes to the log, and `apps/app/src/log.ts` is the only place the app writes one.**
+`component-states.html` and `scenario-add-space.html` both say it: "No code on the surface; the code goes to the log", so the card carries the gardener's own words and the reason is read in `adb logcat`, in the Metro console, or in the browser console under the visual harness.
+It is one function rather than a reporter, because nothing collects anything off a handset yet.
+`writeGarden` in `apps/app/src/onboarding/publish.ts` is the first caller and it logs on its way out rather than at the call site, because the call site is where the reason was dropped for four days; that module also records what the app deliberately does not say on screen and which design request is waiting on an answer.
+
 **The task detail view is a screen pushed over the Tasks tab, never a fifth destination.**
 `apps/app/src/screens/task-detail-screen.tsx` is reached by tapping the card on the day and left by the back control in its own bar, and the tab bar is not drawn while it is up.
 `apps/app/src/day/detail.ts` decides everything on it, and the figures table is the part worth knowing: each row comes from a dotted path the generator cited in `justification.crop_fields`, read out of the curated record behind that job, so a figure the record does not publish or that its own basis says is counted from somewhere else is absent rather than estimated.

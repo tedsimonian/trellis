@@ -510,8 +510,11 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
           : plantFirstGarden(space, answers, clock),
       // After the device holds it, and never before: a garden the gardener has
       // just built must not be lost to a database that is briefly not there.
-      // Nothing is said about a write that did not happen, because nothing has
-      // been lost and there is nothing the gardener could do.
+      // Nothing is said on the screen about a write that did not happen, and
+      // the reason is no longer dropped here: `writeGarden` puts it in the log
+      // before it answers. `publish.ts` says why the screen is still silent,
+      // what stopped being true on 14 August 2026, and which design request is
+      // waiting on an answer.
       publish: async () => {
         const written = await writeGarden(postGarden, {
           space,
