@@ -12,7 +12,7 @@ import { archiveUrl } from '@trellis/climate';
 import { z } from 'zod';
 
 import { frostBandFor } from './frost.js';
-import { sunshineFraction } from './open-meteo.js';
+import { WIND_SPEED_UNIT, WIND_SPEED_UNIT_PARAMETER, sunshineFraction } from './open-meteo.js';
 
 /** The soil temperature band that contains the reference depth. */
 const SOIL_TEMPERATURE_VARIABLE = 'soil_temperature_0_to_7cm_mean';
@@ -38,6 +38,12 @@ const archiveSchema = z.object({
   daily: z.record(z.string(), z.union([z.array(z.string()), z.array(z.number().nullable())])),
 });
 
+/** The strongest sustained ten metre wind of the day, in the unit the request names. */
+const WIND_VARIABLE = 'wind_speed_10m_max';
+
+/** FAO-56 reference evapotranspiration for the day, in millimetres. */
+const EVAPOTRANSPIRATION_VARIABLE = 'et0_fao_evapotranspiration';
+
 /**
  * The variables read, before the model suffix Open-Meteo appends to each.
  *
@@ -45,6 +51,13 @@ const archiveSchema = z.object({
  * null on it and `firstAvailable` takes them from ERA5. That is the fallback
  * doing the job it was written for rather than a special case: two measured
  * series, and the first one that has the value wins.
+ *
+ * Wind and evapotranspiration are the same story, measured against the live
+ * archive on 18 August 2026: ERA5-Land answered null for both on every day
+ * asked for and ERA5 answered both, so a replayed day carries its temperature
+ * and soil from the finer model and its wind and drying from the coarser one.
+ * That is worth knowing before a threshold is read off these numbers, because
+ * ERA5 is a 25 km grid and a grid mean is not a garden.
  */
 const VARIABLES: readonly string[] = [
   'temperature_2m_min',
@@ -52,6 +65,8 @@ const VARIABLES: readonly string[] = [
   'precipitation_sum',
   'sunshine_duration',
   'daylight_duration',
+  WIND_VARIABLE,
+  EVAPOTRANSPIRATION_VARIABLE,
   SOIL_TEMPERATURE_VARIABLE,
 ];
 
@@ -144,6 +159,8 @@ export function toObservedDays(
       precipitation_probability: null,
       soil_temperature_c: soilTemperature,
       sunshine_fraction: sunshineFraction(sunshine, daylight),
+      wind_speed_max_kmh: firstAvailable(daily, WIND_VARIABLE, index),
+      reference_evapotranspiration_mm: firstAvailable(daily, EVAPOTRANSPIRATION_VARIABLE, index),
       frost_probability: probability,
       frost_band: frostBandFor(probability, 'observed'),
       frost_probability_resolution: 'observed',
@@ -199,6 +216,11 @@ export async function fetchObserved(
     daily: VARIABLES,
     models: ARCHIVE_MODELS,
   });
+  // Set here rather than inside `archiveUrl`, because the climate derivation is
+  // that builder's other caller and it asks for no wind at all. The unit is
+  // named rather than left to Open-Meteo's default, so a stored figure cannot
+  // change meaning the day the default does.
+  url.searchParams.set(WIND_SPEED_UNIT_PARAMETER, WIND_SPEED_UNIT);
 
   const response = await fetch(url, { signal: AbortSignal.timeout(request.timeoutMs) });
   if (!response.ok)

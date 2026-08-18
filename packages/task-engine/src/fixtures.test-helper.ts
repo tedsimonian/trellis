@@ -74,6 +74,10 @@ export function day(date: string, overrides: Partial<ForecastDay> = {}): Forecas
     // Dull by default, so a test that says nothing about the sun never trips the
     // ventilation rule by accident. A greenhouse test states its own share.
     sunshine_fraction: 0,
+    // Null because no rule reads either yet: the two came back so a threshold
+    // can be derived from recordings, and deriving one is a design decision.
+    wind_speed_max_kmh: null,
+    reference_evapotranspiration_mm: null,
     frost_probability: 0,
     frost_band: 'none',
     frost_probability_resolution: 'multi_model',
