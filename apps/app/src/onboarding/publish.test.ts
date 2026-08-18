@@ -7,6 +7,7 @@ import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { loadSeason } from '../day/season';
 import {
   finishGarden,
+  mintedIn,
   writeGarden,
   type CreateGardenCall,
   type GardenWriteOutcome,
@@ -19,6 +20,10 @@ import {
  * exception, because the gardener has just built a garden and nothing may be
  * lost to a failed request. And that the device is written first, because it is
  * the copy the app reads its season from.
+ *
+ * The third is newer: that what the function minted is carried back rather than
+ * discarded. Nothing else in the app can name the container a later plant goes
+ * into, and discarding it is why adding a plant never reached the database.
  */
 
 /** The seeded garden, which is a real space with a real derived cell behind it. */
@@ -36,24 +41,47 @@ const CROPS: ReadonlyMap<string, CropRecord> = new Map(
 /** The garden as this module is asked to write it. */
 const GARDEN = { space: SPACE, cell: CELL, crops: CROPS };
 
+/** The identities `create_garden` answers with, in the shape it answers in. */
+const MINTED = { space: 'a-space-row', containers: { 'the-bed': 'a-container-row' } };
+
 describe('writeGarden', () => {
   it('sends the garden as the document the function takes', async () => {
     const sent: NewGarden[] = [];
     const call: CreateGardenCall = (garden) => {
       sent.push(garden);
-      return Promise.resolve({ error: null });
+      return Promise.resolve({ data: MINTED, error: null });
     };
 
     const outcome = await writeGarden(call, GARDEN);
 
-    expect(outcome).toStrictEqual({ kind: 'written' });
+    expect(outcome).toStrictEqual({ kind: 'written', minted: MINTED });
     expect(sent[0]?.space.name).toBe(SPACE.name);
     expect(sent[0]?.containers).toHaveLength(SPACE.containers.length);
     expect(sent[0]?.plantings).toHaveLength(SPACE.plantings.length);
   });
 
+  it('carries the identities it minted, so a later plant can be addressed', async () => {
+    const call: CreateGardenCall = () => Promise.resolve({ data: MINTED, error: null });
+
+    // The whole of what the phone gets to keep: what the database calls the
+    // space, and what it calls each container under the caller's own name for
+    // it. Without the second, `add_planting` cannot be called at all.
+    expect(mintedIn(await writeGarden(call, GARDEN))).toStrictEqual(MINTED);
+  });
+
+  it('says it was written even when the answer cannot be read', async () => {
+    const call: CreateGardenCall = () => Promise.resolve({ data: 'not a garden', error: null });
+
+    // The rows are there whatever came back over the wire, so the garden is
+    // written and the identities are simply not known. That is the same state a
+    // garden written before the function answered with any is in, and it is
+    // caught up the same way.
+    expect(await writeGarden(call, GARDEN)).toStrictEqual({ kind: 'written', minted: null });
+  });
+
   it('carries what the database said back, where it said no', async () => {
-    const call: CreateGardenCall = () => Promise.resolve({ error: { message: 'no such crop' } });
+    const call: CreateGardenCall = () =>
+      Promise.resolve({ data: null, error: { message: 'no such crop' } });
 
     expect(await writeGarden(call, GARDEN)).toStrictEqual({
       kind: 'not-written',
@@ -71,7 +99,7 @@ describe('writeGarden', () => {
   });
 
   it('answers rather than throwing when the garden cannot be described at all', async () => {
-    const call: CreateGardenCall = () => Promise.resolve({ error: null });
+    const call: CreateGardenCall = () => Promise.resolve({ data: MINTED, error: null });
 
     // A crop with no curated record behind it, which the document cannot be
     // built from. It is a defect rather than something a gardener can cause,
@@ -83,7 +111,7 @@ describe('writeGarden', () => {
 });
 
 /** A write that says it happened, for the ordering tests below. */
-const WROTE: GardenWriteOutcome = { kind: 'written' };
+const WROTE: GardenWriteOutcome = { kind: 'written', minted: MINTED };
 
 describe('finishGarden', () => {
   it('writes the device first and the database second', async () => {

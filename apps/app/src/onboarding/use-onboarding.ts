@@ -8,6 +8,7 @@ import type {
 import * as Device from 'expo-location';
 import { useReducer } from 'react';
 
+import { rememberSpace } from '../garden/identity-store';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import type { WireSeededSeason } from '../generated/seeded-season';
 import { deviceDateOf } from '../day/calendar';
@@ -26,7 +27,7 @@ import type { CarriedAnswers } from './carry-over';
 import { backFrom, firstCursor, nextAfter, TOWN_CURSOR, type Cursor } from './flow';
 import { placeFromDevice, searchPlaces, type DeviceFix } from './geocode';
 import { postGarden } from './post-garden';
-import { finishGarden, writeGarden } from './publish';
+import { finishGarden, mintedIn, writeGarden } from './publish';
 import { climateFor, forecastFor, plannedSeason, type PlannedSeason } from './season-for';
 import { isComplete, spaceFrom, type CompletedAnswers } from './space';
 import type { FlowKind } from './steps';
@@ -555,12 +556,20 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
       // just built must not be lost to a database that is briefly not there.
       // Nothing is said about a write that did not happen, because nothing has
       // been lost and there is nothing the gardener could do.
-      publish: async () =>
-        writeGarden(postGarden, {
+      publish: async () => {
+        const written = await writeGarden(postGarden, {
           space,
           cell: answers.place.climate,
           crops: plantedCrops(space),
-        }),
+        });
+        // What the database calls the rows it just wrote, written down beside
+        // the garden. Without it the app holds no identifier for the container
+        // a later plant would go into, which is what stopped adding one from
+        // ever reaching the database. See `garden/identities.ts`.
+        const minted = mintedIn(written);
+        if (minted !== null) await rememberSpace(space.id, minted);
+        return written;
+      },
     });
     if (outcome.kind === 'failed') {
       // Its own sentence rather than the map's. Nothing here looks a place up:

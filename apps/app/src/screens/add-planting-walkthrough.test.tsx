@@ -85,7 +85,23 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
 }));
 
 /**
- * The forecast, which is the one thing outside the app this flow reaches.
+ * The database, which the flow reaches after the device already holds the plants.
+ *
+ * Stood in for so this file never loads the Supabase client, which is a browser
+ * shaped module the drawn runner cannot start. It answers with no spaces, so the
+ * write finds nothing to address a plant to and quietly does nothing, which is
+ * the state a walk on a phone with no account is in anyway. What the write does
+ * when it can address one is held by `garden/publish-planting.test.ts` and by
+ * `garden/survives-a-reinstall.test.ts`, both against a real database.
+ */
+vi.mock('../garden/post-planting', () => ({
+  postPlanting: () => Promise.resolve({ error: null }),
+  readOwnSpaces: () => Promise.resolve({ data: [], error: null }),
+}));
+
+/**
+ * The forecast, which is the one thing outside the app this flow reaches to
+ * decide anything.
  *
  * The plan is rebuilt from today against the weather from today, so finishing
  * fetches one. The season handed to the store is stood in for as well, so what

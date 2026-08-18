@@ -13,6 +13,7 @@ import {
 } from '@trellis/domain';
 
 import { loadSeason } from '../day/season';
+import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 
 /**
  * Hand-built gardens, for the rules that must hold on any garden rather than on
@@ -54,6 +55,23 @@ function seedRecord(): CropRecord {
 }
 
 const RADISH = seedRecord();
+
+/**
+ * One curated record by slug, refusing a slug the catalogue does not hold.
+ *
+ * Stated as a failure rather than a fallback, for the reason `seedRecord` is:
+ * a test standing on a crop the catalogue has stopped publishing should say so
+ * rather than quietly test something else.
+ *
+ * @param slug - The crop.
+ * @returns Its curated record.
+ * @throws {Error} When the catalogue holds no such crop.
+ */
+export function curatedCrop(slug: string): CropRecord {
+  const record = CROP_CATALOGUE[slug];
+  if (record === undefined) throw new Error(`The curated catalogue holds no ${slug}.`);
+  return record;
+}
 
 /**
  * What one seeded crop says about how it is coloured.

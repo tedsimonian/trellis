@@ -1,6 +1,8 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { newGarden, type NewGarden } from '@trellis/db/garden';
+import { newGarden, type MintedGarden, type NewGarden } from '@trellis/db/garden';
 import type { ClimateCell, GardenSpace } from '@trellis/domain';
+
+import { mintedFrom } from '../garden/identities';
 
 /**
  * Writing the garden the gardener just built into the database, and the order
@@ -32,7 +34,21 @@ import type { ClimateCell, GardenSpace } from '@trellis/domain';
 
 /** What one attempt at writing the garden produced. */
 export type GardenWriteOutcome =
-  | { readonly kind: 'written' }
+  | {
+      readonly kind: 'written';
+      /**
+       * What the database calls the rows it just wrote, or null where the
+       * answer could not be read.
+       *
+       * The garden is written either way, which is why this is a field on
+       * `written` rather than a third outcome. A null here is a garden with no
+       * identities recorded for it, which is exactly the state a garden written
+       * before `0019_garden_identities.sql` is in, and it is caught up the same
+       * way: by asking the database to name the space. See
+       * `garden/link-space.ts`.
+       */
+      readonly minted: MintedGarden | null;
+    }
   /** Nothing was written, and the reason is for a log rather than for a screen. */
   | { readonly kind: 'not-written'; readonly reason: string };
 
@@ -42,9 +58,11 @@ export type GardenWriteOutcome =
  * Narrowed to a single call rather than taking the Supabase client, so the
  * behaviour can be driven in a test without a React Native runtime behind it.
  */
-export type CreateGardenCall = (
-  garden: NewGarden,
-) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
+export type CreateGardenCall = (garden: NewGarden) => PromiseLike<{
+  /** The identities the function minted, untyped until slice 5 generates them. */
+  readonly data: unknown;
+  readonly error: { readonly message: string } | null;
+}>;
 
 /** Everything the database needs to know about a garden that has just been built. */
 export interface GardenToWrite {
@@ -71,11 +89,25 @@ export async function writeGarden(
   garden: GardenToWrite,
 ): Promise<GardenWriteOutcome> {
   try {
-    const { error } = await call(newGarden(garden));
-    return error === null ? { kind: 'written' } : { kind: 'not-written', reason: error.message };
+    const { data, error } = await call(newGarden(garden));
+    if (error !== null) return { kind: 'not-written', reason: error.message };
+    return { kind: 'written', minted: mintedFrom(data) };
   } catch (thrown) {
     return { kind: 'not-written', reason: reasonFrom(thrown) };
   }
+}
+
+/**
+ * What the database called the garden it just wrote, or null.
+ *
+ * Here rather than at the call site so that reading the outcome is one call
+ * rather than a pair of checks repeated by every flow that finishes a garden.
+ *
+ * @param outcome - What the write produced.
+ * @returns The identities worth writing down, or null.
+ */
+export function mintedIn(outcome: GardenWriteOutcome): MintedGarden | null {
+  return outcome.kind === 'written' ? outcome.minted : null;
 }
 
 /** Whatever was thrown, as one line worth keeping. */

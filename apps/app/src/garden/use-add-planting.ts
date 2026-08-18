@@ -13,16 +13,25 @@ import type { Phase } from '../onboarding/use-onboarding';
 import { useClock } from '../use-clock';
 import { useSeasonStore } from '../use-season';
 import { bearingFor, plantingsFor, shortlistForSpace } from './add-planting';
+import { readIdentities, rememberSpace } from './identity-store';
+import { postPlanting, readOwnSpaces } from './post-planting';
+import { publishPlantings } from './publish-planting';
 
 /**
  * The flow that puts one plant in a space the gardener already has.
  *
  * The edge, in the shape every other boundary in this app keeps: the rules are
- * `garden/add-planting.ts`, which is pure, and the two things that reach outside
- * the app are here. There are two rather than four, because seven of the eight
- * questions adding a space asks are already answered by the space itself: no
- * location is read and no town is looked up, so what is left is a forecast and
- * the store.
+ * `garden/add-planting.ts` and `garden/publish-planting.ts`, which are pure, and
+ * the things that reach outside the app are here. Seven of the eight questions
+ * adding a space asks are already answered by the space itself, so no location
+ * is read and no town is looked up: what is left is a forecast, the store, and
+ * the write that puts the plants in the database.
+ *
+ * **The device first and the database after, which is onboarding's own order.**
+ * The gardener sees the plant in their bed whatever the network is doing, and
+ * the write that follows cannot fail the flow and says nothing. What it needs to
+ * address a plant is what the database calls this space and its containers, and
+ * that is read rather than worked out; see `garden/identities.ts`.
  *
  * One question means one state and no cursor. `scenario-add-planting.html` says
  * so as a rule rather than as a simplification: "One question makes no promise
@@ -110,6 +119,9 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
    * so nothing at all to plant is the one failure this screen can reach without
    * the network. Both say the same sentence, because both leave the gardener's
    * ticks exactly where they were.
+   *
+   * The database write is last and is outside the guard above, so a failure
+   * there cannot set a phase on a screen the gardener has already left.
    */
   const plant = async (): Promise<void> => {
     const chosen = plantingsFor(space, picks, shortlist, today);
@@ -124,7 +136,25 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
       onFinished();
     } catch {
       setPhase({ kind: 'failed', message: COULD_NOT_FINISH });
+      return;
     }
+    // After the device holds them, and never before. Nothing is said about a
+    // write that did not happen, because the plants are in the gardener's own
+    // garden either way and there is nothing they could do about the rest.
+    await publishPlantings(
+      {
+        readIdentities,
+        readSpaces: readOwnSpaces,
+        addPlanting: postPlanting,
+        remember: rememberSpace,
+      },
+      {
+        space,
+        cellKey: climate.cell_key,
+        plantings: chosen.plantings,
+        crops: chosen.crops,
+      },
+    );
   };
 
   /** Whichever crops are ticked afterwards, with any stale failure cleared. */
