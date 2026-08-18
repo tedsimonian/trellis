@@ -14,7 +14,7 @@ import { deviceDateOf } from '../day/calendar';
 import { refusesPick, type FlowRoom } from '../entitlement/caps';
 import { useClock } from '../use-clock';
 import { useSeasonStore } from '../use-season';
-import { NO_ANSWERS, answersAfter, type OnboardingAnswers } from './answers';
+import { NO_ANSWERS, answersAfter, togglePick, withPick, type OnboardingAnswers } from './answers';
 import {
   COULD_NOT_FINISH,
   COULD_NOT_LOOK,
@@ -115,21 +115,6 @@ type Action =
   | { readonly type: 'toggle'; readonly slug: string }
   | { readonly type: 'grow'; readonly slug: string }
   | { readonly type: 'plants'; readonly open: boolean };
-
-/** Whichever crops are ticked, with this one added or taken out. */
-function togglePick(picks: readonly string[], slug: string): readonly string[] {
-  return picks.includes(slug) ? picks.filter((held) => held !== slug) : [...picks, slug];
-}
-
-/**
- * The same, with this one added whether or not it was already there.
- *
- * "Grow it anyway" is a decision and not a switch: it says yes once, and
- * pressing the same control on the same crop twice cannot quietly mean no.
- */
-function withPick(picks: readonly string[], slug: string): readonly string[] {
-  return picks.includes(slug) ? picks : [...picks, slug];
-}
 
 /**
  * The next state.

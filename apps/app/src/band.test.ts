@@ -18,7 +18,7 @@ import { BAND_APPEARANCE, bandAppearance, type QuietNotice } from './band';
 
 /** The three states, each as the strip receives it. */
 const BANDS: readonly QuietNotice[] = [
-  { kind: 'replanned', movedJobs: 3 },
+  { kind: 'replanned', movedJobs: 3, added: { noun: 'space', count: 1 } },
   { kind: 'offline', lastKnown: '2027-04-17' },
   { kind: 'stale', lastKnown: '2027-04-17' },
 ];
@@ -42,7 +42,11 @@ describe('a band carries a mark and not only a hue', () => {
 
   it('separates the two resting bands by the mark and not the hue', () => {
     const offline = bandAppearance({ kind: 'offline', lastKnown: '2027-04-17' });
-    const replanned = bandAppearance({ kind: 'replanned', movedJobs: 1 });
+    const replanned = bandAppearance({
+      kind: 'replanned',
+      movedJobs: 1,
+      added: { noun: 'plant', count: 1 },
+    });
     expect(offline.hue).toBe(replanned.hue);
     expect(offline.mark).not.toBe(replanned.mark);
   });

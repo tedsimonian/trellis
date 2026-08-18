@@ -62,11 +62,20 @@ import {
  * full, no distinguishing clause is used twice on one list, and both long lists
  * are ordered so a gardener can find one specific crop by eye.
  *
- * One reason the card writes is deliberately absent. "Left off because it needs
- * 1 m² on its own, which is most of one bed" needs a footprint, and a footprint
- * needs the gap between rows as well as the gap along one. `spacing_in_row_cm`
- * is the only spacing a curated record carries, so squaring it would be this
- * module inventing an area no source published.
+ * One reason the card writes is deliberately absent, and it is now two cards.
+ * "Left off because it needs 1 m² on its own, which is most of one bed" needs a
+ * footprint, and a footprint needs the gap between rows as well as the gap along
+ * one. `spacing_in_row_cm` is the only spacing a curated record carries, so
+ * squaring it would be this module inventing an area no source published.
+ * `scenario-add-planting.html` turns that same sentence into a fourth refusal,
+ * "No room in this bed", for a bed part way through a season, and it cannot be
+ * built for the same reason: the second figure it needs is what is free, which
+ * is the first figure taken away from the container, and neither exists. The
+ * one curated field that sounds like it, `suitability.container_volume_min_l`,
+ * is the smallest container the crop can be grown in rather than the room one
+ * plant takes up in a shared bed, so reading it as an occupancy would state a
+ * figure its own source does not stand behind. Raised for the captain rather
+ * than approximated; see the note in `garden/add-planting.ts`.
  */
 
 /**
@@ -137,6 +146,13 @@ const SHORTLIST_SIZE_BY_TIME_BUDGET: Readonly<Record<WeeklyTimeBudget, number>> 
   hour_plus: 8,
 };
 
+/** One container the narrowing may put a crop in. */
+export interface FactContainer {
+  readonly kind: ContainerKind;
+  /** Usable rooting depth, in centimetres, which is the unit the schema holds. */
+  readonly depthCm: number;
+}
+
 /**
  * The facts a narrowing is made against: the space, its place and the day.
  *
@@ -146,10 +162,15 @@ const SHORTLIST_SIZE_BY_TIME_BUDGET: Readonly<Record<WeeklyTimeBudget, number>> 
  */
 export interface SpaceFacts {
   readonly exposure: Exposure;
-  /** What the plants will be growing in. */
-  readonly containerKind: ContainerKind;
-  /** Usable rooting depth, in centimetres, which is the unit the schema holds. */
-  readonly depthCm: number;
+  /**
+   * What the plants will be growing in, which is every container the space has.
+   *
+   * A list rather than one kind and one depth, because a space that exists can
+   * hold a raised bed and a windowsill tray at once and a crop that suits either
+   * of them suits the space. Onboarding describes one container and hands over a
+   * list of one, which is the same answer it always gave.
+   */
+  readonly containers: readonly FactContainer[];
   /** Hours of sun a day the space is reckoned to get. */
   readonly sunHours: number;
   /** The cell for the place, after the terrain guard. */
@@ -275,19 +296,8 @@ export function struggleFor(
   if (facts.exposure === 'indoor' && suitability.indoor_viable === 'no') {
     return { kind: 'needs_to_be_outside', reason: notIndoorsLine() };
   }
-  if (!suitability.container_kinds.includes(facts.containerKind)) {
-    return {
-      kind: 'wrong_container',
-      reason: wrongContainerLine(containerName),
-    };
-  }
-  const minimumDepth = suitability.container_depth_min_cm;
-  if (minimumDepth !== undefined && minimumDepth > facts.depthCm) {
-    return {
-      kind: 'not_deep_enough',
-      reason: tooShallowForItLine(depthOf(minimumDepth), depthOf(facts.depthCm)),
-    };
-  }
+  const container = containerStruggleFor(crop, facts, depthOf, containerName);
+  if (container !== null) return container;
   if (suitability.sun_hours_min > facts.sunHours) {
     return {
       kind: 'not_enough_sun',
@@ -295,6 +305,63 @@ export function struggleFor(
     };
   }
   return outOfYearFor(crop, facts);
+}
+
+/** Whether the crop's record names this kind of container at all. */
+function kindSuits(crop: CropRecord, container: FactContainer): boolean {
+  return crop.suitability.container_kinds.includes(container.kind);
+}
+
+/**
+ * Whether this container could hold this crop, on both curated gates at once.
+ *
+ * Exported because the flow that adds a plant to a space that already exists
+ * chooses which container to put it in, and it chooses from the containers this
+ * rule allows. Asking a second function would be a second answer to a question
+ * the shortlist has already given, and the two would come to disagree about a
+ * bed the gardener can see.
+ *
+ * @param crop - The curated record.
+ * @param container - One container of the space.
+ * @returns True where the crop could stand in it.
+ */
+export function containerSuitsCrop(crop: CropRecord, container: FactContainer): boolean {
+  const minimumDepth = crop.suitability.container_depth_min_cm ?? 0;
+  return kindSuits(crop, container) && container.depthCm >= minimumDepth;
+}
+
+/**
+ * Whether anything in this space could hold this crop, and how it could not.
+ *
+ * Two answers rather than one, and the order is the order a gardener would
+ * notice: a container of the wrong kind is the wrong thing altogether, and a
+ * container of the right kind that is too shallow is the right thing too small.
+ * The depth reported is the deepest of the right kind, because that is the one
+ * the gardener would have reached for.
+ *
+ * @param crop - The curated record.
+ * @param facts - The space and its containers.
+ * @param depthOf - Writes a length in centimetres in the gardener's own units.
+ * @param containerName - What the space's containers are called, in the gardener's words.
+ * @returns The struggle, or null where something in the space would hold it.
+ */
+function containerStruggleFor(
+  crop: CropRecord,
+  facts: SpaceFacts,
+  depthOf: (centimetres: number) => string,
+  containerName: string,
+): Struggle | null {
+  const rightKind = facts.containers.filter((container) => kindSuits(crop, container));
+  if (rightKind.length === 0) {
+    return { kind: 'wrong_container', reason: wrongContainerLine(containerName) };
+  }
+  const minimumDepth = crop.suitability.container_depth_min_cm;
+  const deepest = Math.max(...rightKind.map((container) => container.depthCm));
+  if (minimumDepth === undefined || minimumDepth <= deepest) return null;
+  return {
+    kind: 'not_deep_enough',
+    reason: tooShallowForItLine(depthOf(minimumDepth), depthOf(deepest)),
+  };
 }
 
 /**

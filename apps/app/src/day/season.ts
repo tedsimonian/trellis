@@ -13,6 +13,7 @@ import {
   SEEDED_SEASON,
   type WireCandidate,
   type WireReplan,
+  type WireReplanAdded,
   type WireSeededDay,
   type WireSeededSeason,
 } from '../generated/seeded-season';
@@ -362,16 +363,36 @@ export function storedSeasonFrom(raw: unknown): WireSeededSeason {
   return liftedSeason(raw as Readonly<Record<string, unknown>>);
 }
 
-/** The stored fields, with the two that may be absent filled in. */
+/** The stored fields, with the ones that may be absent filled in. */
 function liftedSeason(stored: Readonly<Record<string, unknown>>): WireSeededSeason {
   const wire = {
     ...stored,
     timeBudget: stored['timeBudget'] ?? null,
-    replan: stored['replan'] ?? null,
+    replan: liftedReplan(stored['replan']),
   } as WireSeededSeason;
   seasonFromWire(wire);
   return wire;
 }
+
+/**
+ * A stored account of the last rebuild, with the noun it may not carry.
+ *
+ * Adding a space was the only thing that rebuilt a plan until adding a plant
+ * existed, so every account written before the noun was a slot is an account of
+ * a space and one of them. That is a fact rather than a default filling a gap,
+ * which is why this one is lifted and the week above it is not.
+ *
+ * @param stored - Whatever was under `replan`.
+ * @returns The account, or null where there was none.
+ */
+function liftedReplan(stored: unknown): WireReplan | null {
+  if (typeof stored !== 'object' || stored === null) return null;
+  const held = stored as Readonly<Record<string, unknown>>;
+  return { ...held, added: held['added'] ?? ONE_SPACE } as WireReplan;
+}
+
+/** What a rebuild with no noun on it was about, which is one space. */
+const ONE_SPACE: WireReplanAdded = { noun: 'space', count: 1 };
 
 /**
  * The season's own day for a calendar date, or null when it has none.

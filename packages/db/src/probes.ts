@@ -1,6 +1,6 @@
 import { PGlite } from '@electric-sql/pglite';
 
-import type { NewGarden, NewPlanting } from './garden.js';
+import type { NewGarden, NewPlanting, NewPlantingInSpace } from './garden.js';
 import { loadAuthShim, loadMigrations } from './migrations.js';
 
 /**
@@ -1296,6 +1296,183 @@ async function probeGardenCreation(db: PGlite): Promise<ProbeResult[]> {
 }
 
 /**
+ * One planting for a space that already exists, in the document the function
+ * takes.
+ *
+ * A bought plant rather than a seed, deliberately. The bed the stage above
+ * wrote already holds a sown radish, so this row differs from that one in every
+ * column the flow decides, and a read-back can say which of the two it found
+ * rather than counting rows and hoping.
+ *
+ * @param space - The space it goes into.
+ * @param container - The container in that space it stands in.
+ * @returns The document.
+ */
+function probePlanting(space: string, container: string): NewPlantingInSpace {
+  return {
+    garden_space_id: space,
+    container_id: container,
+    crop_slug: 'radish',
+    cultivar: null,
+    quantity: 1,
+    propagation_method: 'seedling_purchase',
+    source: 'seedling',
+    started_at: null,
+    current_stage_key: 'seedling',
+    stage_entered_at: '2026-08-17T12:00:00Z',
+    planting_year_index: 1,
+    status: 'planned',
+  };
+}
+
+/** One planting, as the argument of an `add_planting` call. */
+function asPlantingArgument(planting: NewPlantingInSpace): string {
+  return `$planting$${JSON.stringify(planting)}$planting$::jsonb`;
+}
+
+/**
+ * Reads one identifier back, which is how a probe names a row whose identity
+ * Postgres minted.
+ *
+ * @param db - The probe database.
+ * @param sql - A query whose first column is called `id`.
+ * @returns The identifier, or the empty string when the query found nothing.
+ */
+async function idOf(db: PGlite, sql: string): Promise<string> {
+  const rows = await db.query<{ id: string }>(sql);
+  return rows.rows[0]?.id ?? '';
+}
+
+/**
+ * The plant a gardener adds to a space they already have, and the five things
+ * that make it safe to let a phone write one.
+ *
+ * That the space is found by its identifier and the caller's own profile in one
+ * predicate, so a hand-made request naming somebody else's bed is refused. That
+ * the container has to be in that space, because a planting carries both
+ * columns and nothing else makes them agree. That the crop has to be one this
+ * project has published, for the reason a garden's plantings do. That the
+ * signed-in role still holds no INSERT privilege on `plantings`, so the
+ * function is the only door. And that a space the gardener has put behind them
+ * is not a place a plant can go into.
+ */
+async function probeAddPlanting(db: PGlite): Promise<ProbeResult[]> {
+  await asOwner(db);
+  const space = await idOf(
+    db,
+    `SELECT s.id::text AS id FROM garden_spaces s
+       JOIN locations l ON l.id = s.location_id
+      WHERE s.profile_id = '${PROFILE_A}' AND l.label = '${PROBE_PLACE}';`,
+  );
+  const container = await idOf(
+    db,
+    `SELECT id::text AS id FROM containers WHERE garden_space_id = '${space}';`,
+  );
+  const planting = probePlanting(space, container);
+
+  await signedOut(db);
+  const anonymous = await probe(
+    db,
+    'add_planting: no session at all',
+    'rejected',
+    `SELECT add_planting(${asPlantingArgument(planting)});`,
+  );
+
+  // The same document, sent by the gardener next door. It names a real space
+  // and a real container in it, so the only thing refusing it is ownership.
+  await signIn(db, PROFILE_B);
+  const stranger = await probe(
+    db,
+    'add_planting: a space belonging to somebody else',
+    'rejected',
+    `SELECT add_planting(${asPlantingArgument(planting)});`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const direct = await probe(
+    db,
+    'plantings: the phone inserts a planting itself',
+    'rejected',
+    `INSERT INTO plantings (garden_space_id, container_id, crop_id, crop_version, quantity,
+                            propagation_method, source, current_stage_key, stage_entered_at,
+                            planting_year_index, status)
+       VALUES ('${space}', '${container}', '${CROP_RADISH}', ${String(PUBLISHED_VERSION)}, 1,
+               'seedling_purchase', 'seedling', 'seedling', now(), 1, 'planned');`,
+  );
+  const unpublished = await probe(
+    db,
+    'add_planting: a crop this project has not published',
+    'rejected',
+    `SELECT add_planting(${asPlantingArgument({ ...planting, crop_slug: 'sea-kale' })});`,
+  );
+  // A space of the caller's own, and a container that is not in it. Ownership
+  // passes and the second check is the one that refuses.
+  const strayContainer = await probe(
+    db,
+    'add_planting: a container that is not in that space',
+    'rejected',
+    `SELECT add_planting(${asPlantingArgument({ ...planting, garden_space_id: SPACE_A })});`,
+  );
+  const written = await probe(
+    db,
+    'add_planting: the gardener adds a plant to a space they have',
+    'allowed',
+    `SELECT add_planting(${asPlantingArgument(planting)});`,
+  );
+
+  // The row it wrote, named by the columns the flow decided rather than by an
+  // identifier. Exactly one, because the sown radish already in that bed shares
+  // its crop and its container and differs in both of these.
+  const boughtPlant = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM plantings
+      WHERE garden_space_id = '${space}'
+        AND container_id = '${container}'
+        AND crop_id = '${CROP_RADISH}'
+        AND crop_version = ${String(PUBLISHED_VERSION)}
+        AND source = 'seedling'
+        AND propagation_method = 'seedling_purchase';`,
+  );
+  // And two in the bed altogether, which is the proof the three refusals above
+  // left nothing behind: a function that raises rolls its whole statement back.
+  const bedHoldsBoth = await countRows(
+    db,
+    `SELECT (count(*) = 2)::int::text AS count FROM plantings
+      WHERE garden_space_id = '${space}';`,
+  );
+
+  await signIn(db, PROFILE_B);
+  const strangerReads = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM plantings WHERE garden_space_id = '${space}';`,
+  );
+
+  await asOwner(db);
+  await db.exec(`UPDATE garden_spaces SET archived_at = now() WHERE id = '${space}';`);
+  await signIn(db, PROFILE_A);
+  const archived = await probe(
+    db,
+    'add_planting: a space the gardener has put behind them',
+    'rejected',
+    `SELECT add_planting(${asPlantingArgument(planting)});`,
+  );
+  await asOwner(db);
+  await db.exec(`UPDATE garden_spaces SET archived_at = NULL WHERE id = '${space}';`);
+
+  return [
+    anonymous,
+    stranger,
+    direct,
+    unpublished,
+    strayContainer,
+    written,
+    counted('add_planting: the plant it wrote, as the flow decided it', 'allowed', boughtPlant),
+    counted('add_planting: the bed now holds both plantings', 'allowed', bedHoldsBoth),
+    counted('plantings: a stranger reads that plant', 'rejected', strangerReads),
+    archived,
+  ];
+}
+/**
  * The way the product reaches a phone, and the three things about a token that
  * decided the shape.
  *
@@ -1765,6 +1942,7 @@ export async function runProbes(): Promise<ProbeReport> {
       ...(await probeProfileCreation(db)),
       ...(await probeOnboardingAnswers(db)),
       ...(await probeGardenCreation(db)),
+      ...(await probeAddPlanting(db)),
       ...(await probePushDevices(db)),
       ...(await probeDigestPreference(db)),
       ...(await probeNotifications(db)),

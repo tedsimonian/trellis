@@ -140,6 +140,7 @@ async function drawProbe(): Promise<void> {
           plant: (season) => planted.push(season),
           setPurpose: () => undefined,
           setCount: () => undefined,
+          addPlanting: () => undefined,
           addSpace: () => undefined,
           refreshForecast: () => undefined,
           saveFailed: false,

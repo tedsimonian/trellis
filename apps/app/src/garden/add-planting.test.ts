@@ -1,0 +1,284 @@
+import type { CropRecord } from '@trellis/crop-schema/pure';
+import { defaultUnitPreferences, type ClimateCell, type GardenSpace } from '@trellis/domain';
+import { describe, expect, it } from 'vitest';
+
+import { CROP_CATALOGUE } from '../generated/crop-catalogue';
+import type { Shortlist, Struggle, StruggleKind } from '../onboarding/shortlist';
+import {
+  bearingFor,
+  containerForCrop,
+  containerNameFor,
+  plantingFor,
+  plantingsFor,
+  shortlistForSpace,
+  sourceForPick,
+} from './add-planting';
+import { cropOf, gardenSpaceOf } from './garden.test-helper';
+
+/**
+ * The three things the one-question flow works out rather than asks.
+ *
+ * `scenario-add-planting.html` keeps the count at one question by answering the
+ * container and the beginning itself, so each of those answers is a decision
+ * with nothing on the screen to argue with it. That is exactly what a pure test
+ * is for, and it is why none of this lives in the screen.
+ */
+
+/** Every curated crop, which is what the narrowing is computed from. */
+const CATALOGUE: readonly CropRecord[] = Object.values(CROP_CATALOGUE);
+
+/** A radish, which every curated record in this file is a variation of. */
+const RADISH = cropOf('radish', 'Radish', 'root');
+
+/** The gardener's units, which only ever reach a sentence nothing here reads. */
+const METRIC = defaultUnitPreferences('DE');
+
+/** Today, in the middle of a season that rules nothing out. */
+const TODAY = '2027-05-20';
+
+/** A cell with a long enough season that no crop is ruled out by the calendar. */
+const CELL: ClimateCell = {
+  cell_key: 'test',
+  latitude: 45,
+  longitude: -93,
+  hardiness_zone: '5a',
+  zone_source: 'derived',
+  mean_annual_extreme_min_c: -28.8,
+  last_spring_frost: { p10_day_of_year: 55, p50_day_of_year: 60, p90_day_of_year: 65 },
+  first_autumn_frost: { p10_day_of_year: 355, p50_day_of_year: 360, p90_day_of_year: 365 },
+  growing_season_days: 300,
+  soil_temp_10c_day_of_year: 60,
+  source_note: 'Inline test fixture.',
+  computed_at: '2026-08-13T00:00:00.000Z',
+};
+
+/** One way a crop does not fit, as a row carries it. */
+function struggleOf(kind: StruggleKind): Struggle {
+  return { kind, reason: 'Inline test fixture.' };
+}
+
+describe('which container a crop goes in', () => {
+  it('takes the one standing the fewest plants, which is the closest thing to room left', () => {
+    const space = gardenSpaceOf({
+      id: 'space',
+      containers: [{ id: 'full' }, { id: 'emptier' }],
+      plantings: [
+        { id: 'a', container: 'full', crop: 'radish', quantity: 12 },
+        { id: 'b', container: 'emptier', crop: 'radish', quantity: 2 },
+      ],
+    });
+    expect(containerForCrop(space, RADISH)?.id).toBe('emptier');
+  });
+
+  it('takes the larger of two that stand the same, because that is the one with more in it to spare', () => {
+    const space = gardenSpaceOf({
+      id: 'space',
+      containers: [
+        { id: 'small', volumeL: 40 },
+        { id: 'large', volumeL: 340 },
+      ],
+    });
+    expect(containerForCrop(space, RADISH)?.id).toBe('large');
+  });
+
+  it('counts what a record stands for, so two beds of one record hold twice as much', () => {
+    const space = gardenSpaceOf({
+      id: 'space',
+      containers: [
+        { id: 'one', volumeL: 200 },
+        { id: 'pair', volumeL: 150, quantity: 2 },
+      ],
+    });
+    expect(containerForCrop(space, RADISH)?.id).toBe('pair');
+  });
+
+  it('answers nothing where the crop suits none of them, rather than choosing one anyway', () => {
+    expect(containerForCrop(tooShallow(), deepRooted())).toBeNull();
+  });
+});
+
+describe('what the containers in a space are called', () => {
+  it('uses the one name where every container is the same kind', () => {
+    const space = gardenSpaceOf({
+      id: 'space',
+      containers: [
+        { id: 'a', kind: 'pot' },
+        { id: 'b', kind: 'pot' },
+      ],
+    });
+    expect(containerNameFor(space)).toBe('a pot');
+  });
+
+  it('names the deepest where they differ, which is the one the gardener would reach for', () => {
+    const space = gardenSpaceOf({
+      id: 'space',
+      containers: [
+        { id: 'tray', kind: 'windowsill_tray', depthCm: 5 },
+        { id: 'bed', kind: 'raised_bed', depthCm: 40 },
+      ],
+    });
+    expect(containerNameFor(space)).toBe('a raised bed');
+  });
+});
+
+describe('whether a pick is a seed or a plant somebody else raised', () => {
+  it('is a seed where the crop was offered rather than chosen anyway', () => {
+    expect(sourceForPick(RADISH, null)).toBe('seed');
+  });
+
+  it.each<StruggleKind>(['no_sowing_left', 'too_late_this_year'])(
+    'is a bought plant behind %s, because there is no way to sow it this year',
+    (kind) => {
+      expect(sourceForPick(RADISH, struggleOf(kind))).toBe('seedling');
+    },
+  );
+
+  it('stays a seed behind runs_past_your_season, because the route in is still open', () => {
+    // The card's own reasoning: that refusal shortens the crop rather than
+    // closing the sowing, so choosing it anyway is a gardener taking a short
+    // crop rather than one who came home with a tray.
+    expect(sourceForPick(RADISH, struggleOf('runs_past_your_season'))).toBe('seed');
+  });
+
+  it('is a bought plant whatever the date says, where no record ever sows the crop', () => {
+    const bought = {
+      ...RADISH,
+      sowing: { ...RADISH.sowing, propagation_methods: ['bare_root'] },
+    } as CropRecord;
+    expect(sourceForPick(bought, null)).toBe('seedling');
+  });
+});
+
+describe('the planting the flow writes', () => {
+  it('starts one plant at the stage its own beginning puts it at', () => {
+    const space = oneBed();
+    const sown = plantingFor({ space, crop: RADISH, struggle: null, today: TODAY });
+    const bought = plantingFor({
+      space,
+      crop: RADISH,
+      struggle: struggleOf('no_sowing_left'),
+      today: TODAY,
+    });
+
+    expect(sown).toMatchObject({
+      container_id: 'bed',
+      crop_slug: 'radish',
+      quantity: 1,
+      source: 'seed',
+      status: 'planned',
+      current_stage_key: 'sown',
+      stage_entered_on: TODAY,
+    });
+    // The half three weather rules read: a bought plant standing at `sown` is a
+    // tray of seedlings the frost rule believes is a bare row of seed.
+    expect(bought).toMatchObject({ source: 'seedling', current_stage_key: 'seedling' });
+  });
+
+  it('answers nothing where nothing in the space could hold it', () => {
+    expect(
+      plantingFor({ space: tooShallow(), crop: deepRooted(), struggle: null, today: TODAY }),
+    ).toBeNull();
+  });
+});
+
+describe('everything the gardener ticked', () => {
+  it('keeps their own order, and carries the record behind each one', () => {
+    const space = oneBed();
+    const basil = cropOf('basil', 'Basil', 'herb');
+    const chosen = plantingsFor(space, ['basil', 'radish'], shortlistOf([RADISH, basil]), TODAY);
+
+    expect(chosen.plantings.map((planting) => planting.crop_slug)).toStrictEqual([
+      'basil',
+      'radish',
+    ]);
+    expect([...chosen.crops.keys()].sort()).toStrictEqual(['basil', 'radish']);
+  });
+
+  it('leaves out a crop the space cannot hold rather than planting it somewhere it does not fit', () => {
+    const deep = deepRooted();
+    const chosen = plantingsFor(tooShallow(), [deep.slug], shortlistOf([deep]), TODAY);
+
+    expect(chosen.plantings).toStrictEqual([]);
+    expect(chosen.crops.size).toBe(0);
+  });
+
+  it('ignores a slug the narrowing never offered', () => {
+    const space = oneBed();
+    expect(plantingsFor(space, ['sea-kale'], shortlistOf([RADISH]), TODAY).plantings).toStrictEqual(
+      [],
+    );
+  });
+});
+
+describe('the space as the narrowing sees it', () => {
+  it('reads the purpose off the space rather than asking for it again', () => {
+    const forFood = shortlistForSpace(inputFor(gardenSpaceOf({ ...BED, purpose: 'food' })));
+    const forFlowers = shortlistForSpace(inputFor(gardenSpaceOf({ ...BED, purpose: 'flowers' })));
+
+    expect(offeredSlugs(forFood)).not.toStrictEqual(offeredSlugs(forFlowers));
+  });
+
+  it('offers a space that has never answered everything, which is what trying it means', () => {
+    const unanswered = shortlistForSpace(inputFor(gardenSpaceOf(BED)));
+    const tryingIt = shortlistForSpace(inputFor(gardenSpaceOf({ ...BED, purpose: 'trying_it' })));
+
+    expect(offeredSlugs(unanswered)).toStrictEqual(offeredSlugs(tryingIt));
+  });
+
+  it('reads the bearing off the space, and says not sure where the space never gave one', () => {
+    expect(bearingFor(gardenSpaceOf({ ...BED, aspect: 180 }))).toBe('south');
+    expect(bearingFor(gardenSpaceOf(BED))).toBe('not_sure');
+  });
+});
+
+/** A bed deep and sunny enough that nothing about the place rules a crop out. */
+const BED = { id: 'space', containers: [{ id: 'bed', depthCm: 60 }], sunHours: 8 } as const;
+
+/** That bed, built. */
+function oneBed(): GardenSpace {
+  return gardenSpaceOf(BED);
+}
+
+/** A bed too shallow for the crop below, and right about everything else. */
+function tooShallow(): GardenSpace {
+  return gardenSpaceOf({ id: 'space', containers: [{ id: 'bed', depthCm: 10 }] });
+}
+
+/** A crop that needs more depth than that bed has. */
+function deepRooted(): CropRecord {
+  return {
+    ...RADISH,
+    slug: 'parsnip',
+    common_name: 'Parsnip',
+    suitability: { ...RADISH.suitability, container_depth_min_cm: 45 },
+  };
+}
+
+/** A narrowing that offers exactly these crops and struggles none of them. */
+function shortlistOf(crops: readonly CropRecord[]): Shortlist {
+  const rows = crops.map((crop) => ({ crop, reason: 'Inline test fixture.', struggle: null }));
+  return {
+    offered: rows,
+    offeredNothingBecause: null,
+    fits: rows,
+    struggles: [],
+    size: rows.length,
+  };
+}
+
+/** Everything a shortlist for an existing space is made from. */
+function inputFor(space: GardenSpace) {
+  return {
+    space,
+    catalogue: CATALOGUE,
+    climate: CELL,
+    timeBudget: 'hour_plus' as const,
+    units: METRIC,
+    today: new Date(`${TODAY}T00:00:00.000Z`),
+  };
+}
+
+/** What a narrowing offered, as slugs. */
+function offeredSlugs(shortlist: Shortlist): readonly string[] {
+  return shortlist.offered.map((row) => row.crop.slug);
+}

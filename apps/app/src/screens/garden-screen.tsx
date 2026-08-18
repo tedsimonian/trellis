@@ -107,6 +107,7 @@ function CountedFieldSheet({
  * @param props.garden - The three ways the gardener can change any of it.
  * @param props.onOpenPurpose - What the row at the foot of the space opens.
  * @param props.onAddSpace - What the last card in the row opens.
+ * @param props.onAddPlanting - What the control under the roll call opens.
  */
 function OpenSpace({
   screen,
@@ -115,6 +116,7 @@ function OpenSpace({
   garden,
   onOpenPurpose,
   onAddSpace,
+  onAddPlanting,
 }: {
   readonly screen: GardenScreenValue;
   readonly space: SpaceView;
@@ -122,6 +124,7 @@ function OpenSpace({
   readonly garden: GardenHandle;
   readonly onOpenPurpose: (spaceId: string) => void;
   readonly onAddSpace: () => void;
+  readonly onAddPlanting: (spaceId: string) => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const tabInset = useTabBottomInset();
@@ -141,6 +144,9 @@ function OpenSpace({
         <ScrollView>
           <SpaceViewBody
             at={screen.at}
+            onAddPlanting={() => {
+              onAddPlanting(space.spaceId);
+            }}
             onMark={garden.mark}
             onOpenGroup={garden.openCount}
             onOpenPurpose={() => {
@@ -169,15 +175,19 @@ function OpenSpace({
  *        is a screen pushed over this tab rather than a fourth shape of it.
  * @param props.onAddSpace - What the last card in the row under the plot opens,
  *        which is a screen pushed over this tab for the same reason.
+ * @param props.onAddPlanting - What the control under the roll call opens, which
+ *        is a screen pushed over this tab for the same reason again.
  */
 export function GardenScreen({
   units,
   onOpenPurpose,
   onAddSpace,
+  onAddPlanting,
 }: {
   readonly units: UnitPreferences;
   readonly onOpenPurpose: (spaceId: string) => void;
   readonly onAddSpace: () => void;
+  readonly onAddPlanting: (spaceId: string) => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const garden = useGarden(units);
@@ -194,6 +204,7 @@ export function GardenScreen({
   return (
     <OpenSpace
       garden={garden}
+      onAddPlanting={onAddPlanting}
       onAddSpace={onAddSpace}
       onOpenPurpose={onOpenPurpose}
       screen={screen}

@@ -4,6 +4,7 @@ import type { FlowRoom } from '../entitlement/caps';
 import { roomForAFirstGarden } from '../entitlement/caps';
 import { CURRENT_ALLOWANCES } from '../entitlement/plan';
 import type { CarriedAnswers } from '../onboarding/carry-over';
+import type { EndingState } from '../onboarding/ending';
 import { stepCount } from '../onboarding/copy';
 import { progressOf, stepOf, totalSteps, type OnboardingRoute } from '../onboarding/steps';
 import { useOnboarding, type OnboardingHandle } from '../onboarding/use-onboarding';
@@ -103,7 +104,7 @@ const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
   Time: (flow) => ({ body: <TimeScreen flow={flow} />, foot: null, listed: false }),
   Shortlist: (flow, units) => ({
     body: <ShortlistScreen flow={flow} units={units} />,
-    foot: <FlowFoot flow={flow} />,
+    foot: <FlowFoot onFinish={flow.finish} state={endingStateOf(flow)} />,
     listed: true,
   }),
   Plants: (flow, units) => ({
@@ -113,10 +114,15 @@ const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
   }),
   Name: (flow) => ({
     body: <NameScreen flow={flow} />,
-    foot: <FlowFoot flow={flow} />,
+    foot: <FlowFoot onFinish={flow.finish} state={endingStateOf(flow)} />,
     listed: false,
   }),
 };
+
+/** Where a flow stands, as the one control that ends it sees it. */
+function endingStateOf(flow: OnboardingHandle): EndingState {
+  return { kind: flow.state.kind, picks: flow.state.answers.picks.length, phase: flow.state.phase };
+}
 
 /**
  * What goes on the stage.

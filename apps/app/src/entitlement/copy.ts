@@ -99,6 +99,21 @@ export const ADDING_A_SPACE_IS_PAID =
   'Adding a space comes with the paid plan. Everything you already have carries on as it is.';
 
 /**
+ * The same, when what the gardener asked for is one more plant in a space they
+ * already have.
+ *
+ * **An extension to the design system, marked as one.** Taken as written from
+ * `scenario-add-planting.html`, which draws this card in full and says the shape
+ * "is `adding a space`'s own and is followed without change". Only the subject
+ * moves, for the reason it has to: a screen reached by pressing *Add a plant*
+ * cannot open by saying what adding a space costs. The second sentence is the
+ * published one, unchanged, because what is still true is the same fact either
+ * way.
+ */
+export const GROWING_MORE_IS_PAID =
+  'Growing more comes with the paid plan. Everything you already have carries on as it is.';
+
+/**
  * What the agent says under the question that asks how many containers there
  * are.
  *

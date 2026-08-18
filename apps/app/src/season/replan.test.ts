@@ -46,7 +46,14 @@ function planned(
   today: string,
 ): WireSeededSeason {
   return {
-    ...replannedSeason({ wire, spaces, crops: seededCrops(), forecast: wire.forecast, today }),
+    ...replannedSeason({
+      wire,
+      spaces,
+      crops: seededCrops(),
+      forecast: wire.forecast,
+      today,
+      added: { noun: 'space', count: 1 },
+    }),
   };
 }
 

@@ -183,7 +183,13 @@ describe('the gardener adding a second space', () => {
         saveFailed: false,
         replan: lastWritten().replan,
       }),
-    ).toStrictEqual({ kind: 'replanned', movedJobs: lastWritten().replan?.movedJobs });
+    ).toStrictEqual({
+      kind: 'replanned',
+      movedJobs: lastWritten().replan?.movedJobs,
+      // The noun the sentence takes, which is a counted slot as of
+      // 17 August 2026 so that one plant and one space read the same line.
+      added: { noun: 'space', count: 1 },
+    });
   });
 
   it('keeps a purpose answered in the same tick as the space', async () => {

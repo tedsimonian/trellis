@@ -301,3 +301,32 @@ export function answersAfter(
   if (before === null || before === systemOf(merged)) return merged;
   return { ...merged, lengthBandId: null, widthBandId: null, depthBandId: null };
 }
+
+/**
+ * Whichever crops are ticked, with this one added or taken out.
+ *
+ * Here rather than in either flow, because two acts tick a crop and a tick means
+ * the same thing in both: setting a garden up, and putting one more plant in a
+ * space that already exists.
+ *
+ * @param picks - What is ticked.
+ * @param slug - The crop that was pressed.
+ * @returns What is ticked afterwards.
+ */
+export function togglePick(picks: readonly string[], slug: string): readonly string[] {
+  return picks.includes(slug) ? picks.filter((held) => held !== slug) : [...picks, slug];
+}
+
+/**
+ * The same, with this one added whether or not it was already there.
+ *
+ * "Grow it anyway" is a decision and not a switch: it says yes once, and
+ * pressing the same control on the same crop twice cannot quietly mean no.
+ *
+ * @param picks - What is ticked.
+ * @param slug - The crop that was chosen anyway.
+ * @returns What is ticked afterwards.
+ */
+export function withPick(picks: readonly string[], slug: string): readonly string[] {
+  return picks.includes(slug) ? picks : [...picks, slug];
+}

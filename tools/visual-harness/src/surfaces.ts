@@ -580,8 +580,12 @@ const SIGN_OUT = 'Sign out';
  * recognised by a rendered figure would be recognised by what
  * `apps/app/src/notice.harness.ts` happens to have fixed rather than by the
  * product's own words, which is what `surfaces.test.ts` refuses.
+ *
+ * The plan-moved line carries two slots as of 17 August 2026, the count of jobs
+ * and the noun for what was added, so the half with none in it is its second
+ * sentence. See `planMovedLine`.
  */
-const PLAN_MOVED_LINE = 'to fit your new space in. Your week is shared across the whole garden.';
+const PLAN_MOVED_LINE = 'Your week is shared across the whole garden.';
 const NO_SIGNAL_LINE = 'No signal here. This is what I knew on';
 const STALE_WEATHER_LINE = 'I have not been able to check your weather since';
 const COULD_NOT_SAVE_HEADING = 'I could not save that';

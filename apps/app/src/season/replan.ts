@@ -4,7 +4,12 @@ import { replaySeason } from '@trellis/task-engine';
 
 import { jobKey } from '../day/day';
 import { seasonFromWire } from '../day/season';
-import type { WireCandidate, WireSeededDay, WireSeededSeason } from '../generated/seeded-season';
+import type {
+  WireCandidate,
+  WireReplanAdded,
+  WireSeededDay,
+  WireSeededSeason,
+} from '../generated/seeded-season';
 
 /**
  * Rebuilding a plan when the garden changes shape.
@@ -178,6 +183,25 @@ function toWire(candidate: TaskCandidate): WireCandidate {
 }
 
 /**
+ * A garden that has just grown, which is one more space or one more plant.
+ *
+ * The two are one event to the plan: a rebuild from today across every space
+ * under the one shared weekly budget, with work already promised free to move.
+ * They differ in one word of the sentence the day says about it, so the noun
+ * travels with the rebuild rather than being worked out afterwards.
+ */
+export interface GrownGardenInput extends ReplanInput {
+  /** What the gardener just added, and how many of them. */
+  readonly added: WireReplanAdded;
+}
+
+/** A rebuilt plan, before anything has been decided about what to say about it. */
+interface Rebuilt {
+  readonly wire: WireSeededSeason;
+  readonly movedJobs: number;
+}
+
+/**
  * The plan rebuilt from today, and what it moved.
  *
  * Everything before today is kept exactly as it was. A day that has already
@@ -187,10 +211,13 @@ function toWire(candidate: TaskCandidate): WireCandidate {
  * carrying, which is what keeps the shared weekly budget a promise across the
  * seam: jobs released in the week behind today have already been spent.
  *
+ * It says nothing about itself. What the day is told is the caller's answer,
+ * because the two callers have two different answers to give.
+ *
  * @param input - The stored season, every space, the crops, the weather and today.
- * @returns The season to store, with its own account of what changed.
+ * @returns The season, carrying whatever account of a rebuild it already had.
  */
-export function replannedSeason(input: ReplanInput): WireSeededSeason {
+function rebuiltSeason(input: ReplanInput): Rebuilt {
   const { wire, today } = input;
   const ahead = fromToday(input.forecast, today);
   const before = wire.days.filter((day) => day.date < today);
@@ -216,12 +243,28 @@ export function replannedSeason(input: ReplanInput): WireSeededSeason {
   ];
 
   return {
-    ...wire,
-    spaces: input.spaces,
-    crops: Object.fromEntries(input.crops),
-    forecast: splicedForecast(wire.forecast, ahead, today),
-    days,
-    replan: { on: today, movedJobs: movedJobsBetween(wire.days, days, today) },
+    wire: {
+      ...wire,
+      spaces: input.spaces,
+      crops: Object.fromEntries(input.crops),
+      forecast: splicedForecast(wire.forecast, ahead, today),
+      days,
+    },
+    movedJobs: movedJobsBetween(wire.days, days, today),
+  };
+}
+
+/**
+ * The plan rebuilt around something the gardener just added, and what it moved.
+ *
+ * @param input - The rebuild, and what was added to cause it.
+ * @returns The season to store, with its own account of what changed.
+ */
+export function replannedSeason(input: GrownGardenInput): WireSeededSeason {
+  const rebuilt = rebuiltSeason(input);
+  return {
+    ...rebuilt.wire,
+    replan: { on: input.today, movedJobs: rebuilt.movedJobs, added: input.added },
   };
 }
 
@@ -249,5 +292,5 @@ export function replannedSeason(input: ReplanInput): WireSeededSeason {
  * @returns The season to store.
  */
 export function reforecastSeason(input: ReplanInput): WireSeededSeason {
-  return { ...replannedSeason(input), replan: input.wire.replan };
+  return { ...rebuiltSeason(input).wire, replan: input.wire.replan };
 }

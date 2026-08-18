@@ -114,6 +114,26 @@ function utcMidnight(date: string): Date | null {
 }
 
 /**
+ * The first instant of a day the phone itself just named.
+ *
+ * The other way round from `deviceDateOf`, and the pair is how a screen gets
+ * from the clock to the instant every date rule takes: the season's days are
+ * UTC-bounded, so a rule asked about "today" has to be asked about the start of
+ * the gardener's own day rather than about the moment they opened the app.
+ *
+ * Not nullable, unlike `instantWithinDay`, because its callers hold a date that
+ * came out of `deviceDateOf` moments earlier. A branch that cannot be taken on
+ * every screen that narrows a crop list would be worse than the contract stated
+ * here.
+ *
+ * @param date - A device date, in `YYYY-MM-DD` form.
+ * @returns The instant that day starts at.
+ */
+export function dayStartOf(date: string): Date {
+  return new Date(`${date}T00:00:00.000Z`);
+}
+
+/**
  * The calendar date the phone thinks it is, from an instant it read off its own
  * clock.
  *

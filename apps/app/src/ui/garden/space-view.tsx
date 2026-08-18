@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { QuietContainer } from '../../garden/attention';
 import {
+  ADD_A_PLANT,
   ASKING_TODAY,
   CHANGE_HOW_MANY_THERE_ARE,
   CHANGE_WHAT_THIS_BED_IS_FOR,
@@ -16,6 +17,7 @@ import {
 import type { PlantGroup } from '../../garden/group';
 import type { SpaceView } from '../../garden/screen';
 import { textStyle, useScheme, useThemed } from '../../theme';
+import { OutlineButton } from '../controls';
 import { LeafIcon, PotIcon, SeedIcon } from '../icons';
 import { PickRow } from '../pick-row';
 import { Pressable } from '../pressable';
@@ -359,8 +361,14 @@ function GroupChip({
  * crop while they were statements; a group is what a tap acts on, so a cap would
  * leave a group with no way to be reached and a merge would leave a control that
  * could not say which sowing it was changing. See `garden/group.ts`.
+ *
+ * Exported because the flow that adds a plant carries this same row on to its
+ * own screen, with no handler behind it: `scenario-add-planting.html` calls it
+ * "the same chip row, in the same order, with no count and no reason added to
+ * it, because it is evidence rather than a list of choices", and says plainly
+ * that it is "Not a new component".
  */
-function GroupsView({
+export function GroupsView({
   groups,
   onOpenGroup,
 }: {
@@ -509,6 +517,33 @@ function QuietView({ space }: { readonly space: SpaceView }): React.JSX.Element 
 }
 
 /**
+ * The control that adds one plant to this space, or nothing where none is wired.
+ *
+ * The outlined control, which `component-controls.html` gives one meaning: this
+ * is worth doing on its own. Not the primary, because the space screen's subject
+ * is the drawing above it and one ink fill here would outrank the job the space
+ * is actually asking for; not the quiet control, which means a way out; and not
+ * a chevron row, because the block below it holds what the gardener wrote about
+ * this bed and an act is not an answer.
+ *
+ * Drawn at every plant count, including none. It is the same reasoning that
+ * draws the add card from one space up: an empty space is a place whose only
+ * missing thing is a plant, so a way in that arrived once something was growing
+ * would leave that space with nothing to press.
+ *
+ * @param props.onAddPlanting - What it opens, or null where nothing has wired
+ *        the flow behind it.
+ */
+function AddPlantingControl({
+  onAddPlanting,
+}: {
+  readonly onAddPlanting: (() => void) | null;
+}): React.JSX.Element | null {
+  if (onAddPlanting === null) return null;
+  return <OutlineButton label={ADD_A_PLANT} onPress={onAddPlanting} />;
+}
+
+/**
  * The one line on a space the gardener wrote rather than the agent worked out.
  *
  * Last on the screen and under a heading of its own, which is
@@ -560,6 +595,9 @@ function PurposeRowView({
  * @param props.onOpenPurpose - What tapping the purpose row does, or null where
  *        nothing has wired the screen behind it. The chevron follows the
  *        handler, so a row that leads nowhere is drawn as the statement it is.
+ * @param props.onAddPlanting - What the outlined control under the roll call
+ *        does, or null where nothing has wired the flow behind it. Same rule as
+ *        the two above: a control that leads nowhere is not drawn at all.
  */
 export function SpaceViewBody({
   space,
@@ -568,6 +606,7 @@ export function SpaceViewBody({
   onMark,
   onOpenGroup = null,
   onOpenPurpose = null,
+  onAddPlanting = null,
 }: {
   readonly space: SpaceView;
   readonly at: Date;
@@ -575,6 +614,7 @@ export function SpaceViewBody({
   readonly onMark: (plantingId: string, current: ReadinessMark) => void;
   readonly onOpenGroup?: ((plantingId: string) => void) | null;
   readonly onOpenPurpose?: (() => void) | null;
+  readonly onAddPlanting?: (() => void) | null;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const shortlisted = space.askingCount !== null;
@@ -599,6 +639,16 @@ export function SpaceViewBody({
         <TaskList at={at} tasks={space.tasks} units={units} />
         <GroupsView groups={space.groups} onOpenGroup={onOpenGroup} />
         <HoldingView space={space} />
+        {/*
+          The way in to adding a plant, under the roll call of what is growing
+          here "because that roll call is what it adds to". The chips and the
+          sentence a bare space draws in their place are the same slot, which is
+          why it follows both. `scenario-add-planting.html` also draws it as the
+          last thing above `This space`; the two readings differ only on a space
+          whose drawing has become a shortlist, and the roll call is the one the
+          card argues for.
+        */}
+        <AddPlantingControl onAddPlanting={onAddPlanting} />
         <QuietView space={space} />
         <ContainerSpecList onMark={onMark} outstanding={space.outstanding} specs={space.specs} />
         <PurposeRowView onOpenPurpose={onOpenPurpose} space={space} />

@@ -1,4 +1,5 @@
 import { countWord, countWordCapitalised } from '../day/copy';
+import type { WireReplanAdded } from '../generated/seeded-season';
 
 /**
  * Every sentence onboarding says, in one file.
@@ -144,6 +145,16 @@ export const COULD_NOT_PLANT_YOUR_GARDEN = 'I could not plant your garden';
 
 /** The same, for the flow that adds one more space. */
 export const COULD_NOT_ADD_THIS_SPACE = 'I could not add this space';
+
+/**
+ * The same again, for the flow that adds one plant to a space that exists.
+ *
+ * `scenario-add-planting.html` builds it out of the line above with the same
+ * verb swap the control below takes, and the captain took it as written on
+ * 17 August 2026: the agent's own *I*, no code on the surface, and none of the
+ * three words `voice-rules.html` bans.
+ */
+export const COULD_NOT_PLANT_THAT = 'I could not plant that';
 
 /** What sits under either heading, which is the same fact and the same remedy. */
 export const COULD_NOT_FINISH = 'Nothing has been lost. Try again when you have signal.';
@@ -1158,6 +1169,14 @@ export const ADD_THIS_SPACE = 'Add this space';
 export const ADDING_THIS_SPACE = 'Adding it...';
 
 /**
+ * The same control while the planting is written and the plan rebuilt.
+ *
+ * `ADDING_THIS_SPACE`'s own turn applied to this flow's verb, settled in the
+ * same breath. The label is the state, and the control never becomes a spinner.
+ */
+export const PLANTING_IT = 'Planting it...';
+
+/**
  * What the day says on the morning a new space rebuilt the plan.
  *
  * `garden-plot.html` owns this wording. It exists because of the decision of
@@ -1177,10 +1196,28 @@ export const ADDING_THIS_SPACE = 'Adding it...';
  * The second sentence is the reason, and it is the budget rule in the
  * gardener's own terms rather than a restatement of the first.
  *
+ * The noun is a counted slot as of 17 August 2026, settled by the captain on
+ * `scenario-add-planting.html`. Adding a plant rebuilds the plan for exactly the
+ * reason adding a space does, so it is the same event and the same sentence:
+ * "One word moves. Same hue, same mark, same absence of an action, same once and
+ * then never." Three answers were weighed and this is the one taken, over saying
+ * nothing for a plant, which the decision of 12 August 2026 rules out, and over
+ * a second sentence written for plants, which is two wordings of one settled
+ * line. It counts the way the jobs do, so a gardener who ticked two crops in one
+ * pass reads "your new plants".
+ *
  * @param moved - How many jobs already promised changed day or window.
+ * @param added - What the gardener had just added, and how many of them.
  * @returns The line on the quiet strip.
  */
-export function planMovedLine(moved: number): string {
+export function planMovedLine(moved: number, added: WireReplanAdded): string {
   const jobs = moved === 1 ? 'one job' : `${countWord(moved)} jobs`;
-  return `I have moved ${jobs} to fit your new space in. Your week is shared across the whole garden.`;
+  const thing = added.count === 1 ? ADDED_NOUN[added.noun] : `${ADDED_NOUN[added.noun]}s`;
+  return `I have moved ${jobs} to fit your new ${thing} in. Your week is shared across the whole garden.`;
 }
+
+/** The one word the sentence moves, which is the thing the gardener added. */
+const ADDED_NOUN: Readonly<Record<WireReplanAdded['noun'], string>> = {
+  space: 'space',
+  plant: 'plant',
+};

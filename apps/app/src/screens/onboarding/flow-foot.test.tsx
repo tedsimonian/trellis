@@ -2,15 +2,13 @@ import { render, screen } from '@testing-library/react-native';
 import { color, type ColorScheme } from '@trellis/design-tokens';
 import { describe, expect, it, vi } from 'vitest';
 
-import { NO_ANSWERS } from '../../onboarding/answers';
 import {
   COULD_NOT_FINISH,
   COULD_NOT_PLANT_YOUR_GARDEN,
   PLANTING_YOUR_GARDEN,
   plantLabel,
 } from '../../onboarding/copy';
-import { firstCursor } from '../../onboarding/flow';
-import type { OnboardingHandle, Phase } from '../../onboarding/use-onboarding';
+import type { Phase } from '../../onboarding/use-onboarding';
 import { ThemeProvider } from '../../theme';
 import { drawn, styleOf } from '../../ui/drawn.test-helper';
 import { FlowFoot } from './flow-foot';
@@ -45,57 +43,22 @@ vi.mock('../../use-theme', () => ({
 }));
 
 /** One crop ticked, which is all the control's label counts. */
-const PICKS = ['radish'];
-
-/**
- * A first-garden flow standing at its last question.
- *
- * Built rather than driven, for the reason `crops.test.tsx` states: what is
- * under test is what one state draws, and `startFor` would drag the device
- * location, the geocoder and the archive into a file that presses none of them.
- *
- * @param phase - Where the flow stands.
- * @returns The handle, with `finish` recorded and never pressed here.
- */
-function flowIn(phase: Phase): OnboardingHandle {
-  return {
-    state: {
-      kind: 'first-garden',
-      cursor: firstCursor('first-garden'),
-      answers: { ...NO_ANSWERS, picks: PICKS },
-      phase,
-      matches: [],
-      town: '',
-      plantsOpen: false,
-    },
-    catalogue: [],
-    room: { containers: null, plantings: null },
-    hasWayBack: true,
-    back: vi.fn(),
-    answer: vi.fn(),
-    choose: vi.fn(),
-    next: vi.fn(),
-    useMyLocation: vi.fn(),
-    typeATown: vi.fn(),
-    setTown: vi.fn(),
-    findTown: vi.fn(),
-    takeMatch: vi.fn(),
-    toggle: vi.fn(),
-    openPlants: vi.fn(),
-    growAnyway: vi.fn(),
-    finish: vi.fn(),
-  };
-}
+const PICKS = 1;
 
 /**
  * Draws the foot in one phase.
+ *
+ * The state is stated rather than driven, for the reason `crops.test.tsx`
+ * states: what is under test is what one state draws, and building a whole flow
+ * would drag the device location, the geocoder and the archive into a file that
+ * presses none of them.
  *
  * @param phase - Where the flow stands.
  */
 async function foot(phase: Phase): Promise<void> {
   await render(
     <ThemeProvider>
-      <FlowFoot flow={flowIn(phase)} />
+      <FlowFoot onFinish={() => undefined} state={{ kind: 'first-garden', picks: PICKS, phase }} />
     </ThemeProvider>,
   );
 }
@@ -134,7 +97,7 @@ describe('when the garden could not be planted', () => {
     await foot({ kind: 'failed', message: COULD_NOT_FINISH });
 
     const control = drawn(screen.getByRole('button'), 'ending control');
-    expect(screen.getByText(plantLabel(PICKS.length))).toBeTruthy();
+    expect(screen.getByText(plantLabel(PICKS))).toBeTruthy();
     expect(control.props['accessibilityState']).toMatchObject({ busy: false, disabled: false });
   });
 });

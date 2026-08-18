@@ -7,10 +7,12 @@ import { plantCount } from '../garden/planting';
 import { containerRung, spaceRung } from '../garden/scale';
 import {
   gardenCaps,
+  heldFromAddingAPlant,
   heldFromAddingASpace,
   plantingRoomIsSpent,
   refusesPick,
   roomForAFirstGarden,
+  roomForAPlant,
   roomForAnotherSpace,
 } from './caps';
 import { CURRENT_ALLOWANCES, CURRENT_TIER } from './plan';
@@ -169,6 +171,55 @@ describe('what stops a gardener adding a space', () => {
 
   it('is nothing at all on a plan that sets no ceiling', () => {
     expect(heldFromAddingASpace(gardenCaps([oneRowOf(1)], PLAN_ALLOWANCES.paid))).toBeNull();
+  });
+});
+
+describe('what stops a gardener adding a plant', () => {
+  /** A garden of one bed holding that many separate sowings. */
+  function rowsOf(sowings: number) {
+    return gardenSpaceOf({
+      id: 'space-1',
+      containers: [{ id: 'bed' }],
+      plantings: Array.from({ length: sowings }, (_, index) => ({
+        id: `row-${String(index)}`,
+        container: 'bed',
+        crop: 'radish',
+        quantity: 4,
+      })),
+    });
+  }
+
+  it('is the plantings ceiling, once a free garden holds every planting it may', () => {
+    const ceiling = FREE.garden.plantings ?? 0;
+    expect(heldFromAddingAPlant(gardenCaps([rowsOf(ceiling)], FREE))).toEqual({
+      cap: 'plantings',
+      ceiling,
+    });
+  });
+
+  it('is nothing at all while the garden has room for one more', () => {
+    expect(heldFromAddingAPlant(gardenCaps([oneRowOf(30)], FREE))).toBeNull();
+  });
+
+  it('is never the space or the container count, because this flow adds neither', () => {
+    // A garden at both of the other two ceilings and under this one. Adding a
+    // space is refused here and adding a plant is not, which is the whole
+    // difference between the two doors.
+    const full = Array.from({ length: FREE_GARDEN_SPACES }, (_, index) =>
+      gardenSpaceOf({
+        id: `space-${String(index)}`,
+        containers: [{ id: `bed-${String(index)}`, kind: 'grow_bag', quantity: 3 }],
+      }),
+    );
+    expect(heldFromAddingASpace(gardenCaps(full, FREE))).not.toBeNull();
+    expect(heldFromAddingAPlant(gardenCaps(full, FREE))).toBeNull();
+  });
+
+  it('offers a flow that adds no container none, and the plantings it has left', () => {
+    expect(roomForAPlant(gardenCaps([oneRowOf(1)], FREE))).toEqual({
+      containers: 0,
+      plantings: 9,
+    });
   });
 });
 

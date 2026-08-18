@@ -79,8 +79,7 @@ const LONG_SEASON = seasonOf(300);
  */
 const GENEROUS: SpaceFacts = {
   exposure: 'outdoor',
-  containerKind: 'raised_bed',
-  depthCm: 60,
+  containers: [{ kind: 'raised_bed', depthCm: 60 }],
   sunHours: 8,
   climate: LONG_SEASON,
   // Two days into the year, so nothing is ever narrowed out by the date here.
@@ -209,7 +208,10 @@ describe('what the bed itself rules out, which neither answer can change', () =>
   });
 
   it('turns a shallow container into a depth struggle, in the gardener own units', () => {
-    const list = listFor('trying_it', 'hour_plus', { ...GENEROUS, depthCm: 5 });
+    const list = listFor('trying_it', 'hour_plus', {
+      ...GENEROUS,
+      containers: [{ kind: 'raised_bed', depthCm: 5 }],
+    });
     const shallow = list.struggles.filter((row) => row.struggle?.kind === 'not_deep_enough');
     expect(shallow.length).toBeGreaterThan(0);
     expect(shallow[0]?.reason).toContain('5 cm');
@@ -235,7 +237,7 @@ describe('the reason on a row', () => {
   it('writes the depth in the units it was handed', () => {
     const metricList = shortlistFor({
       catalogue: CATALOGUE,
-      facts: { ...GENEROUS, depthCm: 5 },
+      facts: { ...GENEROUS, containers: [{ kind: 'raised_bed', depthCm: 5 }] },
       purpose: 'trying_it',
       timeBudget: 'hour_plus',
       depthOf: (centimetres) => `${String(centimetres)} cm`,
