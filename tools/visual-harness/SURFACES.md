@@ -187,6 +187,16 @@ The purpose row is the last thing on a space, and `garden-plot.html` argues for 
 A harness that could only photograph the fold could never review it.
 `scrolledToFoot` on the surface is what asks for the scroll, and it happens after the resize to the phone's width, because a box scrolled to its foot at one width is not at its foot at another.
 
+**Every other surface is photographed at the head, and that is said rather than assumed.**
+A press brings its control into view before it lands, on both routes, so a surface whose last step names a control below the fold would otherwise be photographed wherever that scroll left it.
+That is a fact about how the harness reached the screen and not about the screen, and the prototype is never scrolled at all.
+`garden-allotment-quiets` is where it was measured, on 18 August 2026: the prototype draws the quiet panel's heading on screen and the app draws it several hundred rows below the fold, so the click scrolled first and 78 per cent of the pair compared unrelated content.
+
+**That picture therefore holds the head of the space and not the disclosed panel**, and it is worth knowing before reading it.
+The app draws about 280 rows the design card's version of this screen does not, which is the crop chip row on a shortlisted space and two taller cards, so no scroll puts the panel where the prototype draws it.
+The panel is open all the same: the run waits on `The strawberry row`, which only the disclosed panel draws, before the shutter opens.
+So the arrival check is what proves the disclosure and the picture is what proves the screen it opened on, and the two app pictures of the allotment are alike until the chip row question is settled.
+
 A step that opens an animated surface is waited out rather than raced: `STEP_SETTLE_MS` in `src/app-web.ts` is the longest motion the design system states plus a margin, so a picture is never taken part way through one.
 
 ## The device route

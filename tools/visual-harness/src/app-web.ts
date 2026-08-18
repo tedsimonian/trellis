@@ -891,26 +891,56 @@ async function blurTheLastPress(): Promise<void> {
 }
 
 /**
- * Scrolls every scrolling box on the page to its own foot.
+ * Which end of its own scrolling boxes a picture is taken at.
  *
- * For a surface whose subject is below the fold. The Garden tab's purpose row is
- * the one that needs it, and `garden-plot.html` is explicit that being below the
- * fold is the design rather than an accident: "on a space as full as this one
- * the row is below the fold and is reached by scrolling the space the gardener
- * is already looking at, which is the right trade". A harness that could only
- * photograph the fold could never review it.
+ * `head` is where every screen lands and where the prototype is drawn. `foot` is
+ * for the one surface whose subject the design system puts below the fold.
+ */
+type ScrollEdge = 'head' | 'foot';
+
+/** Where `scrollTop` is put for each end, as the browser's own expression. */
+const SCROLL_TOP_AT: Readonly<Record<ScrollEdge, string>> = {
+  head: '0',
+  foot: 'box.scrollHeight',
+};
+
+/**
+ * Scrolls every scrolling box on the page to one of its own ends.
+ *
+ * **The foot** is for a surface whose subject is below the fold. The Garden
+ * tab's purpose row is the one that needs it, and `garden-plot.html` is explicit
+ * that being below the fold is the design rather than an accident: "on a space
+ * as full as this one the row is below the fold and is reached by scrolling the
+ * space the gardener is already looking at, which is the right trade". A harness
+ * that could only photograph the fold could never review it.
+ *
+ * **The head** is every other surface, and it is stated rather than assumed
+ * because a press moves the page. `clickByName` presses through the developer
+ * tools, which bring a control into view before clicking it, so a surface whose
+ * last step names a control below the fold is photographed wherever that scroll
+ * left it. That is a fact about how the harness reached the screen and not about
+ * the screen, and the prototype is never scrolled at all, so the two sides then
+ * hold different content in the same rows.
+ *
+ * `garden-allotment-quiets` is where that was measured, on 18 August 2026: the
+ * prototype draws its quiet panel's heading at row 611, on screen, and the app
+ * draws it several hundred rows below the fold, so the click scrolled first and
+ * 78 per cent of the pair compared unrelated content. Judged at the head the two
+ * pictures are of the same rows again.
  *
  * Every box rather than a named one, because a React Native `ScrollView` is a
  * plain overflowing element on the web with no handle of its own to ask for.
  * On a 412dp phone screen only one box on any of these surfaces scrolls at all,
  * so the sweep and a named lookup reach the same element.
+ *
+ * @param edge - Which end of each box to put the picture at.
  */
-async function scrollToFoot(): Promise<void> {
+async function scrollEveryBoxTo(edge: ScrollEdge): Promise<void> {
   await chrome.evaluate(`() => {
     const boxes = Array.from(document.querySelectorAll('*')).filter(
       (node) => node.scrollHeight - node.clientHeight > 1,
     );
-    for (const box of boxes) box.scrollTop = box.scrollHeight;
+    for (const box of boxes) box.scrollTop = ${SCROLL_TOP_AT[edge]};
     return String(boxes.length);
   }`);
 }
@@ -1017,7 +1047,10 @@ async function capture(
   await chrome.resizeToFrame(context.frame);
   // After the resize and not before it. A layout at another width is a reflow,
   // and a box scrolled to its foot at one width is not at its foot at another.
-  if (surface.scrolledToFoot === true) await scrollToFoot();
+  // Said for both ends rather than only for the foot: the presses above reach a
+  // control by scrolling to it, so where the picture is taken from is decided
+  // here rather than left to whichever step happened to be last.
+  await scrollEveryBoxTo(surface.scrolledToFoot === true ? 'foot' : 'head');
   await trace.measure('still', async () => await chrome.waitUntilStill(), describeStillness);
 
   const file = join(
