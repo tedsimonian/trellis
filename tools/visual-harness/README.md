@@ -279,13 +279,31 @@ It photographed whatever was already on the phone and took the surface name on t
 It now walks the phone itself, checks it arrived, and refuses to open the shutter until it has.
 
 ```
-pnpm app:start                                   # the phone attaches over the network
 pnpm shots:app --via device                      # every surface a phone can be driven to, both palettes
 pnpm shots:app --via device --surface garden     # or just one
 ```
 
 `--serial <id>` names the handset when `adb` can see more than one.
 Without it a single attached phone is used and two are refused by name.
+
+### It photographs the installed build, never the working tree
+
+This is the first thing to know about the route and it used to say the opposite.
+The pictures are of whatever APK is on the handset at the moment the shutter opens.
+Nothing here bundles, serves or uploads anything, and a change in the checkout reaches the pictures only once a build carrying it is installed.
+
+**`pnpm app:start` does nothing for this route unless the phone carries a `development` build.**
+The README said to run it first until 18 August 2026, and on the captain's own handset that line was inert: the installed package was the `preview` profile, which is `developmentClient: false`, so it carries `expo-updates`, has no dev launcher, loads its own embedded bundle and never asks Metro for anything.
+Measured on 17 August 2026, the dev server was started and the deep link sent, and Metro logged no bundle request at all while the app came up and drew perfectly from its own bundle.
+It cost the first twenty minutes of that run.
+
+**To photograph a commit, install the build EAS made from it.**
+`pnpm eas build:list --platform android` names each build with the commit it came from, and the artefact installs over the one already on the phone with `adb install -r <file>`: same package and same signing certificate, so Android upgrades it rather than refusing it and no gardener data is cleared.
+An update cannot stand in for that where the native fingerprint moved, because a fingerprint change makes the next artefact a build rather than an update and an older binary can never receive it.
+Only a phone carrying a `development` profile build attaches to `pnpm app:start`, and that is the one case where the pictures are of the working tree.
+
+The counterpart is worth stating plainly: a browser picture proves the source draws, and a phone picture proves the installed app draws.
+They are different claims, and reading a phone picture as evidence about the checkout is the mistake this section exists to prevent.
 
 ### What drives it
 
@@ -335,10 +353,25 @@ Two gates stand between the phone and a file, and neither can be turned off.
 
 **The arrival check**, which is the same claim the browser route makes and read off the only part of a phone that states it.
 A browser run reads `document.title`; a phone has no document and every screen in this app draws with `headerShown: false`, so there is nothing to read.
-The tab bar is read instead: it is the only thing in the app that sets `accessibilityState`'s `selected`, so a surface that is a destination has to show its own tab selected, and a surface pushed over a destination has to show no tab selected at all.
-That is exactly what `titledWhen` in the catalogue already says, so one field decides both routes.
+The four destinations are read instead: the current one is the only thing in the app that sets `accessibilityState`'s `selected`.
+So a surface that is a destination has to show its own destination selected, and a surface pushed over one has to show whatever its panel truthfully draws.
 On top of it the run waits for the sentence only that surface draws, out of the same `drawnWhen` the browser route waits on.
 A picture filed under the wrong name is worse than no picture, so a flow that cannot prove where it is fails and photographs nothing.
+
+**What a pushed screen can truthfully claim depends on the panel, and that is the whole of it.**
+Below `layout.bandMediumFrom` the destinations stand at the foot as a bar, `navigation.tsx` takes the bar away behind a pushed screen, and nothing is current.
+From that width they stand on the leading edge as a rail, the same file deliberately keeps the rail up, and the destination the gardener came from is still marked.
+So the check asks the question the panel poses: no destination current under the threshold, and the named destination current at or above it, which is the stronger of the two claims because a screen pushed from the wrong tab still fails.
+The threshold is read off `layout.bandMediumFrom` rather than written here, so moving it in the design system moves this route with it.
+
+It was the flat claim until 18 August 2026, and on the captain's 707dp panel that made eight of the eighteen pictures unobtainable: `account`, `place`, `place-source` and `garden-purpose` in both palettes, each reached correctly and then refused, at ninety seconds to five minutes an attempt.
+Every surface it bit is one the responsive work changed, and no browser run could have found it, because the browser route photographs at 412dp where no rail is drawn.
+
+**A step scrolls to its own control when the control cannot be seen.**
+The browser presses through the developer tools, which bring an element into view before the click, so a step naming a control below the fold has always worked there and did not work on a phone.
+The purpose row at the foot of a space is the case: on the captain's handset it is below the fold on both panels, and the unfolded panel is 823dp tall, which is 82dp shorter than the folded one and 11dp shorter than the 812dp every design card is drawn at.
+Unfolding a phone reads as more room and vertically it is less, so a flow that assumes a row is on screen is assuming a height no panel of that handset has.
+The scroll is guarded on the control being off screen entirely, because Maestro brings a partly visible element fully into view and that would move a screen the shutter is about to take.
 
 **The foreground check**, which is about somebody's privacy and not about correctness.
 A blind full-screen capture takes a picture of whatever is open, and when this phone was first measured for this route that was WhatsApp.
@@ -372,6 +405,26 @@ Two refusals are not that.
 Signing out to photograph the signed-out screens would sign the captain out of their own garden, and `diary-filed` is reached by answering a real job, which would file a real entry in a real diary.
 Both are refused because the cost is the captain's and not the harness's to spend.
 
+### A quiet garden is a named skip, not the end of the run
+
+Three surfaces are recognised by the day's job card, and a garden with nothing to do draws none.
+That is a true statement about the garden rather than a fault in the instrument, so the run names each picture it could not take, says what the phone never drew, counts them at the end and carries on.
+
+```
+tasks.light.device-369dp  skipped: nothing on the phone drew "Not today"
+...
+6 of the pictures were not taken, because the garden on this phone is not drawing them today.
+```
+
+The exit code stays non-zero for the two cases that really are the instrument failing: a picture that could not be written, and a flow that arrived somewhere else.
+The second is what the chrome check catches, and it names a destination rather than anything a garden decides, which is what lets the two be told apart.
+`notDrawnToday` in `src/app-device.ts` is that rule.
+
+Until 18 August 2026 the first such refusal ended the whole run.
+`tasks` is first in the catalogue, so on the captain's own quiet garden the no-flags command, which is the one this README documents, exited at the first surface and photographed none of the other seventeen.
+
+A garden is asked once per surface and not once per palette, because whether the day has a job on it is a fact about the season rather than about the light.
+
 ### When it refuses, Maestro has the evidence
 
 A run that cannot prove where it is photographs nothing, which leaves the question of what was actually on the screen.
@@ -394,7 +447,7 @@ That is the responsive work the captain has asked for rather than a defect this 
 
 **Three surfaces need a garden that is asking for something.**
 `tasks`, `task-detail` and `task-detail-expanded` are recognised by a job card, and a quiet day draws none.
-They are refused on such a day rather than photographed empty.
+They are skipped by name on such a day rather than photographed empty.
 
 ### What it proves that the browser route does not
 

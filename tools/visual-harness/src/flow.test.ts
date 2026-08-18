@@ -4,11 +4,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { REPO_ROOT } from '@trellis/config';
+import { tokens } from '@trellis/design-tokens';
 import { describe, expect, it } from 'vitest';
 import { parseAllDocuments } from 'yaml';
 
 import { whatCannotBeDriven } from './app-device.js';
-import { THEMES } from './device.js';
+import { THEMES, type Theme } from './device.js';
 import { appIdIn, drivable, flowFor, literal, unreachableReason } from './flow.js';
 import { APP_SURFACES, type AppSurface } from './surfaces.js';
 
@@ -26,6 +27,38 @@ import { APP_SURFACES, type AppSurface } from './surfaces.js';
 
 /** The package a generated flow launches, which is not what these tests are about. */
 const ANY_APP_ID = 'com.example.app';
+
+/**
+ * A panel narrow enough that the four destinations stand at the foot as a bar.
+ *
+ * The design system's own drawn width, and the cover panel of the captain's
+ * handset is 369dp, so both sit below `layout.bandMediumFrom`.
+ */
+const BAR_WIDTH_DP = tokens.layout.bandMediumFrom - 1;
+
+/**
+ * A panel wide enough that the four destinations stand beside the content as a
+ * rail.
+ *
+ * The captain's unfolded panel is 707dp, which is what every measurement in
+ * this file's rail cases was taken on.
+ */
+const RAIL_WIDTH_DP = 707;
+
+/**
+ * A flow for one surface, on a panel that draws the bar.
+ *
+ * Most of this file is about what a flow says whatever panel it is driving, so
+ * the narrow panel is the default and a rail case names its width.
+ *
+ * @param name - The surface's name.
+ * @param theme - The palette.
+ * @param widthDp - The panel's width, defaulting to one that draws the bar.
+ * @returns The generated flow.
+ */
+function flow(name: string, theme: Theme, widthDp: number = BAR_WIDTH_DP): string {
+  return flowFor(surface(name), theme, ANY_APP_ID, widthDp);
+}
 
 /** Every surface the driven route can reach, which is what most of this file is over. */
 const DRIVABLE = drivable(APP_SURFACES);
@@ -105,6 +138,21 @@ function sectionPressing(flow: string, step: string): string {
 }
 
 /**
+ * The part of a step that reads the control's name three ways and presses it.
+ *
+ * Two things stand in front of it and neither is a reading: the scroll that
+ * brings a control below the fold into reach, which is conditional too, and the
+ * assertion that the control is on the screen at all.
+ *
+ * @param section - The block that presses one step.
+ * @returns The three readings and nothing before them.
+ */
+function readingsIn(section: string): string {
+  const asserted = section.slice(section.indexOf('- assertVisible:'));
+  return asserted.slice(asserted.indexOf('- runFlow:'));
+}
+
+/**
  * The two documents a flow file holds, refusing a duplicate key.
  *
  * The duplicate is the point. A `when:` block carrying two `notVisible` keys
@@ -164,7 +212,7 @@ describe('what a phone can be driven to', () => {
   });
 
   it('refuses to write a flow for a surface it cannot reach', () => {
-    expect(() => flowFor(surface('onboarding-live'), 'light', ANY_APP_ID)).toThrow(
+    expect(() => flow('onboarding-live', 'light')).toThrow(
       /^onboarding-live cannot be driven on a phone, because /u,
     );
   });
@@ -190,7 +238,7 @@ describe('a generated flow', () => {
   it.each(DRIVABLE.flatMap((each) => THEMES.map((theme) => [each.name, theme] as const)))(
     '%s.%s is well formed YAML with no key written twice',
     (name, theme) => {
-      const { config, commands } = documents(flowFor(surface(name), theme, ANY_APP_ID));
+      const { config, commands } = documents(flow(name, theme));
       expect(config).toStrictEqual({ appId: ANY_APP_ID });
       expect(Array.isArray(commands)).toBe(true);
     },
@@ -199,7 +247,7 @@ describe('a generated flow', () => {
   it.each(DRIVABLE.map((each) => [each.name] as const))(
     '%s uses only commands Maestro has',
     (name) => {
-      const { commands } = documents(flowFor(surface(name), 'dark', ANY_APP_ID));
+      const { commands } = documents(flow(name, 'dark'));
       const named = commandsIn(commands);
       expect(named.filter((command) => !COMMANDS.has(command))).toStrictEqual([]);
       expect(named.length).toBeGreaterThan(0);
@@ -207,8 +255,8 @@ describe('a generated flow', () => {
   );
 
   it('opens cold, so a screen the last run left up cannot be photographed as this one', () => {
-    const flow = flowFor(surface('tasks'), 'light', ANY_APP_ID);
-    expect(commandsIn(documents(flow).commands).slice(0, 2)).toStrictEqual([
+    const written = flow('tasks', 'light');
+    expect(commandsIn(documents(written).commands).slice(0, 2)).toStrictEqual([
       'stopApp',
       'launchApp',
     ]);
@@ -219,7 +267,8 @@ describe('a generated flow', () => {
       // The command and not the text: the flow says in a comment why it does
       // not clear the state, so the word is in the file on purpose. `launchApp`
       // parsing to a bare string is what proves it was written with no options.
-      const commands = documents(flowFor(each, 'light', ANY_APP_ID)).commands as unknown[];
+      const commands = documents(flowFor(each, 'light', ANY_APP_ID, BAR_WIDTH_DP))
+        .commands as unknown[];
       expect(commands).toContain('launchApp');
       expect(JSON.stringify(commands)).not.toContain('clearState');
     }
@@ -228,26 +277,27 @@ describe('a generated flow', () => {
   it.each(DRIVABLE.map((each) => [each.name, each.steps] as const))(
     '%s presses the same controls the web route presses, in the same order',
     (name, steps) => {
-      const sections = stepSections(flowFor(surface(name), 'light', ANY_APP_ID));
+      const sections = stepSections(flow(name, 'light'));
       expect(sections.map((section) => section.name)).toStrictEqual([...steps]);
     },
   );
 
   it('reads a step three ways, narrowest first, the way the web route reads it', () => {
-    const section = sectionPressing(flowFor(surface('place'), 'light', ANY_APP_ID), 'Zone');
+    const section = sectionPressing(flow('place', 'light'), 'Zone');
     // The same three readings `controls.ts` uses: the whole name, the name from
     // its beginning, and the name anywhere in a longer one.
     expect(section).toContain('text: "(?i)Zone"');
     expect(section).toContain('text: "(?i)Zone.*"');
     expect(section).toContain('text: "(?i).*Zone.*"');
-    // Measured from the first conditional block, because the step opens by
-    // asserting the widest reading is on the screen at all.
-    const blocks = section.slice(section.indexOf('- runFlow:'));
+    // Measured from the first conditional block that presses, because the step
+    // opens by scrolling to the control if it cannot be seen and then asserting
+    // the widest reading is on the screen at all.
+    const blocks = readingsIn(section);
     expect(blocks.indexOf('"(?i)Zone"')).toBeLessThan(blocks.indexOf('"(?i).*Zone.*"'));
   });
 
   it('proves the control is on the screen before any reading of it is pressed', () => {
-    const section = sectionPressing(flowFor(surface('place'), 'light', ANY_APP_ID), 'Zone');
+    const section = sectionPressing(flow('place', 'light'), 'Zone');
     expect(section.indexOf('- assertVisible:\n      text: "(?i).*Zone.*"')).toBeLessThan(
       section.indexOf('- runFlow:'),
     );
@@ -257,15 +307,15 @@ describe('a generated flow', () => {
     // The widest block once carried only the `notVisible` half, which a press
     // by a narrower block satisfies: the control it wants is gone because it
     // has already been pressed. Every block asks whether it matches something.
-    const section = sectionPressing(flowFor(surface('place'), 'light', ANY_APP_ID), 'Zone');
-    const guards = section.split('- runFlow:').slice(1);
+    const section = sectionPressing(flow('place', 'light'), 'Zone');
+    const guards = readingsIn(section).split('- runFlow:').slice(1);
     expect(guards).toHaveLength(3);
     for (const guard of guards) expect(guard).toContain('visible:');
     expect(guards.filter((guard) => guard.includes('notVisible:'))).toHaveLength(2);
   });
 
   it('refuses a step that names more than one control rather than pressing either', () => {
-    const section = sectionPressing(flowFor(surface('place'), 'light', ANY_APP_ID), 'Zone');
+    const section = sectionPressing(flow('place', 'light'), 'Zone');
     // `index: 1` is the second match. Asserting there is none is `pickControl`'s
     // "exactly one" rule, written in Maestro's own vocabulary.
     expect(section).toContain(
@@ -274,14 +324,15 @@ describe('a generated flow', () => {
   });
 
   it('waits for the words only this surface draws', () => {
-    expect(flowFor(surface('place'), 'dark', ANY_APP_ID)).toContain(
+    expect(flow('place', 'dark')).toContain(
       `text: "(?i).*${literal(surface('place').drawnWhen)}.*"`,
     );
   });
 
   it('proves a destination is the current one where the surface is a destination', () => {
-    const flow = flowFor(surface('garden'), 'light', ANY_APP_ID);
-    expect(flow).toContain('- assertVisible:\n    text: "(?i)^(Garden)$"\n    selected: true');
+    expect(flow('garden', 'light')).toContain(
+      '- assertVisible:\n    text: "(?i)^(Garden)$"\n    selected: true',
+    );
   });
 
   it('proves no destination is current where a sheet covers the bar, though a tab is under it', () => {
@@ -290,48 +341,109 @@ describe('a generated flow', () => {
     // true half: nothing is showing as current.
     const sheet = surface('season-sheet');
     expect(sheet.titledWhen).toBe('Tasks');
-    const flow = flowFor(sheet, 'light', ANY_APP_ID);
-    expect(flow).toContain(
-      '- assertNotVisible:\n    text: "(?i)^(Tasks|Garden|Diary|You)$"\n    selected: true',
-    );
-    expect(flow).not.toContain('- assertVisible:\n    text: "(?i)^(Tasks)$"');
+    for (const widthDp of [BAR_WIDTH_DP, RAIL_WIDTH_DP]) {
+      const written = flowFor(sheet, 'light', ANY_APP_ID, widthDp);
+      expect(written).toContain(
+        '- assertNotVisible:\n    text: "(?i)^(Tasks|Garden|Diary|You)$"\n    selected: true',
+      );
+      expect(written).not.toContain('- assertVisible:\n    text: "(?i)^(Tasks)$"');
+    }
   });
 
-  it('proves no destination is current where the surface is pushed over one', () => {
-    const flow = flowFor(surface('task-detail'), 'light', ANY_APP_ID);
-    expect(flow).toContain(
+  it('proves no destination is current where a bar is under the surface it pushed', () => {
+    expect(flow('task-detail', 'light')).toContain(
       '- assertNotVisible:\n    text: "(?i)^(Tasks|Garden|Diary|You)$"\n    selected: true',
     );
+  });
+
+  it.each([
+    ['task-detail', 'Tasks'],
+    ['garden-purpose', 'Garden'],
+    ['account', 'You'],
+    ['place-source', 'You'],
+  ])('proves %s came off %s, because a rail stays beside a pushed screen', (name, destination) => {
+    // The chrome check used to assert that no destination was current, which
+    // is true of a bar and false of a rail. `navigation.tsx` keeps the rail up
+    // behind a pushed screen and says why, so on the captain's 707dp panel the
+    // run reached the right screen and then refused to photograph it: eight of
+    // eighteen pictures, measured 17 August 2026.
+    const written = flow(name, 'light', RAIL_WIDTH_DP);
+    expect(written).toContain(
+      `- assertVisible:\n    text: "(?i)^(${destination})$"\n    selected: true`,
+    );
+    expect(written).not.toContain(
+      '- assertNotVisible:\n    text: "(?i)^(Tasks|Garden|Diary|You)$"',
+    );
+  });
+
+  it('asks the same question of a destination whichever way the destinations stand', () => {
+    const bar = flow('garden', 'light');
+    const rail = flow('garden', 'light', RAIL_WIDTH_DP);
+    expect(rail).toBe(bar);
+  });
+
+  it('reads the rail width off the design system rather than restating it', () => {
+    // One dp either side of the token, so the threshold cannot drift without
+    // this failing. `railBeside` in `apps/app/src/layout/width.ts` is the app's
+    // own reader of the same figure.
+    const below = flow('account', 'light', tokens.layout.bandMediumFrom - 1);
+    const at = flow('account', 'light', tokens.layout.bandMediumFrom);
+    expect(below).toContain('- assertNotVisible:');
+    expect(at).toContain('- assertVisible:\n    text: "(?i)^(You)$"\n    selected: true');
   });
 
   it.each(DRIVABLE.map((each) => [each.name] as const))(
     '%s checks it arrived after its last step and never before',
     (name) => {
-      const flow = flowFor(surface(name), 'light', ANY_APP_ID);
-      const arrival = flow.indexOf('# The picture is named after a surface');
+      const written = flow(name, 'light');
+      const arrival = written.indexOf('# The picture is named after a surface');
       expect(arrival).toBeGreaterThan(-1);
-      for (const section of stepSections(flow)) {
-        expect(flow.indexOf(section.body)).toBeLessThan(arrival);
+      for (const section of stepSections(written)) {
+        expect(written.indexOf(section.body)).toBeLessThan(arrival);
       }
     },
   );
 
   it('scrolls to the words it is named after where the design system puts them below the fold', () => {
-    expect(flowFor(surface('garden-foot'), 'light', ANY_APP_ID)).toContain('- scrollUntilVisible:');
-    expect(flowFor(surface('garden'), 'light', ANY_APP_ID)).not.toContain('- scrollUntilVisible:');
+    const foot = flow('garden-foot', 'light');
+    const scroll = foot.slice(foot.indexOf('# Below the fold on purpose'));
+    expect(scroll).toContain('- scrollUntilVisible:');
+    expect(flow('garden', 'light')).not.toContain('# Below the fold on purpose');
+  });
+
+  it('scrolls to a control it cannot see before pressing it, the way the web route does', () => {
+    // `garden-purpose` presses the purpose row, which sits below the fold on
+    // both panels of the captain's handset. The browser presses through the
+    // developer tools, which bring an element into view first; a phone scrolls
+    // only when a command says to. Measured 17 August 2026.
+    const section = sectionPressing(flow('garden-purpose', 'light'), 'What this bed is for');
+    const scroll = section.indexOf('- scrollUntilVisible:');
+    expect(scroll).toBeGreaterThan(-1);
+    expect(scroll).toBeLessThan(section.indexOf('- assertVisible:'));
+    expect(section).toContain('          optional: true');
+  });
+
+  it('scrolls only for a control that cannot be seen at all', () => {
+    // Maestro scrolls a partly visible element fully into view, which would move
+    // a screen the shutter is about to take: `task-detail-expanded` presses a
+    // disclosure that opens in place.
+    const section = sectionPressing(flow('task-detail-expanded', 'light'), 'Why now?');
+    const scroll = section.slice(0, section.indexOf('- scrollUntilVisible:'));
+    expect(scroll).toContain('notVisible:');
   });
 
   it.each([
     ['light', 'Light'],
     ['dark', 'Dark'],
   ] as const)("sets the palette to %s on the app's own theme row", (theme, answer) => {
-    const flow = flowFor(surface('tasks'), theme, ANY_APP_ID);
-    expect(flow).toContain(`- assertVisible:\n    text: "(?i).*Theme, ${answer}.*"`);
+    expect(flow('tasks', theme)).toContain(
+      `- assertVisible:\n    text: "(?i).*Theme, ${answer}.*"`,
+    );
   });
 
   it('differs between the palettes only in the answer it asks the row for', () => {
-    const light = flowFor(surface('tasks'), 'light', ANY_APP_ID);
-    const dark = flowFor(surface('tasks'), 'dark', ANY_APP_ID);
+    const light = flow('tasks', 'light');
+    const dark = flow('tasks', 'dark');
     expect(light.replaceAll('Theme, Light', 'Theme, Dark').replace(', light.', ', dark.')).toBe(
       dark,
     );
@@ -346,9 +458,7 @@ describe('a name with a regular expression in it', () => {
   });
 
   it('reaches the flow escaped, so a control called Why now? is pressed and not guessed at', () => {
-    expect(flowFor(surface('task-detail-expanded'), 'light', ANY_APP_ID)).toContain(
-      'text: "(?i)Why now\\\\?"',
-    );
+    expect(flow('task-detail-expanded', 'light')).toContain('text: "(?i)Why now\\\\?"');
   });
 });
 
@@ -385,18 +495,32 @@ function maestroInstalled(): boolean {
  *
  * Every flow rather than a sample would be right and is not affordable: Maestro
  * starts a JVM per file and takes about five seconds over each, so the whole
- * catalogue would put two minutes on the suite. These four are the shapes the
+ * catalogue would put two minutes on the suite. These are the shapes the
  * generator can produce, which is what the check is really over: a surface with
  * no steps, one with steps under a destination, one pushed over a destination
- * with a name carrying a regular expression in it, and one scrolled.
+ * with a name carrying a regular expression in it, one scrolled, and a pushed
+ * screen on each of the two arrangements of the destinations, because the
+ * chrome check they carry is a different command.
  */
-const SHAPES = ['tasks', 'garden', 'task-detail-expanded', 'garden-foot'];
+const SHAPES: readonly (readonly [string, number])[] = [
+  ['tasks', BAR_WIDTH_DP],
+  ['garden', BAR_WIDTH_DP],
+  ['task-detail-expanded', BAR_WIDTH_DP],
+  ['garden-foot', BAR_WIDTH_DP],
+  ['garden-purpose', BAR_WIDTH_DP],
+  ['garden-purpose', RAIL_WIDTH_DP],
+];
 
 describe('Maestro itself', () => {
-  it.skipIf(!maestroInstalled()).each(SHAPES)('accepts the flow for %s', (name) => {
-    const directory = mkdtempSync(join(tmpdir(), 'trellis-flow-'));
-    const file = join(directory, `${name}.yaml`);
-    writeFileSync(file, flowFor(surface(name), 'dark', ANY_APP_ID));
-    expect(execFileSync('maestro', ['check-syntax', file], { encoding: 'utf8' }).trim()).toBe('OK');
-  });
+  it.skipIf(!maestroInstalled()).each(SHAPES)(
+    'accepts the flow for %s at %idp',
+    (name, widthDp) => {
+      const directory = mkdtempSync(join(tmpdir(), 'trellis-flow-'));
+      const file = join(directory, `${name}.${String(widthDp)}.yaml`);
+      writeFileSync(file, flow(name, 'dark', widthDp));
+      expect(execFileSync('maestro', ['check-syntax', file], { encoding: 'utf8' }).trim()).toBe(
+        'OK',
+      );
+    },
+  );
 });

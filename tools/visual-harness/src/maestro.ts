@@ -73,12 +73,39 @@ const NO_MAESTRO =
   'Maestro is not on the path. Install it with `curl -fsSL https://get.maestro.mobile.dev | bash`, which puts it in ~/.maestro/bin, and open a new shell.';
 
 /**
+ * A Maestro command that failed, carrying everything it printed.
+ *
+ * The message is the tail, because that is what a person reads. The whole
+ * output is kept beside it because a caller has to be able to tell one kind of
+ * failure from another, and the only place that is written down is the command
+ * Maestro stopped on: it prints each command with its own selector and a mark
+ * against it. `notDrawnToday` in `app-device.ts` is the one reader, and it is
+ * how a garden with nothing to do is told from a phone that went somewhere
+ * else.
+ */
+export class MaestroFailure extends Error {
+  /** Everything Maestro printed, on both streams. */
+  readonly output: string;
+
+  /**
+   * @param message - What to tell the person who ran this.
+   * @param output - Everything Maestro printed.
+   */
+  constructor(message: string, output: string) {
+    super(message);
+    this.name = 'MaestroFailure';
+    this.output = output;
+  }
+}
+
+/**
  * Runs one Maestro command and hands back what it printed.
  *
  * @param args - The command and its arguments.
  * @param what - What the command was for, which heads a failure.
  * @returns Its output.
- * @throws {Error} When Maestro is missing, or when the command failed.
+ * @throws {Error} When Maestro is missing.
+ * @throws {MaestroFailure} When the command failed.
  */
 function run(args: readonly string[], what: string): string {
   try {
@@ -88,7 +115,8 @@ function run(args: readonly string[], what: string): string {
     });
   } catch (failure) {
     if (missing(failure)) throw new Error(NO_MAESTRO);
-    throw new Error(`${what}\n${commandOutput(failure).slice(-OUTPUT_QUOTED)}`);
+    const printed = commandOutput(failure);
+    throw new MaestroFailure(`${what}\n${printed.slice(-OUTPUT_QUOTED)}`, printed);
   }
 }
 
@@ -102,7 +130,7 @@ function run(args: readonly string[], what: string): string {
  * generator can produce.
  *
  * @param path - The flow file.
- * @throws {Error} When Maestro will not accept it.
+ * @throws {MaestroFailure} When Maestro will not accept it.
  */
 export function checkSyntax(path: string): void {
   run(['check-syntax', path], `Maestro refused ${path}.`);
@@ -118,7 +146,7 @@ export function checkSyntax(path: string): void {
  * @param path - The flow file.
  * @param serial - The phone to drive.
  * @returns What Maestro printed, which is its own tree of commands.
- * @throws {Error} When the flow did not reach the surface.
+ * @throws {MaestroFailure} When the flow did not reach the surface.
  */
 export function runFlow(path: string, serial: string): string {
   return run(

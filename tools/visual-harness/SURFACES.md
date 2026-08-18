@@ -240,10 +240,15 @@ A phone drives the gardener's own garden, so a sentence out of the seeded one is
 `season-sheet` is the other: its sheet covers the tab bar, so the chrome half of its arrival check is the one a pushed screen makes rather than the one a destination makes, through `coversTheTabBar`.
 Neither is a looser check. Both are the same claim made against something that is true on a phone.
 
-**Two of the thirteen depend on the day.**
-`task-detail` and `task-detail-expanded` are reached by pressing the day's job card, and the captain's own garden had no job at all on 14 August 2026: the day drew "Nothing needs you today."
+**Three of the thirteen depend on the day.**
+`tasks`, `task-detail` and `task-detail-expanded` are recognised by the day's job card, and the captain's own garden had no job at all on 14 or 17 August 2026: the day drew "Nothing needs you today."
 They are refused by the arrival check on such a day rather than photographed empty, which is correct and is not a defect.
 Capture them on a day the garden is asking for something.
+
+**A refusal of that kind is a named skip and not the end of the run.**
+`tasks` is first in this table, so until 18 August 2026 the no-flags command exited at it and photographed none of the other seventeen surfaces on a quiet garden.
+A run now names each picture it could not take, says what the phone never drew, counts them at the end and carries on.
+`notDrawnToday` in `src/app-device.ts` is the rule: a flow that stopped looking for something only the gardener's own garden can offer is a skip, and the two cases that are the instrument failing still end the run non-zero, which are a picture that could not be written and a flow that arrived somewhere else.
 
 ## Adding a surface
 

@@ -25,9 +25,15 @@ import {
   type FrameRecord,
   type PhoneDisplay,
 } from './adb.js';
-import { captureFileName, DEVICE_HEIGHT, DEVICE_WIDTH, type Theme } from './device.js';
-import { appIdIn, flowFor, unreachableReason } from './flow.js';
-import { runFlow } from './maestro.js';
+import {
+  captureFileName,
+  DEVICE_HEIGHT,
+  DEVICE_WIDTH,
+  type DeviceSide,
+  type Theme,
+} from './device.js';
+import { appIdIn, flowFor, subjectsOf, unreachableReason } from './flow.js';
+import { MaestroFailure, runFlow } from './maestro.js';
 import { missedScreens, screensOf, type Screen } from './screens.js';
 import type { AppSurface } from './surfaces.js';
 import { formatDuration, formatSpans, startTrace } from './trace.js';
@@ -152,6 +158,18 @@ interface Capture extends FrameRecord {
   readonly theme: Theme;
 }
 
+/** Everything a capture needs that is the same for every picture in a run. */
+interface CaptureContext {
+  /** The phone to drive. */
+  readonly serial: string;
+  /** The package a flow launches. */
+  readonly appId: string;
+  /** What the phone calls itself. */
+  readonly model: string;
+  /** Where the picture and the flow go. */
+  readonly outputDirectory: string;
+}
+
 /** Where a run leaves the flow it generated, so a failure can be re-run by hand. */
 function flowFileName(surface: AppSurface, theme: Theme, screen: Screen): string {
   return `${surface.name}.${theme}.${screen.side}.flow.yaml`;
@@ -182,27 +200,19 @@ function shutter(serial: string, packageName: string): { png: Buffer; display: P
  * @param surface - The surface to reach.
  * @param theme - The palette to draw it in.
  * @param screen - The screen the phone is currently on.
- * @param context.serial - The phone to drive.
- * @param context.appId - The package a flow launches.
- * @param context.model - What the phone calls itself.
- * @param context.outputDirectory - Where the picture and the flow go.
+ * @param context - The phone, the package, the model and the directory.
  * @returns The picture, and what unit it is in.
  */
 async function capture(
   surface: AppSurface,
   theme: Theme,
   screen: Screen,
-  context: {
-    readonly serial: string;
-    readonly appId: string;
-    readonly model: string;
-    readonly outputDirectory: string;
-  },
+  context: CaptureContext,
 ): Promise<Capture> {
   const trace = startTrace();
   try {
     const flowFile = join(context.outputDirectory, flowFileName(surface, theme, screen));
-    writeFileSync(flowFile, flowFor(surface, theme, context.appId));
+    writeFileSync(flowFile, flowFor(surface, theme, context.appId, screen.widthDp));
     await trace.measure('drive', async () => Promise.resolve(runFlow(flowFile, context.serial)));
 
     const taken = await trace.measure('shutter', async () =>
@@ -229,6 +239,111 @@ async function capture(
   }
 }
 
+/** One picture a garden had nothing to offer for, and what was missing. */
+interface Skipped {
+  /** The surface it would have been of. */
+  readonly surface: string;
+  /** The palette it would have been in. */
+  readonly theme: Theme;
+  /** The screen it would have come off. */
+  readonly side: DeviceSide;
+  /** What the phone never drew. */
+  readonly why: string;
+}
+
+/** The word Maestro marks a command it stopped on with. */
+const MAESTRO_FAILED = 'FAILED';
+
+/**
+ * The commands Maestro said it could not do.
+ *
+ * Maestro prints its whole tree with a mark against every command, so the
+ * lines that carry the mark are the failure and everything else is a list of
+ * things that worked. The selector is printed with the command, which is what
+ * makes the line readable by name rather than by counting.
+ *
+ * @param output - Everything Maestro printed.
+ * @returns Those lines, as one block.
+ */
+function failedCommands(output: string): string {
+  return output
+    .split('\n')
+    .filter((line) => line.includes(MAESTRO_FAILED))
+    .join('\n');
+}
+
+/**
+ * Why this failure is the garden rather than the instrument, when it is.
+ *
+ * **A refusal is not the same thing as a run dying, and it used to be.** Three
+ * surfaces are recognised by a job card and a quiet day draws none, which
+ * `SURFACES.md` already says is correct rather than a defect. `tasks` is first
+ * in the catalogue, so on the captain's own quiet garden the no-flags command
+ * exited at the first surface and photographed none of the other seventeen.
+ * Measured on 17 August 2026.
+ *
+ * So a flow that stopped looking for something only the gardener's own garden
+ * can offer is a named skip, and everything else still ends the run: a flow
+ * that arrived somewhere else fails on the chrome check, which names a
+ * destination rather than a subject, and a picture that could not be written
+ * never reaches this at all.
+ *
+ * @param surface - The surface that was being reached.
+ * @param failure - Whatever the capture threw.
+ * @returns What the phone never drew, or null when the instrument is what failed.
+ */
+export function notDrawnToday(surface: AppSurface, failure: unknown): string | null {
+  if (!(failure instanceof MaestroFailure)) return null;
+  const failed = failedCommands(failure.output);
+  const absent = subjectsOf(surface).find((subject) => failed.includes(subject.pattern));
+  return absent === undefined ? null : `nothing on the phone drew "${absent.words}"`;
+}
+
+/**
+ * What a run says at the end about the pictures a garden had nothing for.
+ *
+ * The same shape `whatCannotBeDriven` prints at the start, because they are the
+ * same kind of statement: this is what the run could not have, and why. A run
+ * that quietly took fewer pictures than it was asked for would be the failure
+ * this whole instrument exists to prevent.
+ *
+ * @param skipped - Every picture that was not taken.
+ * @returns The report, or null when every picture asked for was taken.
+ */
+export function whatTheGardenHadNothingFor(skipped: readonly Skipped[]): string | null {
+  if (skipped.length === 0) return null;
+  const lines = skipped.map((one) => `  ${one.surface}.${one.theme}.${one.side}: ${one.why}.`);
+  return `${String(skipped.length)} of the pictures were not taken, because the garden on this phone is not drawing them today.\n${lines.join('\n')}\nThat is a true statement about the garden rather than a fault in the instrument, so the run carried on.`;
+}
+
+/** What one attempt at a picture produced. */
+type Outcome = Capture | { readonly why: string };
+
+/**
+ * One picture, or the reason the garden had nothing to photograph.
+ *
+ * @param surface - The surface to reach.
+ * @param theme - The palette to draw it in.
+ * @param screen - The screen the phone is currently on.
+ * @param context - The phone, the package, the model and the directory.
+ * @returns The picture, or what the phone never drew.
+ * @throws {Error} When the instrument is what failed.
+ */
+async function captureOrSkip(
+  surface: AppSurface,
+  theme: Theme,
+  screen: Screen,
+  context: CaptureContext,
+): Promise<Outcome> {
+  try {
+    return await capture(surface, theme, screen, context);
+  } catch (failure) {
+    const why = notDrawnToday(surface, failure);
+    if (why === null) throw failure;
+    return { why };
+  }
+}
+
 /**
  * Every screen this phone has, and the folded state that reaches each one.
  *
@@ -246,6 +361,60 @@ async function screensOfPhone(serial: string): Promise<readonly Screen[]> {
   return found.reached;
 }
 
+/** Where a run puts each outcome as it happens. */
+interface Ledger {
+  /** Called with each picture as it is taken. */
+  readonly taken: (one: Capture) => void;
+  /** Called with each picture the garden had nothing for. */
+  readonly skipped: (one: Skipped) => void;
+}
+
+/** What one screen of one run is asked to photograph. */
+interface Work {
+  /** The surfaces to capture. */
+  readonly surfaces: readonly AppSurface[];
+  /** The palettes to capture each one in. */
+  readonly themes: readonly Theme[];
+  /** The phone, the package, the model and the directory. */
+  readonly context: CaptureContext;
+}
+
+/**
+ * Photographs one surface on one screen, in every palette asked for.
+ *
+ * **A garden is asked once and not once per palette.** Whether the day has a
+ * job on it is a fact about the season rather than about the light, so a
+ * surface the garden had nothing for is skipped in the other palettes without
+ * driving the phone again. Each attempt costs between ninety seconds and five
+ * minutes, and every one of them would find the same empty day.
+ *
+ * @param surface - The surface to reach.
+ * @param screen - The screen the phone is currently on.
+ * @param work - The palettes and the phone.
+ * @param ledger - Where each outcome goes.
+ */
+async function captureSurface(
+  surface: AppSurface,
+  screen: Screen,
+  work: Work,
+  ledger: Ledger,
+): Promise<void> {
+  let nothingFor: string | null = null;
+  for (const theme of work.themes) {
+    const outcome: Outcome =
+      nothingFor === null
+        ? await captureOrSkip(surface, theme, screen, work.context)
+        : { why: nothingFor };
+    if (!('why' in outcome)) {
+      ledger.taken(outcome);
+      continue;
+    }
+    nothingFor = outcome.why;
+    process.stdout.write(`${surface.name}.${theme}.${screen.side}  skipped: ${outcome.why}\n`);
+    ledger.skipped({ surface: surface.name, theme, side: screen.side, why: outcome.why });
+  }
+}
+
 /**
  * Puts the phone on one screen and photographs every surface asked for on it.
  *
@@ -254,35 +423,18 @@ async function screensOfPhone(serial: string): Promise<readonly Screen[]> {
  * picture rather than per screen would pay for it forty times over.
  *
  * @param screen - The screen to work on.
- * @param work.surfaces - The surfaces to capture.
- * @param work.themes - The palettes to capture each one in.
- * @param work.context - The phone, the package, the model and the directory.
- * @param onCapture - Called with each picture as it is taken, so a run that
- *   fails part way through still leaves a manifest describing what it did take.
+ * @param work - The surfaces, the palettes and the phone.
+ * @param ledger - Where each outcome goes, so a run that fails part way through
+ *   still leaves a manifest describing what it did take.
  */
-async function captureOnScreen(
-  screen: Screen,
-  work: {
-    readonly surfaces: readonly AppSurface[];
-    readonly themes: readonly Theme[];
-    readonly context: {
-      readonly serial: string;
-      readonly appId: string;
-      readonly model: string;
-      readonly outputDirectory: string;
-    };
-  },
-  onCapture: (taken: Capture) => void,
-): Promise<void> {
+async function captureOnScreen(screen: Screen, work: Work, ledger: Ledger): Promise<void> {
   if (screen.state !== null) {
     forceDeviceState(work.context.serial, screen.state);
     await after(PANEL_SWITCH_MS);
   }
   process.stdout.write(`${describeScreen(screen)}\n`);
   for (const surface of work.surfaces) {
-    for (const theme of work.themes) {
-      onCapture(await capture(surface, theme, screen, work.context));
-    }
+    await captureSurface(surface, screen, work, ledger);
   }
 }
 
@@ -316,23 +468,36 @@ export async function captureAppDevice({
   wakeScreen(phone);
   if (deviceLocked(phone)) throw new Error(phoneLocked(phone));
 
-  const context = { serial: phone, appId: appId(), model: phoneModel(phone), outputDirectory };
+  const context: CaptureContext = {
+    serial: phone,
+    appId: appId(),
+    model: phoneModel(phone),
+    outputDirectory,
+  };
   const taken: Capture[] = [];
-  const record = (one: Capture): void => {
-    taken.push(one);
-    writeManifest(outputDirectory, phone, context.model, taken);
+  const skipped: Skipped[] = [];
+  const ledger: Ledger = {
+    taken: (one) => {
+      taken.push(one);
+      writeManifest(outputDirectory, phone, context.model, taken);
+    },
+    skipped: (one) => skipped.push(one),
   };
 
   process.stdout.write(`${context.model} (${phone})\n`);
   try {
     for (const screen of await screensOfPhone(phone)) {
-      await captureOnScreen(screen, { surfaces, themes, context }, record);
+      await captureOnScreen(screen, { surfaces, themes, context }, ledger);
     }
   } finally {
     // The folded state outlives this process, so the phone gets its own hinge
     // back whether the run finished or failed. Leaving a handset believing it is
     // shut is not a state a person would think to look for.
     releaseDeviceState(phone);
+    // Said whether the run finished or failed, because a run that stopped part
+    // way through still had to leave out whatever it had already left out.
+    const nothingFor = whatTheGardenHadNothingFor(skipped);
+    if (nothingFor !== null) process.stdout.write(`${nothingFor}\n`);
   }
   return taken.map((one) => join(outputDirectory, one.file));
 }
@@ -365,4 +530,4 @@ function writeManifest(
   );
 }
 
-export type { Capture, DeviceState };
+export type { Capture, DeviceState, Skipped };
