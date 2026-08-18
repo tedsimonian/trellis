@@ -55,18 +55,6 @@ const ONBOARDING_PULL_REQUEST = 61;
 const COVERAGE_PULL_REQUEST = 92;
 
 /**
- * The pull request that built the fixture garden every garden surface but the
- * first is photographed on, and wrote what it stands in for.
- *
- * `apps/app/src/garden/harness-garden.ts` states it in its own header: "Where
- * the prototype names a crop this repository has not curated, the space plants
- * one it has rather than inviting a record that does not exist." The app carries
- * three curated crops and the prototype's garden names thirteen, so a surface
- * drawn on that fixture can never plant what the prototype planted.
- */
-const FIXTURE_GARDEN_PULL_REQUEST = 48;
-
-/**
  * The pull request that read the garden family's pairs picture by picture and
  * wrote the entries below it.
  *
@@ -200,6 +188,22 @@ const READ_BACK_PHOTO_PLATE: Region = { x: 20, y: 109, width: 372, height: 150 }
  * other side carries any authority to be judged against. That is a different
  * thing from a screen that differs in part, and its own line says so.
  *
+ * **Four garden entries were removed on 2026-08-18, because their ground
+ * expired.** `garden-index`, `garden-space`, `garden-allotment` and
+ * `garden-allotment-quiets` each excused everything between the status strip and
+ * the tab bar, which is about 85 per cent of the picture, on the ground that the
+ * app carried three curated crops where the prototype's garden named thirteen.
+ * The app has carried the whole catalogue since 12 August 2026, so the fixture
+ * now plants what the prototype planted wherever the catalogue curates it and
+ * the ground is gone: the three containers the allotment draws and all three of
+ * the back beds hold the prototype's own crops. What is left of the old sentence
+ * is one crop on one row of the index, because no chilli is curated, and one
+ * word on one row is not a region worth blanking a screen for. The four pairs
+ * are judged whole again, and `docs/visual-comparison-garden-2026-08-18.md` is
+ * the run that removed them: the before, the after, and the control that shows
+ * the correction moved the measure by less than a hundredth, because the crops
+ * were never what those pairs were failing on.
+ *
  * The share each entry takes out of the judgement is printed on every run, so a
  * reader always sees how much of the app is not being looked at.
  */
@@ -227,30 +231,6 @@ export const DIVERGENCES: readonly Divergence[] = [
     says: "The garden between the two strips is a different garden: the seeded one holds a single space, which the ladder puts on its bottom rung, and the prototype draws one space of eight reached from an index. The scene, its captions, the chips under it and the day's own card inside it all move with the season. The tab bar and both strips are judged.",
     region: band(STATUS_BAR_STRIP, TAB_BAR_TOP),
     authority: { pullRequest: COVERAGE_PULL_REQUEST },
-  },
-  {
-    surface: 'garden-index',
-    says: "The garden between the two strips is a different garden, and here it is the fixture's rather than the app's own: `apps/app/src/garden/harness-garden.ts` plants one of the three crops this repository curates wherever the prototype's eight spaces name one of their thirteen, so no row's crop list, no thumbnail and no count of what is planted can carry the prototype's words. The tab bar and both strips are judged.",
-    region: band(STATUS_BAR_STRIP, TAB_BAR_TOP),
-    authority: { pullRequest: FIXTURE_GARDEN_PULL_REQUEST },
-  },
-  {
-    surface: 'garden-space',
-    says: 'The same fixture garden, one space of it drawn: the plants in the beds, the crops the captions name, the chips under them and the job on the card are all what the fixture planted rather than what the prototype did, because the three curated crops are the only records the app carries. The tab bar and both strips are judged.',
-    region: band(STATUS_BAR_STRIP, TAB_BAR_TOP),
-    authority: { pullRequest: FIXTURE_GARDEN_PULL_REQUEST },
-  },
-  {
-    surface: 'garden-allotment',
-    says: 'The same fixture garden on its largest space: the three containers the drawing shortlists hold the crops the fixture planted, and the cards under it are the jobs those crops asked for, which is a different frost and a different thinning from the two the prototype wrote by hand. The tab bar and both strips are judged.',
-    region: band(STATUS_BAR_STRIP, TAB_BAR_TOP),
-    authority: { pullRequest: FIXTURE_GARDEN_PULL_REQUEST },
-  },
-  {
-    surface: 'garden-allotment-quiets',
-    says: 'The same space with its eleven quiet containers disclosed, and every one of them names the crop the fixture planted rather than the one the prototype did. The tab bar and both strips are judged.',
-    region: band(STATUS_BAR_STRIP, TAB_BAR_TOP),
-    authority: { pullRequest: FIXTURE_GARDEN_PULL_REQUEST },
   },
   {
     surface: 'garden-purpose',

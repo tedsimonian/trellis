@@ -62,6 +62,24 @@ const SESSION = `trellis-visual-harness-${createHash('sha256')
   .slice(0, CHECKOUT_DIGEST_CHARS)}`;
 
 /**
+ * What the browser is started with, on top of whatever the bridge asks for.
+ *
+ * **Subpixel text off, and it is the colour figure that depends on it.** Chrome
+ * picks its text antialiasing per page: the prototype is a plain document and
+ * gets LCD subpixel rendering, and the app is composited by react-native-web and
+ * gets greyscale, so every glyph edge on the two sides is coloured differently
+ * before either side has drawn anything wrong. Measured 2026-08-18 by
+ * photographing the prototype against itself, same page and same browser: the
+ * pair scored colour 0.727 where it can only be 1.000. With this flag the
+ * comparison's colour term is a statement about colour again; shape moves by at
+ * most 0.001 and colour by up to 0.27.
+ *
+ * The variable is `chrome-devtools-axi`'s own, and `runOnce` already hands the
+ * whole environment on, so this is the one place the flag has to be set.
+ */
+const CHROME_ARGS = '--disable-lcd-text';
+
+/**
  * How long any one browser command may take, in milliseconds.
  *
  * Generous because two of them are not quick: the first `open` starts Chrome,
@@ -155,7 +173,11 @@ async function runOnce(args: readonly string[]): Promise<string> {
     encoding: 'utf8',
     timeout: COMMAND_TIMEOUT_MS,
     maxBuffer: MAX_OUTPUT_BYTES,
-    env: { ...process.env, CHROME_DEVTOOLS_AXI_SESSION: SESSION },
+    env: {
+      ...process.env,
+      CHROME_DEVTOOLS_AXI_SESSION: SESSION,
+      CHROME_DEVTOOLS_AXI_CHROME_ARGS: CHROME_ARGS,
+    },
   });
   return stdout;
 }

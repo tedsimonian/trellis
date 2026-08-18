@@ -1561,6 +1561,13 @@ Every entry now names the band or box its own sentence is about, with the seam m
 One entry is whole-picture, `signin`, because `repo` is a photograph of the old repository screen and carries no authority to judge anything against; `divergences.test.ts` fails on a second.
 `docs/visual-comparison-register-regions-2026-08-14.md` holds what each surface scores once judged.
 
+**The browser antialiases the two sides differently, so the harness turns subpixel text off.**
+Chrome picks text antialiasing per page: the prototype is a plain document and gets LCD subpixel rendering, the app is composited by `react-native-web` and gets greyscale, and every glyph edge is therefore coloured differently before either side has drawn anything wrong.
+Measured 2026-08-18: the prototype photographed against itself, same page and same browser, scored colour 0.727 where it can only be 1.000.
+`chrome.ts` starts the browser with `--disable-lcd-text` through the `CHROME_DEVTOOLS_AXI_CHROME_ARGS` variable it already forwards.
+**The checked-in baseline is part of that setting**, because `compare --capture app` re-takes the app side and reads the prototype side from `tools/visual-harness/baseline`: with the flag on one side only, a pair of identical chrome scored colour 0.922 instead of 1.000.
+Change anything about how the browser draws and re-run `pnpm shots baseline` in the same change.
+
 **Width is an axis of the capture, and `--frame` is how another one is asked for.**
 `pnpm shots:app --frame 360x800,412,707x823,823x707` writes four sets in one run, and every picture away from the drawn 412 carries the width in its name as `tasks@707.light.app.png`.
 Both figures are taken rather than the width alone, because a panel rotated is a different height too.
@@ -1578,6 +1585,12 @@ Only the Garden tab reaches that flow, and only from a garden a browser has neve
 **There are two fixture gardens, and a surface names which one it wants.**
 `prototype` is the eight-space garden the design system's garden cards are drawn on.
 `crowded` is one space of twelve beds and `garden-crowded` is its only surface: the prototype's largest space holds fourteen containers of which three ask, so its drawing shortlists rather than re-packs and no other picture shows what the drawing does when everything a space holds has to fit one fixed box.
+
+**The fixture garden plants what the prototype planted, out of the whole curated catalogue.**
+It reached only the seeded season's three crops until 2026-08-18, and four garden pairs were excused 85 per cent of their picture on that ground, which had been false since the catalogue landed on 12 August.
+`harness-garden.ts` now takes its records out of `CROP_CATALOGUE` narrowed to what its own spaces plant, which is the shape `restore.ts` hands the real app, and it names in a comment each of the seven crops the repository has not curated and the curated silhouette standing in for it.
+The four entries are gone from the register and those pairs are judged whole again.
+`docs/visual-comparison-garden-2026-08-18.md` holds the run, and its control column is the point: correcting the crops moved the measure by less than a hundredth, so the crops were never what those pairs were failing on.
 
 **Onboarding is photographed by naming the screen, not by walking to it.**
 Every screen after the first sits behind a device location fix and two network lookups that a browser does not have, so `apps/app/src/onboarding/use-onboarding.harness.ts` opens the real flow on a named screen with the seeded garden already answered.
