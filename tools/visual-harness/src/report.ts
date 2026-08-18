@@ -192,6 +192,7 @@ function whereFor(pair: PairOutcome, measurement: PairMeasurement | null): strin
   if (measurement !== null) return measurement.where;
   if (pair.outcome === 'excluded')
     return 'nothing was judged: the register excused the whole picture';
+  if (pair.blank.length > 0) return `${pair.blank.join(', ')}: one colour and nothing else`;
   return pair.absent.join(', ');
 }
 
@@ -259,6 +260,7 @@ function countsFor(counts: CoverageCounts, comparison: Comparison): string {
     [String(counts.excluded), 'pairs the register excused whole'],
     [String(counts.withoutCounterpart), 'surfaces with no counterpart'],
     [String(counts.missing), 'pairs with a picture missing'],
+    [String(counts.blank), 'pairs with a picture that drew nothing'],
     [widths, counts.widths === 1 ? 'the only width judged' : 'the widths judged'],
   ];
   return tiles
@@ -293,7 +295,7 @@ td.name .against { display:block; font-weight:400; color:var(--muted); font-size
 td.where { color:var(--muted); }
 .verdict { border-radius:999px; padding:2px 8px; font-size:12px; white-space:nowrap; border:1px solid currentColor; }
 .verdict.matches { color:var(--good); }
-.verdict.drifted, .verdict.missing { color:var(--bad); }
+.verdict.drifted, .verdict.missing, .verdict.blank { color:var(--bad); }
 .verdict.excluded { color:var(--quiet); }
 .sheet { margin:0 0 28px; }
 .sheet figcaption { margin-bottom:6px; }

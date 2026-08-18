@@ -52,7 +52,7 @@ function lineFor(pair: PairOutcome, nameWidth: number): string {
   const name = `${pair.surface}.${pair.theme}`.padEnd(nameWidth);
   const measurement = pair.measurement;
   if (measurement === null) {
-    return `${name}  ${pair.outcome}: ${pair.absent.join(' and ')} is not here`;
+    return `${name}  ${pair.outcome}: ${whyItWasNotJudged(pair)}`;
   }
   const judged = pair.outcome !== 'excluded';
   return [
@@ -62,6 +62,25 @@ function lineFor(pair: PairOutcome, nameWidth: number): string {
     pair.outcome.padEnd(8),
     judged ? measurement.where : 'nothing was judged',
   ].join('  ');
+}
+
+/**
+ * Why a pair with no measurement has none, in the sentence that says what to do
+ * about it.
+ *
+ * A blank picture reads as its own sentence rather than as a missing one,
+ * because the two are fixed differently: an absent picture is captured and a
+ * blank one was already captured and has to be captured again at a state the
+ * prototype really draws.
+ *
+ * @param pair - The pair.
+ * @returns The sentence, without the outcome in front of it.
+ */
+function whyItWasNotJudged(pair: PairOutcome): string {
+  if (pair.blank.length > 0) {
+    return `${pair.blank.join(' and ')} is one colour and nothing else, so it drew no screen`;
+  }
+  return `${pair.absent.join(' and ')} is not here`;
 }
 
 /**
@@ -136,6 +155,11 @@ function printCoverage(comparison: Comparison): void {
   if (counts.missing > 0) {
     said.push(
       `${counted(counts.missing, 'pair', 'pairs')} could not be judged: a picture is missing.`,
+    );
+  }
+  if (counts.blank > 0) {
+    said.push(
+      `${counted(counts.blank, 'pair', 'pairs')} could not be judged: a picture is one flat colour, so it drew nothing.`,
     );
   }
   process.stdout.write(`\n${said.join('\n')}\n`);

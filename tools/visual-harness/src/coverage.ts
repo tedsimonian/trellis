@@ -33,9 +33,8 @@ export interface Pairing {
  *
  * Every line is transcribed from the counterpart column of `SURFACES.md`, which
  * has stated all of them since the harness was built. A prototype surface may be
- * named twice: the prototype folds step 1c into step one and asks what a bed is
- * for both at onboarding and from the garden, and the app draws each of those as
- * a screen of its own.
+ * named twice: the prototype asks what a bed is for both at onboarding and from
+ * the garden, and the app draws each of those as a screen of its own.
  */
 const NAMED_COUNTERPARTS: Readonly<Record<string, string>> = {
   // `repo` is what this repository drew when the prototype was made. The pairing
@@ -47,9 +46,13 @@ const NAMED_COUNTERPARTS: Readonly<Record<string, string>> = {
   'diary-filed': 'diary',
   'garden-purpose': 'onboarding-5',
   'onboarding-live': 'onboarding-1',
-  'onboarding-found': 'onboarding-1',
+  'onboarding-found': 'onboarding-1-allow',
   'onboarding-grow': 'onboarding-2',
-  'onboarding-read-back': 'onboarding-3-photo',
+  'onboarding-question-1': 'onboarding-3',
+  'onboarding-question-2': 'onboarding-3-q2',
+  'onboarding-question-3': 'onboarding-3-q3',
+  'onboarding-question-4': 'onboarding-3-q4',
+  'onboarding-read-back': 'onboarding-3-read-back',
   'onboarding-facing': 'onboarding-4',
   'onboarding-purpose': 'onboarding-5',
   'onboarding-time': 'onboarding-6',
@@ -98,17 +101,7 @@ export const WITHOUT_COUNTERPART: readonly Uncounterparted[] = [
   {
     side: 'proto',
     surface: 'onboarding-1-ask',
-    why: 'The app asking before the operating system does. The app reaches the location permission through the platform and draws no ask of its own.',
-  },
-  {
-    side: 'proto',
-    surface: 'onboarding-1-allow',
-    why: "The operating system's own permission sheet, which the app raises and does not draw, so there is nothing of the app's in that picture.",
-  },
-  {
-    side: 'proto',
-    surface: 'onboarding-3',
-    why: 'The camera route, which is not built: the app has no way to read a photograph, and the three facts that screen states back could only be invented.',
+    why: "The operating system's own permission sheet, drawn over a dimmed step one. The app raises that sheet through the platform and draws neither it nor an ask of its own, so there is nothing of the app's in that picture.",
   },
   {
     side: 'proto',
@@ -272,28 +265,8 @@ export const WITHOUT_COUNTERPART: readonly Uncounterparted[] = [
   },
   {
     side: 'app',
-    surface: 'onboarding-question-1',
-    why: 'None drawn. `scenario-four-questions.html` states all four and the prototype takes the photo route through step three.',
-  },
-  {
-    side: 'app',
     surface: 'onboarding-how-many',
-    why: "None drawn. It is the one surface the free tier's container ceiling changes.",
-  },
-  {
-    side: 'app',
-    surface: 'onboarding-question-2',
-    why: 'None drawn. The prototype takes the photo route through step three.',
-  },
-  {
-    side: 'app',
-    surface: 'onboarding-question-3',
-    why: 'None drawn, for the same reason.',
-  },
-  {
-    side: 'app',
-    surface: 'onboarding-question-4',
-    why: 'None drawn, for the same reason.',
+    why: "None drawn. The prototype folds how many of them there are into its own first question, and this is the one surface the free tier's container ceiling changes.",
   },
   {
     side: 'app',

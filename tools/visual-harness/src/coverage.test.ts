@@ -72,8 +72,14 @@ describe('the pairing', () => {
   });
 
   it('lets one prototype surface answer for more than one app screen', () => {
-    const shared = pairings().filter((pair) => pair.proto === 'onboarding-1');
-    expect(shared.map((pair) => pair.app)).toEqual(['onboarding-live', 'onboarding-found']);
+    const shared = pairings().filter((pair) => pair.proto === 'onboarding-5');
+    expect(shared.map((pair) => pair.app)).toEqual(['garden-purpose', 'onboarding-purpose']);
+  });
+
+  it('judges each of the four questions against the prototype step that asks it', () => {
+    expect(
+      [1, 2, 3, 4].map((question) => counterpartOf(`onboarding-question-${String(question)}`)),
+    ).toEqual(['onboarding-3', 'onboarding-3-q2', 'onboarding-3-q3', 'onboarding-3-q4']);
   });
 
   it('pairs on the name where the two catalogues agree on one', () => {

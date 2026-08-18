@@ -21,7 +21,7 @@
  */
 
 import { DEVICE_HEIGHT, STATUS_BAR_STRIP } from './device.js';
-import { band, type Region } from './region.js';
+import { band } from './region.js';
 import type { Divergence } from './register.js';
 
 /**
@@ -156,24 +156,6 @@ const SHORTLIST_TITLE_FOOT = 135;
 const PLANTS_TITLE_FOOT = 141;
 
 /**
- * The photograph plate the read-back screen has no camera to fill.
- *
- * The drawing's step 3 reads three facts off a photograph and puts the picture
- * it read them off at the head of the card. The app asks the four questions
- * instead and draws nothing there, and that one absence is most of the distance
- * between the two pictures: the plate is the only large area of saturated
- * colour on the drawing's screen.
- *
- * Measured on 2026-08-14 in both palettes: the plate is rows 109 to 258 and
- * columns 20 to 391, which is the screen gutter at both edges. The app starts
- * its own card at row 200, so the head of that card is inside the plate and is
- * not judged either. That is the plate displacing what is under it rather than
- * a second thing being excused, and it is the reason this entry is a box and
- * not a band.
- */
-const READ_BACK_PHOTO_PLATE: Region = { x: 20, y: 109, width: 372, height: 150 };
-
-/**
  * Every divergence this repository has decided on.
  *
  * Each one names the part of the screen its own sentence is about, and the rest
@@ -278,15 +260,6 @@ export const DIVERGENCES: readonly Divergence[] = [
     says: 'Everything that grows here, which is the same difference one screen later: the app counts what the curated catalogue holds for this place, the prototype counts its own forty, and the two lists are neither the same length nor in the same groups.',
     region: band(PLANTS_TITLE_FOOT, DEVICE_HEIGHT),
     authority: { pullRequest: ONBOARDING_PULL_REQUEST },
-  },
-  {
-    surface: 'onboarding-read-back',
-    says: 'The plate at the head of the card is the photograph the drawing read its three facts off. The app asks the four questions instead and draws nothing there, which the captain decided: onboarding ships with the four spoken questions as the only route into step 3, and no camera control is drawn at all. The card under the plate is judged.',
-    region: READ_BACK_PHOTO_PLATE,
-    authority: {
-      captain: 'the camera step in onboarding, key onboarding-photo',
-      on: '2026-08-12',
-    },
   },
   {
     surface: 'signin',

@@ -26,7 +26,7 @@ See `README.md` under "Width is an axis".
 
 ## The prototype side
 
-Twenty-seven names, covering the eleven surfaces the state machine's own notes name plus every state within them that a control can reach.
+Thirty names, covering the eleven surfaces the state machine's own notes name plus every state within them that a control can reach.
 Each row says which of the eleven it belongs to and which design card the prototype lifted it from, both read from the `NOTES` block at lines 703 to 717.
 
 | Name                      | Prototype state                                    | Surface, and the card it came from                                                          |
@@ -47,11 +47,14 @@ Each row says which of the eleven it belongs to and which design card the protot
 | `you`                     | `tab: 'you'`                                       | 9. You, stated as values rather than switches. `component-surfaces.html`.                   |
 | `onboarding-0`            | `flow: 'onboarding', step: 0`                      | 10. Onboarding, first run. `scenario-onboarding.html`.                                      |
 | `onboarding-1`            | `flow: 'onboarding', step: 1`                      | 10. Step one.                                                                               |
-| `onboarding-1-ask`        | `flow: 'onboarding', step: 1.5`                    | 10. The app asking before the operating system does. `obAsk`.                               |
-| `onboarding-1-allow`      | `flow: 'onboarding', step: 1.8`                    | 10. The operating system's own permission sheet. `obAllow`.                                 |
+| `onboarding-1-ask`        | `flow: 'onboarding', step: 1.5`                    | 10. The operating system's own permission sheet, over a dimmed step one. `obAsk`.           |
+| `onboarding-1-allow`      | `flow: 'onboarding', step: 1.8`                    | 10. Step 1c: the place it found, its zone and its two frost dates. `obAllow`.               |
 | `onboarding-2`            | `flow: 'onboarding', step: 2`                      | 10. Step two.                                                                               |
-| `onboarding-3`            | `flow: 'onboarding', step: 3`                      | 10. Step three.                                                                             |
-| `onboarding-3-photo`      | `flow: 'onboarding', step: 3.5`                    | 10. The photo step. `obPhoto`.                                                              |
+| `onboarding-3`            | `flow: 'onboarding', step: 3`                      | 10. Step three, question one of four: what will you plant in.                               |
+| `onboarding-3-q2`         | `flow: 'onboarding', step: 3.2`                    | 10. Question two: how long is each bed. `obToQ2`.                                           |
+| `onboarding-3-q3`         | `flow: 'onboarding', step: 3.4`                    | 10. Question three: what is beside it. `obToQ3`.                                            |
+| `onboarding-3-q4`         | `flow: 'onboarding', step: 3.6`                    | 10. Question four: what is over the top of it. `obToQ4`.                                    |
+| `onboarding-3-read-back`  | `flow: 'onboarding', step: 3.8`                    | 10. The read-back the four questions end on. `obToReadBack`.                                |
 | `onboarding-4`            | `flow: 'onboarding', step: 4`                      | 10. Step four.                                                                              |
 | `onboarding-5`            | `flow: 'onboarding', step: 5`                      | 10. Step five, what the bed is for.                                                         |
 | `onboarding-6`            | `flow: 'onboarding', step: 6`                      | 10. Step six.                                                                               |
@@ -59,15 +62,18 @@ Each row says which of the eleven it belongs to and which design card the protot
 | `plants`                  | `flow: 'onboarding', plants: true`                 | 11. Everything else that grows here, behind the shortlist. `scenario-plant-list.html`.      |
 | `lock`                    | `flow: 'lock'`                                     | The lock screen: one digest a day and one frost interrupt. `scenario-notifications.html`.   |
 
-The three fractional steps are named after the state machine's own transitions rather than after their numbers, because a file called `onboarding-1.5.light.proto.png` reads as though the extension were `5.light.proto.png`.
+The six fractional steps are named after the state machine's own transitions rather than after their numbers, because a file called `onboarding-1.5.light.proto.png` reads as though the extension were `5.light.proto.png`.
+
+**Four of those names moved on 18 August 2026, because the prototype's state machine had moved and this catalogue had not followed it.**
+`onboarding-1-ask` and `onboarding-1-allow` had each other's sentence: 1.5 is the operating system's sheet and 1.8 is the screen that follows an allow.
+`onboarding-3-photo` drove step 3.5, which the prototype has no state at, so its picture was one flat colour in both palettes and the comparison scored the app against it eight times without saying anything.
+The camera route is gone from the prototype and its own note says so, so step 3 is the first of the four questions, 3.2, 3.4 and 3.6 are the other three, and the read-back is at 3.8 under a name that says what it draws.
 
 ## The app side
 
 Sixty-two names, which is what `pnpm shots:app --list` prints.
-Two of the prototype's onboarding states still have no counterpart, and each is missing for a stated reason rather than by omission.
-`onboarding-1-allow` is the operating system's own permission sheet, which the app raises and does not draw, so there is nothing of the app's in that picture.
-`onboarding-3` is the camera route, which is not built: the app has no way to read a photograph, and the three facts that screen states back could only be invented.
-`onboarding-3-photo` is the end of that route and does have a counterpart, because `onboarding-read-back` states the same three facts back from the four spoken questions; the photograph plate at the head of it is the one thing the app never draws, and the register excuses that plate by name.
+One of the prototype's onboarding states still has no counterpart, and it is missing for a stated reason rather than by omission.
+`onboarding-1-ask` is the operating system's own permission sheet, which the app raises and does not draw, so there is nothing of the app's in that picture.
 The lock screen is a later slice.
 The gap is what the instrument is for.
 
@@ -161,15 +167,15 @@ The task detail view is pushed over the Tasks tab rather than being a fifth dest
 | `you`                     | Stub session, then the You tab.                                                             | `you`.                                                                                                                                                                                                                                                                                           |
 | `onboarding-live`         | Onboarding opened on `Live`.                                                                | `onboarding-1`.                                                                                                                                                                                                                                                                                  |
 | `onboarding-town`         | Onboarding opened on `Town`.                                                                | None. The prototype's postcode route has no state of its own.                                                                                                                                                                                                                                    |
-| `onboarding-found`        | Onboarding opened on `Found`.                                                               | The prototype's step 1c, which its state machine folds into `onboarding-1`.                                                                                                                                                                                                                      |
+| `onboarding-found`        | Onboarding opened on `Found`.                                                               | `onboarding-1-allow`, the prototype's step 1c.                                                                                                                                                                                                                                                   |
 | `onboarding-grow`         | Onboarding opened on `Grow`.                                                                | `onboarding-2`.                                                                                                                                                                                                                                                                                  |
 | `onboarding-greenhouse`   | Onboarding opened on `Greenhouse`.                                                          | None. Only a greenhouse is asked it, and the prototype never chooses one.                                                                                                                                                                                                                        |
-| `onboarding-question-1`   | Onboarding opened on `Question:0`.                                                          | None drawn. `scenario-four-questions.html` states all four.                                                                                                                                                                                                                                      |
-| `onboarding-how-many`     | Onboarding opened on `Question:1`.                                                          | None drawn. It is the one surface the free tier's container ceiling changes.                                                                                                                                                                                                                     |
-| `onboarding-question-2`   | Onboarding opened on `Question:2`.                                                          | None drawn. The prototype takes the photo route through step three.                                                                                                                                                                                                                              |
-| `onboarding-question-3`   | Onboarding opened on `Question:5`.                                                          | None drawn.                                                                                                                                                                                                                                                                                      |
-| `onboarding-question-4`   | Onboarding opened on `Question:6`.                                                          | None drawn.                                                                                                                                                                                                                                                                                      |
-| `onboarding-read-back`    | Onboarding opened on `ReadBack`.                                                            | `onboarding-3-photo`: the same figures, reached by asking rather than by looking. The photograph plate is what the app never draws, so the register excuses that plate and judges the card under it.                                                                                             |
+| `onboarding-question-1`   | Onboarding opened on `Question:0`.                                                          | `onboarding-3`, the first of the four questions the prototype asks. `scenario-four-questions.html` states all four.                                                                                                                                                                              |
+| `onboarding-how-many`     | Onboarding opened on `Question:1`.                                                          | None drawn. The prototype folds how many of them there are into its own first question, and this is the one surface the free tier's container ceiling changes.                                                                                                                                   |
+| `onboarding-question-2`   | Onboarding opened on `Question:2`.                                                          | `onboarding-3-q2`.                                                                                                                                                                                                                                                                               |
+| `onboarding-question-3`   | Onboarding opened on `Question:5`.                                                          | `onboarding-3-q3`.                                                                                                                                                                                                                                                                               |
+| `onboarding-question-4`   | Onboarding opened on `Question:6`.                                                          | `onboarding-3-q4`.                                                                                                                                                                                                                                                                               |
+| `onboarding-read-back`    | Onboarding opened on `ReadBack`.                                                            | `onboarding-3-read-back`: the same figures, and both sides now reach them by asking. Nothing is excused, because the camera route whose photograph plate the register once excused is gone from the prototype.                                                                                   |
 | `onboarding-facing`       | Onboarding opened on `Facing`.                                                              | `onboarding-4`.                                                                                                                                                                                                                                                                                  |
 | `onboarding-purpose`      | Onboarding opened on `Purpose`.                                                             | `onboarding-5`.                                                                                                                                                                                                                                                                                  |
 | `onboarding-time`         | Onboarding opened on `Time`.                                                                | `onboarding-6`.                                                                                                                                                                                                                                                                                  |
@@ -187,8 +193,8 @@ Two of its six screens have a picture: the first, which is the one screen the tw
 The other four are the first flow's own screens with a different number under them.
 
 Nothing here is missing because it was hard.
-`lock` and the camera route are surfaces the app does not have.
-When one of them lands, it gets a row in `APP_SURFACES` naming the controls that reach it, and its counterpart is already here waiting.
+`lock` is a surface the app does not have.
+When it lands, it gets a row in `APP_SURFACES` naming the controls that reach it, and its counterpart is already here waiting.
 
 `garden-foot` is the one surface photographed scrolled rather than as it lands.
 The purpose row is the last thing on a space, and `garden-plot.html` argues for that position rather than apologising for it, so on a space as full as the app's own the row is below the fold.
