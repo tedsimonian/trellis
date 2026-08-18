@@ -1,9 +1,11 @@
-import type { ForecastDay } from '@trellis/domain';
+import type { CropRecord } from '@trellis/crop-schema/pure';
+import type { ForecastDay, StageKey } from '@trellis/domain';
 import { frostBandFor } from '@trellis/weather/pure';
 
 import { candidateOf, type CandidateSpec } from '../day/season.test-helper';
 import { loadSeason, type Season, type SeededDay, type Spaces } from '../day/season';
 import {
+  curatedCrop,
   gardenSpaceOf,
   type ContainerFixture,
   type PlantingFixture,
@@ -28,21 +30,77 @@ import type { Garden } from './garden';
  * resolver hook in `metro.config.js` when that flow exists.
  *
  * **Nothing here is invented.** Every space goes through the real schema, every
- * crop is one of the three the seeded season curates, every container is a real
+ * crop is a curated record out of `CROP_CATALOGUE`, every container is a real
  * kind and every job is one of the templates the engine actually writes. This
- * file arranges them and states nothing of its own. Where the prototype names a
- * crop this repository has not curated, the space plants one it has rather than
- * inviting a record that does not exist.
+ * file arranges them and states nothing of its own.
+ *
+ * **It plants what the prototype planted, wherever the catalogue curates it.**
+ * The catalogue has held every curated record since onboarding landed on 12
+ * August 2026, and the app hands the whole of it to the garden it draws, so the
+ * old rule that this fixture could reach only the seeded season's three crops
+ * stopped being true that day. Seven of the prototype's crops are still
+ * uncurated and each one is named where it is stood in for: `ALLOTMENT_CROPS`
+ * carries six of them and the greenhouse carries the seventh. A stand-in is the
+ * curated crop whose drawn silhouette is nearest, because the silhouette and its
+ * two colours are the whole of what a plant glyph can carry.
  *
  * **It is never in a shipped bundle.** Nothing the app's entry point imports
  * reaches this file. It enters the graph only when `metro.config.js` is told to
  * prefer a `.harness.ts` sibling, which only the visual harness does.
  */
 
-/** The three crops the seeded season curates, which are the only records the app carries. */
+/**
+ * The curated crops the prototype's own garden names, by slug.
+ *
+ * Each one is a record in `data/crops`, so a garden built out of these is a
+ * garden the app could really hold. The four stand-in constants below are kept
+ * apart from these, because a stand-in is a statement about what the catalogue
+ * is missing rather than about what the prototype drew.
+ */
 const BASIL = 'basil';
 const TOMATO = 'cherry-tomato';
 const RADISH = 'radish';
+const LETTUCE = 'lettuce';
+const SQUASH = 'squash';
+const BEETROOT = 'beetroot';
+const CABBAGE = 'cabbage';
+const BEAN = 'bush-bean';
+const PEPPER = 'sweet-pepper';
+
+/**
+ * The curated crops that stand in for one the repository has not curated.
+ *
+ * Nearest silhouette rather than nearest name, because a glyph carries a shape
+ * and two colours and nothing else: an allium is the upright bunch of leaves an
+ * onion, a leek and an asparagus spear all read as, a root is the shape a potato
+ * is lifted as, and chard is the leaf-and-stalk clump rhubarb draws. Every use
+ * of one names the prototype's own crop beside it.
+ */
+const ALLIUM = 'spring-onion';
+const ROOT = 'carrot';
+const LOW_ROSETTE = 'spinach';
+const LEAF_STALK = 'swiss-chard';
+
+/**
+ * The curated record behind every crop a set of spaces plants, keyed by slug.
+ *
+ * The same shape the app itself carries: `restore.ts` reads `CROP_CATALOGUE` and
+ * keeps the records for the crops the gardener actually grows, so a fixture that
+ * handed over the whole catalogue would be drawing a garden no gardener has.
+ * `curatedCrop` refuses a slug the catalogue does not hold, which is what stops
+ * this file naming a crop that does not exist.
+ *
+ * @param spaces - The spaces whose plantings are to be drawn.
+ * @returns One curated record per crop planted in any of them.
+ */
+function curatedCropsIn(spaces: Spaces): ReadonlyMap<string, CropRecord> {
+  const grown = new Map<string, CropRecord>();
+  for (const space of spaces) {
+    for (const planting of space.plantings)
+      grown.set(planting.crop_slug, curatedCrop(planting.crop_slug));
+  }
+  return grown;
+}
 
 /**
  * The day the fixture is drawn on.
@@ -116,35 +174,78 @@ const ALLOTMENT_REST: readonly ContainerFixture[] = [
   { id: 'plot-bean-trench', kind: 'ground', label: 'The bean trench' },
 ];
 
-/** Which crop each allotment container holds, one planting apiece. */
-const ALLOTMENT_CROPS: Readonly<Record<string, string>> = {
-  'plot-bed-one': RADISH,
-  'plot-bed-two': RADISH,
-  'plot-bed-three': RADISH,
-  'plot-bed-four': BASIL,
-  'plot-bed-five': BASIL,
-  'plot-bed-six': RADISH,
-  'plot-bed-seven': RADISH,
-  'plot-cold-frame': TOMATO,
-  'plot-strawberry-row': BASIL,
-  'plot-shed-pot': TOMATO,
-  'plot-rhubarb-pot': TOMATO,
-  'plot-herb-pot': BASIL,
-  'plot-spare-tray': TOMATO,
-  'plot-bean-trench': RADISH,
+/** What one allotment container holds, where the container says more than a crop. */
+interface AllotmentPlanting {
+  /** The curated crop, by slug. */
+  readonly crop: string;
+  /** How many plants, where the prototype's own drawing counts them. */
+  readonly quantity?: number;
+  /** How far along, where the prototype's own glyph says which stage it drew. */
+  readonly stage?: StageKey;
+}
+
+/**
+ * Which crop each allotment container holds, one planting apiece.
+ *
+ * The prototype names a crop on eleven of the fourteen. Its quiet list writes
+ * five of them, from bed one naming onions to bed six naming leeks; its two
+ * cards name the radishes in bed seven and the squash in the cold frame; and
+ * four container labels are themselves a crop, which is the strawberry row, the
+ * rhubarb pot, the herb pot and the bean trench. Bed four is named by its drawing instead: a
+ * growing rosette, which is what lettuce is drawn as. The pot by the shed and
+ * the spare tray name nothing at all and plant what the garden already grows.
+ *
+ * Five of the eleven are curated and are planted as written. The other six carry
+ * the prototype's own word in a comment beside the stand-in, so a reader can
+ * check the claim against `data/crops` and disprove it the day one is curated.
+ *
+ * The three containers the drawing shortlists carry a count and a stage as well,
+ * because the prototype draws their plants rather than only naming them: two
+ * growing rosettes in bed four, two seedlings in bed seven and four sown marks
+ * across the cold frame.
+ */
+const ALLOTMENT_CROPS: Readonly<Record<string, AllotmentPlanting>> = {
+  // Onions. No bulb onion is curated, and the allium is the shape one is drawn as.
+  'plot-bed-one': { crop: ALLIUM },
+  // Asparagus. Not curated, and its spears read as the same upright allium bunch.
+  'plot-bed-two': { crop: ALLIUM },
+  // Potatoes. Not curated, and a tuber is lifted the way the root silhouette is.
+  'plot-bed-three': { crop: ROOT },
+  'plot-bed-four': { crop: LETTUCE, quantity: 2 },
+  // Brassicas. The prototype names the family rather than a crop, and cabbage is one.
+  'plot-bed-five': { crop: CABBAGE },
+  // Leeks. Not curated, and an allium again.
+  'plot-bed-six': { crop: ALLIUM },
+  'plot-bed-seven': { crop: RADISH, quantity: 2, stage: 'seedling' },
+  'plot-cold-frame': { crop: SQUASH, quantity: 4, stage: 'sown' },
+  // Strawberries. Not curated, and a low rosette is the clump one grows as.
+  'plot-strawberry-row': { crop: LOW_ROSETTE },
+  'plot-shed-pot': { crop: TOMATO },
+  // Rhubarb. Not curated, and chard is the same leaf on the same standing stalk.
+  'plot-rhubarb-pot': { crop: LEAF_STALK },
+  // A herb pot, which is what the label says and what basil is.
+  'plot-herb-pot': { crop: BASIL },
+  'plot-spare-tray': { crop: TOMATO },
+  'plot-bean-trench': { crop: BEAN },
 };
 
-/** How many plants each allotment container holds, which is what the drawing spaces out. */
+/** How many plants an allotment container holds where the prototype counts none. */
 const ALLOTMENT_QUANTITY = 4;
 
 /** One planting per allotment container, named after the container it sits in. */
 const ALLOTMENT_PLANTINGS: readonly PlantingFixture[] = [...ALLOTMENT_BEDS, ...ALLOTMENT_REST].map(
-  (container) => ({
-    id: `${container.id}-planting`,
-    container: container.id,
-    crop: ALLOTMENT_CROPS[container.id] ?? RADISH,
-    quantity: ALLOTMENT_QUANTITY,
-  }),
+  (container) => {
+    const held = ALLOTMENT_CROPS[container.id] ?? { crop: RADISH };
+    return {
+      id: `${container.id}-planting`,
+      container: container.id,
+      crop: held.crop,
+      quantity: held.quantity ?? ALLOTMENT_QUANTITY,
+      // Spread rather than set, because the stage is absent on most of them and
+      // the fixture's own type refuses a property explicitly set to undefined.
+      ...(held.stage === undefined ? {} : { stage: held.stage }),
+    };
+  },
 );
 
 /** The eight spaces, in the order the prototype's index lists them. */
@@ -186,9 +287,20 @@ const SPACES: readonly SpaceFixture[] = [
       // the design draws there as a difference.
       { id: 'beds-porch-pots', kind: 'pot', label: 'Porch step', quantity: PORCH_POTS },
     ],
+    // What the card's own scene draws and its chip row counts: `Lettuce 2`,
+    // `Radish sown`, `Tomato 2`, which is the five plants its carousel counts.
+    // The index card says `lettuce, radish, carrots` about the same space and
+    // its scene draws no carrot, so the scene is what this follows; see
+    // `docs/design-requests/2026-08-15-what-the-back-beds-hold.md`.
     plantings: [
-      { id: 'bed-one-radish', container: 'bed-one', crop: RADISH, quantity: 8 },
-      { id: 'bed-two-tomato', container: 'bed-two', crop: TOMATO, quantity: 3 },
+      {
+        id: 'bed-one-lettuce',
+        container: 'bed-one',
+        crop: LETTUCE,
+        quantity: 2,
+        stage: 'seedling',
+      },
+      { id: 'bed-two-radish', container: 'bed-two', crop: RADISH, quantity: 1, stage: 'sown' },
       // One plant per pot, and tomato at the seedling stage because the card
       // names both twice: the chip under the scene reads `Tomato 2` and the job
       // on it is `Move the tomato seedlings under cover`, drawn with the same
@@ -214,8 +326,11 @@ const SPACES: readonly SpaceFixture[] = [
     name: 'Greenhouse',
     exposure: 'greenhouse',
     containers: [{ id: 'greenhouse-pots', kind: 'pot', label: 'pots', quantity: 6 }],
+    // `6 pots · peppers, chillies` on the prototype's index. The pepper is
+    // curated and the chilli is not, so this row names one crop where the
+    // prototype names two, and that is the seventh stand-in.
     plantings: [
-      { id: 'greenhouse-tomato', container: 'greenhouse-pots', crop: TOMATO, quantity: 6 },
+      { id: 'greenhouse-pepper', container: 'greenhouse-pots', crop: PEPPER, quantity: 6 },
     ],
   },
   {
@@ -229,15 +344,23 @@ const SPACES: readonly SpaceFixture[] = [
     name: 'Propagator',
     exposure: 'indoor',
     containers: [{ id: 'propagator-trays', kind: 'windowsill_tray', label: 'trays', quantity: 2 }],
+    // `2 trays · squash, beetroot`, and both are curated.
     plantings: [
-      { id: 'propagator-basil', container: 'propagator-trays', crop: BASIL, quantity: 12 },
+      { id: 'propagator-squash', container: 'propagator-trays', crop: SQUASH, quantity: 6 },
+      { id: 'propagator-beetroot', container: 'propagator-trays', crop: BEETROOT, quantity: 6 },
     ],
   },
   {
     id: 'side-alley',
     name: 'Side alley',
     containers: [{ id: 'alley-bags', kind: 'grow_bag', label: 'grow bags', quantity: 3 }],
-    plantings: [{ id: 'alley-tomato', container: 'alley-bags', crop: TOMATO, quantity: 3 }],
+    // `3 grow bags · empty until May`, which is the schema's own `planned`: a
+    // crop and a place chosen and nothing in the ground, so the drawing puts no
+    // plant in the bags. The planting still has to exist, because the row's
+    // `Next 4 May` is a job and a job is about a planting.
+    plantings: [
+      { id: 'alley-tomato', container: 'alley-bags', crop: TOMATO, quantity: 3, status: 'planned' },
+    ],
   },
 ];
 
@@ -269,7 +392,7 @@ const OPEN_TODAY: readonly CandidateSpec[] = [
   {
     id: 'beds-by-saturday',
     space: 'back-beds',
-    planting: 'bed-one-radish',
+    planting: 'bed-one-lettuce',
     from: '2027-04-14',
     to: '2027-04-18',
   },
@@ -307,10 +430,10 @@ const OPEN_TODAY: readonly CandidateSpec[] = [
  * and per quiet allotment container, on the days the prototype names.
  */
 const AHEAD: Readonly<Record<string, readonly string[]>> = {
-  '2027-04-20': ['greenhouse-tomato', 'plot-bed-one-planting', 'plot-bed-two-planting'],
+  '2027-04-20': ['greenhouse-pepper', 'plot-bed-one-planting', 'plot-bed-two-planting'],
   '2027-04-27': ['border-radish', 'plot-bed-three-planting'],
   '2027-05-04': [
-    'propagator-basil',
+    'propagator-squash',
     'alley-tomato',
     'plot-bed-five-planting',
     'plot-bed-six-planting',
@@ -383,14 +506,22 @@ const GARDEN_SPACES = ((): Spaces => {
 })();
 
 /**
+ * The curated records behind what these spaces plant.
+ *
+ * Read once, because both the garden and the season below carry the same map
+ * and a second read would be a second copy of the same records.
+ */
+const GARDEN_CROPS = curatedCropsIn(GARDEN_SPACES);
+
+/**
  * The garden the harness draws.
  *
- * The crop records come from the seeded season, because they are the curated
- * ones and there is nowhere else in the app they exist.
+ * The crop records come out of the whole curated catalogue, narrowed to what
+ * these spaces plant, which is exactly what `restore.ts` hands the real app.
  */
 export const HARNESS_GARDEN: Garden = {
   spaces: GARDEN_SPACES,
-  crops: loadSeason().crops,
+  crops: GARDEN_CROPS,
 };
 
 /**
@@ -406,6 +537,7 @@ export const HARNESS_GARDEN: Garden = {
 export const HARNESS_SEASON: Season = {
   ...loadSeason(),
   spaces: GARDEN_SPACES,
+  crops: GARDEN_CROPS,
   days: [
     { date: HARNESS_TODAY, released: OPEN_TODAY.map((spec) => candidateOf(spec)) },
     ...Object.entries(AHEAD).map(([date, plantings]) => dayAhead(date, plantings)),
@@ -472,10 +604,13 @@ const CROWDED_SPACES = ((): Spaces => [
   }),
 ])();
 
-/** That garden, with the same curated crop records the garden above draws. */
+/** The curated records behind what its twelve beds plant, read once for both. */
+const CROWDED_CROP_RECORDS = curatedCropsIn(CROWDED_SPACES);
+
+/** That garden, with the curated records its own beds plant. */
 export const HARNESS_CROWDED_GARDEN: Garden = {
   spaces: CROWDED_SPACES,
-  crops: loadSeason().crops,
+  crops: CROWDED_CROP_RECORDS,
 };
 
 /**
@@ -489,6 +624,7 @@ export const HARNESS_CROWDED_GARDEN: Garden = {
 export const HARNESS_CROWDED_SEASON: Season = {
   ...loadSeason(),
   spaces: CROWDED_SPACES,
+  crops: CROWDED_CROP_RECORDS,
   days: [],
 };
 
@@ -612,10 +748,11 @@ export const STATUS_KICKERS: Readonly<Record<StatusFixture, string>> = {
  * The garden behind one status: one space, one bed, one plant.
  *
  * @param status - Which of the six the card on it is under.
- * @returns The garden, with the seeded season's own curated crop records.
+ * @returns The garden, with the curated record behind the one crop it plants.
  */
 export function statusGarden(status: StatusFixture): Garden {
-  return { spaces: statusSpaces(status), crops: loadSeason().crops };
+  const spaces = statusSpaces(status);
+  return { spaces, crops: curatedCropsIn(spaces) };
 }
 
 /** That garden's one space, as the non-empty list a season and a garden both take. */
@@ -680,10 +817,12 @@ function statusWeather(status: StatusFixture): ForecastDay {
  */
 export function statusSeason(status: StatusFixture): Season {
   const seeded = loadSeason();
+  const spaces = statusSpaces(status);
   return {
     ...seeded,
     forecast: { ...seeded.forecast, days: [statusWeather(status)] },
-    spaces: statusSpaces(status),
+    spaces,
+    crops: curatedCropsIn(spaces),
     days: [
       {
         date: HARNESS_TODAY,

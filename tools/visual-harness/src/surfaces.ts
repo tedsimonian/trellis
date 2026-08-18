@@ -557,10 +557,11 @@ const THIS_SPACE = 'This space';
  *
  * The chip states the crop and how many of it there are, which is the whole of
  * its label, so naming it here is naming the target rather than describing it.
- * It is the fixture's radish sowing of eight, and it is a control because it
- * opens the counted field; the same space's other chip opens the same sheet.
+ * It is the fixture's two lettuce in bed one, which is what `garden-plot.html`
+ * draws there, and it is a control because it opens the counted field; the same
+ * space's other chips open the same sheet.
  */
-const GROUP_CHIP = 'Radish 8';
+const GROUP_CHIP = 'Lettuce 2';
 
 /** The question the counted field asks, which nothing under it on the space draws. */
 const HOW_MANY_OF_THEM = 'How many of them?';

@@ -38,12 +38,15 @@ It moves the plot, the captions, the card and the chips together, so no region o
 **What the system needs to settle.** Whether the container count belongs on that line at all.
 It is the only line on the screen that is decided twice, and it is the one that decides where every other row sits.
 
-## 3. What the beds hold is still two different gardens
-
-Out of scope for the change that raised this, and recorded so it is not found twice.
+## 3. What the beds hold: settled on 18 August 2026, except for the carrots
 
 The card's Back beds hold `Lettuce 2` in bed one and `Radish sown` in bed two, five plants in all by its carousel's own count.
-The repository curates neither lettuce nor carrot, so the fixture plants radish and cherry tomato instead, eight and three, and its carousel would count thirteen.
-The index card names the same space `lettuce, radish, carrots`, which is a third list again.
 
-Bringing those into line is a fixture change of the same kind as the pots and is worth making once the system has settled item 1, because whichever way that lands moves which container each planting sits in.
+This was recorded on 15 August as two different gardens, on the ground that the repository curates neither lettuce nor carrot.
+That was wrong when it was written: both records were added on 12 August 2026 with the rest of the catalogue, and `apps/app/src/generated/crop-catalogue.ts` has carried them since.
+The fixture now plants two lettuce seedlings in bed one and one sown radish in bed two, so the app draws the card's own scene and its chip row reads `Lettuce 2` and `Radish sown`.
+See `docs/visual-comparison-garden-2026-08-18.md`.
+
+**What the system still needs to settle.** The index card names the same space `lettuce, radish, carrots`, and the space card's own scene draws no carrot in either bed.
+The fixture follows the scene, because the scene is what the space screen is judged against.
+One of the two lists is wrong and only the system can say which.

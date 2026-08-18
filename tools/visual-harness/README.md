@@ -85,7 +85,7 @@ For anything in that list, use the device route below.
 
 ## What the capture corrects, and why each correction is not a thumb on the scale
 
-Three things about a browser and a prototype are not things about the app or the design, and a comparison that left any of them in would be measuring the harness.
+Four things about a browser and a prototype are not things about the app or the design, and a comparison that left any of them in would be measuring the harness.
 Each is a correction at capture time rather than an exclusion in the register, because an exclusion stops a region being judged and none of these stops anything being judged.
 All three are stated here and none is silent.
 
@@ -121,6 +121,19 @@ The serif is untouched and is the control: it was already one file on both sides
 
 None of this changes the product.
 The app gains no hardcoded family, `ds-shared.css` is the design project's own file and is not this repository's to change, and nothing on a phone reads any of it.
+
+**The text antialiasing, which Chrome picks per page.**
+The prototype is a plain document and Chrome gives it LCD subpixel rendering; the app is composited by react-native-web and Chrome gives it greyscale.
+So every glyph edge on the two sides carried different colours before either side had drawn anything wrong, and the colour term of the score is a mean over colours.
+Measured 2026-08-18: the prototype photographed against itself, same page and same browser, scored colour 0.727 where the only right answer is 1.000.
+
+`CHROME_ARGS` in `src/chrome.ts` starts the browser with `--disable-lcd-text`, through the `CHROME_DEVTOOLS_AXI_CHROME_ARGS` variable `runOnce` already forwards, so both pages are drawn the same way.
+Greyscale on both rather than subpixel on both, because greyscale is the one of the two that a phone panel does not have a say in.
+
+**The checked-in baseline is part of this setting rather than beside it.**
+`compare --capture app` re-takes the app side and reads the prototype side out of `baseline/`, so a flag that changes how text is drawn has to be applied to both or it makes the score worse.
+Measured the same day: with the flag on the app side alone, `garden.light` scored colour 0.922 over chrome that is identical on both sides, where the matched pair scores 1.000.
+So `pnpm shots baseline` was re-run in the same change, and any later change to how the browser draws has to do the same.
 
 Neither correction is a way of passing.
 The chrome one was measured over six pairs before it was made: it moves a shape score by about 0.009 and one point of drifted cells, which is nothing against a floor of 0.86.
