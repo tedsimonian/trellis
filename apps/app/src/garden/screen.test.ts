@@ -80,7 +80,7 @@ describe('gardenScreen', () => {
 
   it('names a space by the kind it holds, on the line under its own name', () => {
     const screen = screenOf([planted('one')], CROPS);
-    expect(screen.space?.meta).toBe('Outdoors · 1 bed · 7 hours of sun');
+    expect(screen.space?.meta).toBe('Outdoors · 1 bed · 7 h sun');
   });
 
   it('draws what is growing on a carousel card, but never a ring', () => {

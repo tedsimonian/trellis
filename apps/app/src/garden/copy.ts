@@ -142,12 +142,23 @@ export function spaceAspect(degrees: number | undefined): string | null {
 const CAPTION_JOINER = ' · ';
 
 /**
+ * How the meta line states the sun, in the card's own words.
+ *
+ * `garden-plot.html` writes `6 h sun`, and it is that short for a reason: this
+ * line carries four facts inside an app bar that a back control takes 98dp out
+ * of, so the difference between this and the spelled-out phrase is the
+ * difference between one line and two. Hours are not a unit setting, because
+ * the word is the same in both systems, so nothing here goes through
+ * `formatMeasurement`.
+ */
+const SUN_UNIT = 'h sun';
+
+/**
  * What a space is, under its name.
  *
  * Four facts, and every one of them is something the gardener told us: where it
  * is, what is in it, which way it faces and how much sun it gets. Sun is stated
- * in hours, which is the same word in both unit systems and therefore not a
- * setting.
+ * in hours, in the card's own short form; see `SUN_UNIT`.
  *
  * The containers are named by their kind, the same way the index names them: the
  * space screen on `garden-plot.html` reads `Outdoors · two raised beds · south ·
@@ -173,7 +184,7 @@ export function spaceMeta(
   aspect: string | null,
   sunHours: number,
 ): string {
-  const parts = [exposure, containers, aspect, `${String(sunHours)} hours of sun`];
+  const parts = [exposure, containers, aspect, `${String(sunHours)} ${SUN_UNIT}`];
   return parts.filter((part) => part !== null).join(CAPTION_JOINER);
 }
 
@@ -313,7 +324,7 @@ export function indexSummary(asking: number, quiet: number): string | null {
   if (asking === 0) return null;
   const spaces = asking === 1 ? 'space wants' : 'spaces want';
   const rest = quiet === 1 ? 'other one is fine' : `other ${countWord(quiet)} are fine`;
-  return `${countWord(asking)} ${spaces} something this week. The ${rest} and I will move them up when they are not.`;
+  return `${countWordCapitalised(asking)} ${spaces} something this week. The ${rest} and I will move them up when they are not.`;
 }
 
 /**
