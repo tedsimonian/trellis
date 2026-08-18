@@ -929,9 +929,13 @@ The count is `packages/db/src/postgrest.ts`'s own three, the backoff and the ret
 What a gardener sees is the control's existing working state held for longer, because `component-states.html` gives this product no spinner and `component-controls.html` has a control mid-act draw its working state.
 A host that stays dark still ends on the ruled failure card with every answer kept.
 The per-attempt ceiling is unchanged, so it is the ceiling on one attempt of three rather than on the whole read, and the worst case is that ceiling three times over plus 400 ms of backoff.
-That worst case is longest where the patience is shortest.
-Onboarding's two reads are two different waits at two different steps: 90.4 s at the place question, on the archive's thirty second ceiling, and 30.4 s at the finish, on the forecast's ten.
-Half a minute is a long time to watch a control say `Looking...` after seven questions, and it is the price of not losing the forecast to a blink; shortening it means shortening a per-attempt ceiling in `apps/app/src/onboarding/season-for.ts`, which is a product call rather than a policy one.
+That worst case is longest where the patience is shortest, so onboarding's two ceilings are measured rather than reasoned about.
+
+**What onboarding may wait on a weather host is measured, and `docs/open-meteo-response-times.md` is the measurement.**
+The archive is a computation and the forecast is a lookup: a cold coordinate cost up to 16.95 s across nineteen of them, while every forecast read landed within 40 ms of 1.13 s, so the fast read had been carrying 8.6 times its own measured worst and the slow one 1.8 times its.
+Each ceiling in `apps/app/src/onboarding/season-for.ts` is now the slowest that host was measured to answer carried onto a mobile link and rounded up, which is 21 s for the archive and 5 s for the forecast, and `season-for.test.ts` pins both along a chain that forces the stated worst case to be restated with any change.
+A ceiling under the honest answer is never a saved wait: the read is cut off, the ruled card appears, and the gardener's one move is to press again, which the measurement shows costs that ceiling and then a whole cold read after it.
+The command line keeps its own single number for both hosts, because a script has nobody watching it.
 
 ## Things that are load bearing
 
