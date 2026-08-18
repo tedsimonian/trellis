@@ -20,6 +20,7 @@ import { gardenOf } from './garden/garden';
 import { signOut } from './google-auth';
 import { useNavigationRail } from './layout/use-width';
 import { carriedFrom } from './onboarding/carry-over';
+import { readBuildIdentity } from './read-build-identity';
 import { AccountScreen } from './screens/account-screen';
 import { DailyMessageScreen } from './screens/daily-message-screen';
 import { DiaryScreen } from './screens/diary-screen';
@@ -671,6 +672,15 @@ function DailyMessageRoute({
   );
 }
 
+/**
+ * Which build is drawing all of this.
+ *
+ * Read once at module load rather than per render, the same reading the You tab
+ * takes of the account's own settings: both halves are module constants on the
+ * Expo side, so a copy cannot change build while it is running.
+ */
+const BUILD = readBuildIdentity();
+
 /** The account in full, over the list it was opened from. */
 function AccountRoute({
   navigation,
@@ -678,6 +688,7 @@ function AccountRoute({
   const { session } = useAccount();
   return (
     <AccountScreen
+      build={BUILD}
       email={session.user.email ?? null}
       onBack={() => {
         navigation.popTo('You');

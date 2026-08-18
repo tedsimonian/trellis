@@ -4,7 +4,8 @@ import { color } from '@trellis/design-tokens';
 
 // The `.ts` extension is required here, because Expo transpiles this one file
 // and then lets Node resolve whatever it imports. See build-env.ts.
-import { resolveBuildEnv } from './build-env.ts';
+import { resolveBuildCommit, resolveBuildEnv } from './build-env.ts';
+import { BUILD_COMMIT_EXTRA_KEY } from './src/build-identity.ts';
 import { PUBLIC_ENV_EXTRA_KEY } from './src/env-contract.ts';
 
 /**
@@ -221,6 +222,11 @@ export default ({ projectRoot }: ConfigContext): ExpoConfig => {
     extra: {
       eas: { projectId: EAS_PROJECT_ID },
       [PUBLIC_ENV_EXTRA_KEY]: publicEnv,
+      // Which commit this bundle was made from, so the Account screen can say
+      // it. EAS sets the variable on its own build workers and nowhere else, so
+      // a bundle from the development server publishes nothing here and the row
+      // states that rather than a figure it made up. See `src/build-identity.ts`.
+      [BUILD_COMMIT_EXTRA_KEY]: resolveBuildCommit(),
     },
   };
 };

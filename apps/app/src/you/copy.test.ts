@@ -3,7 +3,11 @@ import { describe, expect, it } from 'vitest';
 
 import {
   FROST_WARNINGS_ONLY,
+  NO_BUILD_NUMBER,
+  NO_COMMIT,
   WHENEVER_THEY_COME,
+  buildLine,
+  commitLine,
   digestCaption,
   digestLine,
   hourLabel,
@@ -129,5 +133,23 @@ describe('the hours the daily message may be moved to', () => {
     expect(hourLabel(7)).toBe('7:00');
     expect(hourLabel(20)).toBe('20:00');
     expect(digestCaption({ enabled: true, hourLocal: 20 })).toContain(hourLabel(20));
+  });
+});
+
+describe('what the screen says about the build drawing it', () => {
+  it('names the version code, because that is the number a build is listed under', () => {
+    expect(buildLine('19')).toBe('Build 19');
+  });
+
+  it('abbreviates the commit to what a log prints, so the two can be matched by eye', () => {
+    expect(commitLine('88f28ab5ea39108ade978de2d0d1adeedf0ece76')).toBe('From commit 88f28ab');
+  });
+
+  it('states the absence rather than going blank, as the address row already does', () => {
+    // A line that simply empties reads as a screen that failed to load. Neither
+    // figure is reachable in a browser, which is where the visual harness draws
+    // this screen.
+    expect(buildLine(null)).toBe(NO_BUILD_NUMBER);
+    expect(commitLine(null)).toBe(NO_COMMIT);
   });
 });

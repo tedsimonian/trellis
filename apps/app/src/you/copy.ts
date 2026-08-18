@@ -353,3 +353,58 @@ export const SIGNED_IN_AS = 'Signed in as';
  * until 2026-08-12, which printed a machine's word for it.
  */
 export const SIGNED_IN_WITH_GOOGLE = 'You signed in with Google.';
+
+/**
+ * The legend over the build, which says what the two lines under it are.
+ *
+ * The same block the address stands in: a legend, the figure, and a sentence
+ * under it. `component-sign-out.html` states that block and leaves the rest of
+ * the screen open, saying whatever else the Account screen grows is its own
+ * piece of work. This is one of those.
+ */
+export const THIS_BUILD = 'This build';
+
+/**
+ * What the build line says where there is no installed copy to read.
+ *
+ * The web bundle the visual harness draws, and nothing a gardener ever holds.
+ * Stated rather than left blank for the reason `NO_ADDRESS` is: a line that
+ * simply goes empty reads as a screen that failed to load.
+ */
+export const NO_BUILD_NUMBER = 'no build number on this copy';
+
+/** The same, for a copy no build worker produced, such as one served by a development server. */
+export const NO_COMMIT = 'No commit recorded';
+
+/**
+ * How much of a commit hash the row states, in characters.
+ *
+ * Seven, which is what `git log --oneline` abbreviates to, so the line can be
+ * matched against a log by eye. The whole hash is forty characters and would
+ * take a second line to say something no longer than this one does.
+ */
+const SHORT_COMMIT_LENGTH = 7;
+
+/**
+ * Which build is drawing the screen.
+ *
+ * The version code and nothing beside it, because that is the number a build is
+ * listed under and therefore the one a report from a handset can be compared
+ * against.
+ *
+ * @param versionCode - The installed copy's own version code, or null.
+ * @returns The line under the legend.
+ */
+export function buildLine(versionCode: string | null): string {
+  return versionCode === null ? NO_BUILD_NUMBER : `Build ${versionCode}`;
+}
+
+/**
+ * Which commit that build was made from.
+ *
+ * @param commit - The full commit hash, or null where nothing published one.
+ * @returns The sentence under the build.
+ */
+export function commitLine(commit: string | null): string {
+  return commit === null ? NO_COMMIT : `From commit ${commit.slice(0, SHORT_COMMIT_LENGTH)}`;
+}
