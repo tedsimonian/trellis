@@ -71,17 +71,17 @@ The camera route is gone from the prototype and its own note says so, so step 3 
 
 ## The app side
 
-Sixty-two names, which is what `pnpm shots:app --list` prints.
+Sixty-one names, which is what `pnpm shots:app --list` prints.
 One of the prototype's onboarding states still has no counterpart, and it is missing for a stated reason rather than by omission.
 `onboarding-1-ask` is the operating system's own permission sheet, which the app raises and does not draw, so there is nothing of the app's in that picture.
 The lock screen is a later slice.
 The gap is what the instrument is for.
 
-Two of the three surfaces that state what a plan holds have no picture, and for the same kind of reason.
-`onboarding-how-many` and `garden-plan-held` are both the container ceiling: the seeded garden holds one space and four containers, so the space count is under the free plan's three and the container count is over its three.
-The space ceiling needs three spaces and the harness seeds one, and the planting ceiling needs ten crops ticked where the harness seeds three.
-Both counts are walked instead, by `apps/app/src/screens/add-space-walkthrough.test.tsx` and `apps/app/src/entitlement/caps.test.ts`.
-All three sets of words are gated by `apps/app/src/entitlement/copy.test.ts`.
+No surface states what a plan holds any more, because no plan has been in force since 18 August 2026.
+`garden-plan-held` was the screen the add card opened once the seeded garden's four containers passed the free plan's three, and it left the catalogue with that ceiling: pressing the card now opens the first question of the flow, which `add-space-grow` already photographs.
+`onboarding-how-many` and `onboarding-shortlist` are still here and still photographed, because each draws its note about a plan only under a ceiling and is otherwise the same screen; the count question now offers `Four or more` for the first time.
+The screen, the three sentences and the door in front of the flow are all still in the app and all come back with the plan.
+Until then they are walked rather than photographed, by `apps/app/src/screens/add-space-walkthrough.test.tsx` and `apps/app/src/entitlement/caps.test.ts`, and the words are still gated by `apps/app/src/entitlement/copy.test.ts`.
 
 An onboarding surface is reached by naming the screen rather than by walking to it.
 Every screen after the first sits behind a device location fix and two network lookups, and a browser has neither, so `use-onboarding.harness.ts` opens the real flow on the named screen with the seeded Minneapolis garden already answered.
@@ -155,7 +155,6 @@ The task detail view is pushed over the Tasks tab rather than being a fifth dest
 | `diary-loading`           | Stub session with the answer log held unread, then the Diary tab.                           | None. `component-states.html` draws the lane's skeleton under Loading.                                                                                                                                                                                                                           |
 | `garden-foot`             | Stub session, the Garden tab, then the space scrolled to its foot.                          | None. `garden-plot.html` draws the purpose row and puts it below the fold on purpose.                                                                                                                                                                                                            |
 | `garden-purpose`          | The same, then the row that says what the bed is for.                                       | `onboarding-5`, which is the same question asked of a stranger rather than of a gardener changing an answer.                                                                                                                                                                                     |
-| `garden-plan-held`        | Stub session, the Garden tab, then the add card at the foot of the row under the plot.      | None. The design system writes no tier voice, so the words are an extension staged in `docs/design-requests/2026-08-13-reaching-a-cap.md`.                                                                                                                                                       |
 | `place`                   | Stub session, the You tab, then the row that states the zone.                               | None. The prototype draws the chevron and no screen behind it, and no card draws it either.                                                                                                                                                                                                      |
 | `place-source`            | The same, then the control called Where these numbers come from.                            | None, for the same reason.                                                                                                                                                                                                                                                                       |
 | `daily-message`           | Stub session, the You tab, then the row that states the daily message.                      | None. `screens-daily-message.html` draws it.                                                                                                                                                                                                                                                     |
@@ -222,7 +221,7 @@ A step that opens an animated surface is waited out rather than raced: `STEP_SET
 ## The device route
 
 `--via device` drives a real phone to a surface rather than photographing whatever is open, so it accepts the same names as the app side and they mean the same screens.
-It reaches 13 of the 62 and refuses the other 49 by name.
+It reaches 12 of the 61 and refuses the other 49 by name.
 `pnpm shots:app --via device --list` prints the whole table, with the reason on each refusal.
 
 **Reachable.**
@@ -238,7 +237,6 @@ It reaches 13 of the 62 and refuses the other 49 by name.
 | `you`                  | The You tab.                                                   |
 | `garden-foot`          | The Garden tab, scrolled to the purpose row.                   |
 | `garden-purpose`       | The purpose picker over the garden.                            |
-| `garden-plan-held`     | The plan row's held state.                                     |
 | `place`                | Adding a place, from the garden.                               |
 | `place-source`         | The same flow, on the source question.                         |
 | `account`              | The You tab's last row.                                        |

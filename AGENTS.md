@@ -1001,19 +1001,26 @@ Take the words from the family's own templates in `packages/task-engine/src/temp
 It is counted per profile over a trailing week, because it is the gardener's time and a bed does not have any.
 Retuning the promise is retuning that one table and nothing else.
 
+**No feature is locked behind a plan while the MVP is being tested.**
+The captain's direction of 18 August 2026: everything is on `develop`, every feature has to be reachable to be tested, and paid plans arrive after the MVP settles.
+`MVP_ALLOWANCES` in `packages/domain/src/entitlements.ts` is what a garden is measured against, and it meters no count at all; `PLANS_ARE_IN_FORCE` in `apps/app/src/entitlement/plan.ts` is the one word that puts the captain's own table back.
+**The absence of a limit is written as an absence and never as a large number.** `Ceiling` already publishes null as "this plan does not meter this" and every reader already treats it as offer everything, so nothing had to learn a new state; a big number would leave a gardener counted against a total and one step from a paywall with no store behind it.
+So no ceiling is stated, the count question offers `Four or more` for the first time, and `PlanHeldScreen` is unreachable but still built, still wired and still walked.
+Nothing about the entitlement was deleted for this: read the two blocks below as the shape that comes back, not as behaviour a gardener meets today.
+
 **What a plan holds is configuration, and it is never schema.**
 `packages/domain/src/entitlements.ts` is the whole of it: three spaces, three containers and ten plantings on the free tier, four AI review cycles per rolling 30 days, eight photo diagnoses a calendar month on the paid one, a 14-day trial, one lifetime free diagnosis and one free healthy verdict, settled by the captain on 10 August 2026 and the space figure raised on 17 August.
 Every check takes the allowance table as an argument rather than looking it up, so moving a figure is moving that table and nothing else; `entitlements.test.ts` proves it by putting a different table through the same functions, and `packages/db/src/entitlements-are-not-schema.test.ts` proves the migrations have no name for a plan, a tier, a ceiling or a trial.
 Adding one would be the moment to decide whether an entitlement has become a fact about a person.
 
-**The free space allowance is the last count at which the app draws a way in to adding one.**
-`FREE_GARDEN_SPACES` carries that reasoning and the table reads it, because it is not a figure that can be picked on its own: `garden/add-entry.ts` draws the "Add a space" card on the ladder's first two rungs and nowhere else, so from four spaces the tab opens on the index and there is no add control at all.
-A ceiling above three would therefore take the refusal off the screen along with the flow, and the refusal has to stay reachable until a paid tier exists.
-`entitlement/caps.test.ts` holds the figure and the ladder to each other, and `screens/add-space-walkthrough.test.tsx` presses the real card from both sides of the ceiling.
+**Taking the space ceiling out exposed the wall it was chosen to sit under.**
+`FREE_GARDEN_SPACES` is three because that is the last count at which the app draws a way in to adding one: `garden/add-entry.ts` draws the "Add a space" card on the ladder's first two rungs and nowhere else, so from four spaces the tab opens on the index and there is no add control at all.
+With no ceiling under that rung a gardener with four spaces cannot describe a fifth, which is a `garden-scale.html` gap rather than a plan, and it is staged as item 5 of `docs/design-requests/2026-08-13-add-a-space.md`.
+`entitlement/caps.test.ts` holds the count the way in ends at, and `screens/add-space-walkthrough.test.tsx` presses the real card on the same garden twice: once with nothing in force, which reaches the flow, and once with the free table mocked behind the route, which reaches the refusal.
 
-**The container ceiling is the next one a garden meets, and raising it is design-system work.**
-Three is the largest exact answer onboarding's own count question can give: `offeredWithin` in `onboarding/questions.ts` drops "Four or more" the moment a plan sets any ceiling, and the note over the answers states the room the plan has.
-So a container figure above three would print a number the question does not offer, which is why the seeded garden's four containers still reach the plan-held screen and why `garden-plan-held` in the visual harness is the container ceiling rather than the space one.
+**The count question still cannot express a finite ceiling above three, and that no longer costs anything.**
+`offeredWithin` in `onboarding/questions.ts` drops "Four or more" the moment a plan sets any ceiling, because an open-ended answer claims more than any finite one holds, which left three as the largest exact answer.
+With no ceiling the answer stands, and it is stored as the number it opens at, so a gardener with seven pots still describes four; asking for a real number is the design system's and is tracked as `trellis-ds-container-count-answers`.
 
 **The entitlement and the drawing count different things, and they must not be collapsed.**
 `gardenScale` counts plantings as records, because one sowing, one bed of radishes or one row is one planting whether it holds three seedlings or thirty; `plantCount` in `apps/app/src/garden/planting.ts` counts the plants, because drawing asks how crowded the picture is.
@@ -1022,6 +1029,7 @@ Containers are the case where both answers agree, deliberately: `containerCount`
 **A cap is enforced where a flow starts, never after six questions.**
 `apps/app/src/entitlement/` is the app's half: `plan.ts` is the one place a tier is decided and it is free, because no store, no receipt and no column can put a gardener on another one; `caps.ts` turns a garden and an allowance into what may be added next; `copy.ts` is what the gardener is told.
 `AddSpaceRoute` in `navigation.tsx` asks all three ceilings before it builds a flow, the count question offers only the answers the plan holds, and a tick past the planting ceiling does nothing.
+None of the three fires today, because no plan sets a figure for any of them.
 The design system writes no tier voice at all, so every sentence is an extension marked as one and staged in `docs/design-requests/2026-08-13-reaching-a-cap.md`, and `entitlement/copy.test.ts` holds them to the voice rules, including rule 7, which bans a price, a currency mark, a total and a shop.
 
 **A garden space's purpose is storage, and the crop shortlist is its reader.**
@@ -1036,15 +1044,15 @@ Changing it moves nothing else: `garden-plot.html` says the answer "changes what
 
 **Adding a space is the same six screens setting up runs, pushed over the Garden tab from the add card.**
 `AddSpaceScreen` in `screens/onboarding-screen.tsx` is `useOnboarding` on `another-space`, so where the gardener lives and how much time they have are carried over and never asked twice, and finishing re-plans from today across every space under the one shared weekly budget.
-The card that opens it is a control at every count, because the row is drawn from one space up; see the entry above.
-`AddSpaceRoute` in `navigation.tsx` asks the plan before it builds a flow at all, so the free tier's one space is met on the screen the card opens rather than at question one.
+The card that opens it is a control at every count the row is drawn at, because the row is drawn from one space up; see the entry above.
+`AddSpaceRoute` in `navigation.tsx` asks the plan before it builds a flow at all, so a ceiling is met on the screen the card opens rather than at question one, and with no plan in force the card opens the first question every time.
 
 **Adding a plant to a space that already exists asks one question, and infers the other two.**
 Captain's decision, 17 August 2026, on `scenario-add-planting.html`: only the crop is asked, because where the gardener grows, what is in the space and which way it faces were all answered when the space was described.
 `apps/app/src/garden/add-planting.ts` is the pure half: `shortlistForSpace` narrows the catalogue against the space's own facts, `containerForCrop` ranks the containers the crop suits by fewest plants standing and then by largest volume, and `sourceForPick` reads seed or bought plant off how the crop was reached.
 A crop taken from the shortlist is a seed, and one taken through `Grow it anyway` behind `Past its sowing window` or `Too late to start this year` is a bought plant; `Runs past your season` leaves it a seed, because a season too short is a gardener choosing a short crop rather than one who came home with a tray.
 A wrong inference is accepted, since asking would cost a question to settle a field the gardener can already see.
-`garden/use-add-planting.ts` is the flow, `screens/add-planting-screen.tsx` draws it, and `AddPlantingRoute` in `navigation.tsx` asks the plan first, so a plan ceiling is met on the screen the control opens rather than after the question.
+`garden/use-add-planting.ts` is the flow, `screens/add-planting-screen.tsx` draws it, and `AddPlantingRoute` in `navigation.tsx` asks the plan first, so a plan ceiling is met on the screen the control opens rather than after the question; no plan sets one today.
 Finishing re-plans from today across every space under the one shared weekly budget, exactly as adding a space does, and the moved-jobs line takes a counted noun slot so it says the same sentence about a plant that it says about a space.
 
 **The shortlist and the escape route behind it are one drawing, and both flows read it.**
@@ -1348,7 +1356,8 @@ The write follows the settled value rather than being computed beside it, which 
 
 **Every change to the season stores the whole season, and that is measured rather than assumed.**
 `SeasonProvider` stringifies the whole wire whenever it moves, so one press of the counted field stores the entire season and a gardener going from three plants to fifteen stores it twelve times.
-Measured 2026-08-14: a season is 196 KB for the garden the repository seeds and 380 KB at the ceiling the free tier allows, and storing the larger one costs 1.3 ms of JavaScript at Chrome's low-end-mobile CPU setting.
+Measured 2026-08-14: a season is 196 KB for the garden the repository seeds and 380 KB at what the free tier then allowed, and storing the larger one costs 1.3 ms of JavaScript at Chrome's low-end-mobile CPU setting.
+No plan bounds a garden since 18 August 2026, so what bounds the heavy half is now the curated catalogue's 35 records rather than a plantings ceiling.
 That is not a lag anybody feels, because the store is a passive effect rather than part of the render, the disk write is off the JavaScript thread, and the counted field has no hold-to-repeat, so twelve plants are twelve taps about 200 ms apart.
 `docs/season-write-cost.md` holds every figure, the fix that was therefore not built, and the four changes that would make it worth measuring again.
 

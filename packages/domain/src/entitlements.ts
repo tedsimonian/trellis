@@ -29,6 +29,12 @@ import type { GardenSpace } from './garden.js';
  * the simplest form the system has. Counting container records instead would
  * break the reasoning, because one record of ten grow bags would pass a ceiling
  * of three and then be drawn as a shortlist.
+ *
+ * **None of those figures is in force today.** `MVP_ALLOWANCES` is what the
+ * product measures a garden against while the MVP is being tested, and it
+ * meters no count at all; `allowancesInForce` is the one switch between the two
+ * tables, and it is called once, in `apps/app/src/entitlement/plan.ts`. Read
+ * that pair before reading a figure below as something a gardener can reach.
  */
 
 /**
@@ -149,6 +155,15 @@ export const FREE_HEALTHY_VERDICTS = 1;
  * Nothing about the cost model moved: the spread between a light and a heavy
  * gardener is still driven by spaces and review cadence, which is why this is
  * three rather than the eight the design system's own You screen draws.
+ *
+ * On 18 August 2026 it stopped gating anything at all, along with the other two
+ * counts; see `MVP_ALLOWANCES`. The figure and the reasoning are kept because
+ * this is the number that comes back when plans do, and re-deriving it would
+ * mean re-deriving the ladder it rests on. One thing it was holding up went
+ * with it: three was chosen as the last count at which the add card is drawn,
+ * so with no ceiling under it a garden of four spaces reaches the index rung
+ * and the way in disappears. That gap is the design system's and is staged in
+ * `docs/design-requests/2026-08-13-add-a-space.md`.
  */
 export const FREE_GARDEN_SPACES = 3;
 
@@ -158,6 +173,9 @@ export const FREE_GARDEN_SPACES = 3;
  * The captain's figures of 10 August 2026, and the only place any of them is
  * written. Where a plan sets no figure the entry is null and says so, because
  * the alternative is a number nobody chose.
+ *
+ * Nothing measures a garden against this table today. `MVP_ALLOWANCES` below
+ * says why, and `allowancesInForce` is what picks between them.
  */
 export const PLAN_ALLOWANCES: Readonly<Record<PlanTier, PlanAllowances>> = {
   free: {
@@ -189,6 +207,59 @@ export const PLAN_ALLOWANCES: Readonly<Record<PlanTier, PlanAllowances>> = {
     photoDiagnoses: { count: 8, window: { kind: 'calendar_month' } },
   },
 };
+
+/**
+ * What a gardener is allowed while the MVP is being tested, which is every
+ * feature and as much garden as they care to describe.
+ *
+ * The captain's direction of 18 August 2026, in their own words: "right now
+ * everything is on develop and we are developing an MVP, so we need to test out
+ * every feature, we will introduced paid plans and locked features after the
+ * MVP has settled". So no space, no container and no planting is refused
+ * because of a plan, and nobody setting up is told that a bigger garden comes
+ * with a paid one. There is no store, no receipt and no purchase flow, so a
+ * ceiling in force today is a refusal with nothing behind it and a sentence
+ * about money that cannot be spent.
+ *
+ * **Every count is null rather than a large number, and that is the whole
+ * point.** `Ceiling` already publishes null as "this plan does not meter this",
+ * every reader already treats it as offer everything, and onboarding's own
+ * count question already keeps its open ended answer for it. A large number
+ * would be the same gate wearing a different literal: the gardener would still
+ * be counted, still read a total back off a screen, and still be one step from
+ * a paywall that does not exist.
+ *
+ * The two meters are the free tier's own and are deliberately unchanged.
+ * Neither of the features they meter is built, so nobody can be refused one,
+ * and null would not mean unlimited here in any case: `payerForDiagnosis` reads
+ * a null `photoDiagnoses` as "the plan pays for none" and falls through to the
+ * lifetime grant, so writing it would tighten the posture rather than open it.
+ * The day either feature is built while the MVP runs, the direction above
+ * covers it and this is the table it is written in.
+ */
+export const MVP_ALLOWANCES: PlanAllowances = {
+  garden: { spaces: null, containers: null, plantings: null },
+  aiReviewCycles: PLAN_ALLOWANCES.free.aiReviewCycles,
+  photoDiagnoses: PLAN_ALLOWANCES.free.photoDiagnoses,
+};
+
+/**
+ * Which table a garden is measured against, which is the unmetered one today.
+ *
+ * The posture is an argument rather than a constant read in here, for the
+ * reason every allowance in this module is an argument: the same code answers
+ * for either, so a test proves both and turning plans back on is one word at
+ * the one call site. `apps/app/src/entitlement/plan.ts` is that site and there
+ * is deliberately no second one.
+ *
+ * @param tier - The tier the gardener holds, which decides nothing at all until
+ *        plans are in force.
+ * @param plansAreInForce - Whether a plan's figures are enforced.
+ * @returns The allowances to measure a garden against.
+ */
+export function allowancesInForce(tier: PlanTier, plansAreInForce: boolean): PlanAllowances {
+  return plansAreInForce ? PLAN_ALLOWANCES[tier] : MVP_ALLOWANCES;
+}
 
 /** How much garden there is, as the entitlement counts it. */
 export interface GardenScale {
