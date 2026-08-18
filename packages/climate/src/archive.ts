@@ -97,11 +97,187 @@ export function archiveUrl(query: ArchiveQuery): URL {
 }
 
 /**
- * Fetches a daily minimum temperature and soil temperature series.
+ * How many times one archive read is attempted before it is a failure.
  *
- * @param request - Host, coordinate, window and timeout.
+ * Three: one attempt and two retries. It is the figure this repository already
+ * settled on for a flaky read in `packages/db/src/postgrest.ts`, whose reason
+ * holds here too: a fault that survives two retries is not the kind a third
+ * would clear.
+ *
+ * Open-Meteo's own published client asks for more. The snippet on every page of
+ * its documentation is `retry(cache_session, retries=5, backoff_factor=0.2)`,
+ * which is one attempt and five retries. Three is taken instead because that
+ * client is a batch script and this read has a gardener waiting on it: every
+ * attempt can cost the whole of `timeoutMs`, and six of them would leave
+ * somebody in front of a control that has been saying `Looking...` for minutes.
+ * Three is inside the service's own ceiling rather than beyond it, which is the
+ * direction that matters for a free tier.
+ */
+const ARCHIVE_ATTEMPTS = 3;
+
+/**
+ * The base wait between attempts, in milliseconds, doubled per previous retry.
+ *
+ * Open-Meteo publishes `backoff_factor=0.2` in that same client. The factor is
+ * urllib3's, and urllib3 publishes both what it means and when it applies:
+ * `{backoff factor} * (2 ** ({number of previous retries}))`, applied "after the
+ * second try (most errors are resolved immediately by a second try without a
+ * delay)". So the first retry is immediate and the second waits 400 ms.
+ */
+const RETRY_BACKOFF_MS = 200;
+
+/**
+ * The first attempt that waits at all, counted from zero.
+ *
+ * Attempt 0 is the read itself and attempt 1 is the immediate retry urllib3
+ * describes as resolving most errors "without a delay", so the backoff starts
+ * at attempt 2.
+ */
+const FIRST_BACKED_OFF_ATTEMPT = 2;
+
+/**
+ * The statuses worth asking about again.
+ *
+ * `status_to_retry` in the same client, which is `(500, 502, 504)`. Everything
+ * outside it is deliberate: a 400 is a coordinate or a window the archive
+ * refuses and will refuse again, and a 429 is the free tier's own rate limit,
+ * which another request makes worse rather than better. See docs/licensing.md
+ * for what that tier allows.
+ */
+const RETRYABLE_STATUSES: readonly number[] = [500, 502, 504];
+
+/** One attempt: the days, or the reason another attempt might do better. */
+type ArchiveAttempt =
+  | { readonly days: readonly ArchiveDay[]; readonly blink: null }
+  | { readonly days: null; readonly blink: string };
+
+/**
+ * How long to wait before an attempt.
+ *
+ * urllib3's formula is `{backoff factor} * (2 ** ({number of previous
+ * retries}))` and it applies only after the second try, so the first attempt
+ * and the first retry both wait nothing and the second retry waits 400 ms.
+ *
+ * @param attempt - Which attempt this is, counted from zero.
+ * @returns The wait in milliseconds.
+ */
+function backoffMs(attempt: number): number {
+  return attempt < FIRST_BACKED_OFF_ATTEMPT ? 0 : RETRY_BACKOFF_MS * 2 ** (attempt - 1);
+}
+
+/**
+ * Waits, so a retry does not land in the same moment as the failure.
+ *
+ * @param milliseconds - How long to wait.
+ */
+async function pause(milliseconds: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, milliseconds);
+  });
+}
+
+/**
+ * What a thrown thing says, without assuming it is an `Error`.
+ *
+ * @param cause - Whatever was thrown.
+ * @returns A sentence fragment naming it.
+ */
+function reasonOf(cause: unknown): string {
+  return cause instanceof Error ? cause.message : String(cause);
+}
+
+/**
+ * What a response that is not `ok` means.
+ *
+ * @param response - The response.
+ * @param url - The URL it answers, named in the failure.
+ * @returns The reason to try again.
+ * @throws {Error} When the status is one no further attempt would clear.
+ */
+function statusBlink(response: Response, url: URL): string {
+  if (RETRYABLE_STATUSES.includes(response.status)) {
+    return `it returned ${String(response.status)}`;
+  }
+  throw new Error(`The archive returned ${String(response.status)} for ${url.pathname}.`);
+}
+
+/**
+ * The rows an archive response carries, with nulls dropped rather than filled in.
+ *
+ * @param parsed - The response, already through the schema.
+ * @returns One row per day the archive holds a minimum for.
+ */
+function daysFrom(parsed: z.infer<typeof archiveResponseSchema>): readonly ArchiveDay[] {
+  const soil = parsed.daily[SOIL_TEMPERATURE_VARIABLE] ?? [];
+  const days: ArchiveDay[] = [];
+  parsed.daily.time.forEach((date, index) => {
+    const minimum = parsed.daily.temperature_2m_min[index];
+    if (typeof minimum !== 'number') return;
+    days.push({ date, temperatureMinC: minimum, soilTemperatureC: soil[index] ?? null });
+  });
+  return days;
+}
+
+/**
+ * One read of the archive.
+ *
+ * Three failures are blinks rather than answers, and they are the three
+ * Open-Meteo's own client retries: the request never completing, which is a
+ * dropped connection or the timeout firing, and a 500, 502 or 504. The third is
+ * a body that would not read as JSON, which is the failure the walkthrough of
+ * 17 August 2026 actually saw: the host accepted the connection and returned
+ * nothing at all, for every coordinate, for about two minutes.
+ * `packages/db/src/postgrest.ts` already names "a body that was not JSON" as
+ * the transport fault that clears on its own, and this is the same fault.
+ *
+ * A response that read as JSON and then failed the schema is not a blink. That
+ * is the archive and this code disagreeing about shape, and asking twice gets
+ * the same answer.
+ *
+ * @param url - The archive URL to read.
+ * @param timeoutMs - How long this attempt may take.
+ * @returns The days, or why to try again.
+ * @throws {Error} On a status or a shape no further attempt would clear.
+ */
+async function attemptArchive(url: URL, timeoutMs: number): Promise<ArchiveAttempt> {
+  let response: Response;
+  try {
+    response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
+  } catch (cause) {
+    return { days: null, blink: `it did not answer: ${reasonOf(cause)}` };
+  }
+  if (!response.ok) return { days: null, blink: statusBlink(response, url) };
+
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch (cause) {
+    return { days: null, blink: `it sent nothing readable: ${reasonOf(cause)}` };
+  }
+  return { days: daysFrom(archiveResponseSchema.parse(body)), blink: null };
+}
+
+/**
+ * Fetches a daily minimum temperature and soil temperature series, retrying a blink.
+ *
+ * The retry is here rather than at either caller because the thing that blinks
+ * is the service, not the caller. `pnpm climate:derive` and the phone's own
+ * onboarding read the same host through this one function, so both get the same
+ * policy and neither carries a second copy of it.
+ *
+ * What the gardener sees is the point. The control that started this read
+ * already draws its own working state for as long as the read runs, which is
+ * what `component-states.html` gives this product in place of a spinner, so a
+ * retried blink is a longer pause under `Looking...` rather than the ruled card
+ * that says the place could not be found. A read that keeps blinking still ends
+ * in that card, and the answers behind it are still there.
+ *
+ * `timeoutMs` is the ceiling on one attempt and not on the whole read, so the
+ * worst case is that ceiling times {@link ARCHIVE_ATTEMPTS} plus the backoff.
+ *
+ * @param request - Host, coordinate, window and per-attempt timeout.
  * @returns One row per day, with nulls dropped rather than filled in.
- * @throws {Error} When the request fails, times out, or returns a shape the schema rejects.
+ * @throws {Error} When every attempt blinked, or on a status or shape no attempt would clear.
  */
 export async function fetchArchive(request: ArchiveRequest): Promise<readonly ArchiveDay[]> {
   const url = archiveUrl({
@@ -110,20 +286,17 @@ export async function fetchArchive(request: ArchiveRequest): Promise<readonly Ar
     models: [ARCHIVE_MODEL],
   });
 
-  const response = await fetch(url, { signal: AbortSignal.timeout(request.timeoutMs) });
-  if (!response.ok) {
-    throw new Error(`The archive returned ${String(response.status)} for ${url.pathname}.`);
+  let blink = '';
+  for (let attempt = 0; attempt < ARCHIVE_ATTEMPTS; attempt += 1) {
+    await pause(backoffMs(attempt));
+    const outcome = await attemptArchive(url, request.timeoutMs);
+    if (outcome.days !== null) return outcome.days;
+    blink = outcome.blink;
   }
-  const parsed = archiveResponseSchema.parse(await response.json());
-  const soil = parsed.daily[SOIL_TEMPERATURE_VARIABLE] ?? [];
-
-  const days: ArchiveDay[] = [];
-  parsed.daily.time.forEach((date, index) => {
-    const minimum = parsed.daily.temperature_2m_min[index];
-    if (minimum === undefined || minimum === null) return;
-    days.push({ date, temperatureMinC: minimum, soilTemperatureC: soil[index] ?? null });
-  });
-  return days;
+  throw new Error(
+    `The archive did not answer for ${url.pathname} in ` +
+      `${String(ARCHIVE_ATTEMPTS)} attempts: ${blink}`,
+  );
 }
 
 /** A sentence a person can check, recording exactly what was read and from where. */

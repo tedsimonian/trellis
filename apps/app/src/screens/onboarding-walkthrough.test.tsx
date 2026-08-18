@@ -9,6 +9,8 @@ import { SEEDED_SEASON, type WireSeededSeason } from '../generated/seeded-season
 import {
   BEARING_MEANING,
   BEARING_NAME,
+  COULD_NOT_LOOK,
+  COULD_NOT_PLACE_YOU,
   FIND_THIS_PLACE,
   FOUND_YOU,
   LOCATION_REFUSED,
@@ -55,6 +57,15 @@ type SeasonFor = typeof SeasonForModule;
 
 /** The palette, fixed rather than read off a sensor and device storage. */
 const palette = vi.hoisted<{ scheme: ColorScheme }>(() => ({ scheme: 'light' }));
+
+/**
+ * Whether the climate archive answers at all, swapped per test.
+ *
+ * `packages/climate` already asks three times before it gives up, and that retry
+ * is proved where it lives, in `archive.test.ts`. What this file is for is the
+ * other half: what a gardener is left holding once all three have blinked.
+ */
+const archive = vi.hoisted<{ dark: boolean }>(() => ({ dark: false }));
 
 /**
  * The day this walk happens on.
@@ -134,7 +145,10 @@ vi.mock('../onboarding/post-garden', () => ({
  */
 vi.mock('../onboarding/season-for', async (importOriginal) => ({
   ...(await importOriginal<SeasonFor>()),
-  climateFor: () => Promise.resolve(SEEDED_SEASON.climate),
+  climateFor: () =>
+    archive.dark
+      ? Promise.reject(new Error('The archive did not answer in 3 attempts.'))
+      : Promise.resolve(SEEDED_SEASON.climate),
   forecastFor: () => Promise.resolve(SEEDED_SEASON.forecast),
 }));
 
@@ -224,6 +238,7 @@ async function findTheTown(): Promise<void> {
 
 beforeEach(() => {
   planted = null;
+  archive.dark = false;
 });
 
 describe('a gardener who will not hand over their location', () => {
@@ -321,5 +336,31 @@ describe('the first screen of all', () => {
     });
     await press(TYPE_A_POSTCODE);
     expect(screen.getByLabelText(BACK)).toBeTruthy();
+  });
+});
+
+describe('a gardener setting up while the climate archive is dark', () => {
+  it('is told, on the card the states card gives a failure, and keeps what they typed', async () => {
+    archive.dark = true;
+    await firstLaunch();
+    await press(USE_MY_LOCATION);
+    await waitFor(() => {
+      expect(screen.getByText(LOCATION_REFUSED)).toBeTruthy();
+    });
+    await press(TYPE_A_POSTCODE);
+    await userEvent.type(screen.getByLabelText(TOWN_FIELD_LABEL), 'Minneapolis');
+    await press(FIND_THIS_PLACE);
+
+    // The walkthrough of 17 August 2026 watched the archive host go dark for two
+    // minutes. Three attempts now stand between that blink and this card, and
+    // the gardener sees the control's own working state for the whole of them.
+    // A host that stays dark still ends here, which is the point: the flow says
+    // what happened and nothing behind it is lost.
+    await waitFor(() => {
+      expect(screen.getByText(COULD_NOT_PLACE_YOU)).toBeTruthy();
+    });
+    expect(screen.getByText(COULD_NOT_LOOK)).toBeTruthy();
+    expect(screen.getByLabelText(TOWN_FIELD_LABEL).props['value']).toBe('Minneapolis');
+    expect(screen.getByRole('button', { name: FIND_THIS_PLACE })).toBeTruthy();
   });
 });
