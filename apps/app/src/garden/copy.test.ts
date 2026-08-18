@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { containerCaption, notInThePicture, sceneCaptions, spaceAspect, spaceMeta } from './copy';
+import {
+  containerCaption,
+  indexSummary,
+  notInThePicture,
+  sceneCaptions,
+  spaceAspect,
+  spaceMeta,
+} from './copy';
 import { cropOf, cropsOf, gardenSpaceOf } from './garden.test-helper';
 import { plantsByContainer } from './planting';
 import { plotScene, type PlacedContainer, type PlotScene } from './plot';
@@ -142,13 +149,11 @@ describe('sceneCaptions', () => {
  */
 describe('spaceMeta', () => {
   it('states all four facts, in the order the card draws them', () => {
-    expect(spaceMeta('Outdoors', '2 beds', 'south', 6)).toBe(
-      'Outdoors · 2 beds · south · 6 hours of sun',
-    );
+    expect(spaceMeta('Outdoors', '2 beds', 'south', 6)).toBe('Outdoors · 2 beds · south · 6 h sun');
   });
 
   it('says nothing about an aspect the gardener was never sure of', () => {
-    expect(spaceMeta('Outdoors', '2 beds', null, 6)).toBe('Outdoors · 2 beds · 6 hours of sun');
+    expect(spaceMeta('Outdoors', '2 beds', null, 6)).toBe('Outdoors · 2 beds · 6 h sun');
   });
 });
 
@@ -165,5 +170,34 @@ describe('spaceAspect', () => {
 
   it('names nothing for a bearing the compass could not have produced', () => {
     expect(spaceAspect(45)).toBeNull();
+  });
+});
+
+/**
+ * The sentence under the index rows.
+ *
+ * `garden-scale.html` writes `Three spaces want something this week.`, so the
+ * count opens the sentence and is capitalised for it. Until 2026-08-18 it was
+ * spelled by `countWord` and the line began `four spaces`.
+ */
+describe('indexSummary', () => {
+  it('opens the sentence on a capitalised count', () => {
+    expect(indexSummary(4, 4)).toBe(
+      'Four spaces want something this week. The other four are fine and I will move them up when they are not.',
+    );
+  });
+
+  it('capitalises the digits form the same way, from ten up', () => {
+    expect(indexSummary(12, 1)?.startsWith('12 spaces want')).toBe(true);
+  });
+
+  it('speaks of one space in the singular, at both ends', () => {
+    expect(indexSummary(1, 1)).toBe(
+      'One space wants something this week. The other one is fine and I will move them up when they are not.',
+    );
+  });
+
+  it('says nothing at all where nothing is asking', () => {
+    expect(indexSummary(0, 5)).toBeNull();
   });
 });
