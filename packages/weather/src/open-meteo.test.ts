@@ -15,6 +15,8 @@ function aggregate(overrides: Record<string, unknown> = {}): Parameters<typeof t
       temperature_2m_max: [18, 4.5, 7.7],
       precipitation_sum: [0.5, 0.3, 0],
       precipitation_probability_max: [10, 40, 0],
+      wind_speed_10m_max: [11.9, 27.4, 6.2],
+      et0_fao_evapotranspiration: [2.41, 1.08, 0.62],
       soil_temperature_0_to_7cm_mean: [11.3, 5.1, 4.3],
       ...overrides,
     },
@@ -148,6 +150,44 @@ describe('the forecast mapper', () => {
     expect(days[2]?.frost_member_count).toBe(3);
     // Two of the three that answered are below freezing.
     expect(days[2]?.frost_probability).toBeCloseTo(2 / 3);
+  });
+
+  it('carries the wind and the drying the request now asks for', () => {
+    const days = toForecastDays(aggregate(), members(), multiModelProvider);
+
+    // In the source's own units: kilometres per hour, because the request names
+    // the unit, and millimetres of reference evapotranspiration.
+    expect(days[1]?.wind_speed_max_kmh).toBe(27.4);
+    expect(days[1]?.reference_evapotranspiration_mm).toBe(1.08);
+  });
+
+  it('reports null wind and null drying rather than zero when the API omits them', () => {
+    // A recording made before these variables were asked for, and any source
+    // that does not publish them, arrive at the mapper exactly this way. Zero
+    // would read as a still day that dried nothing, which is a claim.
+    const days = toForecastDays(
+      aggregate({ wind_speed_10m_max: undefined, et0_fao_evapotranspiration: undefined }),
+      members(),
+      multiModelProvider,
+    );
+
+    expect(days[0]?.wind_speed_max_kmh).toBeNull();
+    expect(days[0]?.reference_evapotranspiration_mm).toBeNull();
+  });
+
+  it('reports null on a single day the source published nothing for', () => {
+    const days = toForecastDays(
+      aggregate({
+        wind_speed_10m_max: [11.9, null, 6.2],
+        et0_fao_evapotranspiration: [2.41, null, 0.62],
+      }),
+      members(),
+      multiModelProvider,
+    );
+
+    expect(days[1]?.wind_speed_max_kmh).toBeNull();
+    expect(days[1]?.reference_evapotranspiration_mm).toBeNull();
+    expect(days[2]?.wind_speed_max_kmh).toBe(6.2);
   });
 
   it('reports null soil temperature rather than zero when the API omits it', () => {

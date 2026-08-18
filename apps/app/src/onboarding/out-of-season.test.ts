@@ -84,6 +84,10 @@ function day(date: string): ForecastDay {
     precipitation_probability: null,
     soil_temperature_c: 20,
     sunshine_fraction: 0.5,
+    // Null because no rule reads either yet: the two came back so a threshold
+    // can be derived from recordings, and deriving one is a design decision.
+    wind_speed_max_kmh: null,
+    reference_evapotranspiration_mm: null,
     frost_probability: 0,
     frost_band: 'none',
     frost_probability_resolution: 'multi_model',

@@ -1107,8 +1107,16 @@ Changing a frost constant fails that test: read the comparison before deciding t
 
 **The weather line states the temperature and the rain, and no sky.**
 Not an omission: every card draws a second half in the `.wx` span and no two agree on what it is, across bright, clear, cloudy, overcast, dry, damp, still and "rain Wed".
-That is four claims about the sky, two about moisture, one about wind and one about a later day, with no vocabulary and no threshold stated behind any of them, and the forecast row carries no wind and no humidity at all.
+That is four claims about the sky, two about moisture, one about wind and one about a later day, with no vocabulary and no threshold stated behind any of them.
 The captain deferred it to the design system on 13 August 2026; `docs/design-requests/2026-08-13-weather-line-sky.md` stages what the system has to answer, and `weatherLine` in `apps/app/src/day/copy.ts` is where it lands when it does.
+
+**The forecast row carries wind and reference evapotranspiration, and neither has a reader yet.**
+The captain asked for both on 17 August 2026 so the retired words `still` and `damp` could come back on measurements rather than on a guess.
+`wind_speed_max_kmh` is the day's strongest sustained ten metre wind, and `reference_evapotranspiration_mm` is the FAO-56 depth of water a reference grass surface would lose that day.
+Evapotranspiration rather than humidity because relative humidity is a ratio against temperature, so it climbs on every cold clear night by arithmetic, while evapotranspiration is a quantity of water that already carries the humidity term inside it along with wind and sun.
+Both are nullable and both default to null, so a recording made before they existed still parses; `packages/domain/src/weather.ts` carries the whole reason on each field.
+On the archive path ERA5-Land publishes neither, so both come from ERA5 through the mapper's own first-model fallback, which means a replayed wind figure is a 25 km grid mean and a 25 km grid mean is not a garden.
+The thresholds are the design system's to set from the recordings, and `clear` and `dry` do not come back at any threshold.
 
 **Never state a folk measure.**
 Design system amendment A5: every dimension the product states to a gardener is a number with a unit, because a coin, a mug and a hand span are different sizes in different countries.

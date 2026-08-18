@@ -80,6 +80,8 @@ if (days === undefined) {
     console.log(
       `  ${day.date}  tmin ${day.temperature_min_c.toFixed(1)}C  tmax ${day.temperature_max_c.toFixed(1)}C  ` +
         `rain ${day.precipitation_mm.toFixed(1)}mm  soil ${day.soil_temperature_c?.toFixed(1) ?? '-'}C  ` +
+        `wind ${day.wind_speed_max_kmh?.toFixed(1) ?? '-'}km/h  ` +
+        `et0 ${day.reference_evapotranspiration_mm?.toFixed(2) ?? '-'}mm  ` +
         `P(frost) ${String(Math.round(day.frost_probability * 100))}% ${day.frost_band}`,
     );
   }

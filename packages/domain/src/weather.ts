@@ -34,6 +34,53 @@ export const forecastDaySchema = z.strictObject({
    * which is the same answer it gives to every other missing number.
    */
   sunshine_fraction: z.number().min(0).max(1).nullable().default(null),
+  /**
+   * The day's strongest sustained wind at ten metres, in kilometres per hour.
+   *
+   * The maximum rather than the mean, because the claim a gardener acts on is
+   * that the air never got worse than this: a mean of nine hides an afternoon
+   * of thirty, and it is the afternoon that lifts a fleece, flattens a seedling
+   * and carries a fine seed off the bed. Sustained rather than gust, because a
+   * gust is a reading of seconds and the reanalysis archive does not publish
+   * one at all, so a gust figure would exist on the forecast and be absent from
+   * every recording.
+   *
+   * Kilometres per hour because that is the unit Open-Meteo answers in and the
+   * request asks for by name, so the stored figure is the source's own number
+   * rather than one this repository converted. Display converts, storage does
+   * not; see `packages/domain/src/units.ts`.
+   *
+   * Null on a recording made before this field existed, and on any source that
+   * does not publish wind. ERA5-Land is one of those, so a replayed day takes
+   * its wind from ERA5 through the archive mapper's own first-model fallback.
+   */
+  wind_speed_max_kmh: z.number().min(0).nullable().default(null),
+  /**
+   * Reference evapotranspiration for the day, in millimetres.
+   *
+   * The FAO-56 figure: the depth of water a short grass reference surface would
+   * lose in that day, computed by the source from radiation, temperature,
+   * humidity and wind together. It is the drying half of the water the garden
+   * sees, in the same unit as `precipitation_mm`, so the two can be read against
+   * each other rather than across units.
+   *
+   * Evaporation rather than humidity, and the choice is not a preference.
+   * Relative humidity is a ratio against what the air could hold at that
+   * temperature, so it climbs on every cold clear night by arithmetic rather
+   * than by anything a gardener would notice, and a daily mean of it is
+   * dominated by that nocturnal maximum. Reference evapotranspiration is a
+   * quantity of water rather than a ratio, it already carries the humidity term
+   * inside it along with wind and sun, and it says the thing a gardener means:
+   * whether the day took the wet away.
+   *
+   * Read from the source rather than computed here. Deriving Penman-Monteith
+   * from a daily aggregate would be synthesising a measurement the source
+   * already publishes properly from hourly data.
+   *
+   * Null on a recording made before this field existed, and on any source that
+   * does not publish it. ERA5-Land is again one of those.
+   */
+  reference_evapotranspiration_mm: z.number().min(0).nullable().default(null),
   /** Share of ensemble members or models below the frost threshold, 0 to 1. */
   frost_probability: z.number().min(0).max(1),
   /** The band that probability falls in, derived in exactly one place. */

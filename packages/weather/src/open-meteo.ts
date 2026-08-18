@@ -45,6 +45,34 @@ const MEMBER_VARIABLES = ['temperature_2m_min', 'temperature_2m_max'] as const;
  */
 const SUNSHINE_VARIABLES = 'sunshine_duration,daylight_duration';
 
+/**
+ * The daily wind variable, and the unit it is asked for in.
+ *
+ * The strongest sustained ten metre wind of the day. Open-Meteo defaults to
+ * kilometres per hour and the request names the unit anyway, because a stored
+ * figure whose unit came from a default would change meaning the day the
+ * default did. `wind_gusts_10m_max` is deliberately not asked for: the
+ * reanalysis archive publishes no gust, so a recording could never carry one.
+ */
+const WIND_VARIABLE = 'wind_speed_10m_max';
+
+/** The query parameter that fixes the wind unit, in Open-Meteo's own spelling. */
+export const WIND_SPEED_UNIT_PARAMETER = 'wind_speed_unit';
+
+/** Kilometres per hour, which is what `wind_speed_max_kmh` is named after. */
+export const WIND_SPEED_UNIT = 'kmh';
+
+/**
+ * The daily evapotranspiration variable.
+ *
+ * FAO-56 reference evapotranspiration in millimetres, which the source computes
+ * from hourly radiation, temperature, humidity and wind. It is asked for
+ * instead of a humidity variable because it is a depth of water rather than a
+ * ratio against temperature; `packages/domain/src/weather.ts` carries the whole
+ * reason on the field itself.
+ */
+const EVAPOTRANSPIRATION_VARIABLE = 'et0_fao_evapotranspiration';
+
 /** What one forecast request needs to know. */
 export interface ForecastRequest {
   readonly host: string;
@@ -66,6 +94,8 @@ const dailySchema = z.object({
   precipitation_probability_max: z.array(z.number().nullable()).optional(),
   sunshine_duration: z.array(z.number().nullable()).optional(),
   daylight_duration: z.array(z.number().nullable()).optional(),
+  [WIND_VARIABLE]: z.array(z.number().nullable()).optional(),
+  [EVAPOTRANSPIRATION_VARIABLE]: z.array(z.number().nullable()).optional(),
   [SOIL_TEMPERATURE_VARIABLE]: z.array(z.number().nullable()).optional(),
 });
 
@@ -131,6 +161,25 @@ function completeReadingAt(
   const precipitation = aggregate.daily.precipitation_sum[index] ?? null;
   if (minimum === null || maximum === null || precipitation === null) return null;
   return { minimum, maximum, precipitation };
+}
+
+/**
+ * One day's value of a daily series the source may have omitted entirely.
+ *
+ * Two absences collapse into one answer here: a variable the response did not
+ * carry at all, and a day inside it the source published nothing for. Both mean
+ * the same thing to every reader downstream, which is that there is no number,
+ * and neither is ever filled in from a neighbour.
+ *
+ * @param series - The daily series, or undefined when the response omitted it.
+ * @param index - The day's position in the series.
+ * @returns The value, or null.
+ */
+function optionalReadingAt(
+  series: readonly (number | null)[] | undefined,
+  index: number,
+): number | null {
+  return series?.[index] ?? null;
 }
 
 /**
@@ -218,20 +267,17 @@ export function toForecastDays(
   members: z.infer<typeof memberResponseSchema>,
   provider: FrostProbabilityProvider,
 ): ForecastDay[] {
-  const soil = aggregate.daily[SOIL_TEMPERATURE_VARIABLE] ?? [];
-  const probabilityOfRain = aggregate.daily.precipitation_probability_max ?? [];
-  const sunshine = aggregate.daily.sunshine_duration ?? [];
-  const daylight = aggregate.daily.daylight_duration ?? [];
+  const daily = aggregate.daily;
   const days: ForecastDay[] = [];
 
-  aggregate.daily.time.forEach((date, index) => {
+  daily.time.forEach((date, index) => {
     const reading = completeReadingAt(aggregate, index);
     if (reading === null) return;
     const { minimum, maximum, precipitation } = reading;
 
     const memberMinima = memberReadingsAt(members, MEMBER_VARIABLES[0], index);
     const frost = provider.compute(memberMinima);
-    const rainProbability = probabilityOfRain[index] ?? null;
+    const rainProbability = optionalReadingAt(daily.precipitation_probability_max, index);
     days.push({
       date,
       // The median across the models, falling back to the aggregate series on a
@@ -243,8 +289,13 @@ export function toForecastDays(
       precipitation_mm: precipitation,
       precipitation_probability:
         rainProbability === null ? null : rainProbability / PERCENT_TO_FRACTION,
-      soil_temperature_c: soil[index] ?? null,
-      sunshine_fraction: sunshineFraction(sunshine[index] ?? null, daylight[index] ?? null),
+      soil_temperature_c: optionalReadingAt(daily[SOIL_TEMPERATURE_VARIABLE], index),
+      sunshine_fraction: sunshineFraction(
+        optionalReadingAt(daily.sunshine_duration, index),
+        optionalReadingAt(daily.daylight_duration, index),
+      ),
+      wind_speed_max_kmh: optionalReadingAt(daily[WIND_VARIABLE], index),
+      reference_evapotranspiration_mm: optionalReadingAt(daily[EVAPOTRANSPIRATION_VARIABLE], index),
       frost_probability: frost.probability,
       frost_band: frost.band,
       frost_probability_resolution: frost.resolution,
@@ -272,7 +323,10 @@ export function toForecastDays(
  */
 export async function fetchForecast(request: ForecastRequest, issuedAt: Date): Promise<Forecast> {
   const aggregateUrl = buildUrl(request, '/v1/forecast', {
-    daily: `temperature_2m_min,temperature_2m_max,precipitation_sum,precipitation_probability_max,${SUNSHINE_VARIABLES},${SOIL_TEMPERATURE_VARIABLE}`,
+    daily:
+      `temperature_2m_min,temperature_2m_max,precipitation_sum,precipitation_probability_max,` +
+      `${SUNSHINE_VARIABLES},${WIND_VARIABLE},${EVAPOTRANSPIRATION_VARIABLE},${SOIL_TEMPERATURE_VARIABLE}`,
+    [WIND_SPEED_UNIT_PARAMETER]: WIND_SPEED_UNIT,
   });
   const memberUrl = buildUrl(request, '/v1/forecast', {
     daily: MEMBER_VARIABLES.join(','),
