@@ -99,9 +99,23 @@ const SEEDED_UNITS = defaultUnitPreferences(SEEDED_PLACE.location.country);
  * Which band each dimension is answered with, as an index into its own table.
  *
  * Indices rather than ids, because the table is chosen above and an index is
- * what "the second band" means in either of them. A bed of the second length,
- * the first width and the third depth: about a metre and a half by two thirds
- * of one, deep enough for everything the shortlist offers.
+ * what "the second band" means in either of them.
+ *
+ * **The bed those three indices draw is an imperial one**, because the table
+ * they index is chosen by the seeded garden's own country and that garden is
+ * in Minneapolis. The second length band is 3 ft to 6 ft, taken at its middle;
+ * the first width band is open at the bottom and taken at its boundary; the
+ * third depth band is 8 in to 12 in, taken at its middle. So the read-back
+ * states a bed of 4.5 ft by 3 ft, 10 in of soil and 1.5 yd² of growing area
+ * each, and it draws its shallow verdict rather than its deep-enough one.
+ *
+ * **That verdict is a fact about the catalogue rather than about these three
+ * indices, and no other answer would change it.** `deepestRooting` reads every
+ * curated record, the deepest of them wants 61 cm, and the deepest band either
+ * table offers is 12 in. Until 18 August 2026 this caption claimed a metric
+ * bed "deep enough for everything the shortlist offers", which was the bed the
+ * prototype draws rather than the bed this fixture shows, and was a depth no
+ * answer to these four questions can reach.
  */
 const SEEDED_BANDS = { length: 1, width: 0, depth: 2 } as const;
 
