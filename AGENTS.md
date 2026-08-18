@@ -1625,6 +1625,12 @@ Nothing in the product changed and nothing on a phone reads it.
 Text cannot tell a band with a boundary and a mark from a coloured rectangle with neither, because both draw the same sentence.
 It is a staleness guard rather than a measurement: what a picture is judged on is measured off the picture, and this only refuses a capture taken against a bundle Metro cached before the change.
 
+**A signed-in surface either holds the seeded season or names what the read of the garden answered.**
+Those are one gate rather than two: the app asks the database for a garden wherever the device holds none, and the harness's session is a stub no real project can decode, so a surface that withholds the season and names no answer draws "I could not reach your garden." where its own screen belongs.
+That took all eighteen onboarding pairs off the comparison for a day on 18 August 2026, because the run then waited its whole ten-minute deadline out on the first of them and failed, taking the rest with it.
+`readsTheRealDatabase` in `tools/visual-harness/src/surfaces.ts` is the rule and `surfaces.test.ts` runs it over the catalogue, so the next omission is a failed test rather than a lost day; `GARDEN_OUT_OF_REACH_SCREEN` in `ready.ts` is the second half, which ends such a wait in seconds and names the two files to fix.
+`apps/app/src/garden/restore.harness.ts` is keyed on the read's own three answers so a fourth cannot be added without covering it.
+
 **Neither command belongs in CI.**
 They start servers and a browser, and the workflow below is deliberately one that needs no service and no credential.
 

@@ -11,9 +11,15 @@ import * as chrome from './chrome.js';
 import { captureFileName, DRAWN_FRAME, type Frame, type Theme } from './device.js';
 import { pinTextFace, servePinnedFace } from './pinned-face.js';
 import { claimFor, computedClaimSource } from './proof.js';
-import { readySignalFor, sentenceSignal, SIGN_IN_SCREEN, type Signal } from './ready.js';
+import {
+  readySignalFor,
+  sentenceSignal,
+  wrongScreensFor,
+  type Signal,
+  type WrongScreen,
+} from './ready.js';
 import { closeServer, LOOPBACK, portAnswers } from './server.js';
-import type { AppSurface } from './surfaces.js';
+import { seasonIsWithheld, type AppSurface } from './surfaces.js';
 import { countOf, formatDuration, formatSpans, startTrace, type Trace } from './trace.js';
 
 /**
@@ -605,13 +611,10 @@ function marksFor(
     [storageKey]: markWhen(surface.signedIn, JSON.stringify(stubSession())),
     [HARNESS_GARDEN_KEY]: surface.fixtureGarden ?? null,
     // A season, a screen of onboarding and a read that did not happen are three
-    // readings of one gate, so exactly one of them is ever written: the app
-    // asks the database only where the device holds no season, and draws
-    // setting up only once the database has said there is no garden.
-    [HARNESS_SEASON_KEY]: markWhen(
-      surface.signedIn && surface.onboardingAt === undefined && surface.gardenReadAt === undefined,
-      'on',
-    ),
+    // readings of one gate, so exactly one of them is ever written.
+    // `seasonIsWithheld` holds that rule, in the same file the check that a
+    // surface named one of the other two reads.
+    [HARNESS_SEASON_KEY]: markWhen(surface.signedIn && !seasonIsWithheld(surface), 'on'),
     [HARNESS_DIARY_KEY]: markWhen(surface.diaryLoading === true, HARNESS_DIARY_LOADING),
     ...namedMarks(surface),
   };
@@ -687,34 +690,34 @@ async function navigate(target: string): Promise<void> {
   throw new Error(`The browser never reached ${target}. It is still on another page.`);
 }
 
-/** How a wait for a signal ended. */
-type Arrival = 'shown' | 'signed-out';
+/** How a wait for a signal ended: on the screen it wanted, or on a wrong one. */
+type Arrival = 'shown' | WrongScreen['arrival'];
 
 /**
  * What the app is showing, out of one reading of the page.
  *
- * A surface behind the session is watched for the sign-in screen as well, and
- * that is not a nicety. The session is seeded under a key derived from the
- * address the app was built with, so an app running a bundle built against a
- * different address reads a different key, finds nothing, and draws sign-in.
- * Waiting the full deadline out and then blaming the bundler sent an afternoon
- * after the wrong cause on 2026-08-11: the bundle was fine and Metro's cache
- * was holding one built with the example environment. So the sign-in screen
- * ends the wait rather than running it down.
+ * The wrong screens are watched for alongside the right one, and that is not a
+ * nicety: each of them is a state the app really settles into and will never
+ * leave, so a wait that only watched for the signal would spend its whole
+ * ten-minute deadline on a page that had already answered. `wrongScreensFor` in
+ * `ready.ts` says which they are and what each one means.
  *
- * One reading answers both questions, because the page is read over the same
+ * One reading answers every question, because the page is read over the same
  * bridge every other browser command uses and asking it twice a poll doubled the
  * cost of the harness's busiest loop.
  *
  * @param page - What one reading of the page said.
  * @param signal - What the app has to show.
- * @param signedIn - Whether the surface is behind the session.
- * @returns What the app is showing, or null while it is showing neither.
+ * @param wrong - The screens this wait ends on because they are the wrong one.
+ * @returns What the app is showing, or null while it is showing none of them.
  */
-function arrivalIn(page: chrome.PageReading, signal: Signal, signedIn: boolean): Arrival | null {
+function arrivalIn(
+  page: chrome.PageReading,
+  signal: Signal,
+  wrong: readonly WrongScreen[],
+): Arrival | null {
   if (signal.shown(page)) return 'shown';
-  if (!signedIn) return null;
-  return SIGN_IN_SCREEN.shown(page) ? 'signed-out' : null;
+  return wrong.find((each) => each.signal.shown(page))?.arrival ?? null;
 }
 
 /** What a wait for a signal cost, and what it found. */
@@ -791,12 +794,16 @@ function whatWasHeldBehind(signal: Signal, page: chrome.PageReading): string {
  * it wanted was out of sight behind the screen on top.
  *
  * @param signal - What the app has to show.
- * @param signedIn - Whether the surface is behind the session.
+ * @param wrong - The screens this wait ends on because they are the wrong one.
  * @param surfaceName - The surface being captured, which the failure names.
  * @returns What the app showed, and what the wait cost.
  * @throws {Error} When the app never shows it.
  */
-async function waitFor(signal: Signal, signedIn: boolean, surfaceName: string): Promise<Waited> {
+async function waitFor(
+  signal: Signal,
+  wrong: readonly WrongScreen[],
+  surfaceName: string,
+): Promise<Waited> {
   const began = Date.now();
   const deadline = began + RENDER_TIMEOUT_MS;
   let looks = 0;
@@ -805,7 +812,7 @@ async function waitFor(signal: Signal, signedIn: boolean, surfaceName: string): 
   while (Date.now() < deadline) {
     page = await chrome.readPage();
     looks += 1;
-    const arrival = arrivalIn(page, signal, signedIn);
+    const arrival = arrivalIn(page, signal, wrong);
     if (arrival !== null) return { arrival, looks };
     await chrome.wait(RENDER_POLL_MS);
   }
@@ -823,6 +830,28 @@ async function waitFor(signal: Signal, signedIn: boolean, surfaceName: string): 
  */
 const SEED_ATTEMPTS = 3;
 
+/**
+ * What the shutter's own wait watches for besides the sentence it wants, which
+ * is nothing.
+ *
+ * By then the readiness gate has already proved the app is on the surface, and
+ * the steps between the two are presses on that surface's own controls. A wrong
+ * screen at this point would be a step that navigated, which is a different
+ * failure and one the title check below already names.
+ */
+const NO_WRONG_SCREENS: readonly WrongScreen[] = [];
+
+/**
+ * What a surface that fell through to a real database read is told, in the
+ * words the failure prints.
+ *
+ * @param surfaceName - The surface that fell through.
+ * @returns The whole message.
+ */
+function fellThroughToTheRealRead(surfaceName: string): string {
+  return `${surfaceName} drew the screen the app draws when it cannot reach the gardener's garden, which is not the surface asked for. It is signed in with no season on the device, so the app asked the database, and the session this harness seeds is a stub no real project can decode. Name what the read answered with \`gardenReadAt\` on the surface in \`surfaces.ts\`, and give that answer a state in \`apps/app/src/garden/restore.harness.ts\`.`;
+}
+
 /** What it took to get the app back to where every run starts. */
 interface Reached {
   /** How many times the storage had to be seeded before the app kept it. */
@@ -839,7 +868,8 @@ interface Reached {
  * @param context.url - The app's address.
  * @param context.storageKey - Where the app's Supabase client keeps its session.
  * @returns What getting there cost.
- * @throws {Error} When the app keeps drawing sign-in.
+ * @throws {Error} When the app keeps drawing sign-in, or drew the out-of-reach
+ *   screen because this surface fell through to a real database read.
  */
 async function reachSurface(
   surface: AppSurface,
@@ -847,10 +877,17 @@ async function reachSurface(
   context: { readonly url: string; readonly storageKey: string },
 ): Promise<Reached> {
   const ready = readySignalFor(surface);
+  const wrong = wrongScreensFor(surface);
   for (let attempt = 0; attempt < SEED_ATTEMPTS; attempt += 1) {
     await seedStorage(context.url, context.storageKey, theme, surface);
-    const waited = await waitFor(ready, surface.signedIn, surface.name);
+    const waited = await waitFor(ready, wrong, surface.name);
     if (waited.arrival === 'shown') return { seeds: attempt + 1, looks: waited.looks };
+    // Seeding again is the cure for a session the app wiped on its way out, and
+    // it is no cure at all for a read that went out and was refused. Seeding
+    // that surface twice more would only be refused twice more.
+    if (waited.arrival === 'garden-out-of-reach') {
+      throw new Error(fellThroughToTheRealRead(surface.name));
+    }
   }
   throw new Error(
     'The app kept refusing the seeded session and drawing sign-in. Its bundle is built against a different Supabase address than the manifest reports, so the session is in a key it never reads. Restart the dev server with `--clear`.',
@@ -1040,7 +1077,7 @@ async function capture(
   // surface and the surface has to be the one on the screen.
   await trace.measure(
     'drawn',
-    async () => await waitFor(sentenceSignal(surface.drawnWhen), false, surface.name),
+    async () => await waitFor(sentenceSignal(surface.drawnWhen), NO_WRONG_SCREENS, surface.name),
     describeWait,
   );
   const title = await chrome.evaluate<string>('() => document.title');

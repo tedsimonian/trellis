@@ -208,6 +208,7 @@ describe('what a phone can be driven to', () => {
     ['daily-message-refused', 'use-permission.harness.ts'],
     ['diary-loading', 'use-diary.harness.ts'],
     ['diary-filed', "gardener's own jobs"],
+    ['garden-out-of-reach', 'restore.harness.ts'],
   ])('refuses %s, and says why', (name, because) => {
     expect(unreachableReason(surface(name))).toContain(because);
   });
