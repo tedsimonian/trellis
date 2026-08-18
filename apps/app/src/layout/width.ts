@@ -3,26 +3,31 @@ import { tokens } from '@trellis/design-tokens';
 /**
  * How wide the screen is, and what the app does about it.
  *
- * `foundations-screen-size.html` states three bands, one column that never
- * grows, and a rule for whatever is left over. This module is that card as
- * arithmetic, with no React and no device in it, for the same reason the day's
- * stack and the garden's ladder are pure: the failure that matters happens on a
- * folding phone in a garden, and a rule with a decision in it belongs where it
- * can be tested without one.
+ * `foundations-screen-size.html` states three bands, one rule for how wide a
+ * thing draws, and a floor under it. This module is that card as arithmetic,
+ * with no React and no device in it, for the same reason the day's stack and
+ * the garden's ladder are pure: the failure that matters happens on a folding
+ * phone in a garden, and a rule with a decision in it belongs where it can be
+ * tested without one.
  *
- * **The whole change above 412dp is that one block stops growing.** The reading
- * column caps at `layout.readingColumnMax`, which is exactly what a 412dp phone
- * already draws between its two gutters, so the block that carries it is that
- * column plus a gutter each side. Cap that one box and centre it, and every
- * width from 412 up draws the reference phone exactly, with canvas either side
- * and nothing inside it moved.
+ * **A container fills the width it is given.** A card, a list, a row, a control
+ * and a plot scene each take the width of the container they sit in, and that
+ * container is the content region less `layout.screenGutter` each side. Nothing
+ * is centred in a box narrower than the screen and no surplus is left as bare
+ * ground, so a wide screen is used rather than framed.
  *
- * Three things change above 412 and there is no fourth: the bottom bar becomes
- * a left rail from `layout.bandMediumFrom`, a drawn box grows until it meets
- * `layout.drawnBoxMaxWidth` and `layout.drawnBoxMaxHeight`, and the surplus
- * either side of the block is `bg.canvas` and holds nothing. There is no second
- * column at medium and no grid on any surface, because a cap that binds
- * continuously leaves no surplus to grid into.
+ * **Running prose is the one exception**, and it stops at
+ * `layout.proseMeasureMax`. That cap is on the paragraph and never on the thing
+ * holding it: a card fills and the sentence inside it stops at the measure, so
+ * the card's boundary, its status rule, its controls and its marks all take the
+ * full width and the words do not. `ui/prose.ts` is where that becomes a style.
+ *
+ * The captain reversed the old rule on 17 August 2026. Until then a reading
+ * column capped at 372dp at every width, which on the captain's own 707dp panel
+ * drew 372dp of content between the rail and the edge and left 127.5dp of bare
+ * canvas down each side. 372 has not moved and has changed job: it is what a
+ * container measures on a 412dp screen, a consequence of the gutters rather
+ * than a limit over them.
  *
  * **Every reading of the width comes from `useWindowDimensions`**, which is
  * `use-width.ts`, and never from a device constant: on Android a window can be
@@ -36,22 +41,22 @@ import { tokens } from '@trellis/design-tokens';
  * Adopted as written rather than invented here, because they are the bands
  * Google Play judges large-screen quality against and our own would lose that
  * yardstick. `narrow` is one column and is what every card in the design system
- * draws. `medium` is the same column, capped and centred, with the bottom bar
- * stood on its left edge. `wide` is medium plus a second region on a surface
- * that holds a list and a detail, and it is ruled rather than drawn: nothing in
- * this product is designed for it yet.
+ * draws. `medium` is the same arrangement with the bottom bar stood on its left
+ * edge, and the container takes everything the rail leaves. `wide` is medium
+ * plus a second region on a surface that holds a list and a detail, and it is
+ * ruled rather than drawn: nothing in this product is designed for it yet.
  */
 export type WidthBand = 'narrow' | 'medium' | 'wide';
 
 /**
- * The block that carries the reading column, in dp.
+ * What a drawn scene is inset by, each side, in dp.
  *
- * `layout.readingColumnMax` is 372, which is 412 less `layout.screenGutter`
- * each side, so the block around it is 412: the reference phone every card in
- * the design system was drawn, reviewed and photographed at. Derived rather
- * than declared, so the block and the column can never disagree.
+ * A picture of a place is the widest thing on a screen, so it spends a step of
+ * the spacing scale where prose spends a gutter. It is stated here rather than
+ * in `ui/garden/plot-scene.tsx` because it is half of the scene's own width and
+ * the width is what this module answers.
  */
-export const CONTENT_BLOCK_MAX = tokens.layout.readingColumnMax + tokens.layout.screenGutter * 2;
+const SCENE_INSET = tokens.space.sm;
 
 /**
  * Which band a window of this width sits in.
@@ -80,30 +85,94 @@ export function railBeside(width: number): boolean {
 }
 
 /**
- * How wide the block is drawn on a window of this width.
+ * How much of the window is left for the content, in dp.
  *
- * The rail never takes a dp off it: at the medium band's own floor of 600 the
- * rail leaves 520, which still holds the block whole, so the window's width is
- * the only reading needed.
+ * The rail is the only thing that takes width off a container, and it takes the
+ * same `layout.navRailWidth` at every width in its band. Everything else on a
+ * screen sits inside what this leaves.
  *
  * @param width - The window's width in dp.
- * @returns The block width in dp, which is the screen below the cap.
+ * @returns The content region in dp.
  */
-export function contentBlockWidth(width: number): number {
-  return Math.min(width, CONTENT_BLOCK_MAX);
+export function contentRegion(width: number): number {
+  return railBeside(width) ? width - tokens.layout.navRailWidth : width;
 }
 
 /**
- * How wide the reading column is inside that block.
+ * How wide the container is drawn, in dp.
  *
- * 372 from 412 up, and the screen less its two gutters below that: 320 at the
- * 360dp floor. It is what a surface has to fill a row with, and the space
- * carousel is the one place the app needs it as a number rather than as a
- * boundary.
+ * The content region less a gutter each side, and it never falls below
+ * `layout.containerMin`. 300 is derived from the one thing on a surface that
+ * has nothing to give: the widest status kicker the product can write measures
+ * 218.28dp at the `label` step, and the task card spends 4 + 1 + 48 + 20 + 8
+ * around it, which is 299.28 and lands on the four point step at 300.
+ *
+ * A container is the region less two gutters, so it reaches the floor at a
+ * 340dp region. Below that the container holds and `gutterWidth` narrows toward
+ * nothing, because a gutter holds nothing and a container holds the product.
+ * Below a 300dp region the container stands past the glass rather than
+ * shrinking, which is a window narrower than anything the design system has
+ * drawn and only split screen and a freeform window can produce.
  *
  * @param width - The window's width in dp.
- * @returns The reading measure in dp.
+ * @returns The container width in dp.
  */
-export function readingMeasure(width: number): number {
-  return contentBlockWidth(width) - tokens.layout.screenGutter * 2;
+export function containerWidth(width: number): number {
+  const filled = contentRegion(width) - tokens.layout.screenGutter * 2;
+  return Math.max(tokens.layout.containerMin, filled);
+}
+
+/**
+ * What the gutter each side actually measures, in dp.
+ *
+ * `layout.screenGutter` wherever the region can afford it, and less than that
+ * once the container has reached its floor. Nought is as narrow as it gets:
+ * past that the container overflows, which `containerWidth` states.
+ *
+ * @param width - The window's width in dp.
+ * @returns The gutter in dp.
+ */
+export function gutterWidth(width: number): number {
+  const spare = contentRegion(width) - containerWidth(width);
+  return Math.max(0, spare / 2);
+}
+
+/**
+ * How wide a run of prose is drawn inside a container of a given width, in dp.
+ *
+ * A line a reader has to track back to the start of is the one thing an
+ * unbounded width makes worse, so a run stops at `layout.proseMeasureMax`.
+ * 460 is `layout.maxMeasureChars` at 62 spent at `bodyLarge`, whose mean
+ * advance over 2,242 characters of real product prose is 7.4133dp: 459.62,
+ * which lands on the four point step at 460.
+ *
+ * What the prose leaves over is the container's own surface holding whatever
+ * the surface puts beside a paragraph, never the app's bare ground.
+ *
+ * @param container - The container the paragraph sits in, in dp.
+ * @returns The measure in dp.
+ */
+export function proseMeasure(container: number): number {
+  return Math.min(container, tokens.layout.proseMeasureMax);
+}
+
+/**
+ * How wide a drawn scene is on a window of this width, in dp.
+ *
+ * The content region less `SCENE_INSET` each side, which is wider than the
+ * container because a picture of a place is the widest thing on the screen. It
+ * fills like everything else: `layout.drawnBoxMinWidth` at 388 is the width the
+ * smallest plant glyph meets the 12dp type floor at, and it is a floor on the
+ * plants rather than a cap on the box. Below it the scene stops shrinking them
+ * and shortlists what it cannot draw, which `garden-scale.html` specifies.
+ *
+ * The scene's height is never a constant. It is this width through the scene's
+ * own 348 by 230 coordinate space, at every width: 388 draws 256.44 tall, which
+ * is what a 412dp phone already draws, and 603 draws 398.53.
+ *
+ * @param width - The window's width in dp.
+ * @returns The scene's drawn width in dp.
+ */
+export function sceneWidth(width: number): number {
+  return contentRegion(width) - SCENE_INSET * 2;
 }

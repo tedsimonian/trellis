@@ -140,9 +140,9 @@ describe('the width a surface may read', () => {
     expect(messages[0]).toContain('layout/use-width');
   });
 
-  it('accepts the three readings the layout module answers with', async () => {
+  it('accepts the four readings the layout module answers with', async () => {
     const messages = await refusedImports(
-      "import { useNavigationRail, useReadingMeasure, useRailInset } from '../layout/use-width';\n",
+      "import { useContainerWidth, useNavigationRail, useRailInset, useSceneWidth } from '../layout/use-width';\n",
       CONTROL_FILE,
     );
 

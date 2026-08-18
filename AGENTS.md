@@ -375,13 +375,17 @@ A sign-in that cannot write the profile row ends the session rather than leaving
 Garden draws the gardener's spaces, Diary is the book the season files itself into, and You is the account, the theme and the two unit settings.
 Every value any screen draws with comes from `@trellis/design-tokens`, in both themes; see "The design system" and "The theme".
 
-**The whole change above the reference phone is that one block stops growing.**
-`apps/app/src/layout/width.ts` is `foundations-screen-size.html` and `screens-at-every-width.html` as arithmetic, with no React and no device in it, and `layout/use-width.ts` is the three readings a surface asks for.
-`layout.readingColumnMax` is 372, which is exactly what a 412dp phone draws between its two gutters, so the block that carries it is 412: cap that one box, centre it, and every width from 412 up draws the reference phone with canvas either side and nothing inside it moved.
-`apps/app/src/ui/block.tsx` is that cap, and every screen wraps its bar and everything under it in one `ContentBlock` rather than capping each child, because capping each child lets a short one and a wide one settle on different edges.
-Three things change above 412 and there is no fourth: the bottom bar becomes a left rail from `layout.bandMediumFrom`, a drawn box grows until it meets `layout.drawnBoxMaxWidth` and `layout.drawnBoxMaxHeight`, and the surplus either side is `bg.canvas` and holds nothing.
-**There is no second column at medium and no grid on any surface**: the reading measure at 707dp is the same 372 it is at 412dp, so a cap that binds continuously leaves no surplus to grid into, and the design system refuses a two-column space index and a two-column hour list by name.
+**A container fills the width it is given, and running prose is the one exception.**
+`apps/app/src/layout/width.ts` is `foundations-screen-size.html` as arithmetic, with no React and no device in it, and `layout/use-width.ts` is the four readings a surface asks for.
+A container is the window less the rail less `layout.screenGutter` each side, so it is 587 on the captain's unfolded panel, 372 on the reference phone and 320 at the 360dp floor, and it never falls under `layout.containerMin` at 300; below a 340dp region the container holds and the gutter narrows toward nothing, because a gutter holds nothing and a container holds the product.
+`apps/app/src/ui/block.tsx` carries that floor and nothing else, and every screen wraps its bar and everything under it in one `ContentBlock` so a short child and a wide one cannot settle on different edges.
+A run of prose stops at `layout.proseMeasureMax`, which is 460, and `apps/app/src/ui/prose.ts` says what a run is and what the cap deliberately never reaches: a heading, a label, a kicker, a row, a control or a caption.
+**The cap is on the text, never on the thing holding it**: a card fills and the sentence inside it stops, so the card's boundary, its rule, its controls and its marks all take the full width.
+A drawn scene fills too, at the content region less `space.sm` each side, and its height is that width through the scene's own 348 by 230 space at every width.
+`layout.drawnBoxMinWidth` at 388 is a floor on how small a plant may be drawn and not a cap on the box; `layout.readingColumnMax`, `layout.drawnBoxMaxWidth` and `layout.drawnBoxMaxHeight` were removed with token version 4.0.0.
+Every figure above is a row of the table in `apps/app/src/layout/width.test.ts`.
 The narrowest supported width is 360; check every surface there as well as at 412.
+**`screens-at-every-width.html` still states the old capped column** and the design system's own screen-size card says so; treat that card as stale until it is redrawn.
 
 **The rail is the bottom bar in the other arrangement, not a second component.**
 `component-navigation-rail.html`, drawn by `TabBar` in `navigation.tsx`: the same four destinations, the same glyphs and the same mark, with only the axis they run along different and the mark read onto the trailing edge instead of the top.
@@ -490,13 +494,12 @@ The artefact the app carries is a window onto a season rather than the season it
 A word inside an SVG scene would be drawn at the scene's own scale rather than at a step of the type scale, so it could honour neither the outdoor floor of 15 nor the phone's text size; anything the picture cannot carry is stated underneath it in real type, which is what the captions are.
 The frame never grows and there is no pan or zoom: a July scene is drawn in the same box as an April one and the plants get smaller inside it.
 
-**That box is a fixed 348 by 230, always, and the picture is drawn no taller than 256dp.**
-The captain settled all three parts on 2026-08-14, and they are one answer rather than three behaviours.
+**That box is a fixed 348 by 230, always, and the picture fills the width it is given.**
+The captain settled the shape on 2026-08-14 and reversed the size cap on 2026-08-17.
 `garden-plot.html`'s own `viewBox` is the shape, so `plotScene` returns the card's height and never the sum of its rows; a small garden gets more ground under it rather than a shorter picture.
 A garden too big for the box re-packs into more, smaller columns rather than growing the box, which is what `packToFit` in `apps/app/src/garden/plot.ts` does: the column count is the only lever, because a container's height is scaled from its column's width.
-The 256dp ceiling is `PLOT_MAX_HEIGHT` in `apps/app/src/ui/garden/plot-scene.tsx`, raised from 250 on 2026-08-15 so that the 412dp the design system draws is unbound: the picture there measures 388 by 256dp inside a 12dp inset, which is what the card draws.
-It still binds on a wider screen: on the captain's unfolded 707dp screen the fixed shape would otherwise want 451dp of height.
-Measured at 412dp under the old 250: 378 by 250dp inside a 17dp inset, because the picture is centred in whatever the ceiling leaves.
+There is no height ceiling any more: `sceneWidth` in `apps/app/src/layout/width.ts` answers the width and the height follows it through the fixed shape, so the picture is 388 by 256.44 on the reference phone and 603 by 398.53 on the captain's unfolded panel.
+How tall a scene may get on a wide screen is an open captain decision and nothing bounds it here.
 One scene serves both sizes and `drawnAs` is the only thing that changes between them: a thumbnail stands a couple of plants per container instead of the whole bed, because the same geometry shrunk to 57dp drew a plant five pixels across and said nothing was growing there at all.
 The ground and the containers are identical at both sizes, since a thumbnail that simplified those would be a different place.
 
@@ -519,7 +522,7 @@ A drawing that has become a shortlist of what is asking is the exception and sta
 **The garden ladder is a set of counts, and each one is a named constant with its reason.**
 `apps/app/src/garden/scale.ts` holds all four: 1 space has no switcher, 2 to 3 get the drawn carousel, 4 to 11 open on the garden index, and 12 upward would need search, which is undrawn.
 Containers run 1 to 6 at full size, 7 to 12 scaled, and 13 upward become a shortlist of what is asking, because that is where a plant glyph falls under the size its growth stages can be told apart at.
-The carousel's 73dp card and 57dp thumbnail are derived from the row width rather than fixed, so "exactly four cards fit the row" stays true on every phone instead of only on the one the system drew.
+The carousel's card and thumbnail are derived from the container rather than fixed, so "exactly four cards fit the row" stays true at every width instead of only on the phone the system drew: 79dp on the reference phone, 66 at the floor and 132.75 on the captain's unfolded panel.
 **The seeded garden has one space, so the app itself only ever draws the bottom rung today.** Every rung above it is covered by `screen.test.ts` and `scale.test.ts` against hand-built gardens.
 
 **A plant glyph has a floor, and the picture stops shrinking when it reaches it.**

@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { BandHue, BandMark } from '../band';
 import { textStyle, useScheme, useThemed } from '../theme';
 import { AlertIcon, ClockIcon, CloudIcon, QuestionIcon, type IconProps } from './icons';
+import { PROSE_MEASURE } from './prose';
 
 /**
  * The design system's band: a mark, then one sentence, on a status surface inside
@@ -97,6 +98,7 @@ function createStyles(scheme: ColorScheme) {
     },
     sentence: {
       ...textStyle('bodyMedium'),
+      ...PROSE_MEASURE,
       // So a long sentence wraps inside the band rather than pushing the mark
       // off the front of it.
       flexShrink: 1,

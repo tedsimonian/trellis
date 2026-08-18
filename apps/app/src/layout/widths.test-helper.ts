@@ -8,9 +8,8 @@
  * here rather than derived, and they live in one file because two tests read
  * them and two copies would eventually stop agreeing.
  *
- * `width.test.ts` ties the first two back to the tokens: the floor is
- * `layout.bandNarrowFrom` and the reference phone is the block the reading
- * column and the gutter add up to.
+ * `width.test.ts` ties the floor back to the tokens, at `layout.bandNarrowFrom`.
+ * The other three are device widths and nothing derives them.
  */
 
 /** The narrowest window the app supports. Below this a surface is not checked. */

@@ -23,6 +23,7 @@ import { TaskCard } from '../task-card';
 import { ContainerSpecList } from './container-spec-card';
 import { PlotSceneView } from './plot-scene';
 import { SpaceThumbnail } from './space-thumbnail';
+import { PROSE_MEASURE } from '../prose';
 
 /**
  * One space, opened: the place drawn, then everything the picture cannot carry.
@@ -286,6 +287,7 @@ function createStyles(scheme: ColorScheme) {
     },
     sentence: {
       ...textStyle('bodyLarge'),
+      ...PROSE_MEASURE,
       color: color('text.secondary', scheme),
     },
     tasks: {

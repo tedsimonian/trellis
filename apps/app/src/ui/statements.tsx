@@ -21,6 +21,7 @@ import { textStyle, useScheme, useThemed } from '../theme';
 import { Band } from './band';
 import { ChoiceButton } from './controls';
 import { RingedCheck } from './icons';
+import { PROSE_MEASURE } from './prose';
 
 /**
  * The two things that fill the stage when there is no card on it, and the three
@@ -41,6 +42,7 @@ function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     detail: {
       ...textStyle('bodyLarge'),
+      ...PROSE_MEASURE,
       color: color('text.secondary', scheme),
       textAlign: 'center',
     },
@@ -72,10 +74,12 @@ function createStyles(scheme: ColorScheme) {
     },
     failedSentence: {
       ...textStyle('bodyMedium'),
+      ...PROSE_MEASURE,
       color: color('text.secondary', scheme),
     },
     next: {
       ...textStyle('bodyLarge'),
+      ...PROSE_MEASURE,
       color: color('text.secondary', scheme),
       textAlign: 'center',
     },

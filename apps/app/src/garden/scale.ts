@@ -108,11 +108,12 @@ export function containerRung(containers: number): ContainerRung {
  * is what makes a fifth card show its edge rather than hide entirely, so the
  * gaps counted are one per card rather than one per join.
  *
- * The track is the reading measure and never the whole window: 372 from the
- * reference phone up, which lands the card on the 79dp the design system
- * publishes, and 320 at the 360dp floor, which lands it on 66. Fed the window
- * it gave 89 on the reference phone and 163 on an unfolded panel, which is a
- * picture with a caption rather than a card.
+ * The track is the container and never the whole window, because the rail is
+ * not part of it: 372 on the reference phone, which lands the card on the 79dp
+ * the design system publishes, and 320 at the 360dp floor, which lands it on
+ * 66. The container fills, so the card fills with it and reaches 132.75 on the
+ * captain's unfolded panel. Fed the window instead it gave 89 on the reference
+ * phone, which is the gutters counted as track.
  *
  * @param trackWidth - The width the row of cards has to fill, gutters excluded.
  * @returns The card width, in density-independent pixels.

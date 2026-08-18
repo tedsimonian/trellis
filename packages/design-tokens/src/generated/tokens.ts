@@ -8,7 +8,7 @@
 export const tokens = {
   $schema: 'https://trellis.app/schemas/design-tokens-1.json',
   name: 'trellis-design-system',
-  version: '3.8.0',
+  version: '4.0.0',
   description:
     'Design tokens for Trellis. Values are React Native ready: colours are hex strings and every size is a density-independent pixel.',
   referenceTheme: 'light',
@@ -325,7 +325,8 @@ export const tokens = {
   },
   layout: {
     screenGutter: 20,
-    readingColumnMax: 372,
+    containerMin: 300,
+    proseMeasureMax: 460,
     bandNarrowFrom: 360,
     bandMediumFrom: 600,
     bandWideFrom: 840,
@@ -336,8 +337,7 @@ export const tokens = {
     dayPipHeight: 4,
     labelChipHeight: 32,
     drawnBoxAspect: 1.2857,
-    drawnBoxMaxWidth: 388,
-    drawnBoxMaxHeight: 256,
+    drawnBoxMinWidth: 388,
     spaceCarouselVisible: 4,
     spaceCarouselPeek: 24,
     maxMeasureChars: 62,

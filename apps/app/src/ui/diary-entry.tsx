@@ -9,6 +9,7 @@ import type { DiaryEntry, DiaryFailureEntry } from '../diary/book';
 import { textStyle, useScheme, useThemed } from '../theme';
 import { FrostMarkedText, FrostTag } from './frost';
 import { LeafIcon } from './icons';
+import { PROSE_MEASURE } from './prose';
 
 /**
  * The four things the diary lane draws: a chapter, an entry, the mark for today,
@@ -161,6 +162,7 @@ function createStyles(scheme: ColorScheme) {
     },
     entryNote: {
       ...textStyle('bodyMedium'),
+      ...PROSE_MEASURE,
       color: color('text.secondary', scheme),
       paddingTop: tokens.space['2xs'],
     },
@@ -227,6 +229,7 @@ function createStyles(scheme: ColorScheme) {
     // apology and never an illustration.
     quiet: {
       ...textStyle('bodyMedium'),
+      ...PROSE_MEASURE,
       color: color('text.muted', scheme),
       paddingTop: tokens.space.sm,
     },

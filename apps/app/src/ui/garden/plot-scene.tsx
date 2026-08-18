@@ -14,6 +14,7 @@ import {
   type PlotScene,
 } from '../../garden/plot';
 import type { StatusRole } from '../../day/card';
+import { useContainerWidth, useSceneWidth } from '../../layout/use-width';
 import { textStyle, useScheme, useThemed } from '../../theme';
 import { PlantGlyph } from './plant-glyph';
 
@@ -332,67 +333,25 @@ function ContainerView({
 }
 
 /**
- * How far a scene that stands for the whole space sits inside the screen, in dp.
+ * Where a scene's width comes from, and why it is not decided here.
  *
- * Narrower than the reading column, because a scene is looked at rather than
- * read. `garden-plot.html` and `garden-scale.html` both wrap the scene in
- * `padding:0 12px` while the cards and chips under it stay at the gutter, so
- * the picture of the place is the widest thing on the screen. It is a step of
- * the spacing scale rather than a figure of the drawing's own, and it is the
- * same step `SCENE_GUTTER` spaces the containers inside the picture by.
+ * A scene fills like everything else: `layout/width.ts` answers the whole space
+ * with the content region less `space.sm` each side, and a scene that has
+ * become part of something else with the container itself. The two insets are
+ * different on purpose. `garden-plot.html` and `garden-scale.html` both wrap the
+ * scene in `padding:0 12px` while the cards and chips under it stay at the
+ * gutter, so the picture of the place is the widest thing on the screen; a
+ * caption at the drawing's own inset would line up with nothing else on it.
  *
- * The captions under it are real type and stay in the reading column at
- * `layout.screenGutter`, which is why the two insets are stated apart here
- * rather than inherited from one wrapper. A caption at the drawing's own inset
- * lines up with nothing else on the screen.
+ * **The height is never a figure.** It is the width through the scene's own 348
+ * by 230 coordinate space, which is `SCENE_ASPECT`, at every width: 388 draws
+ * 256.44 tall on the reference phone and 603 draws 398.53 on the captain's
+ * unfolded panel. `layout.drawnBoxMaxHeight` and `layout.drawnBoxMaxWidth` were
+ * both removed from the design system on 17 August 2026, and 388 came back as
+ * `layout.drawnBoxMinWidth`: a floor on how small a plant may be drawn rather
+ * than a cap on how large the box may be. What happens under that floor is the
+ * shortlist `garden-scale.html` already specifies, not a smaller picture.
  */
-const SCENE_INSET = tokens.space.sm;
-
-/**
- * How big the drawing may be drawn, in dp.
- *
- * The captain settled it as a size in device-independent pixels rather than as
- * a proportion of the screen on 14 August 2026. A ceiling stops a gardener
- * seeing their garden smaller on a bigger phone, which reads as the app getting
- * worse; the proportional alternative, 200dp against the shortest supported
- * screen's scrolling area, was rejected with it.
- *
- * **Both figures are the design system's own as of token version 3.8.0**, and
- * neither is named here any more. `layout.drawnBoxMaxWidth` is 388, which is
- * the 412dp reference phone less `space.sm` each side, and that inset is
- * `SCENE_INSET`. `layout.drawnBoxMaxHeight` is 256, which is that width through
- * the scene's own 348 by 230 coordinate space: 388 x 230 / 348 = 256.4368,
- * taken to the four point step it lands on. The two are one cap stated twice
- * and they agree to 0.44dp, so the height is the one that binds. The system's
- * own card says the same thing from the other side: at 412 the scene's height
- * "lands 0.44 over the height cap, which is where that cap was derived from".
- *
- * What binding costs is 0.44dp of the scene's own ratio rather than 0.44dp of
- * the picture, because a clamped height does not pull the width back with it.
- * Measured off the 412 capture, the box draws 387.6 by 256 against the card's
- * 388.00 by 256.42, which is a squeeze of 0.16 per cent and is what both
- * published figures ask for. Taking the width from the token rather than
- * deriving it from the height widened that box by a quarter of a dp; nothing
- * else about the picture moved.
- *
- * The height is deliberately not `layout.drawnBoxAspect` applied to the width.
- * That ratio is what a thumbnail box is drawn at, no thumbnail is ever 388
- * wide, and 388 through it gives 301.78, which the width cap means the system
- * could state and never reach.
- *
- * **Both are now a backstop rather than a working limit, and the block is what
- * does the job.** The box is the block less `SCENE_INSET` each side and the
- * block stops at `layout/width.ts`'s own cap, so the picture is never offered more
- * than 388 whatever the screen does. Before the cap it would have wanted 451dp
- * of height on the captain's unfolded 707dp panel, which is what these two were
- * carrying on their own. The one thing the height still does is shave the 0.44
- * above. Keep them: they are the design system's own rule 2, and they are what
- * would hold if the block ever stopped being the narrower of the two.
- */
-const PLOT_MAX_HEIGHT = tokens.layout.drawnBoxMaxHeight;
-
-/** The other half of that cap, which the scene's own shape makes the looser one. */
-const PLOT_MAX_WIDTH = tokens.layout.drawnBoxMaxWidth;
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -405,23 +364,15 @@ function createStyles(scheme: ColorScheme) {
       paddingHorizontal: tokens.layout.screenGutter,
       paddingTop: tokens.space.xs,
     },
-    // The whole space: the drawing takes the wider inset of its own.
-    drawingSpace: {
-      paddingHorizontal: SCENE_INSET,
+    // Where the picture sits: it is given its width as a number, so all this
+    // does is stand it in the middle of whatever the surface left.
+    drawing: {
+      alignItems: 'center',
     },
-    // The picture itself: one fixed shape, filling the width it is given until
-    // the ceiling stops it, and centred in whatever is left after that.
+    // The picture itself: one fixed shape, at the width the layout module
+    // answered with, and as tall as that width makes it.
     picture: {
-      alignSelf: 'center',
       aspectRatio: SCENE_ASPECT,
-      maxHeight: PLOT_MAX_HEIGHT,
-      maxWidth: PLOT_MAX_WIDTH,
-      width: '100%',
-    },
-    // Part of something else: the drawing stays in the reading column, so both
-    // halves take the same inset.
-    drawingColumn: {
-      paddingHorizontal: tokens.layout.screenGutter,
     },
     frame: {
       alignSelf: 'stretch',
@@ -516,11 +467,22 @@ export function PlotSceneView({
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const captions = sceneCaptions(scene);
+  // Both readings every time, because a hook cannot be called conditionally,
+  // and the variant picks between them. Neither one is a cap: they are the two
+  // widths the surface has to offer, and the picture takes all of whichever it
+  // is given.
+  const spaceWidth = useSceneWidth();
+  const columnWidth = useContainerWidth();
+  const box = width === 'column' ? columnWidth : spaceWidth;
 
   return (
     <View style={styles.frame}>
-      <View style={width === 'column' ? styles.drawingColumn : styles.drawingSpace}>
-        <View accessibilityLabel={label} accessibilityRole="image" style={styles.picture}>
+      <View style={styles.drawing}>
+        <View
+          accessibilityLabel={label}
+          accessibilityRole="image"
+          style={[styles.picture, { width: box }]}
+        >
           <SceneDrawing needs={needs} scene={scene} />
         </View>
       </View>

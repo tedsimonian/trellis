@@ -13,6 +13,7 @@ import { FrostMarkedText } from './frost';
 import { Pressable } from './pressable';
 import { StatusLine } from './status-line';
 import { WindowBar } from './window-bar';
+import { PROSE_MEASURE } from './prose';
 
 /**
  * The task card.
@@ -45,6 +46,7 @@ function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     body: {
       ...textStyle('bodyMedium'),
+      ...PROSE_MEASURE,
       color: color('text.secondary', scheme),
       marginTop: tokens.space['2xs'],
     },
