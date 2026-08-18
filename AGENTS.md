@@ -871,12 +871,15 @@ The two identities also differ on purpose: the device keeps `space-<epoch>` and 
 So a first season is the real engine over the gardener's own coordinate, not a fixture reshaped.
 
 **The archive read asks three times, and every figure in that policy is somebody else's.**
-The walkthrough of 17 August 2026 watched `archive-api.open-meteo.com` accept connections and answer nothing for about two minutes, and a gardener setting up inside that window lost the flow at the place question.
-`fetchArchive` in `packages/climate/src/archive.ts` now retries a blink, so the command line and the phone get one policy rather than two.
+The walkthrough of 17 August 2026 watched `archive-api.open-meteo.com` accept connections and answer nothing for about two minutes.
+A gardener setting up inside that window lost the flow at the place question, and a weather recording taken inside it was lost outright.
+`readArchive` in `packages/climate/src/archive.ts` holds the retry and every reader of that host goes through it: `fetchArchive` for the climate cell on the command line and on the phone, and `fetchObserved` in `packages/weather` for `pnpm weather:record`.
+It answers the body unparsed, because each reader asks the archive for different variables and holds its own schema for the answer, and because a response that read as JSON and then failed a schema is a disagreement about shape rather than a blink.
 The count is `packages/db/src/postgrest.ts`'s own three, the backoff and the retryable statuses are Open-Meteo's own published client, and each constant names where it came from.
 What a gardener sees is the control's existing working state held for longer, because `component-states.html` gives this product no spinner and `component-controls.html` has a control mid-act draw its working state.
 A host that stays dark still ends on the ruled failure card with every answer kept.
-The per-attempt ceiling is unchanged, so it is now the ceiling on one attempt of three rather than on the whole read.
+The per-attempt ceiling is unchanged, so it is the ceiling on one attempt of three rather than on the whole read, and the worst case is that ceiling three times over plus 400 ms of backoff.
+The live forecast endpoint is not covered: `getJson` in `packages/weather/src/open-meteo.ts` is still one attempt, and a blink there still fails `fetchForecast` outright.
 
 ## Things that are load bearing
 

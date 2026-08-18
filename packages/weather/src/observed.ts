@@ -8,7 +8,7 @@ import {
   type Forecast,
   type ForecastDay,
 } from '@trellis/domain';
-import { archiveUrl } from '@trellis/climate';
+import { archiveUrl, readArchive } from '@trellis/climate';
 import { z } from 'zod';
 
 import { frostBandFor } from './frost.js';
@@ -198,10 +198,18 @@ export function replayNoteFor(replayAs: string | undefined): string {
  * does exist is what the weather actually did on the same days of a past year
  * at the same coordinate, and that is what this returns, labelled as such.
  *
+ * The read goes through `readArchive`, so a recording survives a blink the same
+ * way onboarding's climate read does. It is the same host and the same free
+ * tier, and the walkthrough of 17 August 2026 lost a recording to a two minute
+ * outage of it. `timeoutMs` stays the ceiling on one attempt, so the worst case
+ * is that ceiling three times over plus the backoff, which is just over a
+ * minute at the command line's twenty second default. Nothing upstream of
+ * `pnpm weather:record` is waiting on it but the person who typed it.
+ *
  * @param request - Host, coordinate, window and optional replay date.
  * @param retrievedAt - When it was read, injected rather than taken from the clock.
  * @returns A forecast-shaped record whose frost resolution is `observed`.
- * @throws {Error} On a transport failure, a timeout, or a rejected response shape.
+ * @throws {Error} When every attempt blinked, or on a status, a timeout or a rejected shape.
  */
 export async function fetchObserved(
   request: ObservedRequest,
@@ -222,10 +230,7 @@ export async function fetchObserved(
   // change meaning the day the default does.
   url.searchParams.set(WIND_SPEED_UNIT_PARAMETER, WIND_SPEED_UNIT);
 
-  const response = await fetch(url, { signal: AbortSignal.timeout(request.timeoutMs) });
-  if (!response.ok)
-    throw new Error(`The archive returned ${String(response.status)} for ${url.pathname}.`);
-  const parsed = archiveSchema.parse(await response.json());
+  const parsed = archiveSchema.parse(await readArchive(url, request.timeoutMs));
   const time = parsed.daily['time'];
   if (!Array.isArray(time)) throw new Error('The archive returned no time series.');
 
