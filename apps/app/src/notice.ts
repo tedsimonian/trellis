@@ -58,8 +58,14 @@ export type Reachability = 'reachable' | 'unreachable' | 'unknown';
 export interface NoticeInput {
   /** Today, as the phone's own calendar states it. */
   readonly today: string;
-  /** The most recent day the season actually knows about. */
-  readonly lastKnown: string;
+  /**
+   * The most recent day the season actually knows the weather for, or null.
+   *
+   * Null is a season that has never had a forecast reach the phone for the day
+   * being shown, which is what a place the source publishes nothing for looks
+   * like. See the constant below for why that draws no band today.
+   */
+  readonly lastKnown: string | null;
   readonly reachability: Reachability;
   /** True when something the gardener asked for could not be saved. */
   readonly saveFailed: boolean;
@@ -119,10 +125,27 @@ function replanNotice(input: NoticeInput): Notice | null {
   return { kind: 'replanned', movedJobs: replan.movedJobs, added: replan.added };
 }
 
+/**
+ * A season the app knows no weather for at all, which neither band can state.
+ *
+ * Both weather bands name the day the app last knew something, and a season with
+ * no forecast row reaching the day being shown has no such day. The design
+ * system publishes five states for this strip on `scenario-add-space.html` and
+ * not one of them is written for a garden the product has never had weather
+ * for, so there is no sentence to draw and this app does not write one: the
+ * words a gardener reads are the design system's.
+ *
+ * **Open with the captain, and deliberately silent until it is answered.**
+ * Recorded here rather than left as arithmetic, because the silence used to be
+ * an accident of measuring the forecast's last row against the day shown, and an
+ * accident is not something a later reader can tell from a decision.
+ */
+const NO_WEATHER_HAS_ITS_OWN_SENTENCE_TO_BE_WRITTEN = null;
+
 /** What the app has to say about how fresh what it is drawing is. */
 function freshnessNotice(input: NoticeInput): Notice | null {
-  if (input.reachability === 'unreachable') {
-    return { kind: 'offline', lastKnown: input.lastKnown };
-  }
-  return input.lastKnown === input.today ? null : { kind: 'stale', lastKnown: input.lastKnown };
+  const lastKnown = input.lastKnown;
+  if (lastKnown === null) return NO_WEATHER_HAS_ITS_OWN_SENTENCE_TO_BE_WRITTEN;
+  if (input.reachability === 'unreachable') return { kind: 'offline', lastKnown };
+  return lastKnown === input.today ? null : { kind: 'stale', lastKnown };
 }

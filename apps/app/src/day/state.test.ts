@@ -1,13 +1,40 @@
 import { describe, expect, it } from 'vitest';
 
 import { REST_REASON_NOTHING_CLOSING } from './copy';
-import { METRIC, candidateOf, seasonOf, type CandidateSpec } from './season.test-helper';
-import { lastForecastDate, loadSeason } from './season';
+import {
+  METRIC,
+  candidateOf,
+  forecastOver,
+  seasonOf,
+  type CandidateSpec,
+} from './season.test-helper';
+import { loadSeason } from './season';
 import type { Answers } from '../record/answers';
 import { dayScreen, type DayInput } from './state';
 
-/** The last day the seeded forecast covers, which every hand-built season carries. */
-const SEEDED_FORECAST_END = lastForecastDate(loadSeason());
+/** The last day the committed recording behind the seeded season covers. */
+const SEEDED_FORECAST_END = loadSeason().forecast.days.at(-1)?.date ?? '';
+
+/** The day after a given one, so a test can stand just past the recording's end. */
+function dateAfter(date: string): string {
+  const next = new Date(`${date}T00:00:00.000Z`);
+  next.setUTCDate(next.getUTCDate() + 1);
+  return next.toISOString().slice(0, ISO_DATE_LENGTH);
+}
+
+/** How many characters of an ISO instant are the calendar date. */
+const ISO_DATE_LENGTH = 10;
+
+/**
+ * The two-job season, with a forecast covering exactly the days named.
+ *
+ * The only thing under test here is which days the recording reaches, so the
+ * rows are the seeded one relabelled and nothing reads what is in them.
+ */
+function forecastCovering(dates: readonly string[]) {
+  const season = oneDay('2026-08-09', TWO_JOBS);
+  return { ...season, forecast: forecastOver(season, dates) };
+}
 
 /** A season of one day, holding the jobs the test hands it. */
 function oneDay(date: string, specs: readonly CandidateSpec[]) {
@@ -139,24 +166,53 @@ describe('what the app says it could not check', () => {
     expect(screen.notice).toStrictEqual({ kind: 'offline', lastKnown: '2026-08-09' });
   });
 
-  it('says the weather is old once the forecast stops short of the day being shown', () => {
-    // The plan reaches this day and the forecast does not, which is every day
-    // after the first week of a season that runs to the autumn frost.
-    const season = seasonOf([{ date: '2026-09-01', released: [] }]);
+  it('says the weather is old once the recording stops short of the day being shown', () => {
+    // On the committed season itself, because this is the defect the recording
+    // behind it was retaken for: the plan runs to the autumn frost and the
+    // recording runs a week, so from the eighth day on the header has no weather
+    // to draw. What the gardener must not get is the gap on its own.
+    const dayAfterTheRecording = dateAfter(SEEDED_FORECAST_END);
     const screen = dayScreen(
       inputOf({
-        season,
-        today: '2026-09-01',
-        clock: new Date(2026, 8, 1, 9, 30, 0),
+        season: loadSeason(),
+        today: dayAfterTheRecording,
+        clock: new Date(`${dayAfterTheRecording}T09:30:00.000Z`),
       }),
     );
 
-    expect(screen.date).toBe('2026-09-01');
+    expect(screen.date).toBe(dayAfterTheRecording);
+    expect(screen.weather).toBeNull();
     expect(screen.notice).toStrictEqual({ kind: 'stale', lastKnown: SEEDED_FORECAST_END });
   });
 
   it('says nothing while it has not yet found out, rather than guessing', () => {
     expect(dayScreen(inputOf({ reachability: 'unknown' })).notice).toBeNull();
+  });
+
+  it('says it on a recording that carries a later day but not this one', () => {
+    // Measuring the recording's own last row against the day being shown said
+    // the app knew today, so the header drew a gap and the strip said nothing.
+    // A row after the day is not a row for it.
+    const screen = dayScreen(
+      inputOf({
+        season: forecastCovering(['2026-08-08', '2026-08-10']),
+        today: '2026-08-09',
+      }),
+    );
+
+    expect(screen.weather).toBeNull();
+    expect(screen.notice).toStrictEqual({ kind: 'stale', lastKnown: '2026-08-08' });
+  });
+
+  it('says nothing where no forecast has ever reached the phone, which is an open question', () => {
+    // A place the source publishes nothing for. Both weather bands name the day
+    // the app last knew something and there is no such day here, so there is no
+    // sentence in the design system to draw and this app writes none. See
+    // `notice.ts`, which is where that is recorded.
+    const screen = dayScreen(inputOf({ season: forecastCovering([]) }));
+
+    expect(screen.weather).toBeNull();
+    expect(screen.notice).toBeNull();
   });
 
   it('puts a failed save above both, because it is the one the gardener can act on', () => {

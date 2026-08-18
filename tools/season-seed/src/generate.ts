@@ -30,8 +30,26 @@ const JSON_INDENT = 2;
 /**
  * The banner every generated file in this repository carries, and the two
  * sentences a reader of this one needs on top of it.
+ *
+ * It states the week the recording behind this season covers, because that
+ * week is the one thing here with an expiry date on it. A forecast reaches
+ * seven days and this plan reaches the autumn frost, so from the eighth day
+ * the app has no weather to draw and says so on its own quiet strip instead.
+ * Written into the file so that the reach shows in the file and in its diff
+ * rather than having to be counted out of two hundred rows.
+ *
+ * @param forecast - The recording this season was replayed against.
+ * @returns The banner.
+ * @throws {Error} When the recording carries no day at all, which no season can
+ *         be built from and which the banner could not state.
  */
-const HEADER = `// GENERATED FILE. DO NOT EDIT.
+function headerFor(forecast: Forecast): string {
+  const from = forecast.days.at(0)?.date;
+  const to = forecast.days.at(-1)?.date;
+  if (from === undefined || to === undefined) {
+    throw new Error('The seeded recording carries no day, so there is no season to write.');
+  }
+  return `// GENERATED FILE. DO NOT EDIT.
 // Source of truth: the curated data under \`data/\`, run through the task
 // engine one day at a time. See \`tools/season-seed\`.
 // Regenerate with: pnpm seed:generate
@@ -40,6 +58,13 @@ const HEADER = `// GENERATED FILE. DO NOT EDIT.
 // exist. The candidates carry no language: the app synthesises each one in the
 // gardener's own units, which is why a unit setting can change without this
 // file moving.
+//
+// The forecast behind it covers ${from} to ${to} and nothing
+// past that. After the last of those days the day's own quiet strip states that
+// the weather is out of date, which is what \`component-states.html\` asks for.
+// Retake it with \`pnpm weather:record\`, move \`SEED\` in
+// \`tools/season-seed/src/season.ts\` and the planting dates with it, then
+// regenerate.
 
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type {
@@ -146,6 +171,7 @@ export interface WireSeededSeason {
   readonly days: readonly WireSeededDay[];
 }
 `;
+}
 
 /** Reads the seeded space fixture and validates it against the garden schema. */
 async function loadSeedSpace(): Promise<GardenSpace> {
@@ -305,7 +331,7 @@ export async function generateAll(): Promise<readonly GeneratedArtefact[]> {
     replan: null,
     days: season.days,
   };
-  const contents = `${HEADER}
+  const contents = `${headerFor(forecast)}
 /** The season the app opens on. */
 export const SEEDED_SEASON: WireSeededSeason = ${JSON.stringify(value, null, JSON_INDENT)};
 `;

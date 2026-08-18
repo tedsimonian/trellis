@@ -30,6 +30,7 @@ import {
   weatherLine,
   whichDayQuestion,
 } from './copy';
+import { loadSeason } from './season';
 
 /** A gardener reading metric and Celsius, and one reading feet and Fahrenheit. */
 const METRIC = defaultUnitPreferences('DE');
@@ -341,6 +342,22 @@ describe('the header weather', () => {
     expect(weatherLine(forecastDay(1, 4, -1, 0.9), METRIC).sentence).toBe(
       'Frost, a low around -1°C',
     );
+  });
+
+  it('states a whole line on every day the committed recording covers', () => {
+    // The other half of this file's own defect. Every shape above was correct
+    // and the app still drew nothing, because the recording behind the seeded
+    // season had run out and the one before it carried no share of the sky at
+    // all. The words are not asserted here, because they are the recording's to
+    // decide and it moves: what is asserted is that each day states a
+    // temperature and that the sky is a measurement the recording carries.
+    const season = loadSeason();
+
+    expect(season.forecast.days.length).toBeGreaterThan(0);
+    for (const day of season.forecast.days) {
+      expect(weatherLine(day, IMPERIAL).sentence).toMatch(/\d+°F/);
+      expect(day.sunshine_fraction).not.toBeNull();
+    }
   });
 });
 

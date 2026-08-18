@@ -57,6 +57,16 @@ describe('what the app says when it could not check something', () => {
     });
   });
 
+  it('says nothing where no forecast has ever reached the phone, and that is open', () => {
+    // A place the source publishes nothing for. Both weather bands name the day
+    // the app last knew something and there is no such day, so the design system
+    // has no sentence for this and none is invented here. Held as a test rather
+    // than left implicit, so that the day it is answered this fails and is
+    // rewritten instead of being missed.
+    expect(noticeFor({ ...FRESH, lastKnown: null })).toBeNull();
+    expect(noticeFor({ ...FRESH, lastKnown: null, reachability: 'unreachable' })).toBeNull();
+  });
+
   it('says nothing while the network has not answered yet', () => {
     expect(noticeFor({ ...FRESH, reachability: 'unknown' })).toBeNull();
   });
