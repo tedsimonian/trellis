@@ -11,6 +11,11 @@ import type { CreateGardenCall } from './publish';
  * the session, because the signed-in role holds no INSERT privilege on any of
  * the five tables a garden occupies. The phone therefore does not write rows;
  * it hands over one document and the function decides.
+ *
+ * What it answers with is carried back rather than discarded, which is the whole
+ * of what a later write needs: the identities Postgres minted for the space and
+ * for each container in it. Discarding them is why a plant added after setting
+ * up could never reach the database. See `0019_garden_identities.sql`.
  */
 
 /**
@@ -35,8 +40,13 @@ const WRITE_TIMEOUT_MS = 10_000;
  * @returns Whatever Supabase said about it.
  */
 export const postGarden: CreateGardenCall = async (garden: NewGarden) => {
-  const { error } = await supabase
+  const response = await supabase
     .rpc('create_garden', { p_garden: garden })
     .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
-  return { error };
+  // The client carries no generated database types yet, so what it hands back is
+  // untyped. Read it as unknown and let `mintedFrom` parse it, rather than
+  // declaring a shape nothing checks. Slice 5 generates the types and this
+  // becomes an ordinary document.
+  const minted: unknown = response.data;
+  return { data: minted, error: response.error };
 };

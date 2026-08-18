@@ -242,10 +242,20 @@ Ownership is checked here and not only in the app, because `SECURITY DEFINER` by
 The container is then found by its identifier and that space, which is the only thing making a planting's two columns agree.
 It writes no `planting_stage_events` row and moves nothing, because each of those is a surface nobody has drawn.
 
-**Nothing on the phone calls it yet, and that is an identity gap rather than an oversight.**
-`create_garden` mints every identity a garden keeps and returns only the space's, so the app holds no database identifier for the container a new plant would go into, and the garden it draws is the one on the device keyed on identifiers the phone minted.
-Reconciling the two belongs to the scheduler slice, which is the same seam `tasks.id` sits on.
-Until then adding a plant changes the gardener's own copy, and `pnpm db:verify` is what reaches the function.
+**The phone calls it, and what makes that possible is that `create_garden` hands back the identities it minted.**
+`0019_garden_identities.sql` changes its answer from the space's identifier alone to `{"space": ..., "containers": {<key>: ...}}`, each container under the name the caller's own document gave it, because `add_planting` needs both columns and nothing on the device could name the second.
+Postgres gives no route to changing a function's return type but dropping and recreating it; nothing holding data is touched, and no caller ever read the old value.
+`apps/app/src/garden/identities.ts` is the ledger those identities are kept in, under a device key of its own, and `garden/publish-planting.ts` is the write: the device copy first and the database after, never retried, for the same reason `create_garden` is never retried.
+No planting identities come back, because a planting in the document carries no key to return one under and nothing reads one yet.
+
+**A garden written before that answer existed is caught up by asking, once.**
+`apps/app/src/garden/link-space.ts` reads the spaces the gardener owns and recognises the one in hand by its name, its exposure, its placement and the climate cell its place sits in: all four were put in the row by the phone itself and none of them can be changed afterwards.
+Where two rows answer to that description, neither is taken and the plant stays on the device, because guessing which of two beds a plant belongs in would be the product inventing a fact about the garden.
+It runs only for a space the ledger cannot name and it writes down what it learns, so it is a catching-up rather than how identities are learned.
+
+**The app still never reads its garden back from the database.**
+A plant added after onboarding is now in both places, so losing the handset no longer loses it, but a reinstall still lands the gardener in onboarding: restoring a garden onto a new phone is a read path that does not exist.
+`apps/app/src/garden/survives-a-reinstall.test.ts` is what holds the half that does work, against the real migrations.
 
 **Promotion is the only way a row enters `tasks`, and `set_task_status` is the only way one moves.**
 `0015_promotion_and_the_written_diary.sql` made both of those rules rather than conventions.

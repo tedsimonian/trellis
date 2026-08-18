@@ -1,6 +1,6 @@
 import { PGlite } from '@electric-sql/pglite';
 
-import type { NewGarden, NewPlanting, NewPlantingInSpace } from './garden.js';
+import type { MintedGarden, NewGarden, NewPlanting, NewPlantingInSpace } from './garden.js';
 import { loadAuthShim, loadMigrations } from './migrations.js';
 
 /**
@@ -1473,6 +1473,124 @@ async function probeAddPlanting(db: PGlite): Promise<ProbeResult[]> {
   ];
 }
 /**
+ * Where the identity garden is written.
+ *
+ * A place of its own so that nothing here disturbs the counts the two stages
+ * above make about the garden at `PROBE_PLACE`, and so that a row found by an
+ * identity can be shown to be the row that identity was minted for.
+ */
+const IDENTITY_PLACE = 'Identity garden';
+
+/** The same garden the phone writes, at that place. */
+const IDENTITY_GARDEN: NewGarden = {
+  ...PROBE_GARDEN,
+  location: { ...PROBE_GARDEN.location, label: IDENTITY_PLACE },
+};
+
+/** The name the identity garden's own document gives its container. */
+const IDENTITY_CONTAINER_KEY = 'bed';
+
+/**
+ * The identities `create_garden` answered with.
+ *
+ * Read as the typed document `@trellis/db/garden` declares rather than as a
+ * bare identifier, so a function that answered with a different shape fails
+ * here rather than passing a probe against something nothing produces.
+ *
+ * @param db - The probe database.
+ * @param garden - The garden to write.
+ * @returns What the function said it had minted.
+ * @throws {Error} When the call answered with nothing at all.
+ */
+async function mintedBy(db: PGlite, garden: NewGarden): Promise<MintedGarden> {
+  const rows = await db.query<{ minted: MintedGarden }>(
+    `SELECT create_garden(${asArgument(garden)}) AS minted;`,
+  );
+  const minted = rows.rows[0]?.minted;
+  if (minted === undefined) throw new Error('create_garden answered with nothing.');
+  return minted;
+}
+
+/**
+ * The whole of the path a phone takes to add a plant, and the four things that
+ * make it a path at all.
+ *
+ * That `create_garden` hands back the identity of the space it wrote, so the
+ * caller holds the first of the two columns a planting carries. That it hands
+ * back each container's under the name the caller's own document gave it, so
+ * the caller holds the second without ever having to guess or read one back.
+ * That `add_planting` takes a plant addressed by nothing but those two, which
+ * is what the app can actually supply. And that the plant is then in the
+ * database, which is the whole point: it is no longer only on the handset, so
+ * losing the handset no longer loses it.
+ *
+ * Every identifier here is one Postgres minted and the probe read; not one of
+ * them is written down in this file.
+ */
+async function probeGardenIdentities(db: PGlite): Promise<ProbeResult[]> {
+  await signIn(db, PROFILE_B);
+  const minted = await mintedBy(db, IDENTITY_GARDEN);
+  const container = minted.containers[IDENTITY_CONTAINER_KEY] ?? '';
+
+  await asOwner(db);
+  const namesSpace = await countRows(
+    db,
+    `SELECT (count(*) = 1)::int::text AS count
+       FROM garden_spaces s
+       JOIN locations l ON l.id = s.location_id
+      WHERE s.id = '${minted.space}'
+        AND s.profile_id = '${PROFILE_B}'
+        AND l.label = '${IDENTITY_PLACE}';`,
+  );
+  const namesContainer = await countRows(
+    db,
+    `SELECT (count(*) = 1)::int::text AS count FROM containers
+      WHERE id = '${container}' AND garden_space_id = '${minted.space}';`,
+  );
+
+  await signIn(db, PROFILE_B);
+  const added = await probe(
+    db,
+    'add_planting: a plant addressed by nothing but the identities it was given',
+    'allowed',
+    `SELECT add_planting(${asPlantingArgument(probePlanting(minted.space, container))});`,
+  );
+
+  await asOwner(db);
+  // The bought plant, told apart from the sown radish the garden arrived with by
+  // every column the flow decides. Read back by the same two identities it was
+  // sent to, which is what proves they name the bed the gardener was looking at.
+  const readBack = await countRows(
+    db,
+    `SELECT (count(*) = 1)::int::text AS count FROM plantings
+      WHERE garden_space_id = '${minted.space}'
+        AND container_id = '${container}'
+        AND crop_id = '${CROP_RADISH}'
+        AND source = 'seedling'
+        AND propagation_method = 'seedling_purchase';`,
+  );
+
+  return [
+    counted(
+      'create_garden: the space its identities name is the space it wrote',
+      'allowed',
+      namesSpace,
+    ),
+    counted(
+      'create_garden: the container its identities name is the container it wrote',
+      'allowed',
+      namesContainer,
+    ),
+    added,
+    counted(
+      'plantings: the plant a phone added, read back by those identities',
+      'allowed',
+      readBack,
+    ),
+  ];
+}
+
+/**
  * The way the product reaches a phone, and the three things about a token that
  * decided the shape.
  *
@@ -1943,6 +2061,7 @@ export async function runProbes(): Promise<ProbeReport> {
       ...(await probeOnboardingAnswers(db)),
       ...(await probeGardenCreation(db)),
       ...(await probeAddPlanting(db)),
+      ...(await probeGardenIdentities(db)),
       ...(await probePushDevices(db)),
       ...(await probeDigestPreference(db)),
       ...(await probeNotifications(db)),

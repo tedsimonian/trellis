@@ -127,8 +127,11 @@ async function roundTrip(db: PGlite, fixture: Fixture): Promise<GardenSpace> {
   await publish(db, [...fixture.crops.values()]);
   await asGardener(db, GARDENER);
   const document = JSON.stringify(newGarden(fixture));
+  // The space out of the document the function answers with. It also names each
+  // container it wrote, which is what lets the phone add a plant later; see
+  // `0019_garden_identities.sql`.
   const written = await db.query<{ id: string }>(
-    `SELECT create_garden($garden$${document}$garden$::jsonb) AS id;`,
+    `SELECT create_garden($garden$${document}$garden$::jsonb) ->> 'space' AS id;`,
   );
   const spaceId = written.rows[0]?.id;
   if (spaceId === undefined) throw new Error('create_garden returned nothing.');

@@ -1,0 +1,160 @@
+import type { MintedGarden } from '@trellis/db/garden';
+import type { Container, GardenSpace } from '@trellis/domain';
+import { z } from 'zod';
+
+/**
+ * Finding a garden the database already holds, for the one case where nothing
+ * handed its identities over.
+ *
+ * `create_garden` now answers with every identity it minted, so a garden made
+ * from this version onwards is linked exactly, at the moment the rows are
+ * written, by reading the source of truth rather than by working anything out.
+ * A garden written before that answered with the space alone, and the phone
+ * discarded even that. Those rows exist and nothing points at them.
+ *
+ * This is the only thing that can be done about it: ask the gardener for
+ * nothing, ask the database which spaces they own, and see which of them is the
+ * space in hand. It is not how identities are learned; it is how a garden of
+ * that age is caught up, once, after which the ledger answers and this is never
+ * reached again for that space.
+ *
+ * **A space is recognised by what the phone itself put in the row.** Every
+ * column read here was written from the device's own copy by `create_garden`,
+ * and nothing in the app can change any of them afterwards: there is no rename,
+ * no re-siting and no change of what a space is under. So a row carrying this
+ * space's name, its exposure, its placement and the climate cell its place sits
+ * in is this space written down.
+ *
+ * **Where two rows answer to that, neither is taken.** A gardener with two beds
+ * alike in all four is a gardener whose two beds this cannot tell apart, and
+ * guessing which one a plant belongs in would be the product inventing a fact
+ * about their garden. The same holds for the containers inside a matched space.
+ * The plant then stays on the device, which is where it was before any of this.
+ */
+
+/** One container the database holds, as this link asks for it. */
+const heldContainerSchema = z.object({
+  id: z.string().min(1),
+  kind: z.string().min(1),
+  label: z.string(),
+});
+
+/** One space the database holds, with the place it sits in and what stands in it. */
+const heldSpaceSchema = z.object({
+  id: z.string().min(1),
+  name: z.string(),
+  exposure: z.string().min(1),
+  placement: z.string().min(1),
+  /** The embedded `locations` row, which PostgREST hands over as an object. */
+  locations: z.object({ climate_cell_key: z.string().nullable() }),
+  containers: z.array(heldContainerSchema),
+});
+
+const heldSpacesSchema = z.array(heldSpaceSchema);
+
+/** One container of a space the database holds. */
+type HeldContainer = z.infer<typeof heldContainerSchema>;
+
+/** One space the database holds. */
+export type HeldSpace = z.infer<typeof heldSpaceSchema>;
+
+/**
+ * The spaces the database answered with, or none.
+ *
+ * The client carries no generated database types, so the answer is untyped and
+ * is parsed here. An answer this cannot read links nothing, which is the same
+ * outcome an answer naming no matching space has.
+ *
+ * @param rows - Whatever the read returned.
+ * @returns The spaces.
+ */
+export function heldSpacesFrom(rows: unknown): readonly HeldSpace[] {
+  const parsed = heldSpacesSchema.safeParse(rows);
+  return parsed.success ? parsed.data : [];
+}
+
+/**
+ * The character the fields of a fingerprint are joined with.
+ *
+ * A null character, because no answer a gardener types and no enumeration value
+ * this schema holds can carry one, so two different sets of fields can never
+ * join into the same string.
+ */
+const FIELD_SEPARATOR = '\u0000';
+
+/** What tells one gardener's spaces apart, as one string. */
+function spaceFingerprint(
+  name: string,
+  exposure: string,
+  placement: string,
+  cellKey: string | null,
+): string {
+  return [name, exposure, placement, cellKey ?? ''].join(FIELD_SEPARATOR);
+}
+
+/** What tells the containers inside one space apart, as one string. */
+function containerFingerprint(kind: string, label: string): string {
+  return [kind, label].join(FIELD_SEPARATOR);
+}
+
+/**
+ * The one container answering to each fingerprint, dropping any two that share.
+ *
+ * @param held - The containers the database holds for one space.
+ * @returns The identity of each container nothing else answers for.
+ */
+function unmistakableContainers(held: readonly HeldContainer[]): ReadonlyMap<string, string> {
+  const seen = new Map<string, string | null>();
+  for (const row of held) {
+    const print = containerFingerprint(row.kind, row.label);
+    seen.set(print, seen.has(print) ? null : row.id);
+  }
+  return new Map(
+    [...seen].flatMap(([print, id]) => (id === null ? [] : [[print, id] as [string, string]])),
+  );
+}
+
+/**
+ * What the database calls each container of a space it holds.
+ *
+ * @param device - The containers the device's own copy names.
+ * @param held - The containers the database holds for the matched space.
+ * @returns The identity of every container that could be named, by the
+ *          identifier the device knows it as.
+ */
+function linkedContainers(
+  device: readonly Container[],
+  held: readonly HeldContainer[],
+): Readonly<Record<string, string>> {
+  const answering = unmistakableContainers(held);
+  return Object.fromEntries(
+    device.flatMap((container) => {
+      const found = answering.get(containerFingerprint(container.kind, container.label));
+      return found === undefined ? [] : [[container.id, found] as [string, string]];
+    }),
+  );
+}
+
+/**
+ * What the database calls one space of this garden, or null where it cannot say.
+ *
+ * @param space - The space, as the device's own copy holds it.
+ * @param cellKey - The climate cell the garden's place sits in.
+ * @param held - Every space the database says this gardener owns.
+ * @returns The identities, or null where no single space answers.
+ */
+export function linkSpace(
+  space: GardenSpace,
+  cellKey: string,
+  held: readonly HeldSpace[],
+): MintedGarden | null {
+  const want = spaceFingerprint(space.name, space.exposure, space.placement, cellKey);
+  const answering = held.filter(
+    (row) =>
+      spaceFingerprint(row.name, row.exposure, row.placement, row.locations.climate_cell_key) ===
+      want,
+  );
+  const [only] = answering;
+  if (only === undefined || answering.length > 1) return null;
+  return { space: only.id, containers: linkedContainers(space.containers, only.containers) };
+}

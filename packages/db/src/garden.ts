@@ -333,6 +333,31 @@ export interface NewGarden {
   readonly plantings: readonly NewPlanting[];
 }
 
+/**
+ * The identities `create_garden` minted, as it hands them back.
+ *
+ * A garden is six rows across five tables and the phone that built it holds
+ * none of their identifiers: it keys its own copy on identifiers it minted
+ * itself, before the call. Two of those rows are what a later write needs.
+ * `add_planting` takes a space and a container, so a garden whose identities
+ * were thrown away is a garden nothing can be added to, which is what the phone
+ * was left with until `0019_garden_identities.sql`.
+ *
+ * The containers are keyed by the `key` the caller's own document gave each one,
+ * so reading the map needs nothing the caller did not send. Those keys are still
+ * never stored; they last one call.
+ *
+ * No planting identities, because a planting in the document carries no key to
+ * return one under and nothing reads a planting's identity yet. See the
+ * migration, which says what would have to exist first.
+ */
+export interface MintedGarden {
+  /** The `garden_spaces` row it wrote. */
+  readonly space: string;
+  /** Each `containers` row it wrote, under the `key` the document gave it. */
+  readonly containers: Readonly<Record<string, string>>;
+}
+
 /** Everything one new garden is built from. */
 export interface NewGardenInput {
   readonly space: GardenSpace;

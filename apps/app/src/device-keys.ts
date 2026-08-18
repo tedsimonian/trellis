@@ -82,6 +82,20 @@ export const ANSWER_LOG_KEY = 'trellis.answers.v2';
 export const MARKS_KEY = 'trellis.garden-marks.v1';
 
 /**
+ * Where the identity ledger is kept.
+ *
+ * What the database calls each space of this gardener's garden, and each
+ * container in it. The gardener's, because it names their own rows and because
+ * the next person to sign in on this handset owns none of them.
+ *
+ * Version 1, and a shape that changes gets a version 2 rather than a migration:
+ * throwing this away costs one read of the gardener's own spaces and nothing
+ * else, because everything in it is a fact the database will state again. See
+ * `garden/identities.ts`.
+ */
+export const GARDEN_IDENTITIES_KEY = 'trellis.garden-identities.v1';
+
+/**
  * Where the outbox bookkeeping is kept.
  *
  * Its own key rather than a field on the log. Version 1, and a shape that
@@ -124,6 +138,7 @@ export const DEVICE_KEYS: readonly DeviceKey[] = [
   { key: SEASON_KEY, owner: 'gardener' },
   { key: ANSWER_LOG_KEY, owner: 'gardener' },
   { key: MARKS_KEY, owner: 'gardener' },
+  { key: GARDEN_IDENTITIES_KEY, owner: 'gardener' },
   { key: OUTBOX_KEY, owner: 'gardener' },
   { key: UNIT_PREFERENCES_KEY, owner: 'gardener' },
   { key: THEME_CHOICE_KEY, owner: 'handset' },

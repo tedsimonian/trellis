@@ -7,6 +7,7 @@ import * as registry from './device-keys';
 import {
   ANSWER_LOG_KEY,
   DEVICE_KEYS,
+  GARDEN_IDENTITIES_KEY,
   GARDENER_KEYS,
   MARKS_KEY,
   OUTBOX_KEY,
@@ -184,7 +185,15 @@ describe('the registry against the app source', () => {
     // the list the sign-out reads.
     expect([...REGISTERED_NAMES].length).toBe(DEVICE_KEYS.length);
     expect(
-      [ANSWER_LOG_KEY, MARKS_KEY, OUTBOX_KEY, SEASON_KEY, THEME_CHOICE_KEY, UNIT_PREFERENCES_KEY]
+      [
+        ANSWER_LOG_KEY,
+        GARDEN_IDENTITIES_KEY,
+        MARKS_KEY,
+        OUTBOX_KEY,
+        SEASON_KEY,
+        THEME_CHOICE_KEY,
+        UNIT_PREFERENCES_KEY,
+      ]
         .slice()
         .sort(),
     ).toStrictEqual(DEVICE_KEYS.map((entry) => entry.key).sort());
