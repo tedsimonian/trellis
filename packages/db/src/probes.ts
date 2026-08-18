@@ -1076,6 +1076,10 @@ const MOVED_FROST_DOY = 125;
  */
 function probeGarden(lastFrostDoy: number): NewGarden {
   return {
+    // The week the gardener said they have, which the function writes onto the
+    // caller's own profile. It is not the column's default, so a probe can tell
+    // an answer that travelled from one that never did.
+    time_budget: 'thirty_minutes',
     climate_cell: {
       cell_key: PROBE_CELL,
       latitude: 45,
@@ -1591,6 +1595,109 @@ async function probeGardenIdentities(db: PGlite): Promise<ProbeResult[]> {
 }
 
 /**
+ * The read that gives a gardener their garden back, and the six things it rests
+ * on.
+ *
+ * A garden that is written and never read is a garden the gardener cannot see.
+ * Until this read existed a replaced handset put its owner back through setting
+ * up as though they had nothing, with every row of their garden still sitting
+ * here. The read itself needs no function: `authenticated` already holds SELECT
+ * on all of it and the read policies scope every table to the caller, so what
+ * these probes state is that the scoping really does hold across a join five
+ * tables deep.
+ *
+ * That the whole garden comes back joined up, from the space down to the slug a
+ * curated record is keyed on, because a garden that half resolves is a garden
+ * the app cannot draw. That a stranger reads none of it, which is the same
+ * guarantee the write side has and is worth restating over the join. That the
+ * cell the garden's place sits in is readable, because a plan cannot be built
+ * without it and `climate_cells` is the one table in the read with no policy on
+ * it at all. That the week the gardener answered comes back as the week they
+ * answered rather than as the column's default, which is what `0020` is for.
+ * That a space the gardener has put behind them is not read back, so a bed they
+ * have finished with does not return to their garden. And that no session at all
+ * reads nothing.
+ */
+async function probeGardenReadBack(db: PGlite): Promise<ProbeResult[]> {
+  await asOwner(db);
+  const space = await idOf(
+    db,
+    `SELECT s.id::text AS id FROM garden_spaces s
+       JOIN locations l ON l.id = s.location_id
+      WHERE s.profile_id = '${PROFILE_A}' AND l.label = '${PROBE_PLACE}';`,
+  );
+
+  await signIn(db, PROFILE_A);
+  // The whole garden in one join, ending on the slug rather than on the crop
+  // identity: a planting names a crop by identity here and by slug everywhere
+  // above, and that join is the one the app cannot do without.
+  const wholeGarden = await countRows(
+    db,
+    `SELECT (count(*) = 2)::int::text AS count
+       FROM garden_spaces s
+       JOIN locations   l ON l.id = s.location_id
+       JOIN containers  c ON c.garden_space_id = s.id
+       JOIN plantings   p ON p.container_id = c.id
+       JOIN crops       k ON k.id = p.crop_id
+      WHERE s.id = '${space}'
+        AND s.archived_at IS NULL
+        AND l.climate_cell_key = '${PROBE_CELL}'
+        AND k.slug = 'radish';`,
+  );
+  const ownCell = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM climate_cells cc
+       JOIN locations l ON l.climate_cell_key = cc.cell_key
+       JOIN garden_spaces s ON s.location_id = l.id
+      WHERE s.id = '${space}';`,
+  );
+  // The week the garden was written with, which is not the column's default.
+  // A default coming back would be a plan rebuilt smaller than the gardener
+  // asked for, with nothing on any screen to say why.
+  const ownWeek = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM profiles
+      WHERE id = '${PROFILE_A}' AND weekly_time_budget = 'thirty_minutes';`,
+  );
+
+  await signIn(db, PROFILE_B);
+  const strangerGarden = await countRows(
+    db,
+    `SELECT count(*)::text AS count
+       FROM garden_spaces s
+       JOIN containers c ON c.garden_space_id = s.id
+       JOIN plantings  p ON p.container_id = c.id
+      WHERE s.id = '${space}';`,
+  );
+
+  await asOwner(db);
+  await db.exec(`UPDATE garden_spaces SET archived_at = now() WHERE id = '${space}';`);
+  await signIn(db, PROFILE_A);
+  const archived = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM garden_spaces
+      WHERE id = '${space}' AND archived_at IS NULL;`,
+  );
+  await asOwner(db);
+  await db.exec(`UPDATE garden_spaces SET archived_at = NULL WHERE id = '${space}';`);
+
+  await signedOut(db);
+  const anonymous = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM garden_spaces WHERE id = '${space}';`,
+  );
+
+  return [
+    counted('garden_spaces: the gardener reads their whole garden back', 'allowed', wholeGarden),
+    counted('climate_cells: the gardener reads the cell their garden sits in', 'allowed', ownCell),
+    counted('profiles: the week a garden was written with is the week held', 'allowed', ownWeek),
+    counted('garden_spaces: a stranger reads none of that garden', 'rejected', strangerGarden),
+    counted('garden_spaces: a space put behind them is not read back', 'rejected', archived),
+    counted('garden_spaces: no session at all reads no garden', 'rejected', anonymous),
+  ];
+}
+
+/**
  * The way the product reaches a phone, and the three things about a token that
  * decided the shape.
  *
@@ -2062,6 +2169,7 @@ export async function runProbes(): Promise<ProbeReport> {
       ...(await probeGardenCreation(db)),
       ...(await probeAddPlanting(db)),
       ...(await probeGardenIdentities(db)),
+      ...(await probeGardenReadBack(db)),
       ...(await probePushDevices(db)),
       ...(await probeDigestPreference(db)),
       ...(await probeNotifications(db)),

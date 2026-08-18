@@ -3,7 +3,7 @@ import type { Planting } from '@trellis/domain';
 import { z } from 'zod';
 
 /**
- * What the database calls the things this garden names.
+ * What the database calls the things this garden names, and whose garden it is.
  *
  * The app keys its garden on identifiers it minted itself, because a space is a
  * fact on the phone before it is a row anywhere: onboarding writes the device
@@ -25,6 +25,12 @@ import { z } from 'zod';
  * A lost or unreadable ledger costs one link and not the garden: `link-space.ts`
  * asks the database to name a space the app holds no identity for, which is the
  * same path a garden written before any of this existed takes.
+ *
+ * **It also records whose garden the copy on this handset is**, which is the one
+ * question a device cannot answer from the rows alone. A garden read back out of
+ * the database is read as the signed-in gardener, so every space in the ledger
+ * belongs to whoever the ledger names; a second gardener signing in on the same
+ * handset owns none of it. See `belongsTo` and `garden/restore.ts`.
  */
 
 /**
@@ -39,27 +45,75 @@ const mintedGardenSchema = z.strictObject({
   containers: z.record(z.string().min(1), z.string().min(1)),
 });
 
-const identitiesSchema = z.record(z.string().min(1), mintedGardenSchema);
+const ledgerSchema = z.strictObject({
+  /** Null where nobody has claimed the copy on this handset yet; see `belongsTo`. */
+  profile: z.string().min(1).nullable(),
+  spaces: z.record(z.string().min(1), mintedGardenSchema),
+});
 
 /** What the database calls each of this garden's spaces, by the device's own name for it. */
 export type GardenIdentities = Readonly<Record<string, MintedGarden>>;
 
+/** The whole ledger: whose garden this copy is, and what the database calls it. */
+export type GardenLedger = z.infer<typeof ledgerSchema>;
+
 /** Nothing recorded, which is what a garden written before this existed has. */
-export const NO_IDENTITIES: GardenIdentities = {};
+const NO_IDENTITIES: GardenIdentities = {};
+
+/** A ledger that names nobody and no space, which is what a fresh install holds. */
+export const NO_LEDGER: GardenLedger = { profile: null, spaces: NO_IDENTITIES };
 
 /**
- * What the device holds, or nothing.
+ * What the device holds, or a ledger naming nothing.
  *
  * A malformed value is discarded rather than repaired, which is the rule every
  * store in this app keeps. It costs a link and not a garden, because a space
  * with no identity is asked for by name instead.
  *
  * @param stored - Whatever came off the device.
- * @returns The identities.
+ * @returns The ledger.
  */
-export function identitiesFrom(stored: unknown): GardenIdentities {
-  const parsed = identitiesSchema.safeParse(stored);
-  return parsed.success ? parsed.data : NO_IDENTITIES;
+export function ledgerFrom(stored: unknown): GardenLedger {
+  const parsed = ledgerSchema.safeParse(stored);
+  return parsed.success ? parsed.data : NO_LEDGER;
+}
+
+/**
+ * Whether the garden on this handset is the signed-in gardener's own.
+ *
+ * True where the ledger names them, and true where it names nobody at all. An
+ * unclaimed ledger is a handset nothing has ever said belongs to anyone: it is
+ * a fresh install, or a copy written before the ledger recorded an owner. The
+ * first gardener to sign in claims it, because throwing away a garden that may
+ * exist nowhere else would be worse than the one case it guards against, which
+ * is a handset whose previous sign-out failed to clear its storage.
+ *
+ * False is the case that matters. Somebody else's garden must never be drawn
+ * for the gardener in front of the phone, and a plant they add to it would
+ * reach nothing, because every write is scoped to the caller's own rows.
+ *
+ * @param ledger - What the device holds.
+ * @param profile - The signed-in gardener, which is their auth user's id.
+ * @returns Whether this handset's garden is theirs.
+ */
+export function belongsTo(ledger: GardenLedger, profile: string): boolean {
+  return ledger.profile === null || ledger.profile === profile;
+}
+
+/**
+ * The ledger with this gardener named as its owner.
+ *
+ * The spaces are kept, because an unclaimed ledger is this gardener's own copy
+ * from before the owner was recorded. A ledger already naming somebody else is
+ * never handed here: the caller clears the handset first, which is what
+ * `garden/restore.ts` does.
+ *
+ * @param ledger - What the device holds.
+ * @param profile - The signed-in gardener.
+ * @returns The ledger to store.
+ */
+export function claimedBy(ledger: GardenLedger, profile: string): GardenLedger {
+  return { profile, spaces: ledger.spaces };
 }
 
 /**
@@ -87,17 +141,17 @@ export function mintedFrom(answer: unknown): MintedGarden | null {
  * @returns The ledger to store.
  */
 export function withSpaceIdentity(
-  current: GardenIdentities,
+  current: GardenLedger,
   spaceId: string,
   minted: MintedGarden,
-): GardenIdentities {
-  return { ...current, [spaceId]: minted };
+): GardenLedger {
+  return { ...current, spaces: { ...current.spaces, [spaceId]: minted } };
 }
 
 /**
  * What the database calls one space, or null where the app has never been told.
  *
- * @param identities - The ledger.
+ * @param identities - The spaces the ledger names.
  * @param spaceId - The identifier the device knows the space by.
  * @returns The identities, or null.
  */

@@ -195,6 +195,19 @@ export interface AppSurface {
   readonly notificationsAt?: 'off';
 
   /**
+   * What the read of the gardener's garden answered, where this surface is
+   * about that read rather than about what it found.
+   *
+   * `apps/app/src/garden/restore.harness.ts` states the key and the one name it
+   * takes. Naming it also withholds the seeded season, because the two are one
+   * gate: the app asks the database only where the device holds no garden.
+   *
+   * A surface that leaves it off gets the season the harness seeds, which is
+   * what every other signed-in surface is drawn on.
+   */
+  readonly gardenReadAt?: 'garden-out-of-reach';
+
+  /**
    * Whether reaching this surface answers one of the gardener's own jobs.
    *
    * One surface does, and on the browser route that costs nothing: the season
@@ -608,6 +621,7 @@ const PLAN_MOVED_LINE = 'Your week is shared across the whole garden.';
 const NO_SIGNAL_LINE = 'No signal here. This is what I knew on';
 const STALE_WEATHER_LINE = 'I have not been able to check your weather since';
 const COULD_NOT_SAVE_HEADING = 'I could not save that';
+const COULD_NOT_REACH_HEADING = 'I could not reach your garden.';
 const DID_NOT_STAND_HEADING = 'That one did not stand';
 
 export const APP_SURFACES: readonly AppSurface[] = [
@@ -654,6 +668,15 @@ export const APP_SURFACES: readonly AppSurface[] = [
     drawnWhen: 'Google still remembers this account on this phone.',
     steps: [],
     authAt: 'signin-landed',
+  },
+  {
+    name: 'garden-out-of-reach',
+    summary: 'What a phone draws when it cannot reach the garden the gardener already has.',
+    signedIn: true,
+    gardenReadAt: 'garden-out-of-reach',
+    titledWhen: 'Trellis',
+    drawnWhen: COULD_NOT_REACH_HEADING,
+    steps: [],
   },
   {
     name: 'tasks',

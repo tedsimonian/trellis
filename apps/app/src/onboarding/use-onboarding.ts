@@ -1,20 +1,15 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type {
-  GardenSpace,
-  Location as GardenLocation,
-  Forecast,
-  UnitPreferences,
-} from '@trellis/domain';
+import type { GardenSpace, Location as GardenLocation, UnitPreferences } from '@trellis/domain';
 import * as Device from 'expo-location';
 import { useReducer } from 'react';
 
 import { rememberSpace } from '../garden/identity-store';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
-import type { WireSeededSeason } from '../generated/seeded-season';
 import { deviceDateOf } from '../day/calendar';
 import { refusesPick, type FlowRoom } from '../entitlement/caps';
 import { useClock } from '../use-clock';
 import { useSeasonStore } from '../use-season';
+import { wireOf } from '../season/wire';
 import { NO_ANSWERS, answersAfter, togglePick, withPick, type OnboardingAnswers } from './answers';
 import {
   COULD_NOT_FINISH,
@@ -28,7 +23,7 @@ import { backFrom, firstCursor, nextAfter, TOWN_CURSOR, type Cursor } from './fl
 import { placeFromDevice, searchPlaces, type DeviceFix } from './geocode';
 import { postGarden } from './post-garden';
 import { finishGarden, mintedIn, writeGarden } from './publish';
-import { climateFor, forecastFor, plannedSeason, type PlannedSeason } from './season-for';
+import { climateFor, forecastFor, plannedSeason } from './season-for';
 import { isComplete, spaceFrom, type CompletedAnswers } from './space';
 import type { FlowKind } from './steps';
 
@@ -309,45 +304,6 @@ export interface OnboardingHandle {
   readonly finish: () => void;
 }
 
-/**
- * The season, in the shape it is written down in.
- *
- * The same shape `tools/season-seed` writes and the same shape Supabase will
- * hand over, which is what lets `seasonFromWire` be the one place any of the
- * three becomes a drawn season.
- *
- * @param space - The space onboarding built.
- * @param crops - The curated record behind every crop it planted.
- * @param season - What the engine released, day by day.
- * @param forecast - What it was planned against.
- * @returns The season, ready to store.
- */
-function wireOf(
-  space: GardenSpace,
-  crops: ReadonlyMap<string, CropRecord>,
-  season: PlannedSeason,
-  forecast: Forecast,
-): WireSeededSeason {
-  return {
-    spaces: [space],
-    crops: Object.fromEntries(crops),
-    climate: season.climate,
-    climateWarning: season.climateWarning,
-    forecast,
-    timeBudget: season.timeBudget,
-    // Built once and never rebuilt, so there is nothing to say about what moved.
-    replan: null,
-    days: season.season.days.map((day) => ({
-      date: day.date,
-      released: day.released.map((candidate) => ({
-        ...candidate,
-        window_start: candidate.window_start.toISOString(),
-        window_end: candidate.window_end.toISOString(),
-      })),
-    })),
-  };
-}
-
 /** The curated record behind every crop this space plants, keyed by slug. */
 function plantedCrops(space: GardenSpace): ReadonlyMap<string, CropRecord> {
   const grown = new Map<string, CropRecord>();
@@ -517,7 +473,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
       climate: answers.place.climate,
       timeBudget: answers.timeBudget,
     });
-    store.plant(wireOf(space, grown, season, forecast));
+    store.plant(wireOf({ spaces: [space], crops: grown, planned: season }));
   };
 
   /**
@@ -561,6 +517,10 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
           space,
           cell: answers.place.climate,
           crops: plantedCrops(space),
+          // The week step 6 asked for, written with the garden it planned. It
+          // is the one answer a rebuild has to spend rather than guess, so a
+          // garden read back onto a new handset needs it to have travelled.
+          timeBudget: answers.timeBudget,
         });
         // What the database calls the rows it just wrote, written down beside
         // the garden. Without it the app holds no identifier for the container

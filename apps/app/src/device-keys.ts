@@ -84,16 +84,18 @@ export const MARKS_KEY = 'trellis.garden-marks.v1';
 /**
  * Where the identity ledger is kept.
  *
- * What the database calls each space of this gardener's garden, and each
- * container in it. The gardener's, because it names their own rows and because
- * the next person to sign in on this handset owns none of them.
+ * What the database calls each space of this gardener's garden, each container
+ * in it, and whose garden the copy on this handset is. The gardener's, because
+ * it names their own rows and because the next person to sign in on this
+ * handset owns none of them.
  *
- * Version 1, and a shape that changes gets a version 2 rather than a migration:
- * throwing this away costs one read of the gardener's own spaces and nothing
- * else, because everything in it is a fact the database will state again. See
+ * The version moved to two when the ledger learned whose garden it names. A
+ * shape that changes gets a new version rather than a migration: throwing this
+ * away costs one read of the gardener's own spaces and nothing else, because
+ * everything in it is a fact the database will state again. See
  * `garden/identities.ts`.
  */
-export const GARDEN_IDENTITIES_KEY = 'trellis.garden-identities.v1';
+export const GARDEN_IDENTITIES_KEY = 'trellis.garden-identities.v2';
 
 /**
  * Where the outbox bookkeeping is kept.

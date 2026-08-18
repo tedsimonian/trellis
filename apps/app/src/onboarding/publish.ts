@@ -1,6 +1,6 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { newGarden, type MintedGarden, type NewGarden } from '@trellis/db/garden';
-import type { ClimateCell, GardenSpace } from '@trellis/domain';
+import type { ClimateCell, GardenSpace, WeeklyTimeBudget } from '@trellis/domain';
 
 import { mintedFrom } from '../garden/identities';
 
@@ -71,6 +71,15 @@ export interface GardenToWrite {
   readonly cell: ClimateCell;
   /** The curated record behind every crop the space plants, keyed by slug. */
   readonly crops: ReadonlyMap<string, CropRecord>;
+  /**
+   * The week the gardener said they have, which lands on their profile row.
+   *
+   * It travels with the garden because it is the answer the plan beside those
+   * rows was built against, and because a phone that is replaced has nowhere
+   * else to read it from: until `0020` nothing wrote the column at all, so a
+   * garden read back was planned against a default rather than an answer.
+   */
+  readonly timeBudget?: WeeklyTimeBudget;
 }
 
 /**

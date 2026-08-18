@@ -1,14 +1,18 @@
 import { color, type ColorScheme } from '@trellis/design-tokens';
+import type { Session } from '@supabase/supabase-js';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AccountProvider } from './account';
 import { BundledFontGate } from './bundled-fonts';
+import { useGardenRestore } from './garden/use-restore';
+import { useHandsetSettled } from './garden/use-claim';
 import { hasSignedInBefore, signInWithGoogle } from './google-auth';
 import { TabShell } from './navigation';
 import { usePushRegistration } from './notify/use-push';
 import { RecordProvider } from './record/provider';
 import { SafeArea } from './safe-area';
+import { GardenOutOfReachScreen } from './screens/garden-out-of-reach-screen';
 import { OnboardingScreen } from './screens/onboarding-screen';
 import { SignInScreen } from './screens/sign-in-screen';
 import { takeLandingNote } from './sign-in/landing-note';
@@ -125,22 +129,38 @@ function SignIn(): React.JSX.Element {
 }
 
 /**
- * The garden, or the seven steps that make one.
+ * The garden, or the seven steps that make one, or the reason for neither.
  *
- * The gate is whether the device holds a season. A gardener who has not been
- * through onboarding has told the product nothing, and every screen behind the
- * tab bar would have nothing true to draw: the seeded Minneapolis garden is a
- * fixture for the harness and a developer, and putting it in front of somebody
- * in Seville would be the product inventing a garden.
+ * The gate is whether the gardener has a garden, and the device is only the
+ * first place that is asked. A gardener who has not been through onboarding has
+ * told the product nothing, and every screen behind the tab bar would have
+ * nothing true to draw: the seeded Minneapolis garden is a fixture for the
+ * harness and a developer, and putting it in front of somebody in Seville would
+ * be the product inventing a garden.
  *
- * The blank canvas while the device is read is the same one `Root` draws for
- * the same reason. See the note there.
+ * **A device holding nothing is not the same as a gardener with no garden.** A
+ * phone that has been replaced holds nothing and its owner may have a season of
+ * work in the database, so the database is asked before setting up is offered;
+ * see `garden/use-restore.ts`. Setting up is drawn only once the database has
+ * answered that there is no garden, and where nothing could be read at all the
+ * third surface says so rather than either of the other two pretending.
+ *
+ * The blank canvas while both are read is the same one `Root` draws for the
+ * same reason. See the note there.
  */
 function Garden(): React.JSX.Element {
   const styles = useThemed(THEMES);
   const store = useSeasonStore();
   const { units } = useAccount();
-  if (store.reading || !units.ready) return <View style={styles.page} />;
+  const garden = useGardenRestore();
+  if (garden.status === 'reading' || !units.ready) return <View style={styles.page} />;
+  if (garden.status === 'out-of-reach') {
+    return (
+      <HeadStrip>
+        <GardenOutOfReachScreen onRetry={garden.retry} />
+      </HeadStrip>
+    );
+  }
   if (store.season === null) {
     return (
       <HeadStrip>
@@ -198,23 +218,45 @@ function Root(): React.JSX.Element {
   // takes a frame, so a spinner would be an animation the gardener never sees
   // finish. The canvas is drawn so the first paint is already the right colour.
   if (state.status === 'loading') return <View style={styles.page} />;
-  if (state.status === 'signed-in') {
-    return (
-      <AccountProvider session={state.session}>
-        <RecordProvider>
-          <PushRegistration />
-          <SeasonProvider>
-            <ForecastRefresh />
-            <Garden />
-          </SeasonProvider>
-        </RecordProvider>
-      </AccountProvider>
-    );
-  }
+  if (state.status === 'signed-in') return <SignedIn session={state.session} />;
   return (
     <HeadStrip>
       <SignIn />
     </HeadStrip>
+  );
+}
+
+/**
+ * Everything behind a session, once it is settled whose garden this phone holds.
+ *
+ * The question is asked here, above every provider that reads the device,
+ * because clearing storage underneath one that has already read it would leave
+ * the last gardener's answers in memory for the rest of the session. A phone
+ * holds a whole garden and nothing in it says who it belongs to, so a sign-out
+ * that could not finish, a storage restored onto a second handset, or an account
+ * simply switched would otherwise show one gardener another's garden. See
+ * `garden/claim.ts`.
+ *
+ * It is one read of one device key, so the canvas below is a frame or two rather
+ * than a wait.
+ *
+ * @param props.session - The live session.
+ * @returns The app behind it.
+ */
+function SignedIn({ session }: { readonly session: Session }): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const settled = useHandsetSettled(session.user.id);
+  if (!settled) return <View style={styles.page} />;
+  return (
+    <AccountProvider session={session}>
+      <RecordProvider>
+        <PushRegistration />
+        <SeasonProvider>
+          <ForecastRefresh />
+          <Garden />
+        </SeasonProvider>
+      </RecordProvider>
+    </AccountProvider>
   );
 }
 

@@ -4,7 +4,12 @@ import type { GardenSpace } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { curatedCrop, gardenSpaceOf } from './garden.test-helper';
-import { NO_IDENTITIES, withSpaceIdentity, type GardenIdentities } from './identities';
+import {
+  NO_LEDGER,
+  withSpaceIdentity,
+  type GardenIdentities,
+  type GardenLedger,
+} from './identities';
 import type { HeldSpace } from './link-space';
 import { publishPlantings, type PlantingWriteSteps } from './publish-planting';
 
@@ -80,7 +85,7 @@ interface Run {
 
 /** What one of the calls should answer with. */
 interface Answers {
-  readonly identities?: GardenIdentities;
+  readonly identities?: GardenLedger;
   readonly held?: readonly HeldSpace[];
   /** What `add_planting` says, by how many plants have already gone. */
   readonly refuseAfter?: number;
@@ -90,14 +95,14 @@ interface Answers {
 /** A phone with the three answers below it. */
 function runOver(answers: Answers): Run {
   const sent: NewPlantingInSpace[] = [];
-  let ledger = answers.identities ?? NO_IDENTITIES;
+  let ledger = answers.identities ?? NO_LEDGER;
   let reads = 0;
   return {
     sent,
     reads: () => reads,
-    learned: () => ledger,
+    learned: () => ledger.spaces,
     steps: {
-      readIdentities: () => Promise.resolve(ledger),
+      readIdentities: () => Promise.resolve(ledger.spaces),
       readSpaces: () => {
         reads += 1;
         if (answers.readThrows === true)
@@ -121,7 +126,7 @@ function runOver(answers: Answers): Run {
 
 describe('publishPlantings', () => {
   it('sends every plant, and asks for nothing when the ledger already answers', async () => {
-    const run = runOver({ identities: withSpaceIdentity(NO_IDENTITIES, SPACE.id, MINTED) });
+    const run = runOver({ identities: withSpaceIdentity(NO_LEDGER, SPACE.id, MINTED) });
 
     const outcome = await publishPlantings(run.steps, GARDEN);
 
@@ -156,7 +161,7 @@ describe('publishPlantings', () => {
 
   it('stops at the first refusal and says how many landed', async () => {
     const run = runOver({
-      identities: withSpaceIdentity(NO_IDENTITIES, SPACE.id, MINTED),
+      identities: withSpaceIdentity(NO_LEDGER, SPACE.id, MINTED),
       refuseAfter: 1,
     });
 
@@ -168,7 +173,7 @@ describe('publishPlantings', () => {
   });
 
   it('writes nothing for a plant whose crop has no record behind it', async () => {
-    const run = runOver({ identities: withSpaceIdentity(NO_IDENTITIES, SPACE.id, MINTED) });
+    const run = runOver({ identities: withSpaceIdentity(NO_LEDGER, SPACE.id, MINTED) });
 
     const outcome = await publishPlantings(run.steps, { ...GARDEN, crops: new Map() });
 
