@@ -102,8 +102,12 @@ export type RepositoryEnvFile = 'development' | 'production';
  * Each environment against the file at the repository root that holds it.
  *
  * One table, so the two readers and the sync to EAS name the same files.
+ *
+ * Exported because a command that refuses for want of a value has to name the
+ * file the reader must go and fill in, and a second copy of these two names is
+ * a second thing to keep in step.
  */
-const ENV_FILE_NAMES: Readonly<Record<RepositoryEnvFile, string>> = {
+export const REPOSITORY_ENV_FILE_NAMES: Readonly<Record<RepositoryEnvFile, string>> = {
   development: '.env',
   production: '.env.production',
 };
@@ -127,7 +131,7 @@ export function readRepositoryEnvFile(
   which: RepositoryEnvFile = 'development',
 ): Record<string, string | undefined> {
   try {
-    return parseEnv(readFileSync(path.join(REPO_ROOT, ENV_FILE_NAMES[which]), 'utf8'));
+    return parseEnv(readFileSync(path.join(REPO_ROOT, REPOSITORY_ENV_FILE_NAMES[which]), 'utf8'));
   } catch {
     return {};
   }

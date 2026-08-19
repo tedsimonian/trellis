@@ -32,6 +32,7 @@
     "climate:derive": "tsx packages/climate/src/cli.ts",
     "weather:record": "tsx packages/weather/src/cli.ts",
     "db:verify": "tsx packages/db/src/cli.ts",
+    "db:drift": "tsx tools/db-drift/src/cli.ts",
     "engine:dev": "tsx apps/engine/src/dev-server.ts",
     "engine:pass": "tsx apps/engine/src/run-once.ts",
     "engine:build": "pnpm --filter @trellis/engine run vercel-build",
