@@ -460,12 +460,17 @@ export default tseslint.config(
         'never',
         {
           ignorePackages: true,
-          // `.test-helper` is a compound basename, not a file extension. The
-          // rule reads it as one because it cannot resolve an extensionless
-          // TypeScript path and so falls back to the specifier itself, which is
-          // why it is told here that the suffix governs nothing. Every real
-          // extension on a local import is still refused.
-          pattern: { 'test-helper': 'ignorePackages' },
+          // `.test-helper` and `.harness` are compound basenames, not file
+          // extensions. The rule reads either as one because it cannot resolve
+          // an extensionless TypeScript path and so falls back to the specifier
+          // itself, which is why it is told here that the suffix governs
+          // nothing. Every real extension on a local import is still refused.
+          //
+          // A stand-in is named by a test and by nothing else, which
+          // `apps/app/harness-inertness.test.ts` is the gate for: a real module
+          // that reached one would put it in every bundle whatever the harness
+          // flag said.
+          pattern: { 'test-helper': 'ignorePackages', harness: 'ignorePackages' },
         },
       ],
     },

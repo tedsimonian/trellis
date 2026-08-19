@@ -417,9 +417,10 @@ Capture in ordinary indoor light.
 `--list --via device` prints the refusals, and `SURFACES.md` beside this file carries the whole table.
 
 Nearly every refusal is one fact.
-A browser run reaches a stand-in by writing a mark into `localStorage` before the bundle loads, which is how it photographs onboarding, sign-in, a fixture garden, a loading state or a failure state.
-Hermes has no `localStorage`, so on a phone every one of those marks reads as absent and the stand-in delegates to the real module.
-Those surfaces are not reachable on a phone until the stand-ins take their answer from somewhere Hermes has, and that is a change to the app rather than to this harness.
+A browser run reaches a stand-in by writing a mark into `localStorage` from outside the app, before the bundle loads, which is how it photographs onboarding, sign-in, a fixture garden, a loading state or a failure state.
+A phone has that store too, because the app installs one for itself under the harness flag, but it lives inside the app's own process and nothing this route can run has anywhere to write a mark.
+Every one of them therefore reads as absent and the stand-in delegates to the real module, which is the right answer to a question nobody asked.
+Those surfaces are not reachable on a phone until a mark can arrive from outside, such as through an intent extra on the launch, and that is a change to the app rather than to this harness.
 
 Two refusals are not that.
 Signing out to photograph the signed-out screens would sign the captain out of their own garden, and `diary-filed` is reached by answering a real job, which would file a real entry in a real diary.

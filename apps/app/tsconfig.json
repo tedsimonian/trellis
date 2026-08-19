@@ -43,6 +43,9 @@
     "react-compiler.test.ts",
     // Reads this very file off disk, so it runs in Node beside the others.
     "tsconfig-include.test.ts",
+    // Reads the app's own source off disk to prove the visual harness reaches
+    // nothing a shipped build carries, so it runs in Node beside the others.
+    "harness-inertness.test.ts",
     "babel-caller.d.ts",
     // What a bundled font file is. Declared by hand because Expo's own types do
     // not cover an asset, and the generated `expo-env.d.ts` is not in git.
