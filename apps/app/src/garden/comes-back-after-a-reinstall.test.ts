@@ -17,6 +17,12 @@ import {
   type GardenLedger,
 } from './identities';
 import {
+  measuredCellFor,
+  withMeasuredCell,
+  NO_MEASURED_CELLS,
+  type MeasuredCells,
+} from './measured-cells';
+import {
   publishPlantings,
   type AddPlantingCall,
   type PlantingWriteSteps,
@@ -45,10 +51,11 @@ import {
  * the garden which came back can be added to. Nothing here restates a rule any
  * of them holds.
  *
- * **Five cases, and the last one is the one that matters most.** A phone that
- * has never seen the garden. A gardener who has none. A phone that already holds
- * it. A phone holding somebody else's. And a read that did not happen, which
- * must never look like a gardener with no garden.
+ * **Six cases.** A phone that has never seen the garden. A gardener who has
+ * none. A phone that already holds it. A phone holding somebody else's. A read
+ * that did not happen, which must never look like a gardener with no garden.
+ * And a whole bed described after setting up, which is the one a gardener adds
+ * to a garden they already have rather than at the end of seven screens.
  *
  * The garden set up with no network at all is deliberately not here. That
  * garden never reached the database, so no read can find it, and catching it up
@@ -207,7 +214,7 @@ function readStepsOver(db: ProbeDatabase): GardenReadSteps {
   };
 }
 
-/** A phone: a ledger, a season, and the calls both writes are made through. */
+/** A phone: a ledger, a season, the measurements, and the calls every write is made through. */
 interface Device {
   readonly write: PlantingWriteSteps;
   readonly claim: ClaimSteps;
@@ -215,6 +222,17 @@ interface Device {
   held: () => GardenLedger;
   /** Whether this phone holds a garden to draw, which is what stops a second read. */
   hasGarden: () => boolean;
+  /**
+   * What this handset measured, by the key it measured for.
+   *
+   * A gardener key, so a sign-out and a reinstall both take it. It is what a
+   * bed described after setting up is handed over with, because the season
+   * carries the guarded reading and that is not a measurement; see
+   * `garden/measured-cells.ts`.
+   */
+  measured: () => MeasuredCells;
+  /** Writes one down, the way the place step of setting up does. */
+  measure: (cell: ClimateCell) => void;
   /** Writes down the garden a read came back with, the way `use-restore.ts` does. */
   plant: (identities: GardenIdentities) => void;
   /** Throws everything away, which is what a reinstall does. */
@@ -225,6 +243,7 @@ interface Device {
 function deviceOver(db: ProbeDatabase): Device {
   let ledger: GardenLedger = NO_LEDGER;
   let season = false;
+  let measured: MeasuredCells = NO_MEASURED_CELLS;
   return {
     write: {
       readIdentities: () => Promise.resolve(ledger.spaces),
@@ -240,6 +259,7 @@ function deviceOver(db: ProbeDatabase): Device {
       forgetGardener: () => {
         ledger = NO_LEDGER;
         season = false;
+        measured = NO_MEASURED_CELLS;
         return Promise.resolve(null);
       },
       claim: (profile: string) => {
@@ -249,6 +269,10 @@ function deviceOver(db: ProbeDatabase): Device {
     },
     held: () => ledger,
     hasGarden: () => season,
+    measured: () => measured,
+    measure: (cell: ClimateCell) => {
+      measured = withMeasuredCell(measured, cell);
+    },
     plant: (identities: GardenIdentities) => {
       for (const [spaceId, minted] of Object.entries(identities)) {
         ledger = withSpaceIdentity(ledger, spaceId, minted);
@@ -258,6 +282,7 @@ function deviceOver(db: ProbeDatabase): Device {
     reinstall: () => {
       ledger = NO_LEDGER;
       season = false;
+      measured = NO_MEASURED_CELLS;
     },
   };
 }
@@ -275,11 +300,28 @@ async function plantingDaysIn(db: ProbeDatabase, spaceName: string): Promise<rea
   return rows.rows.map((row) => row.day);
 }
 
-/** Sets a garden up the way onboarding does, and writes down what it was called. */
-async function setUpGarden(db: ProbeDatabase, device: Device, space: GardenSpace): Promise<void> {
+/**
+ * Hands one space over the way both flows that build one do, and writes down
+ * what the database called it.
+ *
+ * `writeGarden` is the whole of that write on both paths. Setting up and adding
+ * a bed afterwards differ in what they are holding when they reach it, which is
+ * what the two callers below say, and not in what they send.
+ *
+ * @param db - The database.
+ * @param device - The handset the identities are written down on.
+ * @param space - The space.
+ * @param cell - The measured cell to send with it.
+ */
+async function handOver(
+  db: ProbeDatabase,
+  device: Device,
+  space: GardenSpace,
+  cell: ClimateCell,
+): Promise<void> {
   const written = await writeGarden(createGardenOver(db), {
     space,
-    cell: CELL,
+    cell,
     crops: CROPS,
     timeBudget: TIME_BUDGET,
   });
@@ -287,6 +329,39 @@ async function setUpGarden(db: ProbeDatabase, device: Device, space: GardenSpace
   if (minted === null) throw new Error('create_garden answered with no identities.');
   await device.write.remember(space.id, minted);
   device.plant({ [space.id]: minted });
+}
+
+/** Sets a garden up the way onboarding does, and writes down what it was called. */
+async function setUpGarden(db: ProbeDatabase, device: Device, space: GardenSpace): Promise<void> {
+  // The place step derives the cell and writes it down before any of the rest
+  // is answered, because nothing can state it again. `use-onboarding.ts` does
+  // it in `settle`, and it is what the bed below is handed over with.
+  device.measure(CELL);
+  await handOver(db, device, space, CELL);
+}
+
+/**
+ * Describes a whole new bed the way the Garden tab's own flow describes one.
+ *
+ * The place is not asked for a second time: `onboarding/carry-over.ts` carries
+ * it over from the season, and the season carries the guarded reading rather
+ * than the measurement. So the cell that travels is read back off this handset
+ * by the carried cell's own key, which is what `use-onboarding.ts` does, and a
+ * handset holding no measurement sends nothing at all rather than a guess.
+ *
+ * @param db - The database.
+ * @param device - The handset.
+ * @param space - The bed the gardener described.
+ * @throws {Error} When this handset kept no measurement for the garden's place.
+ */
+async function describeAnotherBed(
+  db: ProbeDatabase,
+  device: Device,
+  space: GardenSpace,
+): Promise<void> {
+  const measured = measuredCellFor(device.measured(), CELL.cell_key);
+  if (measured === null) throw new Error('This handset kept no measurement to send.');
+  await handOver(db, device, space, measured);
 }
 
 /** Adds one plant to a space the way the Garden tab does. */
@@ -521,5 +596,82 @@ describe('a phone holding a garden already', () => {
       await restoreGarden(readStepsOver(db), { now: NOW, catalogue: CROP_CATALOGUE }),
     );
     expect(outcome.wire.spaces.map((held) => held.name)).toStrictEqual([theirs.name]);
+  });
+});
+
+describe('a bed described after setting up', () => {
+  beforeAll(async () => {
+    // Every garden the cases above wrote is put behind its gardener, for the
+    // reason the seeded ones were: none of it is this case's, and a whole-garden
+    // read finds every space a gardener owns. Archived rather than deleted,
+    // because that is the state a real garden reaches and the read has to skip.
+    await db.exec(`RESET ROLE;`);
+    await db.exec(`UPDATE garden_spaces SET archived_at = now() WHERE archived_at IS NULL;`);
+  });
+
+  it('comes back beside the bed that was there before it', async () => {
+    await signIn(db, gardenerA);
+    const first = spaceOf('space-set-up-first', 'The bed the garden started as');
+    const second = spaceOf('space-described-later', 'The bed described afterwards');
+
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, first);
+    await describeAnotherBed(db, phone, second);
+
+    phone.reinstall();
+    expect(phone.held()).toStrictEqual(NO_LEDGER);
+    expect(phone.hasGarden()).toBe(false);
+
+    expect(await settleHandset(phone.claim, gardenerA)).toBe('kept');
+    const outcome = restoredBy(
+      await restoreGarden(readStepsOver(db), { now: NOW, catalogue: CROP_CATALOGUE }),
+    );
+
+    // Both beds, in the order the gardener added them, and neither of the beds
+    // the cases above retired. Each with its own container and its own plant,
+    // because a bed that came back holding nothing would be a name and not a
+    // bed.
+    expect(outcome.wire.spaces.map((held) => held.name)).toStrictEqual([first.name, second.name]);
+    for (const held of outcome.wire.spaces) {
+      expect(held.containers.map((box) => box.label)).toStrictEqual([CONTAINER_LABEL]);
+      expect(held.plantings.map((plant) => plant.crop_slug)).toStrictEqual([RADISH.slug]);
+    }
+
+    // And the proof the second bed is a bed and not a picture of one: a plant
+    // added to it lands in the database, which needs the identities the read
+    // handed back for that space rather than for the first one.
+    const [, restored] = outcome.wire.spaces;
+    if (restored === undefined) throw new Error('The read came back with one space.');
+    phone.plant(Object.fromEntries(outcome.identities.map((one) => [one.spaceId, one.minted])));
+    await addRadishTo(phone, restored);
+    expect(await plantingDaysIn(db, second.name)).toStrictEqual([TODAY, '2027-04-14']);
+  });
+
+  it('reaches the account when it is described on a handset that has just read one back', async () => {
+    // The measurement is the whole of this case. A phone that has only ever
+    // read a garden back never derived a cell, and the season it holds carries
+    // the guarded reading rather than the measurement, so without the one the
+    // read hands over there is nothing honest to send and the bed would stay on
+    // the handset.
+    await signIn(db, gardenerA);
+    const phone = deviceOver(db);
+    expect(phone.measured()).toStrictEqual(NO_MEASURED_CELLS);
+
+    const read = restoredBy(
+      await restoreGarden(readStepsOver(db), { now: NOW, catalogue: CROP_CATALOGUE }),
+    );
+    phone.plant(Object.fromEntries(read.identities.map((one) => [one.spaceId, one.minted])));
+    phone.measure(read.measured);
+
+    const third = spaceOf('space-described-on-a-new-handset', 'The bed described on the new phone');
+    await describeAnotherBed(db, phone, third);
+
+    // The second reinstall, and all three beds are still the gardener's.
+    phone.reinstall();
+    const again = restoredBy(
+      await restoreGarden(readStepsOver(db), { now: NOW, catalogue: CROP_CATALOGUE }),
+    );
+    expect(again.wire.spaces.map((held) => held.name)).toContain(third.name);
+    expect(again.wire.spaces).toHaveLength(3);
   });
 });
