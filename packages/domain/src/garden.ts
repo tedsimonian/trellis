@@ -322,6 +322,28 @@ export const plantingSchema = z.strictObject({
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional(),
   /**
+   * Whether this planting was raised under cover rather than sown where it grows.
+   *
+   * Three answers and the third one matters. True is a seed started in a tray or
+   * a plant somebody else raised, both of which spend every stage up to planting
+   * out indoors; false is a seed sown straight into its final position, which
+   * has never been under cover at all. **Absent means nobody has said**, which is
+   * every planting written before this field existed, and `isUnderCover` in the
+   * task engine falls back to the crop record's own `propagation_methods` for
+   * one rather than guessing.
+   *
+   * It is a fact about this planting and not about the crop, which is the whole
+   * reason it exists. Basil, broccoli, cabbage and cauliflower can each be
+   * started either way, so the record settles nothing for them and a tray of
+   * broccoli seedlings on a windowsill was being told to cover itself against a
+   * frost it was never in.
+   *
+   * `plantings.source` is the neighbouring question and not this one: it says
+   * whether the gardener began at a seed or at a bought plant, which leaves
+   * where a seed was sown unanswered.
+   */
+  raised_under_cover: z.boolean().optional(),
+  /**
    * How many days of the hardening-off run the gardener has confirmed.
    *
    * A count of days done and not a date the plan expects, because those two

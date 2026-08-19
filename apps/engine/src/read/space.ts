@@ -104,6 +104,7 @@ function plantingFrom(
     // reads as `not_said`, which is what the domain calls an unanswered supply.
     supply_marks: [],
     ...optional('cultivar', row.cultivar),
+    ...optional('raised_under_cover', row.raised_under_cover),
     ...optional('started_on', startedOn),
     ...historyFields(row.id, history),
   };
@@ -236,7 +237,7 @@ export async function readSpaceState(
       client
         .from('plantings')
         .select(
-          'id,container_id,crop_id,cultivar,quantity,source,status,current_stage_key,stage_entered_at,started_at,planting_year_index',
+          'id,container_id,crop_id,cultivar,quantity,source,status,current_stage_key,stage_entered_at,started_at,planting_year_index,raised_under_cover',
         )
         .eq('garden_space_id', spaceId)
         .order('id'),

@@ -4,14 +4,15 @@ import { supabase } from '../supabase';
 
 import type {
   SetPlantingCountCall,
+  SetPlantingCoverCall,
   SetPlantingSownCall,
   SetSpacePurposeCall,
 } from './publish-edit';
 
 /**
- * The three calls a change to a garden makes, against the real database.
+ * The four calls a change to a garden makes, against the real database.
  *
- * All three are `SECURITY DEFINER` functions that take the profile from the
+ * All four are `SECURITY DEFINER` functions that take the profile from the
  * session, because the signed-in role holds no UPDATE privilege on
  * `garden_spaces` or on `plantings` at all. The phone therefore does not write a
  * row; it names one and the function decides, checking in the same statement
@@ -22,11 +23,12 @@ import type {
  * one answer says and the identity of the row it belongs to, so there is
  * nothing here that a builder in `@trellis/db/garden` already describes and
  * nothing that could drift from it; see
- * `0022_changing_a_bed_and_its_plants.sql` and `0023_a_seed_in_the_ground.sql`.
+ * `0022_changing_a_bed_and_its_plants.sql`, `0023_a_seed_in_the_ground.sql` and
+ * `0024_how_a_planting_was_started.sql`.
  */
 
 /**
- * How long any of the three may take before it is abandoned.
+ * How long any of the four may take before it is abandoned.
  *
  * The same ten seconds the garden write, the plant write and the town lookup are
  * given, because all of them are one round trip to the same hosted service over
@@ -93,6 +95,26 @@ export const postPlantingSown: SetPlantingSownCall = async (
 ) => {
   const { error } = await supabase
     .rpc('set_planting_sown', { p_planting: plantingId, p_on: startedAt })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+/**
+ * Tells the account where one plant was started.
+ *
+ * @param plantingId - The `plantings` row, by the identity the database minted.
+ * @param raisedUnderCover - The answer that stands.
+ * @returns Whatever Supabase said about it.
+ */
+export const postPlantingCover: SetPlantingCoverCall = async (
+  plantingId: string,
+  raisedUnderCover: boolean,
+) => {
+  const { error } = await supabase
+    .rpc('set_planting_raised_under_cover', {
+      p_planting: plantingId,
+      p_raised: raisedUnderCover,
+    })
     .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
   return { error };
 };

@@ -104,6 +104,8 @@ export const plantingRowSchema = z.object({
   stage_entered_at: timestampSchema,
   started_at: timestampSchema.nullable(),
   planting_year_index: z.number().int(),
+  /** Null on every planting written before the column existed, which is an answer. */
+  raised_under_cover: z.boolean().nullable(),
 });
 export type PlantingRow = z.infer<typeof plantingRowSchema>;
 

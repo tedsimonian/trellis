@@ -23,7 +23,7 @@ import { mintedForSpace, type SpaceIdentitySteps } from './space-identity';
  * would take a plant out of the account for good.
  *
  * **Nothing here is idempotent and nothing needs to be.** Unlike the writes that
- * add a row, all three of these state what a row now says, so a request that
+ * add a row, all four of these state what a row now says, so a request that
  * timed out and landed anyway costs nothing and a later run carrying the same
  * answer costs nothing either. `set_planting_sown` is the one that had to be
  * built that way rather than being so by nature, and it says why in
@@ -59,11 +59,18 @@ export type SetPlantingSownCall = (
   startedAt: string,
 ) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
 
+/** Tells `set_planting_raised_under_cover` where one of the caller's plants was started. */
+export type SetPlantingCoverCall = (
+  plantingId: string,
+  raisedUnderCover: boolean,
+) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
+
 /** Everything this needs from outside the app, and from the device. */
 export interface EditWriteSteps extends SpaceIdentitySteps {
   readonly setPurpose: SetSpacePurposeCall;
   readonly setCount: SetPlantingCountCall;
   readonly setSown: SetPlantingSownCall;
+  readonly setCover: SetPlantingCoverCall;
 }
 
 /** The answers that moved, and everything needed to say which rows they are about. */
@@ -140,14 +147,30 @@ async function sendPurpose(
   return landed(await steps.setPurpose(minted.space, purpose));
 }
 
-/** The two answers that are about one plant rather than about the bed. */
-type PlantEdit = Extract<GardenEdit, { kind: 'count' | 'sown' }>;
+/** The three answers that are about one plant rather than about the bed. */
+type PlantEdit = Extract<GardenEdit, { kind: 'count' | 'sown' | 'cover' }>;
+
+/** Whichever call one plant's answer is carried by. */
+function callFor(
+  steps: EditWriteSteps,
+  planting: string,
+  edit: PlantEdit,
+): PromiseLike<{ readonly error: { readonly message: string } | null }> {
+  switch (edit.kind) {
+    case 'count':
+      return steps.setCount(planting, edit.count);
+    case 'sown':
+      return steps.setSown(planting, instantFor(edit.on));
+    case 'cover':
+      return steps.setCover(planting, edit.raisedUnderCover);
+  }
+}
 
 /**
  * Sends whichever answer one plant owes, once the account can name the plant.
  *
- * The identity is looked up once for both, because a plant that nothing on this
- * handset can name owes neither answer for the same reason.
+ * The identity is looked up once for all three, because a plant that nothing on
+ * this handset can name owes none of them for the same reason.
  *
  * @param steps - The calls.
  * @param minted - What the database calls the bed the plant stands in.
@@ -161,9 +184,7 @@ async function sendAboutAPlant(
 ): Promise<SendOutcome> {
   const planting = plantingIdentityFor(minted, edit.plantingId);
   if (planting === null) return unaddressed(NO_PLANTING_IDENTITY);
-  return edit.kind === 'count'
-    ? landed(await steps.setCount(planting, edit.count))
-    : landed(await steps.setSown(planting, instantFor(edit.on)));
+  return landed(await callFor(steps, planting, edit));
 }
 
 /**

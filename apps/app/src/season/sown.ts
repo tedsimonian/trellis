@@ -63,6 +63,18 @@ export interface Sowing {
    * that is the day the planting started; see `day/completion.ts`.
    */
   readonly on: string;
+  /**
+   * Whether the seed went into a tray rather than into the bed.
+   *
+   * The two sowing families are the two routes, so the job the gardener pressed
+   * Done on says which one they took. It is the only honest answer for a crop
+   * `sowing.propagation_methods` gives both routes to, which is why basil,
+   * broccoli, cabbage and cauliflower were read as standing outdoors whatever a
+   * gardener had done with them. `isUnderCover` in the engine reads it off the
+   * planting; `raisedUnderCoverFor` in onboarding fills in the crops the record
+   * already settles, and this fills in the rest.
+   */
+  readonly raisedUnderCover: boolean;
 }
 
 /** A planting the season still holds as chosen but not started, and where it stands. */
@@ -157,7 +169,13 @@ function sowingBehind(
     job.family,
   );
   if (stage === undefined) return null;
-  return { spaceId: chosen.spaceId, plantingId: job.plantingId, stageKey: stage.stage_key, on };
+  return {
+    spaceId: chosen.spaceId,
+    plantingId: job.plantingId,
+    stageKey: stage.stage_key,
+    on,
+    raisedUnderCover: job.family === 'sow.indoor',
+  };
 }
 
 /**
@@ -215,6 +233,11 @@ function sownPlanting(planting: Planting, sowing: Sowing | undefined): Planting 
     status: 'active',
     current_stage_key: sowing.stageKey,
     stage_entered_on: sowing.on,
+    // Where the seed went, which nothing knew until this answer. Written even
+    // where creation already decided it, because the two cannot disagree: the
+    // engine offers a sowing family only where the crop record lists its route,
+    // so a crop that settled the answer is only ever offered the one job.
+    raised_under_cover: sowing.raisedUnderCover,
     // The day this planting first existed as something the gardener was looking
     // after, which for a seed is the day it went in. `actualSowingDate` in the
     // engine reads exactly this pair, so succession counts its interval from the

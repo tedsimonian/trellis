@@ -17,9 +17,10 @@ import { gardenSpaceOf } from './garden.test-helper';
  * Two of the three answers are stored on the device the moment they are pressed
  * and the third is derived from the answer log, so the question is never "what
  * did the gardener do" but "what has the account not been told". The cases below
- * are the four ways that can happen: a value that moved, a value that appeared,
- * a value that could not be sent, and a seed going into the ground, which is the
- * one answer no flow ever writes a row with.
+ * are the five ways that can happen: a value that moved, a value that appeared,
+ * a value that could not be sent, a seed going into the ground, which is the one
+ * answer no flow ever writes a row with, and where that seed went, which is the
+ * one answer that appears on a row the account already holds.
  */
 
 /** The day the gardener says they sowed, wherever a case puts a seed in. */
@@ -55,6 +56,15 @@ function counted(space: GardenSpace, plantingId: string, count: number): GardenS
   return moved(space, {
     plantings: space.plantings.map((planting) =>
       planting.id === plantingId ? { ...planting, quantity: count } : planting,
+    ),
+  });
+}
+
+/** The same bed with one plant saying where it was started. */
+function raised(space: GardenSpace, plantingId: string, under: boolean): GardenSpace {
+  return moved(space, {
+    plantings: space.plantings.map((planting) =>
+      planting.id === plantingId ? { ...planting, raised_under_cover: under } : planting,
     ),
   });
 }
@@ -102,6 +112,15 @@ describe('answersIn', () => {
     expect(answersIn([BED])).toStrictEqual({
       purposes: { 'space-1': 'food' },
       counts: { 'space-1-radish': 1, 'space-1-radish-2': 1 },
+      covers: {},
+    });
+  });
+
+  it('says nothing about a plant nobody has said where they started', () => {
+    // Which is every plant of a crop that can be sown either way, until the
+    // gardener presses Done on one of its two sowing jobs.
+    expect(answersIn([raised(BED, 'space-1-radish', true)]).covers).toStrictEqual({
+      'space-1-radish': true,
     });
   });
 
@@ -207,6 +226,62 @@ describe('a seed the gardener put in the ground', () => {
     });
 
     expect(editsOwed([growing], told([BED]))).toStrictEqual([]);
+  });
+});
+
+describe('where the gardener says the seed went', () => {
+  it('is owed once the answer appears on a plant the account already holds', () => {
+    // The one answer here that appears on a row rather than moving on one. The
+    // plant was written with nothing, because nothing knew, and the account has
+    // to be told the moment something does.
+    const changed = raised(BED, 'space-1-radish', true);
+
+    expect(editsOwed([changed], told([BED]))).toStrictEqual([
+      { kind: 'cover', spaceId: 'space-1', plantingId: 'space-1-radish', raisedUnderCover: true },
+    ]);
+  });
+
+  it('owes nothing about a plant the account has never been told about', () => {
+    // Written whole by the flow that added it, carrying whatever the crop record
+    // settled at the time, so restating it would be a second write.
+    const changed = raised(BED, 'space-1-radish', false);
+
+    expect(editsOwed([changed], NOTHING_PUBLISHED)).toStrictEqual([]);
+  });
+
+  it('owes nothing while the account already holds the same answer', () => {
+    const answered = raised(BED, 'space-1-radish', true);
+
+    expect(editsOwed([answered], told([answered]))).toStrictEqual([]);
+  });
+
+  it('is named beside the seed going in, because one answer establishes both', () => {
+    const changed = raised(sown(BED, 'space-1-radish', SOWN_ON), 'space-1-radish', true);
+
+    expect(editsOwed([changed], told([BED]))).toStrictEqual([
+      { kind: 'sown', spaceId: 'space-1', plantingId: 'space-1-radish', on: SOWN_ON },
+      { kind: 'cover', spaceId: 'space-1', plantingId: 'space-1-radish', raisedUnderCover: true },
+    ]);
+  });
+
+  it('is owed no longer once the send has landed', () => {
+    const changed = raised(BED, 'space-1-radish', true);
+    const owed = editsOwed([changed], told([BED]));
+
+    expect(editsOwed([changed], knownAfter([changed], told([BED]), owed))).toStrictEqual([]);
+  });
+
+  it('is still owed where the send did not land', () => {
+    // The trap this record is shaped around. A plant with no answer yet is
+    // absent from `covers` and present in `counts`, so taking the absence for a
+    // plant nobody has been told about would mark the answer as known and send
+    // nothing, which is the reinstall this field exists to survive.
+    const changed = raised(BED, 'space-1-radish', true);
+    const known = knownAfter([changed], told([BED]), []);
+
+    expect(editsOwed([changed], known)).toStrictEqual([
+      { kind: 'cover', spaceId: 'space-1', plantingId: 'space-1-radish', raisedUnderCover: true },
+    ]);
   });
 });
 

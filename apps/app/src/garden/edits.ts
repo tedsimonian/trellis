@@ -26,6 +26,14 @@ import type { GardenSpace, Planting, SpacePurpose } from '@trellis/domain';
  * why `editsOwed` says nothing about a space or a planting the record below has
  * never held.
  *
+ * **Where a seed went is the other answer that appears rather than moves.** A
+ * plant of a crop that can be sown either way is written into the account with
+ * nothing said about it, because nothing knew, and it gains the answer the
+ * moment the gardener presses Done on one of its two sowing jobs. That is an
+ * answer appearing on a row the account already holds, so `isKnownPlanting`
+ * tells it apart from a plant the account has never been told about at all; see
+ * `0024_how_a_planting_was_started.sql`.
+ *
  * **A seed in the ground is the one answer that is never taken as read**, and
  * the reason is the sentence above. Every planting is written into the account
  * `planned`, whichever flow wrote it, because that is the status it carries at
@@ -71,6 +79,15 @@ export type GardenEdit =
       readonly count: number;
     }
   | {
+      readonly kind: 'cover';
+      /** The space the plant stands in, which is what names the row. */
+      readonly spaceId: string;
+      /** The planting the answer lives on, by the identifier the device knows it by. */
+      readonly plantingId: string;
+      /** Whether it was raised under cover rather than sown where it grows. */
+      readonly raisedUnderCover: boolean;
+    }
+  | {
       readonly kind: 'sown';
       /** The space the plant stands in, which is what names the row. */
       readonly spaceId: string;
@@ -91,6 +108,16 @@ export interface GardenAnswers {
   readonly purposes: Readonly<Record<string, SpacePurpose>>;
   /** How many plants each group was last known to hold. */
   readonly counts: Readonly<Record<string, number>>;
+  /**
+   * Where each plant was last known to have been started, where anything knew.
+   *
+   * A row really is written whole with this one, so it belongs here rather than
+   * beside `sown` below: `add_planting` and `add_space` both carry it, for every
+   * crop whose own record settles the route. The four crops that can be started
+   * either way are written with nothing, which is why an entry can be absent on
+   * a plant the account already holds.
+   */
+  readonly covers: Readonly<Record<string, boolean>>;
 }
 
 /** What the account is known to hold, by the device's own identifiers. */
@@ -105,7 +132,12 @@ export interface PublishedAnswers extends GardenAnswers {
 }
 
 /** Nothing known, which is what a run that has never seen the garden starts with. */
-export const NOTHING_PUBLISHED: PublishedAnswers = { purposes: {}, counts: {}, sown: {} };
+export const NOTHING_PUBLISHED: PublishedAnswers = {
+  purposes: {},
+  counts: {},
+  covers: {},
+  sown: {},
+};
 
 /**
  * Every answer the garden states about itself.
@@ -129,7 +161,33 @@ export function answersIn(spaces: readonly GardenSpace[]): GardenAnswers {
         space.plantings.map((planting) => [planting.id, planting.quantity] as const),
       ),
     ),
+    covers: Object.fromEntries(
+      spaces.flatMap((space) =>
+        space.plantings.flatMap((planting) =>
+          planting.raised_under_cover === undefined
+            ? []
+            : [[planting.id, planting.raised_under_cover] as const],
+        ),
+      ),
+    ),
   };
+}
+
+/**
+ * Whether the account has ever been told about this plant.
+ *
+ * Read off `counts`, which carries an entry for every planting a garden holds,
+ * so it is the record of which plants the account has seen rather than of one
+ * answer about them. Nothing else can stand in for it: an answer that appears
+ * where there was none looks exactly like a plant nobody has told the account
+ * about.
+ *
+ * @param known - What the account is known to hold.
+ * @param plantingId - The plant, by the identifier the device knows it by.
+ * @returns Whether it has been written.
+ */
+function isKnownPlanting(known: PublishedAnswers, plantingId: string): boolean {
+  return known.counts[plantingId] !== undefined;
 }
 
 /**
@@ -196,12 +254,39 @@ function sownOwed(
 }
 
 /**
- * What one plant owes the account, which is the seed going in and then the count.
+ * Where this plant was started, if the account has not heard it yet.
  *
- * The seed first, because it is the thing that happened and a count is a
- * correction to it. Two answers about one plant reach the account in the order
- * they are listed here, and the order they are listed in is the order they
- * happened in.
+ * A plant the account has never been told about owes nothing, because it was
+ * written whole by the flow that added it and carries whatever was known then.
+ * A plant it already holds is the other case: a crop that can be sown either way
+ * is written with nothing, and the answer appears when the gardener presses Done
+ * on one of its two sowing jobs. That is what puts the tray back on the
+ * windowsill after a reinstall instead of out in the frost.
+ *
+ * @param space - The space it stands in.
+ * @param planting - The plant, which is the record the answer lives on.
+ * @param known - What the account is known to hold.
+ * @returns The edit, or null.
+ */
+function coverOwed(
+  space: GardenSpace,
+  planting: Planting,
+  known: PublishedAnswers,
+): GardenEdit | null {
+  if (!isKnownPlanting(known, planting.id)) return null;
+  const answer = planting.raised_under_cover;
+  if (answer === undefined || known.covers[planting.id] === answer) return null;
+  return { kind: 'cover', spaceId: space.id, plantingId: planting.id, raisedUnderCover: answer };
+}
+
+/**
+ * What one plant owes the account: the seed going in, where it went, the count.
+ *
+ * The seed first, because it is the thing that happened; where it went beside
+ * it, because the same answer establishes both; and the count last, because it
+ * is a correction to a plant that is already there. Answers about one plant
+ * reach the account in the order they are listed here, and the order they are
+ * listed in is the order they happened in.
  *
  * @param space - The space it stands in.
  * @param planting - The plant.
@@ -213,7 +298,11 @@ function plantOwes(
   planting: Planting,
   known: PublishedAnswers,
 ): readonly (GardenEdit | null)[] {
-  return [sownOwed(space, planting, known), countOwed(space, planting, known)];
+  return [
+    sownOwed(space, planting, known),
+    coverOwed(space, planting, known),
+    countOwed(space, planting, known),
+  ];
 }
 
 /** Whichever of the three a space owes, in the order a garden is read in. */
@@ -253,9 +342,33 @@ function withPublishedEdit(known: PublishedAnswers, edit: GardenEdit): Published
       return { ...known, purposes: { ...known.purposes, [edit.spaceId]: edit.purpose } };
     case 'count':
       return { ...known, counts: { ...known.counts, [edit.plantingId]: edit.count } };
+    case 'cover':
+      return { ...known, covers: { ...known.covers, [edit.plantingId]: edit.raisedUnderCover } };
     case 'sown':
       return { ...known, sown: { ...known.sown, [edit.plantingId]: edit.on } };
   }
+}
+
+/**
+ * Where a plant the account has never been told about was started.
+ *
+ * Only those. A plant written whole by the flow that added it carries whatever
+ * was known then, so marking it costs no request. A plant the account already
+ * holds is the other case, because an answer that appears on one of those is a
+ * change it has to be told about. Taking the whole of `now` here would mark a
+ * tray of broccoli as known the moment the gardener sowed it and send nothing.
+ *
+ * @param now - Every answer the garden states about itself.
+ * @param known - What the account was known to hold before the run.
+ * @returns The answers that need no sending.
+ */
+function coversOfUnseenPlants(
+  now: GardenAnswers,
+  known: PublishedAnswers,
+): Record<string, boolean> {
+  return Object.fromEntries(
+    Object.entries(now.covers).filter(([plantingId]) => !isKnownPlanting(known, plantingId)),
+  );
 }
 
 /**
@@ -266,7 +379,8 @@ function withPublishedEdit(known: PublishedAnswers, edit: GardenEdit): Published
  * garden's own answer without being sent, because a bed or a plant that has just
  * appeared was written whole by the flow that added it. A seed in the ground is
  * the exception and never arrives that way, for the reason at the top of this
- * file. Then each edit that landed is marked.
+ * file, and where a seed went arrives that way only for a plant the account has
+ * never held. Then each edit that landed is marked.
  *
  * A space or a plant the garden no longer holds keeps its entry, which costs a
  * key and nothing else: nothing is ever sent for a row the garden cannot name.
@@ -285,6 +399,7 @@ export function knownAfter(
   return sent.reduce(withPublishedEdit, {
     purposes: { ...now.purposes, ...known.purposes },
     counts: { ...now.counts, ...known.counts },
+    covers: { ...coversOfUnseenPlants(now, known), ...known.covers },
     // Never seeded from the garden, only from a send that landed. A plant is
     // written into the account `planned` whichever flow wrote it, so the
     // account holding a seed in the ground is something only a send says.

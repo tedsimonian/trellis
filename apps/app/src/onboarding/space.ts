@@ -279,6 +279,59 @@ export function sourceOf(crop: CropRecord | undefined): 'seed' | 'seedling' {
 }
 
 /**
+ * Whether a planting of this crop is raised under cover, or nothing where the
+ * record leaves both routes open.
+ *
+ * Three answers, and the third one is the honest one. A bought plant was raised
+ * by somebody else, so it is under cover until it is planted out. A seed of a
+ * crop the record gives one route to takes that route. A seed of a crop that can
+ * be started either way is **not decided here**: basil, broccoli, cabbage and
+ * cauliflower are each sown in a tray by one gardener and straight into the bed
+ * by the next, and nothing about the crop or the space can tell which. Guessing
+ * would put the answer in the column that `isUnderCover` trusts over the crop
+ * record, which is worse than saying nothing.
+ *
+ * Nothing more is asked of the gardener for it. The product already asks: a
+ * planting of one of those four is offered both sowing jobs, and the one they
+ * press Done on is the answer; `apps/app/src/season/sown.ts` records it there.
+ *
+ * @param crop - The curated record, or undefined where the catalogue has none.
+ * @param source - Where this planting begins.
+ * @returns The answer, or undefined where nothing yet knows one.
+ */
+export function raisedUnderCoverFor(
+  crop: CropRecord | undefined,
+  source: 'seed' | 'seedling',
+): boolean | undefined {
+  if (source === 'seedling') return true;
+  const methods: readonly string[] = crop?.sowing.propagation_methods ?? [];
+  const direct = methods.includes('direct_sow');
+  const under = methods.includes('sow_indoor_transplant');
+  // Both routes, or a record that names neither and settles nothing either way.
+  return direct === under ? undefined : under;
+}
+
+/**
+ * The same answer as a field to spread, or nothing at all where there is none.
+ *
+ * The field is absent rather than present and undefined, because absent is what
+ * `plantingSchema` means by "nobody has said" and what the database column holds
+ * for one. Both flows that create a planting spread this, so the two cannot
+ * disagree about what silence looks like.
+ *
+ * @param crop - The curated record, or undefined where the catalogue has none.
+ * @param source - Where this planting begins.
+ * @returns The field, or an empty object.
+ */
+export function raisedUnderCoverField(
+  crop: CropRecord | undefined,
+  source: 'seed' | 'seedling',
+): { readonly raised_under_cover?: boolean } {
+  const answer = raisedUnderCoverFor(crop, source);
+  return answer === undefined ? {} : { raised_under_cover: answer };
+}
+
+/**
  * Where on the stage spine a planting starts, which its beginning decides.
  *
  * A seed starts at `sown` and a plant somebody else raised starts at
@@ -366,6 +419,7 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
       status: 'planned',
       current_stage_key: startingStageFor(sourceOf(catalogue[slug])),
       stage_entered_on: plannedOn,
+      ...raisedUnderCoverField(catalogue[slug], sourceOf(catalogue[slug])),
     })),
   });
 }

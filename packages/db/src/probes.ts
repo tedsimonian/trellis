@@ -1145,6 +1145,11 @@ function probeGarden(lastFrostDoy: number): NewGarden {
         quantity: 1,
         propagation_method: 'direct_sow',
         source: 'seed',
+        // A radish is only ever sown where it grows, so the flow that built this
+        // garden knew the answer and wrote it. A crop that can be started either
+        // way arrives here as null and is answered afterwards; see the probes
+        // for `set_planting_raised_under_cover`.
+        raised_under_cover: false,
         started_at: null,
         current_stage_key: 'sown',
         stage_entered_at: '2026-08-14T12:00:00Z',
@@ -1328,6 +1333,8 @@ function probePlanting(space: string, container: string): NewPlantingInSpace {
     quantity: 1,
     propagation_method: 'seedling_purchase',
     source: 'seedling',
+    // Somebody else raised it, which is under cover by definition.
+    raised_under_cover: true,
     started_at: null,
     current_stage_key: 'seedling',
     stage_entered_at: '2026-08-17T12:00:00Z',
@@ -2440,6 +2447,126 @@ async function probePlantingSown(db: PGlite): Promise<ProbeResult[]> {
 }
 
 /**
+ * Where a plant was started, which is the third answer a gardener changes.
+ *
+ * Its own probe rather than more of the two above, because it is the only answer
+ * of the three that appears on a row rather than moving on one. A plant of a
+ * crop the record settles is written with it; a plant of a crop that can be sown
+ * either way is written with nothing and gains the answer when the gardener
+ * presses Done on one of the two sowing jobs, which is the only moment anything
+ * honestly knows. So the probe empties the column first, which is exactly the
+ * state every row written before `0024_how_a_planting_was_started.sql` is in,
+ * and then answers it.
+ *
+ * Null is refused for the reason `set_space_purpose` refuses it: null is what
+ * the column already holds for a plant nobody has told, so a request carrying
+ * one would be the app un-answering a question on the gardener's behalf.
+ *
+ * @param db - The probe database.
+ * @returns The results.
+ */
+async function probePlantingCover(db: PGlite): Promise<ProbeResult[]> {
+  await asOwner(db);
+  const space = await idOf(
+    db,
+    `SELECT s.id::text AS id FROM garden_spaces s
+       JOIN locations l ON l.id = s.location_id
+      WHERE s.profile_id = '${PROFILE_A}' AND l.label = '${PROBE_PLACE}'
+        AND s.name = '${PROBE_GARDEN.space.name}'
+      ORDER BY s.created_at LIMIT 1;`,
+  );
+  const planting = await idOf(
+    db,
+    `SELECT id::text AS id FROM plantings
+      WHERE garden_space_id = '${space}' AND source = 'seed' LIMIT 1;`,
+  );
+  // The state every row written before the column existed is in, and the state a
+  // crop that can be sown either way is created in.
+  await db.exec(`UPDATE plantings SET raised_under_cover = NULL WHERE id = '${planting}';`);
+
+  await signedOut(db);
+  const anonymous = await probe(
+    db,
+    'set_planting_raised_under_cover: no session at all',
+    'rejected',
+    `SELECT set_planting_raised_under_cover('${planting}', true);`,
+  );
+
+  await signIn(db, PROFILE_B);
+  const stranger = await probe(
+    db,
+    'set_planting_raised_under_cover: a plant belonging to somebody else',
+    'rejected',
+    `SELECT set_planting_raised_under_cover('${planting}', true);`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const nowhere = await probe(
+    db,
+    'set_planting_raised_under_cover: a plant nothing at all names',
+    'rejected',
+    `SELECT set_planting_raised_under_cover('${NO_SUCH_ROW}', true);`,
+  );
+  const direct = await probe(
+    db,
+    'plantings: the phone says where a plant was started itself',
+    'rejected',
+    `UPDATE plantings SET raised_under_cover = true WHERE id = '${planting}';`,
+  );
+  const unsaid = await probe(
+    db,
+    'set_planting_raised_under_cover: un-saying an answer',
+    'rejected',
+    `SELECT set_planting_raised_under_cover('${planting}', NULL);`,
+  );
+  const answered = await probe(
+    db,
+    'set_planting_raised_under_cover: the gardener says they sowed it in a tray',
+    'allowed',
+    `SELECT set_planting_raised_under_cover('${planting}', true);`,
+  );
+
+  await asOwner(db);
+  const plantSaysSo = await countRows(
+    db,
+    `SELECT (count(*) = 1)::int::text AS count FROM plantings
+      WHERE id = '${planting}' AND raised_under_cover;`,
+  );
+  // The bought plant added to the same bed, written with its own answer and
+  // never touched. A change that reached a second row would show here.
+  const otherPlants = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM plantings p
+       JOIN garden_spaces s ON s.id = p.garden_space_id
+      WHERE s.profile_id = '${PROFILE_A}' AND p.id <> '${planting}'
+        AND p.source = 'seedling' AND p.raised_under_cover IS DISTINCT FROM true;`,
+  );
+
+  await db.exec(`UPDATE garden_spaces SET archived_at = now() WHERE id = '${space}';`);
+  await signIn(db, PROFILE_A);
+  const archived = await probe(
+    db,
+    'set_planting_raised_under_cover: a plant in a bed they have put behind them',
+    'rejected',
+    `SELECT set_planting_raised_under_cover('${planting}', false);`,
+  );
+  await asOwner(db);
+  await db.exec(`UPDATE garden_spaces SET archived_at = NULL WHERE id = '${space}';`);
+
+  return [
+    anonymous,
+    stranger,
+    nowhere,
+    direct,
+    unsaid,
+    answered,
+    counted('plantings: the plant now says where it was started', 'allowed', plantSaysSo),
+    counted('plantings: every other plant keeps its own answer', 'rejected', otherPlants),
+    archived,
+  ];
+}
+
+/**
  * The way the product reaches a phone, and the three things about a token that
  * decided the shape.
  *
@@ -2916,6 +3043,7 @@ export async function runProbes(): Promise<ProbeReport> {
       ...(await probeAddSpace(db)),
       ...(await probeGardenEdits(db)),
       ...(await probePlantingSown(db)),
+      ...(await probePlantingCover(db)),
       ...(await probePushDevices(db)),
       ...(await probeDigestPreference(db)),
       ...(await probeNotifications(db)),
