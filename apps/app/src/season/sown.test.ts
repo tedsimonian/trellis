@@ -5,7 +5,7 @@ import { loadSeason, seasonFromWire, type Season } from '../day/season';
 import { SEEDED_SEASON, type WireSeededSeason } from '../generated/seeded-season';
 import type { AnswerLog, AnswerRecord } from '../record/answers';
 import { resownSeason } from './replan';
-import { chosenGarden, firstSowingJob, seededCrops } from './season.test-helper';
+import { chosenGarden, dayAt, firstSowingJob, seededCrops } from './season.test-helper';
 import { forecastStillReaches, sowingsFrom, withSowings } from './sown';
 
 /**
@@ -47,6 +47,36 @@ function sowingJob(season: Season): TaskCandidate {
     .find((candidate) => candidate.family === 'sow.direct');
   if (job === undefined) throw new Error('The committed season offers no sowing job.');
   return job;
+}
+
+/**
+ * The same season with an indoor sowing job offered for the basil.
+ *
+ * Built rather than found. The committed season is a late-summer window and
+ * basil's indoor sowing window shuts in the spring, so no fixture in this
+ * repository offers a `sow.indoor` job for it; what is under test here is a pure
+ * mapping from the family the gardener answered to where the seed went, and the
+ * candidate is the only part of the season it reads. Everything else is the
+ * chosen garden as it stands, and the planting really is one of the four crops
+ * the crop record settles nothing about.
+ *
+ * @param wire - The plan as it stands.
+ * @returns The same plan with one more job on its first working day.
+ */
+function offeringAnIndoorSowing(wire: WireSeededSeason): WireSeededSeason {
+  const direct = firstSowingJob(wire);
+  const indoor = {
+    ...direct,
+    id: `${direct.id}-indoor`,
+    family: 'sow.indoor' as const,
+    planting_id: 'planting-basil',
+  };
+  return {
+    ...wire,
+    days: wire.days.map((day) =>
+      day.released.includes(direct) ? { ...day, released: [...day.released, indoor] } : day,
+    ),
+  };
 }
 
 /** The gardener saying they did the job, on the day its window opened. */
@@ -195,6 +225,60 @@ describe('what the answer log says has been sown', () => {
     const already = withSowings(SEEDED_SEASON, sowingsFrom(loadSeason(), log));
 
     expect(sowingsFrom(seasonFromWire(already), log)).toHaveLength(0);
+  });
+});
+
+describe('where the gardener says the seed went', () => {
+  // The four crops whose record names both routes -- basil, broccoli, cabbage
+  // and cauliflower -- carry no answer when the planting is created, because
+  // nothing about the crop or the space can tell which route the gardener will
+  // take. The sowing job they press Done on is what tells it, and `isUnderCover`
+  // in the engine is the reader; without this a tray of basil on a windowsill
+  // was told to cover itself against a frost it was never in.
+
+  it('is under cover where they answered the indoor sowing', () => {
+    const wire = offeringAnIndoorSowing(chosenGarden());
+    const indoor = wire.days
+      .flatMap((day) => day.released)
+      .find((candidate) => candidate.family === 'sow.indoor');
+    if (indoor === undefined) throw new Error('The plan offers no indoor sowing job.');
+
+    const sowings = sowingsFrom(seasonFromWire(wire), [answered(indoor.id, dayAt(0))]);
+    const [sowing] = sowings;
+
+    expect(sowing?.plantingId).toBe('planting-basil');
+    expect(sowing?.raisedUnderCover).toBe(true);
+    expect(plantingIn(withSowings(wire, sowings), 'planting-basil').raised_under_cover).toBe(true);
+  });
+
+  it('is in the bed where they answered the outdoor sowing', () => {
+    const wire = chosenGarden();
+    const direct = firstSowingJob(wire);
+
+    const sowings = sowingsFrom(seasonFromWire(wire), [answered(direct.id, dayAt(0))]);
+
+    expect(sowings[0]?.raisedUnderCover).toBe(false);
+    const moved = withSowings(wire, sowings);
+    expect(plantingIn(moved, direct.planting_id ?? '').raised_under_cover).toBe(false);
+  });
+
+  it('says nothing about a planting nobody has sown', () => {
+    // The answer belongs to the planting the job speaks for and to no other, so
+    // a garden of four plantings gains one answer rather than four.
+    const wire = chosenGarden();
+    const direct = firstSowingJob(wire);
+    const sowings = sowingsFrom(seasonFromWire(wire), [answered(direct.id, dayAt(0))]);
+    const moved = withSowings(wire, sowings);
+
+    const others = moved.spaces
+      .flatMap((space) => space.plantings)
+      .filter((planting) => planting.id !== direct.planting_id);
+
+    expect(others.map((planting) => planting.raised_under_cover)).toStrictEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
   });
 });
 

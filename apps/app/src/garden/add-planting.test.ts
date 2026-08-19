@@ -174,6 +174,37 @@ describe('the planting the flow writes', () => {
     expect(bought).toMatchObject({ source: 'seedling', current_stage_key: 'seedling' });
   });
 
+  it('says where the seed went for a crop whose record settles it', () => {
+    // Radish is only ever sown where it grows, and a bought plant was raised by
+    // somebody else whatever the record says. Both are decided here rather than
+    // asked, for the reason the container and the beginning are.
+    const space = oneBed();
+    const sown = plantingFor({ space, crop: RADISH, struggle: null, today: TODAY });
+    const bought = plantingFor({
+      space,
+      crop: RADISH,
+      struggle: struggleOf('no_sowing_left'),
+      today: TODAY,
+    });
+
+    expect(sown?.raised_under_cover).toBe(false);
+    expect(bought?.raised_under_cover).toBe(true);
+  });
+
+  it('says nothing about a seed of a crop that can be started either way', () => {
+    // Basil, broccoli, cabbage and cauliflower. Nothing about the crop or the
+    // space can tell which route the gardener will take, and a guess would go
+    // into the field the engine trusts over the crop record. The sowing job they
+    // press Done on is what answers it; see `season/sown.ts`.
+    const eitherWay = {
+      ...RADISH,
+      sowing: { ...RADISH.sowing, propagation_methods: ['direct_sow', 'sow_indoor_transplant'] },
+    } as CropRecord;
+    const planted = plantingFor({ space: oneBed(), crop: eitherWay, struggle: null, today: TODAY });
+
+    expect(planted?.raised_under_cover).toBeUndefined();
+  });
+
   it('answers nothing where nothing in the space could hold it', () => {
     expect(
       plantingFor({ space: tooShallow(), crop: deepRooted(), struggle: null, today: TODAY }),

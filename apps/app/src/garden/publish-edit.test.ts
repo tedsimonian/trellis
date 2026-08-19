@@ -83,6 +83,13 @@ const SOWN: Extract<GardenEdit, { kind: 'sown' }> = {
 /** The instant the account holds that day as, which is what the call carries. */
 const SOWN_AT = instantFor(SOWN.on);
 
+const COVER: Extract<GardenEdit, { kind: 'cover' }> = {
+  kind: 'cover',
+  spaceId: SPACE.id,
+  plantingId: 'space-1-radish',
+  raisedUnderCover: true,
+};
+
 /** What one run of the write did, so a test can read every part of it. */
 interface Run {
   readonly steps: EditWriteSteps;
@@ -92,6 +99,8 @@ interface Run {
   readonly counts: [string, number][];
   /** Every plant the account was told is in the ground, in the order it was told. */
   readonly sowings: [string, string][];
+  /** Every plant the account was told where it was raised, in the order it was told. */
+  readonly covers: [string, boolean][];
   /** How many times the gardener's own spaces were asked for. */
   reads: () => number;
 }
@@ -113,14 +122,16 @@ function runOver(answers: Answers): Run {
   const purposes: [string, SpacePurpose][] = [];
   const counts: [string, number][] = [];
   const sowings: [string, string][] = [];
+  const covers: [string, boolean][] = [];
   let ledger = answers.identities ?? NO_LEDGER;
   let reads = 0;
   const refuse = (): boolean =>
-    purposes.length + counts.length + sowings.length === answers.refuseAfter;
+    purposes.length + counts.length + sowings.length + covers.length === answers.refuseAfter;
   return {
     purposes,
     counts,
     sowings,
+    covers,
     reads: () => reads,
     steps: {
       readIdentities: () => Promise.resolve(ledger.spaces),
@@ -146,6 +157,11 @@ function runOver(answers: Answers): Run {
       setSown: (plantingId, startedAt) => {
         if (refuse()) return Promise.resolve({ error: { message: REFUSAL } });
         sowings.push([plantingId, startedAt]);
+        return Promise.resolve({ error: null });
+      },
+      setCover: (plantingId, raisedUnderCover) => {
+        if (refuse()) return Promise.resolve({ error: { message: REFUSAL } });
+        covers.push([plantingId, raisedUnderCover]);
         return Promise.resolve({ error: null });
       },
     },
@@ -246,6 +262,33 @@ describe('publishEdits', () => {
     const run = runOver({ identities: LEDGER, refuseAfter: 0 });
 
     expect(await publishEdits(run.steps, request([SOWN, FIRST_COUNT]))).toStrictEqual([]);
+    expect(run.counts).toStrictEqual([]);
+  });
+
+  it('tells the account a tray was raised under cover', async () => {
+    const run = runOver({ identities: LEDGER });
+
+    const sent = await publishEdits(run.steps, request([COVER]));
+
+    expect(sent).toStrictEqual([COVER]);
+    expect(run.covers).toStrictEqual([['0f5f4d4a-0000-4000-8000-000000000011', true]]);
+  });
+
+  it('leaves where a plant was raised behind where nothing can name it, and sends the rest', async () => {
+    const run = runOver({
+      identities: withSpaceIdentity(NO_LEDGER, SPACE.id, { ...MINTED, plantings: undefined }),
+    });
+
+    const sent = await publishEdits(run.steps, request([COVER, PURPOSE]));
+
+    expect(sent).toStrictEqual([PURPOSE]);
+    expect(run.covers).toStrictEqual([]);
+  });
+
+  it('stops at a refused answer about cover, so the count behind it stays owed', async () => {
+    const run = runOver({ identities: LEDGER, refuseAfter: 0 });
+
+    expect(await publishEdits(run.steps, request([COVER, FIRST_COUNT]))).toStrictEqual([]);
     expect(run.counts).toStrictEqual([]);
   });
 });

@@ -5,7 +5,7 @@ import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { loadSeason } from '../day/season';
 import { NO_ANSWERS, shadeLevelFrom, type OnboardingAnswers } from './answers';
 import { depthBands, lengthBands } from './bands';
-import { isComplete, spaceFrom, type CompletedAnswers } from './space';
+import { isComplete, raisedUnderCoverFor, spaceFrom, type CompletedAnswers } from './space';
 
 /**
  * The one durable thing onboarding produces, and every field it fills in
@@ -201,5 +201,71 @@ describe('whether the flow has been told enough', () => {
 
   it('refuses a flow that has said nothing at all', () => {
     expect(isComplete(NO_ANSWERS)).toBe(false);
+  });
+});
+
+describe('where a planting of each crop was raised', () => {
+  /**
+   * Whether a crop's own spine has a stage entered by being planted out.
+   *
+   * The only crops the answer can change anything for. A crop with no such stage
+   * has no under-cover state to be in, so `isUnderCover` is false for it however
+   * it was started.
+   *
+   * @param crop - The curated record.
+   * @returns Whether the crop is ever planted out.
+   */
+  function isEverPlantedOut(crop: (typeof CROP_CATALOGUE)[string]): boolean {
+    return crop.stages.some(
+      (stage) =>
+        stage.entry_condition.kind === 'task_completed' &&
+        stage.entry_condition.family === 'transplant',
+    );
+  }
+
+  it('is under cover for a plant somebody else raised', () => {
+    // Whatever the record lists. The planting says somebody else did the sowing,
+    // and they did it in a tray.
+    expect(raisedUnderCoverFor(CROP_CATALOGUE['radish'], 'seedling')).toBe(true);
+  });
+
+  it('is under cover for a seed of a crop no record ever sows where it grows', () => {
+    expect(raisedUnderCoverFor(CROP_CATALOGUE['cherry-tomato'], 'seed')).toBe(true);
+  });
+
+  it('is in the bed for a seed of a crop that is only ever sown where it grows', () => {
+    expect(raisedUnderCoverFor(CROP_CATALOGUE['radish'], 'seed')).toBe(false);
+  });
+
+  it('says nothing at all where the crop names both routes', () => {
+    expect(raisedUnderCoverFor(CROP_CATALOGUE['broccoli'], 'seed')).toBeUndefined();
+  });
+
+  it('leaves exactly four crops for the gardener to answer, and they are the four', () => {
+    // Derived from the curated records rather than restated, so a record that
+    // gains or loses a propagation method fails here and says which. These four
+    // are the whole of the gap `0024_how_a_planting_was_started.sql` closes, and
+    // the sowing job the gardener answers is what closes it for them.
+    const unanswered = Object.values(CROP_CATALOGUE)
+      .filter(isEverPlantedOut)
+      .filter((crop) => raisedUnderCoverFor(crop, 'seed') === undefined)
+      .map((crop) => crop.slug)
+      .sort();
+
+    expect(unanswered).toStrictEqual(['basil', 'broccoli', 'cabbage', 'cauliflower']);
+  });
+
+  it('is on every planting onboarding writes for a crop the record settles', () => {
+    const space = build({ ...OUTDOOR, picks: ['radish'] });
+
+    expect(space.plantings.map((planting) => planting.raised_under_cover)).toStrictEqual([false]);
+  });
+
+  it('is absent on a planting onboarding writes for a crop the record does not settle', () => {
+    const space = build({ ...OUTDOOR, picks: ['broccoli'] });
+
+    expect(space.plantings.map((planting) => planting.raised_under_cover)).toStrictEqual([
+      undefined,
+    ]);
   });
 });

@@ -29,6 +29,7 @@ import {
   publishEdits,
   type EditWriteSteps,
   type SetPlantingCountCall,
+  type SetPlantingCoverCall,
   type SetPlantingSownCall,
   type SetSpacePurposeCall,
 } from './publish-edit';
@@ -62,14 +63,16 @@ import {
  * the garden which came back can be added to. Nothing here restates a rule any
  * of them holds.
  *
- * **Eight cases.** A phone that has never seen the garden. A gardener who has
+ * **Nine cases.** A phone that has never seen the garden. A gardener who has
  * none. A phone that already holds it. A phone holding somebody else's. A read
  * that did not happen, which must never look like a gardener with no garden.
  * A whole bed described after setting up, which is the one a gardener adds
  * to a garden they already have rather than at the end of seven screens. The
  * two answers a gardener changes about a garden they already have, which move a
- * row rather than add one. And the seed the gardener put in the ground, which
- * moves a row nothing else in the product has ever moved.
+ * row rather than add one. The seed the gardener put in the ground, which
+ * moves a row nothing else in the product has ever moved. And where that seed
+ * went, which is the one answer that appears on a row rather than moving on
+ * it, because nothing knew it when the row was written.
  *
  * The garden set up with no network at all is deliberately not here. That
  * garden never reached the database, so no read can find it, and catching it up
@@ -195,6 +198,20 @@ function setSownOver(db: ProbeDatabase): SetPlantingSownCall {
   };
 }
 
+/** `set_planting_raised_under_cover`, called the way the phone calls it. */
+function setCoverOver(db: ProbeDatabase): SetPlantingCoverCall {
+  return async (plantingId, raisedUnderCover) => {
+    // The flag is cast from text rather than bound as a boolean, because the
+    // query layer binds every parameter as text and Postgres reads `'true'` as
+    // a boolean only once it is told to.
+    await db.query(`SELECT set_planting_raised_under_cover($1::uuid, $2::text::boolean);`, [
+      plantingId,
+      String(raisedUnderCover),
+    ]);
+    return { error: null };
+  };
+}
+
 /**
  * A read, as SQL that answers in PostgREST's own shape.
  *
@@ -244,6 +261,7 @@ const SPACES_SQL = `
                      'stage_entered_at', p.stage_entered_at,
                      'started_at', p.started_at,
                      'planting_year_index', p.planting_year_index,
+                     'raised_under_cover', p.raised_under_cover,
                      'crops', jsonb_build_object('slug', k.slug)))
                    FROM plantings p JOIN crops k ON k.id = p.crop_id
                   WHERE p.garden_space_id = s.id), '[]'::jsonb) AS plantings
@@ -507,6 +525,7 @@ function unreachable(device: Device): EditWriteSteps {
     setPurpose: refused,
     setCount: refused,
     setSown: refused,
+    setCover: refused,
   };
 }
 
@@ -556,6 +575,7 @@ function editStepsOver(db: ProbeDatabase, device: Device): EditWriteSteps {
     setPurpose: setPurposeOver(db),
     setCount: setCountOver(db),
     setSown: setSownOver(db),
+    setCover: setCoverOver(db),
   };
 }
 
@@ -1040,6 +1060,81 @@ describe('a seed the gardener put in the ground', () => {
       edits: editsOwed([later], knownAfter([space], NOTHING_PUBLISHED, [])),
     });
     expect((await plantingHeldFor(db, space.name)).started).toBe(SOWN_ON);
+  });
+});
+
+describe('where a plant was raised', () => {
+  beforeAll(async () => {
+    // Every garden the cases above wrote is put behind its gardener, for the
+    // reason the seeded ones were: none of it is this case's, and a
+    // whole-garden read finds every space a gardener owns.
+    await db.exec(`RESET ROLE;`);
+    await db.exec(`UPDATE garden_spaces SET archived_at = now() WHERE archived_at IS NULL;`);
+  });
+
+  it('puts a tray back on the windowsill after a reinstall', async () => {
+    // The gap `0024_how_a_planting_was_started.sql` closes. A crop that can be
+    // sown either way is written knowing nothing about where the seed went, so
+    // the planting carries no answer; the gardener answers it by pressing Done
+    // on one sowing job rather than the other, which is what `season/sown.ts`
+    // puts on the planting. Without this write that answer went with the app and
+    // the tray on the windowsill was read as standing out in the frost again.
+    await signIn(db, gardenerA);
+    const space = spaceOf('space-raised-under-cover', 'The bed whose tray was on a sill');
+    const [sown] = space.plantings;
+    if (sown === undefined) throw new Error('The bed was set up holding no plant.');
+    expect(sown.raised_under_cover).toBeUndefined();
+
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, space);
+    const known = knownAfter([space], NOTHING_PUBLISHED, []);
+
+    // What answering the indoor sowing job leaves on the planting.
+    const answered: GardenSpace = {
+      ...space,
+      plantings: [{ ...sown, raised_under_cover: true }],
+    };
+    const owed = editsOwed([answered], known);
+    expect(owed).toStrictEqual([
+      { kind: 'cover', spaceId: space.id, plantingId: sown.id, raisedUnderCover: true },
+    ]);
+
+    const sent = await publishEdits(editStepsOver(db, phone), {
+      spaces: [answered],
+      cellKey: CELL.cell_key,
+      edits: owed,
+    });
+    expect(sent).toStrictEqual(owed);
+
+    phone.reinstall();
+    expect(await settleHandset(phone.claim, gardenerA)).toBe('kept');
+    const outcome = restoredBy(
+      await restoreGarden(readStepsOver(db), { now: NOW, catalogue: CROP_CATALOGUE }),
+    );
+    const restored = outcome.wire.spaces.find((held) => held.name === space.name);
+    if (restored === undefined) throw new Error('The read came back without that bed.');
+    expect(restored.plantings.map((held) => held.raised_under_cover)).toStrictEqual([true]);
+  });
+
+  it('leaves a plant nobody has answered for saying nothing', async () => {
+    // The other half, and it is what makes the reading of an old row safe: a
+    // planting nothing has told the account about comes back with the field
+    // absent rather than with a value nobody chose, so `isUnderCover` reads the
+    // crop record for it exactly as it did before the column existed.
+    await signIn(db, gardenerA);
+    const space = spaceOf('space-cover-unanswered', 'The bed nobody was asked about');
+
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, space);
+
+    phone.reinstall();
+    expect(await settleHandset(phone.claim, gardenerA)).toBe('kept');
+    const outcome = restoredBy(
+      await restoreGarden(readStepsOver(db), { now: NOW, catalogue: CROP_CATALOGUE }),
+    );
+    const restored = outcome.wire.spaces.find((held) => held.name === space.name);
+    if (restored === undefined) throw new Error('The read came back without that bed.');
+    expect(restored.plantings.map((held) => held.raised_under_cover)).toStrictEqual([undefined]);
   });
 });
 

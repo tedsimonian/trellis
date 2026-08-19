@@ -21,7 +21,12 @@ import {
   type Struggle,
   type StruggleKind,
 } from '../onboarding/shortlist';
-import { PLANTS_PER_FIRST_PLANTING, sourceOf, startingStageFor } from '../onboarding/space';
+import {
+  PLANTS_PER_FIRST_PLANTING,
+  raisedUnderCoverField,
+  sourceOf,
+  startingStageFor,
+} from '../onboarding/space';
 
 /**
  * Putting a plant in a space the gardener already has.
@@ -278,6 +283,7 @@ export function plantingFor(input: NewPlantingInput): Planting | null {
     hardening_off_days_done: 0,
     planting_year_index: 1,
     supply_marks: [],
+    ...raisedUnderCoverField(input.crop, source),
   };
 }
 

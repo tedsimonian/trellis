@@ -187,6 +187,18 @@ export interface PlantingColumns {
   readonly quantity: number;
   readonly propagation_method: PropagationMethod;
   readonly source: string;
+  /**
+   * Where the gardener's own seed went, or null where nobody has said.
+   *
+   * The one column on this table that is a fact about this planting rather than
+   * about the crop behind it, which is why `propagation_method` above cannot
+   * stand in for it: that one is derived from the record and says the same thing
+   * about every planting of a crop. Null is the answer for a planting created
+   * before the field existed and for a crop that can be started either way, and
+   * the task engine falls back to the crop record for one; see
+   * `0024_how_a_planting_was_started.sql`.
+   */
+  readonly raised_under_cover: boolean | null;
   readonly started_at: string | null;
   readonly current_stage_key: string;
   readonly stage_entered_at: string;
@@ -233,6 +245,7 @@ export function plantingColumns(planting: Planting, record: CropRecord): Plantin
     quantity: planting.quantity,
     propagation_method: propagationMethodFor(planting, record),
     source: planting.source,
+    raised_under_cover: planting.raised_under_cover ?? null,
     started_at: planting.started_on === undefined ? null : instantFor(planting.started_on),
     current_stage_key: planting.current_stage_key,
     stage_entered_at: instantFor(planting.stage_entered_on),
@@ -638,6 +651,8 @@ export const heldPlantingSchema = z.object({
   stage_entered_at: z.string().min(1),
   started_at: z.string().nullable(),
   planting_year_index: z.number().int(),
+  /** Null on every planting written before the column existed, which is an answer. */
+  raised_under_cover: z.boolean().nullable(),
   /**
    * The embedded `crops` row, which PostgREST hands over as an object.
    *
@@ -814,6 +829,7 @@ function plantingFrom(row: z.infer<typeof heldPlantingSchema>): unknown {
     stage_entered_on: dayOf(row.stage_entered_at),
     planting_year_index: row.planting_year_index,
     ...optional('cultivar', row.cultivar),
+    ...optional('raised_under_cover', row.raised_under_cover),
     ...optional('started_on', row.started_at === null ? null : dayOf(row.started_at)),
   };
 }

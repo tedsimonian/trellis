@@ -638,6 +638,105 @@ describe('a seed sown under cover, from the day it goes into the tray', () => {
   });
 });
 
+describe('a seed of a crop that can be sown either way', () => {
+  /**
+   * A basil the gardener has just sown, wherever they sowed it.
+   *
+   * Basil is one of the four crops whose record settles nothing:
+   * `sowing.propagation_methods` names both routes, so a seed of it can be in a
+   * tray on a windowsill or in the bed, and until the planting carried an answer
+   * the engine read every one of them as standing in the bed. It is
+   * `very_tender`, so a frost the plant can actually reach always raises a card
+   * and the two readings cannot be silent for the same reason.
+   *
+   * @param overrides - Whatever a test needs to say about it.
+   * @returns The planting.
+   */
+  function justSown(overrides: Partial<Planting> = {}): Planting {
+    return planting({
+      id: 'basil-sown',
+      crop_slug: 'basil',
+      quantity: 6,
+      source: 'seed',
+      status: 'active',
+      current_stage_key: 'sown',
+      stage_entered_on: '2027-04-14',
+      started_on: '2027-04-14',
+      ...overrides,
+    });
+  }
+
+  /** The day this garden is planned on, with a hard frost in the forecast. */
+  async function frostyDay(plant: Planting): Promise<GenerationContext> {
+    return dayIn('2027-04-21', [plant], {
+      forecast: forecastFrom(weekFrom('2027-04-21'), [
+        {
+          frost_band: 'high',
+          frost_probability: 0.8,
+          temperature_min_c: -2,
+          temperature_max_c: 14,
+        },
+      ]),
+    });
+  }
+
+  it('is not asked to cover a tray the gardener says they sowed under cover', async () => {
+    // The whole of this change. The seed is on a windowsill, the record cannot
+    // say so, and the planting can.
+    const result = generateCandidates(await frostyDay(justSown({ raised_under_cover: true })));
+
+    expect(result.candidates.some((row) => row.family === 'frost.protect')).toBe(false);
+    expect(result.candidates.some((row) => row.family === 'water.outdoor')).toBe(false);
+  });
+
+  it('is asked to cover the same seed where the gardener sowed it in the bed', async () => {
+    // The other side of the same answer, so a widening cannot quietly become a
+    // crop that is never warned about a frost at all.
+    const result = generateCandidates(await frostyDay(justSown({ raised_under_cover: false })));
+
+    expect(result.candidates.some((row) => row.family === 'frost.protect')).toBe(true);
+  });
+
+  it('reads the crop record for a planting nobody has answered for', async () => {
+    // Every planting written before the field existed. The record names both
+    // routes, so it settles nothing and the seed is read as standing in the bed,
+    // which is exactly what it did before the field existed. An old row does not
+    // change its mind.
+    const plant = justSown();
+    expect(plant.raised_under_cover).toBeUndefined();
+
+    const result = generateCandidates(await frostyDay(plant));
+
+    expect(result.candidates.some((row) => row.family === 'frost.protect')).toBe(true);
+  });
+
+  it('keeps reading the record for a crop that has only ever the one route', async () => {
+    // Cherry tomato, whose record excludes direct sowing, with nothing said on
+    // the planting. The fallback is what answers, and it answers as it always
+    // has.
+    const plant = justSown({ crop_slug: 'cherry-tomato', id: 'tomato-sown' });
+    const result = generateCandidates(await frostyDay(plant));
+
+    expect(result.candidates.some((row) => row.family === 'frost.protect')).toBe(false);
+  });
+
+  it('stays under cover at every stage between the tray and the bed', async () => {
+    // Not only the stage the seed goes in at. A tray that has germinated is the
+    // same tray, and it is on the same windowsill until it is planted out.
+    const germinated: Partial<Planting> = {
+      current_stage_key: 'germinated',
+      stage_entered_on: '2027-04-19',
+    };
+    const undercover = generateCandidates(
+      await frostyDay(justSown({ ...germinated, raised_under_cover: true })),
+    );
+    const inTheBed = generateCandidates(await frostyDay(justSown(germinated)));
+
+    expect(undercover.candidates.some((row) => row.family === 'frost.protect')).toBe(false);
+    expect(inTheBed.candidates.some((row) => row.family === 'frost.protect')).toBe(true);
+  });
+});
+
 describe('the schedule under glass', () => {
   it('says nothing at all in a greenhouse space', async () => {
     const context = await dayIn('2027-04-21', [boughtPlant()]);

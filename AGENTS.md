@@ -299,16 +299,18 @@ A planting that carries no key is written and simply not named, unlike a contain
 `garden/publish-planting.ts` writes down what each plant it sent turned out to be called, because that is the only moment it is ever said.
 `link-space.ts` deliberately guesses at none of them: it recognises a space by four columns nothing in the app can change, and a planting has no such set, since the count is the column being changed and the stage moves on its own.
 
-**Three things about a garden can change after it is written, and all of them reach the account.**
+**Four answers about a garden can be changed after it is written, and all four reach the account.**
 `0022_changing_a_bed_and_its_plants.sql` holds `set_space_purpose` and `set_planting_quantity`: what a bed is for, and how many plants stand in one group.
 `0023_a_seed_in_the_ground.sql` holds `set_planting_sown`, which is the seed going in: the status and the two dates, and no stage, because the row is already parked on the first stage of its own spine and a stage parameter would let a caller claim a plant is fruiting.
-It is the one of the three that had to be made idempotent rather than being so by nature: only a `planned` planting moves, so a phone that was out of signal can send again and a plant that has grown past `sown` is never pulled back to it.
+It is the one of the four that had to be made idempotent rather than being so by nature: only a `planned` planting moves, so a phone that was out of signal can send again and a plant that has grown past `sown` is never pulled back to it.
+`0024_how_a_planting_was_started.sql` holds `set_planting_raised_under_cover`, which is where that seed went, and it refuses a null for the reason `set_space_purpose` refuses one: null is what the column already holds for a plant nobody has told, so a request carrying one would be the app un-answering a question on the gardener's behalf.
 Each takes parameters rather than a `jsonb` document, because none of them maps a shape `@trellis/db/garden` already builds and there is nothing that could drift; that is the form `set_digest_preference` already takes.
-Ownership is checked the way `add_planting` checks it, in one predicate, and a planting is reached through the space that holds it because it carries no profile of its own; all three refuse a bed the gardener has put behind them, and all three refuse a row that is not theirs in the same words a row that does not exist gets.
+Ownership is checked the way `add_planting` checks it, in one predicate, and a planting is reached through the space that holds it because it carries no profile of its own; all four refuse a bed the gardener has put behind them, and all four refuse a row that is not theirs in the same words a row that does not exist gets.
 `apps/app/src/garden/edits.ts` decides what the account has not heard, `garden/publish-edit.ts` is the write and `garden/use-edits.ts` is the wiring, mounted once in `app.tsx` beside the catch-up.
-The season is the trigger for all three, so the seed needs no wiring of its own: `season/use-sown.ts` puts it in the ground on the Tasks screen and this reads the season it left behind.
+The season is the trigger for all four, so the seed needs no wiring of its own: `season/use-sown.ts` puts it in the ground on the Tasks screen and this reads the season it left behind.
 The settled answer travels rather than the press, so a stepper pressed five times is one send; runs are queued one at a time, because two changes to one garden have to land in the order they were made.
 A value that appeared owes nothing, because a bed or a plant that has just been added was written whole by the flow that added it.
+Where a seed went is the one answer that appears on a row the account already holds, so `isKnownPlanting` tells that apart from a plant nothing has been said about and `coversOfUnseenPlants` is what stops it being marked as sent without being sent.
 One answer is one attempt, and the app's own clock buys a second one when the day turns over or the app comes back, which is the trigger the catch-up and the forecast refresh already use.
 
 **A garden written before that answer existed is caught up by asking, once.**
@@ -479,7 +481,7 @@ Each `step.run` is a separate invocation of the same handler, so a reading taken
 
 **Nothing writes a garden at run time yet, so a fresh project has nothing to plan for.**
 `pnpm dev:garden --space fixtures/<file>.yaml --profile <id>` loads a committed fixture into the development project.
-It derives `plantings.propagation_method` from the planting's own source and the crop record's curated `sowing.propagation_methods`, because a space fixture does not carry that column; `tools/dev-garden/src/rows.ts` says so where the derivation is made.
+It writes a planting's columns through `plantingColumns` in `@trellis/db/garden`, so `plantings.propagation_method` is derived there from the planting's own source and the crop record's curated `sowing.propagation_methods`, because a space fixture carries neither that column nor `raised_under_cover`.
 The command needs a secret and writes to a live project, so it is not in CI, for the same reason `pnpm crops:publish` is not.
 
 **The hosted development project was three migrations behind, and `0001_enums.sql` was the reason.**
@@ -1316,10 +1318,13 @@ It is derived from the answer log rather than accumulated, so replaying the log 
 The stage a sowing enters is read off the crop record's own `entry_condition` and never moved by arithmetic; the captain's narrow bridge of 19 August 2026 stops at the first stage, so the spine after it still does not advance.
 It reaches the account through `set_planting_sown` in `0023_a_seed_in_the_ground.sql`, carried by the garden edits publisher rather than by the answer outbox; see "A completion cannot travel as a task status" above.
 
-**`isUnderCover` cannot tell where a dual-method crop was sown, and four crops are wrong because of it.**
-It answers true for the stage immediately before planting out, and for any earlier stage only where `sowing.propagation_methods` excludes `direct_sow`, which is the one case the record settles.
-Basil, broccoli, cabbage and cauliflower can each be started either way and a planting carries no field saying which, so a seed sown indoors for one of those four is read as standing outdoors and can be told to cover itself against a frost it is not in.
-Closing it needs a new field on the planting.
+**Where a seed went is a fact about the planting, and `plantings.raised_under_cover` is where it is kept.**
+`isUnderCover` answers true for the stage immediately before planting out, and on every earlier stage it reads the planting's own `raised_under_cover`, falling back to `sowing.propagation_methods` where nothing has said.
+Absent is a genuine third answer and means nobody has said: every row written before `0024_how_a_planting_was_started.sql` carries it, and the fallback is exactly the reading each of them had.
+Both flows that create a planting fill it in where the crop record settles the route, which is `raisedUnderCoverFor` in `apps/app/src/onboarding/space.ts`.
+Basil, broccoli, cabbage and cauliflower name both routes and are left unanswered at creation, because nothing about the crop or the space can tell which one the gardener will take; `space.test.ts` derives that list from the catalogue rather than restating it, so a curated record that gains or loses a method fails there.
+Answering one of the two sowing jobs is what settles those four, in `apps/app/src/season/sown.ts`, and the app asks no new question for it.
+It reaches the account through `set_planting_raised_under_cover` and the garden edits outbox, so a reinstall does not put the tray back out in the frost.
 
 **The seeded fixture is a bad witness for anything about the planting lifecycle.**
 Three of its four plantings are hand-written `active`, which is why two reviews passed over a defect that emptied every real gardener's Garden tab.

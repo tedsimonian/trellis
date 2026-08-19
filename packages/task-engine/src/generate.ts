@@ -1117,16 +1117,30 @@ function stageBeforePlantingOut(crop: CropRecord): CropStage | undefined {
 /**
  * True where the record leaves no doubt that a crop is raised under cover.
  *
- * `propagation_methods` is the record's own account of how this crop can be
- * started. A crop that lists direct sowing can be in the ground from the day it
- * was sown, and nothing on the planting says which of the two routes the
- * gardener took, so a stage before planting out means one thing for a broccoli
- * seed in a bed and another for the same seed in a tray. A crop that lists no
- * direct sowing at all has only the one route and every stage before planting
- * out is spent indoors.
+ * The fallback, for a planting that does not answer `raised_under_cover` for
+ * itself. `propagation_methods` is the record's own account of how this crop can
+ * be started: a crop that lists no direct sowing at all has only the one route,
+ * so every stage before planting out is spent indoors, and a crop that lists
+ * direct sowing could have gone either way and is read as standing in the bed.
+ *
+ * That is the reading every planting written before the field existed keeps, so
+ * an old row behaves exactly as it did. It is the reading a new one never needs,
+ * because both flows that create a planting record what they know.
  */
 function raisedOnlyUnderCover(crop: CropRecord): boolean {
   return !crop.sowing.propagation_methods.includes('direct_sow');
+}
+
+/**
+ * True while this planting stands somewhere earlier on the spine than the stage
+ * a plant waits at to be planted out.
+ *
+ * A stage the record does not carry is not before anything, which is what the
+ * first half refuses.
+ */
+function isBeforePlantingOut(crop: CropRecord, waiting: CropStage, planting: Planting): boolean {
+  const at = stageIndex(crop, planting.current_stage_key);
+  return at >= 0 && at < stageIndex(crop, waiting.stage_key);
 }
 
 /** Where one stage sits on the spine, or -1 where the record does not carry it. */
@@ -1152,17 +1166,21 @@ function stageIndex(crop: CropRecord, stageKey: string): number {
  * windowsill. That only became reachable when answering a sowing job started
  * moving a planting to `active`, on 19 August 2026, and until it did, the one
  * active planting under cover was a bought plant, which starts at the waiting
- * stage. Widened only where the record leaves no doubt; see
- * `raisedOnlyUnderCover`, and the gap it names is why a crop that can be started
- * either way is still read exactly as it was.
+ * stage.
+ *
+ * **On those earlier stages the planting answers for itself.**
+ * `raised_under_cover` is the gardener's own route, recorded where the planting
+ * was created or read off the sowing job they answered, and it is the only thing
+ * that can tell a tray of broccoli on a windowsill from the same seed in a bed.
+ * A planting that has never been told falls back to `raisedOnlyUnderCover`,
+ * which is what every reading was before the field existed.
  */
 function isUnderCover(crop: CropRecord, planting: Planting): boolean {
   const waiting = stageBeforePlantingOut(crop);
   if (waiting === undefined) return false;
   if (planting.current_stage_key === waiting.stage_key) return true;
-  if (!raisedOnlyUnderCover(crop)) return false;
-  const at = stageIndex(crop, planting.current_stage_key);
-  return at >= 0 && at < stageIndex(crop, waiting.stage_key);
+  if (!isBeforePlantingOut(crop, waiting, planting)) return false;
+  return planting.raised_under_cover ?? raisedOnlyUnderCover(crop);
 }
 
 /**
