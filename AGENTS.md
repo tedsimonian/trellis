@@ -714,6 +714,9 @@ The plan counts plantings as records, because it asks how much garden there is, 
 This asks what a tap acts on, and the answer is the group.
 `group.test.ts` holds all three apart.
 The chips under the picture used to merge by crop and stop at two; a merge cannot say which sowing it is changing and a cap leaves a group unreachable, so they are now one per planting and uncapped.
+**A shortlisted space draws no chip row at all**, per the captain's decision of 18 August 2026 and the rung `garden-scale.html` draws with nothing under the picture but the jobs and the panel of quiet containers: fifteen chips over five rows was most of a screen of scrolling on a fourteen container garden, and the picture above them had already stopped claiming to be the whole space.
+`garden/screen.ts` is where that is decided, so it is all of them or none of them and never a cap.
+The counted field is reached from a chip and from nowhere else, so it is out of reach on that rung until the design system draws a way to a group on a large space.
 
 **A count is changed through the season store, and the store is handed a function rather than a total.**
 `setCount` on `useSeasonStore` folds `withPlantingCount` into whatever React holds, so two presses in one tick are two plants; working the total out in the render would work both out from the number that render was drawn with and keep only the second.

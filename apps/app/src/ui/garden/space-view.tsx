@@ -33,7 +33,8 @@ import { PROSE_MEASURE } from '../prose';
  * The order is the design system's own and it is an argument rather than a
  * layout. The drawing comes first because the question this tab answers is what
  * have I got, and a picture answers it in less time than a list. What is growing
- * follows it, one chip per group. The jobs open here come next, drawn with the
+ * follows it, one chip per group, and nothing at all where the picture has
+ * become a shortlist. The jobs open here come next, drawn with the
  * same card the Tasks screen uses, because two drawings of one job would be two
  * claims about it. What each plant needs to grow in is last, because it is the
  * only part of the screen that is a job rather than a fact.

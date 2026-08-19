@@ -40,6 +40,28 @@ function planted(id: string): GardenSpace {
   });
 }
 
+/**
+ * A space of a given size, with one crop growing in the first container.
+ *
+ * The container count is what moves the space up the ladder, and one planting is
+ * enough to give it a roll call to lose: what a chip says is a group, and how
+ * many containers there are is the separate question the drawing answers.
+ *
+ * @param containers - How many containers the space holds.
+ * @returns The space.
+ */
+function crowded(containers: number): GardenSpace {
+  return gardenSpaceOf({
+    id: 'allotment',
+    containers: Array.from({ length: containers }, (_unused, index) => ({
+      id: `allotment-bed-${String(index)}`,
+    })),
+    plantings: [
+      { id: 'allotment-planting', container: 'allotment-bed-0', crop: 'radish', quantity: 4 },
+    ],
+  });
+}
+
 /** The screen, for a given garden and whatever the gardener has open. */
 function screenOf(
   spaces: readonly GardenSpace[],
@@ -137,5 +159,31 @@ describe('gardenScreen', () => {
     const screen = screenOf([SEEDED_SPACE], SEEDED_CROPS);
     expect(screen.space?.shortlist).toBeNull();
     expect(screen.space?.quiet).toStrictEqual([]);
+  });
+
+  it('says what is growing under a picture that still holds the whole space', () => {
+    // The last count before the drawing gives up, which `scale.test.ts` holds
+    // from both sides. The roll call belongs on every rung whose picture is
+    // still the whole space, and every group on it, because a group is what a
+    // tap acts on.
+    const LAST_COUNT_DRAWN_WHOLE = 12;
+    const screen = screenOf([crowded(LAST_COUNT_DRAWN_WHOLE)], CROPS);
+
+    expect(screen.space?.shortlist).toBeNull();
+    expect(screen.space?.groups.map((group) => group.plantingId)).toStrictEqual([
+      'allotment-planting',
+    ]);
+  });
+
+  it('drops the roll call where the picture has become a shortlist', () => {
+    // The captain's decision of 18 August 2026. Above this count the picture is
+    // already only what is asking, and `garden-scale.html` draws that rung with
+    // no chip row under it: the drawing, its captions, the jobs, then the panel
+    // naming the containers the drawing left out.
+    const FIRST_COUNT_SHORTLISTED = 13;
+    const screen = screenOf([crowded(FIRST_COUNT_SHORTLISTED)], CROPS);
+
+    expect(screen.space?.shortlist).not.toBeNull();
+    expect(screen.space?.groups).toStrictEqual([]);
   });
 });

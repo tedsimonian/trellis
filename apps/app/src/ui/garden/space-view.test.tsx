@@ -146,9 +146,18 @@ const QUIET: readonly QuietContainer[] = [
   },
 ];
 
-/** The same space at the rung where the drawing has become a shortlist. */
+/**
+ * The same space at the rung where the drawing has become a shortlist.
+ *
+ * It carries no groups, because a shortlisted space has none to carry: the
+ * captain dropped the chip row on this rung on 18 August 2026, `screen.ts` is
+ * where that is decided and `screen.test.ts` holds it from both sides. Built the
+ * way the screen builds one, so a view of a shape the product cannot produce is
+ * never drawn here.
+ */
 const SHORTLISTED: SpaceView = {
   ...VIEW,
+  groups: [],
   shortlist: '14 containers · 2 asking',
   askingCount: ASKING_COUNT,
   quiet: QUIET,
@@ -301,6 +310,17 @@ describe('the space whose drawing has become a shortlist', () => {
     await drawTheSpace('light');
 
     expect(screen.queryByText(ASKING_TODAY)).toBeNull();
+  });
+
+  it('draws no roll call of what is growing, in a word or in a pill', async () => {
+    // Which groups this rung carries is the screen's to decide and this proves
+    // the other half: nothing here builds a chip out of anything but the groups
+    // it was handed, so the row cannot come back from the drawing's own side.
+    await drawTheSpace('light', SHORTLISTED);
+
+    for (const group of GROUPS) {
+      expect(screen.queryByText(group.label)).toBeNull();
+    }
   });
 
   it('draws each folded container at the head of its own row', async () => {
