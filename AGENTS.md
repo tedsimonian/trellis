@@ -1842,7 +1842,13 @@ One entry is whole-picture, `signin`, because `repo` is a photograph of the old 
 `onboarding-plants` ran from the foot of its title to the foot of the frame until 2026-08-19, so the pair was judged on a sixth of itself and printed shape 1.000 over the chrome every onboarding screen draws.
 The crops are now excused between two measured rows, the first crop card and the strip the phone reserves at the foot, which is `HOME_BAR_STRIP` in `device.ts` and is the head strip's opposite number.
 The share judged went from 17 to 32 per cent, the shape fell from 1.000 to 0.907 and the pair still matches, and the 4dp the app puts under that screen's title is inside the judgement for the first time.
-`docs/visual-comparison-plant-list-seam-2026-08-19.md` is the run; `onboarding-shortlist` and `season-sheet` are the two bands still running to the frame edge and neither is measured.
+`docs/visual-comparison-plant-list-seam-2026-08-19.md` is the run.
+
+**That foot strip is a seam only where both sides leave it clear, which has to be read off the pictures rather than assumed.**
+`onboarding-shortlist` has it, because the onboarding frame pays the strip whether or not the screen pins a control in it, so it is seamed and the share judged went from 17 to 20 per cent.
+`season-sheet` does not: a sheet is drawn over the home bar, so those rows are inside the sheet's own body on both sides and the drawing files a job row across them, which a seam there would report as drift.
+Its band keeps the frame edge, and so do the two task detail bands, where the drawing's home bar clips the last answer and the app's content scrolls under it.
+`MEASURED_TO_THE_FRAME_EDGE` in `divergences.test.ts` names all three and fails on a fourth; `docs/visual-comparison-shortlist-and-sheet-seams-2026-08-19.md` is that run.
 
 **The browser antialiases the two sides differently, so the harness turns subpixel text off.**
 Chrome picks text antialiasing per page: the prototype is a plain document and gets LCD subpixel rendering, the app is composited by `react-native-web` and gets greyscale, and every glyph edge is therefore coloured differently before either side has drawn anything wrong.

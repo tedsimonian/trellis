@@ -177,16 +177,49 @@ const SHORTLIST_TITLE_FOOT = 135;
 const PLANTS_LIST_TOP = 234;
 
 /**
- * The first row of the strip the phone reserves at the foot, on any screen
- * without a tab bar over it.
+ * The first row of the strip the phone reserves at the foot, on a screen that
+ * leaves it clear on both sides.
  *
- * `HOME_BAR_STRIP` says what the strip is and why neither side draws in it. A
- * band that ran to `DEVICE_HEIGHT` was excusing it along with the crops, which
- * is the same shape of mistake as a band that started at row 0 would be at the
- * head. Measured in both palettes on 2026-08-19: the last row either side draws
- * a crop card in is 787 on both, which is exactly where the strip begins.
+ * `HOME_BAR_STRIP` says what the strip is. A band that ran to `DEVICE_HEIGHT`
+ * was excusing it along with whatever the band meant to excuse, which is the
+ * same shape of mistake as a band that started at row 0 would be at the head.
+ *
+ * **It is a seam on the two onboarding screens and it is not a seam
+ * everywhere.** Both sides have to stop drawing there by a rule rather than by
+ * accident, and on these two they do: the drawing's own home bar is opaque and
+ * clips whatever runs under it, and `OnboardingFrame` in
+ * `apps/app/src/ui/onboarding.tsx` pays the strip either way, in the pinned
+ * foot's own padding where a screen has one and on the page where it does not.
+ * Measured in both palettes on 2026-08-19: on the plant list the last row
+ * either side draws a crop card in is 787 on both, and on the shortlist the
+ * drawing's escape route is clipped at 787 while the app's pinned control stops
+ * at 771.
+ *
+ * The three bands that end at the foot of the frame instead are named in
+ * `MEASURED_TO_THE_FRAME_EDGE` in `divergences.test.ts`, with what each of them
+ * draws down there.
  */
-const PLANTS_LIST_FOOT = DEVICE_HEIGHT - HOME_BAR_STRIP;
+const RESERVED_FOOT_TOP = DEVICE_HEIGHT - HOME_BAR_STRIP;
+
+/**
+ * The foot of the season sheet's band, which is the foot of the frame.
+ *
+ * The frame edge as a measurement rather than as the place a band stopped for
+ * want of a seam, which is what every other band running to `DEVICE_HEIGHT` was.
+ * A sheet is drawn over the whole screen, the home bar included, so the 24 rows
+ * `RESERVED_FOOT_TOP` names are inside the sheet's own scrolling body on both
+ * sides rather than under it. Measured in both palettes on 2026-08-19: the
+ * drawing paints its surface to row 811 and files a job row across rows 793 to
+ * 803, and the app paints its surface to row 811 too, drawing no row there only
+ * because the seeded season is eight jobs long. `season-sheet-garden`, which is
+ * the same sheet over a longer season, draws a divider at row 795 and a row
+ * from 809, so the app's empty foot is this season's length and not a rule.
+ *
+ * So there is no row down there that both sides stop at, and a seam is a place
+ * where both drawings stop rather than a line across the middle of one region. `docs/visual-comparison-shortlist-and-sheet-seams-2026-08-19.md`
+ * is the run that measured it.
+ */
+const SEASON_SHEET_FOOT = DEVICE_HEIGHT;
 
 /**
  * Every divergence this repository has decided on.
@@ -228,8 +261,19 @@ const PLANTS_LIST_FOOT = DEVICE_HEIGHT - HOME_BAR_STRIP;
  * the strip the phone reserves at the foot, so the list's own head and that
  * strip are judged and the crops are what is excused. The share judged went from
  * 17 to 32 per cent, and see `docs/visual-comparison-plant-list-seam-2026-08-19.md`
- * for what the measure did with it. Two bands still run to the frame edge,
- * `onboarding-shortlist` and `season-sheet`, and neither has been measured.
+ * for what the measure did with it.
+ *
+ * **The frame edge is a seam on one surface and it had to be measured to say
+ * so.** `onboarding-shortlist` and `season-sheet` were the two bands still
+ * ending there on 2026-08-19. The shortlist's foot is the same 24 rows the plant
+ * list's is, left clear by a rule on both sides, so it is seamed at
+ * `RESERVED_FOOT_TOP` and the share judged went from 17 to 20 per cent. The
+ * season sheet's is not a strip at all: a sheet is drawn over the home bar, so
+ * those rows are inside the sheet's own body on both sides, the drawing files a
+ * job row across them and the app would too on a longer season. Its band
+ * therefore keeps the frame edge, as `SEASON_SHEET_FOOT` rather than as
+ * `DEVICE_HEIGHT` reached for want of a seam.
+ * `docs/visual-comparison-shortlist-and-sheet-seams-2026-08-19.md` is that run.
  *
  * The share each entry takes out of the judgement is printed on every run, so a
  * reader always sees how much of the app is not being looked at.
@@ -266,8 +310,8 @@ export const DIVERGENCES: readonly Divergence[] = [
   },
   {
     surface: 'season-sheet',
-    says: "The app's season is the seeded one, so the sheet holds fewer jobs, stands at a different height and sits over a different day. Nothing but the scrimmed strip at the head is in the same place on both sides while the two sheets are different heights.",
-    region: band(STATUS_BAR_STRIP, DEVICE_HEIGHT),
+    says: "The app's season is the seeded one, so the sheet holds fewer jobs, stands at a different height and sits over a different day. Nothing but the scrimmed strip at the head is in the same place on both sides while the two sheets are different heights, and the strip the phone reserves at the foot is inside both sheets rather than under them, so the band ends at the foot of the frame because that is where the two drawings end.",
+    region: band(STATUS_BAR_STRIP, SEASON_SHEET_FOOT),
     authority: { pullRequest: SEASON_SHEET_PULL_REQUEST },
   },
   {
@@ -296,14 +340,14 @@ export const DIVERGENCES: readonly Divergence[] = [
   },
   {
     surface: 'onboarding-shortlist',
-    says: "The app narrows the curated catalogue for the gardener's own place rather than drawing the prototype's forty, so the line under the title names another zone and another month and the list under that is another list. The step counter, the back control and the title are judged.",
-    region: band(SHORTLIST_TITLE_FOOT, DEVICE_HEIGHT),
+    says: "The app narrows the curated catalogue for the gardener's own place rather than drawing the prototype's forty, so the line under the title names another zone and another month, the list under that is another list, and the two lists end 228 rows apart: the app pins the control that ends the flow where the drawing lets its own list run on under the home bar. The step counter, the back control and the title are judged, and so is the strip the phone reserves under all of it.",
+    region: band(SHORTLIST_TITLE_FOOT, RESERVED_FOOT_TOP),
     authority: { pullRequest: ONBOARDING_PULL_REQUEST },
   },
   {
     surface: 'onboarding-plants',
     says: "The crops themselves, which are the same difference one screen later: the app plants what the curated catalogue holds for this place and the prototype its own forty, so from the first card down neither the members, the number of them nor the groups they fall in are the same. The list's own head is judged with the chrome, which is the line counting the list and the first group's heading, and so is the strip the phone reserves under the last card.",
-    region: band(PLANTS_LIST_TOP, PLANTS_LIST_FOOT),
+    region: band(PLANTS_LIST_TOP, RESERVED_FOOT_TOP),
     authority: { pullRequest: ONBOARDING_PULL_REQUEST },
   },
   {
