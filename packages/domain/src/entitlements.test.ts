@@ -133,13 +133,17 @@ describe('what is in force while the MVP is being tested', () => {
     expect(MVP_ALLOWANCES.garden).toEqual({ spaces: null, containers: null, plantings: null });
   });
 
-  it('leaves the two meters exactly as the free plan set them', () => {
-    // Neither of the features they meter is built, so nobody can be refused
-    // one, and a null `photoDiagnoses` would mean "the plan pays for none"
-    // rather than unlimited, which would tighten the posture instead of
-    // opening it.
-    expect(MVP_ALLOWANCES.aiReviewCycles).toBe(PLAN_ALLOWANCES.free.aiReviewCycles);
-    expect(MVP_ALLOWANCES.photoDiagnoses).toBe(PLAN_ALLOWANCES.free.photoDiagnoses);
+  it('meters neither feature, and holds no figure the free plan set', () => {
+    // Both read the free tier until 19 August 2026, which left four AI review
+    // cycles per rolling thirty days inside the table that exists because the
+    // MVP has no ceilings. Nothing reads either meter, so no gardener met one,
+    // and this is the gate that keeps a reader from meeting one later. Null is
+    // not unlimited on a meter, which is why neither is a number: see
+    // `MVP_ALLOWANCES` for the shape that has to change the day one of these
+    // features is built while the MVP runs.
+    expect(MVP_ALLOWANCES.aiReviewCycles).toBeNull();
+    expect(MVP_ALLOWANCES.photoDiagnoses).toBeNull();
+    expect(MVP_ALLOWANCES.aiReviewCycles).not.toBe(PLAN_ALLOWANCES.free.aiReviewCycles);
   });
 
   it('reaches no ceiling however much garden it is given', () => {

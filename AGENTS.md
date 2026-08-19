@@ -1146,10 +1146,14 @@ Retuning the promise is retuning that one table and nothing else.
 
 **No feature is locked behind a plan while the MVP is being tested.**
 The captain's direction of 18 August 2026: everything is on `develop`, every feature has to be reachable to be tested, and paid plans arrive after the MVP settles.
-`MVP_ALLOWANCES` in `packages/domain/src/entitlements.ts` is what a garden is measured against, and it meters no count at all; `PLANS_ARE_IN_FORCE` in `apps/app/src/entitlement/plan.ts` is the one word that puts the captain's own table back.
+`MVP_ALLOWANCES` in `packages/domain/src/entitlements.ts` is what a garden is measured against, and nothing in it meters anything: the three counts and both feature meters are null, and it borrows no figure from the free tier.
+`PLANS_ARE_IN_FORCE` in `apps/app/src/entitlement/plan.ts` is the one word that puts the captain's own table back.
 **The absence of a limit is written as an absence and never as a large number.** `Ceiling` already publishes null as "this plan does not meter this" and every reader already treats it as offer everything, so nothing had to learn a new state; a big number would leave a gardener counted against a total and one step from a paywall with no store behind it.
 So no ceiling is stated, the count question offers `Four or more` for the first time, and `PlanHeldScreen` is unreachable but still built, still wired and still walked.
 Nothing about the entitlement was deleted for this: read the two blocks below as the shape that comes back, not as behaviour a gardener meets today.
+**Null means the opposite thing on a count and on a meter, so never carry one convention onto the other.**
+A null `Ceiling` is no ceiling and every reader offers everything; a null `MeteredAllowance` is "this plan pays for none", which `payerForDiagnosis` answers by falling through to the lifetime grant.
+So the shape has no way to say unlimited, and the day a photo diagnosis or an AI review cycle is built while the MVP runs, that gap is what has to be closed rather than a number written into `MVP_ALLOWANCES`.
 
 **What a plan holds is configuration, and it is never schema.**
 `packages/domain/src/entitlements.ts` is the whole of it: three spaces, three containers and ten plantings on the free tier, four AI review cycles per rolling 30 days, eight photo diagnoses a calendar month on the paid one, a 14-day trial, one lifetime free diagnosis and one free healthy verdict, settled by the captain on 10 August 2026 and the space figure raised on 17 August.

@@ -229,18 +229,29 @@ export const PLAN_ALLOWANCES: Readonly<Record<PlanTier, PlanAllowances>> = {
  * be counted, still read a total back off a screen, and still be one step from
  * a paywall that does not exist.
  *
- * The two meters are the free tier's own and are deliberately unchanged.
- * Neither of the features they meter is built, so nobody can be refused one,
- * and null would not mean unlimited here in any case: `payerForDiagnosis` reads
- * a null `photoDiagnoses` as "the plan pays for none" and falls through to the
- * lifetime grant, so writing it would tighten the posture rather than open it.
- * The day either feature is built while the MVP runs, the direction above
- * covers it and this is the table it is written in.
+ * **Neither meter carries a figure from another tier, and that is the same
+ * point again.** Both read `PLAN_ALLOWANCES.free` until 19 August 2026, which
+ * left four AI review cycles per rolling thirty days inside the one table that
+ * exists because the MVP has no ceilings. Nothing reads either meter today, so
+ * no gardener ever met one, but the table would have enforced the free tier the
+ * first day a reader was written and nobody would have had to edit this file to
+ * do it.
+ *
+ * **Null means the opposite thing on a count and on a meter, which is why
+ * neither of these is a number.** A null `Ceiling` is no ceiling and every
+ * reader treats it as offer everything. A null `MeteredAllowance` is "this plan
+ * pays for none": `payerForDiagnosis` answers one by falling through to the
+ * lifetime grant. So this shape has no way to say unlimited, and a count
+ * written here would be a figure firstmate chose rather than the captain. Null
+ * is what is true today, because neither feature is built and there is nothing
+ * to spend. The day one of them is built while the MVP runs, the direction
+ * above covers it and the gap to close is the shape rather than these two
+ * lines.
  */
 export const MVP_ALLOWANCES: PlanAllowances = {
   garden: { spaces: null, containers: null, plantings: null },
-  aiReviewCycles: PLAN_ALLOWANCES.free.aiReviewCycles,
-  photoDiagnoses: PLAN_ALLOWANCES.free.photoDiagnoses,
+  aiReviewCycles: null,
+  photoDiagnoses: null,
 };
 
 /**
