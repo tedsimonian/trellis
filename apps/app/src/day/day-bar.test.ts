@@ -25,7 +25,8 @@ const GAP = 8;
 const DATE_APRIL = 122.31;
 const DATE_SEPTEMBER = 173.63;
 
-/** The three weather shapes the card measures. */
+/** The weather shapes the card measures, from the narrowest of them upward. */
+const WEATHER_STILL = 63.09;
 const WEATHER_CLOUDY = 83.28;
 const WEATHER_OVERCAST = 96.08;
 const WEATHER_FROST_C = 156.5;
@@ -48,6 +49,17 @@ describe('the day bar holds one row where it can', () => {
     expect(weatherTakesItsOwnRow(bar(BLOCK_AT_THE_FLOOR, DATE_SEPTEMBER, WEATHER_CLOUDY))).toBe(
       false,
     );
+  });
+
+  it('keeps the widest date beside the narrowest shape there is, which is the wind', () => {
+    // 173.63 and 63.09 with the control and its two gaps is 288.72 of 320, so it
+    // clears the floor by 31.28dp. Counted over the 2562 date strings this
+    // product can write, none takes a second line with the wind word.
+    expect(weatherTakesItsOwnRow(bar(BLOCK_AT_THE_FLOOR, DATE_SEPTEMBER, WEATHER_STILL))).toBe(
+      false,
+    );
+    // 237.40 of 320 beside the card's own date.
+    expect(weatherTakesItsOwnRow(bar(BLOCK_AT_THE_FLOOR, DATE_APRIL, WEATHER_STILL))).toBe(false);
   });
 
   it('reads one row while nothing has been laid out yet', () => {

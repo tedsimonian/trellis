@@ -87,6 +87,37 @@ const WEEKS_FROM_DAYS = 14;
 const RAIN_WORTH_NAMING_MM = 1;
 
 /**
+ * The day's strongest sustained wind at or below which the header says still, in
+ * kilometres per hour.
+ *
+ * The top of light breeze, which is force 2 on the Beaufort scale: wind felt on
+ * the face, leaves rustling, a vane moved. Force 3 begins at 12 and is leaves
+ * and small twigs in constant motion, which nobody calls a still day. So
+ * `component-surfaces.html` takes the published boundary rather than a figure
+ * chosen for this product, which is the same move the sky's two thresholds make
+ * below by being eighths.
+ *
+ * Kilometres per hour because that is the unit the source answers in and the
+ * unit the forecast row stores. The comparison is made against that stored
+ * figure, exactly as the freezing test is, so the answer is a property of the
+ * weather rather than of who is reading it.
+ *
+ * The boundary sits at the top of light breeze rather than in the middle of it
+ * for a reason the card states plainly: the wind is a 25 km grid mean, which is
+ * the air over a district rather than the air behind one fence, and no threshold
+ * repairs that. The word is earned only when the district's strongest wind of
+ * the whole day was still light, and a garden more sheltered than the grid was
+ * calmer than that.
+ *
+ * Counted against the 245-day Minneapolis season recording committed here: the
+ * threshold is met on 34 days, a frost speaks for two of them and rain for four,
+ * so the word is drawn on 28. The lowest daily maximum in those 245 days is 6.9,
+ * so force 0 and force 1 never occur at all and a threshold set at the calm end
+ * would have been a word that fires on nothing.
+ */
+const STILL_UP_TO_KMH = 11;
+
+/**
  * The share of a day's daylight with direct sun at or above which the sky is
  * bright, 0 to 1.
  *
@@ -220,6 +251,37 @@ export interface WeatherLine {
 }
 
 /**
+ * The word for the wind, from the day's strongest sustained wind at ten metres.
+ *
+ * One word splits it and not a ladder, because there is no second thing this
+ * line is able to say about wind: `component-surfaces.html` publishes one
+ * threshold and no middle word.
+ *
+ * **The word is earned by the day's worst moment, not by its average.** The
+ * figure is the day's maximum, so still says the air never got worse than light
+ * breeze at any hour of it. A daily mean would call a calm morning followed by a
+ * thirty-kilometre afternoon a still day, and it is the afternoon that lifts a
+ * fleece, flattens a seedling and carries fine seed off the bed. It is also what
+ * makes the word checkable, since force 2 is defined by what leaves do and a
+ * gardener can look out of the window and see whether the line is telling the
+ * truth.
+ *
+ * **A wind reading that is missing never makes a still day.** The variable is
+ * absent from every recording made before 18 August 2026 and from any source
+ * that does not publish it, and silence is not calm: an absent figure drops the
+ * line straight past this shape to the sky. It is the same answer the sunshine
+ * share gets below, and it matters more here, because the reading a gardener
+ * would act on is the permissive one.
+ *
+ * @param speed - The day's strongest sustained wind, or null where the source published none.
+ * @returns The word, or null where the day was windier than that or published nothing.
+ */
+function windWord(speed: number | null): string | null {
+  if (speed === null) return null;
+  return speed <= STILL_UP_TO_KMH ? 'still' : null;
+}
+
+/**
  * The word for the sky, from the share of the day's daylight that had direct sun.
  *
  * Three words and not four, because the forecast row holds a duration of
@@ -227,10 +289,13 @@ export interface WeatherLine {
  * can say the sun was out; it cannot say the sky was empty, since a full share
  * of sun happens under high cloud as readily as under none. So
  * `component-surfaces.html` makes `bright` the honest top of this ladder and
- * publishes no threshold for `clear` at all. `still`, `damp` and `dry` are
- * retired on the same card and stay retired: the first two rest on quantities
- * the forecast row only started carrying on 17 August 2026 and whose thresholds
- * are a second design pass, and the third carried two different claims at once.
+ * publishes no threshold for `clear` at all. `still` was retired beside it and
+ * came back on 18 August 2026 as a shape of its own above this one, once the
+ * weather layer landed the wind: it is `windWord` above, and it is the wind
+ * rather than the sky. `damp` and `dry` stay retired and the card publishes no
+ * threshold for either, so neither may be added here: the first is a second
+ * design pass on a quantity nothing reads yet, and the second carried two
+ * different claims at once.
  *
  * Measured across every weather recording committed here the share is nearly
  * binary: 82.6 per cent of 266 days read bright, 10.5 overcast and 6.7 cloudy.
@@ -246,6 +311,37 @@ function skyWord(share: number | null): string | null {
   if (share === null) return null;
   if (share >= SKY_BRIGHT_FROM) return 'bright';
   return share < SKY_OVERCAST_BELOW ? 'overcast' : 'cloudy';
+}
+
+/**
+ * The second half of the line, once the frost row has had its say.
+ *
+ * Three shapes in the card's own order, and the first one whose condition is met
+ * is the whole of it: the rain, then the wind, then the sky. There is one second
+ * half and never two, so no shape here is compounded with another and none may
+ * be.
+ *
+ * **A still day and a wet day happen together, and the rain wins.** Four days of
+ * the committed season recording are both, and rain is the row above, so the
+ * line is the rain on all four.
+ *
+ * **Still outranks the sky and replaces it**, which it has to or the word never
+ * appears at all: every one of the 245 days in that recording carries a
+ * published sunshine share, so a wind word placed under the sky would be reached
+ * on no day of the season and the product would be publishing a word nobody ever
+ * sees. What it costs is the word bright on all 28 of the days it is drawn on,
+ * because a calm day over a continent is a high-pressure day. The card calls
+ * that the right way round for the same reason it does with rain: bright is the
+ * default reading rather than a compliment, and still tells a gardener something
+ * they can act on, which is that fine seed will stay where it is put and a fleece
+ * will stay on the bed.
+ *
+ * @param day - The forecast row for the day being shown.
+ * @returns The word after the figure, or null where the day states its temperature alone.
+ */
+function secondHalf(day: ForecastDay): string | null {
+  if (day.precipitation_mm >= RAIN_WORTH_NAMING_MM) return 'rain';
+  return windWord(day.wind_speed_max_kmh) ?? skyWord(day.sunshine_fraction);
 }
 
 /**
@@ -266,20 +362,23 @@ function skyWord(share: number | null): string | null {
  * Every figure goes through the conversion layer like every other measurement in
  * the product, which is why this function needs the gardener's settings.
  *
- * **The second half is a closed set of four shapes in order of precedence, and
+ * **The second half is a closed set of five shapes in order of precedence, and
  * the first shape whose condition is met is the whole line.** There is one
  * second half and never two, which `component-surfaces.html` settled on 17
- * August 2026: a freezing day is the frost sentence and nothing else, a day that
- * reaches the rain figure names the rain, a day carrying a published sunshine
- * share names the sky, and a day carrying none is the temperature on its own.
- * The 13 August deferral this docblock used to record is answered, and the
- * design request that staged it has gone with it.
+ * August 2026 and extended on 18 August, when the weather layer landed the wind:
+ * a freezing day is the frost sentence and nothing else, a day that reaches the
+ * rain figure names the rain, a day whose strongest wind stayed at or below the
+ * still figure names the wind, a day carrying a published sunshine share names
+ * the sky, and a day carrying none is the temperature on its own. This function
+ * is the frost row and the figure every row states; `secondHalf` is the four
+ * under it.
  *
- * **Rain replaces the sky rather than competing with it.** The card is explicit
- * that something real is dropped in saying so, because 52 of the 86 days that
- * clear the rain figure on the committed season recording are also bright, and
- * that it is the right way round: a gardener who knows it rained can skip the
- * watering, and a gardener who knows it was sunny cannot do anything with that.
+ * **Each shape replaces the one under it rather than competing with it.** The
+ * card is explicit that something real is dropped in saying so, because 52 of
+ * the 86 days that clear the rain figure on the committed season recording are
+ * also bright, and that it is the right way round: a gardener who knows it
+ * rained can skip the watering, and a gardener who knows it was sunny cannot do
+ * anything with that.
  *
  * @param day - The forecast row for the day being shown.
  * @param units - The gardener's two unit settings.
@@ -290,9 +389,8 @@ export function weatherLine(day: ForecastDay, units: UnitPreferences): WeatherLi
   const reading = frost ? day.temperature_min_c : day.temperature_max_c;
   const figure = formatMeasurement({ value: reading, unit: 'C' }, units);
   if (frost) return { sentence: `${FROST_OPENING} ${figure}`, frost };
-  if (day.precipitation_mm >= RAIN_WORTH_NAMING_MM) return { sentence: `${figure}, rain`, frost };
-  const sky = skyWord(day.sunshine_fraction);
-  return { sentence: sky === null ? figure : `${figure}, ${sky}`, frost };
+  const word = secondHalf(day);
+  return { sentence: word === null ? figure : `${figure}, ${word}`, frost };
 }
 
 /**

@@ -1,7 +1,11 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+
 import {
   GREENHOUSE_SUNNY_DAY_FRACTION,
   TASK_FAMILY_VALUES,
   defaultUnitPreferences,
+  forecastSchema,
   type ForecastDay,
 } from '@trellis/domain';
 import { COMPLETION_WORDS_BY_FAMILY } from '@trellis/task-engine';
@@ -39,12 +43,68 @@ const IMPERIAL = defaultUnitPreferences('US');
 /** A night warm enough that nothing the header says is about frost. */
 const MILD_NIGHT_C = 18;
 
+/**
+ * A day windier than light breeze, which is what an ordinary day here is.
+ *
+ * The default rather than null, so that every test above the wind row states a
+ * day the wind has nothing to say about and the still row is reached only where
+ * a case asks for it. Force 3 begins at 12 and this is well inside it.
+ */
+const BREEZY_KMH = 20;
+
+/** The figure `component-surfaces.html` puts the top of light breeze at. */
+const STILL_UP_TO_KMH = 11;
+
+/**
+ * The season recording the card counted every wind figure on.
+ *
+ * Four levels up from this file is the repository root, and this is the one
+ * recording committed under `data/fixtures/weather/seasons`. The card publishes
+ * its counts against this file by name, so the counts are checkable here rather
+ * than taken on trust, and a re-recording that moved them would fail loudly.
+ */
+const SEASON_RECORDING = path.join(
+  import.meta.dirname,
+  '..',
+  '..',
+  '..',
+  '..',
+  'data',
+  'fixtures',
+  'weather',
+  'seasons',
+  '44.98_-93.26_2027-03-01.json',
+);
+
+/** How long that recording is, which is the denominator under every count below. */
+const SEASON_DAYS = 245;
+
+/**
+ * Every day of it, through the schema rather than as loose JSON.
+ *
+ * @returns The recording's forecast rows.
+ */
+function seasonRecording(): readonly ForecastDay[] {
+  return forecastSchema.parse(JSON.parse(readFileSync(SEASON_RECORDING, 'utf8'))).days;
+}
+
+/**
+ * The sentence the header states for a day, to a gardener reading Celsius.
+ *
+ * @param day - The forecast row.
+ * @returns The whole line, which is what the precedence decides.
+ */
+function sentenceFor(day: ForecastDay): string {
+  return weatherLine(day, METRIC).sentence;
+}
+
 /** A forecast row with the figures the header states, and nothing decided about it. */
 function forecastDay(
   temperatureMax: number,
   precipitation: number,
   temperatureMin = MILD_NIGHT_C,
   sunshine: number | null = null,
+  wind: number | null = BREEZY_KMH,
 ): ForecastDay {
   return {
     date: '2026-08-09',
@@ -54,9 +114,9 @@ function forecastDay(
     precipitation_probability: null,
     soil_temperature_c: null,
     sunshine_fraction: sunshine,
-    // Null because no rule reads either yet: the two came back so a threshold
-    // can be derived from recordings, and deriving one is a design decision.
-    wind_speed_max_kmh: null,
+    wind_speed_max_kmh: wind,
+    // Null because nothing reads it yet: it came back so that a threshold could
+    // be derived from recordings, and deriving one is a design decision.
     reference_evapotranspiration_mm: null,
     frost_probability: 0,
     frost_band: 'none',
@@ -315,6 +375,81 @@ describe('the header weather', () => {
     expect(weatherLine(forecastDay(22, 12, MILD_NIGHT_C, 0.92), METRIC).sentence).toBe(
       '22°C, rain',
     );
+  });
+
+  it('names a still day at the figure itself, and gives it back to the sky one above', () => {
+    // Shape 3, at or below 11, which is the top of light breeze on the Beaufort
+    // scale. Force 3 begins at 12 and nobody calls that a still day.
+    expect(
+      weatherLine(forecastDay(14, 0, MILD_NIGHT_C, 0.92, STILL_UP_TO_KMH), METRIC).sentence,
+    ).toBe('14°C, still');
+    expect(
+      weatherLine(forecastDay(14, 0, MILD_NIGHT_C, 0.92, STILL_UP_TO_KMH + 1), METRIC).sentence,
+    ).toBe('14°C, bright');
+  });
+
+  it('never makes a still day out of a wind reading that is missing', () => {
+    // Silence is not calm. The variable is absent from every recording made
+    // before 18 August 2026, and a permissive reading of that absence would turn
+    // every one of those days calm.
+    expect(weatherLine(forecastDay(14, 0, MILD_NIGHT_C, 0.92, null), METRIC).sentence).toBe(
+      '14°C, bright',
+    );
+    expect(weatherLine(forecastDay(14, 0, MILD_NIGHT_C, null, null), METRIC).sentence).toBe('14°C');
+  });
+
+  it('drops the sky on a still day rather than naming both', () => {
+    // Still outranks the sky and replaces it, which it has to: every day of the
+    // committed recording carries a published share, so a wind word under the
+    // sky would be reached on no day of the season at all.
+    for (const share of [0.92, 0.3, 0.05]) {
+      expect(weatherLine(forecastDay(14, 0, MILD_NIGHT_C, share, 6), METRIC).sentence).toBe(
+        '14°C, still',
+      );
+    }
+  });
+
+  it('says the rain and not the wind on a day that is both', () => {
+    // Rain is row 2 and the wind is row 3, so the first match is the whole line.
+    expect(weatherLine(forecastDay(14, 4, MILD_NIGHT_C, 0.92, 6), METRIC).sentence).toBe(
+      '14°C, rain',
+    );
+  });
+
+  it('says the frost and not the wind on a night that is both', () => {
+    // Row 1 is the whole line whatever the four rows under it would have said.
+    expect(weatherLine(forecastDay(1, 0, -2, 0.92, 6), METRIC).sentence).toBe(
+      'Frost, a low around -2°C',
+    );
+  });
+
+  it('draws still on 28 days of the committed season recording, and no others', () => {
+    // The card's own arithmetic against the recording it counted: 34 of the 245
+    // days meet the threshold, a frost speaks for two of them and rain for four,
+    // so the word is drawn on 28.
+    const days = seasonRecording();
+    const calm = days.filter(
+      (day) => day.wind_speed_max_kmh !== null && day.wind_speed_max_kmh <= STILL_UP_TO_KMH,
+    );
+
+    expect(days).toHaveLength(SEASON_DAYS);
+    expect(calm).toHaveLength(34);
+    expect(calm.filter((day) => sentenceFor(day).startsWith('Frost'))).toHaveLength(2);
+    expect(calm.filter((day) => sentenceFor(day).endsWith(', rain'))).toHaveLength(4);
+    expect(days.filter((day) => sentenceFor(day).endsWith(', still'))).toHaveLength(28);
+  });
+
+  it('costs the word bright on every one of those 28 days', () => {
+    // What the shape is paid for, which the card states outright: a calm day over
+    // a continent is a high-pressure day. Taking the wind figure away is enough
+    // to get each of them back, which is the missing-reading rule stated over
+    // real weather rather than over a fixture.
+    const still = seasonRecording().filter((day) => sentenceFor(day).endsWith(', still'));
+
+    expect(still).toHaveLength(28);
+    for (const day of still) {
+      expect(sentenceFor({ ...day, wind_speed_max_kmh: null })).toMatch(/, bright$/u);
+    }
   });
 
   it('names frost in words, before the figure, in both scales', () => {
