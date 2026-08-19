@@ -123,6 +123,7 @@ Other commands:
 | `pnpm simulate:season`         | Replays a whole recorded season with a scripted gardener. See `tools/simulate-season/README.md`.                                                                                                            |
 | `pnpm db:verify`               | The Appendix A immutability probes, against the real migrations.                                                                                                                                            |
 | `pnpm db:drift`                | Asks each hosted Supabase project whether it has the repository's migrations. See "The database".                                                                                                           |
+| `pnpm db:migrate`              | Applies those migrations to one named hosted project, and proves it. See "The database".                                                                                                                    |
 | `pnpm engine:dev`              | Serves the scheduler on `http://127.0.0.1:3010/api/inngest`, for `inngest-cli dev`. See "The engine".                                                                                                       |
 | `pnpm engine:pass`             | Runs one pass over one garden space by hand, against the live project. Writes.                                                                                                                              |
 | `pnpm engine:build`            | Bundles the engine's serverless entry the way Vercel does. See "How it deploys" in its README.                                                                                                              |
@@ -216,13 +217,19 @@ The CLI is installed here; **Docker is not, so a local stack has never been run 
 The migrations are verified instead by `pnpm db:verify`, which applies every one of them to an in-process PostgreSQL (PGlite) along with the test-only `supabase/probes/auth-shim.sql`, then runs the Appendix A probes.
 That is the same SQL Supabase would run, so a probe failure is a real failure.
 
-There is no `supabase/config.toml` yet and no `db:migrate` script, so a migration reaches a hosted project only because a person decided to run it.
+**`pnpm db:migrate --environment <name>` is how a hosted project gets that schema, and it is the only record of how.**
+It applies `supabase/migrations` in filename order, then asks the project what it now holds and fails unless every one of them is there, which is a stronger claim than the push reporting success.
+It names one environment and never both, because a sweep is right for a question and wrong for a write.
+There is deliberately no `supabase/config.toml`: a repository directory linked to a project remembers which project that was, and "whichever one I looked at last" is not a safe default for a command that writes to one of two live databases.
+Nothing runs it for you and nothing reminds anybody to, so a migration still reaches a hosted project only because a person decided to run it; `tools/db-migrate/README.md` says the rest, including why it refuses to run in CI.
+The production project was created empty on 13 August 2026 and got its twenty migrations this way on 19 August, after six days in which every hourly scheduler run died on its first read.
+
 The hosted database is reached over PostgREST rather than over a Postgres connection: `db.<ref>.supabase.co` resolves to IPv6 only and this machine has no IPv6 route, so anything that needs raw SQL has to go through the pooler or the Supabase CLI.
 
 **`pnpm db:drift` is what says whether a hosted project actually has the migrations that were merged.**
 It asks each project's own `supabase_migrations.schema_migrations` through `supabase migration list --linked`, names every migration that is missing, and exits non-zero.
 It covers both hosted projects, one per environment file, and it needs a secret so it is not in CI and must not be; `tools/db-drift/README.md` says why, and how it links in a throwaway directory rather than leaving the repository pointed at one of the two projects.
-Nothing reminds anybody to run it, which is the honest limit of it: applying a migration is still a deliberate act and this only makes the question cost one command instead of an incident.
+Nothing reminds anybody to run it, which is the honest limit of it: it makes the question cost one command instead of an incident, and `pnpm db:migrate` is the answer when it says a project is behind.
 The development project fell four migrations behind on 14 August 2026 and made two merged pull requests inert for four days while every local check stayed green, because `pnpm db:verify` applies the migrations to an in-process PostgreSQL that always has them.
 
 **The crop catalogue is published into the database by `pnpm crops:publish`, and nothing else writes it.**

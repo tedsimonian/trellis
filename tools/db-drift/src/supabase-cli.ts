@@ -12,12 +12,15 @@ import type { DriftTarget } from './target.js';
 const SUPABASE = 'supabase';
 
 /**
- * How long either Supabase call may take, in milliseconds.
+ * How long a Supabase call may take, in milliseconds.
  *
- * Both are one round trip to Supabase and one to the connection pooler, and the
- * pair measured under a second on this machine. Bounded well above that so a
- * slow network still answers, and bounded at all so a command run by hand can
- * never sit there with nothing on the display.
+ * A link and a migration list are each one round trip to Supabase and one to
+ * the connection pooler, and the pair measured under a second on this machine.
+ * Bounded well above that so a slow network still answers, and bounded at all
+ * so a command run by hand can never sit there with nothing on the display.
+ *
+ * A call that applies migrations is a different length of thing and states its
+ * own, which is why this is a default rather than the only value.
  */
 const CALL_TIMEOUT_MS = 60_000;
 
@@ -114,7 +117,7 @@ export function parseMigrationList(stdout: string): readonly string[] {
 }
 
 /** One finished Supabase CLI call. */
-interface CallResult {
+export interface CallResult {
   readonly status: number;
   readonly stdout: string;
   readonly stderr: string;
@@ -129,13 +132,19 @@ interface CallResult {
  *
  * @param args - The command line, after `supabase`.
  * @param databasePassword - The password the CLI reads under its own name.
+ * @param timeoutMs - How long the call may take. Defaults to the round-trip
+ *   bound above, which is right for everything that only asks a question.
  * @returns What the call exited with and wrote.
  * @throws {Error} When the CLI is not installed, or did not finish.
  */
-function callSupabase(args: readonly string[], databasePassword: string): CallResult {
+export function callSupabase(
+  args: readonly string[],
+  databasePassword: string,
+  timeoutMs: number = CALL_TIMEOUT_MS,
+): CallResult {
   const result = spawnSync(SUPABASE, [...args], {
     encoding: 'utf8',
-    timeout: CALL_TIMEOUT_MS,
+    timeout: timeoutMs,
     env: { ...process.env, SUPABASE_DB_PASSWORD: databasePassword },
   });
   if (result.error !== undefined) {
@@ -144,7 +153,7 @@ function callSupabase(args: readonly string[], databasePassword: string): CallRe
     const missing = result.error.message.includes('ENOENT');
     throw new Error(
       missing
-        ? 'The Supabase CLI is not installed, so nothing can ask a hosted project what it has applied. See https://supabase.com/docs/guides/local-development.'
+        ? 'The Supabase CLI is not installed, so nothing here can reach a hosted project. See https://supabase.com/docs/guides/local-development.'
         : redact(result.error.message, databasePassword),
     );
   }
@@ -206,17 +215,59 @@ function linkProject(workdir: string, target: DriftTarget): void {
  * @throws {Error} When the project cannot be reached, or the CLI refuses.
  */
 export async function readAppliedVersions(target: DriftTarget): Promise<readonly string[]> {
-  const workdir = await mkdtemp(path.join(tmpdir(), 'trellis-db-drift-'));
-  try {
-    linkProject(workdir, target);
-    const result = callSupabase(
+  return withLinkedProject(target, (workdir) =>
+    Promise.resolve(listAppliedVersions(workdir, target)),
+  );
+}
+
+/**
+ * Asks the project an already-linked directory points at what it has applied.
+ *
+ * The same one call as above, without the directory. A command that applies
+ * migrations asks this twice inside one link, before and after, so the second
+ * answer is proof about the same connection rather than about a fresh one.
+ *
+ * @param workdir - A directory already linked to the project.
+ * @param target - The project it is linked to.
+ * @returns The versions it has applied.
+ * @throws {Error} When the CLI refuses. The message still carries the password
+ *   at this depth; `withLinkedProject` is what takes it back out.
+ */
+export function listAppliedVersions(workdir: string, target: DriftTarget): readonly string[] {
+  return parseMigrationList(
+    callSupabase(
       ['migration', 'list', '--linked', '--workdir', workdir, '--output-format', 'json'],
       target.databasePassword,
-    );
-    return parseMigrationList(result.stdout);
+    ).stdout,
+  );
+}
+
+/**
+ * Runs work in a throwaway directory that is linked to one hosted project.
+ *
+ * Every call the Supabase CLI makes against a hosted project needs a linked
+ * directory, and both of this repository's hosted-database commands want one
+ * for the length of several calls rather than one: asking what a project has
+ * applied, applying what it has not, and asking again to prove it, all against
+ * a connection resolved once.
+ *
+ * @param target - The project to link to.
+ * @param use - The work to do, given the linked directory.
+ * @returns Whatever the work returned.
+ * @throws {Error} When the project cannot be reached, or the work failed. The
+ *   password is taken back out of the message either way.
+ */
+export async function withLinkedProject<T>(
+  target: DriftTarget,
+  use: (workdir: string) => Promise<T>,
+): Promise<T> {
+  const workdir = await mkdtemp(path.join(tmpdir(), 'trellis-hosted-db-'));
+  try {
+    linkProject(workdir, target);
+    return await use(workdir);
   } catch (error) {
-    // The one place a message from the CLI becomes a message from this command,
-    // so it is the one place the password has to be taken back out again.
+    // The one place a message from the CLI becomes a message from a command, so
+    // it is the one place the password has to be taken back out again.
     throw new Error(
       redact(error instanceof Error ? error.message : String(error), target.databasePassword),
     );

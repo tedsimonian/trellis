@@ -1,0 +1,17 @@
+{
+  "name": "@trellis/db-migrate",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint src"
+  },
+  "dependencies": {
+    "@trellis/command-line": "workspace:*",
+    "@trellis/config": "workspace:*",
+    "@trellis/db-drift": "workspace:*"
+  }
+}

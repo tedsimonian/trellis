@@ -125,7 +125,8 @@ describe('formatSummary', () => {
     expect(formatSummary([LEVEL, BEHIND])).toMatch(/^production does not match the repository\./);
   });
 
-  it('sends the reader to the document rather than telling them to write to a live project', () => {
-    expect(formatSummary([BEHIND])).toMatch(/tools\/db-drift\/README\.md/);
+  it('names the command that catches a project up, and the document behind it', () => {
+    expect(formatSummary([BEHIND])).toMatch(/pnpm db:migrate --environment <name>/);
+    expect(formatSummary([BEHIND])).toMatch(/tools\/db-migrate\/README\.md/);
   });
 });
