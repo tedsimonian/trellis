@@ -1264,6 +1264,22 @@ It stops at the earlier of the crop's own sowing window closing and the last sow
 `isUnderCover` in `packages/task-engine/src/generate.ts` is the single reader of "not planted out yet", derived from the record's own spine rather than from the stage name, and three weather rules consult it: rain does not land on a tray indoors and a frost does not reach one.
 `transplant` is what moves a planting into the ground, and it waits for the hardening-off run as well as for the frost date.
 
+**Answering a sowing job Done is the only thing that makes a planting `active`, and it happens on the device.**
+`planting_status` has two halves: `planned` is a crop chosen with nothing in the ground, which is the state a `sow.direct` or `sow.indoor` job is generated for, and `active` is growing, which is the state the other fourteen rules are generated for.
+`apps/app/src/season/sown.ts` is the join, `season/use-sown.ts` is the wiring, and `SownPlantings` in `app.tsx` is where it is mounted, inside the season and below the answer log because it reads both.
+It is derived from the answer log rather than accumulated, so replaying the log reaches the same garden and nothing has to remember that it ran.
+The stage a sowing enters is read off the crop record's own `entry_condition` and never moved by arithmetic; the captain's narrow bridge of 19 August 2026 stops at the first stage, so the spine after it still does not advance.
+The flip lives on the device alone: `create_garden` and `add_planting` take a planting's status at creation, nothing updates it afterwards, and a reinstall therefore reads the planting back as `planned`.
+
+**`isUnderCover` cannot tell where a dual-method crop was sown, and four crops are wrong because of it.**
+It answers true for the stage immediately before planting out, and for any earlier stage only where `sowing.propagation_methods` excludes `direct_sow`, which is the one case the record settles.
+Basil, broccoli, cabbage and cauliflower can each be started either way and a planting carries no field saying which, so a seed sown indoors for one of those four is read as standing outdoors and can be told to cover itself against a frost it is not in.
+Closing it needs a new field on the planting.
+
+**The seeded fixture is a bad witness for anything about the planting lifecycle.**
+Three of its four plantings are hand-written `active`, which is why two reviews passed over a defect that emptied every real gardener's Garden tab.
+Prove a lifecycle claim on a garden built the way onboarding builds one, where every planting starts `planned`; `chosenGarden()` in `apps/app/src/season/season.test-helper.ts` is that garden.
+
 **Hardening off is a run of daily cards, derived and counted from what the gardener confirmed.**
 The length is the crop record's own `sowing.hardening_off_days`; the shape is derived in `packages/task-engine/src/hardening.ts` from five figures in `packages/domain/src/constants.ts`, each read off published extension guidance and cited there.
 On the fourteen days every transplanted record states it is one hour on day one climbing an hour a day, the plants out of shelter and into open sun on days 10 to 12, and out overnight on days 13 and 14.
