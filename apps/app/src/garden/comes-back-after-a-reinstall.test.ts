@@ -29,6 +29,7 @@ import {
   publishEdits,
   type EditWriteSteps,
   type SetPlantingCountCall,
+  type SetPlantingSownCall,
   type SetSpacePurposeCall,
 } from './publish-edit';
 import { withMeasuredCell, NO_MEASURED_CELLS, type MeasuredCells } from './measured-cells';
@@ -61,13 +62,14 @@ import {
  * the garden which came back can be added to. Nothing here restates a rule any
  * of them holds.
  *
- * **Seven cases.** A phone that has never seen the garden. A gardener who has
+ * **Eight cases.** A phone that has never seen the garden. A gardener who has
  * none. A phone that already holds it. A phone holding somebody else's. A read
  * that did not happen, which must never look like a gardener with no garden.
  * A whole bed described after setting up, which is the one a gardener adds
- * to a garden they already have rather than at the end of seven screens. And
- * the two answers a gardener changes about a garden they already have, which
- * are the only writes here that move a row rather than add one.
+ * to a garden they already have rather than at the end of seven screens. The
+ * two answers a gardener changes about a garden they already have, which move a
+ * row rather than add one. And the seed the gardener put in the ground, which
+ * moves a row nothing else in the product has ever moved.
  *
  * The garden set up with no network at all is deliberately not here. That
  * garden never reached the database, so no read can find it, and catching it up
@@ -102,14 +104,23 @@ const FORECAST: Forecast = loadSeason().forecast;
 /** The probe database, as the type its own constructor answers with. */
 type ProbeDatabase = Awaited<ReturnType<typeof createProbeDatabase>>;
 
-/** One garden of one bed, holding one radish the gardener sowed at setting up. */
+/**
+ * One garden of one bed, holding one radish the gardener chose at setting up.
+ *
+ * Chosen and not yet in the ground, which is what every flow in the product
+ * writes a planting as: `onboarding/space.ts` and `garden/add-planting.ts` both
+ * state `planned`, and the only thing that has ever moved one across is the
+ * gardener answering its sowing job Done.
+ */
 function spaceOf(id: string, name: string): GardenSpace {
   return gardenSpaceOf({
     id,
     name,
     purpose: FIRST_PURPOSE,
     containers: [{ id: `${id}-bed`, label: CONTAINER_LABEL }],
-    plantings: [{ id: `${id}-radish`, container: `${id}-bed`, crop: RADISH.slug }],
+    plantings: [
+      { id: `${id}-radish`, container: `${id}-bed`, crop: RADISH.slug, status: 'planned' },
+    ],
   });
 }
 
@@ -172,6 +183,14 @@ function setCountOver(db: ProbeDatabase): SetPlantingCountCall {
       plantingId,
       String(count),
     ]);
+    return { error: null };
+  };
+}
+
+/** `set_planting_sown`, called the way the phone calls it. */
+function setSownOver(db: ProbeDatabase): SetPlantingSownCall {
+  return async (plantingId, startedAt) => {
+    await db.query(`SELECT set_planting_sown($1::uuid, $2::timestamptz);`, [plantingId, startedAt]);
     return { error: null };
   };
 }
@@ -441,6 +460,77 @@ function holding(space: GardenSpace, planting: Planting): GardenSpace {
   return { ...space, plantings: [...space.plantings, planting] };
 }
 
+/** The day the gardener says the seed went in, wherever a case puts one in. */
+const SOWN_ON = '2026-08-16';
+
+/** A later day, for the case that proves a second send never overwrites the first. */
+const SOWN_LATER = '2026-08-17';
+
+/**
+ * The same garden with one seed in the ground, as `season/sown.ts` leaves it.
+ *
+ * The status, the stage and both dates, which is the whole of what a completed
+ * sowing job changes about a planting. The rule that derives it from the answer
+ * log is `season/sown.ts` and it is proved in `season/sown.test.ts`; this is the
+ * garden it hands on, in the same shape the gardener's own answers arrive in.
+ *
+ * @param space - The bed, as the device's own copy holds it.
+ * @param plantingId - The plant whose seed went in.
+ * @param on - The day the gardener says they sowed it.
+ * @returns The bed, with that plant growing.
+ */
+function sownIn(space: GardenSpace, plantingId: string, on: string): GardenSpace {
+  return {
+    ...space,
+    plantings: space.plantings.map((planting) =>
+      planting.id === plantingId
+        ? {
+            ...planting,
+            status: 'active' as const,
+            current_stage_key: 'sown' as const,
+            stage_entered_on: on,
+            started_on: on,
+          }
+        : planting,
+    ),
+  };
+}
+
+/** The calls a phone with no signal at all makes, which land nothing. */
+function unreachable(device: Device): EditWriteSteps {
+  const refused = (): Promise<{ error: { message: string } }> =>
+    Promise.resolve({ error: { message: 'the network is not there' } });
+  return {
+    readIdentities: device.write.readIdentities,
+    readSpaces: device.write.readSpaces,
+    remember: device.write.remember,
+    setPurpose: refused,
+    setCount: refused,
+    setSown: refused,
+  };
+}
+
+/** What the account holds about the one plant in a bed. */
+async function plantingHeldFor(
+  db: ProbeDatabase,
+  spaceName: string,
+): Promise<{
+  readonly status: string;
+  readonly stage: string;
+  readonly started: string | null;
+}> {
+  const rows = await db.query<{ status: string; stage: string; started: string | null }>(
+    `SELECT p.status::text AS status, p.current_stage_key::text AS stage,
+            p.started_at::date::text AS started
+       FROM plantings p JOIN garden_spaces s ON s.id = p.garden_space_id
+      WHERE s.name = $1;`,
+    [spaceName],
+  );
+  const held = rows.rows[0];
+  if (held === undefined) throw new Error(`The account holds no plant in ${spaceName}.`);
+  return held;
+}
+
 /** The same garden with both answers moved, which is what the gardener changed. */
 function answeredAgain(
   space: GardenSpace,
@@ -465,6 +555,7 @@ function editStepsOver(db: ProbeDatabase, device: Device): EditWriteSteps {
     remember: device.write.remember,
     setPurpose: setPurposeOver(db),
     setCount: setCountOver(db),
+    setSown: setSownOver(db),
   };
 }
 
@@ -801,6 +892,154 @@ describe('an answer the gardener changed', () => {
     // owed and the next change to any answer carries it again.
     expect(sent).toStrictEqual([{ kind: 'purpose', spaceId: space.id, purpose: 'both' }]);
     expect(await answersHeldFor(db, space.name)).toStrictEqual({ purpose: 'both', quantity: 1 });
+  });
+});
+
+describe('a seed the gardener put in the ground', () => {
+  beforeAll(async () => {
+    // Every garden the cases above wrote is put behind its gardener, for the
+    // reason the seeded ones were: none of it is this case's, and a
+    // whole-garden read finds every space a gardener owns.
+    await db.exec(`RESET ROLE;`);
+    await db.exec(`UPDATE garden_spaces SET archived_at = now() WHERE archived_at IS NULL;`);
+  });
+
+  it('is still in the ground after a reinstall', async () => {
+    await signIn(db, gardenerA);
+    const space = spaceOf('space-sown', 'The bed whose seed went in');
+    const [chosen] = space.plantings;
+    if (chosen === undefined) throw new Error('The bed was set up holding no plant.');
+
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, space);
+
+    // What the account holds the moment the garden is written: a plant chosen
+    // and nothing in the ground, which is what both flows write.
+    expect(await plantingHeldFor(db, space.name)).toStrictEqual({
+      status: 'planned',
+      stage: 'sown',
+      started: null,
+    });
+
+    // The answer. `season/sown.ts` is what turns a sowing job answered Done into
+    // this planting, and `season/sown.test.ts` is where that rule is proved; the
+    // garden it leaves behind is what this file is about.
+    const growing = sownIn(space, chosen.id, SOWN_ON);
+    const owed = editsOwed([growing], knownAfter([space], NOTHING_PUBLISHED, []));
+    expect(owed).toStrictEqual([
+      { kind: 'sown', spaceId: space.id, plantingId: chosen.id, on: SOWN_ON },
+    ]);
+
+    const sent = await publishEdits(editStepsOver(db, phone), {
+      spaces: [growing],
+      cellKey: CELL.cell_key,
+      edits: owed,
+    });
+    expect(sent).toStrictEqual(owed);
+    expect(await plantingHeldFor(db, space.name)).toStrictEqual({
+      status: 'active',
+      stage: 'sown',
+      started: SOWN_ON,
+    });
+
+    // The reinstall. Everything the phone knew is gone, including the answer
+    // that put the seed in and the season derived from it.
+    phone.reinstall();
+    expect(await settleHandset(phone.claim, gardenerA)).toBe('kept');
+    const outcome = restoredBy(
+      await restoreGarden(readStepsOver(db), { now: NOW, catalogue: CROP_CATALOGUE }),
+    );
+
+    const [restored] = outcome.wire.spaces;
+    if (restored === undefined) throw new Error('The read came back with no space.');
+    const [plant] = restored.plantings;
+    if (plant === undefined) throw new Error('The bed came back holding no plant.');
+    expect(plant.status).toBe('active');
+    expect(plant.current_stage_key).toBe('sown');
+    expect(plant.started_on).toBe(SOWN_ON);
+    expect(plant.stage_entered_on).toBe(SOWN_ON);
+  });
+
+  it('lands on the run after the one that had no signal', async () => {
+    await signIn(db, gardenerA);
+    const space = spaceOf('space-sown-offline', 'The bed answered with no signal');
+    const [chosen] = space.plantings;
+    if (chosen === undefined) throw new Error('The bed was set up holding no plant.');
+
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, space);
+    const growing = sownIn(space, chosen.id, SOWN_ON);
+
+    // The run in the garden, with nothing to send to. Nothing landed, so the
+    // account is unchanged and the answer is still owed.
+    const known = knownAfter([space], NOTHING_PUBLISHED, []);
+    const offline = await publishEdits(unreachable(phone), {
+      spaces: [growing],
+      cellKey: CELL.cell_key,
+      edits: editsOwed([growing], known),
+    });
+    expect(offline).toStrictEqual([]);
+    expect(await plantingHeldFor(db, space.name)).toStrictEqual({
+      status: 'planned',
+      stage: 'sown',
+      started: null,
+    });
+
+    // The run after it, with the signal back. The answer is owed because the
+    // one before it landed nothing, and this time it lands.
+    const afterOffline = knownAfter([growing], known, offline);
+    const sent = await publishEdits(editStepsOver(db, phone), {
+      spaces: [growing],
+      cellKey: CELL.cell_key,
+      edits: editsOwed([growing], afterOffline),
+    });
+    expect(sent).toStrictEqual([
+      { kind: 'sown', spaceId: space.id, plantingId: chosen.id, on: SOWN_ON },
+    ]);
+    expect(await plantingHeldFor(db, space.name)).toStrictEqual({
+      status: 'active',
+      stage: 'sown',
+      started: SOWN_ON,
+    });
+  });
+
+  it('is written once however many times it is sent', async () => {
+    await signIn(db, gardenerA);
+    const space = spaceOf('space-sown-twice', 'The bed told twice');
+    const [chosen] = space.plantings;
+    if (chosen === undefined) throw new Error('The bed was set up holding no plant.');
+
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, space);
+    const growing = sownIn(space, chosen.id, SOWN_ON);
+    const edits = editsOwed([growing], knownAfter([space], NOTHING_PUBLISHED, []));
+    const steps = editStepsOver(db, phone);
+
+    expect(
+      await publishEdits(steps, { spaces: [growing], cellKey: CELL.cell_key, edits }),
+    ).toStrictEqual(edits);
+    // The same answer again, which is what a phone that could not tell whether
+    // the first one landed sends. The function moves a plant that is still
+    // chosen and leaves any other exactly as it is, so this writes nothing and
+    // is not a refusal either.
+    expect(
+      await publishEdits(steps, { spaces: [growing], cellKey: CELL.cell_key, edits }),
+    ).toStrictEqual(edits);
+
+    expect(await plantingHeldFor(db, space.name)).toStrictEqual({
+      status: 'active',
+      stage: 'sown',
+      started: SOWN_ON,
+    });
+    // And a second day never overwrites the first, because the plant is no
+    // longer the one this function moves.
+    const later = sownIn(space, chosen.id, SOWN_LATER);
+    await publishEdits(steps, {
+      spaces: [later],
+      cellKey: CELL.cell_key,
+      edits: editsOwed([later], knownAfter([space], NOTHING_PUBLISHED, [])),
+    });
+    expect((await plantingHeldFor(db, space.name)).started).toBe(SOWN_ON);
   });
 });
 

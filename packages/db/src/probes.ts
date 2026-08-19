@@ -2286,6 +2286,159 @@ async function probeGardenEdits(db: PGlite): Promise<ProbeResult[]> {
   ];
 }
 
+/** The day a probe says a seed went into the ground, which has to be in the past. */
+const SOWN_ON = "(now() - interval '1 day')";
+
+/** A second, different day, for the probe that a repeat never rewrites the first. */
+const SOWN_LATER = "(now() - interval '2 days')";
+
+/**
+ * A seed going into the ground, and the six things that make it safe to let a
+ * phone say so.
+ *
+ * `planting_status` has two halves and until `0023_a_seed_in_the_ground.sql`
+ * nothing joined them in the account. A planting is written `planned` by every
+ * flow the product has, the gardener answering its sowing job Done is the only
+ * event that can honestly move it, and that answer lived and died on the
+ * handset. `apps/app/src/garden/comes-back-after-a-reinstall.test.ts` is where
+ * the seed is shown staying in the ground across a reinstall.
+ *
+ * That the row is found by its identifier and the caller's own profile in one
+ * predicate, so a request naming somebody else's plant is refused in the same
+ * words one naming nothing gets. That the signed-in role holds no UPDATE
+ * privilege on `plantings`, so the function is the only door. That a day after
+ * today is refused, because a seed cannot have gone in tomorrow. That a plant
+ * already standing in the ground is answered rather than refused, which is what
+ * makes a phone that was out of signal safe to retry. That the retry writes
+ * nothing, so the day the gardener gave the first time is the day that stands.
+ * And that a bed the gardener has put behind them takes no change at all, for
+ * the reason it takes no plant.
+ */
+async function probePlantingSown(db: PGlite): Promise<ProbeResult[]> {
+  await asOwner(db);
+  const space = await idOf(
+    db,
+    `SELECT s.id::text AS id FROM garden_spaces s
+       JOIN locations l ON l.id = s.location_id
+      WHERE s.profile_id = '${PROFILE_A}' AND l.label = '${PROBE_PLACE}'
+        AND s.name = '${PROBE_GARDEN.space.name}'
+      ORDER BY s.created_at LIMIT 1;`,
+  );
+  const planting = await idOf(
+    db,
+    `SELECT id::text AS id FROM plantings
+      WHERE garden_space_id = '${space}' AND source = 'seed' LIMIT 1;`,
+  );
+  // The stage the plant is parked on, read rather than named. This function
+  // does not move it and the probe below says so, so what it is matters less
+  // than that it is the same afterwards.
+  const stage = await idOf(
+    db,
+    `SELECT current_stage_key::text AS id FROM plantings WHERE id = '${planting}';`,
+  );
+
+  await signedOut(db);
+  const anonymous = await probe(
+    db,
+    'set_planting_sown: no session at all',
+    'rejected',
+    `SELECT set_planting_sown('${planting}', ${SOWN_ON});`,
+  );
+
+  await signIn(db, PROFILE_B);
+  const stranger = await probe(
+    db,
+    'set_planting_sown: a plant belonging to somebody else',
+    'rejected',
+    `SELECT set_planting_sown('${planting}', ${SOWN_ON});`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const nowhere = await probe(
+    db,
+    'set_planting_sown: a plant nothing at all names',
+    'rejected',
+    `SELECT set_planting_sown('${NO_SUCH_ROW}', ${SOWN_ON});`,
+  );
+  const direct = await probe(
+    db,
+    'plantings: the phone puts a seed in the ground itself',
+    'rejected',
+    `UPDATE plantings SET status = 'active' WHERE id = '${planting}';`,
+  );
+  const tomorrow = await probe(
+    db,
+    'set_planting_sown: a day that has not happened yet',
+    'rejected',
+    `SELECT set_planting_sown('${planting}', now() + interval '3 days');`,
+  );
+  const sown = await probe(
+    db,
+    'set_planting_sown: the gardener says their own seed went in',
+    'allowed',
+    `SELECT set_planting_sown('${planting}', ${SOWN_ON});`,
+  );
+  const again = await probe(
+    db,
+    'set_planting_sown: the same seed, sent again after no signal',
+    'allowed',
+    `SELECT set_planting_sown('${planting}', ${SOWN_LATER});`,
+  );
+
+  await asOwner(db);
+  const growing = await countRows(
+    db,
+    `SELECT (count(*) = 1)::int::text AS count FROM plantings
+      WHERE id = '${planting}' AND status = 'active'
+        AND started_at::date = ${SOWN_ON}::date
+        AND stage_entered_at::date = ${SOWN_ON}::date;`,
+  );
+  const stageHeld = await countRows(
+    db,
+    `SELECT (count(*) = 1)::int::text AS count FROM plantings
+      WHERE id = '${planting}' AND current_stage_key = '${stage}';`,
+  );
+  // Every other plant this gardener has, which a change reaching a second row
+  // would show as growing.
+  const otherPlants = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM plantings p
+       JOIN garden_spaces s ON s.id = p.garden_space_id
+      WHERE s.profile_id = '${PROFILE_A}' AND p.id <> '${planting}'
+        AND p.status <> 'planned';`,
+  );
+
+  await db.exec(`UPDATE garden_spaces SET archived_at = now() WHERE id = '${space}';`);
+  const behindThem = await idOf(
+    db,
+    `SELECT id::text AS id FROM plantings
+      WHERE garden_space_id = '${space}' AND status = 'planned' LIMIT 1;`,
+  );
+  await signIn(db, PROFILE_A);
+  const archived = await probe(
+    db,
+    'set_planting_sown: a plant in a bed they have put behind them',
+    'rejected',
+    `SELECT set_planting_sown('${behindThem}', ${SOWN_ON});`,
+  );
+  await asOwner(db);
+  await db.exec(`UPDATE garden_spaces SET archived_at = NULL WHERE id = '${space}';`);
+
+  return [
+    anonymous,
+    stranger,
+    nowhere,
+    direct,
+    tomorrow,
+    sown,
+    again,
+    counted('plantings: the plant is now growing, from the day it went in', 'allowed', growing),
+    counted('plantings: the stage it stands on did not move', 'allowed', stageHeld),
+    counted('plantings: every other plant is still only chosen', 'rejected', otherPlants),
+    archived,
+  ];
+}
+
 /**
  * The way the product reaches a phone, and the three things about a token that
  * decided the shape.
@@ -2762,6 +2915,7 @@ export async function runProbes(): Promise<ProbeReport> {
       ...(await probeSecondSpace(db)),
       ...(await probeAddSpace(db)),
       ...(await probeGardenEdits(db)),
+      ...(await probePlantingSown(db)),
       ...(await probePushDevices(db)),
       ...(await probeDigestPreference(db)),
       ...(await probeNotifications(db)),

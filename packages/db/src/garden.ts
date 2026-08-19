@@ -205,8 +205,18 @@ export interface PlantingColumns {
  */
 const MIDDAY_UTC = 'T12:00:00Z';
 
-/** Turns a garden's calendar day into the instant its column holds. */
-function instantFor(day: string): string {
+/**
+ * Turns a garden's calendar day into the instant its column holds.
+ *
+ * Exported because a planting's dates are written by more than the builder
+ * below. `set_planting_sown` takes the day a seed went into the ground and
+ * stamps both of them, and a second spelling of noon UTC in the app would be a
+ * second rule to keep in step with `dayOf`, which is its exact inverse.
+ *
+ * @param day - The calendar day, as `YYYY-MM-DD`.
+ * @returns The instant, as the column holds it.
+ */
+export function instantFor(day: string): string {
   return `${day}${MIDDAY_UTC}`;
 }
 

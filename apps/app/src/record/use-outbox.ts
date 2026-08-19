@@ -22,6 +22,16 @@ import { drain, type PostStatus } from './send';
  * no `tasks` row behind any of its jobs, and every send would be a request to be
  * told the identifier means nothing. `Season.origin` is what the scheduler slice
  * flips, and this is the one place that reads it.
+ *
+ * That gate is not a synchronisation gap waiting to be opened, and removing it
+ * before the rows exist would burn every answer as a terminal refusal.
+ * `set_task_status` reads the `tasks` row an answer names and raises where there
+ * is none, `tasks.candidate_id` requires a `task_candidates` row beside it, and
+ * `authenticated` holds no privilege on either table, so nothing a phone could
+ * send would find a row to agree with. What a completion *means* travels
+ * separately and already does: a seed going into the ground is a change to a
+ * `plantings` row, which `garden/edits.ts` carries through the write path
+ * `0023_a_seed_in_the_ground.sql` opened.
  */
 
 /** What the surfaces above can see of the transport. */

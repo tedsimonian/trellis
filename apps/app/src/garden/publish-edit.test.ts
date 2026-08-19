@@ -1,4 +1,4 @@
-import type { MintedGarden } from '@trellis/db/garden';
+import { instantFor, type MintedGarden } from '@trellis/db/garden';
 import type { GardenSpace, SpacePurpose } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
@@ -73,6 +73,15 @@ const SECOND_COUNT: GardenEdit = {
   plantingId: 'space-1-radish-2',
   count: 3,
 };
+const SOWN: Extract<GardenEdit, { kind: 'sown' }> = {
+  kind: 'sown',
+  spaceId: SPACE.id,
+  plantingId: 'space-1-radish',
+  on: '2027-04-20',
+};
+
+/** The instant the account holds that day as, which is what the call carries. */
+const SOWN_AT = instantFor(SOWN.on);
 
 /** What one run of the write did, so a test can read every part of it. */
 interface Run {
@@ -81,6 +90,8 @@ interface Run {
   readonly purposes: [string, SpacePurpose][];
   /** Every group the account was told about, in the order it was told. */
   readonly counts: [string, number][];
+  /** Every plant the account was told is in the ground, in the order it was told. */
+  readonly sowings: [string, string][];
   /** How many times the gardener's own spaces were asked for. */
   reads: () => number;
 }
@@ -101,12 +112,15 @@ const REFUSAL = 'the network is not there';
 function runOver(answers: Answers): Run {
   const purposes: [string, SpacePurpose][] = [];
   const counts: [string, number][] = [];
+  const sowings: [string, string][] = [];
   let ledger = answers.identities ?? NO_LEDGER;
   let reads = 0;
-  const refuse = (): boolean => purposes.length + counts.length === answers.refuseAfter;
+  const refuse = (): boolean =>
+    purposes.length + counts.length + sowings.length === answers.refuseAfter;
   return {
     purposes,
     counts,
+    sowings,
     reads: () => reads,
     steps: {
       readIdentities: () => Promise.resolve(ledger.spaces),
@@ -127,6 +141,11 @@ function runOver(answers: Answers): Run {
       setCount: (plantingId, count) => {
         if (refuse()) return Promise.resolve({ error: { message: REFUSAL } });
         counts.push([plantingId, count]);
+        return Promise.resolve({ error: null });
+      },
+      setSown: (plantingId, startedAt) => {
+        if (refuse()) return Promise.resolve({ error: { message: REFUSAL } });
+        sowings.push([plantingId, startedAt]);
         return Promise.resolve({ error: null });
       },
     },
@@ -201,5 +220,32 @@ describe('publishEdits', () => {
     const run = runOver({ readThrows: true });
 
     expect(await publishEdits(run.steps, request([PURPOSE]))).toStrictEqual([]);
+  });
+
+  it('tells the account a seed is in the ground, as the instant the column holds', async () => {
+    const run = runOver({ identities: LEDGER });
+
+    const sent = await publishEdits(run.steps, request([SOWN]));
+
+    expect(sent).toStrictEqual([SOWN]);
+    expect(run.sowings).toStrictEqual([['0f5f4d4a-0000-4000-8000-000000000011', SOWN_AT]]);
+  });
+
+  it('leaves a seed behind where nothing can name the plant, and sends the rest', async () => {
+    const run = runOver({
+      identities: withSpaceIdentity(NO_LEDGER, SPACE.id, { ...MINTED, plantings: undefined }),
+    });
+
+    const sent = await publishEdits(run.steps, request([SOWN, PURPOSE]));
+
+    expect(sent).toStrictEqual([PURPOSE]);
+    expect(run.sowings).toStrictEqual([]);
+  });
+
+  it('stops at a refused seed, so the count behind it stays owed', async () => {
+    const run = runOver({ identities: LEDGER, refuseAfter: 0 });
+
+    expect(await publishEdits(run.steps, request([SOWN, FIRST_COUNT]))).toStrictEqual([]);
+    expect(run.counts).toStrictEqual([]);
   });
 });
