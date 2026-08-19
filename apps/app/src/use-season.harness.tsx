@@ -91,6 +91,10 @@ const HARNESS_HANDLE: SeasonHandle = {
     // The same again. The one screen of adding a plant is photographed by
     // naming it, so a run reaches it without ever finishing the flow.
   },
+  sow: () => {
+    // The same again. A harness run answers nothing, so no sowing job is ever
+    // completed and no planting ever goes into the ground mid-run.
+  },
   addSpace: () => {
     // The same again. Every screen of adding a space is photographed by naming
     // it, so a run reaches all six without ever finishing the flow.

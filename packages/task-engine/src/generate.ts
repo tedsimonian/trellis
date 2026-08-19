@@ -1115,6 +1115,26 @@ function stageBeforePlantingOut(crop: CropRecord): CropStage | undefined {
 }
 
 /**
+ * True where the record leaves no doubt that a crop is raised under cover.
+ *
+ * `propagation_methods` is the record's own account of how this crop can be
+ * started. A crop that lists direct sowing can be in the ground from the day it
+ * was sown, and nothing on the planting says which of the two routes the
+ * gardener took, so a stage before planting out means one thing for a broccoli
+ * seed in a bed and another for the same seed in a tray. A crop that lists no
+ * direct sowing at all has only the one route and every stage before planting
+ * out is spent indoors.
+ */
+function raisedOnlyUnderCover(crop: CropRecord): boolean {
+  return !crop.sowing.propagation_methods.includes('direct_sow');
+}
+
+/** Where one stage sits on the spine, or -1 where the record does not carry it. */
+function stageIndex(crop: CropRecord, stageKey: string): number {
+  return crop.stages.findIndex((stage) => stage.stage_key === stageKey);
+}
+
+/**
  * True while this planting is still under cover rather than in the garden.
  *
  * A tray on a windowsill sits inside an outdoor space in the model, because the
@@ -1125,9 +1145,24 @@ function stageBeforePlantingOut(crop: CropRecord): CropStage | undefined {
  *
  * A crop that is only ever direct sown publishes no planting-out stage, so this
  * is false for it and every rule runs exactly as it always did.
+ *
+ * **The stage a plant waits at is not the only stage it spends indoors.** A seed
+ * sown under cover enters the first stage of its own spine on the day it goes
+ * into the tray, and every stage from there to planting out is spent on the same
+ * windowsill. That only became reachable when answering a sowing job started
+ * moving a planting to `active`, on 19 August 2026, and until it did, the one
+ * active planting under cover was a bought plant, which starts at the waiting
+ * stage. Widened only where the record leaves no doubt; see
+ * `raisedOnlyUnderCover`, and the gap it names is why a crop that can be started
+ * either way is still read exactly as it was.
  */
 function isUnderCover(crop: CropRecord, planting: Planting): boolean {
-  return planting.current_stage_key === stageBeforePlantingOut(crop)?.stage_key;
+  const waiting = stageBeforePlantingOut(crop);
+  if (waiting === undefined) return false;
+  if (planting.current_stage_key === waiting.stage_key) return true;
+  if (!raisedOnlyUnderCover(crop)) return false;
+  const at = stageIndex(crop, planting.current_stage_key);
+  return at >= 0 && at < stageIndex(crop, waiting.stage_key);
 }
 
 /**
