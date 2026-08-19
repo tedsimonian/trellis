@@ -1838,6 +1838,12 @@ Every entry now names the band or box its own sentence is about, with the seam m
 One entry is whole-picture, `signin`, because `repo` is a photograph of the old repository screen and carries no authority to judge anything against; `divergences.test.ts` fails on a second.
 `docs/visual-comparison-register-regions-2026-08-14.md` holds what each surface scores once judged.
 
+**A band that stops at the edge of the picture has one seam and needs two.**
+`onboarding-plants` ran from the foot of its title to the foot of the frame until 2026-08-19, so the pair was judged on a sixth of itself and printed shape 1.000 over the chrome every onboarding screen draws.
+The crops are now excused between two measured rows, the first crop card and the strip the phone reserves at the foot, which is `HOME_BAR_STRIP` in `device.ts` and is the head strip's opposite number.
+The share judged went from 17 to 32 per cent, the shape fell from 1.000 to 0.907 and the pair still matches, and the 4dp the app puts under that screen's title is inside the judgement for the first time.
+`docs/visual-comparison-plant-list-seam-2026-08-19.md` is the run; `onboarding-shortlist` and `season-sheet` are the two bands still running to the frame edge and neither is measured.
+
 **The browser antialiases the two sides differently, so the harness turns subpixel text off.**
 Chrome picks text antialiasing per page: the prototype is a plain document and gets LCD subpixel rendering, the app is composited by `react-native-web` and gets greyscale, and every glyph edge is therefore coloured differently before either side has drawn anything wrong.
 Measured 2026-08-18: the prototype photographed against itself, same page and same browser, scored colour 0.727 where it can only be 1.000.
