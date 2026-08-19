@@ -27,10 +27,13 @@ import { type AppSurface } from './surfaces.js';
  * through the DOM, so a step written once means the same thing on both routes.
  *
  * **What it cannot do is why some surfaces are refused.** A browser run reaches
- * a stand-in by writing a mark into `localStorage` before the bundle loads.
- * Hermes has no `localStorage`, so on a phone every one of those marks reads as
- * absent and the stand-in delegates to the real module. `unreachableReason`
- * below is that limit, written down surface by surface.
+ * a stand-in by writing a mark into `localStorage` from outside the app, before
+ * the bundle loads. A phone has that store too, since 19 August 2026, but the
+ * app installs it for itself in `harness-device-storage.harness.ts` and it lives
+ * inside the process, so nothing this route can run has anywhere to write a
+ * mark. Every one of them therefore reads as absent and the stand-in delegates
+ * to the real module. `unreachableReason` below is that limit, written down
+ * surface by surface.
  */
 
 /**
@@ -701,11 +704,12 @@ export function subjectsOf(surface: AppSurface): readonly Subject[] {
  * Why a surface cannot be reached by driving a phone, when it cannot.
  *
  * Every reason but two is the same fact wearing a different name: a stand-in is
- * chosen by a mark the browser route writes into `localStorage` before the
- * bundle loads, and Hermes has no `localStorage`, so on a phone that mark reads
- * as absent and the real module runs. The stand-ins are listed one by one
- * anyway, because "which surfaces it cannot reach and why" is a question a
- * reviewer asks about a named surface rather than about a mechanism.
+ * chosen by a mark the browser route writes from outside the app before the
+ * bundle loads, and on a phone the store holding those marks is inside the app's
+ * own process, so nothing here can write one and the real module runs. The
+ * stand-ins are listed one by one anyway, because "which surfaces it cannot
+ * reach and why" is a question a reviewer asks about a named surface rather than
+ * about a mechanism.
  *
  * The two exceptions are refusals rather than limits. The phone belongs to a
  * gardener, and a harness that borrows it must not sign them out of it or write
@@ -725,35 +729,35 @@ const CANNOT_DRIVE: readonly {
   },
   {
     holds: (surface) => surface.onboardingAt !== undefined,
-    why: 'onboarding is opened by naming a screen, and `use-onboarding.harness.ts` reads that name out of `localStorage`, which Hermes does not have',
+    why: 'onboarding is opened by naming a screen, and `use-onboarding.harness.ts` reads that name out of a store only the app itself can write on a phone',
   },
   {
     holds: (surface) => surface.authAt !== undefined,
-    why: 'the sign-in and sign-out states are driven by `google-auth.harness.ts`, which reads its state out of `localStorage`, which Hermes does not have',
+    why: 'the sign-in and sign-out states are driven by `google-auth.harness.ts`, which reads its state out of a store only the app itself can write on a phone',
   },
   {
     holds: (surface) => surface.fixtureGarden !== undefined,
-    why: 'it is drawn on the fixture garden, which `use-garden.harness.ts` links in off a mark in `localStorage`, which Hermes does not have',
+    why: 'it is drawn on the fixture garden, which `use-garden.harness.ts` links in off a mark only the app itself can write on a phone',
   },
   {
     holds: (surface) => surface.notificationsAt !== undefined,
-    why: 'the refused state is answered by `use-permission.harness.ts` off a mark in `localStorage`, which Hermes does not have, and a phone cannot be driven into a refusal it has already been asked about',
+    why: 'the refused state is answered by `use-permission.harness.ts` off a mark only the app itself can write on a phone, and without one that stand-in hands the question to the platform, which cannot be driven into a refusal it has already been asked about',
   },
   {
     holds: (surface) => surface.reachAt !== undefined,
-    why: 'the account behind the daily-message row is answered by `reach-account.harness.ts` off a mark in `localStorage`, which Hermes does not have',
+    why: 'the account behind the daily-message row is answered by `reach-account.harness.ts` off a mark only the app itself can write on a phone, and without one that stand-in reads the real account',
   },
   {
     holds: (surface) => surface.diaryLoading === true,
-    why: 'the diary is held unread by `use-diary.harness.ts` off a mark in `localStorage`, which Hermes does not have',
+    why: 'the diary is held unread by `use-diary.harness.ts` off a mark only the app itself can write on a phone',
   },
   {
     holds: (surface) => surface.noticeAt !== undefined,
-    why: "the quiet strip's state is named by `notice.harness.ts` off a mark in `localStorage`, which Hermes does not have, and four of the five cannot be arrived at on a phone either",
+    why: "the quiet strip's state is named by `notice.harness.ts` off a mark only the app itself can write on a phone, and four of the five cannot be arrived at on a phone either",
   },
   {
     holds: (surface) => surface.gardenReadAt !== undefined,
-    why: "what the read of the gardener's garden answered is named by `restore.harness.ts` off a mark in `localStorage`, which Hermes does not have, and a phone holds a real session whose read really succeeds",
+    why: "what the read of the gardener's garden answered is named by `restore.harness.ts` off a mark only the app itself can write on a phone, and without one the read really happens and has an answer of its own",
   },
   {
     holds: (surface) => surface.answersAJob === true,

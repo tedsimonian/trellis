@@ -1717,7 +1717,7 @@ A locked phone is named and the run stops, because unlocking somebody else's han
 Three facts about the captain's handset are load bearing and are written up in `tools/visual-harness/README.md`.
 It is a fold with two panels at 707dp and 369dp, so both are photographed, the side label carries the width, and a capture is never resampled onto the 412dp the design system draws.
 A logical display id is not a screen: the window manager calls whichever panel is in use display 0, so `screencap -d` is given the physical `uniqueId` instead.
-And 33 of the 48 surfaces cannot be reached at all, because every browser-side stand-in is linked in off a `localStorage` mark and Hermes has none.
+And 33 of the 48 surfaces cannot be reached at all, because a stand-in is chosen by a mark the browser route writes from outside the app and the store holding those marks on a phone is inside the app's own process.
 
 **A divergence excuses a region, never a whole picture.**
 `tools/visual-harness/src/divergences.ts` is the register and `register.ts` is its rules.
@@ -1780,6 +1780,14 @@ The rule is written against the request and never against the file that wrote it
 The app then died at load with `Maximum call stack size exceeded`, drew nothing at all, and the harness reported it as a bundling failure after waiting the full ten minutes out.
 Measured 2026-08-12; the served bundle held `src/use-season.harness.tsx` carrying its own module id in its dependency list and no `src/use-season.tsx` anywhere.
 `eslint.config.mjs` exempts `*.harness.ts` and `*.harness.tsx` from the no-extension rule for exactly this, and nothing else.
+
+**The harness flag decides which stand-in is in the bundle; the platform decides what it answers where no state was named.**
+`apps/app/src/harness-device-storage.ts` is a seam with nothing in it, imported first in `index.ts`, and the stand-in beside it puts a synchronous in-memory `Storage` on `globalThis` before any other module body runs, because a stand-in reads storage while it is being imported and imports evaluate in order.
+That is what makes the flag reach a phone at all: Hermes has no `localStorage`, so until 19 August 2026 all nine of the stand-ins that answer a mark had only ever read through their own `catch`.
+Seven of them delegate there and were merely dead, and four answered something instead, each making a device picture less true rather than more, so each now reads the platform too.
+`safe-area.harness.tsx` and `read-build-identity.harness.ts` state what a browser cannot measure and leave a phone to answer for itself; `notify/use-permission.harness.ts` and `you/reach-account.harness.ts` answer the read a browser cannot make and hand a phone's to the real module.
+`session/store.harness.ts` is the same rule inverted: a browser keeps the app's own store, because the route seeds a stub session into it from outside, and a phone holds that same stub in memory because nothing outside the app can write its keystore.
+None of it is in a shipped bundle and `apps/app/harness-inertness.test.ts` is the gate: the seam compiles to an empty module body, and no real module anywhere in the app names a stand-in.
 
 **The browser can only write into the system temporary directory.**
 It takes the picture from its own sandboxed process, so `chrome-devtools-axi screenshot` anywhere else prints the path, exits 0 and leaves nothing behind.

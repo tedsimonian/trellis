@@ -201,7 +201,7 @@ describe('what a phone can be driven to', () => {
 
   it.each([
     ['signin', 'sign the gardener out'],
-    ['onboarding-live', 'localStorage'],
+    ['onboarding-live', 'use-onboarding.harness.ts'],
     ['season-sheet-garden', 'fixture garden'],
     ['account-working', 'google-auth.harness.ts'],
     ['daily-message', 'reach-account.harness.ts'],
