@@ -57,8 +57,14 @@ const heldContainerSchema = z.object({
  * ask for are the same four described once.
  */
 const heldSpaceSchema = heldSpaceIdentitySchema.extend({
-  /** The embedded `locations` row, which PostgREST hands over as an object. */
-  locations: z.object({ climate_cell_key: z.string().nullable() }),
+  /**
+   * The embedded `locations` row, which PostgREST hands over as an object.
+   *
+   * Its identity as well as its cell, because a space recognised here is a
+   * space the ledger is about to name, and a bed added afterwards attaches to
+   * the place that space sits in. See `add_space` in `0021_add_space.sql`.
+   */
+  locations: z.object({ id: z.string().min(1), climate_cell_key: z.string().nullable() }),
   containers: z.array(heldContainerSchema),
 });
 
@@ -200,7 +206,11 @@ export function recogniseSpace(
   if (answering.length > 1) return ALIKE;
   return {
     kind: 'linked',
-    minted: { space: only.id, containers: linkedContainers(space.containers, only.containers) },
+    minted: {
+      space: only.id,
+      location: only.locations.id,
+      containers: linkedContainers(space.containers, only.containers),
+    },
   };
 }
 

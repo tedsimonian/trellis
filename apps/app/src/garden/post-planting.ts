@@ -37,7 +37,7 @@ const WRITE_TIMEOUT_MS = 10_000;
  * space owns. Nothing here is a column the read policies do not already allow.
  */
 const HELD_SPACE_COLUMNS =
-  'id,name,exposure,placement,locations!inner(climate_cell_key),containers(id,kind,label)';
+  'id,name,exposure,placement,locations!inner(id,climate_cell_key),containers(id,kind,label)';
 
 /**
  * Hands one planting to `add_planting`.

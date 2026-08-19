@@ -319,6 +319,22 @@ export interface NewPlanting extends PlantingColumns {
 }
 
 /**
+ * One space, its greenhouse profile, its containers and its plantings.
+ *
+ * The part of a garden that a bed added afterwards is all of. Described once
+ * and carried by both documents below, because `0021_add_space.sql` writes
+ * those four tables from one function and describing their columns twice here
+ * would put back the drift that split is for.
+ */
+export interface NewSpaceContents {
+  readonly space: SpaceColumns;
+  /** Null on every space that is not a greenhouse, which is what the schema requires. */
+  readonly greenhouse: GreenhouseColumns | null;
+  readonly containers: readonly NewContainer[];
+  readonly plantings: readonly NewPlanting[];
+}
+
+/**
  * A whole new garden, as one document.
  *
  * The argument `create_garden` takes. One document rather than six calls,
@@ -327,14 +343,9 @@ export interface NewPlanting extends PlantingColumns {
  * for an empty bed, and there is no second call to tidy it up. One function
  * call is one transaction, so the garden either arrives or does not.
  */
-export interface NewGarden {
+export interface NewGarden extends NewSpaceContents {
   readonly climate_cell: ClimateCellColumns;
   readonly location: LocationColumns;
-  readonly space: SpaceColumns;
-  /** Null on every space that is not a greenhouse, which is what the schema requires. */
-  readonly greenhouse: GreenhouseColumns | null;
-  readonly containers: readonly NewContainer[];
-  readonly plantings: readonly NewPlanting[];
   /**
    * The week the gardener said they have, or null where nobody asked.
    *
@@ -352,14 +363,34 @@ export interface NewGarden {
 }
 
 /**
- * The identities `create_garden` minted, as it hands them back.
+ * One space for a place that already exists, as one document.
+ *
+ * The argument `add_space` takes. It is the same four tables a garden document
+ * describes below the location, addressed differently: a garden mints its own
+ * place and this names the place the database already holds, by the identity it
+ * minted for it.
+ *
+ * The place is named here rather than in a parameter of its own for the reason
+ * `add_planting` names its space inside its document: `location_id` is a column
+ * of `garden_spaces` that no document maps, so the function reads it by name
+ * and checks it rather than letting it through a `jsonb_to_record` column list.
+ */
+export interface NewSpace extends NewSpaceContents {
+  /** The place it joins, which the function checks the caller owns. */
+  readonly location_id: string;
+}
+
+/**
+ * The identities a garden write minted, as it hands them back.
  *
  * A garden is six rows across five tables and the phone that built it holds
  * none of their identifiers: it keys its own copy on identifiers it minted
- * itself, before the call. Two of those rows are what a later write needs.
+ * itself, before the call. Three of those rows are what a later write needs.
  * `add_planting` takes a space and a container, so a garden whose identities
  * were thrown away is a garden nothing can be added to, which is what the phone
- * was left with until `0019_garden_identities.sql`.
+ * was left with until `0019_garden_identities.sql`. `add_space` takes a place,
+ * so a garden whose place was thrown away is a garden that mints a second one
+ * every time a bed is added to it.
  *
  * The containers are keyed by the `key` the caller's own document gave each one,
  * so reading the map needs nothing the caller did not send. Those keys are still
@@ -372,6 +403,16 @@ export interface NewGarden {
 export interface MintedGarden {
   /** The `garden_spaces` row it wrote. */
   readonly space: string;
+  /**
+   * The `locations` row the space sits in, or absent where nothing named it.
+   *
+   * Absent is a ledger entry written before the place travelled, or one written
+   * against a project that has not had `0021_add_space.sql` applied yet. Both
+   * mean the same thing to a caller: this handset cannot name the garden's
+   * place, so a bed added to it is written with a place of its own rather than
+   * attached to one that might not be there.
+   */
+  readonly location?: string | undefined;
   /** Each `containers` row it wrote, under the `key` the document gave it. */
   readonly containers: Readonly<Record<string, string>>;
 }
@@ -388,20 +429,23 @@ export interface NewGardenInput {
 }
 
 /**
- * A garden, as the one document `create_garden` writes it from.
+ * The space, its greenhouse profile, its containers and its plantings.
  *
- * @param input - The garden, its measured cell and the crops it plants.
- * @returns The document.
- * @throws {Error} When the garden plants a crop no record was supplied for,
+ * One derivation, carried by both documents, because one function writes those
+ * four tables. See `NewSpaceContents`.
+ *
+ * @param space - The garden the answers or the fixture declare.
+ * @param crops - The curated record behind every crop it plants, keyed by slug.
+ * @returns The four parts.
+ * @throws {Error} When the space plants a crop no record was supplied for,
  *   which is a caller that read its catalogue wrong rather than anything a
  *   gardener can cause.
  */
-export function newGarden(input: NewGardenInput): NewGarden {
-  const { space, cell, crops } = input;
+function spaceContents(
+  space: GardenSpace,
+  crops: ReadonlyMap<string, CropRecord>,
+): NewSpaceContents {
   return {
-    time_budget: input.timeBudget ?? null,
-    climate_cell: climateCellColumns(cell),
-    location: locationColumns(space),
     space: spaceColumns(space),
     greenhouse: space.greenhouse === undefined ? null : greenhouseColumns(space.greenhouse),
     containers: space.containers.map((container) => ({
@@ -413,6 +457,50 @@ export function newGarden(input: NewGardenInput): NewGarden {
       crop_slug: planting.crop_slug,
       ...plantingColumns(planting, recordFor(planting, crops)),
     })),
+  };
+}
+
+/**
+ * A garden, as the one document `create_garden` writes it from.
+ *
+ * @param input - The garden, its measured cell and the crops it plants.
+ * @returns The document.
+ * @throws {Error} When the garden plants a crop no record was supplied for.
+ */
+export function newGarden(input: NewGardenInput): NewGarden {
+  const { space, cell, crops } = input;
+  return {
+    time_budget: input.timeBudget ?? null,
+    climate_cell: climateCellColumns(cell),
+    location: locationColumns(space),
+    ...spaceContents(space, crops),
+  };
+}
+
+/** Everything one new space is built from. */
+export interface NewSpaceInput {
+  /** The place it joins, which the account already holds. */
+  readonly location_id: string;
+  readonly space: GardenSpace;
+  /** The curated record behind every crop the space plants, keyed by slug. */
+  readonly crops: ReadonlyMap<string, CropRecord>;
+}
+
+/**
+ * A space, as the one document `add_space` writes it from.
+ *
+ * No climate cell and no place of its own, because the place it names already
+ * carries both. That is also why a handset holding no measurement can still
+ * hand over a bed: there is nothing left for it to measure.
+ *
+ * @param input - The place, the space and the crops it plants.
+ * @returns The document.
+ * @throws {Error} When the space plants a crop no record was supplied for.
+ */
+export function newSpace(input: NewSpaceInput): NewSpace {
+  return {
+    location_id: input.location_id,
+    ...spaceContents(input.space, input.crops),
   };
 }
 
@@ -535,6 +623,14 @@ export const heldPlantingSchema = z.object({
 
 /** One `locations` row, as the space that sits in it embeds it. */
 export const heldLocationSchema = z.object({
+  /**
+   * The row's own identity, which is what a bed added later attaches to.
+   *
+   * Read back rather than remembered, because a handset that has only ever read
+   * a garden minted none of its identifiers. See `add_space` in
+   * `0021_add_space.sql`.
+   */
+  id: z.string().min(1),
   label: z.string(),
   latitude: z.number(),
   longitude: z.number(),

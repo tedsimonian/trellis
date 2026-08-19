@@ -5,23 +5,26 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import { loadSeason } from '../day/season';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
-import { mintedIn, writeGarden, type CreateGardenCall } from '../onboarding/publish';
+import {
+  mintedIn,
+  writeGarden,
+  writeSpace,
+  type AddSpaceCall,
+  type CreateGardenCall,
+  type GardenWriteOutcome,
+} from '../onboarding/publish';
 import { plantingFor } from './add-planting';
 import { settleHandset, type ClaimSteps } from './claim';
 import { curatedCrop, gardenSpaceOf } from './garden.test-helper';
 import {
   claimedBy,
+  placeFor,
   withSpaceIdentity,
   NO_LEDGER,
   type GardenIdentities,
   type GardenLedger,
 } from './identities';
-import {
-  measuredCellFor,
-  withMeasuredCell,
-  NO_MEASURED_CELLS,
-  type MeasuredCells,
-} from './measured-cells';
+import { withMeasuredCell, NO_MEASURED_CELLS, type MeasuredCells } from './measured-cells';
 import {
   publishPlantings,
   type AddPlantingCall,
@@ -120,6 +123,16 @@ function createGardenOver(db: ProbeDatabase): CreateGardenCall {
   };
 }
 
+/** `add_space`, called the way the phone calls it. */
+function addSpaceOver(db: ProbeDatabase): AddSpaceCall {
+  return async (space) => {
+    const rows = await db.query<{ minted: unknown }>(`SELECT add_space($1::jsonb) AS minted;`, [
+      JSON.stringify(space),
+    ]);
+    return { data: rows.rows[0]?.minted ?? null, error: null };
+  };
+}
+
 /** `add_planting`, called the way the phone calls it. */
 function addPlantingOver(db: ProbeDatabase): AddPlantingCall {
   return async (planting) => {
@@ -159,6 +172,7 @@ const SPACES_SQL = `
          s.shade_level::text AS shade_level, s.grow_light::text AS grow_light,
          to_jsonb(s.created_at) #>> '{}' AS created_at,
          jsonb_build_object(
+           'id', l.id::text,
            'label', l.label, 'latitude', l.latitude, 'longitude', l.longitude,
            'timezone', l.timezone, 'country', l.country, 'admin1', l.admin1,
            'source', l.source::text, 'climate_cell_key', l.climate_cell_key) AS locations,
@@ -301,32 +315,21 @@ async function plantingDaysIn(db: ProbeDatabase, spaceName: string): Promise<rea
 }
 
 /**
- * Hands one space over the way both flows that build one do, and writes down
- * what the database called it.
+ * Writes down what the account called a space, which is what both flows do
+ * after the write and before anything else.
  *
- * `writeGarden` is the whole of that write on both paths. Setting up and adding
- * a bed afterwards differ in what they are holding when they reach it, which is
- * what the two callers below say, and not in what they send.
- *
- * @param db - The database.
  * @param device - The handset the identities are written down on.
  * @param space - The space.
- * @param cell - The measured cell to send with it.
+ * @param written - What the write answered.
+ * @throws {Error} When the write answered with no identities.
  */
-async function handOver(
-  db: ProbeDatabase,
+async function recordHandOver(
   device: Device,
   space: GardenSpace,
-  cell: ClimateCell,
+  written: GardenWriteOutcome,
 ): Promise<void> {
-  const written = await writeGarden(createGardenOver(db), {
-    space,
-    cell,
-    crops: CROPS,
-    timeBudget: TIME_BUDGET,
-  });
   const minted = mintedIn(written);
-  if (minted === null) throw new Error('create_garden answered with no identities.');
+  if (minted === null) throw new Error('the write answered with no identities.');
   await device.write.remember(space.id, minted);
   device.plant({ [space.id]: minted });
 }
@@ -335,33 +338,43 @@ async function handOver(
 async function setUpGarden(db: ProbeDatabase, device: Device, space: GardenSpace): Promise<void> {
   // The place step derives the cell and writes it down before any of the rest
   // is answered, because nothing can state it again. `use-onboarding.ts` does
-  // it in `settle`, and it is what the bed below is handed over with.
+  // it in `settle`, and it is what a garden with no place behind it is handed
+  // over with.
   device.measure(CELL);
-  await handOver(db, device, space, CELL);
+  const written = await writeGarden(createGardenOver(db), {
+    space,
+    cell: CELL,
+    crops: CROPS,
+    timeBudget: TIME_BUDGET,
+  });
+  await recordHandOver(device, space, written);
 }
 
 /**
  * Describes a whole new bed the way the Garden tab's own flow describes one.
  *
- * The place is not asked for a second time: `onboarding/carry-over.ts` carries
- * it over from the season, and the season carries the guarded reading rather
- * than the measurement. So the cell that travels is read back off this handset
- * by the carried cell's own key, which is what `use-onboarding.ts` does, and a
- * handset holding no measurement sends nothing at all rather than a guess.
+ * The place is not asked for a second time, and it is not written a second time
+ * either: `onboarding/carry-over.ts` carries the gardener's answers over, and
+ * the ledger names the `locations` row their garden already sits in, so the bed
+ * joins it through `add_space`. That is the decision `handOver` in
+ * `use-onboarding.ts` makes, made here the same way.
+ *
+ * No cell travels with it, because the place it joins already names one.
  *
  * @param db - The database.
  * @param device - The handset.
  * @param space - The bed the gardener described.
- * @throws {Error} When this handset kept no measurement for the garden's place.
+ * @throws {Error} When this handset can name no place the bed could join.
  */
 async function describeAnotherBed(
   db: ProbeDatabase,
   device: Device,
   space: GardenSpace,
 ): Promise<void> {
-  const measured = measuredCellFor(device.measured(), CELL.cell_key);
-  if (measured === null) throw new Error('This handset kept no measurement to send.');
-  await handOver(db, device, space, measured);
+  const place = placeFor(await device.write.readIdentities());
+  if (place === null) throw new Error('This handset names no place a bed could join.');
+  const written = await writeSpace(addSpaceOver(db), { space, location: place, crops: CROPS });
+  await recordHandOver(device, space, written);
 }
 
 /** Adds one plant to a space the way the Garden tab does. */
@@ -648,20 +661,23 @@ describe('a bed described after setting up', () => {
   });
 
   it('reaches the account when it is described on a handset that has just read one back', async () => {
-    // The measurement is the whole of this case. A phone that has only ever
-    // read a garden back never derived a cell, and the season it holds carries
-    // the guarded reading rather than the measurement, so without the one the
-    // read hands over there is nothing honest to send and the bed would stay on
-    // the handset.
+    // What the read hands over is the whole of this case. A phone that has only
+    // ever read a garden back minted none of its identifiers, so without the
+    // place that read names there is nothing for a bed to join and it would
+    // stay on the handset. It measured nothing either, and no longer needs to:
+    // the place it joins already names the cell.
     await signIn(db, gardenerA);
     const phone = deviceOver(db);
-    expect(phone.measured()).toStrictEqual(NO_MEASURED_CELLS);
 
     const read = restoredBy(
       await restoreGarden(readStepsOver(db), { now: NOW, catalogue: CROP_CATALOGUE }),
     );
     phone.plant(Object.fromEntries(read.identities.map((one) => [one.spaceId, one.minted])));
-    phone.measure(read.measured);
+    // The measurement the read hands back is what a garden with no place behind
+    // it is caught up with, and `use-restore.ts` writes it down. Nothing here
+    // does, which is what makes the next line a claim about the place alone.
+    expect(read.measured.cell_key).toBe(CELL.cell_key);
+    expect(phone.measured()).toStrictEqual(NO_MEASURED_CELLS);
 
     const third = spaceOf('space-described-on-a-new-handset', 'The bed described on the new phone');
     await describeAnotherBed(db, phone, third);

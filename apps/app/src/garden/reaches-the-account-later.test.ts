@@ -5,7 +5,7 @@ import type { ClimateCell, GardenSpace } from '@trellis/domain';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { loadSeason } from '../day/season';
-import type { CreateGardenCall } from '../onboarding/publish';
+import type { AddSpaceCall, CreateGardenCall } from '../onboarding/publish';
 
 import { catchUpGarden, type CatchUpSteps } from './catch-up';
 import { curatedCrop, gardenSpaceOf } from './garden.test-helper';
@@ -78,6 +78,16 @@ function createGardenOver(db: ProbeDatabase): CreateGardenCall {
   };
 }
 
+/** `add_space`, called the way the phone calls it. */
+function addSpaceOver(db: ProbeDatabase): AddSpaceCall {
+  return async (space) => {
+    const rows = await db.query<{ minted: unknown }>(`SELECT add_space($1::jsonb) AS minted;`, [
+      JSON.stringify(space),
+    ]);
+    return { data: rows.rows[0]?.minted ?? null, error: null };
+  };
+}
+
 /**
  * The read the catch-up makes, as SQL that answers in PostgREST's own shape.
  *
@@ -90,7 +100,8 @@ function readSpacesOver(db: ProbeDatabase): ReadSpacesCall {
     const rows = await db.query<Record<string, unknown>>(
       `SELECT s.id::text AS id, s.name, s.exposure::text AS exposure,
               s.placement::text AS placement,
-              jsonb_build_object('climate_cell_key', l.climate_cell_key) AS locations,
+              jsonb_build_object(
+                'id', l.id::text, 'climate_cell_key', l.climate_cell_key) AS locations,
               coalesce((SELECT jsonb_agg(jsonb_build_object(
                           'id', c.id::text, 'kind', c.kind::text, 'label', c.label))
                         FROM containers c WHERE c.garden_space_id = s.id), '[]'::jsonb) AS containers
@@ -117,6 +128,7 @@ function deviceOver(db: ProbeDatabase): Device {
       readIdentities: () => Promise.resolve(ledger.spaces),
       readSpaces: readSpacesOver(db),
       createGarden: createGardenOver(db),
+      addSpace: addSpaceOver(db),
       remember: (spaceId: string, minted: MintedGarden) => {
         ledger = withSpaceIdentity(ledger, spaceId, minted);
         return Promise.resolve();
@@ -132,6 +144,12 @@ async function spacesNamed(db: ProbeDatabase, name: string): Promise<number> {
     `SELECT count(*)::text AS held FROM garden_spaces WHERE name = $1;`,
     [name],
   );
+  return Number(rows.rows[0]?.held ?? '0');
+}
+
+/** How many places the signed-in gardener owns, which is what must not grow. */
+async function placesHeld(db: ProbeDatabase): Promise<number> {
+  const rows = await db.query<{ held: string }>(`SELECT count(*)::text AS held FROM locations;`);
   return Number(rows.rows[0]?.held ?? '0');
 }
 
@@ -271,5 +289,22 @@ describe('a garden built with no network', () => {
     expect([...outcome.written].sort()).toStrictEqual([first.id, second.id].sort());
     expect(await spacesNamed(db, first.name)).toBe(1);
     expect(await spacesNamed(db, second.name)).toBe(1);
+  });
+
+  it('hands over one place however many beds the handset held', async () => {
+    // Three beds and one town, which is what the gardener typed once. The first
+    // bed of the run makes the place and the two after it join it, so the
+    // account ends up with the place the product itself never asks for twice.
+    await signIn(db, gardenerA);
+    const before = await placesHeld(db);
+    const beds = ['one', 'two', 'three'].map((which) =>
+      spaceOf(`space-three-${which}`, `Bed ${which} of three`),
+    );
+
+    const outcome = await catchUpGarden(deviceOver(db).steps, gardenOf(beds));
+
+    expect([...outcome.written].sort()).toStrictEqual(beds.map((bed) => bed.id).sort());
+    for (const bed of beds) expect(await spacesNamed(db, bed.name)).toBe(1);
+    expect(await placesHeld(db)).toBe(before + 1);
   });
 });

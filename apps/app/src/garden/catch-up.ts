@@ -6,11 +6,14 @@ import { logFailure } from '../log';
 import {
   mintedIn,
   writeGarden,
+  writeSpace,
+  type AddSpaceCall,
   type CreateGardenCall,
   type GardenToWrite,
+  type GardenWriteOutcome,
 } from '../onboarding/publish';
 
-import { mintedFor, type GardenIdentities } from './identities';
+import { mintedFor, placeFor, type GardenIdentities } from './identities';
 import { NO_MEASUREMENT } from './measured-cells';
 import {
   deviceSpaceFingerprint,
@@ -66,6 +69,13 @@ import type { ReadSpacesCall } from './publish-planting';
  * the account is read before anything is sent: a row that answers to the space
  * is that space, so it is written down and nothing new is minted.
  *
+ * **A run hands over one place and as many beds as the handset holds.** Only
+ * `create_garden` mints a `locations` row, so only the first space of a run
+ * reaches it; every space after that joins the place that one made, through
+ * `add_space`. A handset holding four beds that never reached the account would
+ * otherwise put four rows there for the one town the gardener typed once. See
+ * `0021_add_space.sql`.
+ *
  * The rules are here and every call is passed in, which is the split
  * `onboarding/publish.ts`, `garden/publish-planting.ts` and `garden/restore.ts`
  * all keep. Nothing is said to the gardener, for the reason
@@ -81,8 +91,10 @@ export interface CatchUpSteps {
   readonly readIdentities: () => PromiseLike<GardenIdentities>;
   /** The spaces the gardener owns, which is what a garden is recognised against. */
   readonly readSpaces: ReadSpacesCall;
-  /** Hands one garden to `create_garden`. */
+  /** Hands one garden to `create_garden`, which mints the place it sits in. */
   readonly createGarden: CreateGardenCall;
+  /** Hands one bed to `add_space`, for a garden whose place the account holds. */
+  readonly addSpace: AddSpaceCall;
   /** Writes down what the account turned out to call a space. */
   readonly remember: (spaceId: string, minted: MintedGarden) => PromiseLike<void>;
 }
@@ -194,7 +206,7 @@ function unclaimedRows(
   return held.filter((row) => !known.has(row.id));
 }
 
-/** What one run may try, and what it may recognise a space as. */
+/** What one run may try, what it may recognise a space as, and where it is. */
 export interface CatchUpPlan {
   /** The outstanding spaces this handset can tell apart from each other. */
   readonly tryable: readonly GardenSpace[];
@@ -202,6 +214,16 @@ export interface CatchUpPlan {
   readonly pool: readonly HeldSpace[];
   /** The outstanding spaces it cannot, which are left exactly where they are. */
   readonly alike: readonly string[];
+  /**
+   * The place the account already holds for this garden, or null where the
+   * ledger names none.
+   *
+   * A space handed over into that place is one `locations` row rather than a
+   * second copy of it. Null is the ordinary case here and is exactly right for
+   * it: a garden that never reached the account has no place there either, so
+   * the first space of a run makes one and the rest join it.
+   */
+  readonly place: string | null;
 }
 
 /**
@@ -234,6 +256,7 @@ export function catchUpPlan(
     tryable: outstanding.filter(alone),
     pool: unclaimedRows(held, identities),
     alike: outstanding.filter((space) => !alone(space)).map((space) => space.id),
+    place: placeFor(identities),
   };
 }
 
@@ -252,29 +275,76 @@ function weekOf(timeBudget: WeeklyTimeBudget | null): Pick<GardenToWrite, 'timeB
   return timeBudget === null ? {} : { timeBudget };
 }
 
+/** What one space's turn came to, and where the garden stands afterwards. */
+interface Settled {
+  readonly outcome: SpaceOutcome;
+  /** The place the account holds for this garden, learned or carried forward. */
+  readonly place: string | null;
+}
+
+/** The place a turn leaves the garden known by: whatever it learned, or what it had. */
+function placeAfter(minted: MintedGarden | null, place: string | null): string | null {
+  return minted?.location ?? place;
+}
+
 /**
- * Mints one garden for a space the account does not hold, and writes down what
- * it was called.
+ * Hands one space to the account.
+ *
+ * **Which write depends on whether the garden already has a place there.** A
+ * run usually has none, because the garden it is catching up never reached the
+ * account at all, and the first space it hands over is what makes one. Every
+ * space after that joins it, because a bed of theirs and the bed before it are
+ * in the same place and `create_garden` would mint a second row saying so. It
+ * is also why the place is threaded through the run rather than read once: the
+ * space that made it was written a moment ago and the ledger read that opened
+ * the run predates it.
  *
  * @param steps - The calls.
  * @param garden - The measurement, the crops and the week.
  * @param space - The space to hand over.
+ * @param place - The place the account already holds, or null.
  * @returns Whether it reached the account.
  */
-async function mintOne(
+async function handOne(
   steps: CatchUpSteps,
   garden: MeasuredGarden,
   space: GardenSpace,
-): Promise<SpaceOutcome> {
-  const written = await writeGarden(steps.createGarden, {
+  place: string | null,
+): Promise<GardenWriteOutcome> {
+  if (place !== null) {
+    return await writeSpace(steps.addSpace, { space, location: place, crops: garden.crops });
+  }
+  return await writeGarden(steps.createGarden, {
     space,
     cell: garden.cell,
     crops: garden.crops,
     ...weekOf(garden.timeBudget),
   });
+}
+
+/**
+ * Writes one space the account does not hold, and writes down what it was
+ * called.
+ *
+ * @param steps - The calls.
+ * @param garden - The measurement, the crops and the week.
+ * @param space - The space to hand over.
+ * @param place - The place the account already holds, or null.
+ * @returns What became of it, and where the garden stands afterwards.
+ */
+async function mintOne(
+  steps: CatchUpSteps,
+  garden: MeasuredGarden,
+  space: GardenSpace,
+  place: string | null,
+): Promise<Settled> {
+  const written = await handOne(steps, garden, space, place);
   const minted = mintedIn(written);
   if (minted !== null) await steps.remember(space.id, minted);
-  return written.kind === 'written' ? 'written' : 'waiting';
+  return {
+    outcome: written.kind === 'written' ? 'written' : 'waiting',
+    place: placeAfter(minted, place),
+  };
 }
 
 /**
@@ -285,28 +355,33 @@ async function mintOne(
  * have landed, and its row answers to this space, so it is written down here
  * instead of being minted a second time.
  *
+ * A space recognised here also names the place its row sits in, so a run that
+ * links one bed and hands over the next knows where the next one goes.
+ *
  * @param steps - The calls.
  * @param garden - The measurement, the crops and the week.
  * @param space - The space.
  * @param pool - The rows it may be recognised as.
- * @returns What became of it.
+ * @param place - The place the account already holds, or null.
+ * @returns What became of it, and where the garden stands afterwards.
  */
 async function settleOne(
   steps: CatchUpSteps,
   garden: MeasuredGarden,
   space: GardenSpace,
   pool: readonly HeldSpace[],
-): Promise<SpaceOutcome> {
+  place: string | null,
+): Promise<Settled> {
   const found = recogniseSpace(space, garden.cell.cell_key, pool);
   if (found.kind === 'alike') {
     logFailure(GARDEN_NOT_CAUGHT_UP, ACCOUNT_HOLDS_ALIKE);
-    return 'waiting';
+    return { outcome: 'waiting', place };
   }
   if (found.kind === 'linked') {
     await steps.remember(space.id, found.minted);
-    return 'linked';
+    return { outcome: 'linked', place: placeAfter(found.minted, place) };
   }
-  return await mintOne(steps, garden, space);
+  return await mintOne(steps, garden, space, place);
 }
 
 /**
@@ -331,8 +406,11 @@ async function settleEach(
     linked: [],
     waiting: [...plan.alike],
   };
+  let place = plan.place;
   for (const space of plan.tryable) {
-    filed[await settleOne(steps, garden, space, plan.pool)].push(space.id);
+    const settled = await settleOne(steps, garden, space, plan.pool, place);
+    filed[settled.outcome].push(space.id);
+    place = settled.place;
   }
   return filed;
 }
