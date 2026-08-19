@@ -466,9 +466,11 @@ The press itself was wrong until a phone ran it: a conditional block guarded onl
 On the cover screen at 369dp the same garden drew the plot, the plant, the list of what each plant needs and the purpose row; unfolded, the tab drew its heading, its one-line summary and the add-space card, and none of the rest.
 That is the responsive work the captain has asked for rather than a defect this route introduced, and it is exactly the kind of thing no browser picture at one width could have shown.
 
-**Three surfaces need a garden that is asking for something.**
-`tasks`, `task-detail` and `task-detail-expanded` are recognised by a job card, and a quiet day draws none.
-They are skipped by name on such a day rather than photographed empty.
+**One surface needs a garden that is asking for something.**
+`tasks` is recognised by a job card, and a quiet day draws none.
+It is skipped by name on such a day rather than photographed empty.
+`task-detail` and `task-detail-expanded` were the other two until 19 August 2026 and are refused on this route now: both are reached by pressing the day's card by name, the name is the job's own words, and the browser route stands them on a fixture garden so that those words are this repository's rather than the calendar's.
+`SURFACES.md` states the trade.
 
 ### What it proves that the browser route does not
 
@@ -539,6 +541,18 @@ A test identifier put in the app for the purpose would have worked and was not n
 The router already publishes the answer, this harness already trusts it for the arrival check after the steps, and a marker the product does not otherwise need is a second claim about where the gardener is.
 
 A surface with no steps is already the one the harness asked for, so it waits on the same `drawnWhen` the shutter checks.
+
+## The two deadlines, and why they differ by a factor of twenty
+
+The gate above and the shutter's own wait afterwards are both the same loop, and they are given ten minutes and half a minute.
+
+The gate pays for a cold web bundle, which measured over eight minutes on a loaded machine, so its ceiling is set well clear of a slow machine and names a real failure rather than pacing anything.
+
+The wait after the steps pays for nothing.
+By the time it runs the bundle is built, the app has painted, the gate has passed and every step has been pressed onto a page that had already stopped moving, so a sentence that is not there within half a minute is not coming.
+It used to share the ten minutes, and on 19 August 2026 that cost a whole run: `diary-filed` waited here for a diary entry the seeded season was never going to file, held the run for its full ten minutes, and then reported a timeout that read like a bundling failure.
+A press is bounded at fifteen seconds already, so this was the one wait in a capture that could go silent for that long.
+The words are a fixture's now and cannot move again, but the class can, so the deadline that ends it is the instrument's rather than one surface's.
 
 ## What proves the picture is of the change
 

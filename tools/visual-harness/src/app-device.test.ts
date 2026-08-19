@@ -54,10 +54,10 @@ describe('a flow that stopped', () => {
     expect(notDrawnToday(surface('tasks'), failure)).toBe('nothing on the phone drew "Not today"');
   });
 
-  it('is a skip when the card a step presses is not on the day at all', () => {
-    const failure = stoppedOn([], 'Assert that "(?i).*Water the.*" is visible');
-    expect(notDrawnToday(surface('task-detail'), failure)).toBe(
-      'nothing on the phone drew "Water the"',
+  it('is a skip when a control a step presses is not on the screen', () => {
+    const failure = stoppedOn([], 'Assert that "(?i).*The whole season.*" is visible');
+    expect(notDrawnToday(surface('season-sheet'), failure)).toBe(
+      'nothing on the phone drew "The whole season"',
     );
   });
 

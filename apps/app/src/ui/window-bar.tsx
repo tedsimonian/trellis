@@ -85,8 +85,15 @@ function percent(share: number): DimensionValue {
   return `${share * AS_PERCENT}%`;
 }
 
-/** Which status hue fills the bar, as the colour roles name it. */
-const FILL_ROLE = {
+/**
+ * Which status hue fills the bar, as the colour roles name it.
+ *
+ * Exported for the drawn test, which reads the painted track back off the
+ * rendered tree and needs to know what colour to look for. `STATUS_INK_ROLE` in
+ * `../day/card` is exported for the same reason and is the ink half of the same
+ * pair.
+ */
+export const FILL_ROLE = {
   growth: 'status.growth.base',
   due: 'status.due.base',
   cold: 'status.cold.base',
@@ -105,8 +112,16 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('labelSmall'),
       color: color('text.muted', scheme),
     },
+    // The whole track, painted in the status hue, with the spent hatch laid over
+    // its leading end. Both horizontal insets, because an absolutely positioned
+    // box with only one of them takes the width of its content, and this one has
+    // no content: `right` alone drew a fill nought pixels wide, so the solid part
+    // the component exists to show never appeared on any bar in the app. Found on
+    // 2026-08-19, comparing a sowing task detail against the same screen in the
+    // design system, where the bar is solid from the notch to the end.
     fill: {
       bottom: 0,
+      left: 0,
       position: 'absolute',
       right: 0,
       top: 0,
@@ -172,7 +187,19 @@ function createStyles(scheme: ColorScheme) {
 /** Both palettes, built once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-/** A hatch of one colour pair, drawn as a repeating pattern behind a rectangle. */
+/**
+ * A hatch of one colour pair, drawn as a repeating pattern behind a rectangle.
+ *
+ * **It states its size twice, and both statements are load bearing.** The style
+ * is what fills the parent on a phone. The two props are what fill it in a
+ * browser, which is where the visual harness photographs this app: an `svg`
+ * element with no width attribute has an intrinsic width of 300 CSS pixels, and
+ * an absolutely positioned replaced element takes its intrinsic width whatever
+ * its insets say. So the spent hatch painted a flat 300 pixels wide however much
+ * of the window was actually spent, which the harness then photographed as the
+ * app's own drawing. Measured on 2026-08-19 on the task detail view: the notch
+ * stood at 22 per cent of the track and the hatch behind it ran to 81 per cent.
+ */
 function Hatch({
   id,
   cell,
@@ -187,7 +214,7 @@ function Hatch({
   readonly groundColor: string;
 }): React.JSX.Element {
   return (
-    <Svg style={StyleSheet.absoluteFill}>
+    <Svg height="100%" style={StyleSheet.absoluteFill} width="100%">
       <Defs>
         <Pattern
           height={cell}

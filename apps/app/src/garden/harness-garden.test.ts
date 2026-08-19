@@ -1,12 +1,17 @@
+import type { Season } from '../day/season';
 import type { Task } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { cardStatus, statusKicker } from '../day/card';
 import { dayBounds } from '../day/calendar';
 import { buildDay } from '../day/day';
+import { taskDetail } from '../day/detail';
 import { METRIC } from '../day/season.test-helper';
 import {
+  HARNESS_SOWING_SEASON,
   HARNESS_TODAY,
+  SOWING_JOB_FILED,
+  SOWING_JOB_HEADLINE,
   STATUS_KEYS,
   STATUS_KICKERS,
   statusSeason,
@@ -70,10 +75,25 @@ function everyHourOfTheDay(): readonly Date[] {
 
 /** The one card a fixture puts on the day, read at one instant of it. */
 function cardOf(status: StatusFixture, at: Date): Task {
-  const day = buildDay(statusSeason(status), HARNESS_TODAY, at, METRIC);
-  const task = day?.tasks[0];
+  return onlyCardOf(statusSeason(status), status, at);
+}
+
+/**
+ * The one card a fixture season puts on the day.
+ *
+ * @param season - The fixture's season.
+ * @param named - What the fixture is called, for the failure.
+ * @param at - The instant the day is read at.
+ * @returns The job on the stage.
+ * @throws {Error} When the fixture released nothing, or released more than one job.
+ */
+function onlyCardOf(season: Season, named: string, at: Date): Task {
+  const day = buildDay(season, HARNESS_TODAY, at, METRIC);
+  const [task, ...rest] = day?.tasks ?? [];
   if (task === undefined)
-    throw new Error(`The ${status} fixture released no job at ${at.toISOString()}.`);
+    throw new Error(`The ${named} fixture released no job at ${at.toISOString()}.`);
+  if (rest.length > 0)
+    throw new Error(`The ${named} fixture released more than one job at ${at.toISOString()}.`);
   return task;
 }
 
@@ -97,3 +117,63 @@ describe('the status fixtures the harness photographs', () => {
     expect(new Set(Object.values(STATUS_KICKERS)).size).toBe(STATUS_KEYS.length);
   });
 });
+
+/**
+ * The sowing fixture, proved to say the two sentences the visual harness is
+ * keyed to, at every hour of the day it photographs.
+ *
+ * `task-detail`, `task-detail-expanded` and `diary-filed` are all reached by
+ * naming the job on the stage: the first two press the card by its headline and
+ * the third waits for the entry that answering it files. Until 19 August 2026
+ * those names were the seeded season's, which is real data replayed against the
+ * wall clock, so a heat run in the recording moved the stack and all three lost
+ * their picture: the two presses went looking for a card that was not there, and
+ * the wait for the entry held the whole run for ten minutes.
+ *
+ * This is what makes that a millisecond instead. The real `buildDay` builds the
+ * day, the real templates write the words, and the real `taskDetail` decides
+ * what the screen behind the card draws, so a fixture that drifted off any of
+ * the three fails here rather than in a capture run.
+ */
+describe('the sowing fixture the harness photographs', () => {
+  it('puts one job on the stage all day, headed with the sentence the harness presses', () => {
+    const said = everyHourOfTheDay().map(
+      (at) => onlyCardOf(HARNESS_SOWING_SEASON, 'sowing', at).headline,
+    );
+
+    expect(new Set(said)).toEqual(new Set([SOWING_JOB_HEADLINE]));
+  });
+
+  it('files the entry the diary surface waits for, all day', () => {
+    const filed = everyHourOfTheDay().map(
+      (at) => onlyCardOf(HARNESS_SOWING_SEASON, 'sowing', at).diary_headline,
+    );
+
+    expect(new Set(filed)).toEqual(new Set([SOWING_JOB_FILED]));
+  });
+
+  it('draws both disclosures the expanded detail surface presses', () => {
+    const detail = detailAtNoon();
+
+    expect(detail.technique?.question).toBe('How do I thin?');
+    expect(detail.whyNow).not.toBeNull();
+  });
+
+  it('draws the figures table the detail surface is a picture of', () => {
+    const detail = detailAtNoon();
+
+    expect(detail.figures.length).toBeGreaterThan(0);
+  });
+});
+
+/** Midday of the day the sowing fixture is drawn on, which every hour above sweeps past. */
+const NOON_HOUR = 12;
+
+/** The task detail view behind the sowing fixture's one card, read at midday. */
+function detailAtNoon(): ReturnType<typeof taskDetail> {
+  const bounds = dayBounds(HARNESS_TODAY);
+  if (bounds === null) throw new Error(`${HARNESS_TODAY} is not a date.`);
+  const at = new Date(bounds.from.getTime() + NOON_HOUR * MILLISECONDS_PER_HOUR);
+  const task = onlyCardOf(HARNESS_SOWING_SEASON, 'sowing', at);
+  return taskDetail(HARNESS_SOWING_SEASON, task, at, METRIC);
+}

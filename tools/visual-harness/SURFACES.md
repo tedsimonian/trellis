@@ -95,9 +95,13 @@ A surface that withholds the season and names no answer draws the out-of-reach s
 The fixture garden stands the whole app on its own season rather than only the Garden tab.
 The season sheet says which space each row's job is in, and it says it only where a garden holds more than one, so the seeded season can never photograph that line.
 
-There are eight fixture gardens, and a surface names which of them it wants.
+There are nine fixture gardens, and a surface names which of them it wants.
 `prototype` is the eight-space garden the design system's own garden cards are drawn on, and it is what every garden surface but one uses.
 `crowded` is one space of twelve beds, and `garden-crowded` is the only surface on it: the prototype's largest space holds fourteen containers of which three ask, so its drawing shortlists to those three and no picture in either catalogue shows what the drawing does when every container it has has to fit one fixed box.
+`sowing` is one bed holding one direct sowing, and the three surfaces reached by acting on the job on the stage stand on it: `task-detail`, `task-detail-expanded` and `diary-filed`.
+Those three are keyed to the job's own words, and until 19 August 2026 the words were the seeded season's, which is real data replayed against the wall clock.
+On 18 August the day opened on a watering job; on 19 August a heat run in the committed recording put another job in front of it, so all three lost their picture and the run with them: the two presses went looking for a card that was not there, and the wait for the filed entry held the run for ten minutes before saying so.
+A direct sowing is the job the fixture states because it is the one family whose template fills every part of the two screens keyed to it: it cites the sowing figures the detail view's table draws, it carries the thinning technique behind the first disclosure, and it writes the connective clause behind the second.
 The other six are one status each, and they exist because `component-status-line.html` settled six statuses on 16 August 2026 with one glyph and one hue apiece, and the season the app opens on releases watering jobs and nothing else.
 Each is one space holding one job, because the day draws at most four cards and a stack would bury whichever status the order put last.
 `apps/app/src/garden/harness-garden.test.ts` runs the real day builder over all six and fails if a window drifts off the status it is named for.
@@ -141,8 +145,8 @@ The task detail view is pushed over the Tasks tab rather than being a fifth dest
 | `notice-refused`          | The same, on the card for an answer the record would not take.                              | None, with nothing under it, and the absence is the specimen.                                                                                                                                                                                                                                    |
 | `season-sheet`            | Stub session, then the ringed control called The whole season.                              | `season-sheet`. The app's season is the seeded one, so it holds fewer jobs than the prototype's picture and the sheet stands at a different height. The register excuses everything below the head strip.                                                                                        |
 | `season-sheet-garden`     | The fixture garden, then the ringed control called The whole season.                        | No prototype counterpart. The prototype draws one garden; this is the same sheet over eight spaces, where each row says which one it is in.                                                                                                                                                      |
-| `task-detail`             | Stub session, then the card on the stage.                                                   | `task-detail`. The seeded day opens on a watering job, so the app's picture has no figures table and no technique. The register excuses the instruction and everything under it, and judges the head down to the window bar's legend.                                                            |
-| `task-detail-expanded`    | The same, then the control called Why now?                                                  | `task-detail-expanded`, with one disclosure open rather than two, for the same reason, and excused in the same place.                                                                                                                                                                            |
+| `task-detail`             | The sowing garden, then the card on the stage.                                              | `task-detail`. Both sides are now a sowing job with a figures table and a technique behind it, and the two jobs are still different crops on different dates.                                                                                                                                    |
+| `task-detail-expanded`    | The same, then the controls called How do I thin? and Why now?                              | `task-detail-expanded`, with both disclosures open, which is what the prototype draws.                                                                                                                                                                                                           |
 | `garden`                  | Stub session, then the Garden tab.                                                          | Whichever of `garden-index`, `garden-space` and `garden-allotment` the seeded garden's scale puts it on, which is `garden-space` today. The seeded garden holds one space and the prototype draws one of eight, so the register excuses the garden between the two strips and judges the chrome. |
 | `garden-index`            | The fixture garden, then the Garden tab.                                                    | `garden-index`.                                                                                                                                                                                                                                                                                  |
 | `garden-space`            | The fixture garden, then Garden and the Back beds row.                                      | `garden-space`.                                                                                                                                                                                                                                                                                  |
@@ -151,7 +155,7 @@ The task detail view is pushed over the Tasks tab rather than being a fifth dest
 | `garden-allotment-quiets` | The same, then the panel of folded containers.                                              | `garden-allotment-quiets`.                                                                                                                                                                                                                                                                       |
 | `garden-crowded`          | The crowded garden, then the Garden tab.                                                    | None. The prototype draws no space that fills the picture; this is twelve beds in one box, re-packed to hold them.                                                                                                                                                                               |
 | `diary`                   | Stub session, then the Diary tab.                                                           | `diary`. Both sides head the screen with the same two words, so the register judges the title and excuses the season under it.                                                                                                                                                                   |
-| `diary-filed`             | Stub session, the control called Done on the day's job, then the Diary tab.                 | `diary`, with an entry in it. The seeded garden files nothing until a job is answered, so the run answers one. Excused in the same place as `diary`.                                                                                                                                             |
+| `diary-filed`             | The sowing garden, the control called Done on the day's job, then the Diary tab.            | `diary`, with an entry in it. A garden files nothing until a job is answered, so the run answers one. Excused in the same place as `diary`.                                                                                                                                                      |
 | `diary-loading`           | Stub session with the answer log held unread, then the Diary tab.                           | None. `component-states.html` draws the lane's skeleton under Loading.                                                                                                                                                                                                                           |
 | `garden-foot`             | Stub session, the Garden tab, then the space scrolled to its foot.                          | None. `garden-plot.html` draws the purpose row and puts it below the fold on purpose.                                                                                                                                                                                                            |
 | `garden-purpose`          | The same, then the row that says what the bed is for.                                       | `onboarding-5`, which is the same question asked of a stranger rather than of a gardener changing an answer.                                                                                                                                                                                     |
@@ -221,44 +225,42 @@ A step that opens an animated surface is waited out rather than raced: `STEP_SET
 ## The device route
 
 `--via device` drives a real phone to a surface rather than photographing whatever is open, so it accepts the same names as the app side and they mean the same screens.
-It reaches 12 of the 61 and refuses the other 49 by name.
+It reaches 10 of the 61 and refuses the other 51 by name.
 `pnpm shots:app --via device --list` prints the whole table, with the reason on each refusal.
 
 **Reachable.**
 
-| Name                   | How it is reached                                              |
-| ---------------------- | -------------------------------------------------------------- |
-| `tasks`                | The launch screen. Home is where every flow starts.            |
-| `season-sheet`         | The whole season, over the day.                                |
-| `task-detail`          | Tapping the day's job card. Needs a job on the day; see below. |
-| `task-detail-expanded` | The same, with both disclosures open.                          |
-| `garden`               | The Garden tab.                                                |
-| `diary`                | The Diary tab.                                                 |
-| `you`                  | The You tab.                                                   |
-| `garden-foot`          | The Garden tab, scrolled to the purpose row.                   |
-| `garden-purpose`       | The purpose picker over the garden.                            |
-| `place`                | Adding a place, from the garden.                               |
-| `place-source`         | The same flow, on the source question.                         |
-| `account`              | The You tab's last row.                                        |
+| Name             | How it is reached                                   |
+| ---------------- | --------------------------------------------------- |
+| `tasks`          | The launch screen. Home is where every flow starts. |
+| `season-sheet`   | The whole season, over the day.                     |
+| `garden`         | The Garden tab.                                     |
+| `diary`          | The Diary tab.                                      |
+| `you`            | The You tab.                                        |
+| `garden-foot`    | The Garden tab, scrolled to the purpose row.        |
+| `garden-purpose` | The purpose picker over the garden.                 |
+| `place`          | Adding a place, from the garden.                    |
+| `place-source`   | The same flow, on the source question.              |
+| `account`        | The You tab's last row.                             |
 
 **Refused, grouped by the reason.**
 
 A surface that trips two rules is counted once, under the first that holds, which is the order `CANNOT_DRIVE` in `src/flow.ts` lists them in.
 
-| Count | Surfaces                                                                                                                                              | Why                                                                                                                                             |
-| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| 18    | every `onboarding-*`, `add-space-grow`, `add-space-name`                                                                                              | Onboarding is opened by naming a screen, and the stand-in reads that name out of a store only the app itself can write on a phone.              |
-| 13    | every `day-*`, `garden-index`, `garden-space`, `garden-count`, `garden-allotment`, `garden-allotment-quiets`, `garden-crowded`, `season-sheet-garden` | Each is drawn on a fixture garden, linked in off a mark only the app itself can write on a phone.                                               |
-| 5     | every `signin-*`                                                                                                                                      | Each is drawn with no session, and the only way to reach that on a phone is `clearState`, which would sign the captain out of their own garden. |
-| 5     | every `notice-*`                                                                                                                                      | The quiet strip's state is named off a mark only the app can write, and four of the five cannot be arrived at on a phone either.                |
-| 2     | `daily-message`, `daily-message-off`                                                                                                                  | The account behind the row is answered off a mark only the app can write, and without one the stand-in reads the real account.                  |
-| 2     | `account-working`, `account-failed`                                                                                                                   | Both are driven by the sign-in stand-in, which reads its state out of a store only the app can write.                                           |
-| 1     | `daily-message-refused`                                                                                                                               | The refusal is answered off a mark only the app can write, and a phone cannot be driven into one it has already been asked about.               |
-| 1     | `diary-loading`                                                                                                                                       | The diary is held unread off a mark only the app itself can write on a phone.                                                                   |
-| 1     | `diary-filed`                                                                                                                                         | Reaching it answers one of the captain's own jobs, which files a real entry in their real diary.                                                |
-| 1     | `garden-out-of-reach`                                                                                                                                 | What the read of the garden answered is named off a mark only the app can write, and without one the read really happens.                       |
+| Count | Surfaces                                                                                                                                                                                     | Why                                                                                                                                             |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| 18    | every `onboarding-*`, `add-space-grow`, `add-space-name`                                                                                                                                     | Onboarding is opened by naming a screen, and the stand-in reads that name out of a store only the app itself can write on a phone.              |
+| 15    | every `day-*`, `garden-index`, `garden-space`, `garden-count`, `garden-allotment`, `garden-allotment-quiets`, `garden-crowded`, `season-sheet-garden`, `task-detail`, `task-detail-expanded` | Each is drawn on a fixture garden, linked in off a mark only the app itself can write on a phone.                                               |
+| 5     | every `signin-*`                                                                                                                                                                             | Each is drawn with no session, and the only way to reach that on a phone is `clearState`, which would sign the captain out of their own garden. |
+| 5     | every `notice-*`                                                                                                                                                                             | The quiet strip's state is named off a mark only the app can write, and four of the five cannot be arrived at on a phone either.                |
+| 2     | `daily-message`, `daily-message-off`                                                                                                                                                         | The account behind the row is answered off a mark only the app can write, and without one the stand-in reads the real account.                  |
+| 2     | `account-working`, `account-failed`                                                                                                                                                          | Both are driven by the sign-in stand-in, which reads its state out of a store only the app can write.                                           |
+| 1     | `daily-message-refused`                                                                                                                                                                      | The refusal is answered off a mark only the app can write, and a phone cannot be driven into one it has already been asked about.               |
+| 1     | `diary-loading`                                                                                                                                                                              | The diary is held unread off a mark only the app itself can write on a phone.                                                                   |
+| 1     | `diary-filed`                                                                                                                                                                                | Reaching it answers one of the captain's own jobs, which files a real entry in their real diary.                                                |
+| 1     | `garden-out-of-reach`                                                                                                                                                                        | What the read of the garden answered is named off a mark only the app can write, and without one the read really happens.                       |
 
-43 of the 49 are the same fact wearing different clothes.
+45 of the 51 are the same fact wearing different clothes.
 The browser route reaches a stand-in by writing a mark into `localStorage` from outside the app, before the bundle loads.
 A phone has that store too, because `harness-device-storage.harness.ts` installs one under the harness flag, but it lives inside the app's own process, so every mark still reads as absent and the stand-in delegates to the real module and draws the real thing.
 Lifting that is a change to the app, not to this harness: a mark would have to arrive from outside, such as through an intent extra on the launch, and `use-onboarding.harness.ts` is where it would start.
@@ -266,16 +268,22 @@ Lifting that is a change to the app, not to this harness: a mark would have to a
 The other six are refused because the cost is the captain's rather than the harness's, and no change to the app makes them free.
 Five of them would sign the captain out of their own garden and the sixth would write in their diary.
 
-**Two of the thirteen are recognised by something other than the web route's sentence.**
+**Two of the ten are recognised by something other than the web route's sentence.**
 `drawnWhen` describes a surface as the browser route stages it, on the seeded Minneapolis garden.
 A phone drives the gardener's own garden, so a sentence out of the seeded one is somebody else's bed: `garden` is recognised on a phone by the heading over the list of what each plant needs, which is product copy, through `drawnWhenOnDevice`.
 `season-sheet` is the other: its sheet covers the tab bar, so the chrome half of its arrival check is the one a pushed screen makes rather than the one a destination makes, through `coversTheTabBar`.
 Neither is a looser check. Both are the same claim made against something that is true on a phone.
 
-**Three of the thirteen depend on the day.**
-`tasks`, `task-detail` and `task-detail-expanded` are recognised by the day's job card, and the captain's own garden had no job at all on 14 or 17 August 2026: the day drew "Nothing needs you today."
-They are refused by the arrival check on such a day rather than photographed empty, which is correct and is not a defect.
-Capture them on a day the garden is asking for something.
+**One of the ten depends on the day.**
+`tasks` is recognised by the day's job card, and the captain's own garden had no job at all on 14 or 17 August 2026: the day drew "Nothing needs you today."
+It is refused by the arrival check on such a day rather than photographed empty, which is correct and is not a defect.
+Capture it on a day the garden is asking for something.
+
+`task-detail` and `task-detail-expanded` used to be the other two, and they left this route on 19 August 2026 rather than being refused on a quiet day.
+Both are reached by pressing the day's card by name, and the name is the job's own words, so the browser route now stands them on the `sowing` fixture: a garden this repository states, which no calendar can move.
+That makes them fixture surfaces, and a fixture surface cannot be driven on a phone at all.
+What the device route lost was two pictures it could take only when the captain's own garden happened to be holding a job whose words matched, which is a lottery rather than coverage.
+Giving the two routes different steps would put that lottery back under a second name, so the trade is stated here instead: the browser route is the comparison, and the comparison is now the same every day.
 
 **A refusal of that kind is a named skip and not the end of the run.**
 `tasks` is first in this table, so until 18 August 2026 the no-flags command exited at it and photographed none of the other seventeen surfaces on a quiet garden.

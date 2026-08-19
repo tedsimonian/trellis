@@ -37,9 +37,6 @@ const HARNESS_PULL_REQUEST = 42;
 /** The pull request that drew the season sheet and wrote what its picture holds. */
 const SEASON_SHEET_PULL_REQUEST = 50;
 
-/** The pull request that drew the task detail view and wrote what its picture holds. */
-const TASK_DETAIL_PULL_REQUEST = 53;
-
 /** The pull request that built onboarding and wrote what its shortlist holds. */
 const ONBOARDING_PULL_REQUEST = 61;
 
@@ -63,6 +60,17 @@ const COVERAGE_PULL_REQUEST = 92;
  * it and again where the block stands on each side.
  */
 const GARDEN_DRIFT_PULL_REQUEST = 145;
+
+/**
+ * The pull request that stood the three surfaces behind a task card on a fixture
+ * garden, and re-read the task detail pair once both sides drew the same job.
+ *
+ * Until it landed, the app's side of that pair was whichever job the seeded
+ * season put on the stage that morning, so the two entries below it were written
+ * about a watering job. The fixture states a sowing, which is the job the
+ * prototype draws, and what is left of the difference is each side's own words.
+ */
+const SOWING_FIXTURE_PULL_REQUEST = 175;
 
 /**
  * The first row of the tab bar, on a screen that has one.
@@ -204,7 +212,7 @@ export const DIVERGENCES: readonly Divergence[] = [
   },
   {
     surface: 'diary-filed',
-    says: 'The same book with one entry answered into it, still filed against the real date rather than the prototype 13 April, and still under a title both sides draw the same.',
+    says: "The same book with one entry answered into it. The book is the sowing fixture's rather than the seeded season's now, and the entry is still filed against the real date rather than the prototype 13 April, because the day a job was done is read off the clock at the moment it is answered. The title is still the two words both sides draw the same.",
     region: band(DIARY_TITLE_FOOT, TAB_BAR_TOP),
     authority: { pullRequest: HARNESS_PULL_REQUEST },
   },
@@ -227,27 +235,27 @@ export const DIVERGENCES: readonly Divergence[] = [
   },
   {
     surface: 'task-detail',
-    says: "The seeded day opens on a watering job, so below the window bar the app's picture has no figures table and no technique. The back control, the headline, the window bar and the legend under it are the same shape whichever job the day opened on, and are judged.",
+    says: "Both sides now draw the same sowing job, and everything below the legend is each side's own words: the app writes the curated radish record's prose in the gardener's own units where the drawing writes its specimen copy in millimetres. The figures table is a row shorter with it, because a sowing in the curated band cites five fields and the days a crop takes to mature is not one of them, so the drawing's fourth figure has nothing behind it in the app and everything under the table stands a row higher. The back control, the headline, the window bar and the legend under it are judged.",
     region: band(TASK_DETAIL_INSTRUCTION_TOP, DEVICE_HEIGHT),
-    authority: { pullRequest: TASK_DETAIL_PULL_REQUEST },
+    authority: { pullRequest: SOWING_FIXTURE_PULL_REQUEST },
   },
   {
     surface: 'task-detail',
-    says: "The bar between its two hairlines is filled in that job's own status hue and in the state its own window is in, so a watering job on its last day is drawn in the cold blue behind a hatch where a sowing window with twelve days left is drawn in growth green. Both are right about their own job.",
+    says: 'The bar between its two hairlines is one growth-green track on both sides, with the notch at a different place along it: the fixture opens an eight-day window and stands two days into it, and the drawing opens a fifteen-day one and stands two days into that. So the hatch behind the notch is a different length and the solid part ahead of it is too, which is the bar saying what each side asked it to say.',
     region: WINDOW_BAR_FILL,
-    authority: { pullRequest: TASK_DETAIL_PULL_REQUEST },
+    authority: { pullRequest: SOWING_FIXTURE_PULL_REQUEST },
   },
   {
     surface: 'task-detail-expanded',
-    says: 'The same, with one disclosure open rather than two, because a watering job has no technique to open.',
+    says: "The same screen with both disclosures open, so the same sentence covers it: each side writes its own instruction, its own three or four figures and its own two answers, and the app's stand a row higher for the figure it does not publish.",
     region: band(TASK_DETAIL_INSTRUCTION_TOP, DEVICE_HEIGHT),
-    authority: { pullRequest: TASK_DETAIL_PULL_REQUEST },
+    authority: { pullRequest: SOWING_FIXTURE_PULL_REQUEST },
   },
   {
     surface: 'task-detail-expanded',
-    says: 'The same window bar, filled in the same two hues for the same reason: the two pictures are of different jobs.',
+    says: 'The same window bar, with the notch at a different place along it for the same reason: the two windows are eight days and fifteen.',
     region: WINDOW_BAR_FILL,
-    authority: { pullRequest: TASK_DETAIL_PULL_REQUEST },
+    authority: { pullRequest: SOWING_FIXTURE_PULL_REQUEST },
   },
   {
     surface: 'onboarding-shortlist',
