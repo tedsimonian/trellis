@@ -454,6 +454,14 @@ An hourly Inngest cron runs the daily pass for every garden at five in its own m
 There is no revalidation-only path, because plan section 5.7's Thursday is its own Monday with a different forecast in it.
 The timezone bucket keys on `locations.timezone`, not on `profiles.timezone`: a Minneapolis bed does not become a Seoul bed when its owner moves.
 
+**Production is stood down, and the two hourly crons are the whole of what that means.**
+Captain's decision, 19 August 2026: production has a schema and nothing in it, so the pass and the digest were completing every hour over zero gardeners and reporting success for writing nothing.
+`apps/engine/src/schedules.ts` holds the condition and `engineFunctionsFor` in `apps/engine/src/index.ts` reads it, so a production deployment hands Inngest a shorter list and Inngest archives what it stops being told about.
+Nothing is deleted and the schema is untouched: it is deferred until production has a crop catalogue and a gardener in it, and deleting the one condition brings both crons back.
+Development is unchanged, because `VERCEL_ENV` is absent under `pnpm engine:dev` and a push to `develop` deploys into a Vercel environment of that name rather than into production.
+**Production is deployed by hand and nothing in this repository does it**, so merging the condition does not stop the crons; the deployment that carries it does.
+See "How it deploys" in the engine's README.
+
 **Revalidation is the generator run, not a second copy of the rules.**
 `generateCandidates` reads nothing about which tasks are open, so re-running it against today's forecast asks exactly "would this job be proposed now".
 A weather-dependent open task today's candidates no longer hold has lost the weather that justified it.

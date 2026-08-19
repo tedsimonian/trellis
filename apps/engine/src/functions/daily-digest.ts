@@ -28,6 +28,10 @@ import type { PushSender } from '../notify/push.js';
  * must not be. No per-task reminders, no closing-window warnings and no overdue
  * nag: an overdue job rides this message, once a day, in the same voice as
  * everything else.
+ *
+ * **This cron does not run in production.** It is built and exported exactly as
+ * it was, and a production deployment simply does not register it; every other
+ * environment does. `../schedules.ts` says why and what turns it back on.
  */
 
 /**

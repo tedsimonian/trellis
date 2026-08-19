@@ -14,6 +14,7 @@ Four things, and the first two are the same pipeline behind two different trigge
 An hourly cron that asks which gardens are at five in their own morning, sweeps each one's elapsed windows, and runs a pass over each.
 The bucket keys on `locations.timezone` rather than on `profiles.timezone`, because a Minneapolis bed does not become a Seoul bed when its owner moves.
 One hourly cron rather than one cron per timezone, because forty crons have to be kept in step with a list of timezones nobody maintains.
+It does not run against production; see "Production is stood down".
 
 **Forecast-change revalidation.**
 `src/functions/forecast-changed.ts`.
@@ -25,6 +26,7 @@ There is no revalidation-only path, because plan section 5.7's Thursday is its o
 A second hourly cron that asks which gardeners are at their own chosen hour and sends each of them one message.
 This bucket keys on `profiles.timezone`, which is deliberately the opposite of the pass: the pass is about a garden's morning and the digest is about a person's.
 A gardener with no live space is sent nothing rather than a message about a garden they do not have.
+It does not run against production either, for the same reason.
 
 **The expiry sweep.**
 `runExpirySweep` in `src/pipeline/pass.ts`.
@@ -32,6 +34,30 @@ A window that closed with nobody answering gets a status event and a diary entry
 It waits first, though.
 A closed window is when the gardener is about to be asked, and `observe.confirm` raises that question after the family's own grace period, so expiring inside that span would expire a job the product is still asking about.
 `confirmationOpportunityDays` in the task engine is the whole span, and the sweep and the season simulator read the one definition.
+
+## Production is stood down
+
+**Neither hourly cron runs against production.**
+Captain's decision, 19 August 2026.
+The production project has a schema and nothing in it: no crop catalogue, no profile and no garden space.
+So both crons completed every hour over zero gardeners and wrote nothing, and an hourly green tick for a no-op is worse than the failure it replaced, because it is the signal a person would otherwise trust.
+
+`src/schedules.ts` is the whole of it.
+`hourlySchedulesRunIn` reads `VERCEL_ENV`, and `engineFunctionsFor` in `src/index.ts` leaves the two crons out of the list a production deployment hands Inngest.
+Inngest archives a function it stops being told about, so the cron stops firing in that environment; it comes back the next time the app syncs holding it.
+
+**Nothing is deleted, because this is deferred rather than declined.**
+Both functions are built and exported exactly as they were, the schema is untouched, and `forecastChanged` is still served everywhere because it is not a schedule.
+Development is unchanged: `pnpm engine:dev` sets no `VERCEL_ENV` at all, and a deployment from `develop` lands in a Vercel environment of that name, which is a custom one.
+A custom environment may not be called Production and carries its own name in `VERCEL_TARGET_ENV` instead, so it is never read as this one.
+
+**Turning it back on is deleting one condition**, and the day to do it is the day production has a crop catalogue and a gardener in it.
+`src/schedules.test.ts` proves what the condition does, by reading the triggers off the functions each environment would serve rather than by trusting their names.
+
+**It rests on one platform setting**, which is the only part of this a test cannot reach.
+`VERCEL_ENV` is a system environment variable, so a project with _Automatically expose System Environment Variables_ switched off hands the deployment nothing to read, and a deployment that reads nothing keeps running.
+That direction is deliberate, because the other one would silence a developer's own machine.
+Confirm it once on the first production deployment: Inngest's production environment should list `forecast-changed` and nothing else, and the two crons should be archived there.
 
 ## The shape of a pass
 
@@ -113,6 +139,12 @@ That order costs a message when the push itself fails, and the alternative costs
 ## How it deploys
 
 The Vercel project is `trellis-engine`, with `apps/engine` as its root directory.
+
+**A push to `develop` deploys, and production does not.**
+The project's deployment record reads `develop` for every push to that branch and `Preview` for a pull request, and both are branch deployments rather than production ones.
+The only two production deployments it has ever had are dated 13 August 2026 and carry the commit of a feature worktree, which is what a `vercel --prod` run from a checkout looks like.
+So production is deployed by hand, nothing in this repository does it, and **a change here reaches production only when somebody deploys it there**.
+That is the sentence to read beside "Production is stood down" above: merging the condition does not stop the crons, and the deployment that carries it does.
 
 **The deployed function is bundled, and it is the only thing in this repository that is.**
 Every workspace package here declares `"exports": { ".": "./src/index.ts" }`, which is what lets Metro and `tsx` read the source directly and is the reason the repository has no build step.
