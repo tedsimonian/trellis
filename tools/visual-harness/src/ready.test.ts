@@ -6,6 +6,7 @@ import {
   readySignalFor,
   screenSignal,
   sentenceSignal,
+  sentencesIn,
   SIGN_IN_SCREEN,
   wrongScreensFor,
 } from './ready.js';
@@ -197,5 +198,41 @@ describe('the out-of-reach screen', () => {
     const onboarding = surfaceNamed('onboarding-live');
     expect(readySignalFor(onboarding).shown(fellThrough)).toBe(false);
     expect(wrongScreensFor(onboarding).some((each) => each.signal.shown(fellThrough))).toBe(true);
+  });
+});
+
+/**
+ * What a reading of the page has to be asked to carry back.
+ *
+ * A reading is bounded, because the bridge under it cuts the middle out of
+ * anything longer than about eight thousand characters and hands back something
+ * that no longer parses. Measured on 2026-08-19 against the notices screen,
+ * which is the first surface in this app with more text on it than that. So a
+ * signal recognised by a sentence says which sentence, and the page carries it
+ * back whenever it is drawing it, wherever on the screen it stands.
+ */
+describe('what a reading is asked about', () => {
+  it('is the sentence behind every signal one wait watches for', () => {
+    const signals = [sentenceSignal('Not today'), sentenceSignal('Nothing needs you today')];
+
+    expect(sentencesIn(signals)).toStrictEqual(['Not today', 'Nothing needs you today']);
+  });
+
+  it('is nothing at all for a signal the router answers, which is always carried whole', () => {
+    expect(sentencesIn([screenSignal(HOME_SCREEN)])).toStrictEqual([]);
+  });
+
+  it('names one sentence once, however many signals watch for it', () => {
+    const twice = [sentenceSignal('Not today'), sentenceSignal('Not today')];
+
+    expect(sentencesIn(twice)).toStrictEqual(['Not today']);
+  });
+
+  it('carries every wrong screen a real wait watches for as well as the one it wants', () => {
+    const surface = APP_SURFACES.find((each) => each.name === 'notices');
+    if (surface === undefined) throw new Error('The notices surface is gone.');
+    const wrong = wrongScreensFor(surface).map((each) => each.signal);
+
+    expect(sentencesIn([readySignalFor(surface), ...wrong]).length).toBeGreaterThan(0);
   });
 });
