@@ -2,7 +2,13 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { GardenSpace } from '@trellis/domain';
 
 import { SEEDED_SPACE } from '../garden/garden.test-helper';
-import { SEEDED_SEASON } from '../generated/seeded-season';
+import {
+  SEEDED_SEASON,
+  type WireCandidate,
+  type WireSeededSeason,
+} from '../generated/seeded-season';
+import { sourceOf, startingStageFor } from '../onboarding/space';
+import { resownSeason } from './replan';
 
 /**
  * A garden that has grown, built out of the one the app already carries.
@@ -77,3 +83,63 @@ export function dayAt(index: number): string {
  * one its own work. See `WEEKLY_RELEASE_CAP_BY_TIME_BUDGET`.
  */
 export const REPLAN_BUDGET = 'hour_plus';
+
+/**
+ * The plan a gardener is holding the moment they finish setting up.
+ *
+ * The committed garden with every planting chosen and nothing in the ground,
+ * which is what both paths through the app write, replayed under a real weekly
+ * band. It is the fixture the planting lifecycle is proved on, because the
+ * committed artefact cannot be: three of its four plantings are hand-written
+ * `active`, which is exactly why two walkthroughs missed that nothing in the
+ * product ever made one.
+ *
+ * `startingStageFor` and `sourceOf` are called rather than copied, so a garden
+ * built here cannot drift away from a garden built by the app.
+ *
+ * @returns The plan, before anything has gone into the ground.
+ */
+export function chosenGarden(): WireSeededSeason {
+  const crops = seededCrops();
+  const chosen: WireSeededSeason = {
+    ...SEEDED_SEASON,
+    timeBudget: REPLAN_BUDGET,
+    spaces: SEEDED_SEASON.spaces.map((space) => ({
+      ...space,
+      plantings: space.plantings.map((planting) => ({
+        ...planting,
+        status: 'planned' as const,
+        current_stage_key: startingStageFor(sourceOf(crops.get(planting.crop_slug))),
+        stage_entered_on: dayAt(0),
+        started_on: undefined,
+      })),
+    })),
+  };
+  return resownSeason({
+    wire: chosen,
+    spaces: chosen.spaces,
+    crops,
+    forecast: chosen.forecast,
+    today: dayAt(0),
+  });
+}
+
+/**
+ * The first sowing job a plan offers.
+ *
+ * Read off the plan rather than typed, because the three files behind the
+ * committed season move together and an identifier written down here would go
+ * stale in silence.
+ *
+ * @param wire - The plan.
+ * @returns The job.
+ * @throws {Error} When the plan offers none, which would make every claim about
+ *         a seed going in vacuous rather than false.
+ */
+export function firstSowingJob(wire: WireSeededSeason): WireCandidate {
+  const job = wire.days
+    .flatMap((day) => day.released)
+    .find((candidate) => candidate.family === 'sow.direct');
+  if (job === undefined) throw new Error('This plan offers no sowing job.');
+  return job;
+}

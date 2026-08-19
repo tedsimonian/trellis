@@ -19,6 +19,7 @@ import { OnboardingScreen } from './screens/onboarding-screen';
 import { SignInScreen } from './screens/sign-in-screen';
 import { takeLandingNote } from './sign-in/landing-note';
 import { useForecastRefresh } from './season/use-forecast-refresh';
+import { useSownPlantings } from './season/use-sown';
 import { SystemBars } from './system-bars';
 import { ThemeProvider, useScheme, useThemed } from './theme';
 import { useHeadPadding } from './ui/screen-edges';
@@ -209,6 +210,25 @@ function ForecastRefresh(): null {
 }
 
 /**
+ * A seed the gardener has just sown reaching the garden, wherever they are.
+ *
+ * A component that draws nothing, for the reason `ForecastRefresh` is one: the
+ * question is about the app rather than about a screen. A sowing job is answered
+ * on the day and again from the task detail view behind it, and the planting it
+ * puts in the ground is what the Garden tab draws and what almost every rule in
+ * the engine generates from, so the answer has to reach the season wherever it
+ * was given.
+ *
+ * It sits inside the season and below the answer log because it reads both. See
+ * `season/use-sown.ts`, which is the wiring, and `season/sown.ts`, which is the
+ * rule.
+ */
+function SownPlantings(): null {
+  useSownPlantings();
+  return null;
+}
+
+/**
  * A garden that never reached the account being handed over, wherever the
  * gardener is.
  *
@@ -288,6 +308,7 @@ function SignedIn({ session }: { readonly session: Session }): React.JSX.Element
       <RecordProvider>
         <PushRegistration />
         <SeasonProvider>
+          <SownPlantings />
           <ForecastRefresh />
           <GardenCatchUp />
           <GardenEdits />

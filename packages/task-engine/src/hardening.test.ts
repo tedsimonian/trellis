@@ -543,6 +543,101 @@ describe('the same run for a plant the gardener raised from seed', () => {
   });
 });
 
+describe('a seed sown under cover, from the day it goes into the tray', () => {
+  /**
+   * A cherry tomato the gardener has just sown indoors.
+   *
+   * The state answering a `sow.indoor` job Done leaves a planting in, as of
+   * 19 August 2026: growing, and standing on the first stage of its own spine
+   * because that is the stage the record's own entry condition names. It is a
+   * tray on a windowsill, and it stays one until it is planted out.
+   *
+   * @param overrides - Whatever a test needs to say about it.
+   * @returns The planting.
+   */
+  function justSown(overrides: Partial<Planting> = {}): Planting {
+    return planting({
+      id: 'sown-indoors',
+      crop_slug: 'cherry-tomato',
+      quantity: 3,
+      source: 'seed',
+      status: 'active',
+      current_stage_key: 'sown',
+      stage_entered_on: '2027-03-10',
+      started_on: '2027-03-10',
+      ...overrides,
+    });
+  }
+
+  it('is not asked to be covered against a frost it is indoors for', async () => {
+    // The same claim the bought plant above makes, one stage earlier. Nothing
+    // could reach this state until answering a sowing job started moving a
+    // planting to `active`, and reaching it wrongly would spend the one family
+    // allowed to break through the notification budget on a tray in a kitchen.
+    const context = await dayIn('2027-04-21', [justSown()], {
+      forecast: forecastFrom(weekFrom('2027-04-21'), [
+        {
+          frost_band: 'high',
+          frost_probability: 0.8,
+          temperature_min_c: -2,
+          temperature_max_c: 14,
+        },
+      ]),
+    });
+    const result = generateCandidates(context);
+
+    expect(result.candidates.some((row) => row.family === 'frost.protect')).toBe(false);
+    expect(result.candidates.some((row) => row.family === 'water.outdoor')).toBe(false);
+  });
+
+  it('is asked to be covered once it is out in the garden', async () => {
+    // The other side of the same predicate, so a widening cannot quietly become
+    // a crop that is never warned about a frost at all. `vegetative` is the
+    // stage this record enters by being planted out.
+    const context = await dayIn(
+      '2027-05-20',
+      [justSown({ current_stage_key: 'vegetative', stage_entered_on: '2027-05-05' })],
+      {
+        forecast: forecastFrom(weekFrom('2027-05-20'), [
+          {
+            frost_band: 'high',
+            frost_probability: 0.8,
+            temperature_min_c: -2,
+            temperature_max_c: 14,
+          },
+        ]),
+      },
+    );
+    const result = generateCandidates(context);
+
+    expect(result.candidates.some((row) => row.family === 'frost.protect')).toBe(true);
+  });
+
+  it('is asked to be covered where the crop is only ever sown where it grows', async () => {
+    // A crop with no planting-out stage on its spine has no under-cover state to
+    // be in, and a seed sown in the bed is in the bed from the day it goes in.
+    // Sweetcorn rather than radish, because radish is hardy and would be silent
+    // for a different reason.
+    const context = await dayIn(
+      '2027-05-20',
+      [justSown({ crop_slug: 'sweetcorn', current_stage_key: 'sown' })],
+      {
+        forecast: forecastFrom(weekFrom('2027-05-20'), [
+          {
+            frost_band: 'high',
+            frost_probability: 0.8,
+            temperature_min_c: -2,
+            temperature_max_c: 14,
+          },
+        ]),
+      },
+    );
+    const result = generateCandidates(context);
+
+    expect(result.candidates.some((row) => row.family === 'frost.protect')).toBe(true);
+  });
+});
+
 describe('the schedule under glass', () => {
   it('says nothing at all in a greenhouse space', async () => {
     const context = await dayIn('2027-04-21', [boughtPlant()]);

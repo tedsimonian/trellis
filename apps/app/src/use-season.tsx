@@ -13,7 +13,8 @@ import {
 } from './day/season';
 import { SEASON_KEY } from './device-keys';
 import type { WireSeededSeason } from './generated/seeded-season';
-import { reforecastSeason, replannedSeason } from './season/replan';
+import { reforecastSeason, replannedSeason, resownSeason } from './season/replan';
+import { forecastStillReaches, withSowings, type Sowing } from './season/sown';
 
 /**
  * The gardener's own season, read from the device once and held for the life of
@@ -87,6 +88,25 @@ export interface SeasonHandle {
    * settled sentence with one word moved. See `season/replan.ts`.
    */
   readonly addPlanting: (added: AddedPlantings) => void;
+  /**
+   * Puts plants the gardener has just sown into the ground, and rebuilds the plan.
+   *
+   * The one event in the product that can honestly say a seed went in is the
+   * gardener answering their sowing job Done, and a planting that has gone in is
+   * `active`, which is the state the engine generates almost everything from. So
+   * this is the plainest rebuild of the three: the garden did not change shape
+   * and the weather did not move, but the plan was built for a bed with nothing
+   * in it and there is now something in it.
+   *
+   * The stored forecast rather than a fresh one, because a sowing is answered in
+   * the garden and a garden is where the signal is worst. Where that forecast no
+   * longer reaches today the plantings still go in and the plan is left standing:
+   * the next fresh forecast rebuilds around them, and a plan replayed against
+   * weather that has run out would be no plan at all. See `season/sown.ts`.
+   *
+   * `season/use-sown.ts` is the only caller.
+   */
+  readonly sow: (sowings: readonly Sowing[], today: string) => void;
   /**
    * Takes a fresher forecast and rebuilds the plan on it.
    *
@@ -274,6 +294,15 @@ export function SeasonProvider({
     setWire((current) => (current === null ? current : withPlantings(current, added)));
   };
 
+  // Folded in the same way, and this is the one where the fold does the work
+  // twice over: the rebuild is a function of the whole season, and the sowings
+  // were worked out from the season the render was drawn with, so a planting
+  // that crossed in an earlier tick has to be left alone here rather than moved
+  // again. `withSowings` is what refuses it. See `season/sown.ts`.
+  const sow = (sowings: readonly Sowing[], today: string): void => {
+    setWire((current) => (current === null ? current : withSown(current, sowings, today)));
+  };
+
   // Folded in the same way, and for the same reason the rebuild above is: the
   // plan is a function of the whole season, and a fetch takes long enough that
   // the gardener can have answered something while it was in the air.
@@ -301,6 +330,7 @@ export function SeasonProvider({
         setCount,
         addSpace,
         addPlanting,
+        sow,
         refreshForecast,
         sayPlanMoved,
         saveFailed,
@@ -362,6 +392,41 @@ function withPlantings(current: WireSeededSeason, added: AddedPlantings): WireSe
     forecast: added.forecast,
     today: added.today,
     added: { noun: 'plant', count: added.plantings.length },
+  });
+}
+
+/**
+ * The season with plants in the ground, and the plan rebuilt around them.
+ *
+ * Two steps rather than one, and the second is allowed to fail to happen. The
+ * plantings go in first, because that is a fact about the garden the gardener
+ * has just stated and it must survive whatever else is true; the plan is rebuilt
+ * second, because a rebuild needs weather reaching forward from today and the
+ * season carries only the weather it last fetched. A season whose forecast has
+ * run out therefore comes back with its plants in the ground and its old plan
+ * still standing, and the next fresh forecast rebuilds around them.
+ *
+ * Nothing to do leaves the season exactly as it was, which is what stops a write
+ * and a rebuild firing on an answer that moved nothing.
+ *
+ * @param current - The season as it stands.
+ * @param sowings - The plantings the answer log says have just gone in.
+ * @param today - Today, as the phone's own calendar states it.
+ * @returns The season to store.
+ */
+function withSown(
+  current: WireSeededSeason,
+  sowings: readonly Sowing[],
+  today: string,
+): WireSeededSeason {
+  const sown = withSowings(current, sowings);
+  if (sown === current || !forecastStillReaches(sown, today)) return sown;
+  return resownSeason({
+    wire: sown,
+    spaces: sown.spaces,
+    crops: new Map(Object.entries(sown.crops)),
+    forecast: sown.forecast,
+    today,
   });
 }
 
