@@ -1697,6 +1697,176 @@ async function probeGardenReadBack(db: PGlite): Promise<ProbeResult[]> {
   ];
 }
 
+/** What the gardener calls the bed they describe once they already have one. */
+const SECOND_BED_NAME = 'A second bed';
+
+/** What they call the one after that, which is described beside a retired bed. */
+const LATER_BED_NAME = 'A bed described later still';
+
+/**
+ * The bed a gardener describes after setting up, in the document the write
+ * takes.
+ *
+ * At the place they already gave, deliberately: `onboarding/carry-over.ts`
+ * carries the place over rather than asking for it a second time, because where
+ * a garden is is an account fact and every space of a garden carries the same
+ * one. It differs from the first bed in every column the flow decides, so a
+ * read-back can say which of the two it found rather than counting rows and
+ * hoping.
+ */
+const SECOND_BED: NewGarden = {
+  ...PROBE_GARDEN,
+  space: { ...PROBE_GARDEN.space, name: SECOND_BED_NAME, purpose: 'flowers' },
+  containers: [
+    {
+      key: 'pots',
+      kind: 'pot',
+      label: 'three pots',
+      depth_cm: 25,
+      volume_l: 12,
+      growing_medium: 'soilless_potting_mix',
+      quantity: 3,
+    },
+  ],
+  plantings: PROBE_GARDEN.plantings.map((planting) => ({ ...planting, container_key: 'pots' })),
+};
+
+/** The same bed again, under its own name so the counts above stay readable. */
+const BED_BESIDE_A_RETIRED_ONE: NewGarden = {
+  ...SECOND_BED,
+  space: { ...SECOND_BED.space, name: LATER_BED_NAME },
+};
+
+/**
+ * The bed a gardener describes once they already have a garden, and the five
+ * things that make it safe to let a phone write one.
+ *
+ * `create_garden` is what writes it and there is no second function, because a
+ * bed is a place with containers and plants in it and that is exactly what this
+ * function already takes: `apps/app/src/onboarding/use-onboarding.ts` sends the
+ * flow that adds a bed through the same write as the flow that sets a garden up,
+ * and `apps/app/src/garden/comes-back-after-a-reinstall.test.ts` is where the
+ * bed is shown coming back afterwards. What these probes state is that the
+ * second call really does add a bed rather than disturb the one already there.
+ *
+ * That the caller's own profile is where it lands, because that comes from the
+ * session and no document can name another gardener's. That the first bed keeps
+ * every plant it had, so describing a new one costs the gardener nothing. That
+ * the shared climate cell keeps its first measurement, so a second bed does not
+ * move the frost dates the first bed's season was planned against. That the
+ * signed-in role still holds no INSERT privilege on `locations` or `containers`,
+ * which are the two tables a bed brings with it and which no earlier probe
+ * covers. And that a bed put behind them neither refuses a new one nor returns
+ * with it.
+ */
+async function probeSecondSpace(db: PGlite): Promise<ProbeResult[]> {
+  await asOwner(db);
+  const firstBed = await idOf(
+    db,
+    `SELECT s.id::text AS id FROM garden_spaces s
+       JOIN locations l ON l.id = s.location_id
+      WHERE s.profile_id = '${PROFILE_A}' AND l.label = '${PROBE_PLACE}';`,
+  );
+  const plantsBefore = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM plantings WHERE garden_space_id = '${firstBed}';`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const directLocation = await probe(
+    db,
+    'locations: the phone inserts a place itself',
+    'rejected',
+    `INSERT INTO locations (profile_id, label, latitude, longitude, timezone, country, source, climate_cell_key)
+       VALUES ('${PROFILE_A}', 'Sneaked in', 44.98, -93.26, 'America/Chicago', 'US', 'manual', '${PROBE_CELL}');`,
+  );
+  const directContainer = await probe(
+    db,
+    'containers: the phone inserts a container itself',
+    'rejected',
+    `INSERT INTO containers (garden_space_id, kind, label, depth_cm, growing_medium, quantity)
+       VALUES ('${firstBed}', 'pot', 'Sneaked in', 25, 'soilless_potting_mix', 1);`,
+  );
+  const described = await probe(
+    db,
+    'create_garden: the gardener describes a second bed',
+    'allowed',
+    `SELECT create_garden(${asArgument(SECOND_BED)});`,
+  );
+
+  await asOwner(db);
+  // The new bed, joined the whole way down and named by the columns the flow
+  // decided rather than by an identifier.
+  const secondBed = await countRows(
+    db,
+    `SELECT (count(*) = 1)::int::text AS count
+       FROM garden_spaces s
+       JOIN locations   l ON l.id = s.location_id
+       JOIN containers  c ON c.garden_space_id = s.id
+       JOIN plantings   p ON p.container_id = c.id
+      WHERE s.profile_id = '${PROFILE_A}'
+        AND s.name = '${SECOND_BED_NAME}'
+        AND s.purpose = 'flowers'
+        AND l.label = '${PROBE_PLACE}'
+        AND l.climate_cell_key = '${PROBE_CELL}'
+        AND c.kind = 'pot'
+        AND c.growing_medium = 'soilless_potting_mix'
+        AND p.crop_id = '${CROP_RADISH}';`,
+  );
+  const firstBedUntouched = await countRows(
+    db,
+    `SELECT (count(*) = ${String(plantsBefore)})::int::text AS count
+       FROM plantings WHERE garden_space_id = '${firstBed}';`,
+  );
+  const cellHeld = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM climate_cells
+      WHERE cell_key = '${PROBE_CELL}' AND last_frost_doy_p50 = ${String(MEASURED_FROST_DOY)};`,
+  );
+
+  await signIn(db, PROFILE_B);
+  const strangerReads = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM garden_spaces WHERE name = '${SECOND_BED_NAME}';`,
+  );
+
+  // The bed the gardener has finished with. Describing another one is still
+  // theirs to do, and the one they retired stays retired.
+  await asOwner(db);
+  await db.exec(`UPDATE garden_spaces SET archived_at = now() WHERE id = '${firstBed}';`);
+  await signIn(db, PROFILE_A);
+  const besideARetiredBed = await probe(
+    db,
+    'create_garden: a bed described beside one put behind them',
+    'allowed',
+    `SELECT create_garden(${asArgument(BED_BESIDE_A_RETIRED_ONE)});`,
+  );
+  const retiredStaysRetired = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM garden_spaces
+      WHERE id = '${firstBed}' AND archived_at IS NULL;`,
+  );
+
+  await asOwner(db);
+  await db.exec(`UPDATE garden_spaces SET archived_at = NULL WHERE id = '${firstBed}';`);
+
+  return [
+    directLocation,
+    directContainer,
+    described,
+    counted('create_garden: the second bed it wrote, whole and joined up', 'allowed', secondBed),
+    counted('plantings: the first bed keeps every plant it had', 'allowed', firstBedUntouched),
+    counted("climate_cells: a second bed leaves the first bed's frost dates", 'allowed', cellHeld),
+    counted('garden_spaces: a stranger reads that second bed', 'rejected', strangerReads),
+    besideARetiredBed,
+    counted(
+      'garden_spaces: a bed put behind them stays behind them',
+      'rejected',
+      retiredStaysRetired,
+    ),
+  ];
+}
+
 /**
  * The way the product reaches a phone, and the three things about a token that
  * decided the shape.
@@ -2170,6 +2340,7 @@ export async function runProbes(): Promise<ProbeReport> {
       ...(await probeAddPlanting(db)),
       ...(await probeGardenIdentities(db)),
       ...(await probeGardenReadBack(db)),
+      ...(await probeSecondSpace(db)),
       ...(await probePushDevices(db)),
       ...(await probeDigestPreference(db)),
       ...(await probeNotifications(db)),

@@ -212,6 +212,11 @@ Raising a version also rewrites `apps/app/src/generated/crop-catalogue.ts` and t
 The only other non-personal table is `climate_cells`, which is a derived cache keyed on a rounded coordinate and is filled when a garden needs its cell rather than seeded ahead of time.
 The enumeration catalogue needs no publishing at all: `0001_enums.sql` makes each vocabulary a Postgres type, so the values live in the type system rather than in rows, and `enum_extensions` is the audit trail for adding one.
 
+**A bed described after setting up is `create_garden` again, and there is no second function for it.**
+`finish()` in `apps/app/src/onboarding/use-onboarding.ts` publishes on both flows, and the one that adds a bed sends the cell this handset measured rather than the guarded reading the season carries, read back by key from `garden/measured-cell-store.ts`.
+So the account holds every bed a gardener has, and `apps/app/src/garden/comes-back-after-a-reinstall.test.ts` is where one is shown coming back after a reinstall.
+The cost is that every bed mints its own `locations` row for a place the product treats as one account fact; see `apps/app/src/you/place.ts`.
+
 **A profile's id is its auth user's id, and a check constraint says so.**
 `current_profile_id()` returns `auth.uid()` and every policy compares against it, so a `profiles` row keyed on anything else is invisible to the person who owns it.
 `profile_id_is_the_auth_user` in `0008_profile_creation_and_agent_runs.sql` makes that unbreakable, and the column's old `gen_random_uuid()` default is gone with it.
