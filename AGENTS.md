@@ -1357,12 +1357,14 @@ Feeding and composting are deliberately not in that group: they are things a gar
 It agrees at every lowland location and fails in mountain terrain, so a derived cell in complex terrain is not trustworthy.
 Changing a frost constant fails that test: read the comparison before deciding the new value is the right one.
 
-**The weather line is a closed set of four shapes, and the first one that fits is the whole line.**
-`component-surfaces.html` settled it on 17 August 2026 and `weatherLine` in `apps/app/src/day/copy.ts` is the only place it is written: a freezing day is the frost sentence and nothing else, a day reaching 1 mm names the rain, a day carrying a published sunshine share names the sky, and a day carrying none is the temperature alone.
-There is one second half and never two, so rain replaces the sky rather than competing with it.
+**The weather line is a closed set of five shapes, and the first one that fits is the whole line.**
+`component-surfaces.html` settled it on 17 August 2026 and extended it on 18 August, and `weatherLine` in `apps/app/src/day/copy.ts` is the only place it is written: a freezing day is the frost sentence and nothing else, a day reaching 1 mm names the rain, a day whose strongest sustained wind stayed at or below 11 km/h names the wind, a day carrying a published sunshine share names the sky, and a day carrying none is the temperature alone.
+There is one second half and never two, so each shape replaces the one under it rather than competing with it.
+11 km/h is the top of Beaufort force 2 rather than a figure chosen here, it is the day's **maximum** and never its mean, and a **missing** wind reading falls straight past the row to the sky, because silence is not calm and every recording made before 18 August carries none.
 The sky is three words and not four, `bright`, `cloudy` and `overcast`, because the forecast row holds a share of daylight with direct sun and nothing that counts cloud: a share can say the sun was out and cannot say the sky was empty, which is why `clear` has no threshold at any figure.
 `bright` reads the ventilation rule's own `GREENHOUSE_SUNNY_DAY_FRACTION` off the same field, so the header and that rule cannot call one day two things.
-`still`, `damp` and `dry` stay retired; see the entry below on the two variables that came back.
+`damp` and `dry` stay retired and the card publishes no threshold for either, so neither may be added.
+The card's counts are reproduced in `copy.test.ts` against `data/fixtures/weather/seasons/44.98_-93.26_2027-03-01.json`: 34 of its 245 days meet the wind figure, a frost speaks for two and rain for four, so `still` is drawn on 28, and all 28 read `bright` without it.
 
 **The day bar takes a second row when the date and the weather will not share one.**
 The same card, and `weatherTakesItsOwnRow` in `apps/app/src/day/day-bar.ts` is the arithmetic: the date, the weather and the 36dp season control with an 8dp gap each side of the weather, against the block's width.
@@ -1370,8 +1372,8 @@ Every word is kept, nothing is shortened and nothing is dropped, and the control
 **It is decided by measuring the two strings, never by a width breakpoint**, because both change length with the gardener's units and with the date itself; `ui/date-header.tsx` measures them in a hidden pair of boxes that draw exactly what the bar draws, glyph included.
 It is ordinary behaviour rather than an edge case: the frost sentence takes the second row on 78 per cent of the date strings the product can write at the 360dp floor, and on 8 per cent at the widest the bar is ever drawn.
 
-**The forecast row carries wind and reference evapotranspiration, and neither has a reader yet.**
-The captain asked for both on 17 August 2026 so the retired words `still` and `damp` could come back on measurements rather than on a guess.
+**The forecast row carries wind and reference evapotranspiration; the wind has a reader and the evapotranspiration has none.**
+The captain asked for both on 17 August 2026 so the retired words `still` and `damp` could come back on measurements rather than on a guess, and `still` came back on 18 August as row 3 of the weather line above.
 `wind_speed_max_kmh` is the day's strongest sustained ten metre wind, and `reference_evapotranspiration_mm` is the FAO-56 depth of water a reference grass surface would lose that day.
 Evapotranspiration rather than humidity because relative humidity is a ratio against temperature, so it climbs on every cold clear night by arithmetic, while evapotranspiration is a quantity of water that already carries the humidity term inside it along with wind and sun.
 Both are nullable and both default to null, so a recording made before they existed still parses; `packages/domain/src/weather.ts` carries the whole reason on each field.
