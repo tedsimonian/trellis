@@ -1192,11 +1192,11 @@ Finishing re-plans from today across every space under the one shared weekly bud
 `ShortlistBody` and `PlantsBody` in `screens/onboarding/crops.tsx` take a `NarrowingProps` and hold every rule; `ShortlistScreen` and `PlantsScreen` are thin adapters over `useNarrowing`, which is the one place the onboarding flow is named.
 Adding a plant hands the same props from its own hook, so step 7 and the space screen cannot come to offer two different lists of the same catalogue.
 
-**A bed with no room in it is a state of a garden rather than a door, and the product cannot state it yet.**
-`scenario-plant-list.html` publishes a fourth refusal, `No room in this bed`, whose sentence needs what is free in the bed and what one plant of that crop needs.
-The first is derivable and the second is not: only `spacing_in_row_cm` is curated, no consulted source publishes a row spacing, and `suitability.container_volume_min_l` is the smallest container a crop grows in rather than one plant's share of a shared bed.
-So `Nothing fits this bed today` and `No room in this bed` are unused, on the rule that already silences a task built from a low-confidence field: say nothing rather than invent the second figure.
-`garden/add-planting.ts` carries the whole argument, and a curated footprint is what would close it.
+**How much room a bed has left is not a figure this product can read, and the refusal built on it is retired rather than pending.**
+What is free in a bed is derivable; what one plant takes out of it is not, because a footprint needs the gap between rows as well as the gap along one and `spacing_in_row_cm` is the only spacing a curated record carries.
+`suitability.container_volume_min_l` is not that figure either: it is the smallest container a crop grows in, so reading it as an occupancy would let a gardener put a hundred lettuces in one raised bed.
+Captain's decision, 18 August 2026: accept the silence rather than wait on a curated footprint, so nothing is queued and no reason on either list states what a bed has left.
+`garden/add-planting.ts` carries the argument, and `containerForCrop` is the behaviour that stands in for it: choose the emptier container and state no figure.
 
 **Never invent a number.**
 Every figure a task states comes from a curated crop record with three citations behind it.

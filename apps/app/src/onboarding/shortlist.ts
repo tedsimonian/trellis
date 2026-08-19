@@ -62,20 +62,14 @@ import {
  * full, no distinguishing clause is used twice on one list, and both long lists
  * are ordered so a gardener can find one specific crop by eye.
  *
- * One reason the card writes is deliberately absent, and it is now two cards.
- * "Left off because it needs 1 m² on its own, which is most of one bed" needs a
- * footprint, and a footprint needs the gap between rows as well as the gap along
- * one. `spacing_in_row_cm` is the only spacing a curated record carries, so
- * squaring it would be this module inventing an area no source published.
- * `scenario-add-planting.html` turns that same sentence into a fourth refusal,
- * "No room in this bed", for a bed part way through a season, and it cannot be
- * built for the same reason: the second figure it needs is what is free, which
- * is the first figure taken away from the container, and neither exists. The
- * one curated field that sounds like it, `suitability.container_volume_min_l`,
- * is the smallest container the crop can be grown in rather than the room one
- * plant takes up in a shared bed, so reading it as an occupancy would state a
- * figure its own source does not stand behind. Raised for the captain rather
- * than approximated; see the note in `garden/add-planting.ts`.
+ * **A left-off reason that states how much of a bed one plant takes is retired
+ * rather than pending.** The area a plant occupies needs the gap between rows as
+ * well as the gap along one, and `spacing_in_row_cm` is the only spacing a
+ * curated record carries, so squaring it would be this module inventing an area
+ * no source published. The captain settled it on 18 August 2026: nothing here is
+ * waiting on a curated footprint, and no reason on either list states a figure
+ * for what a bed has left. `garden/add-planting.ts` keeps the same rule where it
+ * chooses which container a plant goes in.
  */
 
 /**
