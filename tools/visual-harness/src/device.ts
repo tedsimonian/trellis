@@ -63,6 +63,22 @@ export const DEVICE_HEIGHT = 812;
 export const STATUS_BAR_STRIP = 34;
 
 /**
+ * The strip the design system reserves at the foot of every screen, in pixels.
+ *
+ * `.homebar` in `ds-shared.css`, which draws the gesture-navigation pill. The
+ * head strip's opposite number in every way that matters here: both sides
+ * reserve it, neither draws content in it, `STRIP_CHROME` in `prototype.ts`
+ * empties the prototype's pill, and `safe-area.harness.tsx` hands the app the
+ * same 24 so its last row of content stops where the drawing's does.
+ *
+ * So it is the seam a screen with no tab bar has at its foot, in the way
+ * `TAB_BAR_TOP` in `divergences.ts` is the seam a tabbed screen has, and an
+ * entry whose band runs to `DEVICE_HEIGHT` is excusing this strip along with
+ * whatever it meant to excuse.
+ */
+export const HOME_BAR_STRIP = 24;
+
+/**
  * The device pixel ratio every browser capture is taken at.
  *
  * One, not the phone's real 2.625. The comparison is about layout, colour and

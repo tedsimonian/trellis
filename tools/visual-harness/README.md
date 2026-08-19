@@ -191,6 +191,11 @@ A screen is a column of rows, so what a different day or a different garden chan
 `band` in `src/region.ts` is that shape, and each seam is measured off both pictures and written into a named constant beside the entry that uses it.
 A screen excused its copy is still a screen whose chrome, whose geometry and whose colours can be looked at.
 
+**A band that stops at the edge of the picture has only one seam, and the one it is missing is the one that costs.**
+`onboarding-plants` ran from the foot of its title to the foot of the frame until 2026-08-19, which left the pair judged on a sixth of itself and printing shape 1.000 over the chrome every onboarding screen draws.
+Both ends are measured now, and the strip the phone reserves at the foot is the seam a screen with no tab bar has down there: `HOME_BAR_STRIP` in `src/device.ts`, the head strip's opposite number.
+`docs/visual-comparison-plant-list-seam-2026-08-19.md` is that run, and it names the two bands still running to the frame edge.
+
 **A whole-picture entry means nothing on that surface is judged at all**, which is only ever right where nothing on the other side carries the authority to judge against.
 Seven surfaces were excused whole until 2026-08-14, and three of the defects in `data/trellis-visual-difference-inventory/report.md` were found only because a person opened those pictures by hand.
 Two entries are whole-picture today and `src/divergences.test.ts` names both, so a third fails the build.

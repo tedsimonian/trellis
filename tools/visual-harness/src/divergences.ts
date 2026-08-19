@@ -20,7 +20,7 @@
  * decided about belongs.
  */
 
-import { DEVICE_HEIGHT, STATUS_BAR_STRIP } from './device.js';
+import { DEVICE_HEIGHT, HOME_BAR_STRIP, STATUS_BAR_STRIP } from './device.js';
 import { band } from './region.js';
 import type { Divergence } from './register.js';
 
@@ -149,19 +149,44 @@ const WINDOW_BAR_FILL = band(128, 140);
 const SHORTLIST_TITLE_FOOT = 135;
 
 /**
- * The first row below the plants screen's own title.
+ * The first row of the crop list, on the plants screen.
  *
- * The same shape one screen later, against a card of its own, so the seam is
- * its own figure rather than the shortlist's. This read 164 until 2026-08-15,
- * and both sides moved: the drawing was head-inset at the xs step where every
- * other onboarding screen takes the md step, and the app carried the same title
- * margin the shortlist did. Measured in both palettes on 2026-08-14 the title
- * was rows 106 to 132 in the drawing and rows 126 to 152 in the app; measured
- * again on 2026-08-15 it is rows 114 to 140 on both sides, the drawing's line
- * under it starts at row 156 and the app's at row 160, so this is the first row
- * below the title that neither side draws in.
+ * **The plant list is two things and the register was excusing both.** Above
+ * this row is the list's own head: the line that counts the list and the first
+ * group's heading, which both sides draw as the same two blocks in the same
+ * order in the same place. Below it are the crops, which are a different list
+ * on each side. Only the second of those is what the entry's own sentence is
+ * about, so only the second is excused.
+ *
+ * This read 141 until 2026-08-19, which was the first row below the title, and
+ * the band ran from there to the foot of the frame. That left the pair judged on
+ * 141 of 812 rows, of which 114 were chrome agreeing at 1.000 and 27 were one
+ * heading, so the run printed shape 1.000 over a sixth of a screen and the
+ * verdict was a verdict on one title. The captain settled the split on
+ * 2026-08-18, and `docs/visual-comparison-plant-list-seam-2026-08-19.md` is the
+ * run that measured it.
+ *
+ * Measured in both palettes on 2026-08-19, off the two pictures the comparison
+ * reads: the drawing's group heading is rows 225 to 233 and the app's rows 224
+ * to 232, and the first crop card starts at row 244 in the drawing and 245 in
+ * the app, so this is the first row below the heading that neither side draws
+ * in. The title's own foot, at row 141, is no longer a seam: nothing stops
+ * being judged there, and `docs/visual-comparison-chrome-heights-2026-08-15.md`
+ * is where both sides were brought onto rows 114 to 140.
  */
-const PLANTS_TITLE_FOOT = 141;
+const PLANTS_LIST_TOP = 234;
+
+/**
+ * The first row of the strip the phone reserves at the foot, on any screen
+ * without a tab bar over it.
+ *
+ * `HOME_BAR_STRIP` says what the strip is and why neither side draws in it. A
+ * band that ran to `DEVICE_HEIGHT` was excusing it along with the crops, which
+ * is the same shape of mistake as a band that started at row 0 would be at the
+ * head. Measured in both palettes on 2026-08-19: the last row either side draws
+ * a crop card in is 787 on both, which is exactly where the strip begins.
+ */
+const PLANTS_LIST_FOOT = DEVICE_HEIGHT - HOME_BAR_STRIP;
 
 /**
  * Every divergence this repository has decided on.
@@ -193,6 +218,18 @@ const PLANTS_TITLE_FOOT = 141;
  * the run that removed them: the before, the after, and the control that shows
  * the correction moved the measure by less than a hundredth, because the crops
  * were never what those pairs were failing on.
+ *
+ * **A band that runs to the edge of the picture has one seam and needs two.**
+ * `onboarding-plants` was excused from the foot of its title to the foot of the
+ * frame until 2026-08-19, which left the pair judged on a sixth of itself and
+ * printing shape 1.000 over the onboarding chrome every other onboarding screen
+ * draws too. The captain settled the split on 2026-08-18. Both ends are now
+ * measured: the crop list starts under the first group's heading and stops at
+ * the strip the phone reserves at the foot, so the list's own head and that
+ * strip are judged and the crops are what is excused. The share judged went from
+ * 17 to 32 per cent, and see `docs/visual-comparison-plant-list-seam-2026-08-19.md`
+ * for what the measure did with it. Two bands still run to the frame edge,
+ * `onboarding-shortlist` and `season-sheet`, and neither has been measured.
  *
  * The share each entry takes out of the judgement is printed on every run, so a
  * reader always sees how much of the app is not being looked at.
@@ -265,8 +302,8 @@ export const DIVERGENCES: readonly Divergence[] = [
   },
   {
     surface: 'onboarding-plants',
-    says: 'Everything that grows here, which is the same difference one screen later: the app counts what the curated catalogue holds for this place, the prototype counts its own forty, and the two lists are neither the same length nor in the same groups.',
-    region: band(PLANTS_TITLE_FOOT, DEVICE_HEIGHT),
+    says: "The crops themselves, which are the same difference one screen later: the app plants what the curated catalogue holds for this place and the prototype its own forty, so from the first card down neither the members, the number of them nor the groups they fall in are the same. The list's own head is judged with the chrome, which is the line counting the list and the first group's heading, and so is the strip the phone reserves under the last card.",
+    region: band(PLANTS_LIST_TOP, PLANTS_LIST_FOOT),
     authority: { pullRequest: ONBOARDING_PULL_REQUEST },
   },
   {
