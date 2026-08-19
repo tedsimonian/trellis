@@ -41,6 +41,11 @@ export type HarnessGarden =
   | 'prototype'
   | 'crowded'
   /**
+   * One bed holding one job, so the day opens on a job this repository states
+   * rather than one the calendar picked. `harness-garden.ts` says why.
+   */
+  | 'sowing'
+  /**
    * One garden per status, each holding one job, so the day puts that job on
    * the stage on its own. `apps/app/src/garden/harness-garden.ts` says why
    * there are six of them rather than one garden of six jobs.
@@ -487,19 +492,25 @@ const QUIET_PANEL_HEADING = '11 containers are fine';
  *
  * A card is one control with the kicker, the headline, the card body and the
  * whole window bar read out as its name, so the job's own words are neither the
- * name nor the start of it and `clickByName` matches them where they are. This
- * is the opening of the watering headline, which the seeded season puts first on
- * the stage every day it still reaches; a regenerated season that opened on a
- * different job would move it.
+ * name nor the start of it and `clickByName` matches them where they are.
+ *
+ * **It is the sowing fixture's own headline, and it may never be the seeded
+ * season's.** Until 19 August 2026 this read `Water the`, which is what the
+ * seeded season put on the stage on the day it was written down. That season is
+ * real data replayed against the wall clock, so a heat run in the recording put
+ * another job in front of it, and the surfaces keyed to those words went looking
+ * for a card the app was never going to draw. `harness-garden.ts` states this
+ * job instead, on a season of one day, so nothing about the calendar or the seed
+ * artefact can move it.
  */
-const THE_JOB_ON_THE_STAGE = 'Water the';
+const THE_JOB_ON_THE_STAGE = 'Sow radish outdoors';
 
 /**
  * The control that answers the job on the stage.
  *
  * `Done` and not `Mark done`: the card draws the second only once the job's own
- * window has closed, and the watering job the seeded season opens on is inside
- * its window on the day it is offered. `donePrimaryLabel` in
+ * window has closed, and the sowing fixture's job is a day into an eight-day
+ * window at every hour of the day it is drawn on. `donePrimaryLabel` in
  * `apps/app/src/day/copy.ts` is the rule.
  *
  * It is also the day's own word rather than the task detail view's. That screen
@@ -510,12 +521,21 @@ const THE_JOB_ON_THE_STAGE = 'Water the';
 const ANSWER_DONE = 'Done';
 
 /**
- * The opening of the diary headline the watering template writes.
+ * The diary headline the sowing job files when it is answered.
  *
  * Past tense, which is what tells an entry from the job that produced it: the
- * stage says "Water the" and the book says "Watered the".
+ * stage says "Sow radish outdoors" and the book says "Sowed the radish
+ * outdoors". It is the fixture's own sentence for the reason the headline above
+ * is; `SOWING_JOB_FILED` in `harness-garden.ts` is where both are stated and
+ * `harness-garden.test.ts` is what holds them true.
  */
-const FILED_ENTRY = 'Watered the';
+const FILED_ENTRY = 'Sowed the radish outdoors';
+
+/** The technique behind the sowing job, which is the first of the two disclosures. */
+const HOW_DO_I_THIN = 'How do I thin?';
+
+/** The reason behind it, which is the second. */
+const WHY_NOW = 'Why now?';
 
 /** The panel title over the success criterion, which only the detail view draws. */
 const KNOW_IT_WORKED = 'You will know it worked when';
@@ -829,18 +849,20 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Task',
     drawnWhen: KNOW_IT_WORKED,
     steps: [THE_JOB_ON_THE_STAGE],
+    fixtureGarden: 'sowing',
   },
   {
     name: 'task-detail-expanded',
-    summary: 'The same task with the reason behind it open.',
+    summary: 'The same task with the technique and the reason behind it both open.',
     signedIn: true,
     titledWhen: 'Task',
+    // The second of the two presses, so a picture that has it has both. The
+    // first control is drawn only for a job with a named action behind it and
+    // the second only for a template that writes a connective clause, and the
+    // sowing job is the one in the catalogue that carries both.
     drawnWhen: HIDE_THE_REASON,
-    // One disclosure rather than the prototype's two. The technique control is
-    // drawn only for a job with a named action behind it, and the watering job
-    // the seeded season opens on has none: a gardener told to water is not
-    // being asked to learn anything the figure does not already say.
-    steps: [THE_JOB_ON_THE_STAGE, 'Why now?'],
+    steps: [THE_JOB_ON_THE_STAGE, HOW_DO_I_THIN, WHY_NOW],
+    fixtureGarden: 'sowing',
   },
   {
     name: 'garden',
@@ -935,12 +957,13 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // is what stands here when nothing has been filed, so waiting on the title
     // would photograph an empty book and call it a lane.
     drawnWhen: FILED_ENTRY,
-    // The seeded garden files nothing of its own: a diary entry is what a
-    // completed job leaves behind, and nothing has been answered on a fresh
-    // device. So the run answers one, which is what a gardener does, and the
-    // entry in the picture is the real one the template wrote.
+    // The garden files nothing of its own: a diary entry is what a completed
+    // job leaves behind, and nothing has been answered on a fresh device. So the
+    // run answers one, which is what a gardener does, and the entry in the
+    // picture is the real one the template wrote.
     steps: [ANSWER_DONE, 'Diary'],
     answersAJob: true,
+    fixtureGarden: 'sowing',
   },
   {
     name: 'diary-loading',
@@ -1298,6 +1321,46 @@ export function seasonIsWithheld(surface: AppSurface): boolean {
  */
 export function readsTheRealDatabase(surface: AppSurface): boolean {
   return seasonIsWithheld(surface) && surface.gardenReadAt === undefined;
+}
+
+/**
+ * The words that belong to whichever job is on the stage rather than to the
+ * product.
+ *
+ * A control label, a heading and a title are the same on every garden. These
+ * two are the job's own sentences, so a surface keyed to either of them is
+ * keyed to what the season released, and only a season this repository states
+ * can be relied on to release it.
+ */
+const JOB_COPY: readonly string[] = [THE_JOB_ON_THE_STAGE, FILED_ENTRY];
+
+/** The fixture garden that releases the job those two sentences belong to. */
+const STATES_THE_JOB: HarnessGarden = 'sowing';
+
+/**
+ * Whether this surface names the job on the stage while standing on the season
+ * the app ships with.
+ *
+ * **A surface that answers yes expires with the calendar.** The seeded season is
+ * real data replayed against the wall clock, so which job it puts on the stage
+ * moves as the weather in the recording does. On 19 August 2026 a heat run moved
+ * it, and the three surfaces keyed to the job of the day before all lost their
+ * picture and the run with it: two went looking for a card that was not there,
+ * and the third held the whole run for ten minutes waiting on an entry that was
+ * never going to be filed.
+ *
+ * So it is a question about the catalogue rather than about a run, exactly as
+ * `readsTheRealDatabase` is, and `surfaces.test.ts` asks it of every surface. A
+ * surface that wants the job's own words has to stand on the fixture that states
+ * the job, and standing on some other fixture is no better than standing on the
+ * season; `apps/app/src/garden/harness-garden.ts` is where the sowing one is.
+ *
+ * @param surface - The surface being reached.
+ * @returns Whether the words it is keyed to are the seeded season's to move.
+ */
+export function keyedToAJobNobodyStated(surface: AppSurface): boolean {
+  if (surface.fixtureGarden === STATES_THE_JOB) return false;
+  return [...surface.steps, surface.drawnWhen].some((words) => JOB_COPY.includes(words));
 }
 
 /**

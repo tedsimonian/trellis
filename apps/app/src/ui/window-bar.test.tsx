@@ -6,8 +6,8 @@ import { STATUS_INK_ROLE } from '../day/card';
 import { taskOf } from '../day/season.test-helper';
 import { windowBar, type WindowBar as WindowBarModel } from '../day/window';
 import { ThemeProvider } from '../theme';
-import { drawn, styleOf, type Drawn } from './drawn.test-helper';
-import { WindowBar } from './window-bar';
+import { drawn, flatten, styleOf, type Drawn } from './drawn.test-helper';
+import { FILL_ROLE, WindowBar } from './window-bar';
 
 /**
  * The window bar, proved to draw its own hatching when it is not the only bar
@@ -82,6 +82,53 @@ describe('two window bars on one screen', () => {
 
     expect(ids.length).toBeGreaterThan(1);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+/**
+ * Every absolutely positioned piece of the drawn bar, with its style flattened.
+ *
+ * Walked rather than queried, for the reason the pattern identifiers above are:
+ * the track is painted out of plain views that carry no role and no label, so
+ * no accessibility query reaches one. What is being asked is what came out of
+ * the renderer, which is what the tree holds.
+ *
+ * @param node - Where to start, which is the whole tree.
+ * @returns One flattened style per absolutely positioned piece, in draw order.
+ */
+function piecesOf(node: Drawn | string): readonly Record<string, unknown>[] {
+  if (typeof node === 'string') return [];
+  const own = flatten(node.props['style']);
+  const here = own['position'] === 'absolute' ? [own] : [];
+  return [...here, ...node.children.flatMap((child) => piecesOf(child))];
+}
+
+/**
+ * The track, proved to actually paint the part of the window that is left.
+ *
+ * `day/window.ts` can name the fill correctly while the component paints
+ * nothing at all, which is what it did until 2026-08-19: the fill was
+ * absolutely positioned with `right` and no `left`, and a box with one
+ * horizontal inset and no content is nought pixels wide. Every window bar in
+ * the app drew its hatch, its notch and its legend over an empty track, and
+ * `day/window.ts` said `growth` the whole time. Only the rendered tree can say
+ * whether anything was painted, which is why this is a drawn test.
+ */
+describe('the track the notch stands on', () => {
+  it('paints the whole of itself in the status hue, so the part ahead of the notch is solid', async () => {
+    const bar = barOf();
+    await render(
+      <ThemeProvider>
+        <WindowBar bar={bar} />
+      </ThemeProvider>,
+    );
+
+    const painted = piecesOf(drawn(screen.root, 'drawn tree')).filter(
+      (piece) => piece['backgroundColor'] === color(FILL_ROLE[bar.fill], palette.scheme),
+    );
+
+    expect(painted).toHaveLength(1);
+    expect(painted[0]).toMatchObject({ left: 0, right: 0 });
   });
 });
 

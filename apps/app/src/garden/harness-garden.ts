@@ -1,5 +1,10 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { ForecastDay, StageKey } from '@trellis/domain';
+import {
+  BASE_URGENCY_BY_FAMILY,
+  type ForecastDay,
+  type StageKey,
+  type TaskCandidate,
+} from '@trellis/domain';
 import { frostBandFor } from '@trellis/weather/pure';
 
 import { candidateOf, type CandidateSpec } from '../day/season.test-helper';
@@ -118,7 +123,7 @@ export const HARNESS_CLOCK = new Date('2027-04-15T12:42:00.000Z');
 const FROST_LOW_C = -2;
 
 /**
- * The ordinary April day the five gardens that are not about frost are drawn on.
+ * The ordinary April day every fixture that is not about frost is drawn on.
  *
  * A mid-April Minneapolis day, which is the place and the date every one of
  * these fixtures already sits at. The share is above the bright threshold
@@ -126,12 +131,12 @@ const FROST_LOW_C = -2;
  * that day's line is the frost sentence and a share it never states would be a
  * figure nobody could see.
  */
-const STATUS_DAY_LOW_C = 6;
-const STATUS_DAY_HIGH_C = 14;
-const STATUS_DAY_SUNSHINE = 0.9;
+const MILD_DAY_LOW_C = 6;
+const MILD_DAY_HIGH_C = 14;
+const MILD_DAY_SUNSHINE = 0.9;
 
 /** The day the frost garden is drawn on, which is cold rather than mild. */
-const STATUS_FROST_DAY_HIGH_C = 4;
+const FROST_DAY_HIGH_C = 4;
 
 /**
  * How a fixture's frost probability is counted, and over how many models.
@@ -140,7 +145,23 @@ const STATUS_FROST_DAY_HIGH_C = 4;
  * every committed forecast recording carries.
  */
 const RESOLUTION = 'multi_model';
-const STATUS_DAY_MODELS = 4;
+const FIXTURE_DAY_MODELS = 4;
+
+/**
+ * The readings every fixture day carries and no rule reads.
+ *
+ * Null rather than a figure on all four, because a fixture may not invent a
+ * reading the product has no threshold for. Shared so that a rule which starts
+ * reading one of them finds one place to answer rather than several.
+ */
+const UNREAD_READINGS = {
+  precipitation_mm: 0,
+  precipitation_probability: null,
+  wind_speed_max_kmh: null,
+  reference_evapotranspiration_mm: null,
+  frost_probability_resolution: RESOLUTION,
+  frost_member_count: FIXTURE_DAY_MODELS,
+} as const;
 
 /**
  * How many pots stand on the porch step inside the Back beds scene.
@@ -785,23 +806,18 @@ function statusWeather(status: StatusFixture): ForecastDay {
   const freezing = status === 'frost';
   const probability = freezing ? 1 : 0;
   return {
+    ...UNREAD_READINGS,
     date: HARNESS_TODAY,
-    temperature_min_c: freezing ? FROST_LOW_C : STATUS_DAY_LOW_C,
-    temperature_max_c: freezing ? STATUS_FROST_DAY_HIGH_C : STATUS_DAY_HIGH_C,
-    precipitation_mm: 0,
-    precipitation_probability: null,
+    temperature_min_c: freezing ? FROST_LOW_C : MILD_DAY_LOW_C,
+    temperature_max_c: freezing ? FROST_DAY_HIGH_C : MILD_DAY_HIGH_C,
+    // Null because no status job is about the soil, and a fixture may not
+    // invent a reading its own card never states.
     soil_temperature_c: null,
-    sunshine_fraction: freezing ? null : STATUS_DAY_SUNSHINE,
-    // Null on both, because no rule reads either yet and a fixture may not
-    // invent a reading the product has no threshold for.
-    wind_speed_max_kmh: null,
-    reference_evapotranspiration_mm: null,
+    sunshine_fraction: freezing ? null : MILD_DAY_SUNSHINE,
     frost_probability: probability,
     // Derived rather than stated, so a fixture cannot carry a band its own
     // probability would not produce.
     frost_band: frostBandFor(probability, RESOLUTION),
-    frost_probability_resolution: RESOLUTION,
-    frost_member_count: STATUS_DAY_MODELS,
   };
 }
 
@@ -837,3 +853,238 @@ export function statusSeason(status: StatusFixture): Season {
     ],
   };
 }
+
+/**
+ * The garden behind the three surfaces a gardener reaches by acting on the job
+ * on the stage, and the reason those three stopped being photographable on 19
+ * August 2026.
+ *
+ * **Why it exists.** The task detail view is reached by pressing the card, the
+ * filed diary entry is reached by answering it, and a harness can only press a
+ * control it can name. So all three were keyed to the words of whatever job
+ * the seeded season happened to open on, and the seeded season is real data
+ * replayed against the wall clock: on 18 August the day opened on a watering
+ * job and on 19 August a heat run in the recording put `heat.protect.bolt` in
+ * front of it. Two surfaces then went looking for a card the app was never going
+ * to draw and the third held the whole run for ten minutes waiting on an entry it
+ * was never going to file. `task-detail-expanded` could not have been
+ * photographed on that day whatever the card was called, because the heat
+ * template writes no `connective_weather_clause` and the reason disclosure it
+ * presses is therefore not drawn.
+ *
+ * **So the job is stated here rather than chosen by the calendar.** One space,
+ * one bed, one planting and one released job, on a season of one day, which
+ * `dayScreen` draws whatever day it is: a season that does not reach today shows
+ * the last day it knows about. Nothing about the weather, the seed artefact or
+ * the date a run happens on can move it.
+ *
+ * **The job is a direct sowing because that is the one family whose template
+ * fills every part of the two screens keyed to it.** It cites the sowing figures
+ * the detail view's table draws, it carries the thinning technique behind the
+ * first disclosure, and it writes the connective clause behind the second, which
+ * is the pair `task-detail-expanded` is a picture of. It also files a diary
+ * entry in the past tense, which is what `diary-filed` waits for.
+ *
+ * **Nothing here is invented.** Every figure the job states is read off the
+ * curated radish record below, and a record that stopped publishing one of them
+ * fails this module at load with the field named rather than substituting a
+ * number.
+ */
+
+/** The one bed the sowing garden holds, and the label the job's own prose names. */
+const SOWING_BED = { id: 'sowing-bed', kind: 'raised_bed', label: 'seed bed' } as const;
+
+/**
+ * The one space, holding one planting that has not gone in yet.
+ *
+ * `planned` rather than `active`, because that is the state a `sow.direct` task
+ * is generated for: `planting_status.yaml` says so where it declares the value,
+ * and a planting claiming to be growing already is a planting nothing would tell
+ * anybody to sow.
+ */
+const SOWING_SPACE: SpaceFixture = {
+  id: 'sowing-space',
+  name: 'The seed bed',
+  containers: [SOWING_BED],
+  plantings: [
+    {
+      id: 'sowing-planting',
+      container: SOWING_BED.id,
+      crop: RADISH,
+      status: 'planned',
+      stage: 'sown',
+    },
+  ],
+};
+
+/** That space, as the non-empty list a season and a garden both take. */
+const SOWING_SPACES: Spaces = [gardenSpaceOf(SOWING_SPACE)];
+
+/** The curated records behind what it plants, read once for both. */
+const SOWING_CROPS = curatedCropsIn(SOWING_SPACES);
+
+/** The curated record every figure the sowing job states is read out of. */
+const SOWING_RECORD = curatedCrop(RADISH);
+
+/**
+ * One optional figure off that record, or a refusal naming the field.
+ *
+ * Stated as a failure rather than a fallback, for the reason `curatedCrop` is:
+ * a fixture that quietly substituted a number would put a figure on a gardener's
+ * screen that no source published, which is the one thing this repository
+ * refuses outright.
+ *
+ * @param path - The dotted path, as the justification cites it.
+ * @param figure - What the record publishes there, if anything.
+ * @returns The figure.
+ * @throws {Error} When the record publishes none.
+ */
+function curatedFigure(path: string, figure: number | undefined): number {
+  if (figure === undefined) {
+    throw new Error(
+      `The curated ${RADISH} record publishes no ${path}, which the sowing fixture's job states. Point the fixture at a crop that publishes it.`,
+    );
+  }
+  return figure;
+}
+
+/** How deep the seed goes, which is the top of the record's own band. */
+const SOWING_DEPTH_MM = SOWING_RECORD.sowing.sow_depth_mm.max;
+
+/** What the row is thinned to, which is the top of the record's standing band. */
+const SOWING_SPACING_CM = curatedFigure(
+  'sowing.spacing_in_row_cm',
+  SOWING_RECORD.sowing.spacing_in_row_cm?.max,
+);
+
+/** The soil temperature this crop will not germinate below. */
+const SOWING_SOIL_MIN_C = curatedFigure(
+  'sowing.soil_temp_germination_min_c',
+  SOWING_RECORD.sowing.soil_temp_germination_min_c,
+);
+
+/**
+ * What the soil reads on the day the fixture is drawn.
+ *
+ * The bottom of the crop's own curated germination optimum, rather than a
+ * temperature chosen to look plausible. It is the figure the reason behind the
+ * job quotes against the minimum above, so a fixture that stated a colder soil
+ * would have the app explain that the ground is warm enough while the two
+ * numbers said it was not.
+ */
+const SOWING_DAY_SOIL_C = curatedFigure(
+  'sowing.soil_temp_germination_optimal_c',
+  SOWING_RECORD.sowing.soil_temp_germination_optimal_c?.min,
+);
+
+/**
+ * The job's window: eight days, one of them spent.
+ *
+ * The same shape the routine status garden carries, and for the same reason.
+ * The detail view is opened from a card at rest, so the window has to stay
+ * comfortable for the whole of the day whatever hour the shutter goes; a window
+ * that crossed the closing threshold at noon would photograph as two different
+ * cards. `harness-garden.test.ts` sweeps the day and holds it.
+ */
+const SOWING_WINDOW = { from: '2027-04-14T00:00:00.000Z', to: '2027-04-22T00:00:00.000Z' } as const;
+
+/**
+ * The curated fields the job rests on, which is what the figures table is built
+ * from.
+ *
+ * The five `sowDirectFields` in `packages/task-engine/src/generate.ts` cites for
+ * a sowing inside the crop's own curated band, which is what mid-April is for a
+ * radish in Minneapolis. The two more it cites for a late sowing counted back
+ * from the first autumn frost are deliberately absent: citing them would be the
+ * fixture claiming a season it is not in, to buy one more row in a table.
+ */
+const SOWING_CITED_FIELDS: readonly string[] = [
+  'sowing.sow_outdoor_weeks_relative_to_last_frost',
+  'sowing.sow_depth_mm',
+  'sowing.sow_spacing_cm',
+  'sowing.spacing_in_row_cm',
+  'sowing.soil_temp_germination_min_c',
+];
+
+/**
+ * The one job the day opens on, in the shape the generator produces.
+ *
+ * Written here rather than through `candidateOf` because that helper knows four
+ * templates and this is a fifth, and because it carries no citations: the
+ * figures table is built from `justification.crop_fields` and a job that cited
+ * nothing would draw a detail view with the table missing.
+ */
+const SOWING_JOB: TaskCandidate = {
+  id: 'sowing-job',
+  garden_space_id: SOWING_SPACE.id,
+  planting_id: 'sowing-planting',
+  subject_task_id: null,
+  family: 'sow.direct',
+  rule_id: 'sow.direct.open_window',
+  template_id: 'sow.direct.open_window',
+  slot_values: {
+    plant_name: SOWING_RECORD.common_name.toLowerCase(),
+    container_label: SOWING_BED.label,
+    sow_depth: SOWING_DEPTH_MM,
+    spacing: SOWING_SPACING_CM,
+    soil_temp: SOWING_DAY_SOIL_C,
+    soil_temp_min: SOWING_SOIL_MIN_C,
+  },
+  urgency: BASE_URGENCY_BY_FAMILY['sow.direct'],
+  weather_dependent: false,
+  window_start: new Date(SOWING_WINDOW.from),
+  window_end: new Date(SOWING_WINDOW.to),
+  justification: {
+    crop_fields: SOWING_CITED_FIELDS,
+    crop_version: SOWING_RECORD.version,
+    weather_rows: [],
+    observations: [],
+    // No figure in it, because the two it would name are already on the screen
+    // in the gardener's own units and nothing draws this sentence at all.
+    precondition:
+      'the sowing window is open and the soil has reached the minimum this crop germinates at',
+  },
+};
+
+/**
+ * What the card and the entry it files are headed with.
+ *
+ * Stated rather than derived, for the reason `STATUS_KICKERS` is: the visual
+ * harness presses the card by the first and waits for the second, and
+ * `tools/visual-harness/src/surfaces.test.ts` looks for both in this file, so a
+ * sentence assembled at run time could not be checked there at all.
+ * `harness-garden.test.ts` runs the real templates over the fixture and fails if
+ * either stops being true, which is the check that costs milliseconds instead of
+ * a capture run.
+ */
+export const SOWING_JOB_HEADLINE = 'Sow radish outdoors';
+export const SOWING_JOB_FILED = 'Sowed the radish outdoors';
+
+/** The day the sowing garden is drawn under: the mild April day, with its soil read. */
+function sowingWeather(): ForecastDay {
+  return {
+    ...UNREAD_READINGS,
+    date: HARNESS_TODAY,
+    temperature_min_c: MILD_DAY_LOW_C,
+    temperature_max_c: MILD_DAY_HIGH_C,
+    soil_temperature_c: SOWING_DAY_SOIL_C,
+    sunshine_fraction: MILD_DAY_SUNSHINE,
+    frost_probability: 0,
+    frost_band: frostBandFor(0, RESOLUTION),
+  };
+}
+
+/** That garden, with the curated record behind the one crop it plants. */
+export const HARNESS_SOWING_GARDEN: Garden = {
+  spaces: SOWING_SPACES,
+  crops: SOWING_CROPS,
+};
+
+/** The season behind it: one day, holding that one job. */
+export const HARNESS_SOWING_SEASON: Season = {
+  ...loadSeason(),
+  forecast: { ...loadSeason().forecast, days: [sowingWeather()] },
+  spaces: SOWING_SPACES,
+  crops: SOWING_CROPS,
+  days: [{ date: HARNESS_TODAY, released: [SOWING_JOB] }],
+};

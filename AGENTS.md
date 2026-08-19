@@ -1725,7 +1725,14 @@ A locked phone is named and the run stops, because unlocking somebody else's han
 Three facts about the captain's handset are load bearing and are written up in `tools/visual-harness/README.md`.
 It is a fold with two panels at 707dp and 369dp, so both are photographed, the side label carries the width, and a capture is never resampled onto the 412dp the design system draws.
 A logical display id is not a screen: the window manager calls whichever panel is in use display 0, so `screencap -d` is given the physical `uniqueId` instead.
-And 33 of the 48 surfaces cannot be reached at all, because a stand-in is chosen by a mark the browser route writes from outside the app and the store holding those marks on a phone is inside the app's own process.
+And most of the catalogue cannot be reached at all, because a stand-in is chosen by a mark the browser route writes from outside the app and the store holding those marks on a phone is inside the app's own process; `SURFACES.md` counts what each route reaches and refuses each one by name.
+
+**A surface may never be keyed to a sentence the seeded season can move.**
+That season is real data replayed against the wall clock, so which job the day opens on changes as the weather in the committed recording does.
+On 19 August 2026 a heat run moved it, and `task-detail`, `task-detail-expanded` and `diary-filed` were all keyed to the words of the job of the day before: two went looking for a card that was not there, and the third held the whole run for ten minutes waiting on an entry that was never going to be filed.
+A surface that needs the job's own words stands on a fixture garden that states the job, which is `sowing` in `apps/app/src/garden/harness-garden.ts`, and `keyedToAJobNobodyStated` in `tools/visual-harness/src/surfaces.ts` is the catalogue check that keeps it there.
+The shutter's own wait is half a minute rather than ten, because the bundle, the paint, the readiness gate and every press are already behind it, so the next surface of this class fails in seconds with both the sentence and the screen named.
+A fixture surface cannot be driven on a phone, so those three left the device route with it; `SURFACES.md` states that trade.
 
 **A divergence excuses a region, never a whole picture.**
 `tools/visual-harness/src/divergences.ts` is the register and `register.ts` is its rules.
@@ -1741,6 +1748,12 @@ Measured 2026-08-18: the prototype photographed against itself, same page and sa
 **The checked-in baseline is part of that setting**, because `compare --capture app` re-takes the app side and reads the prototype side from `tools/visual-harness/baseline`: with the flag on one side only, a pair of identical chrome scored colour 0.922 instead of 1.000.
 Change anything about how the browser draws and re-run `pnpm shots baseline` in the same change.
 
+**A component that fills its parent through style alone is drawn wrong in the browser, and the harness photographs it.**
+An `svg` element that states no width has an intrinsic width of 300 CSS pixels, and an absolutely positioned replaced element takes its intrinsic width whatever its insets say.
+So the window bar's spent hatch painted a flat 300 pixels however much of the window was really spent, and the picture the harness took said so.
+Measured 2026-08-19 on the task detail view: the notch stood at 22 per cent of the track and the hatch behind it ran to 81.
+Every other `Svg` in `apps/app` already states `width` and `height`, including the two that fill their parent, so state both on a new one rather than leaving it to `StyleSheet.absoluteFill`.
+
 **Width is an axis of the capture, and `--frame` is how another one is asked for.**
 `pnpm shots:app --frame 360x800,412,707x823,823x707` writes four sets in one run, and every picture away from the drawn 412 carries the width in its name as `tasks@707.light.app.png`.
 Both figures are taken rather than the width alone, because a panel rotated is a different height too.
@@ -1755,9 +1768,11 @@ Both changes move the EAS fingerprint, so the first shipping run after they land
 `another-space/Grow` and `another-space/Name` are the two of its six screens with a picture: the one screen the two flows draw differently, and the one screen only this flow has.
 Only the Garden tab reaches that flow, and only from a garden a browser has never had.
 
-**There are two fixture gardens, and a surface names which one it wants.**
+**A surface names which fixture garden it wants, and `harness-garden.ts` holds them all.**
 `prototype` is the eight-space garden the design system's garden cards are drawn on.
 `crowded` is one space of twelve beds and `garden-crowded` is its only surface: the prototype's largest space holds fourteen containers of which three ask, so its drawing shortlists rather than re-packs and no other picture shows what the drawing does when everything a space holds has to fit one fixed box.
+Six `status-*` gardens each put one job under one status on the day, and `sowing` puts the one job the three surfaces behind a card are reached from.
+`SURFACES.md` counts them and says which surface stands on which.
 
 **The fixture garden plants what the prototype planted, out of the whole curated catalogue.**
 It reached only the seeded season's three crops until 2026-08-18, and four garden pairs were excused 85 per cent of their picture on that ground, which had been false since the catalogue landed on 12 August.

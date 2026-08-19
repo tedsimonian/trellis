@@ -210,6 +210,30 @@ const SERVER_POLL_MS = 500;
  */
 const RENDER_TIMEOUT_MS = 600_000;
 
+/**
+ * How long the surface itself is given to draw its own sentence, in
+ * milliseconds.
+ *
+ * Half a minute rather than ten of them, because the two waits are about two
+ * different things and only the first of them can be slow. By the time this
+ * one runs the bundle is built, the app has painted, the readiness gate has
+ * passed and every step has been pressed onto a page that had already stopped
+ * moving. A sentence that is not there within half a minute of that is not
+ * coming, and the ceiling is set at the same half minute the device route gives
+ * an arrival for the same reason.
+ *
+ * **It is the ten-minute silence this exists to end.** On 19 August 2026
+ * `diary-filed` waited here for a diary entry the seeded season was never going
+ * to file, held the whole run for its full ten minutes, and then reported a
+ * timeout that read like a bundling failure. A press is already bounded at
+ * fifteen seconds by `CONTROL_TIMEOUT_MS`, so this was the one wait in a capture
+ * that could go silent for that long. The words are stated by a fixture now and
+ * cannot move again, but the class can: any surface waiting on a sentence its
+ * own screen does not say fails here in seconds, with the sentence and the
+ * screen both named.
+ */
+const DRAWN_TIMEOUT_MS = 30_000;
+
 /** How often the harness looks to see whether the app has painted, in milliseconds. */
 const RENDER_POLL_MS = 500;
 
@@ -793,9 +817,16 @@ function whatWasHeldBehind(signal: Signal, page: chrome.PageReading): string {
  * waited, how many times it looked, what the page was showing, and whether what
  * it wanted was out of sight behind the screen on top.
  *
+ * **How long it waits is the caller's decision, and the two callers differ by a
+ * factor of twenty.** The readiness gate ahead of the steps pays for a cold web
+ * bundle and is given ten minutes for it; the shutter's own wait afterwards is
+ * given half a minute, because everything slow is already behind it. See
+ * `DRAWN_TIMEOUT_MS`.
+ *
  * @param signal - What the app has to show.
  * @param wrong - The screens this wait ends on because they are the wrong one.
  * @param surfaceName - The surface being captured, which the failure names.
+ * @param timeoutMs - How long to give it.
  * @returns What the app showed, and what the wait cost.
  * @throws {Error} When the app never shows it.
  */
@@ -803,9 +834,10 @@ async function waitFor(
   signal: Signal,
   wrong: readonly WrongScreen[],
   surfaceName: string,
+  timeoutMs: number,
 ): Promise<Waited> {
   const began = Date.now();
-  const deadline = began + RENDER_TIMEOUT_MS;
+  const deadline = began + timeoutMs;
   let looks = 0;
   let page: chrome.PageReading = { title: '', visible: '', buried: '' };
 
@@ -880,7 +912,7 @@ async function reachSurface(
   const wrong = wrongScreensFor(surface);
   for (let attempt = 0; attempt < SEED_ATTEMPTS; attempt += 1) {
     await seedStorage(context.url, context.storageKey, theme, surface);
-    const waited = await waitFor(ready, wrong, surface.name);
+    const waited = await waitFor(ready, wrong, surface.name, RENDER_TIMEOUT_MS);
     if (waited.arrival === 'shown') return { seeds: attempt + 1, looks: waited.looks };
     // Seeding again is the cure for a session the app wiped on its way out, and
     // it is no cure at all for a read that went out and was refused. Seeding
@@ -1077,7 +1109,13 @@ async function capture(
   // surface and the surface has to be the one on the screen.
   await trace.measure(
     'drawn',
-    async () => await waitFor(sentenceSignal(surface.drawnWhen), NO_WRONG_SCREENS, surface.name),
+    async () =>
+      await waitFor(
+        sentenceSignal(surface.drawnWhen),
+        NO_WRONG_SCREENS,
+        surface.name,
+        DRAWN_TIMEOUT_MS,
+      ),
     describeWait,
   );
   const title = await chrome.evaluate<string>('() => document.title');

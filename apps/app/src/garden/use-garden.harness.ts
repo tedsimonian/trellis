@@ -7,6 +7,8 @@ import {
   HARNESS_CROWDED_SEASON,
   HARNESS_GARDEN,
   HARNESS_SEASON,
+  HARNESS_SOWING_GARDEN,
+  HARNESS_SOWING_SEASON,
   HARNESS_TODAY,
   STATUS_KEYS,
   statusGarden,
@@ -60,6 +62,15 @@ const PROTOTYPE_GARDEN = 'prototype';
 const CROWDED_GARDEN = 'crowded';
 
 /**
+ * The one bed holding the one job the surfaces behind a card are reached from.
+ *
+ * `harness-garden.ts` says why it exists: the task detail view and the diary
+ * entry a completion files are both reached by naming the job on the stage, and
+ * the seeded season puts a different job there as the calendar moves.
+ */
+const SOWING_GARDEN = 'sowing';
+
+/**
  * What a status garden is called, which is the status prefixed.
  *
  * One garden per status rather than one garden of six jobs, because the day
@@ -69,14 +80,55 @@ const CROWDED_GARDEN = 'crowded';
 const STATUS_PREFIX = 'status-';
 
 /**
+ * A garden whose name is the whole of what the flag says.
+ *
+ * Exported because `HarnessGarden` is built out of it, and a public union that
+ * names a private half is a type a caller cannot write down.
+ */
+export type PlainGarden = typeof PROTOTYPE_GARDEN | typeof CROWDED_GARDEN | typeof SOWING_GARDEN;
+
+/**
  * Which garden the harness is standing the app on.
  *
  * Exported because both stand-ins resolve it: the Garden tab's and the season
  * store's. `tools/visual-harness/src/surfaces.ts` states the same union on its
  * own side, which is the catalogue rather than the runtime.
  */
-export type HarnessGarden =
-  typeof PROTOTYPE_GARDEN | typeof CROWDED_GARDEN | `status-${StatusFixture}`;
+export type HarnessGarden = PlainGarden | `status-${StatusFixture}`;
+
+/**
+ * The gardens whose name is the whole of what the flag says.
+ *
+ * A list rather than a chain of comparisons, so a fourth one is a row here and
+ * the recognising below stays one decision.
+ */
+const PLAIN_GARDENS: readonly PlainGarden[] = [PROTOTYPE_GARDEN, CROWDED_GARDEN, SOWING_GARDEN];
+
+/** What each of them draws, and the season it is drawn against. */
+const PLAIN_FIXTURES: Readonly<
+  Record<PlainGarden, { readonly garden: Garden; readonly season: Season }>
+> = {
+  [PROTOTYPE_GARDEN]: { garden: HARNESS_GARDEN, season: HARNESS_SEASON },
+  [CROWDED_GARDEN]: { garden: HARNESS_CROWDED_GARDEN, season: HARNESS_CROWDED_SEASON },
+  [SOWING_GARDEN]: { garden: HARNESS_SOWING_GARDEN, season: HARNESS_SOWING_SEASON },
+};
+
+/**
+ * The garden and the season one of those names stands for.
+ *
+ * Stated as a failure rather than a fallback: a name that reached here with no
+ * fixture behind it would draw somebody else's garden under this one's name,
+ * which is the failure the flag exists to prevent.
+ *
+ * @param which - The fixture name, which `harnessGardenNamed` has already recognised.
+ * @returns Its garden and its season.
+ * @throws {Error} When the name is not one of the plain gardens.
+ */
+function plainFixture(which: HarnessGarden): { readonly garden: Garden; readonly season: Season } {
+  const plain = PLAIN_GARDENS.find((known) => known === which);
+  if (plain === undefined) throw new Error(`No fixture garden is called ${which}.`);
+  return PLAIN_FIXTURES[plain];
+}
 
 /** Which status a name asks for, or null where it asks for something else. */
 function statusAsked(name: string): StatusFixture | null {
@@ -87,10 +139,11 @@ function statusAsked(name: string): StatusFixture | null {
 /**
  * Which fixture garden the harness asked for, or null for the app's own.
  *
- * `prototype` is the eight-space garden the design system draws and `crowded`
- * is the one space of twelve beds the re-packing needs; `harness-garden.ts`
- * says what each is for. Anything else is nothing, so a stale mark draws the
- * real garden rather than a garden nobody chose.
+ * `prototype` is the eight-space garden the design system draws, `crowded` is
+ * the one space of twelve beds the re-packing needs, and `sowing` is the one
+ * bed holding the one job the surfaces behind a card are reached from;
+ * `harness-garden.ts` says what each is for. Anything else is nothing, so a
+ * stale mark draws the real garden rather than a garden nobody chose.
  *
  * `localStorage` and not `AsyncStorage`, because this is answered during the
  * first render and an asynchronous read would draw the real garden for a frame
@@ -117,7 +170,8 @@ export function harnessGardenAsked(): HarnessGarden | null {
  * @returns The garden, or null.
  */
 function harnessGardenNamed(name: string): HarnessGarden | null {
-  if (name === PROTOTYPE_GARDEN || name === CROWDED_GARDEN) return name;
+  const plain = PLAIN_GARDENS.find((known) => known === name);
+  if (plain !== undefined) return plain;
   const status = statusAsked(name);
   return status === null ? null : `${STATUS_PREFIX}${status}`;
 }
@@ -144,8 +198,7 @@ function harnessGardenNamed(name: string): HarnessGarden | null {
  */
 export function harnessSeasonFor(which: HarnessGarden): Season {
   const status = statusAsked(which);
-  if (status !== null) return statusSeason(status);
-  return which === CROWDED_GARDEN ? HARNESS_CROWDED_SEASON : HARNESS_SEASON;
+  return status === null ? plainFixture(which).season : statusSeason(status);
 }
 
 /**
@@ -156,8 +209,7 @@ export function harnessSeasonFor(which: HarnessGarden): Season {
  */
 function harnessGardenFor(which: HarnessGarden): Garden {
   const status = statusAsked(which);
-  if (status !== null) return statusGarden(status);
-  return which === CROWDED_GARDEN ? HARNESS_CROWDED_GARDEN : HARNESS_GARDEN;
+  return status === null ? plainFixture(which).garden : statusGarden(status);
 }
 
 function useFixtureGarden(units: UnitPreferences, which: HarnessGarden): GardenHandle {

@@ -195,7 +195,7 @@ function stepSections(flow: string): readonly { name: string; body: string }[] {
 describe('what a phone can be driven to', () => {
   it('reaches every surface that needs no stand-in', () => {
     expect(DRIVABLE.map((each) => each.name)).toContain('tasks');
-    expect(DRIVABLE.map((each) => each.name)).toContain('task-detail-expanded');
+    expect(DRIVABLE.map((each) => each.name)).toContain('account');
     expect(DRIVABLE.map((each) => each.name)).toContain('garden-foot');
   });
 
@@ -353,13 +353,12 @@ describe('a generated flow', () => {
   });
 
   it('proves no destination is current where a bar is under the surface it pushed', () => {
-    expect(flow('task-detail', 'light')).toContain(
+    expect(flow('account', 'light')).toContain(
       '- assertNotVisible:\n    text: "(?i)^(Tasks|Garden|Diary|You)$"\n    selected: true',
     );
   });
 
   it.each([
-    ['task-detail', 'Tasks'],
     ['garden-purpose', 'Garden'],
     ['account', 'You'],
     ['place-source', 'You'],
@@ -427,9 +426,9 @@ describe('a generated flow', () => {
 
   it('scrolls only for a control that cannot be seen at all', () => {
     // Maestro scrolls a partly visible element fully into view, which would move
-    // a screen the shutter is about to take: `task-detail-expanded` presses a
-    // disclosure that opens in place.
-    const section = sectionPressing(flow('task-detail-expanded', 'light'), 'Why now?');
+    // a screen the shutter is about to take: `place-source` presses a disclosure
+    // that opens in place.
+    const section = sectionPressing(flow('place-source', 'light'), 'Where these numbers come from');
     const scroll = section.slice(0, section.indexOf('- scrollUntilVisible:'));
     expect(scroll).toContain('notVisible:');
   });
@@ -459,8 +458,12 @@ describe('a name with a regular expression in it', () => {
     expect(literal('a.b')).toBe('a\\.b');
   });
 
-  it('reaches the flow escaped, so a control called Why now? is pressed and not guessed at', () => {
-    expect(flow('task-detail-expanded', 'light')).toContain('text: "(?i)Why now\\\\?"');
+  it('reaches the flow escaped, so a screen asking What is this bed for? is recognised', () => {
+    // `garden-purpose` rather than a surface pressing a control with a question
+    // mark in it, because the three that did are drawn on the sowing fixture now
+    // and a fixture surface cannot be driven on a phone at all. The escaping is
+    // one function over both halves of a flow, and this is the assert half.
+    expect(flow('garden-purpose', 'light')).toContain('What is this bed for\\\\?');
   });
 });
 
@@ -499,15 +502,16 @@ function maestroInstalled(): boolean {
  * starts a JVM per file and takes about five seconds over each, so the whole
  * catalogue would put two minutes on the suite. These are the shapes the
  * generator can produce, which is what the check is really over: a surface with
- * no steps, one with steps under a destination, one pushed over a destination
- * with a name carrying a regular expression in it, one scrolled, and a pushed
- * screen on each of the two arrangements of the destinations, because the
- * chrome check they carry is a different command.
+ * no steps, one with steps under a destination, one pushed over a destination,
+ * one scrolled, and a pushed screen on each of the two arrangements of the
+ * destinations, because the chrome check they carry is a different command. A
+ * name carrying a regular expression in it rides on `garden-purpose`, which is
+ * recognised by a question.
  */
 const SHAPES: readonly (readonly [string, number])[] = [
   ['tasks', BAR_WIDTH_DP],
   ['garden', BAR_WIDTH_DP],
-  ['task-detail-expanded', BAR_WIDTH_DP],
+  ['account', BAR_WIDTH_DP],
   ['garden-foot', BAR_WIDTH_DP],
   ['garden-purpose', BAR_WIDTH_DP],
   ['garden-purpose', RAIL_WIDTH_DP],

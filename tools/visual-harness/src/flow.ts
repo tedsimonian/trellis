@@ -716,8 +716,10 @@ export function subjectsOf(surface: AppSurface): readonly Subject[] {
  * in their diary.
  *
  * The order matters only for the message: a surface that trips two rules is
- * refused with the first, and the signed-out one is first because it is the one
- * a reader will otherwise ask about twice.
+ * refused with the first, so the two refusals stand ahead of every limit. A
+ * limit is a thing that could be lifted by changing the app; a refusal would
+ * still stand if it were, and naming the limit instead would send a reader off
+ * to lift something that would not help.
  */
 const CANNOT_DRIVE: readonly {
   readonly holds: (surface: AppSurface) => boolean;
@@ -726,6 +728,10 @@ const CANNOT_DRIVE: readonly {
   {
     holds: (surface) => !surface.signedIn,
     why: 'it is drawn with no session, and the only way to reach that on a phone is `clearState`, which would sign the gardener out and take their season with it. The web route photographs it against a stub session',
+  },
+  {
+    holds: (surface) => surface.answersAJob === true,
+    why: "reaching it answers one of the gardener's own jobs, which files a real entry in their own diary. The web route answers a stub, and this route must not answer a real one",
   },
   {
     holds: (surface) => surface.onboardingAt !== undefined,
@@ -758,10 +764,6 @@ const CANNOT_DRIVE: readonly {
   {
     holds: (surface) => surface.gardenReadAt !== undefined,
     why: "what the read of the gardener's garden answered is named by `restore.harness.ts` off a mark only the app itself can write on a phone, and without one the read really happens and has an answer of its own",
-  },
-  {
-    holds: (surface) => surface.answersAJob === true,
-    why: "reaching it answers one of the gardener's own jobs, which files a real entry in their own diary. The web route answers a stub, and this route must not answer a real one",
   },
 ];
 

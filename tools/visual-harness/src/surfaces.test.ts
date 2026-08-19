@@ -4,7 +4,13 @@ import { join } from 'node:path';
 import { REPO_ROOT } from '@trellis/config';
 import { describe, expect, it } from 'vitest';
 
-import { APP_SURFACES, readsTheRealDatabase, seasonIsWithheld } from './surfaces.js';
+import {
+  APP_SURFACES,
+  keyedToAJobNobodyStated,
+  readsTheRealDatabase,
+  seasonIsWithheld,
+  type AppSurface,
+} from './surfaces.js';
 
 /**
  * The text a surface is recognised by has to be text the app actually draws.
@@ -116,3 +122,55 @@ describe("the read of the gardener's garden", () => {
     expect(onboarding.every(seasonIsWithheld)).toBe(true);
   });
 });
+
+/**
+ * A surface may be keyed to the job on the stage only where this repository
+ * states which job that is.
+ *
+ * The other half of the lesson of 19 August 2026. The seeded season is real data
+ * replayed against the wall clock: on 18 August the day opened on a watering job
+ * and on 19 August a heat run in the committed recording put another one in
+ * front of it. `task-detail`, `task-detail-expanded` and `diary-filed` were all
+ * keyed to the watering job's own words, so each of them waited its whole
+ * ten-minute deadline out and failed the run, and the day's own coverage went
+ * with them.
+ *
+ * The words are a fixture's now, and this is what stops one being pointed back
+ * at the seeded season. It needs no browser and no server: it is a question
+ * about the catalogue, asked here so the next one fails on the pull request that
+ * writes it.
+ */
+describe('the job on the stage', () => {
+  it('is named only by a surface standing on a fixture that states it', () => {
+    expect(APP_SURFACES.filter(keyedToAJobNobodyStated).map((surface) => surface.name)).toEqual([]);
+  });
+
+  it('is what those surfaces are still keyed to, so the check has something to bite on', () => {
+    const keyed = APP_SURFACES.filter((surface) => surface.fixtureGarden === 'sowing').map(
+      (surface) => surface.name,
+    );
+
+    expect(keyed).toEqual(['task-detail', 'task-detail-expanded', 'diary-filed']);
+  });
+
+  it('is caught on the season, and on a fixture that releases some other job', () => {
+    const filed = surfaceCalled('diary-filed');
+    const onTheSeason = surfaceCalled('diary');
+
+    expect(keyedToAJobNobodyStated({ ...onTheSeason, drawnWhen: filed.drawnWhen })).toBe(true);
+    expect(keyedToAJobNobodyStated({ ...filed, fixtureGarden: 'crowded' })).toBe(true);
+  });
+});
+
+/**
+ * One surface out of the catalogue, by name.
+ *
+ * @param name - What it is called.
+ * @returns The surface.
+ * @throws {Error} When the catalogue no longer holds one under that name.
+ */
+function surfaceCalled(name: string): AppSurface {
+  const surface = APP_SURFACES.find((known) => known.name === name);
+  if (surface === undefined) throw new Error(`No app surface is called ${name}.`);
+  return surface;
+}
