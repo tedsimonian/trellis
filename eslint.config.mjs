@@ -317,6 +317,12 @@ export default tseslint.config(
       // Build output and machine state from the Vercel CLI, which includes a
       // copy of the engine's bundle. See `.gitignore`.
       '**/.vercel/**',
+      // The generated native projects, written by `expo prebuild`. ESLint reads
+      // no `.gitignore` at all, so a directory git ignores is still walked, and
+      // `apps/app/.gitignore` cannot speak for it. `.prettierignore` carries the
+      // same pair for its own reason.
+      'apps/app/android/**',
+      'apps/app/ios/**',
     ],
   },
   js.configs.recommended,

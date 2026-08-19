@@ -793,6 +793,12 @@ From then on JavaScript changes reload instantly; a change to the native inputs 
 A new native module is the obvious case, and React Native Skia arrives in build stretch 9b; a bundled font file is the quiet one, because it moves the fingerprint the same way.
 `expo-secure-store` landed as one of these, so the first phone build after it is a rebuild rather than an update, and a development client older than it cannot read a session at all.
 
+**Building the native project here instead writes `apps/app/android`, and the gate ignores that directory on purpose.**
+`npx expo prebuild --platform android` writes it and continuous native generation rebuilds it from `app.config.ts`, so `apps/app/.gitignore` keeps it out of git.
+Git is not the whole gate, though: Prettier reads the root `.gitignore` and never a nested one, and ESLint reads no `.gitignore` at all, so both are told about `apps/app/android` and `apps/app/ios` by hand, in `.prettierignore` and in `eslint.config.mjs`.
+Without those entries one Gradle invocation is enough to fail `pnpm gate` on Gradle's own JSON and HTML, which is not this repository's to format.
+Delete the directory when the build is done, because nothing in git speaks for what is in it.
+
 **Four build profiles, in `apps/app/eas.json`.**
 `development` is the one on the phone: a development client, internal distribution, an APK.
 `preview` is an internal-distribution APK of the real app, with no development client, and it is what the development pipeline refreshes when somebody runs it.
