@@ -2,6 +2,8 @@ import { heldSpaceIdentitySchema, type MintedGarden } from '@trellis/db/garden';
 import type { Container, GardenSpace } from '@trellis/domain';
 import { z } from 'zod';
 
+import { accountNameFor, type AccountNames } from './identities';
+
 /**
  * Finding a garden the database already holds, for the one case where nothing
  * handed its identities over.
@@ -18,12 +20,20 @@ import { z } from 'zod';
  * that age is caught up, once, after which the ledger answers and this is never
  * reached again for that space.
  *
- * **A space is recognised by what the phone itself put in the row.** Every
- * column read here was written from the device's own copy by `create_garden`,
- * and nothing in the app can change any of them afterwards: there is no rename,
- * no re-siting and no change of what a space is under. So a row carrying this
- * space's name, its exposure, its placement and the climate cell its place sits
- * in is this space written down.
+ * **A space is recognised by the name the account holds, its exposure, its
+ * placement and its cell.** Every one of those was written from the device's own
+ * copy by `create_garden`, and the last three cannot be changed from anywhere in
+ * the app: there is no re-siting and no change of what a space is under.
+ *
+ * The name was in that list until `0025_what_a_gardener_calls_a_bed.sql`, and it
+ * is why the fingerprint no longer reads the space's own `name`. A gardener may
+ * now call a bed something else, and a bed fingerprinted under a word the
+ * account has never heard answers to no row at all: `garden/catch-up.ts` would
+ * read that as a garden the account does not hold and write the whole thing
+ * again. So the ledger records what the account still knows a bed by from the
+ * moment the two part, and this reads that; see `accountNameFor` in
+ * `identities.ts`. The same holds for a container's own label inside a matched
+ * space.
  *
  * **Where two rows answer to that, neither is taken.** A gardener with two beds
  * alike in all four is a gardener whose two beds this cannot tell apart, and
@@ -137,17 +147,20 @@ function unmistakableContainers(held: readonly HeldContainer[]): ReadonlyMap<str
  *
  * @param device - The containers the device's own copy names.
  * @param held - The containers the database holds for the matched space.
+ * @param names - What the account still knows a renamed container by.
  * @returns The identity of every container that could be named, by the
  *          identifier the device knows it as.
  */
 function linkedContainers(
   device: readonly Container[],
   held: readonly HeldContainer[],
+  names: AccountNames,
 ): Readonly<Record<string, string>> {
   const answering = unmistakableContainers(held);
   return Object.fromEntries(
     device.flatMap((container) => {
-      const found = answering.get(containerFingerprint(container.kind, container.label));
+      const label = accountNameFor(names, container.id, container.label);
+      const found = answering.get(containerFingerprint(container.kind, label));
       return found === undefined ? [] : [[container.id, found] as [string, string]];
     }),
   );
@@ -163,10 +176,20 @@ function linkedContainers(
  *
  * @param space - The space, as the device's own copy holds it.
  * @param cellKey - The climate cell the garden's place sits in.
+ * @param names - What the account still knows a renamed space by.
  * @returns The fingerprint.
  */
-export function deviceSpaceFingerprint(space: GardenSpace, cellKey: string): string {
-  return spaceFingerprint(space.name, space.exposure, space.placement, cellKey);
+export function deviceSpaceFingerprint(
+  space: GardenSpace,
+  cellKey: string,
+  names: AccountNames,
+): string {
+  return spaceFingerprint(
+    accountNameFor(names, space.id, space.name),
+    space.exposure,
+    space.placement,
+    cellKey,
+  );
 }
 
 /** What the database can say about one space this handset holds. */
@@ -188,14 +211,16 @@ const ALIKE: SpaceRecognition = { kind: 'alike' };
  * @param space - The space, as the device's own copy holds it.
  * @param cellKey - The climate cell the garden's place sits in.
  * @param held - The spaces of this gardener's that are still to be recognised.
+ * @param names - What the account still knows a renamed space or container by.
  * @returns Which of the three the account's answer is.
  */
 export function recogniseSpace(
   space: GardenSpace,
   cellKey: string,
   held: readonly HeldSpace[],
+  names: AccountNames,
 ): SpaceRecognition {
-  const want = deviceSpaceFingerprint(space, cellKey);
+  const want = deviceSpaceFingerprint(space, cellKey, names);
   const answering = held.filter(
     (row) =>
       spaceFingerprint(row.name, row.exposure, row.placement, row.locations.climate_cell_key) ===
@@ -209,7 +234,7 @@ export function recogniseSpace(
     minted: {
       space: only.id,
       location: only.locations.id,
-      containers: linkedContainers(space.containers, only.containers),
+      containers: linkedContainers(space.containers, only.containers, names),
     },
   };
 }
@@ -220,13 +245,15 @@ export function recogniseSpace(
  * @param space - The space, as the device's own copy holds it.
  * @param cellKey - The climate cell the garden's place sits in.
  * @param held - Every space the database says this gardener owns.
+ * @param names - What the account still knows a renamed space or container by.
  * @returns The identities, or null where no single space answers.
  */
 export function linkSpace(
   space: GardenSpace,
   cellKey: string,
   held: readonly HeldSpace[],
+  names: AccountNames,
 ): MintedGarden | null {
-  const found = recogniseSpace(space, cellKey, held);
+  const found = recogniseSpace(space, cellKey, held, names);
   return found.kind === 'linked' ? found.minted : null;
 }

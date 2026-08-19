@@ -2,13 +2,18 @@ import type { GardenSpace, Planting } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import {
+  accountNameFor,
+  accountNamesIn,
   belongsTo,
   claimedBy,
   ledgerFrom,
   mintedFor,
   mintedFrom,
   plantingTarget,
+  withAccountName,
+  withoutAccountName,
   withSpaceIdentity,
+  NO_ACCOUNT_NAMES,
   NO_LEDGER,
 } from './identities';
 import { gardenSpaceOf } from './garden.test-helper';
@@ -104,6 +109,46 @@ describe('claimedBy', () => {
       profile: GARDENER_A,
       spaces: { [SPACE.id]: MINTED },
     });
+  });
+});
+
+describe('what the account still calls a thing', () => {
+  it('is the name on the screen until the two have parted', () => {
+    expect(accountNameFor(NO_ACCOUNT_NAMES, SPACE.id, SPACE.name)).toBe(SPACE.name);
+  });
+
+  it('is the older name once a rename has not reached the account', () => {
+    const held = withAccountName(NO_LEDGER, SPACE.id, SPACE.name);
+
+    expect(accountNameFor(accountNamesIn(held), SPACE.id, 'Back beds')).toBe(SPACE.name);
+  });
+
+  it('does not move when the gardener renames the same bed twice', () => {
+    // Two renames with no signal in between. The account's own name did not
+    // move for the first, so recording the second would leave the bed
+    // answering to a word nothing ever held.
+    const once = withAccountName(NO_LEDGER, SPACE.id, SPACE.name);
+    const twice = withAccountName(once, SPACE.id, 'Back beds');
+
+    expect(accountNameFor(accountNamesIn(twice), SPACE.id, 'The long bed')).toBe(SPACE.name);
+  });
+
+  it('goes once the account has caught up', () => {
+    const held = withAccountName(NO_LEDGER, SPACE.id, SPACE.name);
+
+    expect(accountNamesIn(withoutAccountName(held, SPACE.id))).toStrictEqual({});
+  });
+
+  it('survives a gardener claiming the garden and a store it is read back from', () => {
+    // Both are places a field has been dropped before: the claim rebuilt the
+    // ledger by naming its parts, and the stored shape is read by a schema that
+    // strips what it does not declare.
+    const held = withAccountName(withSpaceIdentity(NO_LEDGER, SPACE.id, MINTED), SPACE.id, 'A bed');
+    const claimed = claimedBy(held, GARDENER_A);
+    const stored: unknown = JSON.parse(JSON.stringify(claimed));
+
+    expect(accountNamesIn(claimed)).toStrictEqual({ [SPACE.id]: 'A bed' });
+    expect(ledgerFrom(stored)).toStrictEqual(claimed);
   });
 });
 

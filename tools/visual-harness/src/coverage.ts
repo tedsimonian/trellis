@@ -210,6 +210,11 @@ export const WITHOUT_COUNTERPART: readonly Uncounterparted[] = [
   },
   {
     side: 'app',
+    surface: 'garden-name',
+    why: '`component-naming.html` draws the screen and the field on it, and the prototype was made before a name could be changed at all.',
+  },
+  {
+    side: 'app',
     surface: 'place',
     why: 'The prototype draws the chevron and no screen behind it, and no card draws it either.',
   },

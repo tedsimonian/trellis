@@ -14,8 +14,8 @@ import { gardenSpaceOf } from './garden.test-helper';
  * What the account has not heard yet, which is the whole of what this module
  * decides.
  *
- * Two of the three answers are stored on the device the moment they are pressed
- * and the third is derived from the answer log, so the question is never "what
+ * Four of the five answers are stored on the device the moment they are pressed
+ * and the fifth is derived from the answer log, so the question is never "what
  * did the gardener do" but "what has the account not been told". The cases below
  * are the five ways that can happen: a value that moved, a value that appeared,
  * a value that could not be sent, a seed going into the ground, which is the one
@@ -56,6 +56,15 @@ function counted(space: GardenSpace, plantingId: string, count: number): GardenS
   return moved(space, {
     plantings: space.plantings.map((planting) =>
       planting.id === plantingId ? { ...planting, quantity: count } : planting,
+    ),
+  });
+}
+
+/** The same bed with one container called something else. */
+function relabelled(space: GardenSpace, containerId: string, label: string): GardenSpace {
+  return moved(space, {
+    containers: space.containers.map((container) =>
+      container.id === containerId ? { ...container, label } : container,
     ),
   });
 }
@@ -110,6 +119,7 @@ const BED = bedOf('space-1', 'food');
 describe('answersIn', () => {
   it('states what every space and every group says now', () => {
     expect(answersIn([BED])).toStrictEqual({
+      names: { 'space-1': 'The space-1', 'space-1-bed': 'one raised bed' },
       purposes: { 'space-1': 'food' },
       counts: { 'space-1-radish': 1, 'space-1-radish-2': 1 },
       covers: {},
@@ -166,6 +176,85 @@ describe('editsOwed', () => {
       { kind: 'purpose', spaceId: 'space-1', purpose: 'flowers' },
       { kind: 'count', spaceId: 'space-1', plantingId: 'space-1-radish', count: 3 },
     ]);
+  });
+});
+
+describe('what the gardener calls a bed', () => {
+  it('is owed the moment they call it something else', () => {
+    const changed = moved(BED, { name: 'Back beds' });
+
+    expect(editsOwed([changed], told([BED]))).toStrictEqual([
+      { kind: 'name', spaceId: 'space-1', name: 'Back beds' },
+    ]);
+  });
+
+  it('leads every other answer about the same bed', () => {
+    // The account has to be told what a bed is called before anything else on it
+    // can be recognised again; see `space-identity.ts`.
+    const changed = counted(
+      moved(BED, { name: 'Back beds', purpose: 'flowers' }),
+      'space-1-radish',
+      3,
+    );
+
+    expect(editsOwed([changed], told([BED])).map((edit) => edit.kind)).toStrictEqual([
+      'name',
+      'purpose',
+      'count',
+    ]);
+  });
+
+  it('owes nothing about a bed the account has never been told about', () => {
+    // Written whole by the flow that added it, so restating its name would be a
+    // second write of something the account already holds.
+    expect(editsOwed([moved(BED, { name: 'Back beds' })], NOTHING_PUBLISHED)).toStrictEqual([]);
+  });
+
+  it('is owed no longer once the send has landed', () => {
+    const changed = moved(BED, { name: 'Back beds' });
+    const owed = editsOwed([changed], told([BED]));
+
+    expect(editsOwed([changed], knownAfter([changed], told([BED]), owed))).toStrictEqual([]);
+  });
+
+  it('is still owed where the send did not land', () => {
+    const changed = moved(BED, { name: 'Back beds' });
+
+    expect(editsOwed([changed], knownAfter([changed], told([BED]), []))).toStrictEqual([
+      { kind: 'name', spaceId: 'space-1', name: 'Back beds' },
+    ]);
+  });
+});
+
+describe('what the gardener calls the thing the plants are in', () => {
+  it('is owed the moment they call it something else, and names the bed it is in', () => {
+    const changed = relabelled(BED, 'space-1-bed', 'Bed one');
+
+    expect(editsOwed([changed], told([BED]))).toStrictEqual([
+      { kind: 'label', spaceId: 'space-1', containerId: 'space-1-bed', label: 'Bed one' },
+    ]);
+  });
+
+  it('follows the bed own name, which is the order they are drawn in', () => {
+    const changed = relabelled(moved(BED, { name: 'Back beds' }), 'space-1-bed', 'Bed one');
+
+    expect(editsOwed([changed], told([BED])).map((edit) => edit.kind)).toStrictEqual([
+      'name',
+      'label',
+    ]);
+  });
+
+  it('owes nothing about a container the account has never been told about', () => {
+    expect(editsOwed([relabelled(BED, 'space-1-bed', 'Bed one')], NOTHING_PUBLISHED)).toStrictEqual(
+      [],
+    );
+  });
+
+  it('is owed no longer once the send has landed', () => {
+    const changed = relabelled(BED, 'space-1-bed', 'Bed one');
+    const owed = editsOwed([changed], told([BED]));
+
+    expect(editsOwed([changed], knownAfter([changed], told([BED]), owed))).toStrictEqual([]);
   });
 });
 

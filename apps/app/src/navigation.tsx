@@ -22,7 +22,17 @@ import {
 } from './entitlement/caps';
 import { ADDING_A_SPACE_IS_PAID, GROWING_MORE_IS_PAID } from './entitlement/copy';
 import { CURRENT_ALLOWANCES } from './entitlement/plan';
-import { ADD_A_PLANT, ADD_A_SPACE, BACK_FROM_PURPOSE, WHAT_THIS_BED_IS_FOR } from './garden/copy';
+import {
+  whatYouCall,
+  ADD_A_PLANT,
+  ADD_A_SPACE,
+  BACK_FROM_NAME,
+  BACK_FROM_PURPOSE,
+  WHAT_THIS_BED_IS_FOR,
+} from './garden/copy';
+import { rememberAccountName } from './garden/identity-store';
+import { nameRowFor, type NameTarget } from './garden/naming';
+import { SPACE_NOUN } from './onboarding/copy';
 import { gardenOf } from './garden/garden';
 import { plantGroups } from './garden/group';
 import { signOut } from './google-auth';
@@ -39,6 +49,7 @@ import { NoticesScreen } from './screens/notices-screen';
 import { AddSpaceScreen } from './screens/onboarding-screen';
 import { PlaceScreen } from './screens/place-screen';
 import { PlanHeldScreen } from './screens/plan-held-screen';
+import { NamingScreen } from './screens/naming-screen';
 import { SpacePurposeScreen } from './screens/space-purpose-screen';
 import { TaskDetailScreen } from './screens/task-detail-screen';
 import { TasksScreen } from './screens/tasks-screen';
@@ -496,6 +507,12 @@ function TasksTab(): React.JSX.Element {
  * detail route takes a task's: a navigation parameter has to survive being
  * written down and read back.
  *
+ * **The naming screen is a route on the same three counts**, and it takes the
+ * space and, where the row was a container's, the container inside it. Two
+ * plain identifiers rather than the row itself, for the same reason: a
+ * navigation parameter has to survive being written down and read back, and a
+ * row carries prose the screen rebuilds from the garden anyway.
+ *
  * **Adding a space is the third, and it takes no parameter at all.** Everything
  * it inherits is read off the season it is being added to. It is a route rather
  * than a state inside the tab for the same reason the purpose screen is: it is
@@ -505,6 +522,7 @@ function TasksTab(): React.JSX.Element {
 interface GardenStackParamList extends Record<string, object | undefined> {
   Garden: undefined;
   Purpose: { spaceId: string };
+  Name: { spaceId: string; containerId?: string };
   AddSpace: undefined;
   AddPlanting: { spaceId: string };
 }
@@ -523,6 +541,16 @@ function GardenScreenRoute({
       }}
       onAddSpace={() => {
         navigation.navigate('AddSpace');
+      }}
+      onOpenName={(target) => {
+        // The key is left off rather than set to nothing, because the parameter
+        // list is exact: a space's row names no container at all.
+        navigation.navigate(
+          'Name',
+          target.thing === 'container'
+            ? { spaceId: target.spaceId, containerId: target.containerId }
+            : { spaceId: target.spaceId },
+        );
       }}
       onOpenPurpose={(spaceId) => {
         navigation.navigate('Purpose', { spaceId });
@@ -726,7 +754,85 @@ function SpacePurposeRoute({
 }
 
 /**
- * The three routes of this stack that can be entered with nothing to draw.
+ * What the gardener calls one thing, over the space it belongs to.
+ *
+ * Pressing the control records the name and leaves, which is the whole act, the
+ * same way choosing ends the purpose screen beside it in the same block.
+ *
+ * **Two absences and two different cards.** A space the identifier no longer
+ * names is the same race the purpose route guards, and gets the same card. A
+ * space that is here and no longer holds the container the row was drawn on is
+ * the other, and is a different fact, so it says a different thing. Both state
+ * the fact and leave the leaving to the gardener, because a screen that closes
+ * itself is as silent as a blank one. See `garden/missing-answer.ts`.
+ *
+ * **The account is told the thing was called something else before the device's
+ * own copy changes**, and that ordering is the whole of why this route does two
+ * things rather than one. A garden written before the identities existed is
+ * recognised by the name the account holds, so the record of that name has to be
+ * written while it is still readable; a moment later the season carries the new
+ * word and nothing on the handset remembers the old one. It is fire and forget,
+ * like every other ledger write: what it costs when it is refused is the
+ * recognition of one bed and never the name. See `accountNameFor` in
+ * `garden/identities.ts`.
+ */
+function NamingRoute({
+  navigation,
+  route,
+}: NativeStackScreenProps<GardenStackParamList, 'Name'>): React.JSX.Element {
+  const season = useSeason();
+  const store = useSeasonStore();
+  const { spaceId, containerId } = route.params;
+  // Found by identifier and never by falling back to the first space, for the
+  // reason the purpose route gives: a screen that names one thing must not write
+  // to another.
+  const space = gardenOf(season).spaces.find((held) => held.id === spaceId);
+  const back = (): void => {
+    navigation.popTo('Garden');
+  };
+
+  if (space === undefined) {
+    return (
+      <MissingAnswerScreen
+        backLabel={BACK_FROM_NAME}
+        missing="space"
+        onBack={back}
+        title={whatYouCall(SPACE_NOUN)}
+      />
+    );
+  }
+  const target: NameTarget =
+    containerId === undefined
+      ? { thing: 'space', spaceId }
+      : { thing: 'container', spaceId, containerId };
+  const row = nameRowFor(space, target);
+  if (row === null) {
+    return (
+      <MissingAnswerScreen
+        backLabel={BACK_FROM_NAME}
+        missing="named"
+        onBack={back}
+        title={space.name}
+      />
+    );
+  }
+  return (
+    <NamingScreen
+      onBack={back}
+      onName={(name) => {
+        const named = target.thing === 'space' ? spaceId : containerId;
+        void rememberAccountName(named ?? spaceId, row.label);
+        if (target.thing === 'space') store.setSpaceName(spaceId, name);
+        else store.setContainerLabel(spaceId, target.containerId, name);
+        back();
+      }}
+      row={row}
+    />
+  );
+}
+
+/**
+ * The four routes of this stack that can be entered with nothing to draw.
  *
  * Exported for `screens/missing-answer-routes.test.tsx`, and mounted there with
  * the parameters and the season that used to make each one draw nothing. React
@@ -741,6 +847,7 @@ export const GARDEN_ROUTES_FOR_TESTS = {
   AddSpaceRoute,
   AddPlantingRoute,
   SpacePurposeRoute,
+  NamingRoute,
 } as const;
 
 /**
@@ -756,6 +863,7 @@ export function GardenTab(): React.JSX.Element {
     <GardenStack.Navigator screenOptions={{ headerShown: false }}>
       <GardenStack.Screen component={GardenScreenRoute} name="Garden" />
       <GardenStack.Screen component={SpacePurposeRoute} name="Purpose" />
+      <GardenStack.Screen component={NamingRoute} name="Name" />
       <GardenStack.Screen component={AddSpaceRoute} name="AddSpace" />
       <GardenStack.Screen component={AddPlantingRoute} name="AddPlanting" />
     </GardenStack.Navigator>

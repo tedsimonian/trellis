@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { UP_TO_GARDEN } from '../garden/copy';
 import { groupNamed } from '../garden/group';
+import type { NameTarget } from '../garden/naming';
 import type { SpaceRung } from '../garden/scale';
 import type { GardenScreen as GardenScreenValue, SpaceView } from '../garden/screen';
 import { useGarden, type GardenHandle } from '../garden/use-garden';
@@ -105,7 +106,8 @@ function CountedFieldSheet({
  * @param props.space - The space being looked at.
  * @param props.units - The gardener's two unit settings, which every figure is written in.
  * @param props.garden - The three ways the gardener can change any of it.
- * @param props.onOpenPurpose - What the row at the foot of the space opens.
+ * @param props.onOpenPurpose - What the last row of the block at the foot opens.
+ * @param props.onOpenName - What a naming row in the same block opens.
  * @param props.onAddSpace - What the last card in the row opens.
  * @param props.onAddPlanting - What the control under the roll call opens.
  */
@@ -115,6 +117,7 @@ function OpenSpace({
   units,
   garden,
   onOpenPurpose,
+  onOpenName,
   onAddSpace,
   onAddPlanting,
 }: {
@@ -123,6 +126,7 @@ function OpenSpace({
   readonly units: UnitPreferences;
   readonly garden: GardenHandle;
   readonly onOpenPurpose: (spaceId: string) => void;
+  readonly onOpenName: (target: NameTarget) => void;
   readonly onAddSpace: () => void;
   readonly onAddPlanting: (spaceId: string) => void;
 }): React.JSX.Element {
@@ -149,6 +153,7 @@ function OpenSpace({
             }}
             onMark={garden.mark}
             onOpenGroup={garden.openCount}
+            onOpenName={onOpenName}
             onOpenPurpose={() => {
               onOpenPurpose(space.spaceId);
             }}
@@ -171,8 +176,11 @@ function OpenSpace({
  * The Garden tab.
  *
  * @param props.units - The gardener's two unit settings, which every figure is written in.
- * @param props.onOpenPurpose - What the row at the foot of a space opens, which
- *        is a screen pushed over this tab rather than a fourth shape of it.
+ * @param props.onOpenPurpose - What the last row of the block at the foot of a
+ *        space opens, which is a screen pushed over this tab rather than a
+ *        fourth shape of it.
+ * @param props.onOpenName - What a naming row in the same block opens, which is
+ *        a screen pushed over this tab for the same reason.
  * @param props.onAddSpace - What the last card in the row under the plot opens,
  *        which is a screen pushed over this tab for the same reason.
  * @param props.onAddPlanting - What the control under the roll call opens, which
@@ -181,11 +189,13 @@ function OpenSpace({
 export function GardenScreen({
   units,
   onOpenPurpose,
+  onOpenName,
   onAddSpace,
   onAddPlanting,
 }: {
   readonly units: UnitPreferences;
   readonly onOpenPurpose: (spaceId: string) => void;
+  readonly onOpenName: (target: NameTarget) => void;
   readonly onAddSpace: () => void;
   readonly onAddPlanting: (spaceId: string) => void;
 }): React.JSX.Element {
@@ -206,6 +216,7 @@ export function GardenScreen({
       garden={garden}
       onAddPlanting={onAddPlanting}
       onAddSpace={onAddSpace}
+      onOpenName={onOpenName}
       onOpenPurpose={onOpenPurpose}
       screen={screen}
       space={screen.space}

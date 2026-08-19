@@ -243,6 +243,31 @@ export function seasonFromWire(wire: WireSeededSeason): Season {
 }
 
 /**
+ * The stored season with one answer changed on one space.
+ *
+ * The two below differ only in which field they name, so the rule they share
+ * lives here: a space the identifier does not name leaves the season exactly as
+ * it was, and handing back the same object is what stops the write effect firing
+ * on a change that did not happen.
+ *
+ * @param wire - The season as it is stored.
+ * @param spaceId - Which space the gardener was looking at.
+ * @param answer - The one field that moved.
+ * @returns The season, with that answer on that space.
+ */
+function withSpaceAnswer(
+  wire: WireSeededSeason,
+  spaceId: string,
+  answer: Partial<GardenSpace>,
+): WireSeededSeason {
+  if (!wire.spaces.some((space) => space.id === spaceId)) return wire;
+  return {
+    ...wire,
+    spaces: wire.spaces.map((space) => (space.id === spaceId ? { ...space, ...answer } : space)),
+  };
+}
+
+/**
  * The stored season with one space's purpose changed.
  *
  * The wire and not the drawn season, because the wire is what is written back
@@ -266,10 +291,72 @@ export function withSpacePurpose(
   spaceId: string,
   purpose: SpacePurpose,
 ): WireSeededSeason {
-  if (!wire.spaces.some((space) => space.id === spaceId)) return wire;
+  return withSpaceAnswer(wire, spaceId, { purpose });
+}
+
+/**
+ * The stored season with one space called something else.
+ *
+ * The same shape `withSpacePurpose` above is in, and for the same reasons: the
+ * wire and not the drawn season, and the same object back where the identifier
+ * names nothing, so the write effect does not fire on a change that did not
+ * happen.
+ *
+ * Nothing else moves, and that is the whole of it. A name is the gardener's own
+ * word for a place and is read by no rule in the engine: every task, every
+ * planting and every diary entry names the space by its identifier, so a bed
+ * that was called one thing and is now called another keeps the lot. The three
+ * surfaces that state a space's name -- the garden index, the carousel and the
+ * bar over a pushed screen -- all read it off the season, so all three follow
+ * with nothing else to keep in step.
+ *
+ * @param wire - The season as it is stored.
+ * @param spaceId - Which space the gardener was looking at.
+ * @param name - What they call it, trimmed by `nameGiven` before it arrives.
+ * @returns The season, with that name on that space.
+ */
+export function withSpaceName(
+  wire: WireSeededSeason,
+  spaceId: string,
+  name: string,
+): WireSeededSeason {
+  return withSpaceAnswer(wire, spaceId, { name });
+}
+
+/**
+ * The stored season with one container called something else.
+ *
+ * The container is found inside the space that holds it rather than across the
+ * whole garden, because that is how a caller names it: the row that opens the
+ * screen is drawn on one space. A space or a container the identifiers do not
+ * name leaves the season exactly as it was.
+ *
+ * @param wire - The season as it is stored.
+ * @param spaceId - The space the container stands in.
+ * @param containerId - Which container the gardener named.
+ * @param label - What they call it, trimmed by `nameGiven` before it arrives.
+ * @returns The season, with that name on that container.
+ */
+export function withContainerLabel(
+  wire: WireSeededSeason,
+  spaceId: string,
+  containerId: string,
+  label: string,
+): WireSeededSeason {
+  const held = wire.spaces.find((one) => one.id === spaceId);
+  if (held?.containers.some((one) => one.id === containerId) !== true) return wire;
   return {
     ...wire,
-    spaces: wire.spaces.map((space) => (space.id === spaceId ? { ...space, purpose } : space)),
+    spaces: wire.spaces.map((one) =>
+      one.id === spaceId
+        ? {
+            ...one,
+            containers: one.containers.map((container) =>
+              container.id === containerId ? { ...container, label } : container,
+            ),
+          }
+        : one,
+    ),
   };
 }
 

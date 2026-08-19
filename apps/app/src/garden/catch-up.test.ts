@@ -8,7 +8,13 @@ import { writeGarden, type AddSpaceCall, type CreateGardenCall } from '../onboar
 
 import { catchUpGarden, catchUpPlan, outstandingSpaces, type CatchUpSteps } from './catch-up';
 import { curatedCrop, gardenSpaceOf } from './garden.test-helper';
-import { NO_LEDGER, withSpaceIdentity, type GardenLedger } from './identities';
+import {
+  accountNamesIn,
+  NO_LEDGER,
+  withAccountName,
+  withSpaceIdentity,
+  type GardenLedger,
+} from './identities';
 import { heldSpacesFrom } from './link-space';
 import { mintOneAtATime } from './minting';
 
@@ -150,6 +156,7 @@ function handsetOn(account: Account, start: GardenLedger = NO_LEDGER): Handset {
   return {
     steps: {
       readIdentities: () => Promise.resolve(ledger.spaces),
+      readAccountNames: () => Promise.resolve(accountNamesIn(ledger)),
       readSpaces: account.readSpaces,
       createGarden: account.createGarden,
       addSpace: account.addSpace,
@@ -388,6 +395,50 @@ describe('what the catch-up refuses to guess at', () => {
     expect(outcome).toStrictEqual({ written: [], linked: [space.id], waiting: [] });
     expect(account.minted()).toBe(1);
     expect(handset.ledger().spaces[space.id]?.space).toBe('row-1');
+  });
+
+  it('recognises a bed the gardener renamed while the answer naming it was lost', async () => {
+    const account = accountOf();
+    const space = spaceOf('space-renamed-offline', 'The bed whose name moved');
+    await writeGarden(account.createGarden, {
+      space,
+      cell: CELL,
+      crops: CROPS,
+      timeBudget: 'thirty_minutes',
+    });
+    // What the naming screen wrote down: the account still calls this bed what
+    // it was called when the rows were written, however the gardener now reads
+    // it. Recognition is what that record is for.
+    const handset = handsetOn(account, withAccountName(NO_LEDGER, space.id, space.name));
+    const renamed: GardenSpace = { ...space, name: 'The bed by the shed' };
+
+    const outcome = await catchUpGarden(handset.steps, gardenOf([renamed]));
+
+    expect(outcome).toStrictEqual({ written: [], linked: [space.id], waiting: [] });
+    expect(account.minted()).toBe(1);
+  });
+
+  it('mints a second garden for that bed where nothing wrote the older name down', async () => {
+    // The same garden with the record missing, which is the failure the record
+    // exists to prevent: a bed is recognised by its name, its exposure, its
+    // placement and its cell, and a rename moves the one of the four the
+    // gardener can move. Nothing here is a rule to keep; it is why the write in
+    // `publish-edit.ts` drops the record only once a send has landed.
+    const account = accountOf();
+    const space = spaceOf('space-renamed-unrecorded', 'The bed whose name moved');
+    await writeGarden(account.createGarden, {
+      space,
+      cell: CELL,
+      crops: CROPS,
+      timeBudget: 'thirty_minutes',
+    });
+    const handset = handsetOn(account);
+    const renamed: GardenSpace = { ...space, name: 'The bed by the shed' };
+
+    const outcome = await catchUpGarden(handset.steps, gardenOf([renamed]));
+
+    expect(outcome).toStrictEqual({ written: [space.id], linked: [], waiting: [] });
+    expect(account.minted()).toBe(2);
   });
 
   it('leaves both alone where two spaces on the handset answer to one description', async () => {

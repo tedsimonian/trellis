@@ -15,6 +15,7 @@ import {
   THIS_SPACE,
 } from '../../garden/copy';
 import type { PlantGroup } from '../../garden/group';
+import type { NameRow, NameTarget } from '../../garden/naming';
 import type { SpaceView } from '../../garden/screen';
 import { textStyle, useScheme, useThemed } from '../../theme';
 import { OutlineButton } from '../controls';
@@ -545,7 +546,7 @@ function AddPlantingControl({
 }
 
 /**
- * The one line on a space the gardener wrote rather than the agent worked out.
+ * Every line on a space the gardener wrote rather than the agent worked out.
  *
  * Last on the screen and under a heading of its own, which is
  * `garden-plot.html`'s own argument for where it goes: "everything above it is
@@ -555,32 +556,81 @@ function AddPlantingControl({
  * need an icon-only control the controls card permits for back, close and
  * camera and nothing else.
  *
- * The row itself is the settings row from the You tab unchanged, chevron and
- * all, "because the same shape has to mean the same thing in both places". The
- * heading over it is this tab's own step rather than that tab's: the two
- * headings already on this screen are `labelSmall`, which is what
- * `garden-scale.html` draws a group heading on the garden at.
+ * The naming card is what made it a block rather than one row, and the order is
+ * that card's: what the gardener calls the space, then what they call each thing
+ * in it, then what the space is for. The purpose row is the last of them and is
+ * unchanged, chevron and all.
+ *
+ * Every row is the settings row from the You tab unchanged, "because the same
+ * shape has to mean the same thing in both places". The heading over them is
+ * this tab's own step rather than that tab's: the two headings already on this
+ * screen are `labelSmall`, which is what `garden-scale.html` draws a group
+ * heading on the garden at.
+ *
+ * @param props.space - The space, as a value.
+ * @param props.onOpenPurpose - What tapping the purpose row does, or null.
+ * @param props.onOpenName - What tapping a naming row does, or null.
  */
-function PurposeRowView({
+function SpaceBlockView({
   space,
   onOpenPurpose,
+  onOpenName,
 }: {
   readonly space: SpaceView;
   readonly onOpenPurpose: (() => void) | null;
-}): React.JSX.Element | null {
+  readonly onOpenName: ((target: NameTarget) => void) | null;
+}): React.JSX.Element {
   const styles = useThemed(THEMES);
-  if (space.purpose === null) return null;
   // The chevron and the hint both follow the destination rather than the shape,
   // so a row nothing has wired yet is drawn as the statement it is. `PickRow`
   // holds that rule; this is only how a row with no destination says so.
-  const destination =
+  const changePurpose =
     onOpenPurpose === null ? {} : { hint: CHANGE_WHAT_THIS_BED_IS_FOR, onPress: onOpenPurpose };
   return (
     <View>
       <Text style={styles.purposeHeading}>{THIS_SPACE}</Text>
-      <PickRow caption={space.purpose.caption} label={space.purpose.label} {...destination} />
+      {space.names.map((row) => (
+        <NameRowView key={rowKey(row.target)} onOpenName={onOpenName} row={row} />
+      ))}
+      {space.purpose === null ? null : (
+        <PickRow caption={space.purpose.caption} label={space.purpose.label} {...changePurpose} />
+      )}
     </View>
   );
+}
+
+/** What tells one row of the block apart from the next, for React's own list. */
+function rowKey(target: NameTarget): string {
+  return target.thing === 'space' ? target.spaceId : target.containerId;
+}
+
+/**
+ * One naming row, drawn exactly as the purpose row under it.
+ *
+ * The same rule as every other row on this tab: the chevron and the hint follow
+ * the handler, so a row that leads nowhere is drawn as the statement it is.
+ *
+ * @param props.row - What it is called, what that answers, and where it leads.
+ * @param props.onOpenName - What tapping it does, or null.
+ */
+function NameRowView({
+  row,
+  onOpenName,
+}: {
+  readonly row: NameRow;
+  readonly onOpenName: ((target: NameTarget) => void) | null;
+}): React.JSX.Element {
+  const open = onOpenName;
+  const destination =
+    open === null
+      ? {}
+      : {
+          hint: row.hint,
+          onPress: () => {
+            open(row.target);
+          },
+        };
+  return <PickRow caption={row.caption} label={row.label} {...destination} />;
 }
 
 /**
@@ -596,6 +646,7 @@ function PurposeRowView({
  * @param props.onOpenPurpose - What tapping the purpose row does, or null where
  *        nothing has wired the screen behind it. The chevron follows the
  *        handler, so a row that leads nowhere is drawn as the statement it is.
+ * @param props.onOpenName - What tapping a naming row does, or null. Same rule.
  * @param props.onAddPlanting - What the outlined control under the roll call
  *        does, or null where nothing has wired the flow behind it. Same rule as
  *        the two above: a control that leads nowhere is not drawn at all.
@@ -607,6 +658,7 @@ export function SpaceViewBody({
   onMark,
   onOpenGroup = null,
   onOpenPurpose = null,
+  onOpenName = null,
   onAddPlanting = null,
 }: {
   readonly space: SpaceView;
@@ -615,6 +667,7 @@ export function SpaceViewBody({
   readonly onMark: (plantingId: string, current: ReadinessMark) => void;
   readonly onOpenGroup?: ((plantingId: string) => void) | null;
   readonly onOpenPurpose?: (() => void) | null;
+  readonly onOpenName?: ((target: NameTarget) => void) | null;
   readonly onAddPlanting?: (() => void) | null;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
@@ -652,7 +705,7 @@ export function SpaceViewBody({
         <AddPlantingControl onAddPlanting={onAddPlanting} />
         <QuietView space={space} />
         <ContainerSpecList onMark={onMark} outstanding={space.outstanding} specs={space.specs} />
-        <PurposeRowView onOpenPurpose={onOpenPurpose} space={space} />
+        <SpaceBlockView onOpenName={onOpenName} onOpenPurpose={onOpenPurpose} space={space} />
       </View>
     </View>
   );

@@ -6,8 +6,10 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import {
   seasonFromWire,
   storedSeasonFrom,
+  withContainerLabel,
   withPlanMovedSaid,
   withPlantingCount,
+  withSpaceName,
   withSpacePurpose,
   type Season,
 } from './day/season';
@@ -59,6 +61,22 @@ export interface SeasonHandle {
    * for flowers keeps all three. See `withSpacePurpose`.
    */
   readonly setPurpose: (spaceId: string, purpose: SpacePurpose) => void;
+  /**
+   * Records what the gardener calls one of their spaces.
+   *
+   * A name is the gardener's own word for a place and is read by no rule in the
+   * engine, so this moves nothing else at all: every task, planting and diary
+   * entry names a space by its identifier. See `withSpaceName`.
+   */
+  readonly setSpaceName: (spaceId: string, name: string) => void;
+  /**
+   * Records what the gardener calls one thing in one of their spaces.
+   *
+   * The container record and not one of the beds inside it: a record carries a
+   * quantity and one name for all of them, which is what the drawing captions.
+   * See `withContainerLabel`.
+   */
+  readonly setContainerLabel: (spaceId: string, containerId: string, label: string) => void;
   /**
    * Records how many plants the gardener says one group holds.
    *
@@ -273,6 +291,18 @@ export function SeasonProvider({
     );
   };
 
+  // Folded the same way, so a gardener who names a bed and then names what is in
+  // it inside one tick keeps both answers.
+  const setSpaceName = (spaceId: string, name: string): void => {
+    setWire((current) => (current === null ? current : withSpaceName(current, spaceId, name)));
+  };
+
+  const setContainerLabel = (spaceId: string, containerId: string, label: string): void => {
+    setWire((current) =>
+      current === null ? current : withContainerLabel(current, spaceId, containerId, label),
+    );
+  };
+
   // Folded the same way. Two presses of the counted field inside one tick are
   // two plants, and building the next season from the one this render was drawn
   // with would keep only the second of them.
@@ -327,6 +357,8 @@ export function SeasonProvider({
         reading,
         plant,
         setPurpose,
+        setSpaceName,
+        setContainerLabel,
         setCount,
         addSpace,
         addPlanting,

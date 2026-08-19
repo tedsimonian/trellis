@@ -9,7 +9,7 @@ import type { AddSpaceCall, CreateGardenCall } from '../onboarding/publish';
 
 import { catchUpGarden, type CatchUpSteps } from './catch-up';
 import { curatedCrop, gardenSpaceOf } from './garden.test-helper';
-import { NO_LEDGER, withSpaceIdentity, type GardenLedger } from './identities';
+import { accountNamesIn, NO_LEDGER, withSpaceIdentity, type GardenLedger } from './identities';
 import type { ReadSpacesCall } from './space-identity';
 
 /**
@@ -126,6 +126,7 @@ function deviceOver(db: ProbeDatabase): Device {
   return {
     steps: {
       readIdentities: () => Promise.resolve(ledger.spaces),
+      readAccountNames: () => Promise.resolve(accountNamesIn(ledger)),
       readSpaces: readSpacesOver(db),
       createGarden: createGardenOver(db),
       addSpace: addSpaceOver(db),

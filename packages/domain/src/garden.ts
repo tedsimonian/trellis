@@ -181,6 +181,27 @@ export function containersNamed(kind: ContainerKind | null, count: number): stri
 }
 
 /**
+ * The one word a gardener would use for one container of this kind.
+ *
+ * The singular of the same vocabulary a count is written in, which is the
+ * vocabulary the design system's naming card asks for by name: "bed, pot, tray,
+ * grow bag, plastic container, and open ground, which is the one kind that is
+ * never counted". It is the noun the naming question is asked with, so *What do
+ * you call this bed?* and *What you call this bed* are one question in one voice
+ * on the two surfaces that write them.
+ *
+ * Open ground keeps the article-free word `CONTAINER_KIND_NAMES` already holds
+ * for it, because it has no singular of its own to take: the counted table
+ * deliberately does not carry it.
+ *
+ * @param kind - The kind of container.
+ * @returns The noun, with no article and no number in front of it.
+ */
+export function containerNoun(kind: ContainerKind): string {
+  return kind === 'ground' ? CONTAINER_KIND_NAMES.ground : CONTAINER_KIND_COUNTED[kind].one;
+}
+
+/**
  * The one kind every container in a space is, or null where they differ.
  *
  * @param containers - The space's containers.

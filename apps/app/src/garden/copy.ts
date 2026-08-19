@@ -104,6 +104,79 @@ export const WHAT_THIS_BED_IS_FOR = 'What this bed is for';
 export const CHANGE_WHAT_THIS_BED_IS_FOR = 'Change what this bed is for';
 
 /**
+ * What one row of the naming block is, under the name standing on it.
+ *
+ * The row's caption is the question its heading answers, which is the shape
+ * `WHAT_THIS_BED_IS_FOR` already has on the third row of the same block. The
+ * design system's naming card writes both of these and builds them out of the
+ * inputs card's own question, "so the two screens ask one question in one
+ * voice".
+ *
+ * @param noun - What the thing is: a space, or a container's own kind.
+ * @returns The caption.
+ */
+export function whatYouCall(noun: string): string {
+  return `What you call this ${noun}`;
+}
+
+/**
+ * What a screen reader says of a naming row, which states no destination itself.
+ *
+ * The same shape the purpose row's hint above has, which is the verb and then
+ * the answer being changed.
+ *
+ * @param noun - What the thing is: a space, or a container's own kind.
+ * @returns The hint.
+ */
+export function changeWhatYouCall(noun: string): string {
+  return `Change what you call this ${noun}`;
+}
+
+/**
+ * The control that closes the naming screen.
+ *
+ * "A verb the gardener would say, which is the rule for every label. Not Save,
+ * not Rename, and not Change the name, which tells a gardener they may change a
+ * thing while they are changing it."
+ */
+export const CALL_IT_THAT = 'Call it that';
+
+/**
+ * The line under that control while the field holds nothing.
+ *
+ * The controls card asks for a line beneath every shut control saying why it is
+ * shut, and this is the diary composer's *There is nothing to keep yet* in the
+ * verb of this screen.
+ */
+export const NOTHING_TO_CALL_IT_YET = 'There is nothing to call it yet.';
+
+/** The heading where the thing inside the bed this screen was opened on has gone. */
+export const NO_NAME_HEADING = 'That is not in this bed any more';
+
+/** The line under it, in the same shape as the three above. */
+export const NO_NAME_SENTENCE =
+  'It went while this screen was opening, so there is nothing here to name. The bed itself and everything else in it are untouched.';
+
+/**
+ * How much of the cap a name has used, drawn beside the field.
+ *
+ * "The counter from the first character rather than near the end, because a
+ * counter that arrives late is a surprise." The same fraction the setup step
+ * counter draws, which is why it is two numbers and the word between them rather
+ * than a figure counting down.
+ *
+ * Two bare numbers and no unit, so the hardcoded-unit gate over this file has
+ * nothing to catch: a character is not a measurement of the garden.
+ *
+ * @param used - How many characters stand in the field.
+ * @param cap - The longest name the field takes.
+ * @returns The counter.
+ */
+export function nameCounter(used: number, cap: number): string {
+  return `${String(used)} of ${String(cap)}`;
+}
+
+/**
  * What a screen pushed over this tab says when the answer it is drawn from is
  * absent.
  *
@@ -166,6 +239,9 @@ export const ONE_MORE = 'One more';
 
 /** The way back off the screen that row opens. The glyph carries no word of its own. */
 export const BACK_FROM_PURPOSE = 'Back';
+
+/** The same, off the screen a naming row opens. */
+export const BACK_FROM_NAME = 'Back';
 
 /** The two groups the garden index sorts its spaces into. */
 export const NEEDS_YOU_TODAY = 'Needs you today';

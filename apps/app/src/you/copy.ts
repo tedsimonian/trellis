@@ -1,6 +1,6 @@
 import type { ZoneSource } from '@trellis/domain';
 
-import { LOOK_AT_THE_GARDEN, capitalised, countWord } from '../day/copy';
+import { capitalised, countWord } from '../day/copy';
 import { MESSAGES_PER_DAY, type Reach } from './reach';
 
 /**
@@ -90,21 +90,25 @@ export function spacesLine(count: number): string {
 }
 
 /**
- * What that row leads to, which is the Garden tab and nothing else.
+ * What that row leads to, which is the Garden tab and what a gardener can do
+ * there to a space.
  *
- * It said "Add, rename or archive a space" until 2026-08-13 and did none of the
- * three: the row switches to the Garden tab, adding a space is entered
- * elsewhere, and renaming and archiving a space are not built anywhere in the
- * product. That is the captain's rule of 2026-08-12 broken twice over, because a
- * mark promising a destination is drawn only where the destination exists, and
- * here the mark was right and the words were wrong.
+ * `component-surfaces.html` writes it "Add, rename or archive a space", and it
+ * did none of the three until 2026-08-13, when it became the day's own way in to
+ * the garden instead: the row switches to the Garden tab, and a mark promising a
+ * destination is drawn only where the destination exists. Adding a space landed
+ * behind that tab, renaming landed with the naming card, and archiving is not
+ * built anywhere in the product and no card draws it.
  *
- * So the row says what it does, in the words the day's own way in to the garden
- * already uses, from the one place they are written: two surfaces naming one
- * destination must not drift apart. The old words come back when rename and
- * archive do.
+ * So two of the card's three verbs come back and the third does not. It is a
+ * subtraction from the system's own sentence rather than a phrase written here:
+ * the verbs, their order and the noun are all the card's, and the one that names
+ * nothing a gardener can reach is absent for the same reason the whole line was
+ * replaced in the first place.
+ *
+ * Archiving comes back to this line the day it is drawn and built.
  */
-export const SEE_THE_GARDEN = LOOK_AT_THE_GARDEN;
+export const SEE_THE_GARDEN = 'Add or rename a space';
 
 /**
  * How many messages a day the product sends, in words, mid-sentence.

@@ -1,6 +1,8 @@
 import { logFailure } from '../log';
 
 import {
+  NO_NAME_HEADING,
+  NO_NAME_SENTENCE,
   NO_PURPOSE_HEADING,
   NO_PURPOSE_SENTENCE,
   NO_SPACE_HEADING,
@@ -13,8 +15,8 @@ import {
  * What a screen pushed over the Garden tab does when the answer it is drawn
  * from is not there.
  *
- * Three routes in `navigation.tsx` can be entered with nothing to draw, and
- * every one of them answered `null` until 19 August 2026. A pushed screen that
+ * Four routes in `navigation.tsx` can be entered with nothing to draw, and three
+ * of them answered `null` until 19 August 2026. A pushed screen that
  * renders nothing is worse than the empty fragment `MissingAnswer` was written
  * for at step 1c and step 7 of setting up, because the bar goes with it: no
  * heading, no words, no way back that is drawn anywhere, and nothing in the log
@@ -36,7 +38,7 @@ import {
  * is one entry here and a compile failure in every table below that has not been
  * told about it.
  */
-export const MISSING_GARDEN_ANSWERS = ['week', 'space', 'purpose'] as const;
+export const MISSING_GARDEN_ANSWERS = ['week', 'space', 'purpose', 'named'] as const;
 
 /** Which of them a screen is missing. */
 export type MissingGardenAnswer = (typeof MISSING_GARDEN_ANSWERS)[number];
@@ -57,6 +59,7 @@ const STATEMENT_BY_ANSWER: Readonly<Record<MissingGardenAnswer, MissingAnswerSta
   week: { heading: NO_WEEK_HEADING, sentence: NO_WEEK_SENTENCE },
   space: { heading: NO_SPACE_HEADING, sentence: NO_SPACE_SENTENCE },
   purpose: { heading: NO_PURPOSE_HEADING, sentence: NO_PURPOSE_SENTENCE },
+  named: { heading: NO_NAME_HEADING, sentence: NO_NAME_SENTENCE },
 };
 
 /**
@@ -72,8 +75,8 @@ export function statementForMissing(missing: MissingGardenAnswer): MissingAnswer
 /**
  * What did not happen, in the fixed phrase this caller owns.
  *
- * One phrase for all three, because what a maintainer searches for is the class
- * of defect rather than the route: a screen was opened and had nothing to put
+ * One phrase for all of them, because what a maintainer searches for is the
+ * class of defect rather than the route: a screen was opened and had nothing to put
  * on it. Which one it was is the reason beside it.
  */
 export const SCREEN_HAD_NOTHING_TO_DRAW = 'a screen over the garden had nothing to draw';
@@ -81,7 +84,7 @@ export const SCREEN_HAD_NOTHING_TO_DRAW = 'a screen over the garden had nothing 
 /**
  * Why it did not, in the words of whatever was absent.
  *
- * None of the three carries an identifier or a name the gardener chose, for the
+ * None of them carries an identifier or a name the gardener chose, for the
  * reason `log.ts` gives: a name they gave a bed is theirs rather than this
  * log's, and the absence is the same defect whichever space met it.
  */
@@ -89,6 +92,7 @@ const REASON_BY_ANSWER: Readonly<Record<MissingGardenAnswer, string>> = {
   week: 'the season names no weekly band, so nothing on the screen could be sized',
   space: 'the identifier the screen was opened with names no space in this garden',
   purpose: 'the space names no purpose, so there was no answer on the screen to change',
+  named: 'the identifier the screen was opened with names nothing in that space',
 };
 
 /**

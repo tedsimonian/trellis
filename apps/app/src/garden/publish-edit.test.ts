@@ -4,7 +4,14 @@ import { describe, expect, it } from 'vitest';
 
 import type { GardenEdit } from './edits';
 import { gardenSpaceOf } from './garden.test-helper';
-import { withSpaceIdentity, NO_LEDGER, type GardenLedger } from './identities';
+import {
+  accountNamesIn,
+  withAccountName,
+  withoutAccountName,
+  withSpaceIdentity,
+  NO_LEDGER,
+  type GardenLedger,
+} from './identities';
 import type { HeldSpace } from './link-space';
 import { publishEdits, type EditWriteSteps } from './publish-edit';
 
@@ -60,6 +67,13 @@ const HELD: HeldSpace = {
 };
 
 /** What the gardener changed about that bed. */
+const NAME: GardenEdit = { kind: 'name', spaceId: SPACE.id, name: 'Back beds' };
+const LABEL: GardenEdit = {
+  kind: 'label',
+  spaceId: SPACE.id,
+  containerId: 'space-1-bed',
+  label: 'Bed one',
+};
 const PURPOSE: GardenEdit = { kind: 'purpose', spaceId: SPACE.id, purpose: 'flowers' };
 const FIRST_COUNT: GardenEdit = {
   kind: 'count',
@@ -93,6 +107,12 @@ const COVER: Extract<GardenEdit, { kind: 'cover' }> = {
 /** What one run of the write did, so a test can read every part of it. */
 interface Run {
   readonly steps: EditWriteSteps;
+  /** Every bed the account was told what it is called, in the order it was told. */
+  readonly names: [string, string][];
+  /** Every container the account was told what it is called, in that order. */
+  readonly labels: [string, string][];
+  /** Every thing whose older name the ledger has been told to drop. */
+  readonly forgotten: string[];
   /** Every bed the account was told about, in the order it was told. */
   readonly purposes: [string, SpacePurpose][];
   /** Every group the account was told about, in the order it was told. */
@@ -119,15 +139,22 @@ const REFUSAL = 'the network is not there';
 
 /** A phone with the calls below it. */
 function runOver(answers: Answers): Run {
+  const names: [string, string][] = [];
+  const labels: [string, string][] = [];
+  const forgotten: string[] = [];
   const purposes: [string, SpacePurpose][] = [];
   const counts: [string, number][] = [];
   const sowings: [string, string][] = [];
   const covers: [string, boolean][] = [];
   let ledger = answers.identities ?? NO_LEDGER;
   let reads = 0;
-  const refuse = (): boolean =>
-    purposes.length + counts.length + sowings.length + covers.length === answers.refuseAfter;
+  const made = (): number =>
+    names.length + labels.length + purposes.length + counts.length + sowings.length + covers.length;
+  const refuse = (): boolean => made() === answers.refuseAfter;
   return {
+    names,
+    labels,
+    forgotten,
     purposes,
     counts,
     sowings,
@@ -135,6 +162,22 @@ function runOver(answers: Answers): Run {
     reads: () => reads,
     steps: {
       readIdentities: () => Promise.resolve(ledger.spaces),
+      readAccountNames: () => Promise.resolve(accountNamesIn(ledger)),
+      forgetAccountName: (id) => {
+        forgotten.push(id);
+        ledger = withoutAccountName(ledger, id);
+        return Promise.resolve();
+      },
+      setName: (spaceId, name) => {
+        if (refuse()) return Promise.resolve({ error: { message: REFUSAL } });
+        names.push([spaceId, name]);
+        return Promise.resolve({ error: null });
+      },
+      setLabel: (containerId, label) => {
+        if (refuse()) return Promise.resolve({ error: { message: REFUSAL } });
+        labels.push([containerId, label]);
+        return Promise.resolve({ error: null });
+      },
       readSpaces: () => {
         reads += 1;
         if (answers.readThrows === true) return Promise.reject(new Error(REFUSAL));
@@ -236,6 +279,78 @@ describe('publishEdits', () => {
     const run = runOver({ readThrows: true });
 
     expect(await publishEdits(run.steps, request([PURPOSE]))).toStrictEqual([]);
+  });
+
+  it('tells the account what the gardener now calls the bed', async () => {
+    const run = runOver({ identities: LEDGER });
+
+    const sent = await publishEdits(run.steps, request([NAME]));
+
+    expect(sent).toStrictEqual([NAME]);
+    expect(run.names).toStrictEqual([[MINTED.space, 'Back beds']]);
+  });
+
+  it('tells the account what the gardener now calls the thing in the bed', async () => {
+    const run = runOver({ identities: LEDGER });
+
+    const sent = await publishEdits(run.steps, request([LABEL]));
+
+    expect(sent).toStrictEqual([LABEL]);
+    expect(run.labels).toStrictEqual([['0f5f4d4a-0000-4000-8000-000000000002', 'Bed one']]);
+  });
+
+  it('recognises a bed the account still knows by the name it was given at first', async () => {
+    // The gardener renamed the bed while the phone had no signal, so the account
+    // holds `One raised bed` and the device draws `Back beds`. Recognition reads
+    // the first, or this garden would be written to the account a second time.
+    const renamed: GardenSpace = { ...SPACE, name: 'Back beds' };
+    const run = runOver({
+      identities: withAccountName(NO_LEDGER, SPACE.id, SPACE.name),
+      held: [HELD],
+    });
+
+    const sent = await publishEdits(run.steps, {
+      spaces: [renamed],
+      cellKey: CELL_KEY,
+      edits: [NAME],
+    });
+
+    expect(sent).toStrictEqual([NAME]);
+    expect(run.names).toStrictEqual([[MINTED.space, 'Back beds']]);
+  });
+
+  it('drops the older name once the account has caught up, and not before', async () => {
+    const landed = runOver({ identities: LEDGER });
+    const refused = runOver({ identities: LEDGER, refuseAfter: 0 });
+
+    await publishEdits(landed.steps, request([NAME, LABEL]));
+    await publishEdits(refused.steps, request([NAME]));
+
+    // Both things the gardener renamed, and each one only once it arrived. A
+    // record dropped on a request that never landed would leave the bed
+    // unrecognisable, which is what the record is for.
+    expect(landed.forgotten).toStrictEqual([SPACE.id, 'space-1-bed']);
+    expect(refused.forgotten).toStrictEqual([]);
+  });
+
+  it('leaves a name behind where nothing can name the container, and sends the rest', async () => {
+    // Every garden whose ledger was written before the containers travelled.
+    const run = runOver({
+      identities: withSpaceIdentity(NO_LEDGER, SPACE.id, { ...MINTED, containers: {} }),
+    });
+
+    const sent = await publishEdits(run.steps, request([LABEL, PURPOSE]));
+
+    expect(sent).toStrictEqual([PURPOSE]);
+    expect(run.labels).toStrictEqual([]);
+    expect(run.forgotten).toStrictEqual([]);
+  });
+
+  it('stops at a refused name, so the answers behind it stay owed', async () => {
+    const run = runOver({ identities: LEDGER, refuseAfter: 0 });
+
+    expect(await publishEdits(run.steps, request([NAME, PURPOSE]))).toStrictEqual([]);
+    expect(run.purposes).toStrictEqual([]);
   });
 
   it('tells the account a seed is in the ground, as the instant the column holds', async () => {

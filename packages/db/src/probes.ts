@@ -2293,6 +2293,203 @@ async function probeGardenEdits(db: PGlite): Promise<ProbeResult[]> {
   ];
 }
 
+/** What the gardener types over the phrase setting up derived for their bed. */
+const RENAMED_BED = 'Back beds';
+
+/** The same, for the thing the plants are in, which is the caption the card was written for. */
+const RENAMED_CONTAINER = 'Bed one';
+
+/** A name of nothing but spaces, which is a name of nothing. */
+const BLANK_NAME = '   ';
+
+/**
+ * The gardener's own word for a bed and for what the plants are in, and the
+ * seven things that make it safe to let a phone change one.
+ *
+ * Setting up writes both names and until `0025_what_a_gardener_calls_a_bed.sql`
+ * nothing could change either, so a gardener who mistyped a bed's name lived
+ * with it and a container kept the phrase the flow derived for it.
+ * `apps/app/src/garden/comes-back-after-a-reinstall.test.ts` is where both are
+ * shown surviving a reinstall.
+ *
+ * That the row is found by its identifier and the caller's own profile in one
+ * predicate, so a request naming somebody else's garden is refused in the words
+ * a row that does not exist gets. That a container is reached through the space
+ * that holds it, because a container carries no profile of its own. That the
+ * signed-in role holds no UPDATE privilege on either table, so the functions are
+ * the only door. That a name of nothing but spaces is refused rather than
+ * written, and that a name is trimmed on the way in. That the change lands on
+ * the one row it named and on nothing else. And that a bed the gardener has put
+ * behind them takes no change at all, for the reason it takes no plant.
+ */
+async function probeGardenNaming(db: PGlite): Promise<ProbeResult[]> {
+  await asOwner(db);
+  const space = await idOf(
+    db,
+    `SELECT s.id::text AS id FROM garden_spaces s
+       JOIN locations l ON l.id = s.location_id
+      WHERE s.profile_id = '${PROFILE_A}' AND l.label = '${PROBE_PLACE}'
+        AND s.name = '${PROBE_GARDEN.space.name}'
+      ORDER BY s.created_at LIMIT 1;`,
+  );
+  const container = await idOf(
+    db,
+    `SELECT id::text AS id FROM containers WHERE garden_space_id = '${space}' LIMIT 1;`,
+  );
+
+  await signedOut(db);
+  const anonymousName = await probe(
+    db,
+    'set_space_name: no session at all',
+    'rejected',
+    `SELECT set_space_name('${space}', '${RENAMED_BED}');`,
+  );
+  const anonymousLabel = await probe(
+    db,
+    'set_container_label: no session at all',
+    'rejected',
+    `SELECT set_container_label('${container}', '${RENAMED_CONTAINER}');`,
+  );
+
+  // The same two calls, made by the gardener next door. Each names a real row,
+  // so the only thing refusing them is ownership.
+  await signIn(db, PROFILE_B);
+  const strangerName = await probe(
+    db,
+    'set_space_name: a bed belonging to somebody else',
+    'rejected',
+    `SELECT set_space_name('${space}', '${RENAMED_BED}');`,
+  );
+  const strangerLabel = await probe(
+    db,
+    'set_container_label: a container belonging to somebody else',
+    'rejected',
+    `SELECT set_container_label('${container}', '${RENAMED_CONTAINER}');`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const nowhereName = await probe(
+    db,
+    'set_space_name: a bed nothing at all names',
+    'rejected',
+    `SELECT set_space_name('${NO_SUCH_ROW}', '${RENAMED_BED}');`,
+  );
+  const nowhereLabel = await probe(
+    db,
+    'set_container_label: a container nothing at all names',
+    'rejected',
+    `SELECT set_container_label('${NO_SUCH_ROW}', '${RENAMED_CONTAINER}');`,
+  );
+  const directName = await probe(
+    db,
+    'garden_spaces: the phone renames a bed itself',
+    'rejected',
+    `UPDATE garden_spaces SET name = '${RENAMED_BED}' WHERE id = '${space}';`,
+  );
+  const directLabel = await probe(
+    db,
+    'containers: the phone renames a container itself',
+    'rejected',
+    `UPDATE containers SET label = '${RENAMED_CONTAINER}' WHERE id = '${container}';`,
+  );
+  const blankName = await probe(
+    db,
+    'set_space_name: a bed called nothing at all',
+    'rejected',
+    `SELECT set_space_name('${space}', '${BLANK_NAME}');`,
+  );
+  const blankLabel = await probe(
+    db,
+    'set_container_label: a container called nothing at all',
+    'rejected',
+    `SELECT set_container_label('${container}', '${BLANK_NAME}');`,
+  );
+  const named = await probe(
+    db,
+    'set_space_name: the gardener calls their own bed what they call it',
+    'allowed',
+    `SELECT set_space_name('${space}', '  ${RENAMED_BED}  ');`,
+  );
+  const labelled = await probe(
+    db,
+    'set_container_label: the gardener names the thing the plants are in',
+    'allowed',
+    `SELECT set_container_label('${container}', '${RENAMED_CONTAINER}');`,
+  );
+
+  await asOwner(db);
+  // The name as the gardener typed it, with what they did not type taken off:
+  // a name padded with spaces would pass every length check and read as blank
+  // wherever it is drawn.
+  const bedSaysSo = await countRows(
+    db,
+    `SELECT (count(*) = 1)::int::text AS count FROM garden_spaces
+      WHERE id = '${space}' AND name = '${RENAMED_BED}';`,
+  );
+  const containerSaysSo = await countRows(
+    db,
+    `SELECT (count(*) = 1)::int::text AS count FROM containers
+      WHERE id = '${container}' AND label = '${RENAMED_CONTAINER}';`,
+  );
+  // The bed described in the same place, which nothing here named. A rename that
+  // reached a second row would show here.
+  const otherBed = await countRows(
+    db,
+    `SELECT (count(*) = 1)::int::text AS count FROM garden_spaces
+      WHERE profile_id = '${PROFILE_A}' AND name = '${JOINED_BED_NAME}';`,
+  );
+
+  await db.exec(`UPDATE garden_spaces SET archived_at = now() WHERE id = '${space}';`);
+  await signIn(db, PROFILE_A);
+  const archivedName = await probe(
+    db,
+    'set_space_name: a bed the gardener has put behind them',
+    'rejected',
+    `SELECT set_space_name('${space}', 'Anything else');`,
+  );
+  const archivedLabel = await probe(
+    db,
+    'set_container_label: a container in a bed they have put behind them',
+    'rejected',
+    `SELECT set_container_label('${container}', 'Anything else');`,
+  );
+
+  // Both names put back, because every probe after this one finds the garden by
+  // the name setting up gave it.
+  await asOwner(db);
+  await db.exec(`UPDATE garden_spaces SET archived_at = NULL WHERE id = '${space}';`);
+  await db.exec(
+    `UPDATE garden_spaces SET name = '${PROBE_GARDEN.space.name}' WHERE id = '${space}';`,
+  );
+  await db.exec(
+    `UPDATE containers SET label = '${PROBE_GARDEN.containers[0]?.label ?? ''}' WHERE id = '${container}';`,
+  );
+
+  return [
+    anonymousName,
+    anonymousLabel,
+    strangerName,
+    strangerLabel,
+    nowhereName,
+    nowhereLabel,
+    directName,
+    directLabel,
+    blankName,
+    blankLabel,
+    named,
+    labelled,
+    counted('garden_spaces: the bed is called what the gardener typed', 'allowed', bedSaysSo),
+    counted(
+      "containers: the container carries the gardener's own word",
+      'allowed',
+      containerSaysSo,
+    ),
+    counted('garden_spaces: every other bed keeps its name', 'allowed', otherBed),
+    archivedName,
+    archivedLabel,
+  ];
+}
+
 /** The day a probe says a seed went into the ground, which has to be in the past. */
 const SOWN_ON = "(now() - interval '1 day')";
 
@@ -3042,6 +3239,7 @@ export async function runProbes(): Promise<ProbeReport> {
       ...(await probeSecondSpace(db)),
       ...(await probeAddSpace(db)),
       ...(await probeGardenEdits(db)),
+      ...(await probeGardenNaming(db)),
       ...(await probePlantingSown(db)),
       ...(await probePlantingCover(db)),
       ...(await probePushDevices(db)),

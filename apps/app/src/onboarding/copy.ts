@@ -1131,16 +1131,38 @@ export const SHADED_FROM_OUTSIDE_BODY =
  * ------------------------------------------------------------------------ */
 
 /**
- * The one question the second flow asks that the first does not.
+ * The word this question uses for a space, which is the space itself.
  *
- * `component-inputs.html`'s own words, and it is one of the two free text
- * fields in the whole product: "the name of a garden space, and the name of a
- * city if location is entered by hand". `garden-plot.html` says why it is a
- * step here and not there: "with one space a name is a label; with two it is
- * how the gardener tells their spaces apart in the carousel and how tasks say
- * where to go".
+ * A container's noun is its own kind, out of `@trellis/domain`. This is the one
+ * of the two the enumeration has no word for, because a space is not a kind of
+ * anything.
  */
-export const WHAT_DO_YOU_CALL_THIS_SPACE = 'What do you call this space?';
+export const SPACE_NOUN = 'space';
+
+/**
+ * What a screen asks when it wants a name for one thing.
+ *
+ * `component-inputs.html`'s own words, and it is the question behind both of the
+ * two free text fields in the whole product: "the name of a garden space, and
+ * the name of a city if location is entered by hand". `garden-plot.html` says
+ * why it is a step in this flow: "with one space a name is a label; with two it
+ * is how the gardener tells their spaces apart in the carousel and how tasks say
+ * where to go".
+ *
+ * A builder rather than one constant, because the naming card asks the same
+ * question about a container with the noun swapped, "so the two screens ask one
+ * question in one voice". It is declared here, beside the flow that asks it
+ * first, in the way the four purpose answers are; see `garden/purpose.ts`.
+ *
+ * @param noun - What the thing is: a space, or a container's own kind.
+ * @returns The question.
+ */
+export function askWhatYouCall(noun: string): string {
+  return `What do you call this ${noun}?`;
+}
+
+/** The one question the second flow asks that the first does not. */
+export const WHAT_DO_YOU_CALL_THIS_SPACE = askWhatYouCall(SPACE_NOUN);
 
 /**
  * The control that ends the flow.

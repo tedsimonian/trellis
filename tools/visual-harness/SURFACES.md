@@ -71,7 +71,7 @@ The camera route is gone from the prototype and its own note says so, so step 3 
 
 ## The app side
 
-Sixty-two names, which is what `pnpm shots:app --list` prints.
+Sixty-three names, which is what `pnpm shots:app --list` prints.
 One of the prototype's onboarding states still has no counterpart, and it is missing for a stated reason rather than by omission.
 `onboarding-1-ask` is the operating system's own permission sheet, which the app raises and does not draw, so there is nothing of the app's in that picture.
 The lock screen is a later slice.
@@ -159,6 +159,7 @@ The task detail view is pushed over the Tasks tab rather than being a fifth dest
 | `diary-loading`           | Stub session with the answer log held unread, then the Diary tab.                           | None. `component-states.html` draws the lane's skeleton under Loading.                                                                                                                                                                                                                           |
 | `garden-foot`             | Stub session, the Garden tab, then the space scrolled to its foot.                          | None. `garden-plot.html` draws the purpose row and puts it below the fold on purpose.                                                                                                                                                                                                            |
 | `garden-purpose`          | The same, then the row that says what the bed is for.                                       | `onboarding-5`, which is the same question asked of a stranger rather than of a gardener changing an answer.                                                                                                                                                                                     |
+| `garden-name`             | The same, then the row above it that says what the gardener calls the space.                | None. `component-naming.html` draws the screen and the field on it, and the prototype was made before a name could be changed at all.                                                                                                                                                            |
 | `place`                   | Stub session, the You tab, then the row that states the zone.                               | None. The prototype draws the chevron and no screen behind it, and no card draws it either.                                                                                                                                                                                                      |
 | `place-source`            | The same, then the control called Where these numbers come from.                            | None, for the same reason.                                                                                                                                                                                                                                                                       |
 | `daily-message`           | Stub session, the You tab, then the row that states the daily message.                      | None. `screens-daily-message.html` draws it.                                                                                                                                                                                                                                                     |
@@ -242,6 +243,7 @@ It reaches 11 of the 62 and refuses the other 51 by name.
 | `you`            | The You tab.                                        |
 | `garden-foot`    | The Garden tab, scrolled to the purpose row.        |
 | `garden-purpose` | The purpose picker over the garden.                 |
+| `garden-name`    | The naming screen over the garden.                  |
 | `place`          | Adding a place, from the garden.                    |
 | `place-source`   | The same flow, on the source question.              |
 | `notices`        | The You tab, then the row that names the notices.   |

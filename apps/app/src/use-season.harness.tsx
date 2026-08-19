@@ -83,6 +83,13 @@ const HARNESS_HANDLE: SeasonHandle = {
     // The screen behind the row is photographed on its own, so a run never has
     // to see the row change.
   },
+  setSpaceName: () => {
+    // The same, for what the gardener calls a bed. The naming screen is
+    // photographed on its own, so a run never has to see a row change.
+  },
+  setContainerLabel: () => {
+    // The same, for what they call the thing the plants are in.
+  },
   setCount: () => {
     // The same, for the count on a group. The counted field is photographed by
     // opening it, and a run never has to see the number move.

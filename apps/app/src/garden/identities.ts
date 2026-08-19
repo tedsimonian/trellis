@@ -69,6 +69,18 @@ const ledgerSchema = z.strictObject({
   /** Null where nobody has claimed the copy on this handset yet; see `belongsTo`. */
   profile: z.string().min(1).nullable(),
   spaces: z.record(z.string().min(1), mintedGardenSchema),
+  /**
+   * What the account still knows a space or a container by, where the gardener
+   * has since called it something else and the account has not heard yet.
+   *
+   * Optional, for the reason the place and the plants are: a ledger written
+   * before names could be changed holds none, and discarding those entries
+   * wholesale would cost a gardener every identity their handset had learned.
+   *
+   * See `accountNameFor` for what it is for and why it is here rather than
+   * beside the other answers the account is owed.
+   */
+  names: z.record(z.string().min(1), z.string().min(1)).optional(),
 });
 
 /** What the database calls each of this garden's spaces, by the device's own name for it. */
@@ -79,6 +91,15 @@ export type GardenLedger = z.infer<typeof ledgerSchema>;
 
 /** Nothing recorded, which is what a garden written before this existed has. */
 const NO_IDENTITIES: GardenIdentities = {};
+
+/**
+ * What the account still knows a space or a container by, where that has parted
+ * from what the gardener calls it now. Keyed by the device's own identifier.
+ */
+export type AccountNames = Readonly<Record<string, string>>;
+
+/** Nothing parted, which is every garden nobody has renamed anything in. */
+export const NO_ACCOUNT_NAMES: AccountNames = {};
 
 /** A ledger that names nobody and no space, which is what a fresh install holds. */
 export const NO_LEDGER: GardenLedger = { profile: null, spaces: NO_IDENTITIES };
@@ -133,7 +154,7 @@ export function belongsTo(ledger: GardenLedger, profile: string): boolean {
  * @returns The ledger to store.
  */
 export function claimedBy(ledger: GardenLedger, profile: string): GardenLedger {
-  return { profile, spaces: ledger.spaces };
+  return { ...ledger, profile };
 }
 
 /**
@@ -165,6 +186,80 @@ export function mintedFrom(answer: unknown): MintedGarden | null {
 export function plantingIdentityFrom(answer: unknown): string | null {
   const parsed = z.string().min(1).safeParse(answer);
   return parsed.success ? parsed.data : null;
+}
+
+/**
+ * What the account still knows one thing by, which is what recognises a garden.
+ *
+ * `link-space.ts` finds the row behind a space the ledger cannot name by four
+ * columns, and it argued that nothing in the app could change any of them:
+ * "there is no rename, no re-siting and no change of what a space is under". The
+ * first of those three is no longer true, and a space fingerprinted under a name
+ * the account has never heard answers to no row at all. That is worse than a
+ * lost link: `garden/catch-up.ts` reads a space it cannot recognise as a garden
+ * the account does not hold, and would write the whole garden a second time.
+ *
+ * So the name the account still knows a thing by is written down the moment the
+ * gardener calls it something else, and the recognition fingerprints against
+ * that rather than against the word now on the screen. It is kept here rather
+ * than with the answers the account is owed in `edits.ts` because those live for
+ * one run of the app and this has to outlive a relaunch: a phone with no signal
+ * is exactly where a bed gets renamed.
+ *
+ * It is cleared when the rename lands, because from then on the account really
+ * does know the thing by the name on the screen.
+ *
+ * @param names - What the account still knows things by.
+ * @param id - The identifier the device knows the space or container by.
+ * @param onScreen - What the gardener calls it now, which is the answer where
+ *        the two have never parted.
+ * @returns The name the account holds.
+ */
+export function accountNameFor(names: AccountNames, id: string, onScreen: string): string {
+  return names[id] ?? onScreen;
+}
+
+/**
+ * What the account still knows this handset's things by.
+ *
+ * @param ledger - What the device holds.
+ * @returns The names, or none.
+ */
+export function accountNamesIn(ledger: GardenLedger): AccountNames {
+  return ledger.names ?? NO_ACCOUNT_NAMES;
+}
+
+/**
+ * The ledger told that the account still knows one thing by an older name.
+ *
+ * Recorded once and not again, because the account's own name does not move
+ * until a send lands: a gardener who renames a bed twice with no signal has left
+ * the account holding the name it held before either of them.
+ *
+ * @param ledger - What the device holds.
+ * @param id - The identifier the device knows the space or container by.
+ * @param name - The name the account holds, which is the one being replaced.
+ * @returns The ledger to store.
+ */
+export function withAccountName(ledger: GardenLedger, id: string, name: string): GardenLedger {
+  if (ledger.names?.[id] !== undefined) return ledger;
+  return { ...ledger, names: { ...ledger.names, [id]: name } };
+}
+
+/**
+ * The ledger told that the account has caught up with one name.
+ *
+ * @param ledger - What the device holds.
+ * @param id - The identifier the device knows the space or container by.
+ * @returns The ledger to store.
+ */
+export function withoutAccountName(ledger: GardenLedger, id: string): GardenLedger {
+  const held = ledger.names;
+  if (held?.[id] === undefined) return ledger;
+  // Dropped rather than set to the name that landed, because an entry means the
+  // two have parted and this is the moment they met again.
+  const names = Object.fromEntries(Object.entries(held).filter(([known]) => known !== id));
+  return { ...ledger, names };
 }
 
 /**
