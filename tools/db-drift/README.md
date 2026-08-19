@@ -45,6 +45,7 @@ A file that names a project and gets some part of it wrong stops the run whereve
 ## How it asks
 
 `supabase migration list --linked` is the whole of the answer, in one call.
+Everything about reaching a hosted project lives in `src/supabase-cli.ts` and is shared with `pnpm db:migrate`, so the two commands can never disagree about which project they mean or how they got to it.
 The project's own `supabase_migrations.schema_migrations` is the only record of what was really run against it, so it is asked rather than inferred; probing for a function that a migration declares tests one symptom of being behind rather than the fact.
 
 Two things about that call are worth knowing.
@@ -63,8 +64,8 @@ Anything the CLI prints back has the password taken out of it before it reaches 
 
 **It does not apply anything.**
 Applying a migration writes to a live project and that stays a deliberate act.
-There is no `db:migrate` script and no `supabase/config.toml`, so how a hosted project gets its schema is still not recorded anywhere in this repository, and this command does not settle that question.
-What it does is make the answer to "did somebody remember?" cost one command instead of an incident.
+`pnpm db:migrate --environment <name>` is that act, and `tools/db-migrate/README.md` says what it does; the two are separate commands because reporting and repairing are separate decisions.
+What this one does is make the answer to "did somebody remember?" cost one command instead of an incident.
 
 **It does not run in continuous integration, and it refuses to.**
 It reads the database password, and `.github/workflows/ci.yml` is deliberately built to need no service and no credential.

@@ -60,7 +60,7 @@ export function formatRepositoryLine(repository: readonly RepositoryMigration[])
  * @param verdict - What the comparison found.
  * @returns The lines for that environment.
  */
-function formatVerdict(verdict: DriftVerdict): string {
+export function formatVerdict(verdict: DriftVerdict): string {
   const head = `${verdict.environment} (${verdict.projectRef})`;
   if (!hasDrifted(verdict)) {
     return `${head}: level. ${countOf(verdict.appliedCount, 'migration')} applied.`;
@@ -192,7 +192,7 @@ export function formatSummary(results: readonly EnvironmentResult[]): string {
   if (drifted.length > 0) {
     lines.push(
       `${namesOf(drifted)} does not match the repository.`,
-      'Applying a migration to a hosted project is a deliberate act and this command does not do it. See tools/db-drift/README.md.',
+      'Applying a migration to a hosted project is a deliberate act and this command does not do it. `pnpm db:migrate --environment <name>` is that act. See tools/db-migrate/README.md.',
     );
   }
   if (unreachable.length > 0) {
