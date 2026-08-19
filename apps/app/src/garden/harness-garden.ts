@@ -7,7 +7,7 @@ import {
 } from '@trellis/domain';
 import { frostBandFor } from '@trellis/weather/pure';
 
-import { candidateOf, type CandidateSpec } from '../day/season.test-helper';
+import { FROST_LOW_C, candidateOf, type CandidateSpec } from '../day/season.test-helper';
 import { loadSeason, type Season, type SeededDay, type Spaces } from '../day/season';
 import {
   curatedCrop,
@@ -118,9 +118,6 @@ export const HARNESS_TODAY = '2027-04-15';
 
 /** The instant within that day every window state is derived at. */
 export const HARNESS_CLOCK = new Date('2027-04-15T12:42:00.000Z');
-
-/** How cold a frost job's forecast low is, in the Celsius every source states one in. */
-const FROST_LOW_C = -2;
 
 /**
  * The ordinary April day every fixture that is not about frost is drawn on.

@@ -726,6 +726,12 @@ That is the same rule `useUnitPreferences`, `useGarden` and `RecordProvider` eac
 `countAfterStep` is the clamp, and it has a floor and deliberately no ceiling.
 **Changing a count does not re-plan, and that is a stated limit rather than an oversight**: `replaySeason` walks `forecast.days` forward, so replanning against the recording already on the device would shorten the season every time somebody pressed the stepper. The seam is `withPlantingCount` in `apps/app/src/day/season.ts` and it says so.
 
+**Frost outranks late on a garden row, and one list says so for the whole surface.**
+`PRESSURE_ORDER` in `apps/app/src/garden/attention.ts` is the ladder the ring on a container and the word on an index row both read: `cold`, `late`, `due`, `growth`, `rest`.
+The captain moved frost above late on 18 August 2026, because weather you cannot undo outranks a job you can catch up, and every other pair is the order the design system publishes.
+That one pair is an open difference from two cards, `garden-plot.html`'s ring and `timeline-task-card.html`'s hue ladder, which both still open with late; `garden-scale.html`'s own drawn index already walks Frost above Late, so the system disagrees with itself and the app now matches the picture.
+Four tests in `attention.test.ts` and `rows.test.ts` hold every rung rather than that one pair, walking a container down all five as each one above is taken away.
+
 **What the gardener has said about owning a pot lives on the device, like the day's answers.**
 `apps/app/src/garden/marks.ts` is the pure half and `use-garden.ts` is the storage, under one key for the whole season rather than one per day: owning a pot is a fact about a shed, not about today.
 Three states, and `not_said` counts as outstanding rather than as fine, because assuming otherwise would be the product inventing what it was told.
