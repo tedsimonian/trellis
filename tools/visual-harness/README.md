@@ -194,7 +194,15 @@ A screen excused its copy is still a screen whose chrome, whose geometry and who
 **A band that stops at the edge of the picture has only one seam, and the one it is missing is the one that costs.**
 `onboarding-plants` ran from the foot of its title to the foot of the frame until 2026-08-19, which left the pair judged on a sixth of itself and printing shape 1.000 over the chrome every onboarding screen draws.
 Both ends are measured now, and the strip the phone reserves at the foot is the seam a screen with no tab bar has down there: `HOME_BAR_STRIP` in `src/device.ts`, the head strip's opposite number.
-`docs/visual-comparison-plant-list-seam-2026-08-19.md` is that run, and it names the two bands still running to the frame edge.
+`docs/visual-comparison-plant-list-seam-2026-08-19.md` is that run.
+
+**The foot strip is a seam only where both sides leave it clear, and that has to be read off the pictures.**
+The two bands the plant list run named were measured the same day.
+`onboarding-shortlist` has the same foot the plant list has, because the onboarding frame pays the strip whether or not the screen pins a control in it, so it is seamed and the share judged went from 17 to 20 per cent.
+`season-sheet` does not: a sheet is drawn over the home bar, so those rows are inside the sheet's own body on both sides and the drawing files a job row across them.
+Its band keeps the frame edge, and so do the two task detail bands, where the drawing's home bar clips the last answer and the app's scrolls under it.
+`src/divergences.test.ts` names all three and fails on a fourth.
+`docs/visual-comparison-shortlist-and-sheet-seams-2026-08-19.md` is that run.
 
 **A whole-picture entry means nothing on that surface is judged at all**, which is only ever right where nothing on the other side carries the authority to judge against.
 Seven surfaces were excused whole until 2026-08-14, and three of the defects in `data/trellis-visual-difference-inventory/report.md` were found only because a person opened those pictures by hand.
