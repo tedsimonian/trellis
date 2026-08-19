@@ -8,7 +8,7 @@ import {
 } from '@trellis/domain';
 
 import { dayAndShortMonth } from '../day/calendar';
-import { needOf, type Need } from './attention';
+import { needOf, outranks, pressureRank, type Need } from './attention';
 import { indexSummary, nextOn, sentenceCase } from './copy';
 import { plantsByContainer } from './planting';
 import { plotScene, type PlotScene } from './plot';
@@ -55,9 +55,6 @@ export interface SpaceTasks {
   readonly tasks: readonly Task[];
 }
 
-/** Which hue outranks which, which is the order the asking group is walked in. */
-const ROLE_ORDER = ['late', 'cold', 'due', 'growth', 'rest'] as const;
-
 /**
  * What a row's drawing leaves out, which is the ring and nothing else.
  *
@@ -101,7 +98,7 @@ function needIn(tasks: readonly Task[], at: Date): Need | null {
   let held: Need | null = null;
   for (const task of tasks) {
     const need = needOf(task, at);
-    if (held === null || ROLE_ORDER.indexOf(need.role) < ROLE_ORDER.indexOf(held.role)) held = need;
+    if (held === null || outranks(need, held)) held = need;
   }
   return held;
 }
@@ -129,11 +126,15 @@ function rowOf(
   };
 }
 
-/** Asking rows walk in order of pressure; ties keep the order the spaces were added in. */
+/**
+ * Asking rows walk in order of pressure; ties keep the order the spaces were
+ * added in.
+ *
+ * The ladder is `PRESSURE_ORDER` and lives with the ring that reads it, because
+ * a row's word and a container's ring are one statement about the same jobs.
+ */
 function compareAsking(left: SpaceRow, right: SpaceRow): number {
-  const leftRole = ROLE_ORDER.indexOf(left.need?.role ?? 'rest');
-  const rightRole = ROLE_ORDER.indexOf(right.need?.role ?? 'rest');
-  return leftRole - rightRole;
+  return pressureRank(left.need?.role ?? 'rest') - pressureRank(right.need?.role ?? 'rest');
 }
 
 /** Quiet rows walk by when they will next want something; undated ones sit last. */

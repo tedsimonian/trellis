@@ -73,12 +73,41 @@ export function needOf(task: Task, at: Date): Need {
   return { role, word: whenByWeekday(shortWeekdayName(lastUsableDate(task))) };
 }
 
-/** Which hue outranks which, so the row shows the job that matters most. */
-const ROLE_ORDER: readonly StatusRole[] = ['late', 'cold', 'due', 'growth', 'rest'];
+/**
+ * Which pressure outranks which, so a row shows the job that matters most.
+ *
+ * Frost stands above late, settled by the captain on 18 August 2026: weather you
+ * cannot undo outranks a job you can catch up. The frost night passes whether or
+ * not the row is read, and a window that closed yesterday is still there to be
+ * worked this evening. Heat shares the hue with frost and so shares the place,
+ * which is what the status line card says the shared blue is for.
+ *
+ * Every other pair is the ladder the design system publishes. The two cards that
+ * state it, the garden plot's ring and the task card's hue ladder, both open
+ * with late and so disagree with the decision above on that one pair; the garden
+ * scale card's own drawn index already walks Frost above Late, so the system
+ * disagrees with itself. The captain's decision is what the app follows until
+ * the cards are settled, and only that pair moved.
+ *
+ * One order for the whole garden surface. The ring on a container and the word
+ * on an index row are the same statement about the same jobs, so a second copy
+ * of this list would be a second thing to keep in step.
+ */
+export const PRESSURE_ORDER: readonly StatusRole[] = ['cold', 'late', 'due', 'growth', 'rest'];
+
+/**
+ * Where a status sits on that ladder, counted from the most pressing.
+ *
+ * @param role - The status hue.
+ * @returns Its place, which sorts ascending.
+ */
+export function pressureRank(role: StatusRole): number {
+  return PRESSURE_ORDER.indexOf(role);
+}
 
 /** True where the first need outranks the second. */
-function outranks(candidate: Need, held: Need): boolean {
-  return ROLE_ORDER.indexOf(candidate.role) < ROLE_ORDER.indexOf(held.role);
+export function outranks(candidate: Need, held: Need): boolean {
+  return pressureRank(candidate.role) < pressureRank(held.role);
 }
 
 /** Which container each planting sits in. */

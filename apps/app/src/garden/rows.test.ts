@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { taskOf } from '../day/season.test-helper';
+import { FROST_WORD } from '../day/copy';
+import { FROST_LOW_C, taskOf, type CandidateSpec } from '../day/season.test-helper';
 import { cropOf, cropsOf, gardenSpaceOf } from './garden.test-helper';
 import { gardenIndex } from './rows';
 
@@ -18,6 +19,14 @@ const CROPS = cropsOf([cropOf('radish', 'Radish', 'root')]);
 
 /** A season with nothing scheduled beyond today, which most tests here want. */
 const NOTHING_AHEAD = new Map<string, string>();
+
+/** One space and the single job open in it, which is what puts it in the asking group. */
+function askingSpace(id: string, name: string, job: Omit<CandidateSpec, 'id' | 'planting'>) {
+  return {
+    space: spaceWith(id, name),
+    tasks: [taskOf({ ...job, id: `${id}-job`, planting: `${id}-planting` })],
+  };
+}
 
 /** One space, with one planting in it so a job has somewhere to belong. */
 function spaceWith(id: string, name: string) {
@@ -80,6 +89,42 @@ describe('gardenIndex', () => {
     );
     // The overdue one walks first, whatever it is called.
     expect(index.asking[0]?.name).toBe('Zebra bed');
+  });
+
+  it('walks the asking group down the whole ladder, frost first', () => {
+    // One space under each pressure a generator can write, handed over least
+    // pressing first, so the order that comes back is the ladder's and never the
+    // order the garden was built in. Frost stands above late by the captain's
+    // decision of 18 August 2026: the frost night passes whether the row is read
+    // or not, and yesterday's window is still there to be worked this evening.
+    const index = gardenIndex(
+      [
+        askingSpace('rest', 'Nothing written down', {
+          from: '2027-04-15',
+          to: '2027-04-18',
+          asksAbout: 'growth-job',
+        }),
+        askingSpace('growth', 'Growing quietly enough', { from: '2027-04-15', to: '2027-04-25' }),
+        askingSpace('due', 'Window closing', { from: '2027-04-11', to: '2027-04-16' }),
+        askingSpace('late', 'Still open', { from: '2027-04-10', to: '2027-04-14' }),
+        askingSpace('cold', 'Frost tonight', {
+          from: '2027-04-15',
+          to: '2027-04-18',
+          frostLowC: FROST_LOW_C,
+        }),
+      ],
+      CROPS,
+      AT,
+      NOTHING_AHEAD,
+    );
+    expect(index.asking.map((row) => row.need?.role)).toStrictEqual([
+      'cold',
+      'late',
+      'due',
+      'growth',
+      'rest',
+    ]);
+    expect(index.asking[0]?.need?.word).toBe(FROST_WORD);
   });
 
   it('walks the quiet group by when it will next want something, undated last', () => {

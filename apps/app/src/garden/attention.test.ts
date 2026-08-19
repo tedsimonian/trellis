@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { lastUsableDate } from '@trellis/domain';
+import { lastUsableDate, type Task } from '@trellis/domain';
 
 import { shortWeekdayName } from '../day/calendar';
-import { taskOf } from '../day/season.test-helper';
+import { FROST_WORD } from '../day/copy';
+import { FROST_LOW_C, taskOf } from '../day/season.test-helper';
 import { whenByWeekday } from '../season/copy';
-import { needOf, needsByContainer, quietContainers } from './attention';
+import { PRESSURE_ORDER, needOf, needsByContainer, quietContainers, type Need } from './attention';
 import { gardenSpaceOf } from './garden.test-helper';
 import type { GlyphPlant } from './planting';
 
@@ -85,6 +86,68 @@ describe('needsByContainer', () => {
       planting_id: null,
     };
     expect(needsByContainer(space, [task], AT).size).toBe(0);
+  });
+});
+
+/**
+ * One job of each pressure a generator can write, all at `AT`.
+ *
+ * Five, which is every rung of the ladder. `rest` became reachable when the six
+ * statuses landed: a question about a missed job is a gap in the record rather
+ * than work, so it takes the quietest hue in the set.
+ */
+const JOB: Readonly<Record<'cold' | 'late' | 'due' | 'growth' | 'rest', Task>> = {
+  // Tonight's frost, which is the weather nobody can undo.
+  cold: taskOf({ id: 'cold', from: '2027-04-15', to: '2027-04-18', frostLowC: FROST_LOW_C }),
+  // A window that closed yesterday and is still open.
+  late: taskOf({ id: 'late', from: '2027-04-10', to: '2027-04-14' }),
+  // Seven eighths of its window spent, which is past the three quarters that closes it.
+  due: taskOf({ id: 'due', from: '2027-04-11', to: '2027-04-16' }),
+  // Growing work, in a comfortable window.
+  growth: taskOf({ id: 'growth', from: '2027-04-15', to: '2027-04-25' }),
+  // A question about a job nobody heard about, which asks and does not chase.
+  rest: taskOf({ id: 'rest', from: '2027-04-15', to: '2027-04-18', asksAbout: 'growth' }),
+};
+
+describe('the pressure ladder', () => {
+  const space = gardenSpaceOf({
+    id: 'space',
+    containers: [{ id: 'bed' }],
+    plantings: [{ id: 'in-bed', container: 'bed', crop: 'radish' }],
+  });
+
+  /** Those jobs, all in the one container the space holds. */
+  function inTheBed(jobs: readonly Task[]): readonly Task[] {
+    return jobs.map((job) => ({ ...job, planting_id: 'in-bed' }));
+  }
+
+  /** What the ring on that container says, given the jobs open in it. */
+  function ring(jobs: readonly Task[]): Need | undefined {
+    return needsByContainer(space, inTheBed(jobs), AT).get('bed');
+  }
+
+  it('says frost on a container that is late as well, because a frost cannot be undone', () => {
+    // Late handed in first, so the word can only come from the ladder.
+    const need = ring([JOB.late, JOB.cold]);
+    expect(need?.word).toBe(FROST_WORD);
+    expect(need?.role).toBe('cold');
+  });
+
+  it('shows the top of the ladder whatever a container is under', () => {
+    // Handed over least pressing first every time, so what comes back is the
+    // ladder's answer and never the order the jobs arrived in. Taking the top one
+    // away lets the next through, which holds the whole order and not one pair.
+    expect(ring([JOB.rest, JOB.growth, JOB.due, JOB.late, JOB.cold])?.role).toBe('cold');
+    expect(ring([JOB.rest, JOB.growth, JOB.due, JOB.late])?.role).toBe('late');
+    expect(ring([JOB.rest, JOB.growth, JOB.due])?.role).toBe('due');
+    expect(ring([JOB.rest, JOB.growth])?.role).toBe('growth');
+    expect(ring([JOB.rest])?.role).toBe('rest');
+  });
+
+  it('states that order once, where both garden surfaces read it', () => {
+    // The list itself, so the four walked above and the pair the captain settled
+    // cannot be re-ordered here without this failing as well.
+    expect(PRESSURE_ORDER).toStrictEqual(['cold', 'late', 'due', 'growth', 'rest']);
   });
 });
 

@@ -66,6 +66,12 @@ const WEATHER_TEMPLATE = {
 const FROST_PROBABILITY_PERCENT = 70;
 
 /**
+ * How cold a hand-built frost job's forecast low is, in the Celsius every source
+ * states one in. Below freezing, which is the whole of what makes it a frost.
+ */
+export const FROST_LOW_C = -2;
+
+/**
  * The template a frost interrupt takes, which is the one job in the catalogue
  * that can state a figure below freezing.
  *
