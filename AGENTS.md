@@ -7,6 +7,28 @@ At this point the repository holds slices 1 to 4 of the build plan: the monorepo
 A garden holds as many spaces as the gardener describes, and adding one re-plans the whole garden against the one week they said they have.
 There is no AI model and no job scheduler yet, so a gardener's first season is replayed on the device the moment they finish onboarding; see "Onboarding" and "The season the app opens on".
 
+## Before you branch
+
+**Every branch is cut from `origin/develop`, and the base is proven before the first commit.**
+
+```
+git fetch origin develop
+git checkout -b <branch> origin/develop
+git merge-base origin/develop HEAD    # these two must print the same hash
+git rev-parse origin/develop
+```
+
+**Prove it rather than assume it, because a stale base is invisible here.**
+GitHub still reports `main` as the repository's default branch, so a fresh clone or worktree opens on it, and `main` trails `develop` by 169 commits as of 19 August 2026.
+`main` only ever receives a release merge, so it is an old ancestor of `develop` rather than a divergence from it: a branch cut from it conflicts with nothing, merges cleanly, and reads as correct the whole way through review.
+A branch was built on a 140-commit-old tree that way once and was caught by hand, because nothing in the repository catches it.
+Leaving the default on `main` is the captain's decision of 19 August 2026, so the mismatch is settled rather than open: the branch is what gets corrected, and the repository setting stays as it is.
+
+**The test count is the cheap second signal.**
+`develop` runs over 3200 tests and that stale branch ran 1666, so a gate reporting a number near 1600 is reporting the wrong base rather than a passing branch.
+
+The pull request goes to `develop` as well; `main` is the target of a release and of nothing else, which is "Cutting a release" below.
+
 ## Gate policy
 
 **Merge green-lit code.** Recorded 2026-08-07.
@@ -150,9 +172,9 @@ A build takes updates only from the channel its build profile names, and each ch
 ## Cutting a release
 
 **A release is a pull request from `develop` into `main`, squashed, and then `main` merged back into `develop` with no file changes.**
-`main` is always the default branch and it is production.
+`main` is production, and a release is the only thing that touches it.
+GitHub still reports it as the default branch, which is a fact about the repository settings rather than an instruction: ordinary work is cut from `origin/develop` and merged into `develop`, per "Before you branch".
 `develop` is the development release, and it is what gets tested.
-Only a release touches `main`; everything else is cut from `develop` and merged into `develop`.
 
 1. Open a pull request from `develop` into `main` and merge it with **Squash and merge**, so `main` keeps one commit per release.
 2. Merge `main` back into `develop` with a **real merge commit**, which brings no file changes.
