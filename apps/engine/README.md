@@ -57,7 +57,12 @@ A custom environment may not be called Production and carries its own name in `V
 **It rests on one platform setting**, which is the only part of this a test cannot reach.
 `VERCEL_ENV` is a system environment variable, so a project with _Automatically expose System Environment Variables_ switched off hands the deployment nothing to read, and a deployment that reads nothing keeps running.
 That direction is deliberate, because the other one would silence a developer's own machine.
-Confirm it once on the first production deployment: Inngest's production environment should list `forecast-changed` and nothing else, and the two crons should be archived there.
+The setting is on, checked against `autoExposeSystemEnvs` on the Vercel project on 2026-08-19.
+
+**The confirmation was run on 2026-08-19 and it failed, for a reason outside this file.**
+The stand-down was deployed to production at 09:28:55Z that morning, and Inngest's production environment still lists all three functions with nothing archived, and still fires both crons every hour.
+The deployment stopped serving them and Inngest was never told, because nothing syncs this project; see "How it reaches Inngest" below.
+So the condition here is doing what its tests say and the stand-down has not taken effect, and it will take effect on the first deployment that syncs.
 
 ## The shape of a pass
 
@@ -173,6 +178,32 @@ A project with no framework publishes its root directory when no `public` exists
 **`.vercelignore` is what keeps the repository's `.env` out of a deployment.**
 The Vercel CLI does not read `.gitignore`, so before that file existed a deploy from a checkout uploaded the working tree as it stood, and the tracer then found `readRepositoryEnvFile`'s own `path.join(REPO_ROOT, '.env')` and copied the file into the function.
 Any deployment made before 2026-08-13 still holds it.
+
+## How it reaches Inngest
+
+**Deploying is not syncing, and nothing in this repository syncs.**
+Inngest learns a deployment's function list by calling that deployment's own `/api/inngest`, and from then on it fires against the URL it learned rather than against whatever is deployed now.
+So an unsynced deployment changes nothing Inngest believes: the alias moves, the new code answers, and the function list Inngest already holds keeps firing into it.
+That is why a stand-down, a new cron and a renamed function all reach Inngest on a sync and never on a deploy.
+
+**A sync has not happened since 2026-08-13, in any environment.**
+Four readings on 2026-08-19, all read-only:
+
+- the production deployment carrying the stand-down went live at 09:28:55Z, and its runtime log holds no `PUT /api/inngest` at all, only the hourly cron POSTs and two probes made by hand;
+- Inngest's production environment still lists `trellis-engine-daily-pass` and `trellis-engine-daily-digest` with `archived_at` unset, and both answer `500 No function ID found in request` every hour, which is Inngest asking a deployment for a function it no longer serves;
+- seven deployments into the `develop` custom environment took no runtime request whatsoever over twenty-four hours, so nothing called them to read a function list;
+- no Inngest deployment check is registered against any deployment, although the integration holds the scope for one.
+
+**The Vercel half of the integration is installed and is not what is wrong.**
+The integration is `icfg_8yt1WFHM5MyvSbYKgkHifeOL` on the team, project selection "all", holding `read-write:deployment`, `read:project` and `read-write:project-env-vars`.
+Every documented cause of a missed sync is ruled out on this project: `ssoProtection`, `passwordProtection` and `trustedIps` are null on the project and on the `develop` custom environment, a Protection Bypass for Automation key exists anyway, the serve path is Inngest's own default, and the `develop` custom environment carries its own `INNGEST_EVENT_KEY` and `INNGEST_SIGNING_KEY`, which is Inngest's documented setup for a Vercel custom environment.
+What is left is the Inngest half, which is the Vercel integration settings page in the Inngest dashboard, where each Vercel project is enabled and given its path.
+Nothing in this repository can read it and no credential here reaches it: the only Inngest key committed anywhere is the production environment's signing key, and it scopes the REST API to that one environment.
+
+**The develop lane is a branch environment, and a branch environment archives itself.**
+Inngest archives a branch environment three days after its latest sync and extends that date on each one, so the lane created on 2026-08-13 stopped between the 13:00 firing on 2026-08-16 and the 14:00 one that never came.
+Syncing on every deployment resets that timer, which is the decision of 2026-08-17.
+Inngest's own documentation for a Vercel custom environment prescribes an Inngest **custom** environment rather than a branch one, and a custom environment never archives, so it holds through a quiet three days with no merge as well.
 
 ## What it needs
 

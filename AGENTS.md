@@ -469,6 +469,12 @@ Development is unchanged, because `VERCEL_ENV` is absent under `pnpm engine:dev`
 **Production is deployed by hand and nothing in this repository does it**, so merging the condition does not stop the crons; the deployment that carries it does.
 See "How it deploys" in the engine's README.
 
+**Deploying the engine is not syncing it, and as of 2026-08-19 nothing syncs it.**
+Inngest learns a function list by calling a deployment's own `/api/inngest`, then fires against the URL it learned, so an unsynced deployment changes nothing Inngest believes.
+No deployment has synced since 2026-08-13 in any environment: the `develop` lane's branch environment archived itself three days later and has scheduled nothing since 2026-08-16, and the stand-down above went to production on 2026-08-19 and left both crons firing.
+Every documented cause on the Vercel side is ruled out, so what is left is the Inngest half of the integration, which is a dashboard the captain holds and no credential here reaches.
+Read "How it reaches Inngest" in the engine's README before believing a change to the function list is live.
+
 **Revalidation is the generator run, not a second copy of the rules.**
 `generateCandidates` reads nothing about which tasks are open, so re-running it against today's forecast asks exactly "would this job be proposed now".
 A weather-dependent open task today's candidates no longer hold has lost the weather that justified it.
