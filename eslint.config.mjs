@@ -591,13 +591,15 @@ export default tseslint.config(
     // the season sheet says around the jobs on it, what the You tab states about
     // the garden's own place and how the product reaches the gardener, what the
     // first surface anybody sees promises, every sentence the seven steps
-    // between that surface and a garden say, and what the agent says when a
-    // gardener reaches what their plan holds.
+    // between that surface and a garden say, what the agent says when a
+    // gardener reaches what their plan holds, and the frame the notices screen
+    // puts around the terms it quotes.
     files: [
       'apps/app/src/day/copy.ts',
       'apps/app/src/diary/copy.ts',
       'apps/app/src/entitlement/copy.ts',
       'apps/app/src/garden/copy.ts',
+      'apps/app/src/notices/copy.ts',
       'apps/app/src/onboarding/copy.ts',
       'apps/app/src/season/copy.ts',
       'apps/app/src/sign-in/copy.ts',

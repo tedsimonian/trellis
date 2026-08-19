@@ -235,6 +235,11 @@ export const WITHOUT_COUNTERPART: readonly Uncounterparted[] = [
   },
   {
     side: 'app',
+    surface: 'notices',
+    why: 'No prototype counterpart and no card either. `docs/licensing.md` is what asks for the screen.',
+  },
+  {
+    side: 'app',
     surface: 'account',
     why: 'No prototype counterpart. `component-sign-out.html` draws it.',
   },

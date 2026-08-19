@@ -42,7 +42,7 @@ The checks, in this order so it fails fast:
 2. `pnpm typecheck`
 3. `pnpm lint` and `pnpm format`
 
-Add `pnpm enums:check`, `pnpm design:check` and `pnpm seed:check` to that list, because a hand-edited generated artefact has to fail the build rather than drift quietly.
+Add `pnpm enums:check`, `pnpm design:check`, `pnpm brand:check`, `pnpm seed:check` and `pnpm notices:check` to that list, because a hand-edited generated artefact has to fail the build rather than drift quietly.
 
 **`pnpm gate` is all of it, in the order `.github/workflows/ci.yml` runs it**, so the local command and the CI job cannot drift apart.
 `pnpm check` is the same thing without the audit, which is why it is not the gate.
@@ -112,6 +112,8 @@ Other commands:
 | `pnpm design:check`            | Drift check: fails when the five design-token artefacts disagree, naming the keys.                                                                                                                          |
 | `pnpm seed:generate`           | Replays the engine over the seeded garden into the artefact the app opens on.                                                                                                                               |
 | `pnpm seed:check`              | Fails when that artefact and the curated data disagree.                                                                                                                                                     |
+| `pnpm notices:generate`        | Rewrites the third-party notices the app draws, from its own dependency tree and the bundled assets.                                                                                                        |
+| `pnpm notices:check`           | Fails when those notices and the dependency tree disagree.                                                                                                                                                  |
 | `pnpm gate`                    | The whole branch gate, in CI's own order. See "Gate policy".                                                                                                                                                |
 | `pnpm crops:validate`          | Schema, bounds, citations and the cross-crop consistency linter.                                                                                                                                            |
 | `pnpm crops:publish`           | Publishes the curated crop records into the development Supabase project. See "The database".                                                                                                               |
@@ -893,6 +895,31 @@ It is the only thing that writes them: `.env` fills `development` and `preview`,
 Every value goes up as `plaintext` in every environment, because each one ships inside the installed app, and hiding it from the maintainer would not hide it from anybody holding the app.
 Run it after changing any of them, and run it before the first `preview` or `production` build, because `app.config.ts` refuses to return a config when a required value is missing.
 
+## Third-party notices
+
+**The app carries a notices screen, and `docs/licensing.md` is why.**
+Two faces are bundled under the Open Font Licence, which asks for the copyright notice and the licence to travel with the file; Google's mark is drawn under branding rules that app verification checks; and Open-Meteo asks for attribution wherever its numbers are shown.
+Until 19 August 2026 an installed build carried all four and stated none of them, and the document named that as a gate on any public release.
+`apps/app/src/screens/notices-screen.tsx` is the surface, one press behind the **Notices** row in the You tab's _The app_ group, and `apps/app/src/notices/` is the decisions half.
+
+**The list is generated and must never be typed.**
+`pnpm notices:generate` writes `apps/app/src/generated/notices.ts` and `pnpm notices:check` refuses a copy the sources would not produce today; both are `tools/notices`.
+The reader is `pnpm licenses list`, which is pnpm's own, so nothing is installed to ask the question and nothing re-implements a resolver.
+Each package's licence text comes off the copy on disk; each font's name, release, copyright line and licence address come out of the font's own `name` table, and its licence text out of the file committed beside it.
+So no figure about a bundled face is written down twice, and a face swapped for a newer cut restates itself.
+
+**Four things are declared by hand and only four**, in `tools/notices/src/bundled.ts`: which terms cover the two faces, Google's mark and Open-Meteo.
+Everything else about them is read.
+A font committed in `apps/app/assets/fonts` that no entry claims fails the generator, which is the one way that table can rot.
+Adding a fifth also fails to typecheck until `NOTE_BY_BUNDLED_ID` in `apps/app/src/notices/copy.ts` says what it is, because the generated module states the identifiers as a union.
+
+**The package half is a superset of what the binary carries**, because `expo` and `react-native` declare their own build tooling as ordinary dependencies.
+Narrowing it would take a bundle, which no offline check can produce, or a hand-kept exclusion list, which is the thing a generated list exists to avoid.
+A notice too many is a notice; a notice too few is the failure.
+
+**The non-commercial term on Open-Meteo's free tier is untouched and is still a release gate**, and it is the captain's to settle rather than anything code can close.
+See `docs/licensing.md`.
+
 ## The season the app opens on
 
 There is no scheduler and no task table yet, so `tools/season-seed` stands in for both.
@@ -1069,6 +1096,7 @@ The retry is deliberately one-sided and `reachability.ts` says why.
 Change the YAML and run `pnpm enums:generate`.
 `packages/design-tokens/src/generated/` comes from the design system instead; see "The design system".
 `apps/app/src/generated/seeded-season.ts` comes from the curated data run through the engine; see "The season the app opens on".
+`apps/app/src/generated/notices.ts` comes from the app's own dependency tree and the licence files beside the bundled assets; run `pnpm notices:generate`, and see "Third-party notices".
 `apps/app/assets/brand/` and its README come from `packages/app-mark`; run `pnpm brand:generate`, and never retouch a raster.
 `tools/artefacts` is what all three generators write and check through, and `runArtefactCommand` is the command every one of them is: the same two words, the same formatting, and one implementation of the drift report.
 

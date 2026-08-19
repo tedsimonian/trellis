@@ -4,6 +4,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { TemperatureUnit, UnitSystem } from '@trellis/domain';
 import { describe, expect, it, vi } from 'vitest';
 
+import { NOTICES_CAPTION } from '../notices/copy';
 import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../theme';
 import { SeededSeasonProvider } from '../use-season.test-helper';
 import { styleOf } from '../ui/drawn.test-helper';
@@ -152,7 +153,7 @@ function unitsHandle(
  *
  * @param scheme - The palette to draw it in.
  * @param units - The two unit settings, or the metric defaults.
- * @param leads - Where each of the four rows that lead somewhere goes.
+ * @param leads - Where each of the five rows that lead somewhere goes.
  * @param reach - What the account says about being reached.
  * @param notifications - What the phone says about letting messages through.
  */
@@ -164,6 +165,7 @@ async function draw(
     readonly garden?: () => void;
     readonly account?: () => void;
     readonly message?: () => void;
+    readonly notices?: () => void;
   } = {},
   reach: ReachHandle = reachHandle(),
   notifications: 'granted' | 'denied' = 'granted',
@@ -178,6 +180,7 @@ async function draw(
           onOpenAccount={leads.account ?? (() => undefined)}
           onOpenGarden={leads.garden ?? (() => undefined)}
           onOpenMessage={leads.message ?? (() => undefined)}
+          onOpenNotices={leads.notices ?? (() => undefined)}
           onOpenPlace={leads.place ?? (() => undefined)}
           reach={reach}
           session={SESSION}
@@ -251,6 +254,18 @@ describe('what leads somewhere, and what does not', () => {
     await draw('light', unitsHandle().handle, { place: opened });
 
     await userEvent.press(screen.getByRole('button', { name: /^Zone /u }));
+
+    expect(opened).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the notices from the row that names them', async () => {
+    // `docs/licensing.md` makes a screen listing what the app carries a gate on
+    // any public release, and a screen nobody can reach closes nothing. This is
+    // the reaching.
+    const opened = vi.fn();
+    await draw('light', unitsHandle().handle, { notices: opened });
+
+    await userEvent.press(screen.getByRole('button', { name: new RegExp(NOTICES_CAPTION, 'u') }));
 
     expect(opened).toHaveBeenCalledTimes(1);
   });

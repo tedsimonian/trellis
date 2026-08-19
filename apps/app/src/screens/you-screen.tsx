@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { dateOfDayOfYear, dayAndMonth, deviceDateOf } from '../day/calendar';
 import type { Season } from '../day/season';
 import { gardenOf } from '../garden/garden';
+import { NOTICES_CAPTION, NOTICES_TITLE } from '../notices/copy';
 import { notificationsAreOn } from '../notify/permission-watch';
 import { useNotificationPermission } from '../notify/use-permission';
 import { settingValueLabel } from '../settings';
@@ -236,16 +237,27 @@ function reachRows(
  * the design system draws a chooser for a row with more than two answers, this
  * opens it instead.
  *
+ * **The notices row is an addition to the card rather than a row it draws.**
+ * `docs/licensing.md` makes a screen listing what the app carries a gate on any
+ * public release, and a screen nobody can reach closes nothing. It sits above
+ * the account for the same reason the account sits last: the account is the one
+ * row on this tab that is about the gardener rather than about the app, so it
+ * stays at the bottom of the group and the new row goes over it. The card edit
+ * is routed back to the design system rather than made here, which is the same
+ * course the two unit rows already took.
+ *
  * @param units - The unit settings and their setters.
  * @param theme - The palette setting and its setter.
  * @param session - The live session, whose address the account row states.
+ * @param onOpenNotices - Where the notices row leads.
  * @param onOpenAccount - Where the account row leads.
- * @returns The four rows, in the order the design system draws them.
+ * @returns The five rows, in the order the design system draws them.
  */
 function appRows(
   units: UnitPreferencesHandle,
   theme: ThemeHandle,
   session: Session,
+  onOpenNotices: () => void,
   onOpenAccount: () => void,
 ): readonly PickRowProps[] {
   const { preferences } = units;
@@ -275,6 +287,14 @@ function appRows(
       },
     },
     {
+      label: NOTICES_TITLE,
+      caption: NOTICES_CAPTION,
+      // A chevron, because the surface it promises exists: the notices screen,
+      // which states every font, picture, service and package the app carries
+      // and the terms each one is carried under.
+      onPress: onOpenNotices,
+    },
+    {
       label: ACCOUNT,
       caption: session.user.email ?? NO_ADDRESS,
       // A chevron, because the surface it promises exists: the Account screen,
@@ -295,6 +315,7 @@ function appRows(
  * @param props.onOpenPlace - Where the row stating the zone leads.
  * @param props.onOpenGarden - Where the row counting the spaces leads.
  * @param props.onOpenMessage - Where the row stating the daily message leads.
+ * @param props.onOpenNotices - Where the notices row leads.
  * @param props.onOpenAccount - Where the account row leads.
  */
 export function YouScreen({
@@ -304,6 +325,7 @@ export function YouScreen({
   onOpenPlace,
   onOpenGarden,
   onOpenMessage,
+  onOpenNotices,
   onOpenAccount,
 }: {
   readonly session: Session;
@@ -312,6 +334,7 @@ export function YouScreen({
   readonly onOpenPlace: () => void;
   readonly onOpenGarden: () => void;
   readonly onOpenMessage: () => void;
+  readonly onOpenNotices: () => void;
   readonly onOpenAccount: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
@@ -346,7 +369,10 @@ export function YouScreen({
             rows={reachRows(reach, notificationsOn, onOpenMessage)}
           />
           {settingsAreKnown ? (
-            <PickGroup label={THE_APP} rows={appRows(units, theme, session, onOpenAccount)} />
+            <PickGroup
+              label={THE_APP}
+              rows={appRows(units, theme, session, onOpenNotices, onOpenAccount)}
+            />
           ) : null}
         </ScrollView>
       </ContentBlock>

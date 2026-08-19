@@ -106,6 +106,15 @@ jobs:
       - name: Check the generated season artefact
         run: pnpm run seed:check
 
+      # The third-party notices the app draws on its own notices screen. They
+      # are generated from the app's production dependency tree and from the
+      # licence files committed beside the bundled assets, so a dependency added
+      # without a regenerate is a build that ships something it does not notice.
+      # `docs/licensing.md` is why that is a release gate rather than a
+      # nice-to-have.
+      - name: Check the generated third-party notices
+        run: pnpm run notices:check
+
       - name: Typecheck
         run: pnpm run typecheck
 

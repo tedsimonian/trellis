@@ -35,6 +35,7 @@ import { DiaryScreen } from './screens/diary-screen';
 import { AddPlantingScreen } from './screens/add-planting-screen';
 import { GardenScreen } from './screens/garden-screen';
 import { MissingAnswerScreen } from './screens/missing-answer-screen';
+import { NoticesScreen } from './screens/notices-screen';
 import { AddSpaceScreen } from './screens/onboarding-screen';
 import { PlaceScreen } from './screens/place-screen';
 import { PlanHeldScreen } from './screens/plan-held-screen';
@@ -131,17 +132,18 @@ interface TasksStackParamList extends Record<string, object | undefined> {
 const TasksStack = createNativeStackNavigator<TasksStackParamList>();
 
 /**
- * What sits inside the You tab: the list, and the three screens over it.
+ * What sits inside the You tab: the list, and the four screens over it.
  *
  * The first screen carries the tab's own name for the same reason the Tasks
  * stack's does: the browser title on the web is the innermost focused route.
- * None of the other three takes a parameter, because each one is about the one
- * account the tab is already showing.
+ * None of the other four takes a parameter, because each one is about the one
+ * account, or the one build, the tab is already showing.
  */
 interface YouStackParamList extends Record<string, object | undefined> {
   You: undefined;
   Place: undefined;
   Message: undefined;
+  Notices: undefined;
   Account: undefined;
 }
 
@@ -783,6 +785,9 @@ function YouScreenRoute({
       onOpenMessage={() => {
         navigation.navigate('Message');
       }}
+      onOpenNotices={() => {
+        navigation.navigate('Notices');
+      }}
       onOpenPlace={() => {
         navigation.navigate('Place');
       }}
@@ -831,6 +836,25 @@ function DailyMessageRoute({
 }
 
 /**
+ * Everything the app carries that somebody else owns, over the list it was
+ * opened from.
+ *
+ * It takes nothing from the account: the list is a property of the build rather
+ * than of the gardener, and it is the same on every phone running this copy.
+ */
+function NoticesRoute({
+  navigation,
+}: NativeStackScreenProps<YouStackParamList, 'Notices'>): React.JSX.Element {
+  return (
+    <NoticesScreen
+      onBack={() => {
+        navigation.popTo('You');
+      }}
+    />
+  );
+}
+
+/**
  * Which build is drawing all of this.
  *
  * Read once at module load rather than per render, the same reading the You tab
@@ -866,6 +890,7 @@ function YouTab(): React.JSX.Element {
       <YouStack.Screen component={YouScreenRoute} name="You" />
       <YouStack.Screen component={PlaceRoute} name="Place" />
       <YouStack.Screen component={DailyMessageRoute} name="Message" />
+      <YouStack.Screen component={NoticesRoute} name="Notices" />
       <YouStack.Screen component={AccountRoute} name="Account" />
     </YouStack.Navigator>
   );

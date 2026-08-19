@@ -43,8 +43,10 @@ Nothing here modifies the font.
 `SourceSerif4-LICENSE.md` is that notice, byte for byte out of the release, and `.prettierignore` keeps it that way.
 It is committed beside the font rather than left in a download, and `docs/licensing.md` records it with the project's other outside terms.
 
-The app has no screen that lists third-party notices, so the notice reaches a reader through this repository alone.
-That is enough while Trellis is one gardener's own build, and `docs/licensing.md` names it as one of the things a public release has to settle first.
+The notice also reaches a reader inside the app, on the notices screen one press behind the You tab.
+It is not typed there: `pnpm notices:generate` reads the copyright line, the release and the licence address out of this file's own `name` table, and the licence text out of the file beside it.
+So a face swapped for a newer cut restates itself, and a third face committed here with no notice against it fails the build.
+See `docs/licensing.md` and `tools/notices`.
 
 ## Google Sans Medium, on Google's own button
 
