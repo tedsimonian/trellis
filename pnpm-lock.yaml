@@ -498,6 +498,18 @@ importers:
         specifier: ^4.1.12
         version: 4.4.3
 
+  tools/db-drift:
+    dependencies:
+      '@trellis/command-line':
+        specifier: workspace:*
+        version: link:../command-line
+      '@trellis/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      zod:
+        specifier: ^4.1.12
+        version: 4.4.3
+
   tools/design-sync:
     dependencies:
       '@trellis/artefacts':

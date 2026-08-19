@@ -122,6 +122,7 @@ Other commands:
 | `pnpm weather:record`          | Records a forecast, or replays observed weather, into `data/fixtures/weather`. Takes `--latitude`, `--longitude`, `--timezone` and `--now`; replay mode adds `--observed-from`, `--replay-as` and `--days`. |
 | `pnpm simulate:season`         | Replays a whole recorded season with a scripted gardener. See `tools/simulate-season/README.md`.                                                                                                            |
 | `pnpm db:verify`               | The Appendix A immutability probes, against the real migrations.                                                                                                                                            |
+| `pnpm db:drift`                | Asks each hosted Supabase project whether it has the repository's migrations. See "The database".                                                                                                           |
 | `pnpm engine:dev`              | Serves the scheduler on `http://127.0.0.1:3010/api/inngest`, for `inngest-cli dev`. See "The engine".                                                                                                       |
 | `pnpm engine:pass`             | Runs one pass over one garden space by hand, against the live project. Writes.                                                                                                                              |
 | `pnpm engine:build`            | Bundles the engine's serverless entry the way Vercel does. See "How it deploys" in its README.                                                                                                              |
@@ -215,8 +216,14 @@ The CLI is installed here; **Docker is not, so a local stack has never been run 
 The migrations are verified instead by `pnpm db:verify`, which applies every one of them to an in-process PostgreSQL (PGlite) along with the test-only `supabase/probes/auth-shim.sql`, then runs the Appendix A probes.
 That is the same SQL Supabase would run, so a probe failure is a real failure.
 
-There is no `supabase/config.toml` yet and no `db:migrate` script, so how the hosted projects got their schema is not recorded here.
+There is no `supabase/config.toml` yet and no `db:migrate` script, so a migration reaches a hosted project only because a person decided to run it.
 The hosted database is reached over PostgREST rather than over a Postgres connection: `db.<ref>.supabase.co` resolves to IPv6 only and this machine has no IPv6 route, so anything that needs raw SQL has to go through the pooler or the Supabase CLI.
+
+**`pnpm db:drift` is what says whether a hosted project actually has the migrations that were merged.**
+It asks each project's own `supabase_migrations.schema_migrations` through `supabase migration list --linked`, names every migration that is missing, and exits non-zero.
+It covers both hosted projects, one per environment file, and it needs a secret so it is not in CI and must not be; `tools/db-drift/README.md` says why, and how it links in a throwaway directory rather than leaving the repository pointed at one of the two projects.
+Nothing reminds anybody to run it, which is the honest limit of it: applying a migration is still a deliberate act and this only makes the question cost one command instead of an incident.
+The development project fell four migrations behind on 14 August 2026 and made two merged pull requests inert for four days while every local check stayed green, because `pnpm db:verify` applies the migrations to an in-process PostgreSQL that always has them.
 
 **The crop catalogue is published into the database by `pnpm crops:publish`, and nothing else writes it.**
 `data/crops/*.yaml` stays the source of truth; the six `crop*` tables are the validated copy the engine joins against, which is what `0003_crops.sql` says they are for.
