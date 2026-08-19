@@ -104,6 +104,44 @@ export const WHAT_THIS_BED_IS_FOR = 'What this bed is for';
 export const CHANGE_WHAT_THIS_BED_IS_FOR = 'Change what this bed is for';
 
 /**
+ * What a screen pushed over this tab says when the answer it is drawn from is
+ * absent.
+ *
+ * Three of them can be reached with nothing to draw, and all three used to
+ * answer `null`: a bar-less, wordless page whose only way off was the system
+ * back gesture. That is the same empty fragment `MissingAnswer` was written for
+ * at step 1c and step 7 of setting up, with the bar taken off as well, and the
+ * walkthrough of 19 August 2026 met it four times before anybody named it.
+ * `component-states.html`'s ruled late card is what a failure the app has to
+ * say is drawn in, so that is what each of them draws instead.
+ *
+ * Each is a fact and never a blame, none names a route, a store or an
+ * identifier, and none offers an action: the way back is already in the bar
+ * over it, and `GardenOutOfReachScreen` states that rule the other way round.
+ * The reason a maintainer needs is a line in the log rather than a line here.
+ * See `garden/missing-answer.ts`.
+ */
+export const NO_WEEK_HEADING = 'I have not asked how much time you have';
+
+/** The line under it: what is missing, and what is still true regardless. */
+export const NO_WEEK_SENTENCE =
+  'How much time your week holds is what decides how much I offer, and I will not guess at it. Everything you already have is untouched.';
+
+/** The heading where the space this screen was opened on has gone. */
+export const NO_SPACE_HEADING = 'That space is not here any more';
+
+/** The line under it, which says what the loss did and did not take with it. */
+export const NO_SPACE_SENTENCE =
+  'It went while this screen was opening, so there is nothing here to change. The rest of your garden is untouched.';
+
+/** The heading where the bed is here and nobody has said what it is for. */
+export const NO_PURPOSE_HEADING = 'I do not know what this bed is for';
+
+/** The line under it, in the same shape as the two above. */
+export const NO_PURPOSE_SENTENCE =
+  'Nobody has told me yet, so there is no answer on this screen to change. Everything in the bed itself is as you left it.';
+
+/**
  * What a screen reader says of a group chip, which states no destination itself.
  *
  * **An extension to the design system, marked as one.** It is the same shape as

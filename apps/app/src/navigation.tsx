@@ -13,7 +13,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAccount } from './account';
-import { TAB_LABELS } from './day/copy';
+import { BACK, TAB_LABELS } from './day/copy';
 import {
   gardenCaps,
   heldFromAddingAPlant,
@@ -22,7 +22,7 @@ import {
 } from './entitlement/caps';
 import { ADDING_A_SPACE_IS_PAID, GROWING_MORE_IS_PAID } from './entitlement/copy';
 import { CURRENT_ALLOWANCES } from './entitlement/plan';
-import { ADD_A_PLANT, ADD_A_SPACE } from './garden/copy';
+import { ADD_A_PLANT, ADD_A_SPACE, BACK_FROM_PURPOSE, WHAT_THIS_BED_IS_FOR } from './garden/copy';
 import { gardenOf } from './garden/garden';
 import { plantGroups } from './garden/group';
 import { signOut } from './google-auth';
@@ -34,6 +34,7 @@ import { DailyMessageScreen } from './screens/daily-message-screen';
 import { DiaryScreen } from './screens/diary-screen';
 import { AddPlantingScreen } from './screens/add-planting-screen';
 import { GardenScreen } from './screens/garden-screen';
+import { MissingAnswerScreen } from './screens/missing-answer-screen';
 import { AddSpaceScreen } from './screens/onboarding-screen';
 import { PlaceScreen } from './screens/place-screen';
 import { PlanHeldScreen } from './screens/plan-held-screen';
@@ -537,14 +538,17 @@ function GardenScreenRoute({
  * being added. What separates them is what the garden looks like afterwards,
  * which is the whole of the visible consequence the design system asks for.
  *
- * A season that names no week draws nothing and is stepped out of. That is the
- * seeded garden and only the seeded garden: it is a fixture with nobody behind
- * it, so nobody was ever asked, and a shortlist sized from a band nobody gave
- * would be the product guessing. See `carriedFrom`.
+ * A season that names no week says so and is left by the way back, rather than
+ * drawing nothing. That is the seeded garden and only the seeded garden: it is
+ * a fixture with nobody behind it, so nobody was ever asked, and a shortlist
+ * sized from a band nobody gave would be the product guessing. See
+ * `carriedFrom`, and `garden/missing-answer.ts` for what is drawn instead: this
+ * route answered `null` until 19 August 2026, which is a page with no bar, no
+ * words and no drawn way off it.
  */
 function AddSpaceRoute({
   navigation,
-}: NativeStackScreenProps<GardenStackParamList, 'AddSpace'>): React.JSX.Element | null {
+}: NativeStackScreenProps<GardenStackParamList, 'AddSpace'>): React.JSX.Element {
   const { units } = useAccount();
   const season = useSeason();
   const carried = carriedFrom(season);
@@ -568,7 +572,11 @@ function AddSpaceRoute({
       />
     );
   }
-  if (carried === null) return null;
+  if (carried === null) {
+    return (
+      <MissingAnswerScreen backLabel={BACK} missing="week" onBack={back} title={ADD_A_SPACE} />
+    );
+  }
   return (
     <AddSpaceScreen
       carried={carried}
@@ -587,18 +595,21 @@ function AddSpaceRoute({
  * and only the plantings ceiling is asked about: this flow describes no place
  * and buys no container, so the other two counts cannot move.
  *
- * A season that names no week draws nothing and is stepped out of, for the
+ * A season that names no week says so and is left by the way back, for the
  * reason adding a space does the same: that is the seeded garden and only the
  * seeded garden, a fixture with nobody behind it, and a shortlist sized from a
  * band nobody gave would be the product guessing.
  *
- * A space the identifier no longer names is stepped out of too. It is a race
- * rather than a fault, and the garden behind it is the honest place to land.
+ * A space the identifier no longer names says so as well, and it is a different
+ * card because it is a different fact: it is a race rather than a fault, and
+ * the gardener is told the space went rather than being teleported. Both used
+ * to be one `null`, which is the blank page the walkthrough of 19 August 2026
+ * met three times. See `garden/missing-answer.ts`.
  */
 function AddPlantingRoute({
   navigation,
   route,
-}: NativeStackScreenProps<GardenStackParamList, 'AddPlanting'>): React.JSX.Element | null {
+}: NativeStackScreenProps<GardenStackParamList, 'AddPlanting'>): React.JSX.Element {
   const { units } = useAccount();
   const season = useSeason();
   const caps = gardenCaps(season.spaces, CURRENT_ALLOWANCES);
@@ -619,7 +630,16 @@ function AddPlantingRoute({
       />
     );
   }
-  if (space === undefined || season.timeBudget === null) return null;
+  if (space === undefined) {
+    return (
+      <MissingAnswerScreen backLabel={BACK} missing="space" onBack={back} title={ADD_A_PLANT} />
+    );
+  }
+  if (season.timeBudget === null) {
+    return (
+      <MissingAnswerScreen backLabel={BACK} missing="week" onBack={back} title={ADD_A_PLANT} />
+    );
+  }
   return (
     <AddPlantingScreen
       climate={season.climate}
@@ -640,14 +660,26 @@ function AddPlantingRoute({
  * was opened from already stated what stood, so there is nothing further to do
  * here once a different answer has been pressed.
  *
- * A space the identifier no longer names draws nothing and is stepped out of.
- * It is reachable only if the space went while the screen was up, which is a
- * race rather than a fault, and the space behind it is the honest place to land.
+ * **A space the identifier no longer names says so, and the way back is the
+ * bar.** It is reachable only if the space went while the screen was opening,
+ * which is a race rather than a fault. This route drew nothing at all and this
+ * comment claimed it stepped out; it did neither, so what a gardener got was a
+ * page with no bar, no words and no drawn way off it. Stepping out is not the
+ * fix either, because a screen that closes itself is as silent as a blank one:
+ * the gardener pressed a row and would be handed back the garden with nothing
+ * said about why. So it states the fact and leaves the leaving to them.
+ *
+ * A space that is here and states no purpose is the other half of the same
+ * guard and gets its own card, because it is a different fact: nothing has gone
+ * anywhere and there is simply no answer yet to change. Nothing reaches it
+ * today, because the row that opens this screen is not drawn on a space with no
+ * purpose, and it is kept whole for the day something else opens it. See
+ * `garden/missing-answer.ts`.
  */
 function SpacePurposeRoute({
   navigation,
   route,
-}: NativeStackScreenProps<GardenStackParamList, 'Purpose'>): React.JSX.Element | null {
+}: NativeStackScreenProps<GardenStackParamList, 'Purpose'>): React.JSX.Element {
   const season = useSeason();
   const store = useSeasonStore();
   // Found by identifier and never by falling back to the first space. `spaceOf`
@@ -658,7 +690,26 @@ function SpacePurposeRoute({
     navigation.popTo('Garden');
   };
 
-  if (space?.purpose === undefined) return null;
+  if (space === undefined) {
+    return (
+      <MissingAnswerScreen
+        backLabel={BACK_FROM_PURPOSE}
+        missing="space"
+        onBack={back}
+        title={WHAT_THIS_BED_IS_FOR}
+      />
+    );
+  }
+  if (space.purpose === undefined) {
+    return (
+      <MissingAnswerScreen
+        backLabel={BACK_FROM_PURPOSE}
+        missing="purpose"
+        onBack={back}
+        title={space.name}
+      />
+    );
+  }
   return (
     <SpacePurposeScreen
       chosen={space.purpose}
@@ -671,6 +722,24 @@ function SpacePurposeRoute({
     />
   );
 }
+
+/**
+ * The three routes of this stack that can be entered with nothing to draw.
+ *
+ * Exported for `screens/missing-answer-routes.test.tsx`, and mounted there with
+ * the parameters and the season that used to make each one draw nothing. React
+ * Navigation is a stand-in under the drawn test runner: every registered screen
+ * renders at once whatever the state says, `initialParams` is the only way a
+ * parameter reaches one, and the navigation object it hands a screen carries no
+ * `popTo`. So a walk through `GardenTab` can neither tell these three apart nor
+ * press the way off any of them, and handing a route its own two props is what
+ * can. `SeasonContextForTests` in `use-season.tsx` is the same idiom.
+ */
+export const GARDEN_ROUTES_FOR_TESTS = {
+  AddSpaceRoute,
+  AddPlantingRoute,
+  SpacePurposeRoute,
+} as const;
 
 /**
  * The Garden tab: the gardener's spaces, with one answer's screen over them.
