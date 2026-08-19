@@ -1115,6 +1115,13 @@ The row is the last thing on the Garden tab's space, under a heading of its own,
 `apps/app/src/garden/purpose.ts` holds the four answers, their order and the row; `ui/purpose-choices.tsx` is the one drawing of that question, which both step 5 and the space read, because two copies of a closed question is how two surfaces come to disagree about what a bed can be for.
 Changing it moves nothing else: `garden-plot.html` says the answer "changes what is offered next and nothing else", so `withSpacePurpose` in `day/season.ts` carries the plantings, the tasks and the diary over untouched.
 
+**A pushed screen that finds no answer draws the ruled late card, and never returns `null`.**
+`apps/app/src/garden/missing-answer.ts` decides which of three absences it is and writes the maintainer's line; `screens/missing-answer-screen.tsx` draws it on the frame every pushed screen already uses.
+It is the pushed-screen half of the rule setting up's `MissingAnswer` states, and worse than the empty fragment that rule was written for: the bar goes with it, so there is no heading, no words and no drawn way off the screen at all.
+Three routes in `navigation.tsx` did exactly that until 19 August 2026 and a walkthrough met the blank page four times.
+The card carries no action, because the way back is already in the bar over it; `GardenOutOfReachScreen` states that rule the other way round.
+Stepping the gardener out instead is not the fix and was rejected: a screen that closes itself is as silent as a blank one.
+
 **Adding a space is the same six screens setting up runs, pushed over the Garden tab from the add card.**
 `AddSpaceScreen` in `screens/onboarding-screen.tsx` is `useOnboarding` on `another-space`, so where the gardener lives and how much time they have are carried over and never asked twice, and finishing re-plans from today across every space under the one shared weekly budget.
 The card that opens it is a control at every count the row is drawn at, because the row is drawn from one space up; see the entry above.
@@ -1675,6 +1682,8 @@ Extend this file rather than adding a second walk.
 **A walk cannot press its way through the navigator, so it presses each half.**
 Every screen a stack registers is rendered under this runner and `navigate()` never moves focus, so a walk through a tab asserts that a screen exists rather than that a press reached it.
 `screens/add-planting-walkthrough.test.tsx` therefore drives the Garden tab and the screen its control opens as two halves, joined by the space identifier the tab hands back, which is the whole of what the route does with it.
+React Navigation is a stand-in here in full: `initialState` is ignored, a route's parameters can only come from `initialParams` on its own `Screen`, and the navigation object a screen is handed has no `popTo` on it at all.
+So a route guarded on its parameters is mounted with its own two props instead, which `screens/missing-answer-routes.test.tsx` does through `GARDEN_ROUTES_FOR_TESTS`; that is the only way to give one a parameter and the only way to press the way off it.
 **A drawn test that mounts anything reaching the Supabase client has to stand that call down.**
 `apps/app/src/supabase.ts` reads its address out of the build's own manifest and pulls in a URL polyfill only Metro can load, so a screen that reaches it cannot be rendered under this suite.
 Setting up reaches it through `onboarding/post-garden.ts`, which is why the three drawn tests that render onboarding each `vi.mock` that one module.

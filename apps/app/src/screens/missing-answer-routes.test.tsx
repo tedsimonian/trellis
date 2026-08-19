@@ -1,0 +1,492 @@
+import { render, screen, userEvent } from '@testing-library/react-native';
+import {
+  defaultUnitPreferences,
+  type GardenSpace,
+  type SpacePurpose,
+  type WeeklyTimeBudget,
+} from '@trellis/domain';
+import type { EdgeInsets } from 'react-native-safe-area-context';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { BACK } from '../day/copy';
+import { loadSeason, type Season, type Spaces } from '../day/season';
+import { PUBLIC_ENV_EXTRA_KEY } from '../env-contract';
+import {
+  ADD_A_PLANT,
+  ADD_A_SPACE,
+  BACK_FROM_PURPOSE,
+  NO_PURPOSE_HEADING,
+  NO_PURPOSE_SENTENCE,
+  NO_SPACE_HEADING,
+  NO_SPACE_SENTENCE,
+  NO_WEEK_HEADING,
+  NO_WEEK_SENTENCE,
+  WHAT_THIS_BED_IS_FOR,
+} from '../garden/copy';
+import { gardenSpaceOf } from '../garden/garden.test-helper';
+import { SCREEN_HAD_NOTHING_TO_DRAW } from '../garden/missing-answer';
+import { GARDEN_ROUTES_FOR_TESTS } from '../navigation';
+import { WHAT_IS_THIS_BED_FOR, WHERE_WILL_YOU_GROW } from '../onboarding/copy';
+import { ThemeProvider } from '../theme';
+import { SeasonContextForTests, type SeasonHandle } from '../use-season';
+
+/**
+ * The three screens over the Garden tab that could be opened with nothing to
+ * draw.
+ *
+ * The walkthrough of 19 August 2026 met a blank page four times: no bar, no
+ * back control, no heading, no words and nothing in the log, with the system
+ * back gesture the only way off it and its own affordance hidden. All three
+ * routes answered `null`, which is the empty fragment `AGENTS.md` already names
+ * as how a route stays invisible through nine slices, with the bar taken off as
+ * well.
+ *
+ * So every case here asserts the three things that were missing and none of
+ * which a pure module can say: the screen states what is absent, it carries a
+ * way off itself that reaches the garden, and a line for a maintainer goes out
+ * beside it. The three cases at the end are the other half of the same claim,
+ * that a route with its answers in place still draws the screen it always did.
+ *
+ * **Each route is handed its own two props rather than walked to.** React
+ * Navigation is a stand-in in this runner: every registered screen renders at
+ * once whatever the navigation state says, a press changes no state, and the
+ * navigation object a screen is handed carries no `popTo`. A walk through
+ * `GardenTab` therefore cannot tell these three screens apart, cannot give one
+ * of them a parameter, and cannot press the way off any of them. What it can
+ * still prove is that the add card opens the flow, which is
+ * `add-space-walkthrough.test.tsx` and stays there.
+ *
+ * Everything stood in for is outside the app: the phone's clock, its storage,
+ * the light sensor, what the phone reserves for itself, the account and the
+ * database. The routes, the guards, the frame, the card and every sentence on
+ * it are the real ones.
+ */
+
+/** The gardener's units, stated rather than read off the device. */
+const UNITS = defaultUnitPreferences('US');
+
+/** A phone that reserves nothing for itself, so nothing is drawn off screen. */
+const NO_INSETS: EdgeInsets = { top: 0, left: 0, right: 0, bottom: 0 };
+
+/** The first day of the committed season, so the garden drawn is the seeded one. */
+const TODAY = new Date('2026-08-09T09:00:00.000Z');
+
+/** The one space every garden below holds, and the identifier a route is given. */
+const SPACE_ID = 'space-0';
+
+/** What that space is called, which is what a bar carries where it names one. */
+const SPACE_NAME = 'Back beds';
+
+/** An identifier no garden here holds, which is the space that went. */
+const NO_SUCH_SPACE = 'space-that-went';
+
+/** Where all three routes land when the gardener leaves them. */
+const THE_GARDEN = 'Garden';
+
+vi.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => NO_INSETS,
+}));
+
+vi.mock('../use-theme', () => ({
+  useTheme: () => ({
+    choice: 'system',
+    scheme: 'light',
+    ready: true,
+    setChoice: () => undefined,
+  }),
+}));
+
+vi.mock('../use-clock', () => ({ useClock: () => TODAY }));
+
+vi.mock('@react-native-async-storage/async-storage', () => ({
+  default: {
+    getItem: () => Promise.resolve(null),
+    setItem: () => Promise.resolve(),
+  },
+}));
+
+/**
+ * The Expo manifest, which is what a build publishes its environment into.
+ *
+ * Loading the navigator loads every screen the app has, so it loads the
+ * Supabase client and the reachability watch, and both read the manifest at
+ * import. A test bundle has none, so this is the manifest an installed build
+ * would carry.
+ */
+vi.mock('expo-constants', () => ({
+  default: {
+    expoConfig: {
+      extra: {
+        [PUBLIC_ENV_EXTRA_KEY]: {
+          EXPO_PUBLIC_SUPABASE_URL: 'https://project.supabase.co',
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_walkthrough',
+          EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: 'walkthrough.apps.googleusercontent.com',
+        },
+      },
+    },
+  },
+}));
+
+/** The database, which none of these screens reaches. */
+vi.mock('../supabase', () => ({ supabase: null }));
+
+/** The notification permission, which cannot be loaded in this runner at all. */
+vi.mock('../notify/use-permission', () => ({
+  useNotificationPermission: () => 'granted',
+  refreshNotificationPermission: () => undefined,
+}));
+
+/** The phone's own location, which none of these screens asks for. */
+vi.mock('expo-location', () => ({
+  Accuracy: { Low: 1 },
+  requestForegroundPermissionsAsync: () => Promise.reject(new Error('The phone was never asked.')),
+  getCurrentPositionAsync: () => Promise.reject(new Error('The phone was never asked.')),
+  reverseGeocodeAsync: () => Promise.reject(new Error('The phone was never asked.')),
+}));
+
+/** The way out of the product, which the You tab's stack wires up and this never presses. */
+vi.mock('../google-auth', () => ({
+  signOut: () => Promise.reject(new Error('The walk never signs out.')),
+}));
+
+/** The account, of which these routes read the two unit settings and nothing else. */
+vi.mock('../account', () => ({
+  useAccount: () => ({
+    session: null,
+    units: {
+      preferences: UNITS,
+      ready: true,
+      setLength: () => undefined,
+      setTemperature: () => undefined,
+    },
+    reach: { reach: null, ready: true, save: () => undefined },
+  }),
+}));
+
+/** Every line the app wrote for a maintainer while one case ran. */
+let logged: string[] = [];
+
+/** Every screen a route asked to be taken back to, in the order it asked. */
+let leftFor: string[] = [];
+
+beforeEach(() => {
+  logged = [];
+  leftFor = [];
+  vi.spyOn(console, 'warn').mockImplementation((...parts: unknown[]) => {
+    logged.push(parts.map(String).join(' '));
+  });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+/**
+ * One space with one bed and one sowing in it, which is a garden a gardener has.
+ *
+ * @param purpose - What they said it is for, or nothing where nobody asked.
+ * @returns The space.
+ */
+function planted(purpose?: SpacePurpose): GardenSpace {
+  return gardenSpaceOf({
+    id: SPACE_ID,
+    name: SPACE_NAME,
+    containers: [{ id: 'bed' }],
+    plantings: [{ id: 'row', container: 'bed', crop: 'radish', quantity: 4 }],
+    // Spread rather than written through, because the fixture's own answer is
+    // absent rather than undefined and the two are different under
+    // `exactOptionalPropertyTypes`.
+    ...(purpose === undefined ? {} : { purpose }),
+  });
+}
+
+/**
+ * The seeded season, with the two facts these routes are guarded on stated.
+ *
+ * The days, the climate and the forecast are the committed ones, because what
+ * changes the answer here is the weekly band and the space and nothing else.
+ * `timeBudget: null` is the seeded fixture's own value, and it is what the
+ * walkthrough was standing on.
+ *
+ * @param options.timeBudget - The band the gardener gave, or null where nobody
+ *        asked.
+ * @param options.purpose - What the space is for, or nothing.
+ * @returns The season.
+ */
+function seasonOf(options: {
+  readonly timeBudget: WeeklyTimeBudget | null;
+  readonly purpose?: SpacePurpose;
+}): Season {
+  return {
+    ...loadSeason(),
+    spaces: [planted(options.purpose)] satisfies Spaces,
+    timeBudget: options.timeBudget,
+  };
+}
+
+/** A store over that season, which records nothing because none of these presses writes. */
+function storeOf(season: Season): SeasonHandle {
+  return {
+    season,
+    reading: false,
+    plant: () => undefined,
+    setPurpose: () => undefined,
+    setCount: () => undefined,
+    addPlanting: () => undefined,
+    addSpace: () => undefined,
+    refreshForecast: () => undefined,
+    sayPlanMoved: () => undefined,
+    saveFailed: false,
+  };
+}
+
+/**
+ * The two props a stack hands a route, with the one call these three make
+ * recorded instead of performed.
+ *
+ * Untyped here and given its route's own type by the three below, because a
+ * stack navigation object is dozens of methods and every route in this file
+ * calls exactly one of them. What is asserted is that `popTo` was reached with
+ * the garden's own name: that, and a drawn control to reach it with, is the
+ * whole of what "the gardener can get off this screen" means.
+ *
+ * @param name - The route's own name.
+ * @param params - What it was opened with, or nothing for a route that takes
+ *        none.
+ * @returns The props, for one of the three below to name.
+ */
+function stackProps(name: string, params?: { readonly spaceId: string }): unknown {
+  return {
+    navigation: {
+      popTo: (destination: string) => {
+        leftFor.push(destination);
+      },
+    },
+    route: { key: name, name, params },
+  };
+}
+
+/**
+ * Whatever a route is drawn inside, which is the season and the palette.
+ *
+ * @param season - The gardener's garden.
+ * @param children - The route.
+ * @returns The tree.
+ */
+function on(season: Season, children: React.ReactNode): React.JSX.Element {
+  return (
+    <ThemeProvider>
+      <SeasonContextForTests.Provider value={storeOf(season)}>
+        {children}
+      </SeasonContextForTests.Provider>
+    </ThemeProvider>
+  );
+}
+
+/**
+ * Presses the way off the screen and says where it asked to be taken.
+ *
+ * @param backLabel - What a screen reader says in place of the chevron, which
+ *        is how the one control on the bar is found.
+ */
+async function pressTheWayBack(backLabel: string): Promise<void> {
+  await userEvent.press(screen.getByRole('button', { name: backLabel }));
+}
+
+/** What the log carries when a screen was opened with nothing to draw. */
+function loggedLine(reason: string): string {
+  return `trellis: ${SCREEN_HAD_NOTHING_TO_DRAW}: ${reason}`;
+}
+
+const NO_WEEK_REASON = 'the season names no weekly band, so nothing on the screen could be sized';
+const NO_SPACE_REASON = 'the identifier the screen was opened with names no space in this garden';
+const NO_PURPOSE_REASON =
+  'the space names no purpose, so there was no answer on the screen to change';
+
+/** What the stack hands the route that adds a space, which takes no parameter. */
+function addingASpace(): React.ComponentProps<typeof GARDEN_ROUTES_FOR_TESTS.AddSpaceRoute> {
+  return stackProps('AddSpace') as React.ComponentProps<
+    typeof GARDEN_ROUTES_FOR_TESTS.AddSpaceRoute
+  >;
+}
+
+/**
+ * The same for the route that adds a plant.
+ *
+ * @param spaceId - The space it was opened on.
+ * @returns The props.
+ */
+function addingAPlant(
+  spaceId: string,
+): React.ComponentProps<typeof GARDEN_ROUTES_FOR_TESTS.AddPlantingRoute> {
+  return stackProps('AddPlanting', { spaceId }) as React.ComponentProps<
+    typeof GARDEN_ROUTES_FOR_TESTS.AddPlantingRoute
+  >;
+}
+
+/**
+ * The same for the route that says what a bed is for.
+ *
+ * @param spaceId - The space it was opened on.
+ * @returns The props.
+ */
+function askingWhatABedIsFor(
+  spaceId: string,
+): React.ComponentProps<typeof GARDEN_ROUTES_FOR_TESTS.SpacePurposeRoute> {
+  return stackProps('Purpose', { spaceId }) as React.ComponentProps<
+    typeof GARDEN_ROUTES_FOR_TESTS.SpacePurposeRoute
+  >;
+}
+
+describe('adding a space to a season nobody was ever asked about', () => {
+  it('says what is missing, under a bar that says where the gardener came from', async () => {
+    await render(
+      on(
+        seasonOf({ timeBudget: null }),
+        <GARDEN_ROUTES_FOR_TESTS.AddSpaceRoute {...addingASpace()} />,
+      ),
+    );
+
+    expect(screen.getByText(NO_WEEK_HEADING)).toBeTruthy();
+    expect(screen.getByText(NO_WEEK_SENTENCE)).toBeTruthy();
+    expect(screen.getByText(ADD_A_SPACE)).toBeTruthy();
+    // Not the first of the six questions: a shortlist sized from a band nobody
+    // gave would be the product guessing.
+    expect(screen.queryByText(WHERE_WILL_YOU_GROW)).toBeNull();
+  });
+
+  it('carries the way back to the garden, and says so where a maintainer reads', async () => {
+    await render(
+      on(
+        seasonOf({ timeBudget: null }),
+        <GARDEN_ROUTES_FOR_TESTS.AddSpaceRoute {...addingASpace()} />,
+      ),
+    );
+
+    await pressTheWayBack(BACK);
+
+    expect(leftFor).toStrictEqual([THE_GARDEN]);
+    expect(logged).toContain(loggedLine(NO_WEEK_REASON));
+  });
+});
+
+describe('adding a plant', () => {
+  it('says the week is missing where nobody was asked, and is left by the way back', async () => {
+    await render(
+      on(
+        seasonOf({ timeBudget: null }),
+        <GARDEN_ROUTES_FOR_TESTS.AddPlantingRoute {...addingAPlant(SPACE_ID)} />,
+      ),
+    );
+
+    expect(screen.getByText(NO_WEEK_HEADING)).toBeTruthy();
+    expect(screen.getByText(NO_WEEK_SENTENCE)).toBeTruthy();
+    expect(screen.getByText(ADD_A_PLANT)).toBeTruthy();
+
+    await pressTheWayBack(BACK);
+
+    expect(leftFor).toStrictEqual([THE_GARDEN]);
+    expect(logged).toContain(loggedLine(NO_WEEK_REASON));
+  });
+
+  it('says the space went where the identifier names nothing', async () => {
+    await render(
+      on(
+        seasonOf({ timeBudget: 'thirty_minutes' }),
+        <GARDEN_ROUTES_FOR_TESTS.AddPlantingRoute {...addingAPlant(NO_SUCH_SPACE)} />,
+      ),
+    );
+
+    expect(screen.getByText(NO_SPACE_HEADING)).toBeTruthy();
+    expect(screen.getByText(NO_SPACE_SENTENCE)).toBeTruthy();
+
+    await pressTheWayBack(BACK);
+
+    expect(leftFor).toStrictEqual([THE_GARDEN]);
+    expect(logged).toContain(loggedLine(NO_SPACE_REASON));
+  });
+});
+
+describe('what one bed is for', () => {
+  it('says the space went where the identifier names nothing, and is left by the way back', async () => {
+    await render(
+      on(
+        seasonOf({ timeBudget: 'thirty_minutes', purpose: 'food' }),
+        <GARDEN_ROUTES_FOR_TESTS.SpacePurposeRoute {...askingWhatABedIsFor(NO_SUCH_SPACE)} />,
+      ),
+    );
+
+    expect(screen.getByText(NO_SPACE_HEADING)).toBeTruthy();
+    expect(screen.getByText(NO_SPACE_SENTENCE)).toBeTruthy();
+    // The bar is titled with the row the gardener pressed, because the space
+    // that would have named it is the thing that is gone.
+    expect(screen.getByText(WHAT_THIS_BED_IS_FOR)).toBeTruthy();
+    expect(screen.queryByText(WHAT_IS_THIS_BED_FOR)).toBeNull();
+
+    await pressTheWayBack(BACK_FROM_PURPOSE);
+
+    expect(leftFor).toStrictEqual([THE_GARDEN]);
+    expect(logged).toContain(loggedLine(NO_SPACE_REASON));
+  });
+
+  it('says there is no answer here to change where the bed states no purpose', async () => {
+    await render(
+      on(
+        seasonOf({ timeBudget: 'thirty_minutes' }),
+        <GARDEN_ROUTES_FOR_TESTS.SpacePurposeRoute {...askingWhatABedIsFor(SPACE_ID)} />,
+      ),
+    );
+
+    expect(screen.getByText(NO_PURPOSE_HEADING)).toBeTruthy();
+    expect(screen.getByText(NO_PURPOSE_SENTENCE)).toBeTruthy();
+    // The space is still here, so the bar still carries its name.
+    expect(screen.getByText(SPACE_NAME)).toBeTruthy();
+
+    await pressTheWayBack(BACK_FROM_PURPOSE);
+
+    expect(leftFor).toStrictEqual([THE_GARDEN]);
+    expect(logged).toContain(loggedLine(NO_PURPOSE_REASON));
+  });
+});
+
+describe('a route whose answers are all there', () => {
+  it('opens the first of the six questions that add a space', async () => {
+    await render(
+      on(
+        seasonOf({ timeBudget: 'thirty_minutes' }),
+        <GARDEN_ROUTES_FOR_TESTS.AddSpaceRoute {...addingASpace()} />,
+      ),
+    );
+
+    expect(screen.getByText(WHERE_WILL_YOU_GROW)).toBeTruthy();
+    expect(screen.queryByText(NO_WEEK_HEADING)).toBeNull();
+    expect(logged).toStrictEqual([]);
+  });
+
+  it('asks what the bed is for, on a bed that already has an answer', async () => {
+    await render(
+      on(
+        seasonOf({ timeBudget: 'thirty_minutes', purpose: 'food' }),
+        <GARDEN_ROUTES_FOR_TESTS.SpacePurposeRoute {...askingWhatABedIsFor(SPACE_ID)} />,
+      ),
+    );
+
+    expect(screen.getByText(WHAT_IS_THIS_BED_FOR)).toBeTruthy();
+    expect(screen.queryByText(NO_PURPOSE_HEADING)).toBeNull();
+    expect(logged).toStrictEqual([]);
+  });
+
+  it('offers something to plant, on a space with a week behind it', async () => {
+    await render(
+      on(
+        seasonOf({ timeBudget: 'thirty_minutes' }),
+        <GARDEN_ROUTES_FOR_TESTS.AddPlantingRoute {...addingAPlant(SPACE_ID)} />,
+      ),
+    );
+
+    expect(screen.getByText(SPACE_NAME)).toBeTruthy();
+    expect(screen.queryByText(NO_WEEK_HEADING)).toBeNull();
+    expect(screen.queryByText(NO_SPACE_HEADING)).toBeNull();
+    expect(logged).toStrictEqual([]);
+  });
+});
