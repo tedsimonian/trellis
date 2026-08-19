@@ -21,10 +21,33 @@ export { forecastChanged } from './functions/forecast-changed.js';
 export { runExpirySweep, runSpacePass } from './pipeline/pass.js';
 export { createEngineClient } from './supabase.js';
 export { loadEngineEnv } from './env.js';
+export { hourlySchedulesRunIn } from './schedules.js';
 
 import { dailyDigest } from './functions/daily-digest.js';
 import { dailyPass } from './functions/daily-pass.js';
 import { forecastChanged } from './functions/forecast-changed.js';
+import { hourlySchedulesRunIn } from './schedules.js';
+
+/**
+ * Every function a deployment in this environment serves.
+ *
+ * The two hourly crons are absent in production and present everywhere else.
+ * `schedules.ts` says why production is stood down and what turns it back on.
+ * `forecastChanged` is served in every environment, because it is not a
+ * schedule: it runs when something sends `trellis/forecast.changed` and never
+ * on its own.
+ *
+ * The list is the whole of the switch. Inngest is told what an app holds when
+ * the app syncs, so a function this stops naming is archived in that
+ * environment and stops firing there, and a function it names again comes back.
+ *
+ * @param source - The environment to read. Defaults to the real one.
+ * @returns The functions this deployment registers with Inngest.
+ */
+export function engineFunctionsFor(source?: NodeJS.ProcessEnv) {
+  const hourly = hourlySchedulesRunIn(source) ? [dailyPass, dailyDigest] : [];
+  return [...hourly, forecastChanged];
+}
 
 /** Every function this engine serves, which is what the handler registers. */
-export const engineFunctions = [dailyPass, dailyDigest, forecastChanged];
+export const engineFunctions = engineFunctionsFor();

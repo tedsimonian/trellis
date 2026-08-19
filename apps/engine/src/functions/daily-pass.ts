@@ -20,6 +20,10 @@ import { createEngineClient } from '../supabase.js';
  * The wall clock is read once, here at the edge, and injected into everything
  * below. That single indirection is what makes a pass replayable, and it is the
  * reason season replay was built before this slice rather than after it.
+ *
+ * **This cron does not run in production.** It is built and exported exactly as
+ * it was, and a production deployment simply does not register it; every other
+ * environment does. `../schedules.ts` says why and what turns it back on.
  */
 export const dailyPass = inngest.createFunction(
   { id: 'daily-pass', name: 'Daily pass, per timezone bucket' },
