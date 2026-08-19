@@ -157,11 +157,11 @@ describe('the gardener adding a second space', () => {
     await waitFor(() => {
       expect(lastWritten().spaces.map((space) => space.id)).toContain(SECOND_BED);
     });
-    expect(lastWritten().replan?.on).toBe(ADDED_ON);
+    expect(lastWritten().replan?.saidOn).toBeNull();
     expect(lastWritten().replan?.movedJobs).toBeGreaterThan(0);
   });
 
-  it('gives the day something to say about it, on the day it happened', async () => {
+  it('gives the day something to say about it, whichever day it is next opened', async () => {
     await open();
     await fireEvent.press(screen.getByTestId(PLANT));
     await fireEvent.press(screen.getByTestId(ADD));
@@ -174,10 +174,14 @@ describe('the gardener adding a second space', () => {
     // move work already promised, on the condition that the gardener is told
     // rather than having their plan quietly rewritten, and this is the sentence
     // that tells them.
+    // The morning after, because a gardener who adds a space in the evening is
+    // sent back to the Garden tab and usually does not open the day again
+    // before midnight. That is most of them, and the line is theirs too.
+    const nextMorning = dayAt(2);
     expect(
       noticeFor({
-        today: ADDED_ON,
-        lastKnown: ADDED_ON,
+        today: nextMorning,
+        lastKnown: nextMorning,
         reachability: 'reachable',
         refusedJob: null,
         saveFailed: false,

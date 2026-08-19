@@ -26,6 +26,7 @@ export function SeededSeasonProvider({
         addPlanting: () => undefined,
         addSpace: () => undefined,
         refreshForecast: () => undefined,
+        sayPlanMoved: () => undefined,
         saveFailed: false,
       }}
     >

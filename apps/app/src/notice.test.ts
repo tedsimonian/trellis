@@ -15,8 +15,8 @@ const FRESH: NoticeInput = {
 /** What the gardener had just added, which is the sentence's second slot. */
 const ADDED_A_SPACE = { noun: 'space', count: 1 } as const;
 
-/** A plan rebuilt today, which moved two jobs the gardener had already seen. */
-const REPLANNED_TODAY = { on: FRESH.today, movedJobs: 2, added: ADDED_A_SPACE };
+/** A rebuild that moved two jobs the gardener had already seen, still unsaid. */
+const REPLANNED_UNSAID = { saidOn: null, movedJobs: 2, added: ADDED_A_SPACE };
 
 describe('what the app says when it could not check something', () => {
   it('says a refusal before anything else, because it is the only final one', () => {
@@ -73,17 +73,38 @@ describe('what the app says when it could not check something', () => {
 });
 
 describe('what the app says when a new space rebuilt the plan', () => {
-  it('says what moved, on the day it moved', () => {
-    expect(noticeFor({ ...FRESH, replan: REPLANNED_TODAY })).toEqual({
+  it('says what moved, on the first day it is seen', () => {
+    expect(noticeFor({ ...FRESH, replan: REPLANNED_UNSAID })).toEqual({
       kind: 'replanned',
       movedJobs: 2,
       added: ADDED_A_SPACE,
     });
   });
 
-  it('says nothing the next morning, because by then the plan is the plan', () => {
+  it('says it whichever day that is, because a rebuild is usually an evening', () => {
+    // The gardener added a space at ten at night, went to bed without opening
+    // the day again, and opened it at eight the next morning. Keying the line
+    // to the day the rebuild happened lost it for exactly this gardener, which
+    // is most of them.
     expect(
-      noticeFor({ ...FRESH, replan: { on: '2026-08-11', movedJobs: 2, added: ADDED_A_SPACE } }),
+      noticeFor({
+        ...FRESH,
+        today: '2026-08-13',
+        lastKnown: '2026-08-13',
+        replan: REPLANNED_UNSAID,
+      }),
+    ).toEqual({ kind: 'replanned', movedJobs: 2, added: ADDED_A_SPACE });
+  });
+
+  it('goes on saying it for the rest of the day it was first said on', () => {
+    expect(
+      noticeFor({ ...FRESH, replan: { saidOn: FRESH.today, movedJobs: 2, added: ADDED_A_SPACE } }),
+    ).toEqual({ kind: 'replanned', movedJobs: 2, added: ADDED_A_SPACE });
+  });
+
+  it('says nothing the morning after it was said, because by then the plan is the plan', () => {
+    expect(
+      noticeFor({ ...FRESH, replan: { saidOn: '2026-08-11', movedJobs: 2, added: ADDED_A_SPACE } }),
     ).toBeNull();
   });
 
@@ -92,21 +113,21 @@ describe('what the app says when a new space rebuilt the plan', () => {
     // nothing to be told, and saying so anyway would be the product narrating
     // its own arithmetic.
     expect(
-      noticeFor({ ...FRESH, replan: { on: FRESH.today, movedJobs: 0, added: ADDED_A_SPACE } }),
+      noticeFor({ ...FRESH, replan: { saidOn: null, movedJobs: 0, added: ADDED_A_SPACE } }),
     ).toBeNull();
   });
 
   it('is outranked by an answer the record refused and by a failed save', () => {
     expect(
-      noticeFor({ ...FRESH, replan: REPLANNED_TODAY, refusedJob: 'Water the tomato' }),
+      noticeFor({ ...FRESH, replan: REPLANNED_UNSAID, refusedJob: 'Water the tomato' }),
     ).toEqual({ kind: 'refused', job: 'Water the tomato' });
-    expect(noticeFor({ ...FRESH, replan: REPLANNED_TODAY, saveFailed: true })).toEqual({
+    expect(noticeFor({ ...FRESH, replan: REPLANNED_UNSAID, saveFailed: true })).toEqual({
       kind: 'failed',
     });
   });
 
-  it('outranks no signal, because a plan rebuilt today is as fresh as it gets', () => {
-    expect(noticeFor({ ...FRESH, replan: REPLANNED_TODAY, reachability: 'unreachable' })).toEqual({
+  it('outranks no signal, because it is the one the gardener has never been told', () => {
+    expect(noticeFor({ ...FRESH, replan: REPLANNED_UNSAID, reachability: 'unreachable' })).toEqual({
       kind: 'replanned',
       movedJobs: 2,
       added: ADDED_A_SPACE,

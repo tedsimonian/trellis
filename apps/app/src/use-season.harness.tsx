@@ -99,6 +99,10 @@ const HARNESS_HANDLE: SeasonHandle = {
     // Nothing, and this one is not a photograph at all: the harness has no
     // network, so a run must never wait on a forecast that cannot arrive.
   },
+  sayPlanMoved: () => {
+    // Nothing either. The plan-moved band is photographed by naming the state,
+    // in `notice.harness.ts`, so a run never has a rebuild to write down.
+  },
   saveFailed: false,
 };
 

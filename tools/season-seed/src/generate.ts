@@ -97,8 +97,22 @@ export type WireCandidate = Omit<TaskCandidate, 'window_start' | 'window_end'> &
  * reads to tell them.
  */
 export interface WireReplan {
-  /** The calendar date the plan was rebuilt, in the garden's own timezone. */
-  readonly on: string;
+  /**
+   * The day the line about this rebuild was first said, or null for never.
+   *
+   * The one value behind the line, and it moves one way: never said, then said
+   * on this date, and never rewritten after that. \`scenario-add-space.html\`
+   * takes the rule from \`foundations-dark-theme.html\`'s own band and states it
+   * on 17 August 2026: the line is drawn while the stored date is today, so it
+   * is said on the first day the day screen is opened after the rebuild, it
+   * stands for the rest of that day, and it is gone by the morning after.
+   *
+   * The day the rebuild happened is deliberately not recorded, because keying
+   * the line to it "loses the line entirely for every gardener who adds a space
+   * in the evening and does not open the day again before midnight, which is
+   * most of them".
+   */
+  readonly saidOn: string | null;
   /** How many jobs already promised changed the day or the window they sat on. */
   readonly movedJobs: number;
   /** What the gardener added, which the sentence names in its second slot. */

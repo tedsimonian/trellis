@@ -3,7 +3,7 @@ import {
   type BottomTabBarProps,
   type BottomTabNavigationProp,
 } from '@react-navigation/bottom-tabs';
-import { NavigationContainer, useNavigation } from '@react-navigation/native';
+import { NavigationContainer, useIsFocused, useNavigation } from '@react-navigation/native';
 import {
   createNativeStackNavigator,
   type NativeStackScreenProps,
@@ -417,12 +417,23 @@ function coveredByAScreen(state: BottomTabBarProps['state']): boolean {
   return nested !== undefined && (nested.index ?? 0) > 0;
 }
 
-/** The day itself, wired to the account and to the two places it leads. */
+/**
+ * The day itself, wired to the account and to the two places it leads.
+ *
+ * It is told whether it is the screen on the glass, which is the one thing the
+ * day cannot work out for itself: a tab the gardener has left stays mounted
+ * behind the one they went to, so the strip would otherwise write the
+ * plan-moved line down as said to nobody. `useIsFocused` is React Navigation's
+ * own answer and it accounts for the tab as well as for the detail view pushed
+ * over this screen, so it is read here rather than in the screen, which is what
+ * keeps the navigator this file's alone. See `day/use-plan-moved.ts`.
+ */
 function DayScreenRoute({
   navigation,
 }: NativeStackScreenProps<TasksStackParamList, 'Tasks'>): React.JSX.Element {
   const { units } = useAccount();
   const tabs = useNavigation<BottomTabNavigationProp<TabParamList>>();
+  const showing = useIsFocused();
   return (
     <TasksScreen
       onOpenGarden={() => {
@@ -431,6 +442,7 @@ function DayScreenRoute({
       onOpenTask={(taskId) => {
         navigation.navigate('Task', { taskId });
       }}
+      showing={showing}
       units={units.preferences}
     />
   );

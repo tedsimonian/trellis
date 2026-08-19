@@ -169,6 +169,7 @@ function storeOf(plantings: number): SeasonHandle {
     },
     addSpace: () => undefined,
     refreshForecast: () => undefined,
+    sayPlanMoved: () => undefined,
     saveFailed: false,
   };
 }

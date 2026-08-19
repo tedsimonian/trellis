@@ -257,6 +257,13 @@ function rebuiltSeason(input: ReplanInput): Rebuilt {
 /**
  * The plan rebuilt around something the gardener just added, and what it moved.
  *
+ * The account of it opens unsaid, and the day fills that in the first time it
+ * draws the line. The day the rebuild happened is deliberately not recorded:
+ * adding a space leaves the gardener on the Garden tab, so the day screen is
+ * usually not opened again until the next morning, and keying the line to the
+ * rebuild would lose it for every gardener who adds a space in the evening. See
+ * `notice.ts`, which decides, and `day/use-plan-moved.ts`, which records.
+ *
  * @param input - The rebuild, and what was added to cause it.
  * @returns The season to store, with its own account of what changed.
  */
@@ -264,7 +271,7 @@ export function replannedSeason(input: GrownGardenInput): WireSeededSeason {
   const rebuilt = rebuiltSeason(input);
   return {
     ...rebuilt.wire,
-    replan: { on: input.today, movedJobs: rebuilt.movedJobs, added: input.added },
+    replan: { saidOn: null, movedJobs: rebuilt.movedJobs, added: input.added },
   };
 }
 
