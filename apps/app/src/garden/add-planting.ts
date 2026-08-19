@@ -40,46 +40,32 @@ import { PLANTS_PER_FIRST_PLANTING, sourceOf, startingStageFor } from '../onboar
  * season". Two narrowing rules would let the shortlist and the list behind its
  * escape route disagree about why a crop was left off.
  *
- * ---------------------------------------------------------------------------
- * What is not built, and why it is absent rather than approximated
- * ---------------------------------------------------------------------------
- *
- * The card settles a fourth refusal, "No room in this bed", with the position
- * stated in two figures: "There is 0.1 m² free and the smallest thing I would
- * put in it needs 0.4 m²". Neither figure can be read.
- *
- * The area a container gives is derivable, because a bed's `volume_l` is its
- * length by its width by its depth and the depth is stored beside it. What one
- * plant takes out of that area is not: a footprint needs the gap between rows as
- * well as the gap along one, and `spacing_in_row_cm` is the only spacing a
- * curated record carries. `onboarding/shortlist.ts` already refuses to square it
- * for the sentence this refusal is built from.
- *
- * `suitability.container_volume_min_l` is curated, cited and unread, and it is
- * not the missing figure either: it is the smallest container the crop can be
- * grown in, not the room one plant takes up in a shared bed. Reading it as an
- * occupancy would let a gardener put a hundred lettuces in one raised bed and
- * would state a number its own source does not stand behind, which is the one
- * thing this product must never do. A field marked low confidence silences the
- * task built on it; a figure no field answers silences the sentence built on it
- * for the same reason.
- *
- * So the refusal is raised for the captain rather than approximated, and with it
- * go the two strings that only it uses, "Nothing fits this bed today" and "No
- * room in this bed". A bed that offers nothing still says so: the shortlist's
- * own two silences cover a catalogue that suits nothing here and a year that has
- * run down, and both are drawn.
+ * **This flow states nothing about how full a bed already is.** The captain
+ * settled it on 18 August 2026: how much room a bed has left is not a figure
+ * this product can read, so no refusal is built on one and none is pending. A
+ * bed that offers nothing still says so, through the shortlist's own two
+ * silences: a catalogue that suits nothing here, and a year that has run down.
+ * Both are drawn. `containerForCrop` below is where the same rule bites.
  */
 
 /**
  * How the flow chooses between two containers that both suit a crop.
  *
- * The card says "the one with the most room left", and room left is the figure
- * the section above cannot read. This is the closest thing that can be: the
- * container standing the fewest plants, and the largest of those where two are
- * level. It states nothing to anybody, which is what separates it from the
- * refusal: choosing the emptier bed is a behaviour, and telling a gardener how
- * much of it is free would be a claim.
+ * The card asks for the one with the most room left, and room left cannot be
+ * read. The area a container gives is derivable, because a bed's `volume_l` is
+ * its length by its width by its depth; what one plant takes out of that area is
+ * not, because a footprint needs the gap between rows as well as the gap along
+ * one and `spacing_in_row_cm` is the only spacing a curated record carries.
+ * `suitability.container_volume_min_l` is not the missing figure either, whatever
+ * its name suggests: it is the smallest container the crop can be grown in, not
+ * the room one plant takes up in a shared bed, so reading it as an occupancy
+ * would let a gardener put a hundred lettuces in one raised bed.
+ *
+ * So this is the closest thing that can be read: the container standing the
+ * fewest plants, and the largest of those where two are level. It states nothing
+ * to anybody, and that is the line it keeps: choosing the emptier bed is a
+ * behaviour, and telling a gardener how much of one is free would be a figure no
+ * source stands behind.
  *
  * @param space - The space the plant is going into.
  * @param crop - The curated record for the crop.
