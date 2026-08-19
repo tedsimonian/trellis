@@ -24,3 +24,12 @@ apps/app/assets/fonts/SourceSerif4-LICENSE.md
 
 # Build output and machine state from the Vercel CLI. See .gitignore.
 .vercel/
+
+# The generated native projects. `expo prebuild` writes them and continuous
+# native generation rebuilds them from `app.config.ts`, which is why
+# `apps/app/.gitignore` keeps them out of git. That is not enough on its own:
+# Prettier reads the root `.gitignore` and never a nested one, so one Gradle
+# invocation leaves JSON and HTML behind here that fails `pnpm format`, on
+# Gradle's own output rather than on this repository's files.
+apps/app/android
+apps/app/ios
