@@ -10,7 +10,7 @@ import type { AddSpaceCall, CreateGardenCall } from '../onboarding/publish';
 import { catchUpGarden, type CatchUpSteps } from './catch-up';
 import { curatedCrop, gardenSpaceOf } from './garden.test-helper';
 import { NO_LEDGER, withSpaceIdentity, type GardenLedger } from './identities';
-import type { ReadSpacesCall } from './publish-planting';
+import type { ReadSpacesCall } from './space-identity';
 
 /**
  * The whole of the complaint, against a real database: a gardener who set up

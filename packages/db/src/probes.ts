@@ -1138,6 +1138,7 @@ function probeGarden(lastFrostDoy: number): NewGarden {
     ],
     plantings: [
       {
+        key: 'the radish',
         container_key: 'bed',
         crop_slug: 'radish',
         cultivar: null,
@@ -1500,6 +1501,9 @@ const IDENTITY_GARDEN: NewGarden = {
 /** The name the identity garden's own document gives its container. */
 const IDENTITY_CONTAINER_KEY = 'bed';
 
+/** The name it gives the radish standing in that container. */
+const IDENTITY_PLANTING_KEY = 'the radish';
+
 /**
  * The identities `create_garden` answered with.
  *
@@ -1531,10 +1535,12 @@ async function mintedBy(db: PGlite, garden: NewGarden): Promise<MintedGarden> {
  * the caller holds the second without ever having to guess or read one back.
  * That it hands back the place it minted, which is the identity `add_space`
  * takes and the one a bed described afterwards would otherwise mint a second
- * copy of. That `add_planting` takes a plant addressed by nothing but those
- * two, which is what the app can actually supply. And that the plant is then in
- * the database, which is the whole point: it is no longer only on the handset,
- * so losing the handset no longer loses it.
+ * copy of. That it hands back each planting's too, which is the identity a count
+ * changed on that group is written by. That `add_planting` takes a plant
+ * addressed by nothing but the first two, which is what the app can actually
+ * supply. And that the plant is then in the database, which is the whole point:
+ * it is no longer only on the handset, so losing the handset no longer loses
+ * it.
  *
  * Every identifier here is one Postgres minted and the probe read; not one of
  * them is written down in this file.
@@ -1558,6 +1564,14 @@ async function probeGardenIdentities(db: PGlite): Promise<ProbeResult[]> {
     db,
     `SELECT (count(*) = 1)::int::text AS count FROM containers
       WHERE id = '${container}' AND garden_space_id = '${minted.space}';`,
+  );
+  const namesPlanting = await countRows(
+    db,
+    `SELECT (count(*) = 1)::int::text AS count FROM plantings
+      WHERE id = '${minted.plantings?.[IDENTITY_PLANTING_KEY] ?? ''}'
+        AND garden_space_id = '${minted.space}'
+        AND container_id = '${container}'
+        AND crop_id = '${CROP_RADISH}';`,
   );
   const namesPlace = await countRows(
     db,
@@ -1601,6 +1615,11 @@ async function probeGardenIdentities(db: PGlite): Promise<ProbeResult[]> {
       'create_garden: the container its identities name is the container it wrote',
       'allowed',
       namesContainer,
+    ),
+    counted(
+      'create_garden: the plant its identities name is the plant it wrote',
+      'allowed',
+      namesPlanting,
     ),
     counted(
       'create_garden: the place its identities name is the place it minted',
@@ -2080,6 +2099,193 @@ async function probeAddSpace(db: PGlite): Promise<ProbeResult[]> {
   ];
 }
 
+/** A row nothing at all names, so a caller cannot tell it from one that is not theirs. */
+const NO_SUCH_ROW = '99999999-9999-4999-8999-999999999998';
+
+/**
+ * The two answers a gardener changes about a garden they already have, and the
+ * six things that make it safe to let a phone change one.
+ *
+ * Every write above this one adds a row. These two change a row that is already
+ * there, which is what a gardener does when they correct what a bed is for or
+ * count a group again, and until `0022_changing_a_bed_and_its_plants.sql`
+ * neither reached the account at all.
+ * `apps/app/src/garden/comes-back-after-a-reinstall.test.ts` is where both are
+ * shown surviving a reinstall.
+ *
+ * That the row is found by its identifier and the caller's own profile in one
+ * predicate, so a hand-made request naming somebody else's garden is refused,
+ * and in the same words a row that does not exist gets. That a planting is
+ * reached through the space that holds it, because a planting carries no profile
+ * of its own. That the signed-in role holds no UPDATE privilege on either table,
+ * so the functions are the only door. That the change lands on the one row it
+ * named and on nothing else. That a count of nothing is refused by the column
+ * the schema already put the floor on. And that a bed the gardener has put
+ * behind them takes no change at all, for the reason it takes no plant.
+ */
+async function probeGardenEdits(db: PGlite): Promise<ProbeResult[]> {
+  await asOwner(db);
+  const space = await idOf(
+    db,
+    `SELECT s.id::text AS id FROM garden_spaces s
+       JOIN locations l ON l.id = s.location_id
+      WHERE s.profile_id = '${PROFILE_A}' AND l.label = '${PROBE_PLACE}'
+        AND s.name = '${PROBE_GARDEN.space.name}'
+      ORDER BY s.created_at LIMIT 1;`,
+  );
+  // The radish that bed was set up with, told apart from the plant added to it
+  // afterwards by the column the flow decided.
+  const planting = await idOf(
+    db,
+    `SELECT id::text AS id FROM plantings
+      WHERE garden_space_id = '${space}' AND source = 'seed' LIMIT 1;`,
+  );
+
+  await signedOut(db);
+  const anonymousPurpose = await probe(
+    db,
+    'set_space_purpose: no session at all',
+    'rejected',
+    `SELECT set_space_purpose('${space}', 'flowers');`,
+  );
+  const anonymousCount = await probe(
+    db,
+    'set_planting_quantity: no session at all',
+    'rejected',
+    `SELECT set_planting_quantity('${planting}', 4::smallint);`,
+  );
+
+  // The same two calls, made by the gardener next door. Each names a real row,
+  // so the only thing refusing them is ownership.
+  await signIn(db, PROFILE_B);
+  const strangerPurpose = await probe(
+    db,
+    'set_space_purpose: a bed belonging to somebody else',
+    'rejected',
+    `SELECT set_space_purpose('${space}', 'flowers');`,
+  );
+  const strangerCount = await probe(
+    db,
+    'set_planting_quantity: a plant belonging to somebody else',
+    'rejected',
+    `SELECT set_planting_quantity('${planting}', 4::smallint);`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const nowherePurpose = await probe(
+    db,
+    'set_space_purpose: a bed nothing at all names',
+    'rejected',
+    `SELECT set_space_purpose('${NO_SUCH_ROW}', 'flowers');`,
+  );
+  const nowhereCount = await probe(
+    db,
+    'set_planting_quantity: a plant nothing at all names',
+    'rejected',
+    `SELECT set_planting_quantity('${NO_SUCH_ROW}', 4::smallint);`,
+  );
+  const directPurpose = await probe(
+    db,
+    'garden_spaces: the phone changes what a bed is for itself',
+    'rejected',
+    `UPDATE garden_spaces SET purpose = 'flowers' WHERE id = '${space}';`,
+  );
+  const directCount = await probe(
+    db,
+    'plantings: the phone changes a count itself',
+    'rejected',
+    `UPDATE plantings SET quantity = 4 WHERE id = '${planting}';`,
+  );
+  const noPurpose = await probe(
+    db,
+    'set_space_purpose: a bed that is for nothing',
+    'rejected',
+    `SELECT set_space_purpose('${space}', NULL);`,
+  );
+  const noPlants = await probe(
+    db,
+    'set_planting_quantity: a group of no plants at all',
+    'rejected',
+    `SELECT set_planting_quantity('${planting}', 0::smallint);`,
+  );
+  const purposeChanged = await probe(
+    db,
+    'set_space_purpose: the gardener says what their own bed is for',
+    'allowed',
+    `SELECT set_space_purpose('${space}', 'flowers');`,
+  );
+  const countChanged = await probe(
+    db,
+    'set_planting_quantity: the gardener counts their own group again',
+    'allowed',
+    `SELECT set_planting_quantity('${planting}', 4::smallint);`,
+  );
+
+  await asOwner(db);
+  const bedSaysSo = await countRows(
+    db,
+    `SELECT (count(*) = 1)::int::text AS count FROM garden_spaces
+      WHERE id = '${space}' AND purpose = 'flowers';`,
+  );
+  const groupSaysSo = await countRows(
+    db,
+    `SELECT (count(*) = 1)::int::text AS count FROM plantings
+      WHERE id = '${planting}' AND quantity = 4;`,
+  );
+  // The bed described in the same place, which the flow above left saying what
+  // it was described as. A change that reached a second row would show here.
+  const otherBed = await countRows(
+    db,
+    `SELECT (count(*) = 1)::int::text AS count FROM garden_spaces
+      WHERE profile_id = '${PROFILE_A}' AND name = '${JOINED_BED_NAME}'
+        AND purpose = 'trying_it';`,
+  );
+  const otherGroups = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM plantings p
+       JOIN garden_spaces s ON s.id = p.garden_space_id
+      WHERE s.profile_id = '${PROFILE_A}' AND p.id <> '${planting}' AND p.quantity <> 1;`,
+  );
+
+  await db.exec(`UPDATE garden_spaces SET archived_at = now() WHERE id = '${space}';`);
+  await signIn(db, PROFILE_A);
+  const archivedPurpose = await probe(
+    db,
+    'set_space_purpose: a bed the gardener has put behind them',
+    'rejected',
+    `SELECT set_space_purpose('${space}', 'both');`,
+  );
+  const archivedCount = await probe(
+    db,
+    'set_planting_quantity: a plant in a bed they have put behind them',
+    'rejected',
+    `SELECT set_planting_quantity('${planting}', 5::smallint);`,
+  );
+  await asOwner(db);
+  await db.exec(`UPDATE garden_spaces SET archived_at = NULL WHERE id = '${space}';`);
+
+  return [
+    anonymousPurpose,
+    anonymousCount,
+    strangerPurpose,
+    strangerCount,
+    nowherePurpose,
+    nowhereCount,
+    directPurpose,
+    directCount,
+    noPurpose,
+    noPlants,
+    purposeChanged,
+    countChanged,
+    counted('garden_spaces: the bed now says what it is for', 'allowed', bedSaysSo),
+    counted('plantings: the group now holds what it was counted as', 'allowed', groupSaysSo),
+    counted('garden_spaces: every other bed keeps what it is for', 'allowed', otherBed),
+    counted('plantings: every other group keeps what it held', 'rejected', otherGroups),
+    archivedPurpose,
+    archivedCount,
+  ];
+}
+
 /**
  * The way the product reaches a phone, and the three things about a token that
  * decided the shape.
@@ -2555,6 +2761,7 @@ export async function runProbes(): Promise<ProbeReport> {
       ...(await probeGardenReadBack(db)),
       ...(await probeSecondSpace(db)),
       ...(await probeAddSpace(db)),
+      ...(await probeGardenEdits(db)),
       ...(await probePushDevices(db)),
       ...(await probeDigestPreference(db)),
       ...(await probeNotifications(db)),

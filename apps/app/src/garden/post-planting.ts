@@ -1,6 +1,7 @@
 import { supabase } from '../supabase';
 
-import type { AddPlantingCall, ReadSpacesCall } from './publish-planting';
+import type { AddPlantingCall } from './publish-planting';
+import type { ReadSpacesCall } from './space-identity';
 
 /**
  * The two calls adding a plant makes, against the real database.
@@ -45,14 +46,23 @@ const HELD_SPACE_COLUMNS =
  * The parameter name is the function's own, so the call is checked by Postgres
  * rather than by argument order.
  *
+ * The answer is carried back rather than thrown away: it is the identity the
+ * function minted for the row, which is what a count changed on that plant
+ * afterwards is written by.
+ *
  * @param planting - The planting, as the document the function takes.
  * @returns Whatever Supabase said about it.
  */
 export const postPlanting: AddPlantingCall = async (planting) => {
-  const { error } = await supabase
+  const response = await supabase
     .rpc('add_planting', { p_planting: planting })
     .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
-  return { error };
+  // The client carries no generated database types yet, so what it hands back is
+  // untyped. Read it as unknown and let `plantingIdentityFrom` parse it, rather
+  // than declaring a shape nothing checks; the garden write's own answer is
+  // taken the same way.
+  const minted: unknown = response.data;
+  return { data: minted, error: response.error };
 };
 
 /**

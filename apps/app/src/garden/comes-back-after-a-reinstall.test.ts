@@ -1,6 +1,6 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { createProbeDatabase } from '@trellis/db';
-import type { ClimateCell, Forecast, GardenSpace } from '@trellis/domain';
+import type { ClimateCell, Forecast, GardenSpace, Planting, SpacePurpose } from '@trellis/domain';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { loadSeason } from '../day/season';
@@ -15,6 +15,7 @@ import {
 } from '../onboarding/publish';
 import { plantingFor } from './add-planting';
 import { settleHandset, type ClaimSteps } from './claim';
+import { editsOwed, knownAfter, NOTHING_PUBLISHED } from './edits';
 import { curatedCrop, gardenSpaceOf } from './garden.test-helper';
 import {
   claimedBy,
@@ -24,6 +25,12 @@ import {
   type GardenIdentities,
   type GardenLedger,
 } from './identities';
+import {
+  publishEdits,
+  type EditWriteSteps,
+  type SetPlantingCountCall,
+  type SetSpacePurposeCall,
+} from './publish-edit';
 import { withMeasuredCell, NO_MEASURED_CELLS, type MeasuredCells } from './measured-cells';
 import {
   publishPlantings,
@@ -54,11 +61,13 @@ import {
  * the garden which came back can be added to. Nothing here restates a rule any
  * of them holds.
  *
- * **Six cases.** A phone that has never seen the garden. A gardener who has
+ * **Seven cases.** A phone that has never seen the garden. A gardener who has
  * none. A phone that already holds it. A phone holding somebody else's. A read
  * that did not happen, which must never look like a gardener with no garden.
- * And a whole bed described after setting up, which is the one a gardener adds
- * to a garden they already have rather than at the end of seven screens.
+ * A whole bed described after setting up, which is the one a gardener adds
+ * to a garden they already have rather than at the end of seven screens. And
+ * the two answers a gardener changes about a garden they already have, which
+ * are the only writes here that move a row rather than add one.
  *
  * The garden set up with no network at all is deliberately not here. That
  * garden never reached the database, so no read can find it, and catching it up
@@ -73,6 +82,9 @@ const NOW = new Date(`${TODAY}T09:00:00Z`);
 
 /** The bed every garden below is one raised bed of. */
 const CONTAINER_LABEL = 'one raised bed';
+
+/** What every bed below is described as being for, before anybody changes it. */
+const FIRST_PURPOSE = 'food';
 
 /** The crop this project has published, which is the only one any garden here plants. */
 const RADISH: CropRecord = curatedCrop('radish');
@@ -95,6 +107,7 @@ function spaceOf(id: string, name: string): GardenSpace {
   return gardenSpaceOf({
     id,
     name,
+    purpose: FIRST_PURPOSE,
     containers: [{ id: `${id}-bed`, label: CONTAINER_LABEL }],
     plantings: [{ id: `${id}-radish`, container: `${id}-bed`, crop: RADISH.slug }],
   });
@@ -133,10 +146,32 @@ function addSpaceOver(db: ProbeDatabase): AddSpaceCall {
   };
 }
 
-/** `add_planting`, called the way the phone calls it. */
+/** `add_planting`, called the way the phone calls it, answering as it does. */
 function addPlantingOver(db: ProbeDatabase): AddPlantingCall {
   return async (planting) => {
-    await db.query(`SELECT add_planting($1::jsonb);`, [JSON.stringify(planting)]);
+    const rows = await db.query<{ minted: string }>(
+      `SELECT add_planting($1::jsonb)::text AS minted;`,
+      [JSON.stringify(planting)],
+    );
+    return { data: rows.rows[0]?.minted ?? null, error: null };
+  };
+}
+
+/** `set_space_purpose`, called the way the phone calls it. */
+function setPurposeOver(db: ProbeDatabase): SetSpacePurposeCall {
+  return async (spaceId, purpose) => {
+    await db.query(`SELECT set_space_purpose($1::uuid, $2::space_purpose);`, [spaceId, purpose]);
+    return { error: null };
+  };
+}
+
+/** `set_planting_quantity`, called the way the phone calls it. */
+function setCountOver(db: ProbeDatabase): SetPlantingCountCall {
+  return async (plantingId, count) => {
+    await db.query(`SELECT set_planting_quantity($1::uuid, $2::smallint);`, [
+      plantingId,
+      String(count),
+    ]);
     return { error: null };
   };
 }
@@ -377,8 +412,18 @@ async function describeAnotherBed(
   await recordHandOver(device, space, written);
 }
 
-/** Adds one plant to a space the way the Garden tab does. */
-async function addRadishTo(device: Device, space: GardenSpace): Promise<void> {
+/**
+ * Adds one plant to a space the way the Garden tab does.
+ *
+ * The plant is handed back because a count changed on it afterwards is about
+ * that group, and the identity the write recorded for it is the one under the
+ * device's own name for it.
+ *
+ * @param device - The handset.
+ * @param space - The space it goes into, as the device held it before the add.
+ * @returns The planting, as the device's own copy holds it.
+ */
+async function addRadishTo(device: Device, space: GardenSpace): Promise<Planting> {
   const planting = plantingFor({ space, crop: RADISH, struggle: null, today: TODAY });
   if (planting === null) throw new Error('No container in that bed could hold a radish.');
   const outcome = await publishPlantings(device.write, {
@@ -388,6 +433,55 @@ async function addRadishTo(device: Device, space: GardenSpace): Promise<void> {
     crops: CROPS,
   });
   expect(outcome).toStrictEqual({ kind: 'written', count: 1 });
+  return planting;
+}
+
+/** The garden as it stands once a plant has been added to a space. */
+function holding(space: GardenSpace, planting: Planting): GardenSpace {
+  return { ...space, plantings: [...space.plantings, planting] };
+}
+
+/** The same garden with both answers moved, which is what the gardener changed. */
+function answeredAgain(
+  space: GardenSpace,
+  purpose: SpacePurpose,
+  counts: Readonly<Record<string, number>>,
+): GardenSpace {
+  return {
+    ...space,
+    purpose,
+    plantings: space.plantings.map((planting) => ({
+      ...planting,
+      quantity: counts[planting.id] ?? planting.quantity,
+    })),
+  };
+}
+
+/** The calls a changed answer is written through, against the real database. */
+function editStepsOver(db: ProbeDatabase, device: Device): EditWriteSteps {
+  return {
+    readIdentities: device.write.readIdentities,
+    readSpaces: device.write.readSpaces,
+    remember: device.write.remember,
+    setPurpose: setPurposeOver(db),
+    setCount: setCountOver(db),
+  };
+}
+
+/** What the account holds about one bed and the single plant in it. */
+async function answersHeldFor(
+  db: ProbeDatabase,
+  spaceName: string,
+): Promise<{ readonly purpose: string; readonly quantity: number }> {
+  const rows = await db.query<{ purpose: string; quantity: number }>(
+    `SELECT s.purpose::text AS purpose, p.quantity
+       FROM garden_spaces s JOIN plantings p ON p.garden_space_id = s.id
+      WHERE s.name = $1;`,
+    [spaceName],
+  );
+  const held = rows.rows[0];
+  if (held === undefined) throw new Error(`The account holds no bed called ${spaceName}.`);
+  return { purpose: held.purpose, quantity: held.quantity };
 }
 
 /** What one read came back with, in the shape it is only in when it found a garden. */
@@ -609,6 +703,104 @@ describe('a phone holding a garden already', () => {
       await restoreGarden(readStepsOver(db), { now: NOW, catalogue: CROP_CATALOGUE }),
     );
     expect(outcome.wire.spaces.map((held) => held.name)).toStrictEqual([theirs.name]);
+  });
+});
+
+describe('an answer the gardener changed', () => {
+  beforeAll(async () => {
+    // Every garden the cases above wrote is put behind its gardener, for the
+    // reason the seeded ones were: none of it is this case's, and a
+    // whole-garden read finds every space a gardener owns.
+    await db.exec(`RESET ROLE;`);
+    await db.exec(`UPDATE garden_spaces SET archived_at = now() WHERE archived_at IS NULL;`);
+  });
+
+  it('is the answer the garden comes back with', async () => {
+    await signIn(db, gardenerA);
+    const space = spaceOf('space-answered-again', 'The bed whose answers moved');
+
+    const [sown] = space.plantings;
+    if (sown === undefined) throw new Error('The bed was set up holding no plant.');
+
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, space);
+    // A second plant, added the way the Garden tab adds one. Its identity
+    // reaches the ledger from `add_planting` rather than from the write that
+    // set the garden up, so counting it again exercises the other of the two
+    // ways a plant is ever named.
+    const later = await addRadishTo(phone, space);
+    const garden = holding(space, later);
+
+    // What the account holds the moment the garden is written, which is what
+    // the app marks without sending: a bed and a plant that have just appeared
+    // were written whole by the flows above.
+    const known = knownAfter([garden], NOTHING_PUBLISHED, []);
+
+    // The two answers the Garden tab lets a gardener change: the row at the
+    // foot of the space, and the counted field over each group.
+    const changed = answeredAgain(garden, 'flowers', { [sown.id]: 4, [later.id]: 3 });
+    const owed = editsOwed([changed], known);
+    expect(owed).toStrictEqual([
+      { kind: 'purpose', spaceId: changed.id, purpose: 'flowers' },
+      { kind: 'count', spaceId: changed.id, plantingId: sown.id, count: 4 },
+      { kind: 'count', spaceId: changed.id, plantingId: later.id, count: 3 },
+    ]);
+
+    const sent = await publishEdits(editStepsOver(db, phone), {
+      spaces: [changed],
+      cellKey: CELL.cell_key,
+      edits: owed,
+    });
+    expect(sent).toStrictEqual(owed);
+
+    // The reinstall. Everything the phone knew is gone, including both answers.
+    phone.reinstall();
+    expect(await settleHandset(phone.claim, gardenerA)).toBe('kept');
+    const outcome = restoredBy(
+      await restoreGarden(readStepsOver(db), { now: NOW, catalogue: CROP_CATALOGUE }),
+    );
+
+    const [restored] = outcome.wire.spaces;
+    if (restored === undefined) throw new Error('The read came back with no space.');
+    expect(restored.purpose).toBe('flowers');
+    expect(restored.plantings.map((held) => held.quantity).sort()).toStrictEqual([3, 4]);
+    // And the answers the gardener never changed are still the ones they gave,
+    // so a change reached the two columns it named and nothing else.
+    expect(restored.name).toBe(space.name);
+    expect(restored.plantings.map((held) => held.crop_slug)).toStrictEqual([
+      RADISH.slug,
+      RADISH.slug,
+    ]);
+  });
+
+  it('stays on the handset where nothing there can name the plant', async () => {
+    // A garden whose ledger was written before the plantings travelled, which
+    // is every garden set up against a project without
+    // `0022_changing_a_bed_and_its_plants.sql`. The bed is named and the plants
+    // are not, so what a bed is for reaches the account and a count does not.
+    await signIn(db, gardenerA);
+    const space = spaceOf('space-named-without-its-plants', 'The bed named before its plants were');
+    const [sown] = space.plantings;
+    if (sown === undefined) throw new Error('The bed was set up holding no plant.');
+
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, space);
+    const named = phone.held().spaces[space.id];
+    if (named === undefined) throw new Error('Setting up named no space.');
+    await phone.write.remember(space.id, { ...named, plantings: undefined });
+
+    const changed = answeredAgain(space, 'both', { [sown.id]: 7 });
+    const owed = editsOwed([changed], knownAfter([space], NOTHING_PUBLISHED, []));
+    const sent = await publishEdits(editStepsOver(db, phone), {
+      spaces: [changed],
+      cellKey: CELL.cell_key,
+      edits: owed,
+    });
+
+    // The bed's own answer landed and the count did not, so the count is still
+    // owed and the next change to any answer carries it again.
+    expect(sent).toStrictEqual([{ kind: 'purpose', spaceId: space.id, purpose: 'both' }]);
+    expect(await answersHeldFor(db, space.name)).toStrictEqual({ purpose: 'both', quantity: 1 });
   });
 });
 

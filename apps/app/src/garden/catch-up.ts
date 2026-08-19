@@ -22,7 +22,7 @@ import {
   type HeldSpace,
 } from './link-space';
 import { mintOneAtATime } from './minting';
-import type { ReadSpacesCall } from './publish-planting';
+import type { ReadSpacesCall } from './space-identity';
 
 /**
  * Handing over a garden that was built with no network and never reached the

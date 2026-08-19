@@ -60,6 +60,15 @@ const CONTAINER_ROW = '0f5f4d4a-0000-4000-8000-000000000002';
 /** What the database calls the place that bed sits in. */
 const PLACE_ROW = '0f5f4d4a-0000-4000-8000-000000000003';
 
+/** What the database calls each plant it is handed, one identity per send. */
+const PLANTING_ROW_PREFIX = '0f5f4d4a-0000-4000-8000-00000000001';
+
+/** Both plants, under the device's own names for them, once both have landed. */
+const PLANTING_ROWS = {
+  'space-1-radish': `${PLANTING_ROW_PREFIX}1`,
+  'space-1-radish-2': `${PLANTING_ROW_PREFIX}2`,
+};
+
 const MINTED: MintedGarden = {
   space: '0f5f4d4a-0000-4000-8000-000000000001',
   location: PLACE_ROW,
@@ -115,10 +124,15 @@ function runOver(answers: Answers): Run {
       },
       addPlanting: (planting) => {
         if (sent.length === answers.refuseAfter) {
-          return Promise.resolve({ error: { message: 'that space holds no such container' } });
+          return Promise.resolve({
+            data: null,
+            error: { message: 'that space holds no such container' },
+          });
         }
         sent.push(planting);
-        return Promise.resolve({ error: null });
+        // The identity the function minted, which is what a count changed on
+        // this plant afterwards is written by.
+        return Promise.resolve({ data: `${PLANTING_ROW_PREFIX}${sent.length}`, error: null });
       },
       remember: (spaceId, minted) => {
         ledger = withSpaceIdentity(ledger, spaceId, minted);
@@ -151,6 +165,36 @@ describe('publishPlantings', () => {
 
     expect(outcome).toStrictEqual({ kind: 'written', count: 2 });
     expect(run.reads()).toBe(1);
+    // What the link learned about the space, and what each plant turned out to
+    // be called. The second is the only moment either is ever said, because
+    // `add_planting` answers with the row it wrote and nothing on a handset
+    // could work it out.
+    expect(run.learned()).toStrictEqual({
+      [SPACE.id]: { ...MINTED, plantings: PLANTING_ROWS },
+    });
+  });
+
+  it('writes down what each plant it sent turned out to be called', async () => {
+    const run = runOver({ identities: withSpaceIdentity(NO_LEDGER, SPACE.id, MINTED) });
+
+    await publishPlantings(run.steps, GARDEN);
+
+    // It is the identity a count changed on that group is written by, and the
+    // ledger is where it is kept. The space it was already told about is
+    // untouched beside it.
+    expect(run.learned()).toStrictEqual({
+      [SPACE.id]: { ...MINTED, plantings: PLANTING_ROWS },
+    });
+  });
+
+  it('leaves the ledger alone when no plant landed at all', async () => {
+    const run = runOver({
+      identities: withSpaceIdentity(NO_LEDGER, SPACE.id, MINTED),
+      refuseAfter: 0,
+    });
+
+    await publishPlantings(run.steps, GARDEN);
+
     expect(run.learned()).toStrictEqual({ [SPACE.id]: MINTED });
   });
 

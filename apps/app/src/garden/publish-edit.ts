@@ -1,0 +1,231 @@
+import type { MintedGarden } from '@trellis/db/garden';
+import type { GardenSpace, SpacePurpose } from '@trellis/domain';
+
+import { logFailure } from '../log';
+
+import type { GardenEdit } from './edits';
+import { plantingIdentityFor } from './identities';
+import { mintedForSpace, type SpaceIdentitySteps } from './space-identity';
+
+/**
+ * Writing the two answers a gardener changed into the database.
+ *
+ * The same shape and the same order `publish-planting.ts` keeps. **The device
+ * copy is written first and it is what the gardener sees**: the answer stands on
+ * their own garden whatever the network is doing, this runs afterwards, it
+ * cannot fail anything, and it says nothing, because there is nothing they could
+ * do about it. What did not happen goes to the log instead; see `../log.ts`.
+ *
+ * **The settled answer travels, never the press.** A stepper pressed five times
+ * is one answer, and `edits.ts` reads it off the season React actually holds
+ * rather than off the render a press was drawn in. Sending steps instead would
+ * need every one of them to arrive, in order, and a request that never arrived
+ * would take a plant out of the account for good.
+ *
+ * **Nothing here is idempotent and nothing needs to be.** Unlike the writes that
+ * add a row, both of these set a column to a value, so a request that timed out
+ * and landed anyway costs nothing and a later run carrying the same answer
+ * costs nothing either. That is why an edit that could not be sent stays owed
+ * rather than being abandoned.
+ *
+ * The rules are here and the calls are passed in, which is the split
+ * `publish-planting.ts`, `catch-up.ts` and `restore.ts` all keep.
+ */
+
+/** Tells `set_space_purpose` what a bed the caller owns is for. */
+export type SetSpacePurposeCall = (
+  spaceId: string,
+  purpose: SpacePurpose,
+) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
+
+/** Tells `set_planting_quantity` how many plants one group of the caller's holds. */
+export type SetPlantingCountCall = (
+  plantingId: string,
+  count: number,
+) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
+
+/** Everything this needs from outside the app, and from the device. */
+export interface EditWriteSteps extends SpaceIdentitySteps {
+  readonly setPurpose: SetSpacePurposeCall;
+  readonly setCount: SetPlantingCountCall;
+}
+
+/** The answers that moved, and everything needed to say which rows they are about. */
+export interface EditsToWrite {
+  /** The garden, as the device's own copy holds it, which is where a space is found. */
+  readonly spaces: readonly GardenSpace[];
+  /** The climate cell the garden's place sits in, which helps name a space. */
+  readonly cellKey: string;
+  /** The answers that moved, in the order the garden is read in. */
+  readonly edits: readonly GardenEdit[];
+}
+
+/** What the log calls a change that stayed on the handset. */
+const EDIT_NOT_WRITTEN = 'a change to a garden did not reach the account';
+
+/** Said when nothing on this handset can name the bed the change is about. */
+const NO_SPACE_IDENTITY = 'the database holds no space this one can be recognised as';
+
+/** Said when nothing on this handset can name the plant the count is about. */
+const NO_PLANTING_IDENTITY = 'the database holds no plant this count can be written on';
+
+/** Whatever was thrown, as one line worth keeping. */
+function reasonFrom(thrown: unknown): string {
+  return thrown instanceof Error ? thrown.message : String(thrown);
+}
+
+/**
+ * What happened to one answer on its way to the account.
+ *
+ * `unaddressed` and `refused` are not degrees of one thing, which is why they
+ * are told apart. Unaddressed is a request that was never made, because nothing
+ * on this handset can name the row; the next answer may well name its own, so
+ * the run carries on. Refused is a request that was made and did not land,
+ * which on a phone in a garden is usually the network, so the run stops.
+ */
+type SendOutcome = 'sent' | 'unaddressed' | 'refused';
+
+/**
+ * What one call did, saying so in the log where it did not land.
+ *
+ * @param answer - Whatever the call returned.
+ * @returns Whether the account now holds the answer.
+ */
+function landed(answer: { readonly error: { readonly message: string } | null }): SendOutcome {
+  if (answer.error === null) return 'sent';
+  logFailure(EDIT_NOT_WRITTEN, answer.error.message);
+  return 'refused';
+}
+
+/**
+ * Says one answer could not be addressed at all.
+ *
+ * @param reason - Which of the two rows nothing could name.
+ * @returns The outcome.
+ */
+function unaddressed(reason: string): SendOutcome {
+  logFailure(EDIT_NOT_WRITTEN, reason);
+  return 'unaddressed';
+}
+
+/**
+ * Sends what a bed is for.
+ *
+ * @param steps - The calls.
+ * @param minted - What the database calls that bed.
+ * @param purpose - The answer that stands.
+ * @returns What happened to it.
+ */
+async function sendPurpose(
+  steps: EditWriteSteps,
+  minted: MintedGarden,
+  purpose: SpacePurpose,
+): Promise<SendOutcome> {
+  return landed(await steps.setPurpose(minted.space, purpose));
+}
+
+/**
+ * Sends how many plants one group holds.
+ *
+ * @param steps - The calls.
+ * @param minted - What the database calls the bed the group stands in.
+ * @param edit - The count that stands, and the group it is about.
+ * @returns What happened to it.
+ */
+async function sendCount(
+  steps: EditWriteSteps,
+  minted: MintedGarden,
+  edit: Extract<GardenEdit, { kind: 'count' }>,
+): Promise<SendOutcome> {
+  const planting = plantingIdentityFor(minted, edit.plantingId);
+  if (planting === null) return unaddressed(NO_PLANTING_IDENTITY);
+  return landed(await steps.setCount(planting, edit.count));
+}
+
+/**
+ * What the database calls one space, asked once per run.
+ *
+ * Held for the run rather than asked per edit, because naming a space reads the
+ * device's ledger and may ask the account, and a gardener who counted three
+ * groups in one bed would otherwise pay for that three times.
+ *
+ * @param steps - The calls.
+ * @param request - The garden and its cell.
+ * @param named - What has been named so far in this run.
+ * @param spaceId - The identifier the device knows the space by.
+ * @returns The identities, or null where nothing could name the space.
+ */
+async function namedSpace(
+  steps: EditWriteSteps,
+  request: EditsToWrite,
+  named: Map<string, MintedGarden | null>,
+  spaceId: string,
+): Promise<MintedGarden | null> {
+  const held = named.get(spaceId);
+  if (held !== undefined) return held;
+  const space = request.spaces.find((one) => one.id === spaceId);
+  const minted = space === undefined ? null : await mintedForSpace(steps, space, request.cellKey);
+  named.set(spaceId, minted);
+  return minted;
+}
+
+/**
+ * Sends one answer, once the bed it is about has been named.
+ *
+ * @param steps - The calls.
+ * @param request - The garden and its cell.
+ * @param named - What has been named so far in this run.
+ * @param edit - The answer that moved.
+ * @returns What happened to it.
+ */
+async function sendOne(
+  steps: EditWriteSteps,
+  request: EditsToWrite,
+  named: Map<string, MintedGarden | null>,
+  edit: GardenEdit,
+): Promise<SendOutcome> {
+  const minted = await namedSpace(steps, request, named, edit.spaceId);
+  if (minted === null) return unaddressed(NO_SPACE_IDENTITY);
+  return edit.kind === 'purpose'
+    ? await sendPurpose(steps, minted, edit.purpose)
+    : await sendCount(steps, minted, edit);
+}
+
+/**
+ * Sends every answer that moved, and never throws whatever happens.
+ *
+ * One at a time and not together, for the reason the plants are sent one at a
+ * time and the answer outbox is drained one at a time: two changes to one
+ * garden have to reach the account in the order the gardener made them, and two
+ * requests in the air together can land in either.
+ *
+ * It stops at the first refusal, which is the same rule both of those keep: a
+ * phone in a garden with no signal would otherwise pay for one request per
+ * answer to learn the same thing each time. An answer nothing could address is
+ * not a refusal and does not stop it, because the next answer may well name its
+ * own row. A read that failed ends the run outright, since naming a space is
+ * what every send depends on.
+ *
+ * Whatever landed stands, and the rest stays owed.
+ *
+ * @param steps - The device read, the account calls and the device write.
+ * @param request - The garden, its cell, and the answers that moved.
+ * @returns The edits the account now holds.
+ */
+export async function publishEdits(
+  steps: EditWriteSteps,
+  request: EditsToWrite,
+): Promise<readonly GardenEdit[]> {
+  const named = new Map<string, MintedGarden | null>();
+  const sent: GardenEdit[] = [];
+  try {
+    for (const edit of request.edits) {
+      const outcome = await sendOne(steps, request, named, edit);
+      if (outcome === 'refused') break;
+      if (outcome === 'sent') sent.push(edit);
+    }
+  } catch (thrown) {
+    logFailure(EDIT_NOT_WRITTEN, reasonFrom(thrown));
+  }
+  return sent;
+}

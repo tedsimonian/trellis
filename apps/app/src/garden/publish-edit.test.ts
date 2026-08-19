@@ -1,0 +1,205 @@
+import type { MintedGarden } from '@trellis/db/garden';
+import type { GardenSpace, SpacePurpose } from '@trellis/domain';
+import { describe, expect, it } from 'vitest';
+
+import type { GardenEdit } from './edits';
+import { gardenSpaceOf } from './garden.test-helper';
+import { withSpaceIdentity, NO_LEDGER, type GardenLedger } from './identities';
+import type { HeldSpace } from './link-space';
+import { publishEdits, type EditWriteSteps } from './publish-edit';
+
+/**
+ * The write that carries a changed answer to the account, with the calls stood
+ * in for.
+ *
+ * `comes-back-after-a-reinstall.test.ts` drives the happy path against a real
+ * PostgreSQL. This is the other side: that each answer goes to the call that
+ * can carry it, that the bed is named once however many answers are about it,
+ * that an answer nothing can address is left behind without stopping the rest,
+ * that a refusal stops the run, and that nothing here ever throws. The last is
+ * load-bearing, because this runs after the gardener has already left the
+ * control they pressed and an exception would have nowhere to go.
+ */
+
+/** The cell the garden sits in, which is what names it in a read. */
+const CELL_KEY = '44.98,-93.26';
+
+/** One bed with two groups in it. */
+const SPACE: GardenSpace = gardenSpaceOf({
+  id: 'space-1',
+  name: 'One raised bed',
+  purpose: 'food',
+  containers: [{ id: 'space-1-bed', kind: 'raised_bed', label: 'one raised bed' }],
+  plantings: [
+    { id: 'space-1-radish', container: 'space-1-bed', crop: 'radish' },
+    { id: 'space-1-radish-2', container: 'space-1-bed', crop: 'radish' },
+  ],
+});
+
+/** What the database calls that bed, its container and both plants. */
+const MINTED: MintedGarden = {
+  space: '0f5f4d4a-0000-4000-8000-000000000001',
+  location: '0f5f4d4a-0000-4000-8000-000000000003',
+  containers: { 'space-1-bed': '0f5f4d4a-0000-4000-8000-000000000002' },
+  plantings: {
+    'space-1-radish': '0f5f4d4a-0000-4000-8000-000000000011',
+    'space-1-radish-2': '0f5f4d4a-0000-4000-8000-000000000012',
+  },
+};
+
+/** The same bed, as the row a read would answer with. */
+const HELD: HeldSpace = {
+  id: MINTED.space,
+  name: SPACE.name,
+  exposure: SPACE.exposure,
+  placement: SPACE.placement,
+  locations: { id: MINTED.location ?? '', climate_cell_key: CELL_KEY },
+  containers: [
+    { id: '0f5f4d4a-0000-4000-8000-000000000002', kind: 'raised_bed', label: 'one raised bed' },
+  ],
+};
+
+/** What the gardener changed about that bed. */
+const PURPOSE: GardenEdit = { kind: 'purpose', spaceId: SPACE.id, purpose: 'flowers' };
+const FIRST_COUNT: GardenEdit = {
+  kind: 'count',
+  spaceId: SPACE.id,
+  plantingId: 'space-1-radish',
+  count: 4,
+};
+const SECOND_COUNT: GardenEdit = {
+  kind: 'count',
+  spaceId: SPACE.id,
+  plantingId: 'space-1-radish-2',
+  count: 3,
+};
+
+/** What one run of the write did, so a test can read every part of it. */
+interface Run {
+  readonly steps: EditWriteSteps;
+  /** Every bed the account was told about, in the order it was told. */
+  readonly purposes: [string, SpacePurpose][];
+  /** Every group the account was told about, in the order it was told. */
+  readonly counts: [string, number][];
+  /** How many times the gardener's own spaces were asked for. */
+  reads: () => number;
+}
+
+/** What one of the calls should answer with. */
+interface Answers {
+  readonly identities?: GardenLedger;
+  readonly held?: readonly HeldSpace[];
+  /** Said by every call after this many have already been made. */
+  readonly refuseAfter?: number;
+  readonly readThrows?: boolean;
+}
+
+/** Said when a call is made to refuse. */
+const REFUSAL = 'the network is not there';
+
+/** A phone with the calls below it. */
+function runOver(answers: Answers): Run {
+  const purposes: [string, SpacePurpose][] = [];
+  const counts: [string, number][] = [];
+  let ledger = answers.identities ?? NO_LEDGER;
+  let reads = 0;
+  const refuse = (): boolean => purposes.length + counts.length === answers.refuseAfter;
+  return {
+    purposes,
+    counts,
+    reads: () => reads,
+    steps: {
+      readIdentities: () => Promise.resolve(ledger.spaces),
+      readSpaces: () => {
+        reads += 1;
+        if (answers.readThrows === true) return Promise.reject(new Error(REFUSAL));
+        return Promise.resolve({ data: answers.held ?? [], error: null });
+      },
+      remember: (spaceId, minted) => {
+        ledger = withSpaceIdentity(ledger, spaceId, minted);
+        return Promise.resolve();
+      },
+      setPurpose: (spaceId, purpose) => {
+        if (refuse()) return Promise.resolve({ error: { message: REFUSAL } });
+        purposes.push([spaceId, purpose]);
+        return Promise.resolve({ error: null });
+      },
+      setCount: (plantingId, count) => {
+        if (refuse()) return Promise.resolve({ error: { message: REFUSAL } });
+        counts.push([plantingId, count]);
+        return Promise.resolve({ error: null });
+      },
+    },
+  };
+}
+
+/** The request, over whichever answers moved. */
+function request(edits: readonly GardenEdit[]): Parameters<typeof publishEdits>[1] {
+  return { spaces: [SPACE], cellKey: CELL_KEY, edits };
+}
+
+/** A ledger naming the bed and everything in it, which is the ordinary case. */
+const LEDGER = withSpaceIdentity(NO_LEDGER, SPACE.id, MINTED);
+
+describe('publishEdits', () => {
+  it('sends each answer to the call that can carry it, by the identities the account gave', async () => {
+    const run = runOver({ identities: LEDGER });
+
+    const sent = await publishEdits(run.steps, request([PURPOSE, FIRST_COUNT, SECOND_COUNT]));
+
+    expect(sent).toStrictEqual([PURPOSE, FIRST_COUNT, SECOND_COUNT]);
+    expect(run.purposes).toStrictEqual([[MINTED.space, 'flowers']]);
+    expect(run.counts).toStrictEqual([
+      ['0f5f4d4a-0000-4000-8000-000000000011', 4],
+      ['0f5f4d4a-0000-4000-8000-000000000012', 3],
+    ]);
+    // The ledger answers, so nothing is asked and nothing is worked out.
+    expect(run.reads()).toBe(0);
+  });
+
+  it('asks the account to name the bed once, however many answers are about it', async () => {
+    const run = runOver({ held: [HELD] });
+
+    await publishEdits(run.steps, request([PURPOSE, FIRST_COUNT, SECOND_COUNT]));
+
+    expect(run.reads()).toBe(1);
+  });
+
+  it('leaves a count behind where nothing can name the plant, and sends the rest', async () => {
+    // Every garden whose ledger was written before the plantings travelled. The
+    // bed is named and the plants are not, so what the bed is for still lands.
+    const run = runOver({
+      identities: withSpaceIdentity(NO_LEDGER, SPACE.id, { ...MINTED, plantings: undefined }),
+    });
+
+    const sent = await publishEdits(run.steps, request([FIRST_COUNT, PURPOSE]));
+
+    expect(sent).toStrictEqual([PURPOSE]);
+    expect(run.counts).toStrictEqual([]);
+  });
+
+  it('sends nothing at all where nothing can name the bed', async () => {
+    const run = runOver({ held: [{ ...HELD, name: 'A bed somewhere else' }] });
+
+    expect(await publishEdits(run.steps, request([PURPOSE, FIRST_COUNT]))).toStrictEqual([]);
+    expect(run.purposes).toStrictEqual([]);
+    expect(run.counts).toStrictEqual([]);
+  });
+
+  it('stops at the first refusal and answers with what landed', async () => {
+    const run = runOver({ identities: LEDGER, refuseAfter: 1 });
+
+    const sent = await publishEdits(run.steps, request([PURPOSE, FIRST_COUNT, SECOND_COUNT]));
+
+    // The network is the ordinary reason a call is refused, and the two after it
+    // would learn the same thing at the cost of a request each.
+    expect(sent).toStrictEqual([PURPOSE]);
+    expect(run.counts).toStrictEqual([]);
+  });
+
+  it('answers rather than throwing when the read never gets there', async () => {
+    const run = runOver({ readThrows: true });
+
+    expect(await publishEdits(run.steps, request([PURPOSE]))).toStrictEqual([]);
+  });
+});

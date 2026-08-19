@@ -2,8 +2,8 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import { newPlanting, type MintedGarden, type NewPlantingInSpace } from '@trellis/db/garden';
 import type { GardenSpace, Planting } from '@trellis/domain';
 
-import { mintedFor, plantingTarget, type GardenIdentities } from './identities';
-import { heldSpacesFrom, linkSpace } from './link-space';
+import { plantingIdentityFrom, plantingTarget, withPlantingIdentities } from './identities';
+import { mintedForSpace, type SpaceIdentitySteps } from './space-identity';
 
 /**
  * Writing plants the gardener has just added into the database, and the order
@@ -23,6 +23,12 @@ import { heldSpacesFrom, linkSpace } from './link-space';
  * asking again is how one plant becomes two. That is the same reasoning
  * `create_garden` is not retried under, written down in `0018_add_planting.sql`.
  *
+ * **What the database called each plant is written down as it lands.** It is
+ * the identity a count changed on that plant afterwards is written by, and this
+ * is the only moment it is ever said: `add_planting` answers with the row it
+ * wrote, and nothing on a handset could work it out. See `identities.ts` and
+ * `0022_changing_a_bed_and_its_plants.sql`.
+ *
  * The rules are here and the three calls are passed in, which is the split
  * `profile.ts`, `sign-out.ts`, `record/send.ts` and `onboarding/publish.ts` all
  * keep.
@@ -34,25 +40,22 @@ export type PlantingWriteOutcome =
   /** The reason is for a log rather than for a screen; see the note above. */
   | { readonly kind: 'not-written'; readonly reason: string; readonly count: number };
 
-/** Hands one planting to `add_planting`. */
-export type AddPlantingCall = (
-  planting: NewPlantingInSpace,
-) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
-
-/** Asks the database to name the spaces this gardener owns. */
-export type ReadSpacesCall = () => PromiseLike<{
+/**
+ * Hands one planting to `add_planting`.
+ *
+ * The answer carries the identity the function minted for the row, which is
+ * what a count changed on that plant afterwards is written by. It is read
+ * rather than declared, because the client carries no generated database types
+ * yet; see `plantingIdentityFrom`.
+ */
+export type AddPlantingCall = (planting: NewPlantingInSpace) => PromiseLike<{
   readonly data: unknown;
   readonly error: { readonly message: string } | null;
 }>;
 
 /** Everything this needs from outside the app, and from the device. */
-export interface PlantingWriteSteps {
-  /** What the app has already been told the database calls this garden. */
-  readonly readIdentities: () => PromiseLike<GardenIdentities>;
-  readonly readSpaces: ReadSpacesCall;
+export interface PlantingWriteSteps extends SpaceIdentitySteps {
   readonly addPlanting: AddPlantingCall;
-  /** Records what a garden written before the identities existed turned out to be. */
-  readonly remember: (spaceId: string, minted: MintedGarden) => PromiseLike<void>;
 }
 
 /** The plants, and everything needed to say where they go. */
@@ -79,48 +82,6 @@ function reasonFrom(thrown: unknown): string {
 }
 
 /**
- * Whatever a read answered with, refusing a read that failed.
- *
- * @param call - The read.
- * @returns The rows.
- * @throws {Error} When the database refused the read, which is caught above and
- *   becomes a write that did not happen.
- */
-async function answered(call: ReadSpacesCall): Promise<unknown> {
-  const { data, error } = await call();
-  if (error !== null) throw new Error(error.message);
-  return data;
-}
-
-/**
- * What the database calls this space, from the ledger or by asking.
- *
- * The ledger first, because it is the answer `create_garden` gave when it wrote
- * the rows and is therefore exact. Asking is for a garden written before the
- * function answered with anything, and what it learns is written down so it is
- * only ever asked once. See `link-space.ts`.
- *
- * @param steps - The calls.
- * @param garden - The space and the cell its place sits in.
- * @returns The identities, or null where nothing could name the space.
- */
-async function mintedForSpace(
-  steps: PlantingWriteSteps,
-  garden: PlantingsToWrite,
-): Promise<MintedGarden | null> {
-  const held = mintedFor(await steps.readIdentities(), garden.space.id);
-  if (held !== null) return held;
-  const linked = linkSpace(
-    garden.space,
-    garden.cellKey,
-    heldSpacesFrom(await answered(steps.readSpaces)),
-  );
-  if (linked === null) return null;
-  await steps.remember(garden.space.id, linked);
-  return linked;
-}
-
-/**
  * One planting, as the document `add_planting` takes, or null where the two rows
  * it would go into cannot both be named.
  *
@@ -140,6 +101,36 @@ function documentFor(
   return newPlanting({ ...target, planting, record });
 }
 
+/** What one run of sends did, and what the database called what landed. */
+interface SentPlantings {
+  readonly outcome: PlantingWriteOutcome;
+  /**
+   * The identity of every plant that landed, by the device's own name for it.
+   *
+   * Carried out rather than written from inside, so one run writes the ledger
+   * once. A plant the answer could not be read for is absent rather than
+   * guessed at, which costs that one plant its count and nothing else.
+   */
+  readonly named: ReadonlyMap<string, string>;
+}
+
+/** A send that did not happen, as the outcome states it. */
+function refused(reason: string, count: number): PlantingWriteOutcome {
+  return { kind: 'not-written', reason, count };
+}
+
+/**
+ * Writes down what the database called one plant, where it said.
+ *
+ * @param named - What has been named so far, which this adds to.
+ * @param plantingId - The identifier the device knows the planting by.
+ * @param answer - Whatever `add_planting` returned.
+ */
+function nameOne(named: Map<string, string>, plantingId: string, answer: unknown): void {
+  const minted = plantingIdentityFrom(answer);
+  if (minted !== null) named.set(plantingId, minted);
+}
+
 /**
  * Sends each plant in turn, stopping at the first the database would not take.
  *
@@ -152,22 +143,45 @@ function documentFor(
  * @param call - How to reach `add_planting`.
  * @param minted - What the database calls the space and its containers.
  * @param garden - The plants and the records behind them.
- * @returns What landed.
+ * @returns What landed, and what the database called it.
  */
 async function sendEach(
   call: AddPlantingCall,
   minted: MintedGarden,
   garden: PlantingsToWrite,
-): Promise<PlantingWriteOutcome> {
+): Promise<SentPlantings> {
+  const named = new Map<string, string>();
   let count = 0;
   for (const planting of garden.plantings) {
     const document = documentFor(minted, planting, garden.crops);
-    if (document === null) return { kind: 'not-written', reason: NO_CONTAINER_IDENTITY, count };
-    const { error } = await call(document);
-    if (error !== null) return { kind: 'not-written', reason: error.message, count };
+    if (document === null) return { outcome: refused(NO_CONTAINER_IDENTITY, count), named };
+    const answer = await call(document);
+    if (answer.error !== null) return { outcome: refused(answer.error.message, count), named };
+    nameOne(named, planting.id, answer.data);
     count += 1;
   }
-  return { kind: 'written', count };
+  return { outcome: { kind: 'written', count }, named };
+}
+
+/**
+ * Records what the database called the plants that landed.
+ *
+ * Nothing is written where nothing landed, so a run that reached no plant
+ * leaves the ledger exactly as it was.
+ *
+ * @param steps - The device write.
+ * @param spaceId - The identifier the device knows the space by.
+ * @param minted - What the database already called that space.
+ * @param sent - What this run did.
+ */
+async function rememberNamed(
+  steps: PlantingWriteSteps,
+  spaceId: string,
+  minted: MintedGarden,
+  sent: SentPlantings,
+): Promise<void> {
+  if (sent.named.size === 0) return;
+  await steps.remember(spaceId, withPlantingIdentities(minted, Object.fromEntries(sent.named)));
 }
 
 /**
@@ -186,10 +200,12 @@ export async function publishPlantings(
   garden: PlantingsToWrite,
 ): Promise<PlantingWriteOutcome> {
   try {
-    const minted = await mintedForSpace(steps, garden);
-    if (minted === null) return { kind: 'not-written', reason: NO_SPACE_IDENTITY, count: 0 };
-    return await sendEach(steps.addPlanting, minted, garden);
+    const minted = await mintedForSpace(steps, garden.space, garden.cellKey);
+    if (minted === null) return refused(NO_SPACE_IDENTITY, 0);
+    const sent = await sendEach(steps.addPlanting, minted, garden);
+    await rememberNamed(steps, garden.space.id, minted, sent);
+    return sent.outcome;
   } catch (thrown) {
-    return { kind: 'not-written', reason: reasonFrom(thrown), count: 0 };
+    return refused(reasonFrom(thrown), 0);
   }
 }

@@ -6,6 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import { AccountProvider } from './account';
 import { BundledFontGate } from './bundled-fonts';
 import { useGardenCatchUp } from './garden/use-catch-up';
+import { useGardenEdits } from './garden/use-edits';
 import { useGardenRestore } from './garden/use-restore';
 import { useHandsetSettled } from './garden/use-claim';
 import { hasSignedInBefore, signInWithGoogle } from './google-auth';
@@ -224,6 +225,23 @@ function GardenCatchUp(): null {
   return null;
 }
 
+/**
+ * The two answers a gardener changes about a garden reaching the account,
+ * wherever they are.
+ *
+ * A component that draws nothing, for the reason `GardenCatchUp` is one. It sits
+ * beside the catch-up because both are about a garden the account already holds
+ * or is about to, and above the tab shell because the answer is given on the
+ * Garden tab and a gardener who presses and switches tabs has still given it.
+ *
+ * See `garden/use-edits.ts`, which is the wiring, `garden/edits.ts`, which
+ * decides what is owed, and `garden/publish-edit.ts`, which is the write.
+ */
+function GardenEdits(): null {
+  useGardenEdits();
+  return null;
+}
+
 /** Whichever of the three the session is in. */
 function Root(): React.JSX.Element {
   const styles = useThemed(THEMES);
@@ -272,6 +290,7 @@ function SignedIn({ session }: { readonly session: Session }): React.JSX.Element
         <SeasonProvider>
           <ForecastRefresh />
           <GardenCatchUp />
+          <GardenEdits />
           <Garden />
         </SeasonProvider>
       </RecordProvider>
