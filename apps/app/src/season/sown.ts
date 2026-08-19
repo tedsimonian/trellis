@@ -152,7 +152,10 @@ function sowingBehind(
   if (job === null) return null;
   const chosen = planned.get(job.plantingId);
   if (chosen === undefined) return null;
-  const stage = stageSowingEnters(season.crops.get(chosen.planting.crop_slug)?.stages ?? [], job.family);
+  const stage = stageSowingEnters(
+    season.crops.get(chosen.planting.crop_slug)?.stages ?? [],
+    job.family,
+  );
   if (stage === undefined) return null;
   return { spaceId: chosen.spaceId, plantingId: job.plantingId, stageKey: stage.stage_key, on };
 }
@@ -183,7 +186,12 @@ export function sowingsFrom(season: Season, log: AnswerLog): readonly Sowing[] {
   const planned = plannedPlantings(season);
   const sown = new Map<string, Sowing>();
   for (const completion of completions(log)) {
-    const sowing = sowingBehind(season, planned, byId.get(completion.taskId), completion.effectiveOn);
+    const sowing = sowingBehind(
+      season,
+      planned,
+      byId.get(completion.taskId),
+      completion.effectiveOn,
+    );
     if (sowing !== null) sown.set(sowing.plantingId, sowing);
   }
   return [...sown.values()];
@@ -240,10 +248,7 @@ function sownSpace(space: GardenSpace, sowings: ReadonlyMap<string, Sowing>): Ga
  * @param sowings - What the answer log said, from `sowingsFrom`.
  * @returns The season, with those plantings growing.
  */
-export function withSowings(
-  wire: WireSeededSeason,
-  sowings: readonly Sowing[],
-): WireSeededSeason {
+export function withSowings(wire: WireSeededSeason, sowings: readonly Sowing[]): WireSeededSeason {
   const byPlanting = new Map(sowings.map((sowing) => [sowing.plantingId, sowing]));
   const spaces = wire.spaces.map((space) => sownSpace(space, byPlanting));
   return spaces.every((space, at) => space === wire.spaces[at]) ? wire : { ...wire, spaces };

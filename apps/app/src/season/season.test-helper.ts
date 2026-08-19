@@ -2,7 +2,11 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { GardenSpace } from '@trellis/domain';
 
 import { SEEDED_SPACE } from '../garden/garden.test-helper';
-import { SEEDED_SEASON, type WireCandidate, type WireSeededSeason } from '../generated/seeded-season';
+import {
+  SEEDED_SEASON,
+  type WireCandidate,
+  type WireSeededSeason,
+} from '../generated/seeded-season';
 import { sourceOf, startingStageFor } from '../onboarding/space';
 import { resownSeason } from './replan';
 

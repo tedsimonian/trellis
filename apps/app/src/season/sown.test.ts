@@ -116,9 +116,7 @@ function jobsFor(wire: WireSeededSeason, plantingId: string, family: string): nu
 function otherPlanting(wire: WireSeededSeason, plantingId: string): string {
   const other = wire.days
     .flatMap((day) => day.released)
-    .find(
-      (candidate) => candidate.family === 'sow.direct' && candidate.planting_id !== plantingId,
-    );
+    .find((candidate) => candidate.family === 'sow.direct' && candidate.planting_id !== plantingId);
   const another = other?.planting_id ?? null;
   if (another === null) throw new Error('The garden offers only one sowing job.');
   return another;
