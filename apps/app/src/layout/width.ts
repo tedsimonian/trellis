@@ -102,10 +102,12 @@ export function contentRegion(width: number): number {
  * How wide the container is drawn, in dp.
  *
  * The content region less a gutter each side, and it never falls below
- * `layout.containerMin`. 300 is derived from the one thing on a surface that
- * has nothing to give: the widest status kicker the product can write measures
- * 218.28dp at the `label` step, and the task card spends 4 + 1 + 48 + 20 + 8
- * around it, which is 299.28 and lands on the four point step at 300.
+ * `layout.containerMin`. 300 answers the one thing on a surface that has nothing
+ * to give: the widest status kicker the product can write measures 218.28dp at
+ * the `label` step, and the task card spends 4 + 1 + 32 + 20 + 8 across the
+ * width around it, so the words need 283.28 and the floor stands 16.72 clear of
+ * that. `day/kicker-cap.test-helper.ts` names each of those five terms where it
+ * is drawn and turns the 235.00dp that are left into the cap on the copy.
  *
  * A container is the region less two gutters, so it reaches the floor at a
  * 340dp region. Below that the container holds and `gutterWidth` narrows toward

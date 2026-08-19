@@ -1423,14 +1423,15 @@ Every template now writes the label inside a prepositional phrase instead, such 
 It shares `candidateForTemplate` with the copy-length gate, so a template that gains a slot fails both on the same day.
 Pronoun reference is deliberately outside it, because telling an "it" that means the container from one that means anything else needs a parser.
 
-**The status kicker has its own gate, and the cap it has to meet is 31.**
+**The status kicker's cap is derived from the container floor, and it is 27.**
 The kicker over a task card on the day is written by `apps/app/src/day/copy.ts`, not by the engine, so `copy-length.test.ts` never sees it.
-`renderRule.kickerMaxChars` moved from 28 to 31 on 15 August 2026, and `apps/app/src/day/kicker-length.test.ts` is what honours it: it reads the cap from the tokens and sweeps every shape at every slot it takes.
-The captain settled the wording in the same breath: "Any time in the next {n} weeks" measured 29 to 32 and took a second row at four of the nine counts it takes, so the design system and `deadlineKicker` both read "Any time within {n} weeks".
+`apps/app/src/day/kicker-cap.test-helper.ts` derives the cap and `kicker-length.test.ts` is the gate that sweeps every shape at every slot it takes.
+The derivation is two figures and the captain settled it on 18 August 2026: `layout.containerMin` less what the task card and the status line spend across the width leaves the words 235.00dp, and the densest sentence the product writes runs 8.6617dp a character, so 27 characters fit and 28 do not.
+The longest sentence the product writes is 27 characters and measures 218.28dp, which is 16.72dp inside that box, so the cap is the copy rather than a margin over it.
+`renderRule.kickerMaxChars` publishes 31, which is more than the box holds, and the gate treats the token as a ceiling to sit under rather than the figure to meet; correcting the design system's own card is firstmate's.
+Measure a new shape rather than counting it, against the Roboto file the visual harness pins: a count is the cheap test and the rendered card is the real one.
 `deadlineKicker` used to write "Before {weekday}" where weather closes the window, and the system's own two shapes are "Frost before {weekday}" and "Heat before {weekday}", because frost and heat share one hue and a glyph cannot carry the difference between them.
 `WEATHER_TAGS` holds both words and `statusKicker` passes the word rather than a boolean, so a new weather family is a word in that record and nothing else.
-Measure a new shape rather than counting it: at 412dp the words in the day's card get 291.00dp and the longest surviving form measures 259.83dp.
-Two 31-character forms of the same sentence measured 287.55dp and 287.84dp, both inside that box, and only the narrower of the two took a second row, so the count is the cheap test and the rendered card is the real one.
 
 **A status is one decision, and the hue, the glyph and the words are all read from it.**
 `CardStatus` in `apps/app/src/day/card.ts` is the design system's six: late, frost, heat, closing, routine and unconfirmed.

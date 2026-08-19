@@ -194,11 +194,13 @@ const TOMORROW_IS_THE_LAST_DAY = 'Tomorrow is the last day';
  * Wednesday" said on a Wednesday morning reads as already too late.
  *
  * **The long span reads "within" rather than "in the next".** The captain
- * settled it on 15 August 2026 with `renderRule.kickerMaxChars` at 31: "Any
- * time in the next {n} weeks" reached 32 characters at three, seven and eight
- * weeks and took a second row at four as well, which is four of the nine counts
- * that slot takes. The same span in five fewer characters holds one row at
- * every count. `kicker-length.test.ts` is the gate over every shape here.
+ * settled it on 15 August 2026: "Any time in the next {n} weeks" reached 32
+ * characters at three, seven and eight weeks and took a second row at four as
+ * well, which is four of the nine counts that slot takes. The same span in five
+ * fewer characters holds one row at every count. `kicker-length.test.ts` is the
+ * gate over every shape here, and `kicker-cap.test-helper.ts` is where the 27
+ * characters it allows are derived from: the narrowest container the product
+ * draws leaves the kicker's words 235.00dp, and that is what they buy.
  *
  * @param days - Whole days from today to the last day the job can be done.
  * @param day - That day's weekday, in words.
