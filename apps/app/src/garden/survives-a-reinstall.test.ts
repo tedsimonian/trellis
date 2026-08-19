@@ -18,8 +18,8 @@ import {
   publishPlantings,
   type AddPlantingCall,
   type PlantingWriteSteps,
-  type ReadSpacesCall,
 } from './publish-planting';
+import type { ReadSpacesCall } from './space-identity';
 
 /**
  * The whole of the complaint, against a real database: a plant added after
@@ -96,11 +96,14 @@ function createGardenOver(db: ProbeDatabase): CreateGardenCall {
   };
 }
 
-/** `add_planting`, called the way the phone calls it. */
+/** `add_planting`, called the way the phone calls it, answering as it does. */
 function addPlantingOver(db: ProbeDatabase): AddPlantingCall {
   return async (planting) => {
-    await db.query(`SELECT add_planting($1::jsonb);`, [JSON.stringify(planting)]);
-    return { error: null };
+    const rows = await db.query<{ minted: string }>(
+      `SELECT add_planting($1::jsonb)::text AS minted;`,
+      [JSON.stringify(planting)],
+    );
+    return { data: rows.rows[0]?.minted ?? null, error: null };
   };
 }
 

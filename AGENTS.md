@@ -282,7 +282,22 @@ It writes no `planting_stage_events` row and moves nothing, because each of thos
 `0019_garden_identities.sql` changes its answer from the space's identifier alone to `{"space": ..., "containers": {<key>: ...}}`, each container under the name the caller's own document gave it, because `add_planting` needs both columns and nothing on the device could name the second.
 Postgres gives no route to changing a function's return type but dropping and recreating it; nothing holding data is touched, and no caller ever read the old value.
 `apps/app/src/garden/identities.ts` is the ledger those identities are kept in, under a device key of its own, and `garden/publish-planting.ts` is the write: the device copy first and the database after, never retried, for the same reason `create_garden` is never retried.
-No planting identities come back, because a planting in the document carries no key to return one under and nothing reads one yet.
+`garden/space-identity.ts` is the one place a space is turned into the row the account holds, ledger first and a read second, and every write into an existing garden begins there.
+
+**A plant is named too, and that is what lets a count be changed on one.**
+`0022_changing_a_bed_and_its_plants.sql` adds each planting to the answer, keyed by a `key` the document gives it exactly as a container already is, and `add_planting` already returned the row it wrote.
+A planting that carries no key is written and simply not named, unlike a container, which is refused: a container key is what a planting in the same document names its container by, so a document without one is unwritable, while a planting without one leaves only that planting unaddressable.
+`garden/publish-planting.ts` writes down what each plant it sent turned out to be called, because that is the only moment it is ever said.
+`link-space.ts` deliberately guesses at none of them: it recognises a space by four columns nothing in the app can change, and a planting has no such set, since the count is the column being changed and the stage moves on its own.
+
+**Two answers about a garden can be changed after it is written, and both reach the account.**
+`0022_changing_a_bed_and_its_plants.sql` holds `set_space_purpose` and `set_planting_quantity`: what a bed is for, and how many plants stand in one group.
+Each takes parameters rather than a `jsonb` document, because neither maps a shape `@trellis/db/garden` already builds and there is nothing that could drift; that is the form `set_digest_preference` already takes.
+Ownership is checked the way `add_planting` checks it, in one predicate, and a planting is reached through the space that holds it because it carries no profile of its own; both refuse a bed the gardener has put behind them, and both refuse a row that is not theirs in the same words a row that does not exist gets.
+`apps/app/src/garden/edits.ts` decides what the account has not heard, `garden/publish-edit.ts` is the write and `garden/use-edits.ts` is the wiring, mounted once in `app.tsx` beside the catch-up.
+The settled answer travels rather than the press, so a stepper pressed five times is one send; runs are queued one at a time, because two changes to one garden have to land in the order they were made.
+A value that appeared owes nothing, because a bed or a plant that has just been added was written whole by the flow that added it.
+One answer is one attempt, and the app's own clock buys a second one when the day turns over or the app comes back, which is the trigger the catch-up and the forecast refresh already use.
 
 **A garden written before that answer existed is caught up by asking, once.**
 `apps/app/src/garden/link-space.ts` reads the spaces the gardener owns and recognises the one in hand by its name, its exposure, its placement and the climate cell its place sits in: all four were put in the row by the phone itself and none of them can be changed afterwards.

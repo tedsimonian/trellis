@@ -312,6 +312,15 @@ export interface NewContainer extends ContainerColumns {
 
 /** One planting of a new garden, naming its container and its crop. */
 export interface NewPlanting extends PlantingColumns {
+  /**
+   * The planting's own identity in the garden the phone built, never stored.
+   *
+   * The same thing a container's `key` is and it exists for the same reason:
+   * the row has no database identity until the call returns, so this is the
+   * name the answer hands its identity back under. Without it a count could be
+   * changed on no plant at all; see `0022_changing_a_bed_and_its_plants.sql`.
+   */
+  readonly key: string;
   /** The `key` of the container in the same document. */
   readonly container_key: string;
   /** The crop the planting names, which the function resolves to a published row. */
@@ -392,13 +401,9 @@ export interface NewSpace extends NewSpaceContents {
  * so a garden whose place was thrown away is a garden that mints a second one
  * every time a bed is added to it.
  *
- * The containers are keyed by the `key` the caller's own document gave each one,
- * so reading the map needs nothing the caller did not send. Those keys are still
- * never stored; they last one call.
- *
- * No planting identities, because a planting in the document carries no key to
- * return one under and nothing reads a planting's identity yet. See the
- * migration, which says what would have to exist first.
+ * The containers and the plantings are keyed by the `key` the caller's own
+ * document gave each one, so reading either map needs nothing the caller did
+ * not send. Those keys are still never stored; they last one call.
  */
 export interface MintedGarden {
   /** The `garden_spaces` row it wrote. */
@@ -415,6 +420,18 @@ export interface MintedGarden {
   readonly location?: string | undefined;
   /** Each `containers` row it wrote, under the `key` the document gave it. */
   readonly containers: Readonly<Record<string, string>>;
+  /**
+   * Each `plantings` row it wrote, under the `key` the document gave it, or
+   * absent where nothing named them.
+   *
+   * Absent is a ledger entry written before the plantings travelled, one
+   * written against a project that has not had
+   * `0022_changing_a_bed_and_its_plants.sql` applied yet, or a space recognised
+   * by `apps/app/src/garden/link-space.ts` rather than written. All three mean
+   * the same thing to a caller: this handset cannot name the plants in that
+   * bed, so a count changed on one of them stays on the handset.
+   */
+  readonly plantings?: Readonly<Record<string, string>> | undefined;
 }
 
 /** Everything one new garden is built from. */
@@ -453,6 +470,7 @@ function spaceContents(
       ...containerColumns(container),
     })),
     plantings: space.plantings.map((planting) => ({
+      key: planting.id,
       container_key: planting.container_id,
       crop_slug: planting.crop_slug,
       ...plantingColumns(planting, recordFor(planting, crops)),

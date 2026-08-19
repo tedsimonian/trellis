@@ -53,6 +53,16 @@ const mintedGardenSchema = z.strictObject({
    */
   location: z.string().min(1).optional(),
   containers: z.record(z.string().min(1), z.string().min(1)),
+  /**
+   * Optional, for the reason the place is: a ledger written before the plants
+   * travelled holds none, and discarding those entries wholesale would cost a
+   * gardener every identity their handset had learned.
+   *
+   * What an entry without one means is written on `MintedGarden`: this handset
+   * cannot name the plants in that bed, so a count changed on one of them stays
+   * on the handset.
+   */
+  plantings: z.record(z.string().min(1), z.string().min(1)).optional(),
 });
 
 const ledgerSchema = z.strictObject({
@@ -143,6 +153,21 @@ export function mintedFrom(answer: unknown): MintedGarden | null {
 }
 
 /**
+ * The identity one `add_planting` call answered with, or null.
+ *
+ * The function returns the `plantings` row it wrote, which PostgREST hands over
+ * as a bare string. Read as unknown and parsed, for the reason the garden's own
+ * identities are: the client carries no generated database types yet.
+ *
+ * @param answer - Whatever the call returned.
+ * @returns The identity, or null where the answer was not one.
+ */
+export function plantingIdentityFrom(answer: unknown): string | null {
+  const parsed = z.string().min(1).safeParse(answer);
+  return parsed.success ? parsed.data : null;
+}
+
+/**
  * The ledger with one more space in it.
  *
  * @param current - The ledger as it stands.
@@ -198,6 +223,39 @@ export function placeFor(identities: GardenIdentities): string | null {
     if (minted.location !== undefined) return minted.location;
   }
   return null;
+}
+
+/**
+ * What the database calls one plant, or null where the app has never been told.
+ *
+ * Null is a bed whose ledger entry predates the plantings travelling, or one
+ * recognised by `link-space.ts` rather than written. A count changed on such a
+ * plant stays on the handset, because a request naming a made-up identifier
+ * would be refused by the function and would deserve to be.
+ *
+ * @param minted - What the database calls the space the plant stands in.
+ * @param plantingId - The identifier the device knows the planting by.
+ * @returns The identity, or null.
+ */
+export function plantingIdentityFor(minted: MintedGarden, plantingId: string): string | null {
+  return minted.plantings?.[plantingId] ?? null;
+}
+
+/**
+ * The same identities with the plants a later write named added to them.
+ *
+ * Folded into whatever the entry already held rather than replacing it, because
+ * a bed gains plants one flow at a time and each one names only its own.
+ *
+ * @param minted - What the database calls the space and everything in it.
+ * @param plantings - The plants that write named, by the device's own name for them.
+ * @returns The identities to record.
+ */
+export function withPlantingIdentities(
+  minted: MintedGarden,
+  plantings: Readonly<Record<string, string>>,
+): MintedGarden {
+  return { ...minted, plantings: { ...minted.plantings, ...plantings } };
 }
 
 /** The two rows one planting goes into, as `add_planting` addresses them. */

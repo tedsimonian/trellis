@@ -227,6 +227,11 @@ function identitiesFor(spaces: readonly HeldSpace[]): readonly RestoredIdentity[
       // one; see `add_space` in `0021_add_space.sql`.
       location: space.locations.id,
       containers: Object.fromEntries(space.containers.map((row) => [row.id, row.id])),
+      // The plants, the same way and for the same reason the containers are.
+      // A count changed on one of them is written by identity, and a handset
+      // that has only ever read this garden minted none; see
+      // `0022_changing_a_bed_and_its_plants.sql`.
+      plantings: Object.fromEntries(space.plantings.map((row) => [row.id, row.id])),
     },
   }));
 }
