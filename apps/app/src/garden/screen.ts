@@ -85,11 +85,26 @@ export interface SpaceView {
   /** What each container is asking for, which is what a ring on the scene means. */
   readonly needs: ReadonlyMap<string, Need>;
   /**
-   * Every group in the space, in the order the gardener planted them.
+   * Every group in the space, in the order the gardener planted them, or none.
    *
-   * All of them and never a shortlist. A group is what a tap acts on, so a cap
-   * would leave one with no way to be reached, which is the one thing the
-   * captain's decision of 9 August 2026 rules out. See `group.ts`.
+   * All of them or none of them, and never a shortlist of them. A group is what
+   * a tap acts on, so a cap would leave one with no way to be reached while its
+   * neighbour kept one, which is what the captain's decision of 9 August 2026
+   * rules out. See `group.ts`.
+   *
+   * None on a shortlisted space, which is the captain's decision of 18 August
+   * 2026 and the one rung `garden-scale.html` draws with no chip row under the
+   * picture. The row states what is growing, and above the shortlist threshold
+   * the picture above it has already stopped claiming to be the whole space: on
+   * a fourteen container garden the row was fifteen chips over five rows, which
+   * is most of a screen of scrolling before the panel naming the containers the
+   * drawing left out is reached. It is all of them or none of them here for the
+   * same reason it is never a cap, and none is what this rung draws.
+   *
+   * The counted field is reached from a chip and from nowhere else, so it is out
+   * of reach on this rung as well. Named here so the gap is a known one rather
+   * than something a build discovers: reaching a group on a large space needs a
+   * surface the design system has not drawn.
    */
   readonly groups: readonly PlantGroup[];
   /** The jobs open in this space today, in the order the day would hand them over. */
@@ -234,7 +249,7 @@ function spaceView(
     askingCount: shortlisted ? askingOfAll(asking.size, containers) : null,
     scene: plotScene({ space, plants, asking }),
     needs,
-    groups: plantGroups(space, garden.crops),
+    groups: shortlisted ? [] : plantGroups(space, garden.crops),
     tasks,
     quiet,
     quietHeading: quiet.length === 0 ? null : quietContainersHeading(quiet.length),

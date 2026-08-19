@@ -217,9 +217,11 @@ That is a fact about how the harness reached the screen and not about the screen
 `garden-allotment-quiets` is where it was measured, on 18 August 2026: the prototype draws the quiet panel's heading on screen and the app draws it several hundred rows below the fold, so the click scrolled first and 78 per cent of the pair compared unrelated content.
 
 **That picture therefore holds the head of the space and not the disclosed panel**, and it is worth knowing before reading it.
-The app draws about 280 rows the design card's version of this screen does not, which is the crop chip row on a shortlisted space and two taller cards, so no scroll puts the panel where the prototype draws it.
+The app drew about 280 rows the design card's version of this screen does not, which was the crop chip row on a shortlisted space and two taller cards, so no scroll put the panel where the prototype draws it.
+The captain dropped the chip row on this rung on 18 August 2026 and the app followed, so the cards are the whole of what is left of that.
 The panel is open all the same: the run waits on `The strawberry row`, which only the disclosed panel draws, before the shutter opens.
-So the arrival check is what proves the disclosure and the picture is what proves the screen it opened on, and the two app pictures of the allotment are alike until the chip row question is settled.
+So the arrival check is what proves the disclosure and the picture is what proves the screen it opened on.
+The two app pictures of the allotment are byte for byte the same picture, measured again on 19 August 2026 once the chip row had gone: the cards alone still hold the panel below the fold, so dropping the row moved nothing either picture can see.
 
 A step that opens an animated surface is waited out rather than raced: `STEP_SETTLE_MS` in `src/app-web.ts` is the longest motion the design system states plus a margin, so a picture is never taken part way through one.
 
