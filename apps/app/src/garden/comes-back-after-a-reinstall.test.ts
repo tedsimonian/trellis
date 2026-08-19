@@ -18,8 +18,11 @@ import { settleHandset, type ClaimSteps } from './claim';
 import { editsOwed, knownAfter, NOTHING_PUBLISHED } from './edits';
 import { curatedCrop, gardenSpaceOf } from './garden.test-helper';
 import {
+  accountNamesIn,
   claimedBy,
   placeFor,
+  withAccountName,
+  withoutAccountName,
   withSpaceIdentity,
   NO_LEDGER,
   type GardenIdentities,
@@ -28,9 +31,11 @@ import {
 import {
   publishEdits,
   type EditWriteSteps,
+  type SetContainerLabelCall,
   type SetPlantingCountCall,
   type SetPlantingCoverCall,
   type SetPlantingSownCall,
+  type SetSpaceNameCall,
   type SetSpacePurposeCall,
 } from './publish-edit';
 import { withMeasuredCell, NO_MEASURED_CELLS, type MeasuredCells } from './measured-cells';
@@ -63,16 +68,18 @@ import {
  * the garden which came back can be added to. Nothing here restates a rule any
  * of them holds.
  *
- * **Nine cases.** A phone that has never seen the garden. A gardener who has
+ * **Ten cases.** A phone that has never seen the garden. A gardener who has
  * none. A phone that already holds it. A phone holding somebody else's. A read
  * that did not happen, which must never look like a gardener with no garden.
  * A whole bed described after setting up, which is the one a gardener adds
  * to a garden they already have rather than at the end of seven screens. The
  * two answers a gardener changes about a garden they already have, which move a
  * row rather than add one. The seed the gardener put in the ground, which
- * moves a row nothing else in the product has ever moved. And where that seed
+ * moves a row nothing else in the product has ever moved. Where that seed
  * went, which is the one answer that appears on a row rather than moving on
- * it, because nothing knew it when the row was written.
+ * it, because nothing knew it when the row was written. And what the gardener
+ * calls a bed, which is the one answer that moves a column the phone recognises
+ * the bed by, so the older name has to travel with it.
  *
  * The garden set up with no network at all is deliberately not here. That
  * garden never reached the database, so no read can find it, and catching it up
@@ -175,6 +182,22 @@ function addPlantingOver(db: ProbeDatabase): AddPlantingCall {
 function setPurposeOver(db: ProbeDatabase): SetSpacePurposeCall {
   return async (spaceId, purpose) => {
     await db.query(`SELECT set_space_purpose($1::uuid, $2::space_purpose);`, [spaceId, purpose]);
+    return { error: null };
+  };
+}
+
+/** `set_space_name`, called the way the phone calls it. */
+function setSpaceNameOver(db: ProbeDatabase): SetSpaceNameCall {
+  return async (spaceId, name) => {
+    await db.query(`SELECT set_space_name($1::uuid, $2::text);`, [spaceId, name]);
+    return { error: null };
+  };
+}
+
+/** `set_container_label`, called the way the phone calls it. */
+function setContainerLabelOver(db: ProbeDatabase): SetContainerLabelCall {
+  return async (containerId, label) => {
+    await db.query(`SELECT set_container_label($1::uuid, $2::text);`, [containerId, label]);
     return { error: null };
   };
 }
@@ -306,6 +329,13 @@ interface Device {
   readonly claim: ClaimSteps;
   /** What the ledger holds now, which a reinstall is the emptying of. */
   held: () => GardenLedger;
+  /**
+   * Writes down what the account still knows one thing by, the way the naming
+   * screen does the moment before the device's own copy changes.
+   */
+  renameOnScreen: (id: string, wasCalled: string) => void;
+  /** Drops that record, the way a rename that landed does. */
+  forgetAccountName: (id: string) => Promise<void>;
   /** Whether this phone holds a garden to draw, which is what stops a second read. */
   hasGarden: () => boolean;
   /**
@@ -333,6 +363,7 @@ function deviceOver(db: ProbeDatabase): Device {
   return {
     write: {
       readIdentities: () => Promise.resolve(ledger.spaces),
+      readAccountNames: () => Promise.resolve(accountNamesIn(ledger)),
       readSpaces: answering(db, SPACES_SQL),
       addPlanting: addPlantingOver(db),
       remember: (spaceId, minted) => {
@@ -354,6 +385,13 @@ function deviceOver(db: ProbeDatabase): Device {
       },
     },
     held: () => ledger,
+    renameOnScreen: (id: string, wasCalled: string) => {
+      ledger = withAccountName(ledger, id, wasCalled);
+    },
+    forgetAccountName: (id: string) => {
+      ledger = withoutAccountName(ledger, id);
+      return Promise.resolve();
+    },
     hasGarden: () => season,
     measured: () => measured,
     measure: (cell: ClimateCell) => {
@@ -520,8 +558,12 @@ function unreachable(device: Device): EditWriteSteps {
     Promise.resolve({ error: { message: 'the network is not there' } });
   return {
     readIdentities: device.write.readIdentities,
+    readAccountNames: device.write.readAccountNames,
     readSpaces: device.write.readSpaces,
     remember: device.write.remember,
+    forgetAccountName: device.forgetAccountName,
+    setName: refused,
+    setLabel: refused,
     setPurpose: refused,
     setCount: refused,
     setSown: refused,
@@ -570,13 +612,38 @@ function answeredAgain(
 function editStepsOver(db: ProbeDatabase, device: Device): EditWriteSteps {
   return {
     readIdentities: device.write.readIdentities,
+    readAccountNames: device.write.readAccountNames,
     readSpaces: device.write.readSpaces,
     remember: device.write.remember,
+    forgetAccountName: device.forgetAccountName,
+    setName: setSpaceNameOver(db),
+    setLabel: setContainerLabelOver(db),
     setPurpose: setPurposeOver(db),
     setCount: setCountOver(db),
     setSown: setSownOver(db),
     setCover: setCoverOver(db),
   };
+}
+
+/**
+ * What the account calls one bed, by the identity the database minted.
+ *
+ * Named rather than found by name, because a rename is what these cases move
+ * and looking the row up by what it is called would beg the question.
+ *
+ * @param db - The database.
+ * @param spaceId - The `garden_spaces` row.
+ * @returns The name it holds.
+ * @throws {Error} When the signed-in gardener owns no such bed.
+ */
+async function nameHeldFor(db: ProbeDatabase, spaceId: string): Promise<string> {
+  const rows = await db.query<{ name: string }>(`SELECT name FROM garden_spaces WHERE id = $1;`, [
+    spaceId,
+  ]);
+  const held = rows.rows[0];
+  if (held === undefined)
+    throw new Error(`The account holds no bed with the identifier ${spaceId}.`);
+  return held.name;
 }
 
 /** What the account holds about one bed and the single plant in it. */
@@ -1135,6 +1202,133 @@ describe('where a plant was raised', () => {
     const restored = outcome.wire.spaces.find((held) => held.name === space.name);
     if (restored === undefined) throw new Error('The read came back without that bed.');
     expect(restored.plantings.map((held) => held.raised_under_cover)).toStrictEqual([undefined]);
+  });
+});
+
+describe('what the gardener calls a bed', () => {
+  beforeAll(async () => {
+    // Every garden the cases above wrote is put behind its gardener, for the
+    // reason the seeded ones were: none of it is this case's, and a
+    // whole-garden read finds every space a gardener owns.
+    await db.exec(`RESET ROLE;`);
+    await db.exec(`UPDATE garden_spaces SET archived_at = now() WHERE archived_at IS NULL;`);
+  });
+
+  it('is what the garden comes back called', async () => {
+    await signIn(db, gardenerA);
+    const space = spaceOf('space-misnamed', 'Raised bde');
+    const [bed] = space.containers;
+    if (bed === undefined) throw new Error('The bed was set up holding nothing to grow in.');
+
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, space);
+    const known = knownAfter([space], NOTHING_PUBLISHED, []);
+
+    // What the naming screen leaves behind: the record of what the account
+    // still knows each thing by, written the moment before the device's own
+    // copy changes, then the copy itself.
+    phone.renameOnScreen(space.id, space.name);
+    phone.renameOnScreen(bed.id, CONTAINER_LABEL);
+    const renamed: GardenSpace = {
+      ...space,
+      name: 'Raised bed',
+      containers: [{ ...bed, label: 'The long one' }],
+    };
+
+    const owed = editsOwed([renamed], known);
+    expect(owed).toStrictEqual([
+      { kind: 'name', spaceId: space.id, name: 'Raised bed' },
+      { kind: 'label', spaceId: space.id, containerId: bed.id, label: 'The long one' },
+    ]);
+
+    const sent = await publishEdits(editStepsOver(db, phone), {
+      spaces: [renamed],
+      cellKey: CELL.cell_key,
+      edits: owed,
+    });
+    expect(sent).toStrictEqual(owed);
+    // Both records go once the account has caught up, so the next recognition
+    // reads the name the account now holds.
+    expect(phone.held().names).toStrictEqual({});
+
+    // The reinstall. Everything the phone knew is gone, including both names.
+    phone.reinstall();
+    expect(await settleHandset(phone.claim, gardenerA)).toBe('kept');
+    const outcome = restoredBy(
+      await restoreGarden(readStepsOver(db), { now: NOW, catalogue: CROP_CATALOGUE }),
+    );
+
+    const [restored] = outcome.wire.spaces;
+    if (restored === undefined) throw new Error('The read came back with no space.');
+    expect(restored.name).toBe('Raised bed');
+    expect(restored.containers.map((held) => held.label)).toStrictEqual(['The long one']);
+    // And nothing behind the name moved with it: the plant the gardener chose
+    // is still in the bed it was chosen for.
+    expect(restored.plantings.map((held) => held.crop_slug)).toStrictEqual([RADISH.slug]);
+  });
+
+  it('reaches the bed the account still knows by the name it was given at first', async () => {
+    // A garden whose ledger was written before the identities existed, which is
+    // the one case that has to find the row by recognising it. A rename breaks
+    // recognition by definition, because the name is one of the four things a
+    // bed is recognised by, so what the account still calls it is what the
+    // phone writes down and hands to the read. Without it this bed answers to
+    // no row and `catch-up.ts` writes the whole garden a second time.
+    await signIn(db, gardenerA);
+    const space = spaceOf('space-renamed-unledgered', 'Bed by the fence');
+
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, space);
+    const minted = phone.held().spaces[space.id];
+    if (minted === undefined) throw new Error('Setting up named no space.');
+
+    phone.renameOnScreen(space.id, space.name);
+    const renamed: GardenSpace = { ...space, name: 'Bed by the shed' };
+    const owed = editsOwed([renamed], knownAfter([space], NOTHING_PUBLISHED, []));
+
+    // The same phone with the identities taken off it, which is the shape every
+    // garden set up against a project without `0022` still has.
+    const legacy: EditWriteSteps = {
+      ...editStepsOver(db, phone),
+      readIdentities: () => Promise.resolve({}),
+    };
+    const sent = await publishEdits(legacy, {
+      spaces: [renamed],
+      cellKey: CELL.cell_key,
+      edits: owed,
+    });
+
+    expect(sent).toStrictEqual(owed);
+    expect(await nameHeldFor(db, minted.space)).toBe('Bed by the shed');
+  });
+
+  it('reaches nothing at all where the phone never wrote the older name down', async () => {
+    // The other half, and it is what makes the record load-bearing rather than
+    // a convenience: a bed fingerprinted under a word the account never heard
+    // answers to no row, so the rename stays owed and nothing else is touched.
+    await signIn(db, gardenerA);
+    const space = spaceOf('space-renamed-unrecorded', 'Bed by the wall');
+
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, space);
+    const minted = phone.held().spaces[space.id];
+    if (minted === undefined) throw new Error('Setting up named no space.');
+
+    const renamed: GardenSpace = { ...space, name: 'Bed by the gate' };
+    const owed = editsOwed([renamed], knownAfter([space], NOTHING_PUBLISHED, []));
+    const legacy: EditWriteSteps = {
+      ...editStepsOver(db, phone),
+      readIdentities: () => Promise.resolve({}),
+    };
+
+    const sent = await publishEdits(legacy, {
+      spaces: [renamed],
+      cellKey: CELL.cell_key,
+      edits: owed,
+    });
+
+    expect(sent).toStrictEqual([]);
+    expect(await nameHeldFor(db, minted.space)).toBe(space.name);
   });
 });
 

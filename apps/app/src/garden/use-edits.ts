@@ -5,11 +5,18 @@ import { useClock } from '../use-clock';
 import { useSeasonStore } from '../use-season';
 
 import { editsOwed, knownAfter, NOTHING_PUBLISHED, type PublishedAnswers } from './edits';
-import { readIdentities, rememberSpace } from './identity-store';
 import {
+  forgetAccountName,
+  readAccountNames,
+  readIdentities,
+  rememberSpace,
+} from './identity-store';
+import {
+  postContainerLabel,
   postPlantingCount,
   postPlantingCover,
   postPlantingSown,
+  postSpaceName,
   postSpacePurpose,
 } from './post-edit';
 import { readOwnSpaces } from './post-planting';
@@ -21,13 +28,13 @@ import { publishEdits } from './publish-edit';
  *
  * The edge, in the shape every other boundary in this app keeps: the rules are
  * `garden/edits.ts` and `garden/publish-edit.ts`, which are pure, and the real
- * device stores and the four real account calls are here.
+ * device stores and the six real account calls are here.
  *
  * **The season is the trigger, because the season is where the answer lands.**
  * `use-season.tsx` folds every press into whatever React holds, so the settled
  * answer is the one this reads: two presses of the counted field inside one tick
  * are two plants and one send. That is also why the wiring is not on the screen
- * the press was made on -- the Garden tab is where two of the four answers are
+ * the press was made on -- the Garden tab is where four of the six answers are
  * given, but a gardener who presses and immediately switches tabs has still
  * given it. The other two are given on the Tasks screen and never touch the
  * Garden tab at all: `season/use-sown.ts` puts the seed in the ground the moment
@@ -55,8 +62,12 @@ import { publishEdits } from './publish-edit';
 /** The calls this makes, gathered once because they never change. */
 const STEPS = {
   readIdentities,
+  readAccountNames,
   readSpaces: readOwnSpaces,
   remember: rememberSpace,
+  forgetAccountName,
+  setName: postSpaceName,
+  setLabel: postContainerLabel,
   setPurpose: postSpacePurpose,
   setCount: postPlantingCount,
   setSown: postPlantingSown,

@@ -161,6 +161,8 @@ function handleFor(season: Season): SeasonHandle {
     reading: false,
     plant: refuse,
     setPurpose: refuse,
+    setSpaceName: refuse,
+    setContainerLabel: refuse,
     setCount: refuse,
     addSpace: refuse,
     addPlanting: refuse,

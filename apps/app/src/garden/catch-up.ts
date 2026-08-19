@@ -13,7 +13,13 @@ import {
   type GardenWriteOutcome,
 } from '../onboarding/publish';
 
-import { mintedFor, placeFor, type GardenIdentities } from './identities';
+import {
+  mintedFor,
+  placeFor,
+  NO_ACCOUNT_NAMES,
+  type AccountNames,
+  type GardenIdentities,
+} from './identities';
 import { NO_MEASUREMENT } from './measured-cells';
 import {
   deviceSpaceFingerprint,
@@ -97,6 +103,15 @@ export interface CatchUpSteps {
   readonly addSpace: AddSpaceCall;
   /** Writes down what the account turned out to call a space. */
   readonly remember: (spaceId: string, minted: MintedGarden) => PromiseLike<void>;
+  /**
+   * What the account still knows a renamed space or container by.
+   *
+   * A bed the gardener has called something else is recognised by the word the
+   * account holds rather than by the word on the screen, and a run that
+   * recognised nothing would write the whole garden a second time. See
+   * `link-space.ts`.
+   */
+  readonly readAccountNames: () => PromiseLike<AccountNames>;
 }
 
 /** The garden on this handset, and the measurement behind it. */
@@ -176,10 +191,11 @@ export function outstandingSpaces(
 function fingerprintCounts(
   spaces: readonly GardenSpace[],
   cellKey: string,
+  names: AccountNames,
 ): ReadonlyMap<string, number> {
   const counted = new Map<string, number>();
   for (const space of spaces) {
-    const print = deviceSpaceFingerprint(space, cellKey);
+    const print = deviceSpaceFingerprint(space, cellKey, names);
     counted.set(print, (counted.get(print) ?? 0) + 1);
   }
   return counted;
@@ -208,6 +224,8 @@ function unclaimedRows(
 
 /** What one run may try, what it may recognise a space as, and where it is. */
 export interface CatchUpPlan {
+  /** What the account still knows a renamed space or container by. */
+  readonly names: AccountNames;
   /** The outstanding spaces this handset can tell apart from each other. */
   readonly tryable: readonly GardenSpace[];
   /** The rows those spaces may be recognised as. */
@@ -241,6 +259,8 @@ export interface CatchUpPlan {
  * @param identities - What the account has been said to call this garden.
  * @param held - Every space the account says this gardener owns.
  * @param cellKey - The climate cell the garden's place sits in.
+ * @param names - What the account still knows a renamed space or container by,
+ *        which defaults to none for a garden nothing has been renamed in.
  * @returns The plan.
  */
 export function catchUpPlan(
@@ -248,15 +268,17 @@ export function catchUpPlan(
   identities: GardenIdentities,
   held: readonly HeldSpace[],
   cellKey: string,
+  names: AccountNames = NO_ACCOUNT_NAMES,
 ): CatchUpPlan {
-  const counted = fingerprintCounts(outstanding, cellKey);
+  const counted = fingerprintCounts(outstanding, cellKey, names);
   const alone = (space: GardenSpace): boolean =>
-    counted.get(deviceSpaceFingerprint(space, cellKey)) === 1;
+    counted.get(deviceSpaceFingerprint(space, cellKey, names)) === 1;
   return {
     tryable: outstanding.filter(alone),
     pool: unclaimedRows(held, identities),
     alike: outstanding.filter((space) => !alone(space)).map((space) => space.id),
     place: placeFor(identities),
+    names,
   };
 }
 
@@ -361,7 +383,7 @@ async function mintOne(
  * @param steps - The calls.
  * @param garden - The measurement, the crops and the week.
  * @param space - The space.
- * @param pool - The rows it may be recognised as.
+ * @param plan - The rows it may be recognised as, and the names it is recognised by.
  * @param place - The place the account already holds, or null.
  * @returns What became of it, and where the garden stands afterwards.
  */
@@ -369,10 +391,10 @@ async function settleOne(
   steps: CatchUpSteps,
   garden: MeasuredGarden,
   space: GardenSpace,
-  pool: readonly HeldSpace[],
+  plan: CatchUpPlan,
   place: string | null,
 ): Promise<Settled> {
-  const found = recogniseSpace(space, garden.cell.cell_key, pool);
+  const found = recogniseSpace(space, garden.cell.cell_key, plan.pool, plan.names);
   if (found.kind === 'alike') {
     logFailure(GARDEN_NOT_CAUGHT_UP, ACCOUNT_HOLDS_ALIKE);
     return { outcome: 'waiting', place };
@@ -408,7 +430,7 @@ async function settleEach(
   };
   let place = plan.place;
   for (const space of plan.tryable) {
-    const settled = await settleOne(steps, garden, space, plan.pool, place);
+    const settled = await settleOne(steps, garden, space, plan, place);
     filed[settled.outcome].push(space.id);
     place = settled.place;
   }
@@ -428,7 +450,13 @@ async function runCatchUp(steps: CatchUpSteps, garden: MeasuredGarden): Promise<
   if (outstanding.length === 0) return NOTHING;
   const { data, error } = await steps.readSpaces();
   if (error !== null) throw new Error(error.message);
-  const plan = catchUpPlan(outstanding, identities, heldSpacesFrom(data), garden.cell.cell_key);
+  const plan = catchUpPlan(
+    outstanding,
+    identities,
+    heldSpacesFrom(data),
+    garden.cell.cell_key,
+    await steps.readAccountNames(),
+  );
   if (plan.alike.length > 0) logFailure(GARDEN_NOT_CAUGHT_UP, HANDSET_HOLDS_ALIKE);
   return await settleEach(steps, garden, plan);
 }

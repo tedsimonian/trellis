@@ -4,7 +4,8 @@ import { StyleSheet, View } from 'react-native';
 import { WHAT_DO_YOU_CALL_THIS_SPACE } from '../../onboarding/copy';
 import { spaceLabelFor } from '../../onboarding/space';
 import type { OnboardingHandle } from '../../onboarding/use-onboarding';
-import { Question, TextField } from '../../ui/onboarding';
+import { Question } from '../../ui/onboarding';
+import { TextField } from '../../ui/text-field';
 
 /**
  * The last step of adding a space: what the gardener calls it.

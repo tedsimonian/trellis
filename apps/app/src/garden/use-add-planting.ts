@@ -13,7 +13,7 @@ import type { Phase } from '../onboarding/use-onboarding';
 import { useClock } from '../use-clock';
 import { useSeasonStore } from '../use-season';
 import { bearingFor, plantingsFor, shortlistForSpace } from './add-planting';
-import { readIdentities, rememberSpace } from './identity-store';
+import { readAccountNames, readIdentities, rememberSpace } from './identity-store';
 import { postPlanting, readOwnSpaces } from './post-planting';
 import { publishPlantings } from './publish-planting';
 
@@ -144,6 +144,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
     await publishPlantings(
       {
         readIdentities,
+        readAccountNames,
         readSpaces: readOwnSpaces,
         addPlanting: postPlanting,
         remember: rememberSpace,

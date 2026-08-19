@@ -4,10 +4,14 @@ import type { MintedGarden } from '@trellis/db/garden';
 import { GARDEN_IDENTITIES_KEY } from '../device-keys';
 
 import {
+  accountNamesIn,
   claimedBy,
   ledgerFrom,
+  withAccountName,
+  withoutAccountName,
   withSpaceIdentity,
   NO_LEDGER,
+  type AccountNames,
   type GardenIdentities,
   type GardenLedger,
 } from './identities';
@@ -83,6 +87,45 @@ async function write(ledger: GardenLedger): Promise<void> {
  */
 export async function rememberSpace(spaceId: string, minted: MintedGarden): Promise<void> {
   await write(withSpaceIdentity(await readLedger(), spaceId, minted));
+}
+
+/**
+ * What the account still knows this handset's things by.
+ *
+ * Read rather than held, like everything else in this file, because every caller
+ * wants it inside an asynchronous act that has already left the render it
+ * started in. See `accountNameFor` for what it answers.
+ *
+ * @returns The names, or none where the device has never been told or cannot
+ *          answer.
+ */
+export async function readAccountNames(): Promise<AccountNames> {
+  return accountNamesIn(await readLedger());
+}
+
+/**
+ * Writes down that the account has not heard what a thing is called now.
+ *
+ * Called as the gardener renames, before the device's own copy changes, because
+ * the name being replaced is the one thing that stops being readable the moment
+ * it is. A write that is refused costs the recognition of a garden written
+ * before the identities existed and nothing else, which is the same cost every
+ * other refusal in this file has.
+ *
+ * @param id - The identifier the device knows the space or container by.
+ * @param name - The name the account holds, which is the one being replaced.
+ */
+export async function rememberAccountName(id: string, name: string): Promise<void> {
+  await write(withAccountName(await readLedger(), id, name));
+}
+
+/**
+ * Writes down that the account has caught up with what a thing is called.
+ *
+ * @param id - The identifier the device knows the space or container by.
+ */
+export async function forgetAccountName(id: string): Promise<void> {
+  await write(withoutAccountName(await readLedger(), id));
 }
 
 /**

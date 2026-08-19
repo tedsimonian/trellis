@@ -8,6 +8,7 @@ import { loadSeason } from '../day/season';
 import { mintedIn, writeGarden, type CreateGardenCall } from '../onboarding/publish';
 import { plantingFor } from './add-planting';
 import {
+  accountNamesIn,
   NO_LEDGER,
   withSpaceIdentity,
   type GardenIdentities,
@@ -148,6 +149,7 @@ function deviceOver(db: ProbeDatabase): Device {
   return {
     steps: {
       readIdentities: () => Promise.resolve(ledger.spaces),
+      readAccountNames: () => Promise.resolve(accountNamesIn(ledger)),
       readSpaces: readSpacesOver(db),
       addPlanting: addPlantingOver(db),
       remember: (spaceId: string, minted: MintedGarden) => {

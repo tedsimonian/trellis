@@ -23,7 +23,7 @@ import { mintedForSpace, type SpaceIdentitySteps } from './space-identity';
  * would take a plant out of the account for good.
  *
  * **Nothing here is idempotent and nothing needs to be.** Unlike the writes that
- * add a row, all four of these state what a row now says, so a request that
+ * add a row, all six of these state what a row now says, so a request that
  * timed out and landed anyway costs nothing and a later run carrying the same
  * answer costs nothing either. `set_planting_sown` is the one that had to be
  * built that way rather than being so by nature, and it says why in
@@ -33,6 +33,18 @@ import { mintedForSpace, type SpaceIdentitySteps } from './space-identity';
  * The rules are here and the calls are passed in, which is the split
  * `publish-planting.ts`, `catch-up.ts` and `restore.ts` all keep.
  */
+
+/** Tells `set_space_name` what the caller calls a bed of their own. */
+export type SetSpaceNameCall = (
+  spaceId: string,
+  name: string,
+) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
+
+/** Tells `set_container_label` what the caller calls one thing in a bed of their own. */
+export type SetContainerLabelCall = (
+  containerId: string,
+  label: string,
+) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
 
 /** Tells `set_space_purpose` what a bed the caller owns is for. */
 export type SetSpacePurposeCall = (
@@ -67,10 +79,20 @@ export type SetPlantingCoverCall = (
 
 /** Everything this needs from outside the app, and from the device. */
 export interface EditWriteSteps extends SpaceIdentitySteps {
+  readonly setName: SetSpaceNameCall;
+  readonly setLabel: SetContainerLabelCall;
   readonly setPurpose: SetSpacePurposeCall;
   readonly setCount: SetPlantingCountCall;
   readonly setSown: SetPlantingSownCall;
   readonly setCover: SetPlantingCoverCall;
+  /**
+   * Writes down that the account has caught up with what one thing is called.
+   *
+   * The recognition in `link-space.ts` reads the name the account holds, so the
+   * record of an older one has to go the moment it stops being true; see
+   * `accountNameFor` in `identities.ts`.
+   */
+  readonly forgetAccountName: (id: string) => PromiseLike<void>;
 }
 
 /** The answers that moved, and everything needed to say which rows they are about. */
@@ -91,6 +113,9 @@ const NO_SPACE_IDENTITY = 'the database holds no space this one can be recognise
 
 /** Said when nothing on this handset can name the plant the answer is about. */
 const NO_PLANTING_IDENTITY = 'the database holds no plant this answer can be written on';
+
+/** Said when nothing on this handset can name the container the answer is about. */
+const NO_CONTAINER_IDENTITY = 'the database holds no container this name can be written on';
 
 /** Whatever was thrown, as one line worth keeping. */
 function reasonFrom(thrown: unknown): string {
@@ -129,6 +154,50 @@ function landed(answer: { readonly error: { readonly message: string } | null })
 function unaddressed(reason: string): SendOutcome {
   logFailure(EDIT_NOT_WRITTEN, reason);
   return 'unaddressed';
+}
+
+/**
+ * Sends what the gardener calls a bed, and forgets the name it had.
+ *
+ * The record of the older name is what recognises this bed while the two are
+ * apart, so it goes as soon as they meet again. Only once the send has landed:
+ * a record dropped on a request that never arrived would leave a garden written
+ * before the identities existed unrecognisable, which is the one failure this
+ * whole arrangement exists to prevent.
+ *
+ * @param steps - The calls.
+ * @param minted - What the database calls that bed.
+ * @param edit - The name that stands, and the bed it is about.
+ * @returns What happened to it.
+ */
+async function sendName(
+  steps: EditWriteSteps,
+  minted: MintedGarden,
+  edit: Extract<GardenEdit, { kind: 'name' }>,
+): Promise<SendOutcome> {
+  const outcome = landed(await steps.setName(minted.space, edit.name));
+  if (outcome === 'sent') await steps.forgetAccountName(edit.spaceId);
+  return outcome;
+}
+
+/**
+ * Sends what the gardener calls one thing in a bed, and forgets its older name.
+ *
+ * @param steps - The calls.
+ * @param minted - What the database calls the bed it stands in.
+ * @param edit - The name that stands, and the container it is about.
+ * @returns What happened to it.
+ */
+async function sendLabel(
+  steps: EditWriteSteps,
+  minted: MintedGarden,
+  edit: Extract<GardenEdit, { kind: 'label' }>,
+): Promise<SendOutcome> {
+  const container = minted.containers[edit.containerId];
+  if (container === undefined) return unaddressed(NO_CONTAINER_IDENTITY);
+  const outcome = landed(await steps.setLabel(container, edit.label));
+  if (outcome === 'sent') await steps.forgetAccountName(edit.containerId);
+  return outcome;
 }
 
 /**
@@ -231,9 +300,29 @@ async function sendOne(
 ): Promise<SendOutcome> {
   const minted = await namedSpace(steps, request, named, edit.spaceId);
   if (minted === null) return unaddressed(NO_SPACE_IDENTITY);
-  return edit.kind === 'purpose'
-    ? await sendPurpose(steps, minted, edit.purpose)
-    : await sendAboutAPlant(steps, minted, edit);
+  return await sendNamed(steps, minted, edit);
+}
+
+/**
+ * Whichever of the five one answer is, once the bed it is about has a name.
+ *
+ * Split from `sendOne` so that neither carries the whole ladder: the one above
+ * is what names the bed, and this is what one answer does with it.
+ *
+ * @param steps - The calls.
+ * @param minted - What the database calls the bed.
+ * @param edit - The answer that moved.
+ * @returns What happened to it.
+ */
+async function sendNamed(
+  steps: EditWriteSteps,
+  minted: MintedGarden,
+  edit: GardenEdit,
+): Promise<SendOutcome> {
+  if (edit.kind === 'name') return await sendName(steps, minted, edit);
+  if (edit.kind === 'label') return await sendLabel(steps, minted, edit);
+  if (edit.kind === 'purpose') return await sendPurpose(steps, minted, edit.purpose);
+  return await sendAboutAPlant(steps, minted, edit);
 }
 
 /**

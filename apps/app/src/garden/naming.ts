@@ -1,0 +1,172 @@
+import { containerNoun, type Container, type GardenSpace } from '@trellis/domain';
+
+import { askWhatYouCall, SPACE_NOUN } from '../onboarding/copy';
+
+import { changeWhatYouCall, whatYouCall } from './copy';
+
+/**
+ * What a gardener calls a bed and what they call the thing the plants are in.
+ *
+ * A space and a container each carry a name, and the name is the gardener's own
+ * word rather than anything the agent worked out. Setting up wrote the first one
+ * and nothing in the product could change it: a gardener who mistyped a bed's
+ * name lived with it, and every container in every garden kept the phrase the
+ * flow derived from what was in the space, lowered, so a caption meant to read
+ * `Bed one` reads `two raised beds` and the first name a gardener meets on the
+ * Garden tab is a phrase written about them rather than by them.
+ *
+ * **A name is a space question, so it is changed on the space.** The design
+ * system's naming card puts the rows in the block at the foot of the space that
+ * already holds the purpose row, on the same argument that put purpose there:
+ * "a space question is changed on the space, an account question is changed in
+ * You". So the block grows and nothing new is built, and `purpose.ts` is the
+ * sibling this file is modelled on down to the shape of its row.
+ *
+ * The pure half decides and `screens/naming-screen.tsx` draws, which is the
+ * split every other surface in this app keeps.
+ */
+
+/**
+ * The longest name a gardener may give one thing, in characters.
+ *
+ * Measured rather than chosen. The design system's naming card derives it from
+ * the caption a name lands in, which is `bodyMedium` at 15 over 22 on the 372dp
+ * a container caption is given on the 412dp screen this system draws: 28
+ * capitals measure 362.38dp and fit, 29 measure 375.33dp and do not, and
+ * ordinary mixed-case garden words fit 47 in the same line. So the cap holds for
+ * any name at all.
+ *
+ * A card-local constant rather than a token, on the card's own instruction: it
+ * is a render rule and belongs in `tokens.json` beside the other four caps, and
+ * until the design system names it this is the figure. It was the same number as
+ * `renderRule.kickerMaxChars` until that cap moved to 31, and the two were never
+ * derived from one another; never fold them into one.
+ */
+export const NAME_MAX_CHARS = 28;
+
+/**
+ * The name a gardener has actually given, or nothing.
+ *
+ * Trimmed on the way out and never on the way in, which the naming card asks for
+ * by name: trimming as the gardener types eats the space before the second word.
+ * A field holding nothing but spaces is a field holding nothing, so it answers
+ * null rather than a name, and the control the caller draws is shut.
+ *
+ * @param typed - Whatever stands in the field.
+ * @returns The name, or null where nothing has been given.
+ */
+export function nameGiven(typed: string): string | null {
+  const name = typed.trim();
+  return name === '' ? null : name;
+}
+
+/** The one thing in a garden a row of the block is about. */
+export type NameTarget =
+  | { readonly thing: 'space'; readonly spaceId: string }
+  /** A container, named by the space that holds it as well as by itself. */
+  | { readonly thing: 'container'; readonly spaceId: string; readonly containerId: string };
+
+/** One row of the block at the foot of a space, and the screen behind it. */
+export interface NameRow {
+  /** What the row is about, which is what the screen it opens writes to. */
+  readonly target: NameTarget;
+  /** The name that stands, which is the row's own heading. */
+  readonly label: string;
+  /** The question that name answers, under it. */
+  readonly caption: string;
+  /** What a screen reader hears about where the row leads. */
+  readonly hint: string;
+  /** The question the screen it opens asks, in the same voice as the caption. */
+  readonly question: string;
+}
+
+/**
+ * The row for the space itself, which is the first of the block.
+ *
+ * @param space - The space being looked at.
+ * @returns The row.
+ */
+function spaceNameRow(space: GardenSpace): NameRow {
+  return {
+    target: { thing: 'space', spaceId: space.id },
+    label: space.name,
+    caption: whatYouCall(SPACE_NOUN),
+    hint: changeWhatYouCall(SPACE_NOUN),
+    question: askWhatYouCall(SPACE_NOUN),
+  };
+}
+
+/**
+ * The row for one container, whose noun is the container's own kind.
+ *
+ * The kind word rather than a category word, because the naming card asks the
+ * question in the word the garden cards already keep for that one thing: a bed
+ * is a bed and a tray is a tray, which is why the purpose question beside it
+ * reads *What is this bed for?*
+ *
+ * @param space - The space that holds it, which is what names the row.
+ * @param container - The container.
+ * @returns The row.
+ */
+function containerNameRow(space: GardenSpace, container: Container): NameRow {
+  const noun = containerNoun(container.kind);
+  return {
+    target: { thing: 'container', spaceId: space.id, containerId: container.id },
+    label: container.label,
+    caption: whatYouCall(noun),
+    hint: changeWhatYouCall(noun),
+    question: askWhatYouCall(noun),
+  };
+}
+
+/**
+ * Every row of the block, in the order the naming card draws them.
+ *
+ * The space first and its containers under it, because the block reads outward
+ * from the thing the screen is about. The purpose row follows all of them and is
+ * built elsewhere, unchanged.
+ *
+ * One row per container and never one per bed inside it: a `containers` record
+ * carries a quantity, so one record can stand for two beds or four pots and it
+ * carries one name for all of them. That is what the drawing already captions,
+ * and splitting them is adding a container rather than naming one.
+ *
+ * @param space - The space being looked at.
+ * @returns The rows.
+ */
+export function nameRows(space: GardenSpace): readonly NameRow[] {
+  return [
+    spaceNameRow(space),
+    ...space.containers.map((container) => containerNameRow(space, container)),
+  ];
+}
+
+/**
+ * The row one target is about, or null where the garden no longer holds it.
+ *
+ * The screen is a route rather than a state inside the tab, so it can be
+ * standing when the thing it names goes; that is the same question
+ * `missing-answer.ts` answers for the purpose screen, and the answer is the same
+ * shape: nothing is guessed at, and the caller draws what it draws for a space
+ * that is not here any more.
+ *
+ * @param space - The space the target names, as the device's own copy holds it.
+ * @param target - What the screen is about.
+ * @returns The row, or null.
+ */
+export function nameRowFor(space: GardenSpace, target: NameTarget): NameRow | null {
+  return nameRows(space).find((row) => sameTarget(row.target, target)) ?? null;
+}
+
+/**
+ * Whether two targets name one thing.
+ *
+ * @param left - One target.
+ * @param right - The other.
+ * @returns Whether they are the same thing.
+ */
+function sameTarget(left: NameTarget, right: NameTarget): boolean {
+  if (left.thing !== right.thing) return false;
+  if (left.thing === 'space' || right.thing === 'space') return left.spaceId === right.spaceId;
+  return left.containerId === right.containerId;
+}

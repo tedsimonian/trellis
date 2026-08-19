@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { curatedCrop, gardenSpaceOf } from './garden.test-helper';
 import {
+  accountNamesIn,
   NO_LEDGER,
   withSpaceIdentity,
   type GardenIdentities,
@@ -116,6 +117,7 @@ function runOver(answers: Answers): Run {
     learned: () => ledger.spaces,
     steps: {
       readIdentities: () => Promise.resolve(ledger.spaces),
+      readAccountNames: () => Promise.resolve(accountNamesIn(ledger)),
       readSpaces: () => {
         reads += 1;
         if (answers.readThrows === true)

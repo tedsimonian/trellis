@@ -19,8 +19,8 @@ import type { BundledNoticeId } from '../generated/notices';
 /**
  * The title in the bar, and the row on the You tab that opens the screen.
  *
- * One string used twice, which is the rule `SEE_THE_GARDEN` already keeps in
- * `you/copy.ts`: two surfaces naming one destination must not drift apart.
+ * One string used twice, which is the rule every row of that tab keeps: two
+ * surfaces naming one destination must not drift apart.
  */
 export const NOTICES_TITLE = 'Notices';
 

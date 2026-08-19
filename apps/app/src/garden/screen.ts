@@ -23,6 +23,7 @@ import {
   spaceSummary,
 } from './copy';
 import type { SupplyMarks } from './marks';
+import { nameRows, type NameRow } from './naming';
 import { purposeRow, type PurposeRow } from './purpose';
 import type { Garden } from './garden';
 import { spaceOf } from './garden';
@@ -130,6 +131,15 @@ export interface SpaceView {
    * inventing the question it never put.
    */
   readonly purpose: PurposeRow | null;
+  /**
+   * What the gardener calls this space and each thing in it, as the rows above
+   * the purpose row in the same block.
+   *
+   * Always at least one, unlike the purpose row: every space carries a name and
+   * every container carries a label, because the schema will take neither
+   * without one. See `naming.ts`.
+   */
+  readonly names: readonly NameRow[];
 }
 
 /** The whole screen. */
@@ -258,6 +268,7 @@ function spaceView(
     outstanding: outstandingCount(specs),
     empty: planted === 0,
     purpose: purposeRow(space),
+    names: nameRows(space),
   };
 }
 

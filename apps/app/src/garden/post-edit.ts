@@ -3,18 +3,20 @@ import type { SpacePurpose } from '@trellis/domain';
 import { supabase } from '../supabase';
 
 import type {
+  SetContainerLabelCall,
   SetPlantingCountCall,
   SetPlantingCoverCall,
   SetPlantingSownCall,
+  SetSpaceNameCall,
   SetSpacePurposeCall,
 } from './publish-edit';
 
 /**
- * The four calls a change to a garden makes, against the real database.
+ * The six calls a change to a garden makes, against the real database.
  *
- * All four are `SECURITY DEFINER` functions that take the profile from the
+ * All six are `SECURITY DEFINER` functions that take the profile from the
  * session, because the signed-in role holds no UPDATE privilege on
- * `garden_spaces` or on `plantings` at all. The phone therefore does not write a
+ * `garden_spaces`, `containers` or `plantings` at all. The phone therefore does not write a
  * row; it names one and the function decides, checking in the same statement
  * that the row is the caller's own and that the bed is one they are still
  * keeping.
@@ -23,12 +25,13 @@ import type {
  * one answer says and the identity of the row it belongs to, so there is
  * nothing here that a builder in `@trellis/db/garden` already describes and
  * nothing that could drift from it; see
- * `0022_changing_a_bed_and_its_plants.sql`, `0023_a_seed_in_the_ground.sql` and
- * `0024_how_a_planting_was_started.sql`.
+ * `0022_changing_a_bed_and_its_plants.sql`, `0023_a_seed_in_the_ground.sql`,
+ * `0024_how_a_planting_was_started.sql` and
+ * `0025_what_a_gardener_calls_a_bed.sql`.
  */
 
 /**
- * How long any of the four may take before it is abandoned.
+ * How long any of the six may take before it is abandoned.
  *
  * The same ten seconds the garden write, the plant write and the town lookup are
  * given, because all of them are one round trip to the same hosted service over
@@ -38,6 +41,41 @@ import type {
  * is alive and nothing would ever notice.
  */
 const WRITE_TIMEOUT_MS = 10_000;
+
+/**
+ * Tells the account what the gardener calls one bed.
+ *
+ * The name as it stands on the device, trimmed by `nameGiven` before it was ever
+ * written there. The function trims again and refuses a name of nothing, because
+ * it is the account's own gate rather than the screen's.
+ *
+ * @param spaceId - The `garden_spaces` row, by the identity the database minted.
+ * @param name - What the gardener calls it.
+ * @returns Whatever Supabase said about it.
+ */
+export const postSpaceName: SetSpaceNameCall = async (spaceId: string, name: string) => {
+  const { error } = await supabase
+    .rpc('set_space_name', { p_space: spaceId, p_name: name })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+/**
+ * Tells the account what the gardener calls one thing in a bed.
+ *
+ * @param containerId - The `containers` row, by the identity the database minted.
+ * @param label - What the gardener calls it.
+ * @returns Whatever Supabase said about it.
+ */
+export const postContainerLabel: SetContainerLabelCall = async (
+  containerId: string,
+  label: string,
+) => {
+  const { error } = await supabase
+    .rpc('set_container_label', { p_container: containerId, p_label: label })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
 
 /**
  * Tells the account what one bed is for.

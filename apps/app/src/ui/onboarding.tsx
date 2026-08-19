@@ -1,5 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import type { Bearing } from '../onboarding/answers';
@@ -277,38 +277,6 @@ function createStyles(scheme: ColorScheme) {
     count: {
       ...textStyle('labelSmall'),
       color: color('text.muted', scheme),
-    },
-    // The one free-text field in this flow. 56dp so it matches the choice
-    // control it stands in place of, and outlined at the same weight, because a
-    // field and a choice are both the gardener answering.
-    field: {
-      ...textStyle('bodyLarge'),
-      alignSelf: 'stretch',
-      backgroundColor: color('bg.raised', scheme),
-      borderColor: color('action.outline', scheme),
-      borderRadius: tokens.radius.md,
-      borderWidth: tokens.border.meaningful,
-      color: color('text.primary', scheme),
-      minHeight: tokens.touch.control,
-      paddingHorizontal: tokens.space.md,
-    },
-    // The label above the one free-text field. `component-inputs.html` draws it
-    // in sentence case, semibold, in the secondary ink, 8 above the field, and
-    // it had been drawn at the `label` step, which is upper case by definition
-    // and whose usage names dates, kickers and status words rather than a
-    // control.
-    //
-    // It then took `titleMedium` on the reading that that step's usage said
-    // "control labels". Version 3.3.0 narrowed the sentence to "the primary and
-    // choice controls' labels", and a field label is neither, so the broad
-    // reading is gone. The card draws this label at 14 over the field's own 17,
-    // and the scale has no 14, so it takes `titleSmall`: the nearest whole step
-    // at the semibold weight the card draws, and the only one that keeps the
-    // label under the words the gardener types.
-    fieldLabel: {
-      ...textStyle('titleSmall'),
-      color: color('text.secondary', scheme),
-      marginBottom: tokens.space.xs,
     },
     foot: {
       gap: tokens.space.xs,
@@ -991,57 +959,5 @@ export function CropPick({
       {span === null ? null : <SeasonSpanBar span={span} />}
       <Text style={styles.pickWhy}>{reason}</Text>
     </Pressable>
-  );
-}
-
-/**
- * A free-text field, which the product has exactly two of.
- *
- * `component-inputs.html` names both and draws them identically: "the name of a
- * garden space, and the name of a city if location is entered by hand". A 56dp
- * field with a 2dp outline, and no floating label, because a label that moves
- * is unreadable in glare.
- *
- * @param props.label - What it is asking for, which is always its name for a
- *        screen reader and is drawn above it unless the screen has already
- *        asked the same question in its own heading.
- * @param props.labelled - Whether to draw the label as well as announce it.
- * @param props.value - What has been typed.
- * @param props.onChange - What typing does.
- * @param props.onSubmit - What the keyboard's own go key does.
- * @param props.returnKeyType - What that key says, which is the act it runs.
- */
-export function TextField({
-  label,
-  labelled = true,
-  value,
-  onChange,
-  onSubmit,
-  returnKeyType = 'search',
-}: {
-  readonly label: string;
-  readonly labelled?: boolean;
-  readonly value: string;
-  readonly onChange: (next: string) => void;
-  readonly onSubmit: () => void;
-  readonly returnKeyType?: 'search' | 'done';
-}): React.JSX.Element {
-  const styles = useThemed(THEMES);
-  const scheme = useScheme();
-  return (
-    <View>
-      {labelled ? <Text style={styles.fieldLabel}>{label}</Text> : null}
-      <TextInput
-        accessibilityLabel={label}
-        autoCapitalize="words"
-        autoCorrect={false}
-        onChangeText={onChange}
-        onSubmitEditing={onSubmit}
-        placeholderTextColor={color('text.muted', scheme)}
-        returnKeyType={returnKeyType}
-        style={styles.field}
-        value={value}
-      />
-    </View>
   );
 }

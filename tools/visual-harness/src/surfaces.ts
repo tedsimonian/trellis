@@ -625,6 +625,25 @@ const PURPOSE_ROW = 'What this bed is for';
 /** The question that screen asks, which is step 5's own question word for word. */
 const WHAT_IS_THIS_BED_FOR = 'What is this bed for?';
 
+/**
+ * The naming row for the space itself, at the head of the same block.
+ *
+ * The caption rather than the heading, for the reason `PURPOSE_ROW` gives: the
+ * heading is whatever the garden the app ships with happens to be called.
+ */
+const SPACE_NAME_ROW = 'What you call this space';
+
+/**
+ * The one control on the naming screen, and the line this surface is known by.
+ *
+ * The question above it would say more, but the naming card asks one sentence
+ * about a space and about a container alike, so `askWhatYouCall` writes it once
+ * with the noun handed in and no file holds the whole line. The control is a
+ * literal, it is drawn on this screen and on no other, and it is what the
+ * picture is of.
+ */
+const CALL_IT_THAT = 'Call it that';
+
 /** The kicker over the place, which only the place screen draws. */
 const YOUR_GARDEN_IS_IN = 'Your garden is in';
 
@@ -1025,6 +1044,16 @@ export const APP_SURFACES: readonly AppSurface[] = [
     steps: ['Garden', PURPOSE_ROW],
   },
   {
+    name: 'garden-name',
+    summary: 'What the gardener calls a bed, on the screen the row above the purpose one opens.',
+    signedIn: true,
+    // Pushed over the Garden tab for the same reason the purpose screen is, and
+    // told apart from it by the innermost focused route.
+    titledWhen: 'Name',
+    drawnWhen: CALL_IT_THAT,
+    steps: ['Garden', SPACE_NAME_ROW],
+  },
+  {
     name: 'place',
     summary: 'Where the garden is and what its climate record says, one step behind the You tab.',
     signedIn: true,
@@ -1295,7 +1324,13 @@ export const APP_SURFACES: readonly AppSurface[] = [
     summary: 'Adding a space, step six of six: what the gardener calls it.',
     signedIn: true,
     titledWhen: 'Trellis',
-    drawnWhen: 'What do you call this space?',
+    // The control rather than the question, because the question is composed:
+    // the naming card asks the same sentence about a container and about a
+    // space, so `askWhatYouCall` writes it once with the noun handed in and no
+    // file holds the whole line. This is the last step of that flow and the
+    // only one that draws its finish control, so it recognises this screen and
+    // no other.
+    drawnWhen: 'Add this space',
     steps: [],
     gardenReadAt: 'no-garden',
     onboardingAt: 'another-space/Name',

@@ -1,17 +1,27 @@
-import type { GardenSpace, Planting, SpacePurpose } from '@trellis/domain';
+import type { Container, GardenSpace, Planting, SpacePurpose } from '@trellis/domain';
 
 /**
  * Everything about a garden the gardener already has that the account has not
  * heard yet, and how the app knows which of it that is.
  *
  * Every other write in this folder adds something: a garden, a bed, a plant.
- * These change a row that is already there. Two of them are answers the gardener
- * corrects: what a bed is for is asked at
- * setting up and corrected on the row at the foot of the space, and how many
- * plants stand in one group is corrected on the counted field over it; see
- * `purpose.ts` and `group.ts`. Both are stored on the device the moment they are
- * pressed, and until `0022_changing_a_bed_and_its_plants.sql` neither reached
- * the account, so a reinstall lost both.
+ * These change a row that is already there. Four of them are answers the
+ * gardener corrects: what they call a bed and what they call each thing in it
+ * are given at setting up and corrected on the rows at the foot of the space,
+ * what a bed is for is asked at setting up and corrected on the row under them,
+ * and how many plants stand in one group is corrected on the counted field over
+ * all three; see `naming.ts`, `purpose.ts` and `group.ts`. Each is stored on the
+ * device the moment it is pressed, and until
+ * `0022_changing_a_bed_and_its_plants.sql` and
+ * `0025_what_a_gardener_calls_a_bed.sql` none of them reached the account, so a
+ * reinstall lost the lot.
+ *
+ * **A name is the one answer something else reads.** `link-space.ts` recognises
+ * a garden written before the identities existed by four columns it argued
+ * nothing in the app could change, and one of them is the space's own name. So
+ * the record of what the account is known to call a bed is what that recognition
+ * now fingerprints against, and `space-identity.ts` is where the two meet. See
+ * the note there.
  *
  * A seed going into the ground is the third, and it arrived by a different road.
  * It is not something the gardener corrects: it is what answering a sowing job
@@ -65,6 +75,22 @@ import type { GardenSpace, Planting, SpacePurpose } from '@trellis/domain';
 /** One thing about a garden that has changed since the account last heard it. */
 export type GardenEdit =
   | {
+      readonly kind: 'name';
+      /** The space it is about, by the identifier the device knows it by. */
+      readonly spaceId: string;
+      /** What the gardener calls it, trimmed, which is what the account is told. */
+      readonly name: string;
+    }
+  | {
+      readonly kind: 'label';
+      /** The space that holds it, which is what names the row. */
+      readonly spaceId: string;
+      /** The container the name lives on, by the identifier the device knows it by. */
+      readonly containerId: string;
+      /** What the gardener calls it, trimmed. */
+      readonly label: string;
+    }
+  | {
       readonly kind: 'purpose';
       /** The space it is about, by the identifier the device knows it by. */
       readonly spaceId: string;
@@ -104,6 +130,16 @@ export type GardenEdit =
 
 /** The answers a garden states about itself, which a row is written whole with. */
 export interface GardenAnswers {
+  /**
+   * What each space and each container was last known to be called.
+   *
+   * One record for both, keyed by the device's own identifier, because it is one
+   * fact about two kinds of thing and those identifiers never collide. It is
+   * also read by `space-identity.ts` for a second job, which the note at the top
+   * of this file explains: it is the name the account still knows a bed by, and
+   * a garden written before the identities existed is recognised by it.
+   */
+  readonly names: Readonly<Record<string, string>>;
   /** What each space was last known to be for. */
   readonly purposes: Readonly<Record<string, SpacePurpose>>;
   /** How many plants each group was last known to hold. */
@@ -133,6 +169,7 @@ export interface PublishedAnswers extends GardenAnswers {
 
 /** Nothing known, which is what a run that has never seen the garden starts with. */
 export const NOTHING_PUBLISHED: PublishedAnswers = {
+  names: {},
   purposes: {},
   counts: {},
   covers: {},
@@ -151,6 +188,12 @@ export const NOTHING_PUBLISHED: PublishedAnswers = {
  */
 export function answersIn(spaces: readonly GardenSpace[]): GardenAnswers {
   return {
+    names: Object.fromEntries(
+      spaces.flatMap((space) => [
+        [space.id, space.name] as const,
+        ...space.containers.map((container) => [container.id, container.label] as const),
+      ]),
+    ),
     purposes: Object.fromEntries(
       spaces.flatMap((space) =>
         space.purpose === undefined ? [] : [[space.id, space.purpose] as const],
@@ -188,6 +231,41 @@ export function answersIn(spaces: readonly GardenSpace[]): GardenAnswers {
  */
 function isKnownPlanting(known: PublishedAnswers, plantingId: string): boolean {
   return known.counts[plantingId] !== undefined;
+}
+
+/**
+ * The name this space owes the account, or nothing.
+ *
+ * The same refusal `purposeOwed` makes below: a bed the record has never held
+ * was written whole by the flow that added it, so restating its name here would
+ * be a second write of something the account already carries.
+ *
+ * @param space - The space.
+ * @param known - What the account is known to hold.
+ * @returns The edit, or null.
+ */
+function nameOwed(space: GardenSpace, known: PublishedAnswers): GardenEdit | null {
+  const held = known.names[space.id];
+  if (held === undefined || held === space.name) return null;
+  return { kind: 'name', spaceId: space.id, name: space.name };
+}
+
+/**
+ * The name one container owes the account, or nothing.
+ *
+ * @param space - The space that holds it, which is what names the row.
+ * @param container - The container.
+ * @param known - What the account is known to hold.
+ * @returns The edit, or null.
+ */
+function labelOwed(
+  space: GardenSpace,
+  container: Container,
+  known: PublishedAnswers,
+): GardenEdit | null {
+  const held = known.names[container.id];
+  if (held === undefined || held === container.label) return null;
+  return { kind: 'label', spaceId: space.id, containerId: container.id, label: container.label };
 }
 
 /**
@@ -305,9 +383,20 @@ function plantOwes(
   ];
 }
 
-/** Whichever of the three a space owes, in the order a garden is read in. */
+/**
+ * Whichever of the five a space owes, in the order a garden is read in.
+ *
+ * What the gardener calls the bed first, then what they call each thing in it,
+ * then what the bed is for, then the plants. The two names lead because they are
+ * the gardener's own words about the thing itself rather than an answer about
+ * what happens in it, and because naming the bed is what the account has to be
+ * told before anything else on it can be recognised again; see `nameOwed` and
+ * `space-identity.ts`.
+ */
 function owedBy(space: GardenSpace, known: PublishedAnswers): readonly (GardenEdit | null)[] {
   return [
+    nameOwed(space, known),
+    ...space.containers.map((one) => labelOwed(space, one, known)),
     purposeOwed(space, known),
     ...space.plantings.flatMap((one) => plantOwes(space, one, known)),
   ];
@@ -338,6 +427,10 @@ export function editsOwed(
  */
 function withPublishedEdit(known: PublishedAnswers, edit: GardenEdit): PublishedAnswers {
   switch (edit.kind) {
+    case 'name':
+      return { ...known, names: { ...known.names, [edit.spaceId]: edit.name } };
+    case 'label':
+      return { ...known, names: { ...known.names, [edit.containerId]: edit.label } };
     case 'purpose':
       return { ...known, purposes: { ...known.purposes, [edit.spaceId]: edit.purpose } };
     case 'count':
@@ -397,6 +490,7 @@ export function knownAfter(
 ): PublishedAnswers {
   const now = answersIn(spaces);
   return sent.reduce(withPublishedEdit, {
+    names: { ...now.names, ...known.names },
     purposes: { ...now.purposes, ...known.purposes },
     counts: { ...now.counts, ...known.counts },
     covers: { ...coversOfUnseenPlants(now, known), ...known.covers },

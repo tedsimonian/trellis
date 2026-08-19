@@ -1185,6 +1185,19 @@ The row is the last thing on the Garden tab's space, under a heading of its own,
 `apps/app/src/garden/purpose.ts` holds the four answers, their order and the row; `ui/purpose-choices.tsx` is the one drawing of that question, which both step 5 and the space read, because two copies of a closed question is how two surfaces come to disagree about what a bed can be for.
 Changing it moves nothing else: `garden-plot.html` says the answer "changes what is offered next and nothing else", so `withSpacePurpose` in `day/season.ts` carries the plantings, the tasks and the diary over untouched.
 
+**What a gardener calls a bed and what they call the thing in it are the two answers the naming card draws, and archiving is not one of them.**
+`component-naming.html` states the whole surface, meaning the rows in the space's own block, the pushed screen, the 28-character cap it derives by measurement, and the strings, and it disclaims the rest by name: "It does not archive and it does not add. Removing a space or a container is a question about what happens to the plantings, the tasks and the diary entries behind it, and none of that is a naming question."
+Nothing in the design system draws archiving, so nothing here builds it, and the You row now promises only what exists.
+`apps/app/src/garden/naming.ts` decides the rows and the cap, `screens/naming-screen.tsx` draws them, and `0025_what_a_gardener_calls_a_bed.sql` is the pair of setters in the same idiom as `0022` to `0024`.
+`garden_spaces.archived_at` already exists and every write function refuses an archived space, but the read in `restore.ts` skips one outright, so archiving today would take the season and the diary with it.
+That is the question the card says is not a naming question.
+
+**A rename breaks the only way a garden written before the identities existed is recognised, so the older name travels with it.**
+`link-space.ts` recognises a bed by its name, its exposure, its placement and its cell, on the premise that nothing in the app can change any of them; a rename moves the one of the four the gardener can move, and `catch-up.ts` would then mint the whole garden a second time.
+So `identities.ts` keeps a `names` map beside the minted rows: `NamingRoute` writes what the account still calls the thing the moment before the device's own copy changes, every recognition path reads it through `accountNameFor`, and `publish-edit.ts` drops the record only once the send has landed.
+It is recorded once and never moved, because the account's own name does not move for a rename that never arrived.
+`catch-up.test.ts` holds both halves, including the duplicate garden that follows when the record is missing.
+
 **A pushed screen that finds no answer draws the ruled late card, and never returns `null`.**
 `apps/app/src/garden/missing-answer.ts` decides which of three absences it is and writes the maintainer's line; `screens/missing-answer-screen.tsx` draws it on the frame every pushed screen already uses.
 It is the pushed-screen half of the rule setting up's `MissingAnswer` states, and worse than the empty fragment that rule was written for: the bar goes with it, so there is no heading, no words and no drawn way off the screen at all.

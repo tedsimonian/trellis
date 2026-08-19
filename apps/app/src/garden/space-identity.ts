@@ -1,7 +1,7 @@
 import type { MintedGarden } from '@trellis/db/garden';
 import type { GardenSpace } from '@trellis/domain';
 
-import { mintedFor, type GardenIdentities } from './identities';
+import { type AccountNames, type GardenIdentities, mintedFor } from './identities';
 import { heldSpacesFrom, linkSpace } from './link-space';
 
 /**
@@ -37,6 +37,14 @@ export interface SpaceIdentitySteps {
   readonly readSpaces: ReadSpacesCall;
   /** Records what a garden written before the identities existed turned out to be. */
   readonly remember: (spaceId: string, minted: MintedGarden) => PromiseLike<void>;
+  /**
+   * What the account still knows a renamed space or container by.
+   *
+   * A space is recognised by the word the account holds and not by the word on
+   * the screen, because a gardener may now call a bed something else. See
+   * `link-space.ts` and `accountNameFor` in `identities.ts`.
+   */
+  readonly readAccountNames: () => PromiseLike<AccountNames>;
 }
 
 /**
@@ -68,7 +76,12 @@ export async function mintedForSpace(
 ): Promise<MintedGarden | null> {
   const held = mintedFor(await steps.readIdentities(), space.id);
   if (held !== null) return held;
-  const linked = linkSpace(space, cellKey, heldSpacesFrom(await answered(steps.readSpaces)));
+  const linked = linkSpace(
+    space,
+    cellKey,
+    heldSpacesFrom(await answered(steps.readSpaces)),
+    await steps.readAccountNames(),
+  );
   if (linked === null) return null;
   await steps.remember(space.id, linked);
   return linked;

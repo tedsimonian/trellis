@@ -370,6 +370,7 @@ const VIEW: SpaceView = {
   outstanding: 0,
   empty: false,
   purpose: null,
+  names: [],
 };
 
 /** The instant the opened space is drawn at, which nothing here depends on. */

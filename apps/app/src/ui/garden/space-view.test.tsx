@@ -7,6 +7,7 @@ import type { QuietContainer } from '../../garden/attention';
 import { ASKING_TODAY } from '../../garden/copy';
 import { gardenSpaceOf } from '../../garden/garden.test-helper';
 import type { PlantGroup } from '../../garden/group';
+import { nameRows, type NameTarget } from '../../garden/naming';
 import { plotScene } from '../../garden/plot';
 import type { SpaceView } from '../../garden/screen';
 import { ThemeProvider } from '../../theme';
@@ -113,6 +114,7 @@ const VIEW: SpaceView = {
   outstanding: 0,
   empty: false,
   purpose: null,
+  names: nameRows(SPACE),
 };
 
 /** What the heading over a shortlisted drawing counts, on the surface below. */
@@ -172,6 +174,7 @@ async function drawTheSpace(
   scheme: ColorScheme,
   space: SpaceView = VIEW,
   onOpenGroup: ((plantingId: string) => void) | null = null,
+  onOpenName: ((target: NameTarget) => void) | null = null,
 ): Promise<void> {
   palette.scheme = scheme;
   await render(
@@ -180,6 +183,7 @@ async function drawTheSpace(
         at={new Date('2027-04-15T09:00:00Z')}
         onMark={() => undefined}
         onOpenGroup={onOpenGroup}
+        onOpenName={onOpenName}
         space={space}
         units={METRIC}
       />
@@ -250,6 +254,22 @@ function panelElement(): Drawn {
   const panel = screen.getByText(QUIET_HEADING).parent?.parent;
   if (panel === null || panel === undefined) throw new Error('The quiet panel drew no container.');
   return panel;
+}
+
+/**
+ * What a screen reader hears on one row of the block, which is how it is found.
+ *
+ * The row joins its label and its caption, so naming one by its label alone
+ * would find nothing.
+ *
+ * @param label - What the row is called.
+ * @returns The name to press by.
+ * @throws {Error} When the block draws no row with that label.
+ */
+function rowNamed(label: string): string {
+  const row = VIEW.names.find((held) => held.label === label);
+  if (row === undefined) throw new Error(`The block draws no row called ${label}.`);
+  return `${row.label}, ${row.caption}`;
 }
 
 describe.each(SCHEMES)('the opened space as it draws itself in %s', (scheme) => {
@@ -379,5 +399,38 @@ describe.each(SCHEMES)('a group chip as the control on its group, in %s', (schem
     await userEvent.press(screen.getByText('2 tomatoes'));
 
     expect(opened).toStrictEqual(['pot']);
+  });
+});
+
+describe('the naming rows in the block under a space', () => {
+  it('opens the thing the row stands for, and never the one under it', async () => {
+    // What makes the screen reachable by a person rather than only callable. A
+    // space and everything in it are named from one block, so the row has to
+    // carry which of them it is about; a row that opened the space would rename
+    // the wrong thing from the right screen.
+    const opened: NameTarget[] = [];
+    await drawTheSpace('light', VIEW, null, (target) => {
+      opened.push(target);
+    });
+
+    const [space, container] = VIEW.names;
+    if (space === undefined || container === undefined) {
+      throw new Error('The block drew no row for the space and the thing in it.');
+    }
+    await userEvent.press(screen.getByRole('button', { name: rowNamed(space.label) }));
+    await userEvent.press(screen.getByRole('button', { name: rowNamed(container.label) }));
+
+    expect(opened).toStrictEqual([space.target, container.target]);
+  });
+
+  it('draws a row that leads nowhere as the statement it is', async () => {
+    // The rule every row on this tab keeps: the chevron follows the handler, so
+    // a naming row with nothing behind it is not a control at all.
+    await drawTheSpace('light');
+
+    const [space] = VIEW.names;
+    if (space === undefined) throw new Error('The block drew no row for the space.');
+    expect(screen.getByText(space.label)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: rowNamed(space.label) })).toBeNull();
   });
 });

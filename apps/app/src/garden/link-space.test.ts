@@ -2,6 +2,7 @@ import type { GardenSpace } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { gardenSpaceOf } from './garden.test-helper';
+import { NO_ACCOUNT_NAMES } from './identities';
 import { heldSpacesFrom, linkSpace, type HeldSpace } from './link-space';
 
 /**
@@ -50,7 +51,7 @@ describe('linkSpace', () => {
   it('names the row the phone itself wrote', () => {
     const held = [heldSpace('row-space', SPACE.name, [BED])];
 
-    expect(linkSpace(SPACE, CELL_KEY, held)).toStrictEqual({
+    expect(linkSpace(SPACE, CELL_KEY, held, NO_ACCOUNT_NAMES)).toStrictEqual({
       space: 'row-space',
       // The place the row sits in, which is what a bed described later joins.
       location: PLACE_ROW,
@@ -58,10 +59,56 @@ describe('linkSpace', () => {
     });
   });
 
+  it('names the row by what the account still calls the space, not by what the gardener does', () => {
+    // A rename that has not reached the account yet. The name is one of the
+    // four things a space is recognised by, so reading the word on the screen
+    // would leave this bed answering to nothing at all.
+    const renamed: GardenSpace = { ...SPACE, name: 'Back beds' };
+    const held = [heldSpace('row-space', SPACE.name, [BED])];
+
+    expect(linkSpace(renamed, CELL_KEY, held, { [SPACE.id]: SPACE.name })).toStrictEqual({
+      space: 'row-space',
+      location: PLACE_ROW,
+      containers: { 'space-1-bed': 'row-bed' },
+    });
+  });
+
+  it('names a container by what the account still calls it, for the same reason', () => {
+    const [bed] = SPACE.containers;
+    if (bed === undefined) throw new Error('The fixture holds nothing to grow in.');
+    const relabelled: GardenSpace = {
+      ...SPACE,
+      containers: [{ ...bed, label: 'Bed one' }],
+    };
+    const held = [heldSpace('row-space', SPACE.name, [BED])];
+
+    expect(linkSpace(relabelled, CELL_KEY, held, { [bed.id]: bed.label })).toStrictEqual({
+      space: 'row-space',
+      location: PLACE_ROW,
+      containers: { 'space-1-bed': 'row-bed' },
+    });
+  });
+
+  it("names the space but no container where nothing wrote the container's older name down", () => {
+    // The half that still works: the bed is recognised, so what it is for and
+    // what the plants in it are doing still reach the account, and only the
+    // container's own name has nothing to be written on.
+    const [bed] = SPACE.containers;
+    if (bed === undefined) throw new Error('The fixture holds nothing to grow in.');
+    const relabelled: GardenSpace = { ...SPACE, containers: [{ ...bed, label: 'Bed one' }] };
+    const held = [heldSpace('row-space', SPACE.name, [BED])];
+
+    expect(linkSpace(relabelled, CELL_KEY, held, NO_ACCOUNT_NAMES)).toStrictEqual({
+      space: 'row-space',
+      location: PLACE_ROW,
+      containers: {},
+    });
+  });
+
   it('names nothing where the gardener has no such space', () => {
     const held = [heldSpace('row-space', 'A bed somewhere else', [BED])];
 
-    expect(linkSpace(SPACE, CELL_KEY, held)).toBeNull();
+    expect(linkSpace(SPACE, CELL_KEY, held, NO_ACCOUNT_NAMES)).toBeNull();
   });
 
   it('names nothing where the space is at another place', () => {
@@ -70,7 +117,7 @@ describe('linkSpace', () => {
       locations: { id: 'row-place-elsewhere', climate_cell_key: '51.51,-0.13' },
     };
 
-    expect(linkSpace(SPACE, CELL_KEY, [elsewhere])).toBeNull();
+    expect(linkSpace(SPACE, CELL_KEY, [elsewhere], NO_ACCOUNT_NAMES)).toBeNull();
   });
 
   it('names nothing where two rows answer to the same description', () => {
@@ -81,7 +128,7 @@ describe('linkSpace', () => {
 
     // Two beds alike in everything recorded are two beds this cannot tell
     // apart, and choosing one would be inventing a fact about the garden.
-    expect(linkSpace(SPACE, CELL_KEY, held)).toBeNull();
+    expect(linkSpace(SPACE, CELL_KEY, held, NO_ACCOUNT_NAMES)).toBeNull();
   });
 
   it('names the space but no container where two containers are alike', () => {
@@ -89,7 +136,7 @@ describe('linkSpace', () => {
 
     // The space is still recognised, and a plant into that bed then finds no
     // identity and stays on the device. The rest of the space keeps working.
-    expect(linkSpace(SPACE, CELL_KEY, held)).toStrictEqual({
+    expect(linkSpace(SPACE, CELL_KEY, held, NO_ACCOUNT_NAMES)).toStrictEqual({
       space: 'row-space',
       location: PLACE_ROW,
       containers: {},
@@ -97,7 +144,7 @@ describe('linkSpace', () => {
   });
 
   it('names nothing where the answer says the gardener owns nothing', () => {
-    expect(linkSpace(SPACE, CELL_KEY, [])).toBeNull();
+    expect(linkSpace(SPACE, CELL_KEY, [], NO_ACCOUNT_NAMES)).toBeNull();
   });
 });
 

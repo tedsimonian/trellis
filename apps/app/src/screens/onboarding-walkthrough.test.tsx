@@ -175,6 +175,8 @@ function emptyStore(): SeasonHandle {
       planted = season;
     },
     setPurpose: () => undefined,
+    setSpaceName: () => undefined,
+    setContainerLabel: () => undefined,
     setCount: () => undefined,
     addPlanting: () => undefined,
     sow: () => undefined,
