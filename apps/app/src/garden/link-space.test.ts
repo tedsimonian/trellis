@@ -17,6 +17,9 @@ import { heldSpacesFrom, linkSpace, type HeldSpace } from './link-space';
 /** The cell the gardens below all sit in, which the space's own season names. */
 const CELL_KEY = '44.98,-93.26';
 
+/** What the database calls the place every row below sits in. */
+const PLACE_ROW = 'row-place';
+
 /** One garden of one bed, as the device's own copy holds it. */
 function deviceSpace(id: string, name: string): GardenSpace {
   return gardenSpaceOf({
@@ -33,7 +36,7 @@ function heldSpace(id: string, name: string, containers: HeldSpace['containers']
     name,
     exposure: 'outdoor',
     placement: 'backyard',
-    locations: { climate_cell_key: CELL_KEY },
+    locations: { id: PLACE_ROW, climate_cell_key: CELL_KEY },
     containers,
   };
 }
@@ -49,6 +52,8 @@ describe('linkSpace', () => {
 
     expect(linkSpace(SPACE, CELL_KEY, held)).toStrictEqual({
       space: 'row-space',
+      // The place the row sits in, which is what a bed described later joins.
+      location: PLACE_ROW,
       containers: { 'space-1-bed': 'row-bed' },
     });
   });
@@ -62,7 +67,7 @@ describe('linkSpace', () => {
   it('names nothing where the space is at another place', () => {
     const elsewhere: HeldSpace = {
       ...heldSpace('row-space', SPACE.name, [BED]),
-      locations: { climate_cell_key: '51.51,-0.13' },
+      locations: { id: 'row-place-elsewhere', climate_cell_key: '51.51,-0.13' },
     };
 
     expect(linkSpace(SPACE, CELL_KEY, [elsewhere])).toBeNull();
@@ -84,7 +89,11 @@ describe('linkSpace', () => {
 
     // The space is still recognised, and a plant into that bed then finds no
     // identity and stays on the device. The rest of the space keeps working.
-    expect(linkSpace(SPACE, CELL_KEY, held)).toStrictEqual({ space: 'row-space', containers: {} });
+    expect(linkSpace(SPACE, CELL_KEY, held)).toStrictEqual({
+      space: 'row-space',
+      location: PLACE_ROW,
+      containers: {},
+    });
   });
 
   it('names nothing where the answer says the gardener owns nothing', () => {

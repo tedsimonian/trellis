@@ -117,7 +117,8 @@ function readSpacesOver(db: ProbeDatabase): ReadSpacesCall {
     const rows = await db.query<Record<string, unknown>>(
       `SELECT s.id::text AS id, s.name, s.exposure::text AS exposure,
               s.placement::text AS placement,
-              jsonb_build_object('climate_cell_key', l.climate_cell_key) AS locations,
+              jsonb_build_object(
+                'id', l.id::text, 'climate_cell_key', l.climate_cell_key) AS locations,
               coalesce((SELECT jsonb_agg(jsonb_build_object(
                           'id', c.id::text, 'kind', c.kind::text, 'label', c.label))
                         FROM containers c WHERE c.garden_space_id = s.id), '[]'::jsonb) AS containers

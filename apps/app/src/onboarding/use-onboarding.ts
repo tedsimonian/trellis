@@ -8,7 +8,8 @@ import type {
 import * as Device from 'expo-location';
 import { useReducer } from 'react';
 
-import { rememberSpace } from '../garden/identity-store';
+import { placeFor } from '../garden/identities';
+import { readIdentities, rememberSpace } from '../garden/identity-store';
 import { readMeasuredCell, rememberMeasuredCell } from '../garden/measured-cell-store';
 import { mintOneAtATime } from '../garden/minting';
 import { NO_MEASUREMENT } from '../garden/measured-cells';
@@ -29,8 +30,15 @@ import {
 import type { CarriedAnswers } from './carry-over';
 import { backFrom, firstCursor, nextAfter, TOWN_CURSOR, type Cursor } from './flow';
 import { placeFromDevice, searchPlaces, type DeviceFix } from './geocode';
-import { postGarden } from './post-garden';
-import { finishGarden, mintedIn, notWritten, writeGarden } from './publish';
+import { postGarden, postSpace } from './post-garden';
+import {
+  finishGarden,
+  mintedIn,
+  notWritten,
+  writeGarden,
+  writeSpace,
+  type GardenWriteOutcome,
+} from './publish';
 import { climateFor, forecastFor, plannedSeason } from './season-for';
 import { isComplete, spaceFrom, type CompletedAnswers } from './space';
 import type { FlowKind } from './steps';
@@ -524,6 +532,12 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
    * has none to send and none it could honestly work out, and the garden stays
    * whole on the phone exactly as it would have.
    *
+   * **The second flow reaches this only where it has no place to join.** A bed
+   * joining a place the account already holds goes through `add_space`, which
+   * takes no cell at all because the place it names already carries one. So the
+   * handset that measured nothing now loses a bed only when it also cannot name
+   * the garden's place; see `handOver`.
+   *
    * @param answers - Every answer the gardener gave.
    * @returns The measured cell, or null.
    */
@@ -531,6 +545,50 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     state.kind === 'another-space'
       ? await readMeasuredCell(answers.place.climate.cell_key)
       : answers.place.climate;
+
+  /**
+   * Hands one space to the account: into the place it already holds, or with a
+   * place of its own.
+   *
+   * **A bed joins the place the garden is already known by.** `create_garden`
+   * mints a fresh `locations` row on every call, so calling it for every bed
+   * leaves a gardener with four rows describing the one place this product
+   * itself never asks them for twice. `add_space` is the write for a bed, and
+   * `garden/identities.ts` is what can name the place.
+   *
+   * **Setting up never takes that route**, whatever the ledger holds: a
+   * gardener at the first flow has no garden, so there is no place of theirs a
+   * bed could join, and a place left over from a garden this handset no longer
+   * draws is not one to attach a new garden to.
+   *
+   * A ledger that names no place at all falls back to the write that makes one,
+   * which is a garden that never reached the account and a garden whose
+   * identities were never kept. Both are a handset with nothing to attach to.
+   *
+   * @param space - The space the gardener just described.
+   * @param answers - Every answer they gave.
+   * @returns Whether the account now holds it.
+   */
+  const handOver = async (
+    space: GardenSpace,
+    answers: CompletedAnswers,
+  ): Promise<GardenWriteOutcome> => {
+    const place = state.kind === 'another-space' ? placeFor(await readIdentities()) : null;
+    if (place !== null) {
+      return await writeSpace(postSpace, { space, location: place, crops: plantedCrops(space) });
+    }
+    const cell = await measuredCell(answers);
+    if (cell === null) return notWritten(NO_MEASUREMENT);
+    return await writeGarden(postGarden, {
+      space,
+      cell,
+      crops: plantedCrops(space),
+      // The week step 6 asked for, written with the garden it planned. It is the
+      // one answer a rebuild has to spend rather than guess, so a garden read
+      // back onto a new handset needs it to have travelled.
+      timeBudget: answers.timeBudget,
+    });
+  };
 
   const finish = async (): Promise<void> => {
     const { answers } = state;
@@ -562,21 +620,12 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
       // has not reached yet and the gardener would end up with two gardens.
       publish: async () =>
         mintOneAtATime(async () => {
-          const cell = await measuredCell(answers);
-          if (cell === null) return notWritten(NO_MEASUREMENT);
-          const written = await writeGarden(postGarden, {
-            space,
-            cell,
-            crops: plantedCrops(space),
-            // The week step 6 asked for, written with the garden it planned. It
-            // is the one answer a rebuild has to spend rather than guess, so a
-            // garden read back onto a new handset needs it to have travelled.
-            timeBudget: answers.timeBudget,
-          });
+          const written = await handOver(space, answers);
           // What the database calls the rows it just wrote, written down beside
           // the garden. Without it the app holds no identifier for the container
           // a later plant would go into, which is what stopped adding one from
-          // ever reaching the database. See `garden/identities.ts`.
+          // ever reaching the database, and no identifier for the place a later
+          // bed joins. See `garden/identities.ts`.
           const minted = mintedIn(written);
           if (minted !== null) await rememberSpace(space.id, minted);
           return written;

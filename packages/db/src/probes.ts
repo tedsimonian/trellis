@@ -1,6 +1,12 @@
 import { PGlite } from '@electric-sql/pglite';
 
-import type { MintedGarden, NewGarden, NewPlanting, NewPlantingInSpace } from './garden.js';
+import type {
+  MintedGarden,
+  NewGarden,
+  NewPlanting,
+  NewPlantingInSpace,
+  NewSpace,
+} from './garden.js';
 import { loadAuthShim, loadMigrations } from './migrations.js';
 
 /**
@@ -1523,10 +1529,12 @@ async function mintedBy(db: PGlite, garden: NewGarden): Promise<MintedGarden> {
  * caller holds the first of the two columns a planting carries. That it hands
  * back each container's under the name the caller's own document gave it, so
  * the caller holds the second without ever having to guess or read one back.
- * That `add_planting` takes a plant addressed by nothing but those two, which
- * is what the app can actually supply. And that the plant is then in the
- * database, which is the whole point: it is no longer only on the handset, so
- * losing the handset no longer loses it.
+ * That it hands back the place it minted, which is the identity `add_space`
+ * takes and the one a bed described afterwards would otherwise mint a second
+ * copy of. That `add_planting` takes a plant addressed by nothing but those
+ * two, which is what the app can actually supply. And that the plant is then in
+ * the database, which is the whole point: it is no longer only on the handset,
+ * so losing the handset no longer loses it.
  *
  * Every identifier here is one Postgres minted and the probe read; not one of
  * them is written down in this file.
@@ -1550,6 +1558,15 @@ async function probeGardenIdentities(db: PGlite): Promise<ProbeResult[]> {
     db,
     `SELECT (count(*) = 1)::int::text AS count FROM containers
       WHERE id = '${container}' AND garden_space_id = '${minted.space}';`,
+  );
+  const namesPlace = await countRows(
+    db,
+    `SELECT (count(*) = 1)::int::text AS count
+       FROM locations l JOIN garden_spaces s ON s.location_id = l.id
+      WHERE l.id = '${minted.location ?? ''}'
+        AND s.id = '${minted.space}'
+        AND l.profile_id = '${PROFILE_B}'
+        AND l.label = '${IDENTITY_PLACE}';`,
   );
 
   await signIn(db, PROFILE_B);
@@ -1584,6 +1601,11 @@ async function probeGardenIdentities(db: PGlite): Promise<ProbeResult[]> {
       'create_garden: the container its identities name is the container it wrote',
       'allowed',
       namesContainer,
+    ),
+    counted(
+      'create_garden: the place its identities name is the place it minted',
+      'allowed',
+      namesPlace,
     ),
     added,
     counted(
@@ -1864,6 +1886,197 @@ async function probeSecondSpace(db: PGlite): Promise<ProbeResult[]> {
       'rejected',
       retiredStaysRetired,
     ),
+  ];
+}
+
+/** What the gardener calls the bed they join to the place they already have. */
+const JOINED_BED_NAME = 'A bed in the place already given';
+
+/**
+ * A bed for a place that already exists, in the document `add_space` takes.
+ *
+ * The place is filled in by the caller below, because it is an identity
+ * Postgres minted rather than anything a fixture can state. Everything else
+ * differs from the beds above in the columns the flow decides, so a read-back
+ * can say which bed it found rather than counting rows and hoping.
+ *
+ * `time_budget` is not a field of this document and is sent all the same. It is
+ * how the probes state that a key the function does not name is ignored rather
+ * than written: the week is the gardener's answer to a question a bed never
+ * asks, and a bed that could rewrite it would let a stale handset overwrite an
+ * answer they have since corrected.
+ *
+ * @param place - The `locations` row it joins.
+ * @returns The document.
+ */
+function probeBed(place: string): NewSpace & { readonly time_budget: string } {
+  return {
+    location_id: place,
+    time_budget: 'ten_minutes',
+    space: { ...PROBE_GARDEN.space, name: JOINED_BED_NAME, purpose: 'trying_it' },
+    greenhouse: null,
+    containers: [
+      {
+        key: 'trough',
+        kind: 'grow_bag',
+        label: 'one grow bag',
+        depth_cm: 25,
+        volume_l: 40,
+        growing_medium: 'soilless_potting_mix',
+        quantity: 1,
+      },
+    ],
+    plantings: PROBE_GARDEN.plantings.map((planting) => ({
+      ...planting,
+      container_key: 'trough',
+    })),
+  };
+}
+
+/** One bed, as the argument of an `add_space` call. */
+function asBedArgument(bed: NewSpace): string {
+  return `$bed$${JSON.stringify(bed)}$bed$::jsonb`;
+}
+
+/** A place nothing at all names, so a caller cannot tell it from one that is not theirs. */
+const NO_SUCH_PLACE = '99999999-9999-4999-8999-999999999999';
+
+/**
+ * The bed that joins the place a gardener already gave, and the six things that
+ * make it safe to let a phone write one.
+ *
+ * `create_garden` mints a `locations` row on every call, and the flow that adds
+ * a bed used to be `create_garden` again, so a gardener with four beds had four
+ * rows for the one town they typed once. `apps/app/src/you/place.ts` calls that
+ * place an account fact and `onboarding/carry-over.ts` never asks for it twice,
+ * so the database was disagreeing with the product about what a garden is.
+ * `0021_add_space.sql` is the write that stops it, and
+ * `apps/app/src/garden/one-place-for-every-bed.test.ts` is where three beds are
+ * shown ending up with one place.
+ *
+ * That the place is found by its identifier and the caller's own profile in one
+ * predicate, so a bed cannot be hung off somebody else's town, and a place that
+ * is not theirs is refused in the same words one that does not exist gets. That
+ * the bed itself lands whole, joined the whole way down, in that same row. That
+ * describing it adds no place at all, which is the count the whole change is
+ * about. That the beds already there keep every plant they had. That a key the
+ * document does not name is ignored, which is what keeps the gardener's week
+ * theirs. And that a stranger reads none of it.
+ */
+async function probeAddSpace(db: PGlite): Promise<ProbeResult[]> {
+  await asOwner(db);
+  const place = await idOf(
+    db,
+    `SELECT l.id::text AS id FROM locations l
+      JOIN garden_spaces s ON s.location_id = l.id
+     WHERE s.profile_id = '${PROFILE_A}' AND l.label = '${PROBE_PLACE}'
+     ORDER BY s.created_at LIMIT 1;`,
+  );
+  const placesBefore = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM locations WHERE profile_id = '${PROFILE_A}';`,
+  );
+  const plantsBefore = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM plantings p
+       JOIN garden_spaces s ON s.id = p.garden_space_id
+      WHERE s.profile_id = '${PROFILE_A}';`,
+  );
+
+  await signedOut(db);
+  const anonymous = await probe(
+    db,
+    'add_space: no session at all',
+    'rejected',
+    `SELECT add_space(${asBedArgument(probeBed(place))});`,
+  );
+
+  // The same document, sent by the gardener next door. It names a real place,
+  // so the only thing refusing it is ownership.
+  await signIn(db, PROFILE_B);
+  const stranger = await probe(
+    db,
+    'add_space: a place belonging to somebody else',
+    'rejected',
+    `SELECT add_space(${asBedArgument(probeBed(place))});`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const nowhere = await probe(
+    db,
+    'add_space: a place nothing at all names',
+    'rejected',
+    `SELECT add_space(${asBedArgument(probeBed(NO_SUCH_PLACE))});`,
+  );
+  const glassOutdoors = await probe(
+    db,
+    'add_space: an outdoor bed carrying a greenhouse profile',
+    'rejected',
+    `SELECT add_space(${asBedArgument({ ...probeBed(place), greenhouse: GLASS_OUTDOORS.greenhouse })});`,
+  );
+  const described = await probe(
+    db,
+    'add_space: the gardener describes a bed in the place they already gave',
+    'allowed',
+    `SELECT add_space(${asBedArgument(probeBed(place))});`,
+  );
+
+  await asOwner(db);
+  // The new bed, joined the whole way down and named by the columns the flow
+  // decided rather than by an identifier. It is in the place the first bed sits
+  // in, which is the whole of what this write is for.
+  const joinedBed = await countRows(
+    db,
+    `SELECT (count(*) = 1)::int::text AS count
+       FROM garden_spaces s
+       JOIN containers  c ON c.garden_space_id = s.id
+       JOIN plantings   p ON p.container_id = c.id
+      WHERE s.profile_id = '${PROFILE_A}'
+        AND s.name = '${JOINED_BED_NAME}'
+        AND s.purpose = 'trying_it'
+        AND s.location_id = '${place}'
+        AND c.kind = 'grow_bag'
+        AND p.crop_id = '${CROP_RADISH}';`,
+  );
+  // No place was added, which is the count the change is about. The four
+  // refusals above left nothing behind either: a function that raises rolls its
+  // whole statement back.
+  const placesHeld = await countRows(
+    db,
+    `SELECT (count(*) = ${String(placesBefore)})::int::text AS count
+       FROM locations WHERE profile_id = '${PROFILE_A}';`,
+  );
+  const bedsUntouched = await countRows(
+    db,
+    `SELECT (count(*) = ${String(plantsBefore + 1)})::int::text AS count
+       FROM plantings p JOIN garden_spaces s ON s.id = p.garden_space_id
+      WHERE s.profile_id = '${PROFILE_A}';`,
+  );
+  // The week the gardener answered at setting up, which the document tried to
+  // move and could not.
+  const ownWeek = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM profiles
+      WHERE id = '${PROFILE_A}' AND weekly_time_budget = 'thirty_minutes';`,
+  );
+
+  await signIn(db, PROFILE_B);
+  const strangerReads = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM garden_spaces WHERE name = '${JOINED_BED_NAME}';`,
+  );
+
+  return [
+    anonymous,
+    stranger,
+    nowhere,
+    glassOutdoors,
+    described,
+    counted('add_space: the bed it wrote, in the place already given', 'allowed', joinedBed),
+    counted('locations: describing a bed adds no place', 'allowed', placesHeld),
+    counted('plantings: every bed already there keeps its plants', 'allowed', bedsUntouched),
+    counted('profiles: a bed cannot rewrite the week the gardener answered', 'allowed', ownWeek),
+    counted('garden_spaces: a stranger reads that bed', 'rejected', strangerReads),
   ];
 }
 
@@ -2341,6 +2554,7 @@ export async function runProbes(): Promise<ProbeReport> {
       ...(await probeGardenIdentities(db)),
       ...(await probeGardenReadBack(db)),
       ...(await probeSecondSpace(db)),
+      ...(await probeAddSpace(db)),
       ...(await probePushDevices(db)),
       ...(await probeDigestPreference(db)),
       ...(await probeNotifications(db)),

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-import { postGarden } from '../onboarding/post-garden';
+import { postGarden, postSpace } from '../onboarding/post-garden';
 import { useClock } from '../use-clock';
 import { useSeasonStore } from '../use-season';
 
@@ -44,6 +44,7 @@ export function useGardenCatchUp(): void {
           readIdentities,
           readSpaces: readOwnSpaces,
           createGarden: postGarden,
+          addSpace: postSpace,
           remember: rememberSpace,
         },
         {

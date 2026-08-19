@@ -44,7 +44,7 @@ const READ_TIMEOUT_MS = 10_000;
  */
 const GARDEN_COLUMNS = [
   'id,name,exposure,placement,purpose,aspect_degrees,sun_hours_estimate,shade_level,grow_light,created_at',
-  'locations!inner(label,latitude,longitude,timezone,country,admin1,source,climate_cell_key)',
+  'locations!inner(id,label,latitude,longitude,timezone,country,admin1,source,climate_cell_key)',
   'containers(id,kind,label,depth_cm,volume_l,growing_medium,quantity)',
   'plantings(id,container_id,cultivar,quantity,source,status,current_stage_key,stage_entered_at,started_at,planting_year_index,crops!inner(slug))',
 ].join(',');

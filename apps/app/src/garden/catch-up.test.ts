@@ -1,10 +1,10 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { MintedGarden, NewGarden } from '@trellis/db/garden';
+import type { MintedGarden, NewSpaceContents } from '@trellis/db/garden';
 import type { ClimateCell, GardenSpace } from '@trellis/domain';
 import { describe, expect, it, vi } from 'vitest';
 
 import { loadSeason } from '../day/season';
-import { writeGarden, type CreateGardenCall } from '../onboarding/publish';
+import { writeGarden, type AddSpaceCall, type CreateGardenCall } from '../onboarding/publish';
 
 import { catchUpGarden, catchUpPlan, outstandingSpaces, type CatchUpSteps } from './catch-up';
 import { curatedCrop, gardenSpaceOf } from './garden.test-helper';
@@ -39,7 +39,7 @@ interface AccountRow {
   readonly name: string;
   readonly exposure: string;
   readonly placement: string;
-  readonly locations: { readonly climate_cell_key: string | null };
+  readonly locations: { readonly id: string; readonly climate_cell_key: string | null };
   readonly containers: readonly {
     readonly id: string;
     readonly kind: string;
@@ -50,9 +50,16 @@ interface AccountRow {
 /** A stand-in account: what it holds, and how many times anything minted. */
 interface Account {
   readonly rows: AccountRow[];
-  /** How many times `create_garden` was called, which is what must not run away. */
+  /**
+   * How many places `create_garden` minted, which is what must not run away.
+   *
+   * One per call, because that is what the function does. It is the count both
+   * failures show up in: a garden written twice, and a garden whose every bed
+   * brought its own copy of the one place the gardener typed.
+   */
   minted: () => number;
   readonly createGarden: CreateGardenCall;
+  readonly addSpace: AddSpaceCall;
   readonly readSpaces: CatchUpSteps['readSpaces'];
 }
 
@@ -76,11 +83,13 @@ function spaceOf(id: string, name: string): GardenSpace {
  */
 function accountOf(options: { holdRead?: Promise<void>; refuseRead?: string } = {}): Account {
   const rows: AccountRow[] = [];
-  let calls = 0;
-  const createGarden: CreateGardenCall = (garden: NewGarden) => {
-    calls += 1;
-    const id = `row-${String(calls)}`;
-    const containers = garden.containers.map((container, at) => ({
+  /** Each place it holds, under the climate cell the call that minted it named. */
+  const places = new Map<string, string | null>();
+
+  /** One space written into a place that exists, which is what both writes end in. */
+  const write = (place: string, contents: NewSpaceContents): MintedGarden => {
+    const id = `row-${String(rows.length + 1)}`;
+    const containers = contents.containers.map((container, at) => ({
       id: `${id}-c${String(at)}`,
       kind: container.kind,
       label: container.label,
@@ -88,22 +97,38 @@ function accountOf(options: { holdRead?: Promise<void>; refuseRead?: string } = 
     }));
     rows.push({
       id,
-      name: garden.space.name,
-      exposure: garden.space.exposure,
-      placement: garden.space.placement,
-      locations: { climate_cell_key: garden.climate_cell.cell_key },
+      name: contents.space.name,
+      exposure: contents.space.exposure,
+      placement: contents.space.placement,
+      locations: { id: place, climate_cell_key: places.get(place) ?? null },
       containers,
     });
-    const minted: MintedGarden = {
+    return {
       space: id,
+      location: place,
       containers: Object.fromEntries(containers.map((row) => [row.key, row.id])),
     };
-    return Promise.resolve({ data: minted, error: null });
   };
+
+  const createGarden: CreateGardenCall = (garden) => {
+    const place = `place-${String(places.size + 1)}`;
+    places.set(place, garden.climate_cell.cell_key);
+    return Promise.resolve({ data: write(place, garden), error: null });
+  };
+  // The function refuses a place the caller does not own, and a place nothing
+  // holds is the same answer; see `0021_add_space.sql`.
+  const addSpace: AddSpaceCall = (space) =>
+    Promise.resolve(
+      places.has(space.location_id)
+        ? { data: write(space.location_id, space), error: null }
+        : { data: null, error: { message: 'this gardener has no place with that identifier' } },
+    );
+
   return {
     rows,
-    minted: () => calls,
+    minted: () => places.size,
     createGarden,
+    addSpace,
     readSpaces: async () => {
       await (options.holdRead ?? Promise.resolve());
       if (options.refuseRead !== undefined)
@@ -127,6 +152,7 @@ function handsetOn(account: Account, start: GardenLedger = NO_LEDGER): Handset {
       readIdentities: () => Promise.resolve(ledger.spaces),
       readSpaces: account.readSpaces,
       createGarden: account.createGarden,
+      addSpace: account.addSpace,
       remember: (spaceId: string, minted: MintedGarden) => {
         ledger = withSpaceIdentity(ledger, spaceId, minted);
         return Promise.resolve();
@@ -316,9 +342,30 @@ describe('the four ways one garden could become two', () => {
       linked: [alreadyThere.id],
       waiting: [],
     });
-    expect(account.minted()).toBe(2);
+    // Two beds and one place. The bed that was recognised named the place its
+    // row sits in, so the bed handed over joined it rather than bringing a
+    // second copy of the one town the gardener typed.
+    expect(account.rows).toHaveLength(2);
+    expect(account.minted()).toBe(1);
     expect(handset.ledger().spaces[alreadyThere.id]?.space).toBe('row-1');
     expect(handset.ledger().spaces[outstanding.id]?.space).toBe('row-2');
+  });
+
+  it('hands over one place however many beds the handset held', async () => {
+    const account = accountOf();
+    const handset = handsetOn(account);
+    const beds = ['one', 'two', 'three'].map((which) =>
+      spaceOf(`space-of-three-${which}`, `Bed ${which} of three`),
+    );
+
+    const outcome = await catchUpGarden(handset.steps, gardenOf(beds));
+
+    expect(outcome.written).toStrictEqual(beds.map((bed) => bed.id));
+    expect(account.rows).toHaveLength(3);
+    // The first bed of the run makes the place and the two after it join it,
+    // which is why the place has to be carried through the run: the ledger read
+    // that opened it was made before any of them existed.
+    expect(account.minted()).toBe(1);
   });
 });
 
@@ -393,7 +440,7 @@ describe('the plan a run is worked out from', () => {
         name: 'The bed',
         exposure: linked.exposure,
         placement: linked.placement,
-        locations: { climate_cell_key: CELL.cell_key },
+        locations: { id: 'place-1', climate_cell_key: CELL.cell_key },
         containers: [],
       },
     ]);
@@ -405,5 +452,19 @@ describe('the plan a run is worked out from', () => {
     // is minted a garden of its own instead of stealing the first one's.
     expect(plan.pool).toStrictEqual([]);
     expect(plan.alike).toStrictEqual([]);
+    // And the ledger names no place, because it was written before a place
+    // travelled. A run that cannot name one writes a garden rather than a bed.
+    expect(plan.place).toBeNull();
+  });
+
+  it('reads the place off a ledger that names one', () => {
+    const space = spaceOf('space-placed', 'A bed');
+    const ledger = withSpaceIdentity(NO_LEDGER, space.id, {
+      space: 'row-1',
+      location: 'place-1',
+      containers: {},
+    });
+
+    expect(catchUpPlan([], ledger.spaces, [], CELL.cell_key).place).toBe('place-1');
   });
 });

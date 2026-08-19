@@ -1,5 +1,11 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { newGarden, type MintedGarden, type NewGarden } from '@trellis/db/garden';
+import {
+  newGarden,
+  newSpace,
+  type MintedGarden,
+  type NewGarden,
+  type NewSpace,
+} from '@trellis/db/garden';
 import type { ClimateCell, GardenSpace, WeeklyTimeBudget } from '@trellis/domain';
 
 import { mintedFrom } from '../garden/identities';
@@ -98,6 +104,21 @@ export type CreateGardenCall = (garden: NewGarden) => PromiseLike<{
   readonly error: { readonly message: string } | null;
 }>;
 
+/**
+ * The other write, for a bed joining a place the account already holds.
+ *
+ * Its own call rather than a flag on the one above, because the two functions
+ * take different documents and answer for different states: `create_garden`
+ * writes a place and `add_space` names one. Which of them a flow reaches is
+ * decided by whether this handset can name the garden's place at all; see
+ * `placeFor` in `garden/identities.ts`.
+ */
+export type AddSpaceCall = (space: NewSpace) => PromiseLike<{
+  /** The identities the function minted, untyped until slice 5 generates them. */
+  readonly data: unknown;
+  readonly error: { readonly message: string } | null;
+}>;
+
 /** Everything the database needs to know about a garden that has just been built. */
 export interface GardenToWrite {
   readonly space: GardenSpace;
@@ -133,6 +154,49 @@ export async function writeGarden(
 ): Promise<GardenWriteOutcome> {
   try {
     const { data, error } = await call(newGarden(garden));
+    if (error !== null) return notWritten(error.message);
+    return { kind: 'written', minted: mintedFrom(data) };
+  } catch (thrown) {
+    return notWritten(reasonFrom(thrown));
+  }
+}
+
+/** One bed, and the place the account already holds for the garden it joins. */
+export interface SpaceToWrite {
+  readonly space: GardenSpace;
+  /** The `locations` row it attaches to, which the function checks is theirs. */
+  readonly location: string;
+  /** The curated record behind every crop the space plants, keyed by slug. */
+  readonly crops: ReadonlyMap<string, CropRecord>;
+}
+
+/**
+ * Writes one bed into a place that already exists, and never throws whatever
+ * happens.
+ *
+ * No climate cell travels with it, which is the one thing that makes this
+ * easier to send than a whole garden: the place already names the cell, so a
+ * handset that measured nothing has nothing missing. Before this the same bed
+ * went through `create_garden`, which needs a measurement, so a bed described
+ * on a handset holding none stayed on the handset.
+ *
+ * No week travels with it either. Step 6 is asked once and
+ * `onboarding/carry-over.ts` carries the answer into this flow rather than
+ * asking again, so sending it back would let a stale copy overwrite an answer
+ * the gardener has since corrected. `0021_add_space.sql` says the same.
+ *
+ * @param call - How to reach `add_space`.
+ * @param bed - The bed, the place it joins and the crops it plants.
+ * @returns Whether the database now holds it.
+ */
+export async function writeSpace(
+  call: AddSpaceCall,
+  bed: SpaceToWrite,
+): Promise<GardenWriteOutcome> {
+  try {
+    const { data, error } = await call(
+      newSpace({ location_id: bed.location, space: bed.space, crops: bed.crops }),
+    );
     if (error !== null) return notWritten(error.message);
     return { kind: 'written', minted: mintedFrom(data) };
   } catch (thrown) {

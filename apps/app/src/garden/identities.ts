@@ -42,6 +42,16 @@ import { z } from 'zod';
  */
 const mintedGardenSchema = z.strictObject({
   space: z.string().min(1),
+  /**
+   * Optional, because a ledger written before the place travelled holds none.
+   *
+   * A required field here would discard every one of those entries wholesale,
+   * which would cost a gardener every identity their handset had learned. What
+   * an entry without one means is written on `MintedGarden`: this handset
+   * cannot name the garden's place, so a bed added to it is written with a
+   * place of its own.
+   */
+  location: z.string().min(1).optional(),
   containers: z.record(z.string().min(1), z.string().min(1)),
 });
 
@@ -157,6 +167,37 @@ export function withSpaceIdentity(
  */
 export function mintedFor(identities: GardenIdentities, spaceId: string): MintedGarden | null {
   return identities[spaceId] ?? null;
+}
+
+/**
+ * The place the account already holds for this garden, or null where the ledger
+ * names none.
+ *
+ * **Any space's, because where a garden is is an account fact rather than a
+ * bed's.** `onboarding/carry-over.ts` never asks a gardener for their town a
+ * second time and `you/place.ts` reads the place off the first space, both on
+ * the design system's own rule that every space of a garden carries the same
+ * one. So the first entry that names a place is this garden's place, and the
+ * order the ledger happens to be in decides nothing.
+ *
+ * A garden written before `0021_add_space.sql` really does have one `locations`
+ * row per bed. They are the same place written more than once, so taking any of
+ * them attaches the next bed to a row the garden already sits in, which is the
+ * whole of what this is for.
+ *
+ * Null is a handset that cannot name the place at all: a garden that has never
+ * reached the account, or one whose identities were never kept. There is
+ * nothing to attach a bed to, and `create_garden` is what writes a bed with a
+ * place of its own.
+ *
+ * @param identities - The spaces the ledger names.
+ * @returns The place, or null.
+ */
+export function placeFor(identities: GardenIdentities): string | null {
+  for (const minted of Object.values(identities)) {
+    if (minted.location !== undefined) return minted.location;
+  }
+  return null;
 }
 
 /** The two rows one planting goes into, as `add_planting` addresses them. */

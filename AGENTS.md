@@ -241,10 +241,11 @@ Raising a version also rewrites `apps/app/src/generated/crop-catalogue.ts` and t
 The only other non-personal table is `climate_cells`, which is a derived cache keyed on a rounded coordinate and is filled when a garden needs its cell rather than seeded ahead of time.
 The enumeration catalogue needs no publishing at all: `0001_enums.sql` makes each vocabulary a Postgres type, so the values live in the type system rather than in rows, and `enum_extensions` is the audit trail for adding one.
 
-**A bed described after setting up is `create_garden` again, and there is no second function for it.**
-`finish()` in `apps/app/src/onboarding/use-onboarding.ts` publishes on both flows, and the one that adds a bed sends the cell this handset measured rather than the guarded reading the season carries, read back by key from `garden/measured-cell-store.ts`.
-So the account holds every bed a gardener has, and `apps/app/src/garden/comes-back-after-a-reinstall.test.ts` is where one is shown coming back after a reinstall.
-The cost is that every bed mints its own `locations` row for a place the product treats as one account fact; see `apps/app/src/you/place.ts`.
+**A bed described after setting up is `add_space`, and it joins the place the gardener has already given.**
+`finish()` in `apps/app/src/onboarding/use-onboarding.ts` publishes on both flows and `handOver` is what chooses between them: `placeFor` in `garden/identities.ts` asks the device ledger for a place, a bed that finds one takes `add_space`, and a first garden that finds none takes `create_garden` and sends the cell this handset measured, read back by key from `garden/measured-cell-store.ts`.
+`0021_add_space.sql` is that function, and it is the one mapping of the four tables under a place: `create_garden` writes the cell, the location and the profile's week and then delegates the rest to it, which is how `0017_garden_creation.sql`'s argument against a second mapping of the same columns is satisfied rather than set aside.
+A bed joining a place needs no climate cell, so a handset holding no measurement now hands its bed over instead of keeping it.
+So the account holds every bed a gardener has under one `locations` row for the place the product treats as one account fact; see `apps/app/src/you/place.ts`, `apps/app/src/garden/one-place-for-every-bed.test.ts` for three beds added one at a time, and `garden/comes-back-after-a-reinstall.test.ts` for one coming back after a reinstall.
 
 **A profile's id is its auth user's id, and a check constraint says so.**
 `current_profile_id()` returns `auth.uid()` and every policy compares against it, so a `profiles` row keyed on anything else is invisible to the person who owns it.
@@ -291,6 +292,7 @@ It runs only for a space the ledger cannot name and it writes down what it learn
 **A garden that never reached the account at all is caught up too, and the safety property is the read before the write.**
 `apps/app/src/garden/catch-up.ts`, triggered by `garden/use-catch-up.ts` off the app's own clock, which is re-read when the day turns over and when the app comes back to the gardener's hand.
 It is not a retry: it asks the account which spaces the gardener owns, hands over only a space no row answers to, links a space one row does answer to, and leaves alone a space two rows answer to, because writing then would make a third.
+A run hands over one place and as many beds as the handset holds, because the place a run mints for its first bed is not in the ledger the run opened with and every bed after it has to join that one rather than mint another.
 A row another space is already known by is taken out of what may be recognised, and two spaces on one handset that answer to the same description are both left alone, for the same reason `link-space.ts` refuses two rows.
 **Every act that can mint a garden takes its turn through `garden/minting.ts`**, setting up's own write included, because the catch-up's trigger fires while that write is still in the air and a read that misses it would mint a second garden.
 `garden/catch-up.test.ts` drives every one of those cases and `garden/reaches-the-account-later.test.ts` drives the whole path against the real migrations.

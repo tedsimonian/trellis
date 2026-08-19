@@ -57,8 +57,12 @@ const GARDEN = {
 const CONTAINER_ROW = '0f5f4d4a-0000-4000-8000-000000000002';
 
 /** What the database calls that space and its bed. */
+/** What the database calls the place that bed sits in. */
+const PLACE_ROW = '0f5f4d4a-0000-4000-8000-000000000003';
+
 const MINTED: MintedGarden = {
   space: '0f5f4d4a-0000-4000-8000-000000000001',
+  location: PLACE_ROW,
   containers: { 'space-1-bed': CONTAINER_ROW },
 };
 
@@ -68,7 +72,7 @@ const HELD: HeldSpace = {
   name: SPACE.name,
   exposure: SPACE.exposure,
   placement: SPACE.placement,
-  locations: { climate_cell_key: CELL_KEY },
+  locations: { id: PLACE_ROW, climate_cell_key: CELL_KEY },
   containers: [{ id: CONTAINER_ROW, kind: 'raised_bed', label: 'one raised bed' }],
 };
 
