@@ -1,4 +1,4 @@
-import type { MintedGarden } from '@trellis/db/garden';
+import { instantFor, type MintedGarden } from '@trellis/db/garden';
 import type { GardenSpace, SpacePurpose } from '@trellis/domain';
 
 import { logFailure } from '../log';
@@ -8,7 +8,7 @@ import { plantingIdentityFor } from './identities';
 import { mintedForSpace, type SpaceIdentitySteps } from './space-identity';
 
 /**
- * Writing the two answers a gardener changed into the database.
+ * Writing what changed about a garden the gardener already has into the database.
  *
  * The same shape and the same order `publish-planting.ts` keeps. **The device
  * copy is written first and it is what the gardener sees**: the answer stands on
@@ -23,10 +23,12 @@ import { mintedForSpace, type SpaceIdentitySteps } from './space-identity';
  * would take a plant out of the account for good.
  *
  * **Nothing here is idempotent and nothing needs to be.** Unlike the writes that
- * add a row, both of these set a column to a value, so a request that timed out
- * and landed anyway costs nothing and a later run carrying the same answer
- * costs nothing either. That is why an edit that could not be sent stays owed
- * rather than being abandoned.
+ * add a row, all three of these state what a row now says, so a request that
+ * timed out and landed anyway costs nothing and a later run carrying the same
+ * answer costs nothing either. `set_planting_sown` is the one that had to be
+ * built that way rather than being so by nature, and it says why in
+ * `0023_a_seed_in_the_ground.sql`. That is why an edit that could not be sent
+ * stays owed rather than being abandoned.
  *
  * The rules are here and the calls are passed in, which is the split
  * `publish-planting.ts`, `catch-up.ts` and `restore.ts` all keep.
@@ -44,10 +46,24 @@ export type SetPlantingCountCall = (
   count: number,
 ) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
 
+/**
+ * Tells `set_planting_sown` that one of the caller's plants is in the ground.
+ *
+ * The instant rather than the day, because that is what the column holds and
+ * `@trellis/db/garden` owns the one rule that turns one into the other. A
+ * second spelling of it here would be a second rule to keep in step with the
+ * reader that turns it back.
+ */
+export type SetPlantingSownCall = (
+  plantingId: string,
+  startedAt: string,
+) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
+
 /** Everything this needs from outside the app, and from the device. */
 export interface EditWriteSteps extends SpaceIdentitySteps {
   readonly setPurpose: SetSpacePurposeCall;
   readonly setCount: SetPlantingCountCall;
+  readonly setSown: SetPlantingSownCall;
 }
 
 /** The answers that moved, and everything needed to say which rows they are about. */
@@ -66,8 +82,8 @@ const EDIT_NOT_WRITTEN = 'a change to a garden did not reach the account';
 /** Said when nothing on this handset can name the bed the change is about. */
 const NO_SPACE_IDENTITY = 'the database holds no space this one can be recognised as';
 
-/** Said when nothing on this handset can name the plant the count is about. */
-const NO_PLANTING_IDENTITY = 'the database holds no plant this count can be written on';
+/** Said when nothing on this handset can name the plant the answer is about. */
+const NO_PLANTING_IDENTITY = 'the database holds no plant this answer can be written on';
 
 /** Whatever was thrown, as one line worth keeping. */
 function reasonFrom(thrown: unknown): string {
@@ -124,22 +140,30 @@ async function sendPurpose(
   return landed(await steps.setPurpose(minted.space, purpose));
 }
 
+/** The two answers that are about one plant rather than about the bed. */
+type PlantEdit = Extract<GardenEdit, { kind: 'count' | 'sown' }>;
+
 /**
- * Sends how many plants one group holds.
+ * Sends whichever answer one plant owes, once the account can name the plant.
+ *
+ * The identity is looked up once for both, because a plant that nothing on this
+ * handset can name owes neither answer for the same reason.
  *
  * @param steps - The calls.
- * @param minted - What the database calls the bed the group stands in.
- * @param edit - The count that stands, and the group it is about.
+ * @param minted - What the database calls the bed the plant stands in.
+ * @param edit - The answer that moved, and the plant it is about.
  * @returns What happened to it.
  */
-async function sendCount(
+async function sendAboutAPlant(
   steps: EditWriteSteps,
   minted: MintedGarden,
-  edit: Extract<GardenEdit, { kind: 'count' }>,
+  edit: PlantEdit,
 ): Promise<SendOutcome> {
   const planting = plantingIdentityFor(minted, edit.plantingId);
   if (planting === null) return unaddressed(NO_PLANTING_IDENTITY);
-  return landed(await steps.setCount(planting, edit.count));
+  return edit.kind === 'count'
+    ? landed(await steps.setCount(planting, edit.count))
+    : landed(await steps.setSown(planting, instantFor(edit.on)));
 }
 
 /**
@@ -188,7 +212,7 @@ async function sendOne(
   if (minted === null) return unaddressed(NO_SPACE_IDENTITY);
   return edit.kind === 'purpose'
     ? await sendPurpose(steps, minted, edit.purpose)
-    : await sendCount(steps, minted, edit);
+    : await sendAboutAPlant(steps, minted, edit);
 }
 
 /**

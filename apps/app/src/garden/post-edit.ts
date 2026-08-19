@@ -2,25 +2,31 @@ import type { SpacePurpose } from '@trellis/domain';
 
 import { supabase } from '../supabase';
 
-import type { SetPlantingCountCall, SetSpacePurposeCall } from './publish-edit';
+import type {
+  SetPlantingCountCall,
+  SetPlantingSownCall,
+  SetSpacePurposeCall,
+} from './publish-edit';
 
 /**
- * The two calls a changed answer makes, against the real database.
+ * The three calls a change to a garden makes, against the real database.
  *
- * Both are `SECURITY DEFINER` functions that take the profile from the session,
- * because the signed-in role holds no UPDATE privilege on `garden_spaces` or on
- * `plantings` at all. The phone therefore does not write a row; it names one and
- * the function decides, checking in the same statement that the row is the
- * caller's own and that the bed is one they are still keeping.
+ * All three are `SECURITY DEFINER` functions that take the profile from the
+ * session, because the signed-in role holds no UPDATE privilege on
+ * `garden_spaces` or on `plantings` at all. The phone therefore does not write a
+ * row; it names one and the function decides, checking in the same statement
+ * that the row is the caller's own and that the bed is one they are still
+ * keeping.
  *
- * Neither takes a document, unlike the writes that add a row. Each carries one
- * column and the identity of the row it belongs to, so there is nothing here
- * that a builder in `@trellis/db/garden` already describes and nothing that
- * could drift from it; see `0022_changing_a_bed_and_its_plants.sql`.
+ * None takes a document, unlike the writes that add a row. Each carries what
+ * one answer says and the identity of the row it belongs to, so there is
+ * nothing here that a builder in `@trellis/db/garden` already describes and
+ * nothing that could drift from it; see
+ * `0022_changing_a_bed_and_its_plants.sql` and `0023_a_seed_in_the_ground.sql`.
  */
 
 /**
- * How long either call may take before it is abandoned.
+ * How long any of the three may take before it is abandoned.
  *
  * The same ten seconds the garden write, the plant write and the town lookup are
  * given, because all of them are one round trip to the same hosted service over
@@ -64,6 +70,29 @@ export const postPlantingCount: SetPlantingCountCall = async (
 ) => {
   const { error } = await supabase
     .rpc('set_planting_quantity', { p_planting: plantingId, p_quantity: count })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+/**
+ * Tells the account that one plant is in the ground.
+ *
+ * The day the gardener says they sowed it, as the instant the column holds;
+ * `publish-edit.ts` is where the one turns into the other. The function moves a
+ * planting that is still `planned` and leaves any other exactly as it is, so a
+ * phone that sends again after being out of signal is answered rather than
+ * refused; see `0023_a_seed_in_the_ground.sql`.
+ *
+ * @param plantingId - The `plantings` row, by the identity the database minted.
+ * @param startedAt - The instant the seed went in.
+ * @returns Whatever Supabase said about it.
+ */
+export const postPlantingSown: SetPlantingSownCall = async (
+  plantingId: string,
+  startedAt: string,
+) => {
+  const { error } = await supabase
+    .rpc('set_planting_sown', { p_planting: plantingId, p_on: startedAt })
     .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
   return { error };
 };

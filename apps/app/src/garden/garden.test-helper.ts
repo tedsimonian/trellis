@@ -210,9 +210,19 @@ export function gardenSpaceOf(spec: SpaceFixture): GardenSpace {
       quantity: planting.quantity ?? 1,
       source: 'seed',
       status: planting.status ?? 'active',
-      current_stage_key: planting.stage ?? 'vegetative',
+      // A plant that is chosen and not yet in the ground stands on the first
+      // stage of its own spine, which `startingStageFor` parks it on and which
+      // is `sown` for everything here, since every fixture plant is a seed.
+      // Growing is the default because most of these fixtures are drawn.
+      current_stage_key:
+        planting.stage ?? ((planting.status ?? 'active') === 'planned' ? 'sown' : 'vegetative'),
       stage_entered_on: '2027-04-14',
-      started_on: '2027-03-19',
+      // Absent while the planting is still chosen rather than growing, because
+      // that is exactly what `planned` says in the other direction; see
+      // `plantingSchema`. A fixture that gave one a start date would be a
+      // planting the product cannot produce, and it would hide the reader that
+      // asks whether a seed has gone in.
+      started_on: (planting.status ?? 'active') === 'planned' ? undefined : '2027-03-19',
       planting_year_index: 1,
     })),
   });

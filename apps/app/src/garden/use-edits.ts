@@ -6,23 +6,27 @@ import { useSeasonStore } from '../use-season';
 
 import { editsOwed, knownAfter, NOTHING_PUBLISHED, type PublishedAnswers } from './edits';
 import { readIdentities, rememberSpace } from './identity-store';
-import { postPlantingCount, postSpacePurpose } from './post-edit';
+import { postPlantingCount, postPlantingSown, postSpacePurpose } from './post-edit';
 import { readOwnSpaces } from './post-planting';
 import { publishEdits } from './publish-edit';
 
 /**
- * The two answers a gardener changes reaching the account, wherever they are.
+ * Everything that changes about a garden reaching the account, wherever the
+ * gardener is standing.
  *
  * The edge, in the shape every other boundary in this app keeps: the rules are
  * `garden/edits.ts` and `garden/publish-edit.ts`, which are pure, and the real
- * device stores and the two real account calls are here.
+ * device stores and the three real account calls are here.
  *
  * **The season is the trigger, because the season is where the answer lands.**
  * `use-season.tsx` folds every press into whatever React holds, so the settled
  * answer is the one this reads: two presses of the counted field inside one tick
  * are two plants and one send. That is also why the wiring is not on the screen
- * the press was made on -- the Garden tab is where both answers are given, but a
- * gardener who presses and immediately switches tabs has still given it.
+ * the press was made on -- the Garden tab is where two of the three answers are
+ * given, but a gardener who presses and immediately switches tabs has still
+ * given it. The third is given on the Tasks screen and never touches the Garden
+ * tab at all: `season/use-sown.ts` puts the seed in the ground the moment a
+ * sowing job is answered Done, and this reads the season it left behind.
  *
  * **One run at a time, and each one reads the answers again when its turn
  * comes.** Two changes to one garden have to reach the account in the order the
@@ -49,6 +53,7 @@ const STEPS = {
   remember: rememberSpace,
   setPurpose: postSpacePurpose,
   setCount: postPlantingCount,
+  setSown: postPlantingSown,
 };
 
 /** What one instance of this hook remembers between runs. */
@@ -103,10 +108,12 @@ export function useGardenEdits(): void {
       acted.current = clock;
       held.current = { ...held.current, tried: held.current.known };
     }
-    // A garden a run has never seen owes nothing: a bed or a plant that has just
-    // appeared was written whole by the flow that added it. Taking those answers
-    // here rather than inside the run is what keeps an ordinary render from
-    // queueing work, since `useSeason` builds a fresh season object every time.
+    // A garden a run has never seen owes neither of the answers a row is
+    // written whole with: a bed or a plant that has just appeared already
+    // carries them. It does owe a seed in the ground, which is never written
+    // that way; `edits.ts` says why. Taking the rest here rather than inside the
+    // run is what keeps an ordinary render from queueing work, since
+    // `useSeason` builds a fresh season object every time.
     const owed = editsOwed(spaces, held.current.tried);
     held.current = {
       known: knownAfter(spaces, held.current.known, []),
