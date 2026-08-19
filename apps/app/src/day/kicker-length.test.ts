@@ -3,32 +3,37 @@ import { describe, expect, it } from 'vitest';
 
 import { weekdayName } from './calendar';
 import { NOTHING_WRITTEN_DOWN, WEATHER_TAGS, daysPastSentence, deadlineKicker } from './copy';
+import { KICKER_MAX_CHARS, KICKER_WORDS_BOX, WIDEST_KICKER } from './kicker-cap.test-helper';
 
 /**
  * The gate over the status kicker, which no other gate measures.
  *
  * `packages/task-engine/src/copy-length.test.ts` holds the headline and the card
  * body to their own caps, and it only sees what the engine's templates write.
- * The kicker is written by `./copy` instead, so until this file existed
- * `renderRule.kickerMaxChars` was honoured nowhere in the repository. It is the
- * same shape of gate for the same reason: a kicker is a sentence with slots and
- * its length is known only once the slots are filled.
+ * The kicker is written by `./copy` instead, so until this file existed no cap
+ * over it was honoured anywhere in the repository. It is the same shape of gate
+ * for the same reason: a kicker is a sentence with slots and its length is known
+ * only once the slots are filled.
  *
- * The cap is read from `@trellis/design-tokens` rather than restated, so moving
- * it in the design system moves this gate with it.
+ * **The cap is derived, and `./kicker-cap.test-helper.ts` is where from.** It
+ * read `renderRule.kickerMaxChars` until 19 August 2026, and that token is 31,
+ * which is more than the narrowest container the product draws can hold: the
+ * words get 235.00dp there and 31 characters of the densest sentence the product
+ * writes measure 268.51. A kicker that wrapped would push the job's own name
+ * down the card, which is the whole reason `layout.containerMin` exists.
  *
- * **The count is the cheap test and the rendered card is the real one.**
- * Measured in the day's own card at a 412dp screen, the words get 291.00dp,
- * which is the screen less `layout.screenGutter` each side, less the card's 4dp
- * status rule, its 1dp boundary and its 24dp of inset each side, less the 20dp
- * mark and the 8dp gap. Two 31-character forms of one sentence measured
- * 287.55dp and 287.84dp, both inside that box, and only the narrower of the two
- * took a second row. So a shape that passes here still has to be read off the
- * card before it ships.
+ * **The count is the cheap test and the rendered card is the real one.** Every
+ * figure quoted here was measured in headless Chrome on 19 August 2026, against
+ * the Roboto file the visual harness pins and inside a replica of the card's own
+ * box. A shape that passes here still has to be read off the card before it
+ * ships.
+ *
+ * Two figures the design system publishes about this line do not reproduce, and
+ * both are named rather than followed. Its dp measurements were taken in the
+ * wrong face, which its own screen-size card says of the whole bundle, and its
+ * prose puts 24dp of inset each side on the task card where `ds-shared.css`
+ * draws 16 and this app draws `space.md`. Correcting the cards is firstmate's.
  */
-
-/** The cap every shape below has to clear. Settled at 31 on 15 August 2026. */
-const KICKER_MAX_CHARS = tokens.renderRule.kickerMaxChars;
 
 /**
  * One whole week of dates, Sunday to Saturday.
@@ -110,7 +115,7 @@ function everyKicker(): readonly string[] {
   return [NOTHING_WRITTEN_DOWN, ...everyOverdueKicker(), ...everyDeadlineKicker()];
 }
 
-describe('every status kicker fits the cap the design system sets', () => {
+describe('every status kicker fits the room the card has for it', () => {
   it('holds every shape at every slot it takes', () => {
     const over = everyKicker().filter((phrase) => phrase.length > KICKER_MAX_CHARS);
 
@@ -129,17 +134,35 @@ describe('every status kicker fits the cap the design system sets', () => {
     expect(swept).toContain('Heat before Wednesday');
     expect(swept).toContain('Tomorrow is the last day');
     expect(swept).toContain('Any day up to Saturday');
-    expect(swept).toContain('Any time within seven weeks');
+    expect(swept).toContain(WIDEST_KICKER.phrase);
   });
 
-  it('leaves the longest shape room the words box can spare', () => {
-    // The design system's own longest surviving form measures 27 characters and
-    // 259.83dp in a 291.00dp box, which leaves 31.17dp free. Nothing here may
-    // grow past that without the card being read again, so the sweep's own
-    // longest is held to the same count. Several forms tie at it, which is why
-    // this is a length rather than a sentence.
+  it('is capped at exactly what the product writes, which is 27', () => {
+    // The two figures meet here. The longest sentence the product can put over a
+    // card is 27 characters, and 27 is also the most the narrowest container can
+    // hold, so the cap is the product's own copy rather than a margin over it.
+    // Several forms tie at 27, which is why this is a length rather than a
+    // sentence.
     const longest = Math.max(...everyKicker().map((phrase) => phrase.length));
 
-    expect(longest).toBe('Any time within seven weeks'.length);
+    expect(KICKER_MAX_CHARS).toBe(27);
+    expect(longest).toBe(KICKER_MAX_CHARS);
+  });
+
+  it('leaves the widest sentence 16.72dp of the 235.00dp box', () => {
+    // The margin the acceptance rests on, stated rather than implied. 218.28dp
+    // in 235.00dp, both measured on the pinned face at the container floor,
+    // which is the narrowest box the words are ever drawn in. At the narrowest
+    // phone the app is checked at the same sentence has 36.72dp to spare.
+    expect(KICKER_WORDS_BOX).toBe(235);
+    expect(KICKER_WORDS_BOX - WIDEST_KICKER.dp).toBeCloseTo(16.72, 2);
+  });
+
+  it('sits under the cap the design system publishes rather than meeting it', () => {
+    // `renderRule.kickerMaxChars` is 31 and the card cannot hold 31, so the
+    // token is a ceiling this has to stay under rather than the figure to write
+    // to. If the design system ever comes down past the derived figure it is the
+    // design system that binds, and this fails rather than going quiet.
+    expect(KICKER_MAX_CHARS).toBeLessThanOrEqual(tokens.renderRule.kickerMaxChars);
   });
 });

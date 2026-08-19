@@ -1,5 +1,4 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { tokens } from '@trellis/design-tokens';
 import {
   defaultUnitPreferences,
   formatIsoDate,
@@ -9,6 +8,7 @@ import {
 } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
+import { KICKER_MAX_CHARS } from '../day/kicker-cap.test-helper';
 import { loadSeason } from '../day/season';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { NO_ANSWERS, type OnboardingAnswers } from './answers';
@@ -314,9 +314,12 @@ describe('the three refusals the calendar writes', () => {
 
   it('holds each one inside the kicker cap', () => {
     // The card measures them at 21, 27 and 22 characters, and states that a
-    // fourth reason is bound by the same cap.
+    // fourth reason is bound by the same cap. The cap is the derived one rather
+    // than `renderRule.kickerMaxChars`, which is 31 and is more than a container
+    // holds: `day/kicker-cap.test-helper.ts` says where 27 comes from. The
+    // longest of these three is at it exactly.
     for (const label of labels) {
-      expect(label.length).toBeLessThanOrEqual(tokens.renderRule.kickerMaxChars);
+      expect(label.length).toBeLessThanOrEqual(KICKER_MAX_CHARS);
     }
   });
 });
