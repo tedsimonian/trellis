@@ -37,8 +37,9 @@ export type Notice =
    * the gardener be told rather than have their plan quietly rewritten.
    *
    * It carries the count because `voice-rules.html` asks for a number rather
-   * than an adjective, and it is stated on the day the rebuild happened and not
-   * after: by the next morning the plan is simply the plan.
+   * than an adjective, and it is stated on the first day the day screen is
+   * opened after the rebuild and on no other: by the morning after that, the
+   * plan is simply the plan.
    *
    * It carries what was added as well, because adding a plant rebuilds the plan
    * for the same reason and says the same sentence with one word moved. The
@@ -79,10 +80,10 @@ export interface NoticeInput {
   /**
    * What the last rebuild of the plan moved, or null where it never happened.
    *
-   * The date as well as the count, because the sentence is only true on the day
-   * it is about. Comparing it against today here rather than clearing a stored
-   * flag is what keeps this module pure and what makes the notice go away on
-   * its own.
+   * The day the line was said as well as the count, because the sentence stands
+   * for that one day. Comparing that date against today here rather than
+   * clearing a stored flag is what keeps this module pure and what makes the
+   * notice go away on its own.
    */
   readonly replan: WireReplan | null;
 }
@@ -94,8 +95,7 @@ export interface NoticeInput {
  * the gardener gave is not the answer the record holds, and no amount of waiting
  * or retrying changes that. Then a failed save, which is the only one they can
  * act on. Then a rebuilt plan, because it is the only one the gardener has never
- * been told and the only one that is gone by tomorrow, and because a plan
- * rebuilt today is as fresh as the two below it could ask for. Then no signal,
+ * been told and the only one that goes away on its own. Then no signal,
  * because it explains the staleness underneath it. Staleness last, and it is
  * said out loud rather than left to be inferred: a frost warning silently
  * resting on an old forecast is the worst failure in the product.
@@ -111,18 +111,42 @@ export function noticeFor(input: NoticeInput): Notice | null {
 }
 
 /**
- * What a rebuild of the plan has to say, on the day it happened.
+ * What a rebuild of the plan has to say, on the first day it is seen.
  *
  * Nothing where nothing moved: a plan rebuilt into exactly the shape it already
  * had gives the gardener nothing to be told, and saying so anyway would be the
  * product narrating its own arithmetic.
+ *
+ * Nothing either once the day the line was said has passed, which is the whole
+ * of the rest of the rule. Deciding it and recording it are two halves of one
+ * thing: this half answers whether the line is still owed, and the day screen
+ * writes the date down the first time it draws what this answers with. See
+ * `day/use-plan-moved.ts`.
  */
 function replanNotice(input: NoticeInput): Notice | null {
   const replan = input.replan;
-  // The day it happened and nothing moved are the same answer: say nothing. A
-  // plan with no rebuild behind it reads as neither, which is the null case.
-  if (replan?.on !== input.today || replan.movedJobs === 0) return null;
-  return { kind: 'replanned', movedJobs: replan.movedJobs, added: replan.added };
+  // A plan with no rebuild behind it and a rebuild that moved nothing are the
+  // same answer: say nothing.
+  if (replan === null || replan.movedJobs === 0) return null;
+  return stillOwed(replan, input.today)
+    ? { kind: 'replanned', movedJobs: replan.movedJobs, added: replan.added }
+    : null;
+}
+
+/**
+ * Whether the line about a rebuild is still the gardener's to be told.
+ *
+ * Never said is owed, and said today is still standing, because the line stands
+ * for the whole of the day it was first drawn on. Said on any earlier day is
+ * spent: a rebuild that has been reported cannot report itself again, which is
+ * `scenario-add-space.html`'s own wording.
+ *
+ * @param replan - The last rebuild, and the day its line was said.
+ * @param today - Today, as the phone's own calendar states it.
+ * @returns Whether the line is drawn.
+ */
+function stillOwed(replan: WireReplan, today: string): boolean {
+  return replan.saidOn === null || replan.saidOn === today;
 }
 
 /**

@@ -189,6 +189,7 @@ async function drawProbe(again = false): Promise<void> {
           addPlanting: () => undefined,
           addSpace: () => undefined,
           refreshForecast: () => undefined,
+          sayPlanMoved: () => undefined,
           saveFailed: false,
         }}
       >

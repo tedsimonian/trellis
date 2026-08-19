@@ -6,6 +6,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import {
   seasonFromWire,
   storedSeasonFrom,
+  withPlanMovedSaid,
   withPlantingCount,
   withSpacePurpose,
   type Season,
@@ -101,6 +102,16 @@ export interface SeasonHandle {
    * is where both of those events reach the app.
    */
   readonly refreshForecast: (refreshed: RefreshedForecast) => void;
+  /**
+   * Records the day the plan-moved line was first said.
+   *
+   * The one value behind that line, and it moves one way: never said, then said
+   * on this date, and never rewritten. `scenario-add-space.html` states it as
+   * "said once, on the first day it is seen, and then never", so a rebuild that
+   * has reported itself cannot report itself again and there is nothing to
+   * clear. `day/use-plan-moved.ts` is the only caller.
+   */
+  readonly sayPlanMoved: (today: string) => void;
   /** True when the last write could not be stored. */
   readonly saveFailed: boolean;
 }
@@ -270,6 +281,14 @@ export function SeasonProvider({
     setWire((current) => (current === null ? current : withForecast(current, refreshed)));
   };
 
+  // Folded in the same way, though this one is a date rather than a garden: the
+  // rebuild it writes against may have arrived in the same tick, and the fold is
+  // what puts the two in order. A season whose line has already been said comes
+  // back unchanged, so nothing is written twice.
+  const sayPlanMoved = (today: string): void => {
+    setWire((current) => (current === null ? current : withPlanMovedSaid(current, today)));
+  };
+
   const season = wire === null ? null : seasonFromWire(wire);
 
   return (
@@ -283,6 +302,7 @@ export function SeasonProvider({
         addSpace,
         addPlanting,
         refreshForecast,
+        sayPlanMoved,
         saveFailed,
       }}
     >

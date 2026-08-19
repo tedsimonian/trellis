@@ -872,7 +872,8 @@ A candidate carries no language, so the app calls `synthesise(candidate, at, uni
 
 **The wire carries the week the plan was built with and what the last rebuild moved.**
 `timeBudget` is on the season because rebuilding it has to spend the same week rather than a fresh one; `profiles.weekly_time_budget` is its real home and it lives here until the app writes that table at run time.
-`replan` is `{ on, movedJobs }` and is what the day reads to tell the gardener their plan changed.
+`replan` is `{ saidOn, movedJobs, added }` and is what the day reads to tell the gardener their plan changed.
+`saidOn` is the day the line was first drawn rather than the day the rebuild happened, and `storedSeasonFrom` lifts an older account's `on` into it rather than bumping the key, because under that build the line was drawn on that day and on no other.
 Null on the committed artefact: nobody was asked how long the seeded gardener's week is, and it has never been rebuilt.
 `SEASON_KEY` is `trellis.season.v2` for those two fields and for the list of spaces, and a version one season is not read at all rather than migrated, because the week cannot be recovered from a value written before the field existed.
 
@@ -911,9 +912,19 @@ A step that finds it has no place draws `MissingAnswer`, which is the ruled late
 **Adding a space re-plans from today across every space, under the one shared weekly budget.**
 The captain settled it on 12 August 2026, decision `add-space-replan`: a gardener has one hour a week, not one hour per space, so planning the new bed forward on its own would let two plans together exceed the promise the product printed.
 Work already promised can move, and the accepted cost comes with a condition: the gardener is told rather than having their plan quietly rewritten.
-`apps/app/src/season/replan.ts` is the rebuild and the count, `use-season.tsx` holds what it produced, and `notice.ts` turns `replan` into the strip the day draws, on the day it happened and only where something moved.
+`apps/app/src/season/replan.ts` is the rebuild and the count, `use-season.tsx` holds what it produced, and `notice.ts` turns `replan` into the strip the day draws, on the first day it is seen and only where something moved.
 Days before today are kept exactly as they were and handed back to the engine as what the garden is already carrying, so the shared week survives the seam.
 The cell is taken off the stored season rather than derived again, because `guardFrostDates` is not idempotent and would pull the planting window in twice.
+
+**The plan-moved line is said once, on the first day the day screen is opened after the rebuild, and then never.**
+`scenario-add-space.html` takes the rule from `foundations-dark-theme.html`'s own band: the line is drawn while the stored date is today, the date is written the first time it is drawn and is never rewritten, and a rebuild already reported cannot report itself again.
+One value moving one way, so it is `replan.saidOn` and never a flag with a clearing step.
+Keying it to the day the rebuild happened lost the line for most gardeners, because adding a space leaves them on the Garden tab and the day is usually not opened again before midnight; that was live until 19 August 2026.
+`notice.ts` decides whether the line is still owed, `withPlanMovedSaid` in `day/season.ts` is the write, and `day/use-plan-moved.ts` joins the two.
+
+**A tab the gardener leaves stays mounted, so a screen being drawn is not a screen being read.**
+There is no `freezeOnBlur` in this app, so the Tasks tab goes on rebuilding its day behind whichever tab the gardener moved to.
+Anything that must happen when a surface is _seen_, rather than when it renders, has to be told: `navigation.tsx` reads `useIsFocused` and hands `TasksScreen` a `showing` prop, because React Navigation is that file's alone and no screen in this app knows it is in a navigator.
 
 **Only the second flow asks for a name, and the field opens on the phrase the gardener already confirmed.**
 With one space a name is a label; with two it is how a gardener tells their spaces apart in the carousel and how a task says where to go.

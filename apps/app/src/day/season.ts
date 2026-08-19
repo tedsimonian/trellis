@@ -375,12 +375,17 @@ function liftedSeason(stored: Readonly<Record<string, unknown>>): WireSeededSeas
 }
 
 /**
- * A stored account of the last rebuild, with the noun it may not carry.
+ * A stored account of the last rebuild, with the two fields it may not carry.
  *
  * Adding a space was the only thing that rebuilt a plan until adding a plant
  * existed, so every account written before the noun was a slot is an account of
  * a space and one of them. That is a fact rather than a default filling a gap,
- * which is why this one is lifted and the week above it is not.
+ * which is why this one is lifted and the week above it is not. The day the
+ * line was said is the other, and the helper under this says what it lifts from.
+ *
+ * The account is rebuilt rather than spread over, because a stored season is
+ * written back whole: a field carried forward out of habit would outlive every
+ * reader it ever had.
  *
  * @param stored - Whatever was under `replan`.
  * @returns The account, or null where there was none.
@@ -388,11 +393,55 @@ function liftedSeason(stored: Readonly<Record<string, unknown>>): WireSeededSeas
 function liftedReplan(stored: unknown): WireReplan | null {
   if (typeof stored !== 'object' || stored === null) return null;
   const held = stored as Readonly<Record<string, unknown>>;
-  return { ...held, added: held['added'] ?? ONE_SPACE } as WireReplan;
+  return {
+    saidOn: liftedSaidOn(held),
+    movedJobs: held['movedJobs'] as number,
+    added: (held['added'] ?? ONE_SPACE) as WireReplanAdded,
+  };
+}
+
+/**
+ * The day this rebuild's line was said, out of an account that may predate it.
+ *
+ * An account written before the line had a life of its own carries the day the
+ * rebuild happened instead, and under that build the line was drawn on that day
+ * and on no other. So it lifts to that day exactly: the reading loses nothing
+ * the gardener could have seen, and lifting to never said would have a rebuild
+ * from three weeks ago announce itself the next morning.
+ *
+ * @param held - The stored account.
+ * @returns The day the line was said, or null where it has not been.
+ */
+function liftedSaidOn(held: Readonly<Record<string, unknown>>): string | null {
+  return (held['saidOn'] ?? held['on'] ?? null) as string | null;
 }
 
 /** What a rebuild with no noun on it was about, which is one space. */
 const ONE_SPACE: WireReplanAdded = { noun: 'space', count: 1 };
+
+/**
+ * The stored season with the plan-moved line recorded as said.
+ *
+ * The one write behind `scenario-add-space.html`'s rule that the line "is said
+ * once, on the first day it is seen, and then never": the date goes down the
+ * first time the day draws the line and is never rewritten, so the line stands
+ * for the rest of that day and is gone by the morning after.
+ *
+ * The wire and not the drawn season, for the same reason `withSpacePurpose`
+ * above is, and the same object back where there is nothing to record, so the
+ * write effect does not fire on a change that did not happen. A rebuild that
+ * already carries a date is one of those: it has reported itself, and a second
+ * report is exactly what the one-way value exists to prevent.
+ *
+ * @param wire - The season as it is stored.
+ * @param today - The day the line was drawn, as the phone's own calendar states it.
+ * @returns The season, with that day on the rebuild.
+ */
+export function withPlanMovedSaid(wire: WireSeededSeason, today: string): WireSeededSeason {
+  const replan = wire.replan;
+  if (replan?.saidOn !== null) return wire;
+  return { ...wire, replan: { ...replan, saidOn: today } };
+}
 
 /**
  * The season's own day for a calendar date, or null when it has none.

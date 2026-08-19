@@ -179,6 +179,7 @@ function emptyStore(): SeasonHandle {
     addPlanting: () => undefined,
     addSpace: () => undefined,
     refreshForecast: () => undefined,
+    sayPlanMoved: () => undefined,
     saveFailed: false,
   };
 }

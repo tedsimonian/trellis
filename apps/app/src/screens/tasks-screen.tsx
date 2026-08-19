@@ -20,6 +20,7 @@ import type { DayScreen, Stage } from '../day/state';
 import { confirmationOf, type Confirmation, type ConfirmationDegree } from '../day/confirmation';
 import { useAnswering, type Answering } from '../day/use-answering';
 import { useDay, type DayHandle } from '../day/use-day';
+import { usePlanMoved } from '../day/use-plan-moved';
 import { textStyle, useThemed } from '../theme';
 import type { SeasonSheet } from '../season/sheet';
 import { ContentBlock } from '../ui/block';
@@ -465,14 +466,27 @@ export function TasksScreen({
   units,
   onOpenGarden,
   onOpenTask,
+  showing,
 }: {
   readonly units: UnitPreferences;
   readonly onOpenGarden: () => void;
   readonly onOpenTask: (taskId: string) => void;
+  /**
+   * Whether this is the screen in front of the gardener.
+   *
+   * The tab a gardener leaves stays mounted behind the one they went to, so a
+   * screen that is drawn is not the same thing as a screen that is read. Only
+   * the strip reads this, and only to write the plan-moved line down as said.
+   */
+  readonly showing: boolean;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const day = useDay(units);
   const screen = day.screen;
+  // The one thing the strip does as well as say something. The line about a
+  // rebuilt plan is said once, on the first day the day is seen after it, so
+  // the day that draws it is the day that writes it down. See `use-plan-moved.ts`.
+  usePlanMoved(screen?.notice ?? null, day.today, showing);
 
   // No skeleton, ever. The plan and the forecast are cached, so this screen
   // opens on the day it already had; the only read is what the gardener

@@ -151,7 +151,10 @@ describe('adding a space to a plan already under way', () => {
     // curated data, so the claim is that some already-promised work moved and
     // that the plan says so on the day it happened.
     expect(moved(after)).toBeGreaterThan(0);
-    expect(after.replan?.on).toBe(ADDED_ON);
+    // Unsaid, because the line belongs to the first day the day screen is
+    // opened afterwards rather than to the day the rebuild happened, and this
+    // gardener is still on the Garden tab.
+    expect(after.replan?.saidOn).toBeNull();
     expect(releasedIn(after, SEEDED_SPACE.id)).toBeLessThan(releasedIn(before, SEEDED_SPACE.id));
   });
 
