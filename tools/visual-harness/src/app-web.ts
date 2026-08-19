@@ -14,6 +14,7 @@ import { claimFor, computedClaimSource } from './proof.js';
 import {
   readySignalFor,
   sentenceSignal,
+  sentencesIn,
   wrongScreensFor,
   type Signal,
   type WrongScreen,
@@ -841,8 +842,13 @@ async function waitFor(
   let looks = 0;
   let page: chrome.PageReading = { title: '', visible: '', buried: '' };
 
+  // Asked once rather than per look: a reading is bounded, so it has to be told
+  // which sentences to carry back, and the set does not change while the wait
+  // runs. See `Signal.sentence`.
+  const asking = sentencesIn([signal, ...wrong.map((each) => each.signal)]);
+
   while (Date.now() < deadline) {
-    page = await chrome.readPage();
+    page = await chrome.readPage(asking);
     looks += 1;
     const arrival = arrivalIn(page, signal, wrong);
     if (arrival !== null) return { arrival, looks };

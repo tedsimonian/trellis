@@ -269,12 +269,27 @@ export async function evaluate<T>(source: string): Promise<T> {
 }
 
 /**
+ * What the bridge writes in place of the middle of a value it will not carry
+ * whole.
+ *
+ * Measured 2026-08-19: `chrome-devtools-axi eval` cuts any result over about
+ * eight thousand characters and splices in
+ * `\n\n... (12008 chars omitted, 20008 total) ...\n\n`. That marker carries
+ * real newlines, so what comes back is no longer the JSON the page produced and
+ * the parse below fails on a control character rather than on anything a reader
+ * could act on. The cure is upstream in `readPage`, which keeps its answer
+ * small; this is the guard that says so when something else grows past the
+ * ceiling.
+ */
+const ELIDED = /\(\d+ chars omitted, \d+ total\)/;
+
+/**
  * Undoes the inner encoding layer, and turns a reported failure into one.
  *
  * @param printed - What the CLI printed, with its own encoding already undone.
  * @param source - The expression that produced it, for the failure message.
  * @returns The page's own value.
- * @throws {Error} When the page threw.
+ * @throws {Error} When the page threw, or when the bridge cut the answer up.
  */
 function decode(printed: unknown, source: string): unknown {
   // A page that returned nothing at all leaves the inner layer absent rather
@@ -282,6 +297,11 @@ function decode(printed: unknown, source: string): unknown {
   if (typeof printed !== 'string') return printed;
   if (printed.startsWith('Error:')) {
     throw new Error(`The page threw while running ${source}:\n${printed}`);
+  }
+  if (ELIDED.test(printed)) {
+    throw new Error(
+      `The browser bridge cut the middle out of what ${source} returned, so it is no longer readable. Return less from the page.`,
+    );
   }
   return JSON.parse(printed);
 }
@@ -378,11 +398,36 @@ export interface PageReading {
    * a navigator.
    */
   readonly title: string;
-  /** The text of the screen on top. */
+  /**
+   * What the screen on top is drawing, bounded.
+   *
+   * The head of it, plus any of the sentences the reading was asked about that
+   * stand past that head. It is a bounded reading rather than the whole text
+   * because the bridge underneath will not carry the whole text of a long
+   * screen: see `ELIDED` and `PAGE_SAMPLE`.
+   *
+   * Both readers still work on it. A signal asks whether its own sentence is
+   * here, and it is here whenever the page draws it; a failure quotes the head,
+   * which is the head of the real text.
+   */
   readonly visible: string;
-  /** The text of every subtree the page has put out of a reader's reach. */
+  /** The same reading of every subtree the page has put out of a reader's reach. */
   readonly buried: string;
 }
+
+/**
+ * How much of each side of the page is carried back, in characters.
+ *
+ * The bridge cuts a result over about eight thousand characters, and both sides
+ * plus the sentences plus the JSON encoding have to fit inside that. A newline
+ * costs two characters once encoded and a screen of prose is mostly newlines,
+ * so twelve hundred a side leaves the ceiling a wide margin.
+ *
+ * Nothing reads more than the first three hundred of it: `PAGE_TEXT_QUOTED` in
+ * `app-web.ts` is what a failure prints. The rest is here so that the quote
+ * still has a screen behind it.
+ */
+const PAGE_SAMPLE = 1200;
 
 /**
  * One reading of the page: the title, and the text split by whether a person
@@ -408,7 +453,7 @@ export interface PageReading {
  *
  * @returns What the router says, and both halves of the page's text.
  */
-export async function readPage(): Promise<PageReading> {
+export async function readPage(sentences: readonly string[]): Promise<PageReading> {
   return await evaluate<PageReading>(`() => {
     const visible = [];
     const buried = [];
@@ -429,7 +474,15 @@ export async function readPage(): Promise<PageReading> {
       }
     };
     walk(document.body, false);
-    return { title: document.title, visible: visible.join('\\n'), buried: buried.join('\\n') };
+    const wanted = ${JSON.stringify(sentences)};
+    const bound = (parts) => {
+      const whole = parts.join('\\n');
+      const head = whole.slice(0, ${String(PAGE_SAMPLE)});
+      const rest = whole.slice(${String(PAGE_SAMPLE)}).toLowerCase();
+      const past = wanted.filter((one) => rest.includes(one.toLowerCase()));
+      return past.length === 0 ? head : head + '\\n' + past.join('\\n');
+    };
+    return { title: document.title, visible: bound(visible), buried: bound(buried) };
   }`);
 }
 

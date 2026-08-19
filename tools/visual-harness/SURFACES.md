@@ -71,7 +71,7 @@ The camera route is gone from the prototype and its own note says so, so step 3 
 
 ## The app side
 
-Sixty-one names, which is what `pnpm shots:app --list` prints.
+Sixty-two names, which is what `pnpm shots:app --list` prints.
 One of the prototype's onboarding states still has no counterpart, and it is missing for a stated reason rather than by omission.
 `onboarding-1-ask` is the operating system's own permission sheet, which the app raises and does not draw, so there is nothing of the app's in that picture.
 The lock screen is a later slice.
@@ -164,6 +164,7 @@ The task detail view is pushed over the Tasks tab rather than being a fifth dest
 | `daily-message`           | Stub session, the You tab, then the row that states the daily message.                      | None. `screens-daily-message.html` draws it.                                                                                                                                                                                                                                                     |
 | `daily-message-off`       | The same, with the account saying the daily message is off, so no hour is offered.          | None. `screens-daily-message.html` draws it.                                                                                                                                                                                                                                                     |
 | `daily-message-refused`   | The same, with the phone saying notifications are off for Trellis.                          | None. `screens-daily-message.html` draws it.                                                                                                                                                                                                                                                     |
+| `notices`                 | Stub session, the You tab, then the row that names the notices.                             | No prototype counterpart and no card either. `docs/licensing.md` is what asks for the screen.                                                                                                                                                                                                    |
 | `account`                 | Stub session, the You tab, then the row that names the account.                             | No prototype counterpart. `component-sign-out.html` draws it.                                                                                                                                                                                                                                    |
 | `account-working`         | The same, then the control called Sign out, with a sign-out that never answers.             | No prototype counterpart. `component-sign-out.html` draws it.                                                                                                                                                                                                                                    |
 | `account-failed`          | The same, with a sign-out that refuses.                                                     | No prototype counterpart. `component-sign-out.html` draws it.                                                                                                                                                                                                                                    |
@@ -225,7 +226,7 @@ A step that opens an animated surface is waited out rather than raced: `STEP_SET
 ## The device route
 
 `--via device` drives a real phone to a surface rather than photographing whatever is open, so it accepts the same names as the app side and they mean the same screens.
-It reaches 10 of the 61 and refuses the other 51 by name.
+It reaches 11 of the 62 and refuses the other 51 by name.
 `pnpm shots:app --via device --list` prints the whole table, with the reason on each refusal.
 
 **Reachable.**
@@ -241,6 +242,7 @@ It reaches 10 of the 61 and refuses the other 51 by name.
 | `garden-purpose` | The purpose picker over the garden.                 |
 | `place`          | Adding a place, from the garden.                    |
 | `place-source`   | The same flow, on the source question.              |
+| `notices`        | The You tab, then the row that names the notices.   |
 | `account`        | The You tab's last row.                             |
 
 **Refused, grouped by the reason.**

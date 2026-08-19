@@ -1,0 +1,10 @@
+export { bundledNotices, unclaimedFonts, BUNDLED_IDS } from './bundled.js';
+export { fontIdentity, readFontIdentity } from './font.js';
+export type { FontIdentity } from './font.js';
+export { generateAll } from './generate.js';
+export { committedLicenceText, isLicenceFile, licenceTextIn } from './licence-file.js';
+export { noticesModule } from './module.js';
+export { byNameAndVersion } from './notice.js';
+export type { Notice } from './notice.js';
+export { packageNotices } from './packages.js';
+export { run } from './run.js';

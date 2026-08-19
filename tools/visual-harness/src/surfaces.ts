@@ -552,6 +552,19 @@ const CONTINUE_WITH_GOOGLE = 'Continue with Google';
 /** The account row on the You tab, which is what opens the account screen. */
 const ACCOUNT_ROW = 'Account';
 
+/** The notices row on the same tab, which is what opens the notices screen. */
+const NOTICES_ROW = 'Notices';
+
+/**
+ * What the notices screen says above its list, which nothing else draws.
+ *
+ * The whole lead rather than a name off the list under it: every name on that
+ * list is a package or a font, so a run recognising one of those would be
+ * recognising a dependency rather than the product.
+ */
+const NOTICES_LEAD =
+  "Trellis is built on other people's work, and carries some of it inside the app.";
+
 /**
  * The zone row on the You tab, which is what opens the place screen.
  *
@@ -1064,6 +1077,16 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // gardener reads first and the one the row behind it repeats.
     drawnWhen: NOTIFICATIONS_ARE_OFF_FOR_TRELLIS,
     steps: ['You', DAILY_MESSAGE_REFUSED_ROW],
+  },
+  {
+    name: 'notices',
+    summary: 'Everything the app carries that somebody else owns, and the terms it is under.',
+    signedIn: true,
+    // A screen pushed over the You tab rather than a fifth destination, so the
+    // browser title is what tells a picture of it from the list beneath.
+    titledWhen: 'Notices',
+    drawnWhen: NOTICES_LEAD,
+    steps: ['You', NOTICES_ROW],
   },
   {
     name: 'account',

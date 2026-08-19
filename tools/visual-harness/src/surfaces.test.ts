@@ -46,6 +46,7 @@ const DRAWN_SOURCES = [
   'apps/app/src/garden/copy.ts',
   'apps/app/src/diary/copy.ts',
   'apps/app/src/you/copy.ts',
+  'apps/app/src/notices/copy.ts',
   'apps/app/src/sign-out.ts',
   'apps/app/src/season/copy.ts',
   // What a gardener is told when their plan holds no more garden. Its own file

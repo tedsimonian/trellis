@@ -17,10 +17,30 @@ import { COULD_NOT_REACH_HEADING, type AppSurface } from './surfaces.js';
 export interface Signal {
   /** What it is, in the words a failure names it by. */
   readonly named: string;
+  /**
+   * The sentence a reading has to be asked about, or null where it needs none.
+   *
+   * A reading of the page is bounded, because the bridge under it will not carry
+   * a long screen whole, and a sentence far down one would fall outside the
+   * bound. So a signal that recognises a sentence says which one, and the page
+   * carries that sentence back whenever it is drawing it. See `readPage`.
+   */
+  readonly sentence: string | null;
   /** Whether this reading of the page shows it. */
   readonly shown: (page: PageReading) => boolean;
   /** Whether it is on a screen the app is holding out of sight behind the one on top. */
   readonly heldOutOfSight: (page: PageReading) => boolean;
+}
+
+/**
+ * Every sentence a set of signals has to be asked about, with the duplicates
+ * and the signals that need none dropped.
+ *
+ * @param signals - The signals one reading has to answer for.
+ * @returns The sentences to ask the page about.
+ */
+export function sentencesIn(signals: readonly Signal[]): readonly string[] {
+  return [...new Set(signals.map((signal) => signal.sentence).filter((one) => one !== null))];
 }
 
 /**
@@ -36,6 +56,7 @@ export function sentenceSignal(sentence: string): Signal {
   const wanted = sentence.toLowerCase();
   return {
     named: `the sentence ${JSON.stringify(sentence)}`,
+    sentence,
     shown: (page) => page.visible.toLowerCase().includes(wanted),
     heldOutOfSight: (page) => page.buried.toLowerCase().includes(wanted),
   };
@@ -51,6 +72,9 @@ export function sentenceSignal(sentence: string): Signal {
 export function screenSignal(title: string): Signal {
   return {
     named: `the router to say the screen on top is ${title}`,
+    // The router's answer is one short string that is always carried whole, so
+    // there is nothing for a reading to be asked about.
+    sentence: null,
     shown: (page) => page.title === title,
     // The router has one answer and it is about the screen a gardener is
     // looking at, so there is no second copy of it to be held behind anything.
