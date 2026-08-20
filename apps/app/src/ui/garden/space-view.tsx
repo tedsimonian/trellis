@@ -233,15 +233,15 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('labelSmall'),
       color: color('text.muted', scheme),
     },
-    // The heading over the purpose row, at the step this tab sets a group
-    // heading: `garden-plot.html` draws it 12 over 15 at 0.9 tracking, upper
-    // case and muted, which is `labelSmall` down to all three of its figures.
-    // The inset is the card's own `margin:0 8px 4px`, which is the xs step at
-    // the sides and the 2xs step under it, and it is the same inset the You
-    // tab's own group heading takes.
+    // The inset the heading over the naming and purpose rows takes, on top of
+    // the row shape every counted heading on this screen shares. The inset is
+    // the card's own `margin:0 8px 4px`, which is the xs step at the sides and
+    // the 2xs step under it, and it is the same inset the You tab's own group
+    // heading takes. Its type is `groupHeadingLabel` and its count is
+    // `groupHeadingCount`, because `garden-plot.html` draws this heading at the
+    // same 12 over 15 at 0.9 tracking the group heading above it takes, and one
+    // heading written twice reads as one heading only if it is.
     purposeHeading: {
-      ...textStyle('labelSmall'),
-      color: color('text.muted', scheme),
       paddingBottom: tokens.space['2xs'],
       paddingHorizontal: tokens.space.xs,
     },
@@ -567,6 +567,13 @@ function AddPlantingControl({
  * screen are `labelSmall`, which is what `garden-scale.html` draws a group
  * heading on the garden at.
  *
+ * **The heading also counts what is in the space**, which is where the fourth
+ * fact of the app bar went on 20 August 2026: four facts beside a 98dp back
+ * control wrapped the bar and pushed every row of this screen down with them.
+ * It is here rather than anywhere else on the screen because every container has
+ * a row of its own directly under it, so the count is a count of what follows
+ * rather than a figure standing on its own. See `garden/copy.ts`.
+ *
  * @param props.space - The space, as a value.
  * @param props.onOpenPurpose - What tapping the purpose row does, or null.
  * @param props.onOpenName - What tapping a naming row does, or null.
@@ -588,7 +595,16 @@ function SpaceBlockView({
     onOpenPurpose === null ? {} : { hint: CHANGE_WHAT_THIS_BED_IS_FOR, onPress: onOpenPurpose };
   return (
     <View>
-      <Text style={styles.purposeHeading}>{THIS_SPACE}</Text>
+      {/*
+        The heading counts what is in the space, which the app bar carried until
+        20 August 2026 and had no room for beside the back control. It is the
+        same heading-and-count shape the shortlist heading takes at the top of
+        this screen, and it counts the rows directly under it: one per container.
+      */}
+      <View style={[styles.groupHeading, styles.purposeHeading]}>
+        <Text style={styles.groupHeadingLabel}>{THIS_SPACE}</Text>
+        <Text style={styles.groupHeadingCount}>{space.containers}</Text>
+      </View>
       {space.names.map((row) => (
         <NameRowView key={rowKey(row.target)} onOpenName={onOpenName} row={row} />
       ))}

@@ -356,7 +356,8 @@ const QUIET_HEADING = '2 more containers';
 const VIEW: SpaceView = {
   spaceId: 'back-beds',
   name: SPACE_NAME,
-  meta: '2 containers',
+  meta: 'Outdoors · south · 6 h sun',
+  containers: '2 containers',
   shortlist: null,
   askingCount: null,
   scene: SCENE,
