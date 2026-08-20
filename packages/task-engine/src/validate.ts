@@ -8,8 +8,9 @@ import {
   type SlotValue,
   type TaskCandidate,
 } from '@trellis/domain';
-import { fieldConfidence, type CropRecord } from '@trellis/crop-schema/pure';
+import type { CropRecord } from '@trellis/crop-schema/pure';
 
+import { silencingField } from './confidence.js';
 import type { GenerationContext } from './context.js';
 import { TEMPLATES_BY_ID, type TaskTemplate } from './templates.js';
 
@@ -59,77 +60,6 @@ export interface ValidationResult {
 function numericSlot(slots: Readonly<Record<string, SlotValue>>, name: string): number | undefined {
   const value = slots[name];
   return typeof value === 'number' ? value : undefined;
-}
-
-/** A field group as this check reads it, which is its confidence and its overrides. */
-type CitedGroup = Parameters<typeof fieldConfidence>[0];
-
-/**
- * The field groups a justification may cite directly, by the name it cites them
- * under.
- *
- * A table rather than a switch, because every entry does the same thing with a
- * different group and a case ladder grew a branch per field group until the
- * complexity gate caught it. `greenhouse` and `stages` stay out of it: neither
- * carries its own provenance, so each needs its own resolution below.
- *
- * A lookup returning null is a group the record does not carry, which is `heat`
- * and `training`. That is a different answer from a name the table has never
- * heard of, and the two must not collapse: the first means the candidate cited
- * a group that is not there and `rejectForHeatProvenance` refuses it, and the
- * second means the path is not a field group at all. A pinch task cannot reach
- * that state, because the generator gates on the group and `training-path` in
- * the crop linter refuses a record that pinches without one.
- */
-const CITED_GROUPS: Readonly<Record<string, (crop: CropRecord) => CitedGroup | null>> = {
-  suitability: (crop) => crop.suitability,
-  sowing: (crop) => crop.sowing,
-  medium: (crop) => crop.medium,
-  water: (crop) => crop.water,
-  harvest: (crop) => crop.harvest,
-  training: (crop) => crop.training,
-  heat: (crop) => crop.heat,
-};
-
-/**
- * Resolves the field group a dotted justification path points at.
- *
- * @returns The group's effective confidence for that field, or null when the
- *          path names something the record does not have.
- */
-function confidenceOfField(crop: CropRecord, path: string): 'high' | 'medium' | 'low' | null {
-  const [group = '', ...rest] = path.split('.');
-  const field = rest.join('.');
-
-  const cited = CITED_GROUPS[group]?.(crop);
-  if (cited !== undefined) return cited === null ? null : fieldConfidence(cited, field);
-  if (group === 'greenhouse') return greenhouseTargetConfidence(crop, rest);
-  if (group === 'stages') return stageFieldConfidence(crop, field);
-  return null;
-}
-
-/** The confidence of the greenhouse target row a dotted path's last segment names. */
-function greenhouseTargetConfidence(
-  crop: CropRecord,
-  rest: readonly string[],
-): 'high' | 'medium' | 'low' | null {
-  const stageKey = rest[rest.length - 1];
-  const target = crop.greenhouse.targets.find((row) => row.stage_key === stageKey);
-  return target?.confidence ?? null;
-}
-
-/**
- * The confidence governing one stage field.
- *
- * A stage field inherits the confidence of the group that governs it.
- * `water_mm_per_week` on a stage is a water figure and is gated by the water
- * group, and a stage frost tolerance is gated by suitability.
- */
-function stageFieldConfidence(crop: CropRecord, field: string): 'high' | 'medium' | 'low' | null {
-  if (field.endsWith('water_mm_per_week')) return fieldConfidence(crop.water, 'water_mm_per_week');
-  if (field.endsWith('frost_tolerance_at_stage'))
-    return fieldConfidence(crop.suitability, 'frost_tolerance');
-  return crop.suitability.confidence;
 }
 
 /** Every check, in the order they run. The first failure is the reason reported. */
@@ -264,14 +194,16 @@ function rejectForWindow(candidate: TaskCandidate): string | null {
  * A candidate whose justification cites a crop field the record marks `low` is
  * rejected outright. Silence is safe and invention is not, so an incomplete
  * record ships without generating anything from the incomplete part.
+ *
+ * The judgement itself is `silencingField` in `confidence.ts` rather than a walk
+ * written here, because onboarding has to make the same one before it offers a
+ * crop. A second copy of it is how the shortlist came to offer crops this gate
+ * would then refuse to build a single job from.
  */
 function rejectForConfidence(candidate: TaskCandidate, crop: CropRecord): string | null {
-  for (const path of candidate.justification.crop_fields) {
-    if (confidenceOfField(crop, path) === 'low') {
-      return `crop field ${crop.slug}.${path} is marked low confidence, so no task may be built from it`;
-    }
-  }
-  return null;
+  const silenced = silencingField(crop, candidate.justification.crop_fields);
+  if (silenced === null) return null;
+  return `crop field ${crop.slug}.${silenced} is marked low confidence, so no task may be built from it`;
 }
 
 /** The safety carve-out: a safety-critical template has no model-writable slot at all. */

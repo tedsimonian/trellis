@@ -14,6 +14,7 @@ import {
   lastOutdoorSowingDay,
   lastSowingThatMatures,
   nextSowWindow,
+  sowingIsSilencedFor,
 } from '@trellis/task-engine';
 
 import {
@@ -250,11 +251,16 @@ export interface Shortlist {
    */
   readonly offeredNothingBecause: 'nothing_curated' | 'nothing_left_to_sow' | null;
   /**
-   * Every curated crop that will grow in this place, including the offered
-   * ones, with the reason each carries on the long list.
+   * Every crop that will grow in this place, including the offered ones, with
+   * the reason each carries on the long list.
+   *
+   * Every crop the product can speak about, rather than every curated crop:
+   * `speakableIn` drops a crop it could build no sowing job for today, and such
+   * a crop is on none of these three lists. See that function for why it gets
+   * no refusal sentence instead.
    */
   readonly fits: readonly ShortlistRow[];
-  /** Every curated crop that does not fit, with the way it does not. */
+  /** Every one of those that does not fit, with the way it does not. */
   readonly struggles: readonly ShortlistRow[];
   /** How long the band allows the list to be, which the left-off reason states. */
   readonly size: number;
@@ -556,7 +562,13 @@ function reasonsFor(offered: readonly CropRecord[]): readonly string[] {
 
 /** What the narrowing rule needs to know. */
 export interface ShortlistInput {
-  /** Every curated crop, in whatever order the catalogue holds them. */
+  /**
+   * Every curated crop, in whatever order the catalogue holds them.
+   *
+   * The whole catalogue, and the narrowing is this module's. A caller that
+   * filtered it first would be making the same judgement in a second place,
+   * which is the shape of defect `speakableIn` exists to close.
+   */
   readonly catalogue: readonly CropRecord[];
   readonly facts: SpaceFacts;
   /** What the gardener said the space is for, which decides what is eligible. */
@@ -567,6 +579,40 @@ export interface ShortlistInput {
   readonly depthOf: (centimetres: number) => string;
   /** What the space's container is called, in the gardener's words. */
   readonly containerName: string;
+}
+
+/**
+ * The crops the product can say anything at all about sowing here today.
+ *
+ * Not a narrowing of the list so much as a narrowing of the catalogue, and it
+ * runs before every other check for that reason. `struggleFor` answers how a
+ * crop does not fit a place; this answers whether the product has a sowing to
+ * offer for it at all, and where it has none there is no honest row to draw.
+ * A crop that is neither offered, nor on the list of what fits, nor on the list
+ * of what struggles is simply not put in front of the gardener, and
+ * `plantingsFor` in `garden/add-planting.ts` already skips a slug on none of the
+ * three lists.
+ *
+ * That silence is the same one `sowing.field_confidence` asks for everywhere
+ * else. `AGENTS.md` states it as an invariant: a field marked low confidence
+ * blocks every task built from it, and marking a figure low is a decision to
+ * stay silent about it rather than a note in the margin. So the crop gets no
+ * refusal sentence either, because every sentence the plant list can write
+ * would be about the place or the year and this is about neither: it would say
+ * "past its sowing window" of a crop whose window is open, or "too late to
+ * start this year" of a crop the season is long enough for.
+ *
+ * The judgement itself is the task engine's, through the same two lists the
+ * sowing rules cite and the same gate `validateCandidates` refuses on. Asking
+ * the crop record here instead is what let this list offer seven of
+ * thirty-five curated crops that the validator would then build no job from.
+ *
+ * @param catalogue - Every curated crop.
+ * @param facts - The space, its cell and the day being asked about.
+ * @returns The crops there is still something true to say about.
+ */
+function speakableIn(catalogue: readonly CropRecord[], facts: SpaceFacts): readonly CropRecord[] {
+  return catalogue.filter((crop) => !sowingIsSilencedFor(crop, facts.climate, facts.today));
 }
 
 /**
@@ -581,7 +627,7 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
 
   const struggles: ShortlistRow[] = [];
   const fitting: CropRecord[] = [];
-  for (const crop of catalogue) {
+  for (const crop of speakableIn(catalogue, facts)) {
     const struggle = struggleFor(crop, facts, depthOf, containerName);
     if (struggle === null) fitting.push(crop);
     else struggles.push({ crop, reason: struggle.reason, struggle });
