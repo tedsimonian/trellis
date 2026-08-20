@@ -1460,6 +1460,14 @@ It is derived from the answer log rather than accumulated, so replaying the log 
 The stage a sowing enters is read off the crop record's own `entry_condition` and never moved by arithmetic; `stageEnteredByCompleting` in the engine's stage machine is the shared reader for that, so the bridge and the walk cannot disagree about what a completed job means.
 It reaches the account through `set_planting_sown` in `0023_a_seed_in_the_ground.sql`, carried by the garden edits publisher rather than by the answer outbox; see "A completion cannot travel as a task status" above.
 
+**A planting can end, and three different authors write the ending.**
+`packages/task-engine/src/end.ts` holds all three and `settledSpace` is the one seam every day-walker goes through: the plan in `replaySeason`, the season simulator, and the phone's own `season/grown.ts`.
+**The crop record ends the plants one picking takes**, read off `harvest.harvest_method` through `harvestTakesTheWholePlant`, which is the whole of that decision: `single_cut`, `lift_whole` and `dig` finish the plant and the other two do not, and there is no list of crop slugs anywhere in the product.
+**The gardener ends the rest**, through "That was the last of it" beside Done on a harvest card; `apps/app/src/day/last-of-it.ts` decides which cards carry it and it is a flag on the completion rather than a fifth kind of answer, so one path files both.
+**The first autumn frost ends a tender crop standing where the night reaches it**, at `endOfTheGrowingSeason`, which is the median rather than the tenth percentile `dateOfFirstAutumnFrost` takes: planning ahead of a frost and recording that one arrived are different questions, and `replaySeason` walks its plan to the same day.
+A plant that reached its harvest stage ends `harvested` and one that never produced ends `failed`; `removed` is granted by `0029_a_planting_can_end.sql` and written by nothing, because the harvest card is the only place a plant can be ended from and a gardener standing at one has harvested rather than pulled.
+Every ending guards on `status === 'active'`, so replaying a whole answer log ends nothing twice.
+
 **The spine is walked by `packages/task-engine/src/stage.ts`, and it advances on what is known rather than on what is likely.**
 `standingOn(crop, planting, on)` walks a crop's `stages` from where the planting stands, and `advancedPlanting` is the same answer as a planting.
 Three of the six entry-condition kinds are used by the catalogue: `task_completed`, `elapsed_days` and `user_observation`.
