@@ -1,6 +1,12 @@
-import type { CropStage } from '@trellis/crop-schema/pure';
-import type { GardenSpace, Planting, StageKey, TaskCandidate, TaskFamily } from '@trellis/domain';
-import { stageEnteredByCompleting } from '@trellis/task-engine';
+import type { CropRecord } from '@trellis/crop-schema/pure';
+import {
+  formatIsoDate,
+  type GardenSpace,
+  type Planting,
+  type TaskCandidate,
+  type TaskFamily,
+} from '@trellis/domain';
+import { SOWING_FAMILIES, batchSownBySuccession, plantingAfterSowing } from '@trellis/task-engine';
 
 import { candidatesById, type Season } from '../day/season';
 import type { WireSeededSeason } from '../generated/seeded-season';
@@ -8,8 +14,12 @@ import { completions, type AnswerLog } from '../record/answers';
 
 /**
  * The one event in the product that can honestly say a seed went into the
- * ground, and what it does to the planting behind it.
+ * ground, and what it does to the garden behind it.
  *
+ * Two answers reach it and they do different things, which is the whole shape of
+ * this file.
+ *
+ * **A sowing job starts the planting the gardener had already chosen.**
  * `data/enums/planting_status.yaml` states the lifecycle in two halves. A
  * planting is `planned` while the gardener has chosen a crop and a space and
  * nothing is in the ground, which is the state a sowing job is generated for;
@@ -20,42 +30,48 @@ import { completions, type AnswerLog } from '../record/answers';
  * gardener answering their sowing job Done is what moves a planting across, and
  * it happens on the device.
  *
- * **The stage a sowing enters is read off the curated record, never assumed.**
- * Every crop's first stage carries `entry_condition: { kind: task_completed,
- * family: sow.direct | sow.indoor }`, so the record already says which stage a
- * completed sowing task enters. A `planned` planting is parked on that key by
- * `startingStageFor` before anything has happened to it, so what the answer
- * changes is the status and the two dates rather than the spelling of the key.
- * That is the whole of the narrow bridge: the planting reaches the first stage
- * of its own spine and no further, because every stage after it is entered by an
- * observation nobody has made or a number of days nobody has counted.
+ * **A succession card sows a batch nobody had chosen.** It offers the next
+ * sowing of a chain that is already running, so there is no `planned` planting
+ * behind it to move; the batch is new. This file left it out until 20 August
+ * 2026, on the reading that a card speaking for a chain says nothing about a
+ * planting nobody has started. That is true about the card and it does not
+ * follow that nothing should be written: the gardener has put seed in the
+ * ground. The captain settled it the same day, and `@trellis/task-engine`'s
+ * `batch.ts` is the rule.
+ *
+ * **Both moves belong to the engine and neither is written here.** The device
+ * folds an answer into the garden and the simulator folds the same answer into
+ * the same garden, so a fold of its own on either side would be a second answer
+ * to what sowing means. This module reads the answer log against the season and
+ * hands what it finds to `plantingAfterSowing` and `batchSownBySuccession`.
  *
  * **It is derived rather than accumulated.** Nothing here remembers that it has
  * run. A planting is offered only while the season still holds it as `planned`,
- * so answering the same job twice, replaying the whole log, or handing a stale
- * list to the fold all reach the same garden. That is what makes the bridge
- * idempotent without a flag to keep in step.
+ * and a batch only while the space does not already carry it, so answering the
+ * same job twice, replaying the whole log, or handing a stale list to the fold
+ * all reach the same garden. That is what makes the bridge idempotent without a
+ * flag to keep in step.
  *
  * Pure, and no React in it, which is the split every rule in this app keeps.
  * `season/use-sown.ts` is the wiring and `use-season.tsx` holds the result.
  */
-
-/**
- * The two families that put a seed in the ground.
- *
- * `sow.succession` is deliberately not one of them. It offers the next batch of
- * a chain that is already running and speaks for a planting the gardener sowed
- * earlier, so answering it says nothing about a planting nobody has started.
- */
-const SOWING_FAMILIES: readonly TaskFamily[] = ['sow.direct', 'sow.indoor'];
 
 /** One planting the answer log says has just gone into the ground. */
 export interface Sowing {
   /** The space it stands in, which is what the fold walks. */
   readonly spaceId: string;
   readonly plantingId: string;
-  /** The stage the crop's own record says a completed sowing task enters. */
-  readonly stageKey: StageKey;
+  /**
+   * The family the gardener answered, which is what says where the seed went.
+   *
+   * The two sowing families are the two routes, so the job they pressed Done on
+   * says which one they took. It is the only honest answer for a crop
+   * `sowing.propagation_methods` gives both routes to, which is why basil,
+   * broccoli, cabbage and cauliflower were read as standing outdoors whatever a
+   * gardener had done with them. `plantingAfterSowing` is what writes it and
+   * `wasRaisedUnderCover` in the engine is what reads it back.
+   */
+  readonly family: TaskFamily;
   /**
    * The day the seed actually went in, as `YYYY-MM-DD`.
    *
@@ -64,67 +80,28 @@ export interface Sowing {
    * that is the day the planting started; see `day/completion.ts`.
    */
   readonly on: string;
-  /**
-   * Whether the seed went into a tray rather than into the bed.
-   *
-   * The two sowing families are the two routes, so the job the gardener pressed
-   * Done on says which one they took. It is the only honest answer for a crop
-   * `sowing.propagation_methods` gives both routes to, which is why basil,
-   * broccoli, cabbage and cauliflower were read as standing outdoors whatever a
-   * gardener had done with them. `isUnderCover` in the engine reads it off the
-   * planting; `raisedUnderCoverFor` in onboarding fills in the crops the record
-   * already settles, and this fills in the rest.
-   */
-  readonly raisedUnderCover: boolean;
+}
+
+/** One new batch of a crop that is already growing, sown by a succession answer. */
+export interface Batch {
+  /** The space it goes into, which is what the fold walks. */
+  readonly spaceId: string;
+  /** The batch itself, already built from the one it follows on behind. */
+  readonly planting: Planting;
+}
+
+/** Everything the gardener's answers say has just been sown. */
+export interface Sown {
+  /** Plantings that were waiting to be sown and now are. */
+  readonly started: readonly Sowing[];
+  /** Batches of a crop already growing, which a succession answer put in. */
+  readonly batches: readonly Batch[];
 }
 
 /** A planting the season still holds as chosen but not started, and where it stands. */
 interface PlannedPlanting {
   readonly spaceId: string;
   readonly planting: Planting;
-}
-
-/** What a completed job says about a planting, once it is known to be a sowing. */
-interface SowingJob {
-  readonly family: TaskFamily;
-  readonly plantingId: string;
-}
-
-/** Whether a stage is entered by completing a sowing of either kind. */
-function entersOnASowing(stage: CropStage): boolean {
-  const condition = stage.entry_condition;
-  return condition.kind === 'task_completed' && SOWING_FAMILIES.includes(condition.family);
-}
-
-/**
- * The stage the record says a completed sowing enters.
- *
- * The family the gardener answered first, and the crop's own sowing stage as the
- * fallback. A record names one propagation route in its first stage while
- * `sowing.propagation_methods` may allow both: broccoli enters `sown` on
- * `sow.indoor` and can still be direct sown, so a gardener who answered
- * `sow.direct` for it would match nothing on the family alone. Both readings
- * land on the same stage, because the sowing stage is the first one on every
- * spine, and asking for the family first is what keeps that true if a record
- * ever publishes two.
- *
- * @param stages - The crop's spine, in order.
- * @param family - The family the gardener answered.
- * @returns The stage, or undefined where the record names no sowing at all.
- */
-function stageSowingEnters(
-  stages: readonly CropStage[],
-  family: TaskFamily,
-): CropStage | undefined {
-  return stageEnteredByCompleting(stages, family) ?? stages.find(entersOnASowing);
-}
-
-/** The sowing job a completed candidate is, or null where it is not one. */
-function sowingJobOf(candidate: TaskCandidate | undefined): SowingJob | null {
-  if (candidate === undefined) return null;
-  const { family, planting_id: plantingId } = candidate;
-  if (plantingId === null) return null;
-  return SOWING_FAMILIES.includes(family) ? { family, plantingId } : null;
 }
 
 /**
@@ -148,36 +125,78 @@ function plannedPlantings(season: Season): ReadonlyMap<string, PlannedPlanting> 
   return planned;
 }
 
-/** What one completion says about a planting, or null where it says nothing. */
+/** What one completed sowing job says about a planting, or null where it says nothing. */
 function sowingBehind(
-  season: Season,
   planned: ReadonlyMap<string, PlannedPlanting>,
-  candidate: TaskCandidate | undefined,
+  candidate: TaskCandidate,
   on: string,
 ): Sowing | null {
-  const job = sowingJobOf(candidate);
-  if (job === null) return null;
-  const chosen = planned.get(job.plantingId);
+  const plantingId = candidate.planting_id;
+  if (plantingId === null || !SOWING_FAMILIES.includes(candidate.family)) return null;
+  const chosen = planned.get(plantingId);
   if (chosen === undefined) return null;
-  const stage = stageSowingEnters(
-    season.crops.get(chosen.planting.crop_slug)?.stages ?? [],
-    job.family,
-  );
-  if (stage === undefined) return null;
-  return {
-    spaceId: chosen.spaceId,
-    plantingId: job.plantingId,
-    stageKey: stage.stage_key,
-    on,
-    raisedUnderCover: job.family === 'sow.indoor',
-  };
+  return { spaceId: chosen.spaceId, plantingId, family: candidate.family, on };
+}
+
+/** The space, the record and the batch one succession card speaks for. */
+interface Chain {
+  readonly space: GardenSpace;
+  readonly crop: CropRecord;
+  /** The batch that went in most recently, which the new one follows on behind. */
+  readonly afterPlantingId: string;
 }
 
 /**
- * The plantings the gardener's answers say have just been sown.
+ * What one succession card was raised against, or null where the garden moved.
  *
- * Only the ones the season still holds as `planned`, so a planting that has
- * already crossed is never offered a second time and the whole log can be read
+ * Three absences and each is a garden the card no longer describes rather than a
+ * fault: the space is gone, the planting that spoke for the chain is gone, or
+ * the season carries no record for its crop.
+ *
+ * @param season - The season as it is drawn.
+ * @param candidate - The job the gardener answered.
+ * @returns The space, the record and the planting the card spoke for.
+ */
+function chainBehind(season: Season, candidate: TaskCandidate): Chain | null {
+  const space = season.spaces.find((held) => held.id === candidate.garden_space_id);
+  if (space === undefined) return null;
+  const after = space.plantings.find((held) => held.id === candidate.planting_id);
+  if (after === undefined) return null;
+  const crop = season.crops.get(after.crop_slug);
+  if (crop === undefined) return null;
+  return { space, crop, afterPlantingId: after.id };
+}
+
+/**
+ * The batch one completed succession card sowed, or null where it sowed none.
+ *
+ * The card names the planting that speaks for the chain, and the batch is built
+ * from that one: the same container, the same crop and the same row. The space
+ * it is read against is the season's own, so a batch this answer has already
+ * sown is refused here as well as at the fold.
+ *
+ * @param season - The season as it is drawn.
+ * @param candidate - The job the gardener answered.
+ * @param on - The day they say the seed went in.
+ * @returns The batch, or null.
+ */
+function batchBehind(season: Season, candidate: TaskCandidate, on: string): Batch | null {
+  if (candidate.family !== 'sow.succession') return null;
+  const chain = chainBehind(season, candidate);
+  if (chain === null) return null;
+  const planting = batchSownBySuccession(chain.space, chain.crop, {
+    dueOn: formatIsoDate(candidate.window_start),
+    afterPlantingId: chain.afterPlantingId,
+    on,
+  });
+  return planting === null ? null : { spaceId: chain.space.id, planting };
+}
+
+/**
+ * Everything the gardener's answers say has just been sown.
+ *
+ * Only the plantings the season still holds as `planned` and only the batches it
+ * does not already carry, so nothing crosses twice and the whole log can be read
  * again from the beginning without moving anything.
  *
  * A completion is resolved through the season's own released candidates rather
@@ -192,67 +211,83 @@ function sowingBehind(
  *
  * @param season - The season as it is drawn.
  * @param log - Everything the gardener has answered.
- * @returns One sowing per planting, in the order the answers were given.
+ * @returns One sowing per planting and one batch per answered succession card,
+ *          in the order the answers were given.
  */
-export function sowingsFrom(season: Season, log: AnswerLog): readonly Sowing[] {
+export function sowingsFrom(season: Season, log: AnswerLog): Sown {
   const byId = candidatesById(season);
   const planned = plannedPlantings(season);
-  const sown = new Map<string, Sowing>();
+  const started = new Map<string, Sowing>();
+  const batches = new Map<string, Batch>();
   for (const completion of completions(log)) {
-    const sowing = sowingBehind(
-      season,
-      planned,
-      byId.get(completion.taskId),
-      completion.effectiveOn,
-    );
-    if (sowing !== null) sown.set(sowing.plantingId, sowing);
+    const candidate = byId.get(completion.taskId);
+    if (candidate === undefined) continue;
+    const sowing = sowingBehind(planned, candidate, completion.effectiveOn);
+    if (sowing !== null) started.set(sowing.plantingId, sowing);
+    const batch = batchBehind(season, candidate, completion.effectiveOn);
+    if (batch !== null) batches.set(batch.planting.id, batch);
   }
-  return [...sown.values()];
+  return { started: [...started.values()], batches: [...batches.values()] };
+}
+
+/** Everything one space has to fold in, gathered before it is walked. */
+interface SpaceSowings {
+  readonly started: ReadonlyMap<string, Sowing>;
+  readonly batches: readonly Planting[];
+}
+
+/** What one space has to fold in, out of everything the log said. */
+function sowingsForSpace(space: GardenSpace, sown: Sown): SpaceSowings {
+  return {
+    started: new Map(
+      sown.started
+        .filter((sowing) => sowing.spaceId === space.id)
+        .map((sowing) => [sowing.plantingId, sowing]),
+    ),
+    batches: sown.batches
+      .filter((batch) => batch.spaceId === space.id)
+      .map((batch) => batch.planting),
+  };
 }
 
 /**
- * One planting, moved across if this sowing is about it and it has not moved.
+ * One planting, put in the ground if this sowing is about it and it has not moved.
  *
- * The status guard is the whole of the idempotence. A caller holding a list
- * worked out from an earlier render cannot advance a planting twice, because the
- * planting it names is no longer `planned` by the time the fold reads it.
+ * The status guard is the whole of the idempotence and it lives in the engine's
+ * `plantingAfterSowing`, so a caller holding a list worked out from an earlier
+ * render cannot start a planting twice: the planting it names is no longer
+ * `planned` by the time the fold reads it.
  *
+ * @param crops - Every curated record the season carries, by slug.
  * @param planting - The planting as it stands.
  * @param sowing - What the log said about it, or nothing.
  * @returns The planting, growing.
  */
-function sownPlanting(planting: Planting, sowing: Sowing | undefined): Planting {
-  if (sowing === undefined || planting.status !== 'planned') return planting;
-  return {
-    ...planting,
-    status: 'active',
-    current_stage_key: sowing.stageKey,
-    stage_entered_on: sowing.on,
-    // Where the seed went, which nothing knew until this answer. Written even
-    // where creation already decided it, because the two cannot disagree: the
-    // engine offers a sowing family only where the crop record lists its route,
-    // so a crop that settled the answer is only ever offered the one job.
-    raised_under_cover: sowing.raisedUnderCover,
-    // The day this planting first existed as something the gardener was looking
-    // after, which for a seed is the day it went in. `actualSowingDate` in the
-    // engine reads exactly this pair, so succession counts its interval from the
-    // day the gardener sowed rather than from the day the plan expected.
-    started_on: sowing.on,
-  };
+function sownPlanting(
+  crops: WireSeededSeason['crops'],
+  planting: Planting,
+  sowing: Sowing | undefined,
+): Planting {
+  const crop = crops[planting.crop_slug];
+  if (sowing === undefined || crop === undefined) return planting;
+  return plantingAfterSowing(crop, planting, sowing.family, sowing.on);
 }
 
-/** One space, with whichever of its plantings have just been sown. */
-function sownSpace(space: GardenSpace, sowings: ReadonlyMap<string, Sowing>): GardenSpace {
+/** One space, with whatever the log said about it folded in. */
+function sownSpace(space: GardenSpace, crops: WireSeededSeason['crops'], sown: Sown): GardenSpace {
+  const mine = sowingsForSpace(space, sown);
+  const held = new Set(space.plantings.map((planting) => planting.id));
+  const fresh = mine.batches.filter((batch) => !held.has(batch.id));
   const plantings = space.plantings.map((planting) =>
-    sownPlanting(planting, sowings.get(planting.id)),
+    sownPlanting(crops, planting, mine.started.get(planting.id)),
   );
-  return plantings.every((planting, at) => planting === space.plantings[at])
-    ? space
-    : { ...space, plantings };
+  const moved = plantings.some((planting, at) => planting !== space.plantings[at]);
+  if (!moved && fresh.length === 0) return space;
+  return { ...space, plantings: [...plantings, ...fresh] };
 }
 
 /**
- * The stored season with every named planting in the ground.
+ * The stored season with everything the gardener has sown in the ground.
  *
  * The wire and not the drawn season, for the reason `withSpacePurpose` and
  * `withPlantingCount` are both on the wire: the wire is what is written back to
@@ -263,12 +298,11 @@ function sownSpace(space: GardenSpace, sowings: ReadonlyMap<string, Sowing>): Ga
  * write firing on a change that did not happen.
  *
  * @param wire - The season as it is stored.
- * @param sowings - What the answer log said, from `sowingsFrom`.
- * @returns The season, with those plantings growing.
+ * @param sown - What the answer log said, from `sowingsFrom`.
+ * @returns The season, with those plantings growing and those batches in it.
  */
-export function withSowings(wire: WireSeededSeason, sowings: readonly Sowing[]): WireSeededSeason {
-  const byPlanting = new Map(sowings.map((sowing) => [sowing.plantingId, sowing]));
-  const spaces = wire.spaces.map((space) => sownSpace(space, byPlanting));
+export function withSowings(wire: WireSeededSeason, sown: Sown): WireSeededSeason {
+  const spaces = wire.spaces.map((space) => sownSpace(space, wire.crops, sown));
   return spaces.every((space, at) => space === wire.spaces[at]) ? wire : { ...wire, spaces };
 }
 
