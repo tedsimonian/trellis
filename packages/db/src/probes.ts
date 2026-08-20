@@ -2279,6 +2279,114 @@ async function probeGardenEdits(db: PGlite): Promise<ProbeResult[]> {
 }
 
 /**
+ * A job that only ever happens once, and the record that keeps it done.
+ *
+ * `ruleSupport` fires on the stage the plant is standing at and reads nothing an
+ * answer could write, so a cherry tomato walked alone through one recorded
+ * season was handed twenty-six staking cards and answered every one of them
+ * Done. `planting_jobs_done` is what the rule reads now.
+ *
+ * What is proved here is the privilege model, which is the one every other
+ * per-person write in this schema keeps, and the one place this table parts from
+ * `planting_supply_marks`: an answer that arrives twice keeps the first day.
+ * A supply mark is a state the gardener can take back; this is a fact about a
+ * day that has already happened.
+ */
+async function probeJobsDone(db: PGlite): Promise<ProbeResult[]> {
+  const { space, planting } = await theBedWithASeedIn(db);
+
+  await signedOut(db);
+  const anonymous = await probe(
+    db,
+    'set_job_done: no session at all',
+    'rejected',
+    `SELECT set_job_done('${planting}', 'support.stake', DATE '2027-07-15');`,
+  );
+
+  await signIn(db, PROFILE_B);
+  const stranger = await probe(
+    db,
+    'set_job_done: a plant belonging to somebody else',
+    'rejected',
+    `SELECT set_job_done('${planting}', 'support.stake', DATE '2027-07-15');`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const nowhere = await probe(
+    db,
+    'set_job_done: a plant nothing at all names',
+    'rejected',
+    `SELECT set_job_done('${NO_SUCH_ROW}', 'support.stake', DATE '2027-07-15');`,
+  );
+  const direct = await probe(
+    db,
+    'planting_jobs_done: the phone writes the row itself',
+    'rejected',
+    `INSERT INTO planting_jobs_done (planting_id, template_id, done_on)
+       VALUES ('${planting}', 'support.stake', DATE '2027-07-15');`,
+  );
+  const said = await probe(
+    db,
+    'set_job_done: the gardener says the stake went in',
+    'allowed',
+    `SELECT set_job_done('${planting}', 'support.stake', DATE '2027-07-15');`,
+  );
+  const again = await probe(
+    db,
+    'set_job_done: the same answer arrives a second time',
+    'allowed',
+    `SELECT set_job_done('${planting}', 'support.stake', DATE '2027-08-01');`,
+  );
+  const readsOwn = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM planting_jobs_done
+      WHERE planting_id = '${planting}' AND template_id = 'support.stake';`,
+  );
+  const keptTheFirstDay = await countRows(
+    db,
+    `SELECT (done_on = DATE '2027-07-15')::int::text AS count FROM planting_jobs_done
+      WHERE planting_id = '${planting}' AND template_id = 'support.stake';`,
+  );
+
+  await signIn(db, PROFILE_B);
+  const strangerReads = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM planting_jobs_done
+      WHERE planting_id = '${planting}';`,
+  );
+
+  await asOwner(db);
+  await db.exec(`UPDATE garden_spaces SET archived_at = now() WHERE id = '${space}';`);
+  await signIn(db, PROFILE_A);
+  const archived = await probe(
+    db,
+    'set_job_done: a plant in a bed they have put behind them',
+    'rejected',
+    `SELECT set_job_done('${planting}', 'thin.seedlings', DATE '2027-05-02');`,
+  );
+  await asOwner(db);
+  await db.exec(`UPDATE garden_spaces SET archived_at = NULL WHERE id = '${space}';`);
+  await db.exec(`DELETE FROM planting_jobs_done WHERE planting_id = '${planting}';`);
+
+  return [
+    anonymous,
+    stranger,
+    nowhere,
+    direct,
+    said,
+    again,
+    counted(
+      'planting_jobs_done: saying it twice is one row the gardener reads',
+      'allowed',
+      readsOwn,
+    ),
+    counted('planting_jobs_done: the first day is the one that stands', 'allowed', keptTheFirstDay),
+    counted('planting_jobs_done: a stranger reads it', 'rejected', strangerReads),
+    archived,
+  ];
+}
+
+/**
  * What the gardener already has, which is the answer that closes a seed job.
  *
  * The acquisition family refuses to raise a job for a supply marked `have_it`,
@@ -3554,6 +3662,7 @@ export async function runProbes(): Promise<ProbeReport> {
       ...(await probeAddSpace(db)),
       ...(await probeGardenEdits(db)),
       ...(await probeSupplyMarks(db)),
+      ...(await probeJobsDone(db)),
       ...(await probeGardenNaming(db)),
       ...(await probePlantingSown(db)),
       ...(await probePlantingCover(db)),

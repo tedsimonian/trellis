@@ -1627,7 +1627,15 @@ function ruleThin(builder: Builder, item: ResolvedPlanting): void {
   });
 }
 
-/** Support, which fires once when the stage that needs it begins. */
+/**
+ * Support, which is one physical act however long the plant stands.
+ *
+ * The rule is a stage gate and nothing else, which is what it always was: the
+ * plant is tall enough, the record asks for a stake, so the job is offered. What
+ * stops it being offered again is the answer, through `REPEAT_BY_FAMILY` and the
+ * validator's own `rejectForSettled`. Adding the gate here instead would put one
+ * family's copy of a rule that belongs to every one-time family; see `once.ts`.
+ */
 function ruleSupport(builder: Builder, item: ResolvedPlanting): void {
   const { context } = builder;
   const { crop, planting } = item;
