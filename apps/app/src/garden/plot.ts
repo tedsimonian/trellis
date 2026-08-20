@@ -817,6 +817,41 @@ function glyphSize(density: Density, cellWidth: number, cellHeight: number): num
   );
 }
 
+/**
+ * The scale a plant at the bottom of its own spine is drawn at.
+ *
+ * Derived from the mature scale rather than chosen, so the ladder is symmetric
+ * about the size a plant is drawn at just before it matures: a seedling sits as
+ * far below that size as a mature plant sits above it, in the same ratio. The
+ * only figure the render rules publish about how big a plant is drawn relative
+ * to its cell is `plotMatureScale`, and inventing a second one would put a
+ * number in the app that nothing else could move.
+ */
+const SEEDLING_SCALE = 1 / tokens.renderRule.plotMatureScale;
+
+/**
+ * How big one plant is drawn relative to the size its cell offers.
+ *
+ * The drawing had two answers to this until 2026-08-21, a base one and a mature
+ * one, so a bed carrying nine batches of radish sown three months apart drew all
+ * nine at the same size and the succession card's own promise, "the bed is
+ * carrying two batches at different sizes", was invisible on the screen that
+ * draws the bed. Now a plant still climbing takes the rung its own spine has
+ * moved it to.
+ *
+ * Three of the states are unchanged by design, which is what keeps a bed with
+ * one planting per crop drawing exactly as it did: a full-grown plant takes the
+ * mature overflow, a spent plant and a planting site take the cell as it is, and
+ * so does the last climbing stage before a plant matures.
+ *
+ * @param plant - The plant.
+ * @returns What to multiply the cell's offered size by.
+ */
+function growthScale(plant: GlyphPlant): number {
+  if (plant.fullGrown) return tokens.renderRule.plotMatureScale;
+  return SEEDLING_SCALE + plant.growth * (1 - SEEDLING_SCALE);
+}
+
 /** Where the plants in one container go. */
 function placeGlyphs(
   container: PlacedContainerFrame,
@@ -832,7 +867,10 @@ function placeGlyphs(
   return drawn.map((plant, index) => {
     const row = Math.floor(index / columns);
     const column = index % columns;
-    const size = plant.fullGrown ? base * tokens.renderRule.plotMatureScale : base;
+    // Floored the same way the cell's own size is, because a rung of the ladder
+    // below `plotGlyphMinSize` is a plant whose growth stages have stopped being
+    // distinguishable, which is the one thing that figure exists to prevent.
+    const size = Math.max(base * growthScale(plant), tokens.renderRule.plotGlyphMinSize);
     const groundY = container.soil.y + cellHeight * (row + 1);
     return {
       key: `${container.key}:${String(index)}`,

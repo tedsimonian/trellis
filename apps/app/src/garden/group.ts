@@ -2,7 +2,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { GardenSpace, Planting } from '@trellis/domain';
 
 import { FORM_BY_KIND, type ContainerForm } from './container-form';
-import { plantChip } from './copy';
+import { batchChip, plantChip } from './copy';
 import { drawnStateOf, isInTheGround, PLANNED, type DrawnState } from './stage';
 
 /**
@@ -144,9 +144,11 @@ function groupOf(
   planting: Planting,
   crop: CropRecord | undefined,
   form: ContainerForm | undefined,
+  ordinal: number,
 ): PlantGroup | null {
   if (crop === undefined || form === undefined) return null;
   const state = groupStateOf(drawnStateOf(planting));
+  const chip = plantChip(crop.common_name, planting.quantity, state);
   return {
     plantingId: planting.id,
     containerId: planting.container_id,
@@ -154,8 +156,54 @@ function groupOf(
     count: planting.quantity,
     state,
     form,
-    label: plantChip(crop.common_name, planting.quantity, state),
+    label: ordinal === NOT_A_BATCH ? chip : batchChip(chip, planting.started_on, ordinal),
   };
+}
+
+/**
+ * The ordinal a planting whose crop stands alone in its container is given.
+ *
+ * Nought, because a lone sowing is not a batch of anything and naming it one
+ * would be the list inventing a distinction the bed does not have. It is also
+ * what keeps every bed with one planting per crop reading exactly as it did.
+ */
+const NOT_A_BATCH = 0;
+
+/**
+ * The plantings in a space, grouped by the container and crop they share.
+ *
+ * @param space - The space.
+ * @returns The planting identifiers of each crop in each container, in order.
+ */
+function plantingsByCropAndContainer(space: GardenSpace): ReadonlyMap<string, readonly string[]> {
+  const held = new Map<string, string[]>();
+  for (const planting of space.plantings) {
+    const key = `${planting.container_id}\u0000${planting.crop_slug}`;
+    const ids = held.get(key) ?? [];
+    ids.push(planting.id);
+    held.set(key, ids);
+  }
+  return held;
+}
+
+/**
+ * Which batch of its own crop each planting is, where its container holds more
+ * than one of them.
+ *
+ * Counted per container and per crop, because that is the bed a gardener is
+ * looking at: two sowings of radish in one bed are batches of each other, and a
+ * radish in the bed and a radish in a pot are two different places.
+ *
+ * @param space - The space.
+ * @returns The ordinal of each planting that is one of several, from one.
+ */
+function batchOrdinals(space: GardenSpace): ReadonlyMap<string, number> {
+  const ordinals = new Map<string, number>();
+  for (const ids of plantingsByCropAndContainer(space).values()) {
+    if (ids.length < 2) continue;
+    ids.forEach((id, index) => ordinals.set(id, index + 1));
+  }
+  return ordinals;
 }
 
 /**
@@ -185,12 +233,14 @@ export function plantGroups(
   crops: ReadonlyMap<string, CropRecord>,
 ): readonly PlantGroup[] {
   const forms = formsByContainer(space);
+  const ordinals = batchOrdinals(space);
   const groups: PlantGroup[] = [];
   for (const planting of space.plantings) {
     const group = groupOf(
       planting,
       crops.get(planting.crop_slug),
       forms.get(planting.container_id),
+      ordinals.get(planting.id) ?? NOT_A_BATCH,
     );
     if (group !== null) groups.push(group);
   }

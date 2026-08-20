@@ -1,3 +1,4 @@
+import { tokens } from '@trellis/design-tokens';
 import { describe, expect, it } from 'vitest';
 
 import { cropOf, cropsOf, gardenSpaceOf } from './garden.test-helper';
@@ -94,5 +95,51 @@ describe('a bed carrying a succession chain', () => {
 
     expect(drawn).toHaveLength(4);
     expect(states.get('first')).not.toBe(states.get('batch'));
+  });
+});
+
+describe('a container holding several batches of one crop', () => {
+  it('deals the batches turn by turn, so the picture is of the bed and not of its first row', () => {
+    // The drawing takes the first `plotMaxGlyphsPerContainer` plants off this
+    // list. Laid out one planting after another, a bed of nine sowings of forty
+    // radish spent all twelve places on the first sowing.
+    const space = gardenSpaceOf({
+      id: 'space',
+      containers: [{ id: 'bed' }],
+      plantings: [
+        { id: 'first', container: 'bed', crop: 'radish', quantity: 40 },
+        { id: 'second', container: 'bed', crop: 'radish', quantity: 40 },
+        { id: 'third', container: 'bed', crop: 'radish', quantity: 40 },
+      ],
+    });
+
+    const drawn = (plantsByContainer(space, CROPS).get('bed') ?? []).slice(
+      0,
+      tokens.renderRule.plotMaxGlyphsPerContainer,
+    );
+
+    expect(new Set(drawn.map((plant) => plant.plantingId))).toStrictEqual(
+      new Set(['first', 'second', 'third']),
+    );
+  });
+
+  it('leaves a bed with one planting of each crop laid out exactly as it was', () => {
+    const space = gardenSpaceOf({
+      id: 'space',
+      containers: [{ id: 'bed' }],
+      plantings: [
+        { id: 'leaves', container: 'bed', crop: 'basil', quantity: 4 },
+        { id: 'roots', container: 'bed', crop: 'radish', quantity: 40 },
+      ],
+    });
+
+    const ids = (plantsByContainer(space, CROPS).get('bed') ?? []).map(
+      (plant) => plant.plantingId,
+    );
+
+    expect(ids).toStrictEqual([
+      ...Array.from({ length: 4 }, () => 'leaves'),
+      ...Array.from({ length: 40 }, () => 'roots'),
+    ]);
   });
 });

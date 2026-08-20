@@ -123,3 +123,92 @@ export function isFullGrown(state: DrawnState): boolean {
 export function isInTheGround(state: DrawnState): boolean {
   return state !== PLANNED;
 }
+
+/**
+ * The share a plant that is not on the ladder at all is given.
+ *
+ * One, which is the size the drawing has always given it. A planting site is a
+ * mark on empty soil rather than a plant, and a plant at its full size takes the
+ * mature overflow instead, so neither has a rung and both say so with the value
+ * that changes nothing.
+ */
+const NOT_CLIMBING = 1;
+
+/**
+ * The share a plant that has finished is given: the bottom of the ladder.
+ *
+ * A spent plant is the gap it left behind, which is the fact the drawing is
+ * there to show, and taking the least room in its own cell is how a picture says
+ * gap. It was drawn at exactly the size an established growing plant is until
+ * 2026-08-21, which is why a bed holding eleven finished batches of radish and
+ * one still growing was drawn as twelve identical plants.
+ */
+const SPENT_SHARE = 0;
+
+/**
+ * Whether a drawn state is a plant still on its way up.
+ *
+ * The four states the ladder runs through, which is every state that is really
+ * a growing plant and is not yet at its full size.
+ *
+ * @param drawn - The drawn state.
+ * @returns True where the plant is still climbing.
+ */
+function isClimbing(drawn: DrawnState): boolean {
+  return drawn === 'sown' || drawn === 'seedling' || drawn === 'growing';
+}
+
+/**
+ * How far along a list of climbing spine keys one key sits, as a share.
+ *
+ * Nought at the first key and one at the last, so the last stage before a plant
+ * reaches its full size is drawn at exactly the size every plant was drawn at
+ * before this ladder existed. A crop whose spine has one climbing stage, or a
+ * key the spine does not carry, gets that same value, because there is no
+ * ladder to climb and inventing a position on one would be the drawing making
+ * up a fact.
+ *
+ * @param climbing - The climbing keys of a crop's own spine, in spine order.
+ * @param key - Where the planting currently sits.
+ * @returns The share, between nought and one.
+ */
+function shareAlong(climbing: readonly StageKey[], key: StageKey): number {
+  const last = climbing.length - 1;
+  const index = climbing.indexOf(key);
+  if (last <= 0 || index < 0) return NOT_CLIMBING;
+  return index / last;
+}
+
+/**
+ * Whether a spine key is one the plant is still growing through.
+ *
+ * @param key - A key of a crop's stage spine.
+ * @returns True where a plant at that key is still climbing.
+ */
+function isClimbingKey(key: StageKey): boolean {
+  return isClimbing(STAGE_BY_KEY[key]);
+}
+
+/**
+ * How far along its own crop's spine a planting has come, as a share.
+ *
+ * The one figure that lets a bed carrying several batches of one crop draw them
+ * at the sizes their ages have earned. It is read off the planting's own
+ * `current_stage_key` against the crop record's own spine, so nothing is
+ * estimated from a date and no growth curve is invented: a batch sown in June
+ * is smaller than one sown in April because the engine has moved it through
+ * fewer stages, which is the same fact the task cards are built on.
+ *
+ * The spine's own length is what the share is taken against, so a radish with
+ * four climbing stages and a tomato with five each use every rung they have.
+ *
+ * @param planting - The planting.
+ * @param spine - The stage keys of its crop's own spine, in spine order.
+ * @returns The share, one where the planting is not climbing at all.
+ */
+export function growthShareOf(planting: Planting, spine: readonly StageKey[]): number {
+  const drawn = drawnStateOf(planting);
+  if (drawn === 'spent') return SPENT_SHARE;
+  if (!isClimbing(drawn)) return NOT_CLIMBING;
+  return shareAlong(spine.filter(isClimbingKey), planting.current_stage_key);
+}
