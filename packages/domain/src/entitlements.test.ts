@@ -121,6 +121,23 @@ describe('the figures the captain settled', () => {
     expect(TRIAL_DAYS).toBe(14);
     expect(FREE_HEALTHY_VERDICTS).toBe(1);
   });
+
+  it('carries the grant on the table, so the two figures are reachable from it', () => {
+    // Both were module constants read straight by `payerForDiagnosis` and
+    // `grantSurvives` until 20 August 2026, which put them out of
+    // `allowancesInForce`'s reach. The figures did not move.
+    expect(PLAN_ALLOWANCES.free.diagnosisGrant).toEqual({
+      lifetime: LIFETIME_FREE_DIAGNOSES,
+      healthyVerdicts: FREE_HEALTHY_VERDICTS,
+    });
+  });
+
+  it('repeats it on the paid plan, because the grant belongs to the account', () => {
+    // The grant survives a trial, so a gardener the trial has made paid still
+    // has it waiting. The two constants already answered for both tiers, so the
+    // paid row states what a paid gardener already had.
+    expect(PLAN_ALLOWANCES.paid.diagnosisGrant).toEqual(PLAN_ALLOWANCES.free.diagnosisGrant);
+  });
 });
 
 describe('what is in force while the MVP is being tested', () => {
@@ -144,6 +161,28 @@ describe('what is in force while the MVP is being tested', () => {
     expect(MVP_ALLOWANCES.aiReviewCycles).toBeNull();
     expect(MVP_ALLOWANCES.photoDiagnoses).toBeNull();
     expect(MVP_ALLOWANCES.aiReviewCycles).not.toBe(PLAN_ALLOWANCES.free.aiReviewCycles);
+  });
+
+  it('puts no count on the grant either, which is the only thing that ever answers', () => {
+    // With both meters null the grant is what pays for every photo diagnosis,
+    // so a count on it is the last ceiling the MVP could still meet. Null is
+    // `Ceiling`'s own no-ceiling rather than the meters' pays-for-none: the
+    // grant counts what has been spent, so nothing had to learn a new state.
+    expect(MVP_ALLOWANCES.diagnosisGrant).toEqual({ lifetime: null, healthyVerdicts: null });
+  });
+
+  it('pays for a photo diagnosis however many the gardener has already had', () => {
+    const mvp = allowancesInForce('free', false);
+    expect(payerForDiagnosis({ tier: 'free', usedInWindow: 0, grantSpent: 0 }, mvp)).toBe('grant');
+    // The one this whole change is about: the second answered `none` while the
+    // grant was a module constant, on the table that locks nothing.
+    expect(payerForDiagnosis({ tier: 'free', usedInWindow: 0, grantSpent: 1 }, mvp)).toBe('grant');
+    expect(payerForDiagnosis({ tier: 'free', usedInWindow: 9, grantSpent: 40 }, mvp)).toBe('grant');
+  });
+
+  it('never spends the grant on a healthy verdict, however many have been healthy', () => {
+    expect(grantSurvives('healthy', 0, MVP_ALLOWANCES)).toBe(true);
+    expect(grantSurvives('healthy', 12, MVP_ALLOWANCES)).toBe(true);
   });
 
   it('reaches no ceiling however much garden it is given', () => {
@@ -341,15 +380,22 @@ describe('what pays for a photo diagnosis', () => {
 });
 
 describe('the one free healthy verdict', () => {
+  const FREE = PLAN_ALLOWANCES.free;
+
   it('leaves the grant unspent the first time a photo looks fine', () => {
-    expect(grantSurvives('healthy', 0)).toBe(true);
+    expect(grantSurvives('healthy', 0, FREE)).toBe(true);
   });
 
   it('spends it on the second healthy verdict', () => {
-    expect(grantSurvives('healthy', 1)).toBe(false);
+    expect(grantSurvives('healthy', 1, FREE)).toBe(false);
   });
 
   it('spends it on a verdict that found something, first time or not', () => {
-    expect(grantSurvives('problem', 0)).toBe(false);
+    expect(grantSurvives('problem', 0, FREE)).toBe(false);
+  });
+
+  it('answers the same on the paid plan, because the grant belongs to the account', () => {
+    expect(grantSurvives('healthy', 0, PLAN_ALLOWANCES.paid)).toBe(true);
+    expect(grantSurvives('healthy', 1, PLAN_ALLOWANCES.paid)).toBe(false);
   });
 });

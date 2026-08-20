@@ -85,6 +85,30 @@ export interface MeteredAllowance {
   readonly window: AllowanceWindow;
 }
 
+/**
+ * What a plan gives outright rather than metering, and how far the gift goes.
+ *
+ * Two ceilings and not two meters, which is the whole reason the gift can sit on
+ * the allowance table at all. A meter is a count a plan pays for inside a
+ * window, so a null `MeteredAllowance` reads as "this plan pays for none" and
+ * the shape has no way to say unlimited. A grant is a count of a thing already
+ * given, so `Ceiling` is what it is, and null on it reads the way null reads
+ * everywhere else in this module: no ceiling, and every reader offers
+ * everything.
+ */
+export interface DiagnosisGrant {
+  /**
+   * How many photo diagnoses the account is given outright, for the whole life
+   * of it, or null where the plan puts no count on the gift.
+   */
+  readonly lifetime: Ceiling;
+  /**
+   * How many healthy verdicts the grant pays for before any further photo
+   * spends it, or null where a healthy verdict never spends it.
+   */
+  readonly healthyVerdicts: Ceiling;
+}
+
 /** Everything one plan allows. */
 export interface PlanAllowances {
   readonly garden: GardenCeilings;
@@ -98,6 +122,20 @@ export interface PlanAllowances {
   readonly aiReviewCycles: MeteredAllowance | null;
   /** How many photo diagnoses the plan includes, or null where it includes none. */
   readonly photoDiagnoses: MeteredAllowance | null;
+  /**
+   * The photo diagnoses the plan gives outright, and how far that gift goes.
+   *
+   * On the table since 20 August 2026, and it was two module constants read
+   * straight by the two functions at the foot of this file until then. That put
+   * both figures out of `allowancesInForce`'s reach, so the one table that
+   * exists to meter nothing could not switch either off, and with
+   * `photoDiagnoses` null on every table the grant is the only thing that ever
+   * answers: a second photo diagnosis answered `none` under a posture that locks
+   * nothing behind a plan. Neither figure moved; where they are read from did,
+   * and `LIFETIME_FREE_DIAGNOSES` and `FREE_HEALTHY_VERDICTS` still carry the
+   * captain's reasoning for them.
+   */
+  readonly diagnosisGrant: DiagnosisGrant;
 }
 
 /**
@@ -191,8 +229,11 @@ export const PLAN_ALLOWANCES: Readonly<Record<PlanTier, PlanAllowances>> = {
     // 2.3 times it and only pays off if conversion beats three percent.
     aiReviewCycles: { count: 4, window: { kind: 'rolling_days', days: 30 } },
     // None as an allowance. What a free gardener has is the lifetime grant
-    // above, which is a gift rather than a meter.
+    // below, which is a gift rather than a meter.
     photoDiagnoses: null,
+    // The grant, which is the free tier's own: the two constants above carry the
+    // captain's reasoning for both figures and this is the row they belong to.
+    diagnosisGrant: { lifetime: LIFETIME_FREE_DIAGNOSES, healthyVerdicts: FREE_HEALTHY_VERDICTS },
   },
   paid: {
     // No ceiling the captain has set. The free tier is where the caps live, and
@@ -205,6 +246,14 @@ export const PLAN_ALLOWANCES: Readonly<Record<PlanTier, PlanAllowances>> = {
     // Eight holds diagnosis to about 15 percent of what is actually netted.
     // Beyond eight the gardener buys a credit pack, which is a later slice.
     photoDiagnoses: { count: 8, window: { kind: 'calendar_month' } },
+    // The free tier's two figures again, and repeating them is the point rather
+    // than an oversight: the grant is a fact about the account and not a feature
+    // of a plan. It survives a trial, so a gardener the trial has made paid
+    // still has it waiting, and `payerForDiagnosis` still falls through to it
+    // once the month above is spent. The two module constants already answered
+    // for both tiers, so writing the same figures here moves nothing a gardener
+    // meets. A paid figure of the captain's own would replace them.
+    diagnosisGrant: { lifetime: LIFETIME_FREE_DIAGNOSES, healthyVerdicts: FREE_HEALTHY_VERDICTS },
   },
 };
 
@@ -238,20 +287,31 @@ export const PLAN_ALLOWANCES: Readonly<Record<PlanTier, PlanAllowances>> = {
  * do it.
  *
  * **Null means the opposite thing on a count and on a meter, which is why
- * neither of these is a number.** A null `Ceiling` is no ceiling and every
- * reader treats it as offer everything. A null `MeteredAllowance` is "this plan
- * pays for none": `payerForDiagnosis` answers one by falling through to the
- * lifetime grant. So this shape has no way to say unlimited, and a count
- * written here would be a figure firstmate chose rather than the captain. Null
- * is what is true today, because neither feature is built and there is nothing
- * to spend. The day one of them is built while the MVP runs, the direction
- * above covers it and the gap to close is the shape rather than these two
- * lines.
+ * neither meter is a number.** A null `Ceiling` is no ceiling and every reader
+ * treats it as offer everything. A null `MeteredAllowance` is "this plan pays
+ * for none": `payerForDiagnosis` answers one by falling through to the grant
+ * below. So a meter has no way to say unlimited, and a count written on one
+ * here would be a figure firstmate chose rather than the captain. Null is what
+ * is true today, because neither feature is built and there is nothing to
+ * spend. The day one of them is built while the MVP runs, the direction above
+ * covers it and the gap to close is the shape rather than these two lines.
+ *
+ * **The grant is the one thing here that really can say unlimited, because it
+ * is two ceilings rather than a meter.** Both figures were module constants read
+ * straight by `payerForDiagnosis` and `grantSurvives` until 20 August 2026, so
+ * this table could not reach either of them: with `photoDiagnoses` null the
+ * grant is the only thing that ever answers, and a second photo diagnosis
+ * answered `none` on the table that exists because nothing is locked behind a
+ * plan. Null on both is the posture stated in the shape that already publishes
+ * it, and it is not the meters' null wearing a different name: the grant asks
+ * how many have been spent, which is a count against a ceiling, so no reader
+ * had to learn a new state here either.
  */
 export const MVP_ALLOWANCES: PlanAllowances = {
   garden: { spaces: null, containers: null, plantings: null },
   aiReviewCycles: null,
   photoDiagnoses: null,
+  diagnosisGrant: { lifetime: null, healthyVerdicts: null },
 };
 
 /**
@@ -419,12 +479,31 @@ export interface DiagnosisLedger {
 }
 
 /**
+ * Whether one more of something fits under a ceiling.
+ *
+ * The one place null-is-no-ceiling is turned into an answer outside `capState`,
+ * which asks the same question of a garden and reports the arithmetic as well.
+ *
+ * @param spent - How many have gone already.
+ * @param ceiling - What the plan allows, or null where it sets no figure.
+ * @returns True where the next one is covered.
+ */
+function fitsUnder(spent: number, ceiling: Ceiling): boolean {
+  return ceiling === null || spent < ceiling;
+}
+
+/**
  * What would pay for one more photo diagnosis.
  *
  * The plan first and the grant second, which is the captain's own order: the
  * trial pays while it is running and the grant survives it. A paid gardener
  * past their monthly allowance answers `none`, because the decision file sends
  * them to a credit pack and a credit pack is a slice that does not exist.
+ *
+ * Both halves are read off the table it is given, which is what lets
+ * `allowancesInForce` answer for the MVP as well as for a plan. The grant used
+ * to be a module constant here, so the unmetered table could not switch it off
+ * and the second diagnosis of a posture that locks nothing answered `none`.
  *
  * @param ledger - The tier, what the plan has covered and what the grant has.
  * @param allowances - What that tier allows.
@@ -436,7 +515,7 @@ export function payerForDiagnosis(
 ): DiagnosisPayer {
   const metered = allowances.photoDiagnoses;
   if (metered !== null && ledger.usedInWindow < metered.count) return 'plan';
-  return ledger.grantSpent < LIFETIME_FREE_DIAGNOSES ? 'grant' : 'none';
+  return fitsUnder(ledger.grantSpent, allowances.diagnosisGrant.lifetime) ? 'grant' : 'none';
 }
 
 /** What an inspected photo turned out to be. */
@@ -449,10 +528,22 @@ export type DiagnosisVerdict = 'healthy' | 'problem';
  * fine" leaves the grant where it was; anything after it spends the grant,
  * whatever the verdict.
  *
+ * The count is an argument like every other figure in this module, and it was a
+ * module constant read in here until 20 August 2026, which put it out of
+ * `allowancesInForce`'s reach along with the lifetime figure it guards.
+ *
  * @param verdict - What the photo turned out to be.
  * @param healthyVerdictsSoFar - How many healthy verdicts this account has had.
+ * @param allowances - What the gardener's plan allows.
  * @returns True where the grant is left unspent.
  */
-export function grantSurvives(verdict: DiagnosisVerdict, healthyVerdictsSoFar: number): boolean {
-  return verdict === 'healthy' && healthyVerdictsSoFar < FREE_HEALTHY_VERDICTS;
+export function grantSurvives(
+  verdict: DiagnosisVerdict,
+  healthyVerdictsSoFar: number,
+  allowances: PlanAllowances,
+): boolean {
+  return (
+    verdict === 'healthy' &&
+    fitsUnder(healthyVerdictsSoFar, allowances.diagnosisGrant.healthyVerdicts)
+  );
 }
