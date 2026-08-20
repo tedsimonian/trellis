@@ -1,5 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { GardenSpace, SupplyKind } from '@trellis/domain';
+import type { GardenSpace, Planting, SupplyKind } from '@trellis/domain';
 import { acquireRuleId } from '@trellis/task-engine';
 
 import { SEEDED_SPACE } from '../garden/garden.test-helper';
@@ -121,6 +121,70 @@ export function chosenGarden(): WireSeededSeason {
     spaces: chosen.spaces,
     crops,
     forecast: chosen.forecast,
+    today: dayAt(0),
+  });
+}
+
+/**
+ * One plant of the committed garden, raised under cover and waiting to go in.
+ *
+ * `seedling` is the stage both transplanted records put before `vegetative`,
+ * which is entered by completing a `transplant`, so this is a plant that has
+ * been raised and is waiting to be moved on.
+ *
+ * @param planting - The committed planting to restate.
+ * @param daysDone - How much of the hardening-off run it has had.
+ * @param on - The day it entered that stage.
+ * @returns The planting.
+ */
+function raised(planting: Planting, daysDone: number, on: string): Planting {
+  return {
+    ...planting,
+    status: 'active',
+    source: 'seed',
+    raised_under_cover: true,
+    current_stage_key: 'seedling',
+    stage_entered_on: on,
+    started_on: on,
+    hardening_off_days_done: daysDone,
+    last_hardened_off_on: undefined,
+  };
+}
+
+/**
+ * The committed garden with its two transplanted crops standing ready to go in.
+ *
+ * The committed season cannot witness a planting-out claim and it is worth
+ * saying why: it opens in the middle of August on a garden whose plants are
+ * already at `fruiting` and `vegetative`, so it offers no planting-out job and
+ * no day of a hardening-off run at all. What it does carry is two crops whose
+ * records gate `vegetative` on a completed `transplant`, and this is those two
+ * standing where a plant raised under cover stands.
+ *
+ * The radish is dropped, because its record has no planting-out stage at all and
+ * a third plant spends the day's cap on work these fixtures are not about.
+ *
+ * @param daysDone - How much of the hardening-off run both plants have had. The
+ *        whole run means the plants may go in; none of it means the run is the
+ *        work on the day.
+ * @returns The plan, rebuilt around them.
+ */
+export function raisedGarden(daysDone: number): WireSeededSeason {
+  const garden: WireSeededSeason = {
+    ...SEEDED_SEASON,
+    timeBudget: REPLAN_BUDGET,
+    spaces: SEEDED_SEASON.spaces.map((space) => ({
+      ...space,
+      plantings: space.plantings
+        .filter((planting) => planting.crop_slug !== 'radish')
+        .map((planting) => raised(planting, daysDone, dayAt(0))),
+    })),
+  };
+  return resownSeason({
+    wire: garden,
+    spaces: garden.spaces,
+    crops: seededCrops(),
+    forecast: garden.forecast,
     today: dayAt(0),
   });
 }

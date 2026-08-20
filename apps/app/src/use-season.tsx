@@ -31,9 +31,11 @@ import {
   resownSeason,
   restagedSeason,
   restockedSeason,
+  reworkedSeason,
 } from './season/replan';
 import { withStockings, type Stocking } from './season/stocked';
 import { forecastStillReaches, withSowings, type Sowing } from './season/sown';
+import { withWorkDone, type WorkDone } from './season/worked';
 
 /**
  * The gardener's own season, read from the device once and held for the life of
@@ -197,6 +199,23 @@ export interface SeasonHandle {
    * `season/use-observed.ts` is the only caller.
    */
   readonly observe: (observations: readonly Observation[], today: string) => void;
+  /**
+   * Applies what the gardener's finished jobs say about their plants, and
+   * rebuilds the plan around them.
+   *
+   * Two facts rather than one, and the family decides which. A job of the family
+   * a stage is waiting for moves the plant onto that stage, which for nine of
+   * the thirty-five curated records is planting out and `vegetative`. A day of a
+   * hardening-off run counts one day onto every plant that goes out with it,
+   * which is what lets the run finish rather than re-offering its first day all
+   * summer.
+   *
+   * The same two steps `sow` takes, in the same order and for the same reasons.
+   * See `season/worked.ts` and `reworkedSeason`.
+   *
+   * `season/use-worked.ts` is the only caller.
+   */
+  readonly work: (work: readonly WorkDone[], today: string) => void;
   /**
    * Moves every plant to the stage the day has brought it to.
    *
@@ -447,6 +466,14 @@ export function SeasonProvider({
     setWire((current) => (current === null ? current : withObserved(current, observations, today)));
   };
 
+  // Folded in the same way, and for the reason `observe` is: the work was read
+  // off the season this render was drawn with, so a plant an earlier tick already
+  // moved has to be left alone here rather than moved twice. `withWorkDone` is
+  // what refuses it. See `season/worked.ts`.
+  const work = (done: readonly WorkDone[], today: string): void => {
+    setWire((current) => (current === null ? current : withWorked(current, done, today)));
+  };
+
   // Folded in the same way, so a plant crossing a stage in the same tick a
   // gardener answers something keeps both. A day that moved nothing hands the
   // same season back, which is what stops a write firing every morning.
@@ -487,6 +514,7 @@ export function SeasonProvider({
         stock,
         setSupplyMark,
         observe,
+        work,
         grow,
         refreshForecast,
         sayPlanMoved,
@@ -648,6 +676,42 @@ function withObserved(
   const moved = withObservations(current, observations);
   if (moved === current || !forecastStillReaches(moved, today)) return moved;
   return restagedSeason({
+    wire: moved,
+    spaces: moved.spaces,
+    crops: new Map(Object.entries(moved.crops)),
+    forecast: moved.forecast,
+    today,
+  });
+}
+
+/**
+ * The season with what the gardener's finished jobs said about their plants, and
+ * the plan rebuilt around them.
+ *
+ * The same two steps `withSown` takes, and the second is allowed to fail to
+ * happen for the same reason: what the gardener did is a fact about their garden
+ * and survives whatever else is true, while a rebuild needs weather reaching
+ * forward from today. A season whose forecast has run out therefore comes back
+ * with its plants moved on and its old plan still standing, and the next fresh
+ * forecast rebuilds around them.
+ *
+ * Nothing to do leaves the season exactly as it was, which is what stops a write
+ * and a rebuild firing on an answer that moved nothing. That is most answers: a
+ * watering job settles nothing about the plant at all.
+ *
+ * @param current - The season as it stands.
+ * @param done - What the answer log says the gardener did.
+ * @param today - Today, as the phone's own calendar states it.
+ * @returns The season to store.
+ */
+function withWorked(
+  current: WireSeededSeason,
+  done: readonly WorkDone[],
+  today: string,
+): WireSeededSeason {
+  const moved = withWorkDone(current, done);
+  if (moved === current || !forecastStillReaches(moved, today)) return moved;
+  return reworkedSeason({
     wire: moved,
     spaces: moved.spaces,
     crops: new Map(Object.entries(moved.crops)),

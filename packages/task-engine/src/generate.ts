@@ -18,6 +18,7 @@ import {
   parseIsoDate,
   type ForecastDay,
   type FrostBand,
+  type GardenSpace,
   type GreenhouseProfile,
   type MeasurementUnit,
   type PinchStyle,
@@ -971,9 +972,18 @@ function ruleSowIndoor(builder: Builder, item: ResolvedPlanting): void {
  * occupies between being raised and going in the ground however it got there: a
  * seed sown under cover reaches it by germinating, and a bought plant starts
  * there, which is exactly what the `seedling` planting source means.
+ *
+ * Exported for the reason `plantingsCoveredBy` is exported: the rule raises one
+ * card for the group and the reader that works out what answering it settled has
+ * to draw the same group, or the plant beside the named one keeps the run alive
+ * on its own. `season/worked.ts` on the device is that reader.
+ *
+ * @param space - The space the card belongs to.
+ * @param crop - The curated record behind the crop it names.
+ * @returns The plants, which go out together.
  */
-function hardeningGroup(context: GenerationContext, crop: CropRecord): readonly Planting[] {
-  return context.space.plantings.filter(
+export function plantingsHardeningOff(space: GardenSpace, crop: CropRecord): readonly Planting[] {
+  return space.plantings.filter(
     (planting) =>
       planting.crop_slug === crop.slug && stageWanting(crop, planting, 'harden_off') !== null,
   );
@@ -1000,11 +1010,22 @@ interface HardeningFacts {
  * planting-out date, it reads how far the gardener has actually got off the
  * plantings, and it offers exactly the next day of the run and never a day the
  * plant has not earned.
+ *
+ * **It is for a plant that was raised under cover, and until 20 August 2026 it
+ * did not ask.** Four of the curated records name both routes, so a gardener who
+ * answered `sow.direct` for basil, broccoli, cabbage or cauliflower had a
+ * fortnight of cards asking them to put a plant outside for an hour that had
+ * been standing in the bed since it was sown. `wasRaisedUnderCover` is the same
+ * question `isUnderCover` asks second, and it is asked here rather than the
+ * whole of `isUnderCover` because a record that names no planting-out stage at
+ * all still states a run, and whether that run means anything is about where the
+ * plant was raised rather than about where its spine ends.
  */
 function ruleHardenOff(builder: Builder, item: ResolvedPlanting): void {
   const { context } = builder;
   const { crop, planting } = item;
   if (!hardensOffHere(context)) return;
+  if (!wasRaisedUnderCover(crop, planting)) return;
   if (stageWanting(crop, planting, 'harden_off') === null) return;
 
   const days = crop.sowing.hardening_off_days;
@@ -1012,7 +1033,7 @@ function ruleHardenOff(builder: Builder, item: ResolvedPlanting): void {
   const opens = hardeningOffOpens(context, crop);
   if (days === undefined || plantOut === null || opens === null) return;
 
-  const chain = hardeningChain(hardeningGroup(context, crop));
+  const chain = hardeningChain(plantingsHardeningOff(context.space, crop));
   // One card for the crop and never one per plant, the way the acquisition
   // family groups. The least advanced planting speaks, because the group goes
   // out together.
@@ -1205,32 +1226,42 @@ function stageBeforePlantingOut(crop: CropRecord): CropStage | undefined {
 }
 
 /**
- * True where the record leaves no doubt that a crop is raised under cover.
+ * True where the planting leaves no doubt that it was raised under cover.
  *
  * The fallback, for a planting that does not answer `raised_under_cover` for
- * itself. `propagation_methods` is the record's own account of how this crop can
- * be started: a crop that lists no direct sowing at all has only the one route,
- * so every stage before planting out is spent indoors, and a crop that lists
- * direct sowing could have gone either way and is read as standing in the bed.
- *
- * That is the reading every planting written before the field existed keeps, so
- * an old row behaves exactly as it did. It is the reading a new one never needs,
- * because both flows that create a planting record what they know.
+ * itself. Two readings, in the order they settle the question. A plant somebody
+ * else raised came from under cover whatever the record says about sowing it,
+ * which is what `seedling` means in `data/enums/planting_source.yaml` and what
+ * `hardensOffHere` already says about carrying one into a greenhouse; it is also
+ * the answer `raisedUnderCoverFor` in the app writes for every bought plant, so
+ * reading it here keeps a fixture that predates the field agreeing with a
+ * planting the product creates today. Otherwise `propagation_methods` is the
+ * record's own account of how this crop can be started: a crop that lists no
+ * direct sowing at all has only the one route, so every stage before planting
+ * out is spent indoors, and a crop that lists direct sowing could have gone
+ * either way and is read as standing in the bed.
  */
-function raisedOnlyUnderCover(crop: CropRecord): boolean {
-  return !crop.sowing.propagation_methods.includes('direct_sow');
+function raisedOnlyUnderCover(crop: CropRecord, planting: Planting): boolean {
+  return planting.source === 'seedling' || !crop.sowing.propagation_methods.includes('direct_sow');
 }
 
 /**
- * True while this planting stands somewhere earlier on the spine than the stage
- * a plant waits at to be planted out.
+ * True while this planting has not yet passed the stage a plant waits at to be
+ * planted out.
+ *
+ * At or before, because the waiting stage is where a plant that has been raised
+ * stands while it waits, and a plant that has been planted out has left it.
  *
  * A stage the record does not carry is not before anything, which is what the
  * first half refuses.
  */
-function isBeforePlantingOut(crop: CropRecord, waiting: CropStage, planting: Planting): boolean {
+function isWaitingToBePlantedOut(
+  crop: CropRecord,
+  waiting: CropStage,
+  planting: Planting,
+): boolean {
   const at = stageIndex(crop, planting.current_stage_key);
-  return at >= 0 && at < stageIndex(crop, waiting.stage_key);
+  return at >= 0 && at <= stageIndex(crop, waiting.stage_key);
 }
 
 /** Where one stage sits on the spine, or -1 where the record does not carry it. */
@@ -1258,19 +1289,39 @@ function stageIndex(crop: CropRecord, stageKey: string): number {
  * active planting under cover was a bought plant, which starts at the waiting
  * stage.
  *
- * **On those earlier stages the planting answers for itself.**
- * `raised_under_cover` is the gardener's own route, recorded where the planting
- * was created or read off the sowing job they answered, and it is the only thing
- * that can tell a tray of broccoli on a windowsill from the same seed in a bed.
- * A planting that has never been told falls back to `raisedOnlyUnderCover`,
- * which is what every reading was before the field existed.
+ * **The planting answers for itself on every one of those stages, the waiting
+ * one included.** `raised_under_cover` is the gardener's own route, recorded
+ * where the planting was created or read off the sowing job they answered, and
+ * it is the only thing that can tell a tray of broccoli on a windowsill from the
+ * same seed in a bed. Until 20 August 2026 the waiting stage was exempt from
+ * that and answered true whatever the planting said, which was the reading this
+ * function had before the field existed and was left behind when the field
+ * arrived. It is what offered hardening off and planting out to a basil that had
+ * been in the ground since May, and what rained on nothing and frosted nothing
+ * standing in that same bed. A planting that has never been told falls back to
+ * `raisedOnlyUnderCover`, which is the reading each of those rows already had.
  */
 function isUnderCover(crop: CropRecord, planting: Planting): boolean {
   const waiting = stageBeforePlantingOut(crop);
   if (waiting === undefined) return false;
-  if (planting.current_stage_key === waiting.stage_key) return true;
-  if (!isBeforePlantingOut(crop, waiting, planting)) return false;
-  return planting.raised_under_cover ?? raisedOnlyUnderCover(crop);
+  if (!isWaitingToBePlantedOut(crop, waiting, planting)) return false;
+  return wasRaisedUnderCover(crop, planting);
+}
+
+/**
+ * Whether this plant was raised under cover at all, which is the question
+ * hardening off asks and the question the line above asks second.
+ *
+ * The planting's own answer where it has one, and the record's account of the
+ * crop where it has not. Split out because `ruleHardenOff` needs this half and
+ * not the other: a run of daily cards is for a plant that has been raised
+ * somewhere sheltered and now has to meet full sun, wind and the night, and a
+ * plant sown straight into the bed in April has been meeting all three since
+ * April. Offering it the run anyway is what asked a gardener to carry a basil
+ * indoors that had been growing where it stood since May.
+ */
+function wasRaisedUnderCover(crop: CropRecord, planting: Planting): boolean {
+  return planting.raised_under_cover ?? raisedOnlyUnderCover(crop, planting);
 }
 
 /**
