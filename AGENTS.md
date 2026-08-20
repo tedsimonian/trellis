@@ -1609,6 +1609,15 @@ It groups the way the design system's container readiness card does, one job per
 **No price, no shop and no link, ever.** Design system amendment A10, gated by a test over the whole template catalogue.
 The have-or-need mark lives on the planting in `packages/domain/src/garden.ts`, and `readinessMarkFor` is its only reader.
 
+**A sowing window has two ends, and an acquisition reads both.**
+`sowingOpensFor` matched on the day a window opens until 20 August 2026, so a chance already under way counted as gone.
+A gardener who set their garden up mid-season had every acquisition date behind them on their first morning: the sowing stood on their list and the seed job that funds it never spoke, for 173 days on a Minneapolis radish.
+So the seed is dated against the soonest chance whose window has not shut, and `acquisitionDates` answers with the deadline that chance still has.
+While the job is ahead that is `IN_HAND_LEAD_DAYS` before it, which is the day the sowing first appears and is what the family was built on.
+Once the job stands on the list the lead-time promise is spent by the calendar rather than by the gardener, so the deadline becomes the day the sowing window shuts, which is the day the seed stops buying anything this year.
+`acquire.seed.sowing_open` and `acquire.growing_medium.sowing_open` are the words for the second case, because every sentence of the first two is a claim about lead time.
+Support and bought plants keep the first deadline for their whole lives: each is dated against one day rather than a window, so there is no far end to read.
+
 **The day's temperature is the median of four national models, never Open-Meteo's own pick.**
 Passing no `models` parameter resolves to `best_match`, which chooses a **different** national model per location: at Minneapolis it picks an accurate one and at Seoul it picks the Japanese model, which read 27.3C on a day four other models and two independent observations said 33.
 Every fixture and test garden in this repository is Minneapolis, which is why nothing caught it for months.

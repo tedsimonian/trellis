@@ -1224,6 +1224,37 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     fallback_clauses: {},
   },
   {
+    // The same job as `acquire.seed` above, said to a gardener whose sowing is
+    // already on their list. Two templates rather than one with a conditional
+    // clause, because every sentence of the first one is a claim about lead
+    // time: "the sowing window opens soon after", "that is not the sowing
+    // date", "before the sowing job appears". None of those is true for
+    // somebody who set their garden up mid-season, and a card that says them
+    // anyway is the product being wrong out loud rather than merely late.
+    //
+    // `needed_by` carries a different date here, and the copy says which: it is
+    // the last day the sowing can still go in, not a delivery date before it.
+    id: 'acquire.seed.sowing_open',
+    family: 'acquire',
+    required_slots: ['plant_name', 'plant_count', 'needed_by'],
+    measurement_slots: {},
+    headline: 'Find seed for the {plant_name}',
+    card_body:
+      'Enough for {plant_count} plants. The sowing is on your list now, and the window for it is open until {needed_by}.',
+    instructions: [
+      'Get enough {plant_name} seed for {plant_count} plants.',
+      'The sowing job is already waiting on it. The window stays open until {needed_by}, and after that day this crop has no sowing left this year.',
+      'Mark it off once it is here, and this job closes.',
+    ].join('\n'),
+    diary_headline: 'Got the {plant_name} seed in',
+    diary_note: 'Enough for {plant_count} plants, with the sowing window open until {needed_by}.',
+    success_criterion:
+      'The seed is in the house with the window still open, so the sowing already on the list is one you can do.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
     id: 'acquire.plant',
     family: 'acquire',
     required_slots: ['plant_name', 'plant_count', 'needed_by', 'hardening_days'],
@@ -1261,6 +1292,32 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     ].join('\n'),
     diary_headline: 'Got the {medium_name} in',
     diary_note: 'About {medium_volume} for the {container_label}, before anything was sown in.',
+    success_criterion:
+      'There is enough {medium_name} to fill the {container_label} to the top, with none of it made up out of garden soil.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
+    // `acquire.growing_medium` said "before anything is sown in" and "which is
+    // before the first sowing", and neither is true once the sowing is on the
+    // list. Same job, same figures, and the one thing that changes is what the
+    // date means: the fill has to be in before the window shuts rather than
+    // before the sowing is offered.
+    id: 'acquire.growing_medium.sowing_open',
+    family: 'acquire',
+    required_slots: ['plant_name', 'medium_name', 'medium_volume', 'container_label', 'needed_by'],
+    measurement_slots: { medium_volume: LITRES },
+    headline: 'Find {medium_name} for the {plant_name}',
+    card_body:
+      'About {medium_volume} of {medium_name} for the {container_label}. The sowing is waiting on it, and the window is open until {needed_by}.',
+    instructions: [
+      'It takes about {medium_volume} of {medium_name} to fill the {container_label}.',
+      'The sowing job is already waiting on it. The window stays open until {needed_by}, and nothing goes into the {container_label} before it is filled.',
+      'Garden soil out of the ground is not a substitute in a container. It packs down and leaves the roots no air, which is the failure this fill exists to prevent.',
+    ].join('\n'),
+    diary_headline: 'Got the {medium_name} in',
+    diary_note: 'About {medium_volume} for the {container_label}, with the sowing still to go in.',
     success_criterion:
       'There is enough {medium_name} to fill the {container_label} to the top, with none of it made up out of garden soil.',
     model_writable_slots: [],

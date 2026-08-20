@@ -46,14 +46,23 @@ const UNITS = defaultUnitPreferences('US');
 const NO_INSETS: EdgeInsets = { top: 0, left: 0, right: 0, bottom: 0 };
 
 /**
- * The morning the walk happens on, which is the seeded season's own first day.
+ * The morning the walk happens on, which is the seeded season's second day.
  *
- * That day already asks about the cherry tomato, because the plant is standing
- * on `fruiting` and its record stops `harvest` on a look. So the question this
- * walk answers is one the committed artefact really offers rather than one built
- * to suit the case.
+ * That day asks about the cherry tomato, because the plant is standing on
+ * `fruiting` and its record stops `harvest` on a look. So the question this walk
+ * answers is one the committed artefact really offers rather than one built to
+ * suit the case.
+ *
+ * It was the first day until 20 August 2026, and the question moved rather than
+ * the walk being retimed to suit itself. The seeded garden is set up in mid
+ * August with a radish sowing still to make, so it now carries the seed job for
+ * that sowing on its opening morning; three jobs a day is the release cap, and
+ * this question is the fourth. `season/sown.test.ts` holds why that job exists.
  */
-const THE_MORNING = new Date('2026-08-18T08:00:00.000Z');
+const THE_DAY = '2026-08-19';
+
+/** Eight in the morning of it, which is what the phone's clock hands back. */
+const THE_MORNING = new Date(`${THE_DAY}T08:00:00.000Z`);
 
 /** What the clock hands back. */
 const clock = { at: THE_MORNING };
@@ -195,7 +204,7 @@ function lastSeasonWritten(): WireSeededSeason | null {
 /** Waits until the day has drawn itself, which the date at the top says. */
 async function settled(): Promise<void> {
   await waitFor(() => {
-    expect(screen.getByText(longDate('2026-08-18'))).toBeTruthy();
+    expect(screen.getByText(longDate(THE_DAY))).toBeTruthy();
   });
 }
 
@@ -283,7 +292,7 @@ describe('the day the gardener is asked what their plant looks like', () => {
     const planting = after.spaces
       .flatMap((space) => space.plantings)
       .find((held) => held.id === ASKED_ABOUT);
-    expect(planting?.stage_entered_on).toBe('2026-08-18');
+    expect(planting?.stage_entered_on).toBe(THE_DAY);
   });
 
   it('takes the question off the day once it has been answered', async () => {

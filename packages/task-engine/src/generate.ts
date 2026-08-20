@@ -41,6 +41,7 @@ import {
   ACQUISITION_LEAD_DAYS,
   acquisitionDates,
   collectSupplyNeeds,
+  type AcquisitionDates,
   type SupplyNeed,
 } from './acquire.js';
 import { confirmationsDue, type ConfirmationRequest } from './confirm.js';
@@ -2136,12 +2137,16 @@ interface AcquisitionCopy {
  * would have to be invented here, and amendment A10 says the product does not
  * hold either.
  */
-function acquisitionCopy(need: SupplyNeed, inHandBy: Date): AcquisitionCopy {
+function acquisitionCopy(
+  need: SupplyNeed,
+  inHandBy: Date,
+  whileTheJobStands: boolean,
+): AcquisitionCopy {
   const plant_name = need.item.crop.common_name.toLowerCase();
   const needed_by = formatIsoDate(inHandBy);
   if (need.supply === 'seed') {
     return {
-      templateId: 'acquire.seed',
+      templateId: whileTheJobStands ? 'acquire.seed.sowing_open' : 'acquire.seed',
       slots: { plant_name, plant_count: need.plantCount, needed_by },
       cropFields: ['sowing.propagation_methods', need.citedField],
       precondition: `the ${plant_name} is still planned rather than sown, and nobody has said the seed is already here`,
@@ -2174,7 +2179,7 @@ function acquisitionCopy(need: SupplyNeed, inHandBy: Date): AcquisitionCopy {
     };
   }
   return {
-    templateId: 'acquire.growing_medium',
+    templateId: whileTheJobStands ? 'acquire.growing_medium.sowing_open' : 'acquire.growing_medium',
     slots: {
       plant_name,
       medium_name: supplyLabel(need),
@@ -2188,16 +2193,41 @@ function acquisitionCopy(need: SupplyNeed, inHandBy: Date): AcquisitionCopy {
 }
 
 /**
+ * Why the item is no longer worth getting, in the words of whichever deadline
+ * has run out.
+ *
+ * Two sentences, because the two deadlines mean different things. Before the
+ * job appeared, the deadline was a promise about lead time and missing it is a
+ * missed delivery. Once the job stood on the list, the deadline was the last
+ * day the job itself could be done, and missing it means the chance is gone, so
+ * the sentence names that day rather than a delivery date weeks behind it.
+ *
+ * @param dates - The dates this need was worked out to.
+ * @param label - What the item is called.
+ * @returns The reason, in the shape every other held reason takes.
+ */
+function acquisitionIsOverReason(dates: AcquisitionDates, label: string): string {
+  const by = formatIsoDate(dates.inHandBy);
+  if (dates.whileTheJobStands) {
+    return `the job the ${label} was for closed on ${by}, so there is nothing left this year for it to be spent on`;
+  }
+  return `the ${label} had to be here by ${by}, which has already passed`;
+}
+
+/**
  * Emits one acquisition task, or holds it with the date it opens.
  *
- * The dating is the whole rule. The window closes on the day the item has to be
- * here and opens a fortnight before that, so the task is on the list four weeks
- * before the job it feeds. See `acquire.ts` for where each of those two figures
- * comes from; neither was chosen for this rule.
+ * The dating is the whole rule. The task opens the whole lead time before the
+ * job it feeds, which is four weeks. What closes it depends on where the season
+ * has got to: while the job is still ahead it closes the day before that job
+ * appears, and once the job is on the gardener's list it closes on the last day
+ * that job can be taken. See `acquisitionDates` in `acquire.ts` for both, and
+ * for why the second one exists at all; no figure here was chosen for this rule.
  */
 function pushAcquire(builder: Builder, need: SupplyNeed): void {
   const { context } = builder;
-  const { opens, inHandBy } = acquisitionDates(need.neededOn);
+  const dates = acquisitionDates(need, context.at);
+  const { opens, inHandBy } = dates;
   const label = supplyLabel(need);
 
   if (differenceInDays(context.at, opens) > 0) {
@@ -2206,13 +2236,12 @@ function pushAcquire(builder: Builder, need: SupplyNeed): void {
     return;
   }
   if (context.at.getTime() > inHandBy.getTime()) {
-    const reason = `the ${label} had to be here by ${formatIsoDate(inHandBy)}, which has already passed`;
-    hold(builder, 'acquire', need.item, reason);
+    hold(builder, 'acquire', need.item, acquisitionIsOverReason(dates, label));
     return;
   }
 
   const start = context.at.getTime() > opens.getTime() ? context.at : opens;
-  const copy = acquisitionCopy(need, inHandBy);
+  const copy = acquisitionCopy(need, inHandBy, dates.whileTheJobStands);
   const bounds = windowWithinBand(
     'acquire',
     start,

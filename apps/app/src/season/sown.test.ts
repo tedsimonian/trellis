@@ -20,10 +20,16 @@ import { forecastStillReaches, sowingsFrom, withSowings } from './sown';
  *
  * So the second fixture is the same garden as a real gardener's own: every
  * planting chosen and nothing in the ground, which is what both paths through
- * the app write. That garden offers four jobs across two days of fifty-eight,
- * all of them sowings, which is the shape the walkthrough of 19 August 2026
- * measured on three live gardens. Answering one of them takes it to fifty-nine
- * jobs across all fifty-eight days.
+ * the app write. That garden offers six jobs across two days of fifty-eight,
+ * which is the shape the walkthrough of 19 August 2026 measured on three live
+ * gardens. Answering one of them takes it to sixty-nine jobs across all
+ * fifty-eight days.
+ *
+ * Four of those six are sowings and two are the seed the sowings are made from.
+ * It was four sowings and nothing else until 20 August 2026: this garden is set
+ * up in mid August, so its radish window opened before it existed and the
+ * acquisition family only ever spoke for a window still ahead. A plan of
+ * nothing but sowings and no seed is what that reads like from the outside.
  *
  * Every identifier below is read off the season rather than typed, because the
  * three files behind the committed one move together and a date written here
@@ -329,7 +335,10 @@ describe('the plan a real gardener is holding, before and after a seed goes in',
   const growing = sown(chosen, log);
 
   it('offers almost nothing at all while every planting is only chosen', () => {
-    expect(familiesFrom(chosen)).toEqual(new Set(['sow.direct']));
+    // Sowings, and the seed to make them with. A garden set up in mid August is
+    // inside its radish window on its first morning, so the seed job stands
+    // beside the sowing rather than behind it.
+    expect(familiesFrom(chosen)).toEqual(new Set(['sow.direct', 'acquire']));
     expect(daysWithWork(chosen)).toBeLessThan(chosen.days.length);
   });
 
