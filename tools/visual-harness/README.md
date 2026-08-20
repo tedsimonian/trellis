@@ -44,7 +44,7 @@ Every run prints which widths it judged and says plainly that it says nothing ab
 **The prototype side has one width and cannot be given another, so a four-width capture wants `--width 412` when it is compared.**
 The prototype is a fixed drawing of the reference phone, and the design system's responsive specimens are a different document this harness has no mapping for, so there is nothing to photograph a prototype surface at 707 against.
 `compare` therefore reports one missing counterpart per app picture away from 412 and fails the run, which is a true statement rather than a defect: the pictures it was asked to judge are not there.
-`pnpm shots compare --out <dir> --width 412` narrows it to the width both sides have and the run judges its 50 pairs and passes.
+`pnpm shots compare --out <dir> --width 412` narrows it to the width both sides have and the run judges its 48 pairs and passes.
 
 ## The flags
 
@@ -235,9 +235,9 @@ One line a pair, worst first, then what the register excused, then the counts.
 garden-space.light    412  shape 0.698  colour 0.508  cells  57%  judged 100%  drifted   rows 40 to 728 across the full width
 onboarding-found.light  412  shape 0.883  colour 0.987  cells  15%  judged 100%  matches   rows 36 to 520 across the full width
 
-50 pairs judged, 40 of them matching.
+48 pairs judged, 41 of them matching.
 4 pairs the register excused whole.
-41 surfaces photographed with no counterpart to judge them against.
+44 surfaces photographed with no counterpart to judge them against.
 Judged at 1 width: 412. Nothing here says anything about any other width.
 ```
 

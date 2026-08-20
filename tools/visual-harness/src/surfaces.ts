@@ -57,6 +57,18 @@ export type HarnessGarden =
   | 'status-routine'
   | 'status-unconfirmed';
 
+/**
+ * Where a picture is taken from, on the one axis a screen can be moved along.
+ *
+ * Two shapes and no third. An end of the box, which needs nothing said about
+ * the screen's contents, and a sentence on the screen, which the picture starts
+ * at. Both are the same act: the box is scrolled once, after the resize to the
+ * phone's width and before the shutter, so where a picture is taken from is
+ * decided by the surface rather than left to whichever press happened to be
+ * last.
+ */
+export type ScrolledTo = 'foot' | { readonly headOf: string };
+
 /** One surface of the app, as it exists on `develop` today. */
 export interface AppSurface {
   /** What the harness calls it. The prototype surface of the same name is its counterpart. */
@@ -163,13 +175,25 @@ export interface AppSurface {
   readonly onboardingAt?: string;
 
   /**
-   * Whether the surface is scrolled to its foot before the shutter.
+   * Where the picture is taken from, on a surface whose subject the design
+   * system deliberately puts below the fold.
    *
-   * For a surface whose subject the design system deliberately puts below the
-   * fold. The purpose row at the foot of a space is the one, and
+   * Absent is the head of every scrolling box, which is where a screen lands
+   * and where the prototype is drawn, and it is what every other surface takes.
+   *
+   * `foot` is the foot of every scrolling box, for a subject the design system
+   * puts last: the purpose row at the foot of a space is the one, and
    * `garden-plot.html` argues for that position rather than apologising for it.
+   *
+   * `{ headOf }` names the sentence the picture starts at, for a subject the
+   * design system puts in the middle of a long screen. The allotment's disclosed
+   * quiet panel is the one: the app draws it several hundred rows down, so
+   * neither end of the box holds it and the surface has to say where its own
+   * subject begins. The sentence is matched the way `drawnWhen` is, without
+   * case, and a run that cannot find it fails rather than filing a picture of
+   * the head under this name.
    */
-  readonly scrolledToFoot?: boolean;
+  readonly scrolledTo?: ScrolledTo;
 
   /**
    * What the daily message is doing, where this surface is about it.
@@ -959,6 +983,14 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Garden',
     drawnWhen: QUIET_ROW,
     steps: ['Garden', GARDEN_ROW.allotment, QUIET_PANEL_HEADING],
+    // The panel is the whole subject of this surface and the app draws it
+    // several hundred rows below the fold, under a scene, two task cards and
+    // the roll call of what is growing here. Photographed at the head this was
+    // byte for byte the picture of `garden-allotment` beside it, in both
+    // palettes, so the surface reported on a disclosure it never held. The
+    // picture therefore starts at the panel's own heading, which is the row the
+    // step above pressed to open it.
+    scrolledTo: { headOf: QUIET_PANEL_HEADING },
     fixtureGarden: 'prototype',
   },
   {
@@ -1027,7 +1059,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // `garden`: on the app's own garden the row is below the fold.
     drawnWhen: THIS_SPACE,
     steps: ['Garden'],
-    scrolledToFoot: true,
+    scrolledTo: 'foot',
   },
   {
     name: 'garden-purpose',

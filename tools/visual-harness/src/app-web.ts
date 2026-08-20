@@ -986,7 +986,7 @@ async function blurTheLastPress(): Promise<void> {
  * Which end of its own scrolling boxes a picture is taken at.
  *
  * `head` is where every screen lands and where the prototype is drawn. `foot` is
- * for the one surface whose subject the design system puts below the fold.
+ * for a surface whose subject the design system puts last on a screen.
  */
 type ScrollEdge = 'head' | 'foot';
 
@@ -1017,8 +1017,9 @@ const SCROLL_TOP_AT: Readonly<Record<ScrollEdge, string>> = {
  * `garden-allotment-quiets` is where that was measured, on 18 August 2026: the
  * prototype draws its quiet panel's heading at row 611, on screen, and the app
  * draws it several hundred rows below the fold, so the click scrolled first and
- * 78 per cent of the pair compared unrelated content. Judged at the head the two
- * pictures are of the same rows again.
+ * wherever it left the box was what got photographed. That surface now names the
+ * sentence its picture starts at instead, which is `scrollToTheHeadOf` below:
+ * pinning it to the head was what made its two pictures byte for byte identical.
  *
  * Every box rather than a named one, because a React Native `ScrollView` is a
  * plain overflowing element on the web with no handle of its own to ask for.
@@ -1035,6 +1036,73 @@ async function scrollEveryBoxTo(edge: ScrollEdge): Promise<void> {
     for (const box of boxes) box.scrollTop = ${SCROLL_TOP_AT[edge]};
     return String(boxes.length);
   }`);
+}
+
+/**
+ * Scrolls the box a sentence is in until that sentence stands at its head.
+ *
+ * For a subject at neither end of a long screen. The allotment's disclosed quiet
+ * panel is the one: it sits under a scene, two task cards and the roll call of
+ * what is growing here, so the head of the box holds the space and the foot
+ * holds the rows that name and describe it, and neither picture holds the panel.
+ *
+ * The first element with no children of its own that carries the sentence,
+ * rather than any element containing it: every ancestor up to the document
+ * carries it too, and scrolling the outermost of those would move nothing.
+ * Matched without case, which is the rule `sentenceSignal` states and for the
+ * same reason: a name comes back as the design system's own copy while several
+ * labels are drawn in capitals.
+ *
+ * `scrollIntoView` rather than arithmetic over `scrollTop`, so that the browser
+ * decides which of the nested boxes actually scrolls and clamps the result at
+ * the end of whichever one does. A screen with too little under its subject to
+ * put it at the head therefore comes to rest at the foot, which is the honest
+ * answer rather than a failure.
+ *
+ * Every box goes back to its head first, because `scrollIntoView` moves only the
+ * boxes the sentence is inside and a press earlier in the run may have moved one
+ * it is not. Only one box scrolls on any of these surfaces at a phone's width,
+ * so today that costs nothing and the picture is the same one whether or not
+ * that stays true.
+ *
+ * @param sentence - The words the picture starts at.
+ * @throws {Error} When the page is not drawing them, which would file a picture
+ *   of the head under a name that promises the subject.
+ */
+async function scrollToTheHeadOf(sentence: string): Promise<void> {
+  await scrollEveryBoxTo('head');
+  const found = await chrome.evaluate<string>(`() => {
+    const wanted = ${JSON.stringify(sentence.toLowerCase())};
+    const holder = Array.from(document.querySelectorAll('*')).find(
+      (node) =>
+        node.children.length === 0 && (node.textContent ?? '').toLowerCase().includes(wanted),
+    );
+    if (holder === undefined) return 'nowhere';
+    holder.scrollIntoView({ block: 'start', inline: 'nearest' });
+    return 'scrolled';
+  }`);
+  if (found === 'scrolled') return;
+  throw new Error(
+    `The picture was to start at ${JSON.stringify(sentence)} and the page is not drawing those words, so it would hold the head of the screen under a name that promises the subject.`,
+  );
+}
+
+/**
+ * Puts the box where the surface says its picture is taken from.
+ *
+ * @param surface - The surface about to be photographed.
+ */
+async function scrollForTheShutter(surface: AppSurface): Promise<void> {
+  const scrolledTo = surface.scrolledTo;
+  if (scrolledTo === undefined) {
+    await scrollEveryBoxTo('head');
+    return;
+  }
+  if (scrolledTo === 'foot') {
+    await scrollEveryBoxTo('foot');
+    return;
+  }
+  await scrollToTheHeadOf(scrolledTo.headOf);
 }
 
 /** What every capture in a run shares: where the app is, and where the face is. */
@@ -1144,11 +1212,12 @@ async function capture(
   // and a shutter that beat it would photograph the page mid-reflow.
   await chrome.resizeToFrame(context.frame);
   // After the resize and not before it. A layout at another width is a reflow,
-  // and a box scrolled to its foot at one width is not at its foot at another.
-  // Said for both ends rather than only for the foot: the presses above reach a
-  // control by scrolling to it, so where the picture is taken from is decided
-  // here rather than left to whichever step happened to be last.
-  await scrollEveryBoxTo(surface.scrolledToFoot === true ? 'foot' : 'head');
+  // and a box scrolled at one width is not scrolled to the same place at
+  // another. Said for every surface rather than only for the two that ask to be
+  // scrolled: the presses above reach a control by scrolling to it, so where the
+  // picture is taken from is decided here rather than left to whichever step
+  // happened to be last.
+  await scrollForTheShutter(surface);
   await trace.measure('still', async () => await chrome.waitUntilStill(), describeStillness);
 
   const file = join(

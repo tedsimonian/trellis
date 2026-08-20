@@ -164,6 +164,64 @@ describe('the job on the stage', () => {
 });
 
 /**
+ * Where a picture is taken from is a claim about the screen, so it is checked.
+ *
+ * A surface that names the sentence its picture starts at is naming words the
+ * browser has to find at the moment of the shutter, and a sentence that is not
+ * there fails the run rather than filing a picture of the head under a name that
+ * promises the subject. That is the right failure and it costs a whole capture
+ * to learn, so the cheap half of it is here: the sentence has to be one the run
+ * has already proved is on the screen, which is either the sentence the surface
+ * is recognised by or the name of a control it pressed to get there.
+ *
+ * `garden-allotment-quiets` is why this exists. Photographed at the head it was
+ * byte for byte the picture of `garden-allotment` beside it, in both palettes,
+ * so the surface reported on a disclosure it never held and the comparison
+ * counted the same drift twice.
+ */
+describe('the scroll before the shutter', () => {
+  it('starts the allotment picture at the panel the surface is about', () => {
+    const surface = surfaceCalled('garden-allotment-quiets');
+
+    expect(surface.scrolledTo).toEqual({ headOf: '11 containers are fine' });
+  });
+
+  it('starts it at a control the run pressed, so the words are known to be there', () => {
+    const surface = surfaceCalled('garden-allotment-quiets');
+    const scrolledTo = surface.scrolledTo;
+
+    expect(typeof scrolledTo === 'object' && surface.steps.includes(scrolledTo.headOf)).toBe(true);
+  });
+
+  it('names a sentence the run has already proved is on the screen, on every surface', () => {
+    const guessed = APP_SURFACES.filter((surface) => {
+      const scrolledTo = surface.scrolledTo;
+      if (scrolledTo === undefined || scrolledTo === 'foot') return false;
+      return !(
+        scrolledTo.headOf === surface.drawnWhen || surface.steps.includes(scrolledTo.headOf)
+      );
+    });
+
+    expect(guessed.map((surface) => surface.name)).toEqual([]);
+  });
+
+  it('leaves the foot to the surface the design system puts its subject last on', () => {
+    const atTheFoot = APP_SURFACES.filter((surface) => surface.scrolledTo === 'foot');
+
+    expect(atTheFoot.map((surface) => surface.name)).toEqual(['garden-foot']);
+  });
+
+  it('photographs everything else at the head, which is where the prototype is drawn', () => {
+    const scrolled = APP_SURFACES.filter((surface) => surface.scrolledTo !== undefined);
+
+    expect(scrolled.map((surface) => surface.name)).toEqual([
+      'garden-allotment-quiets',
+      'garden-foot',
+    ]);
+  });
+});
+
+/**
  * One surface out of the catalogue, by name.
  *
  * @param name - What it is called.
