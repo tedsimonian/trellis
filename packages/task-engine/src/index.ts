@@ -8,6 +8,7 @@ export * from './verbs.js';
 export * from './generate.js';
 export * from './replay.js';
 export * from './sowing-confidence.js';
+export * from './stage.js';
 export * from './validate.js';
 export * from './synthesise.js';
 export { confirmationOpportunityDays } from './confirm.js';

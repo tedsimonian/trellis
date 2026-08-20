@@ -15,6 +15,7 @@ import {
 } from './day/season';
 import { SEASON_KEY } from './device-keys';
 import type { WireSeededSeason } from './generated/seeded-season';
+import { withGrowth } from './season/grown';
 import { reforecastSeason, replannedSeason, resownSeason } from './season/replan';
 import { forecastStillReaches, withSowings, type Sowing } from './season/sown';
 
@@ -125,6 +126,19 @@ export interface SeasonHandle {
    * `season/use-sown.ts` is the only caller.
    */
   readonly sow: (sowings: readonly Sowing[], today: string) => void;
+  /**
+   * Moves every plant to the stage the day has brought it to.
+   *
+   * The plan is not rebuilt, and that is the whole difference between this and
+   * every other write on this handle. `replaySeason` already advanced each
+   * planting as it walked the days of the plan, so the work a later stage asks
+   * for is on the day the gardener opens before this runs. What this settles is
+   * what the garden says about itself and where the next rebuild starts
+   * counting from. See `season/grown.ts`.
+   *
+   * `season/use-growth.ts` is the only caller.
+   */
+  readonly grow: (today: string) => void;
   /**
    * Takes a fresher forecast and rebuilds the plan on it.
    *
@@ -333,6 +347,13 @@ export function SeasonProvider({
     setWire((current) => (current === null ? current : withSown(current, sowings, today)));
   };
 
+  // Folded in the same way, so a plant crossing a stage in the same tick a
+  // gardener answers something keeps both. A day that moved nothing hands the
+  // same season back, which is what stops a write firing every morning.
+  const grow = (today: string): void => {
+    setWire((current) => (current === null ? current : withGrowth(current, today)));
+  };
+
   // Folded in the same way, and for the same reason the rebuild above is: the
   // plan is a function of the whole season, and a fetch takes long enough that
   // the gardener can have answered something while it was in the air.
@@ -363,6 +384,7 @@ export function SeasonProvider({
         addSpace,
         addPlanting,
         sow,
+        grow,
         refreshForecast,
         sayPlanMoved,
         saveFailed,

@@ -1,0 +1,309 @@
+import {
+  addDays,
+  formatIsoDate,
+  parseIsoDate,
+  type GardenSpace,
+  type Planting,
+  type StageEntryConditionKind,
+  type StageKey,
+  type TaskFamily,
+} from '@trellis/domain';
+import type { CropRecord, CropStage } from '@trellis/crop-schema/pure';
+
+/**
+ * The stage machine: how a planting walks the spine its own record publishes.
+ *
+ * Every curated record carries `stages`, in order, and every stage after the
+ * first carries an `entry_condition` saying what puts a planting into it. The
+ * spine is what the whole engine reasons over: `stageWanting` in `generate.ts`
+ * reads the stage a planting stands on and the actions that stage asks for, so
+ * sixteen of the nineteen rules are gated on a planting having moved.
+ *
+ * Nothing walked it. `data/enums/stage_key.yaml` says the engine "advances a
+ * planting along it" and until this file nothing did: `user_observation` and
+ * `elapsed_days` appeared only inside `data/crops/*.yaml` and in no source file
+ * anywhere. Pull request 176 built the reader for the first stage's own
+ * `task_completed` condition, on the device, and migration
+ * `0023_a_seed_in_the_ground.sql` named the rest as its own piece of work. This
+ * is that reader.
+ *
+ * **It advances on what is known and never on what is likely.** A stage entered
+ * by `elapsed_days` is arithmetic on the day the previous stage was entered, so
+ * it needs no gardener and this file settles it. A stage entered by
+ * `user_observation` is a fact only somebody standing in the garden holds, and
+ * a stage entered by `task_completed` is a job somebody answered. Neither is
+ * guessed at: `typical_duration_days` sits beside them on every stage and would
+ * make a plausible substitute, and using it would be the product claiming a
+ * plant had germinated because the average one would have. `waitingOn` names
+ * what is missing instead, which is what a caller shows and what a reader of
+ * this repository can measure.
+ *
+ * **Nothing in the product asks an observation question yet, and every crop's
+ * second stage is gated on one.** So this walks the spine as far as time and a
+ * job can carry a planting, which for a garden that has just been sown is no
+ * distance at all. The surface that would ask is a design request rather than an
+ * omission here; see
+ * `docs/design-requests/2026-08-20-asking-what-the-plant-looks-like.md`.
+ *
+ * **It is derived rather than accumulated**, which is `season/sown.ts`'s rule
+ * for the same reason: the answer is recomputed from the planting's own two
+ * fields every time, so replaying the same day, or a day already walked, moves
+ * nothing and needs no flag kept in step.
+ *
+ * Pure, with the day taken as an argument. Nothing here reads a clock.
+ */
+
+/**
+ * How far into the spine a planting has actually got.
+ *
+ * Both fields together, because a stage key on its own cannot be advanced from:
+ * the next `elapsed_days` gate is counted from the day this stage was entered
+ * and not from the day the walk was asked about.
+ */
+export interface StageStanding {
+  readonly stageKey: StageKey;
+  /** The day it entered that stage, as `YYYY-MM-DD`. */
+  readonly enteredOn: string;
+  /** What the planting is waiting for, which is why it went no further. */
+  readonly waitingOn: StageWait;
+}
+
+/**
+ * What stands between a planting and its next stage.
+ *
+ * A closed union rather than a boolean, because the reasons a planting stops
+ * are different facts about the product and a caller that drew them alike could
+ * not tell a plant growing normally from one the engine has quietly stopped
+ * following. A plant a fortnight from its next stage, one waiting on a gardener
+ * who has never been asked, and one standing on a stage its record no longer
+ * publishes are three different things to say.
+ */
+export type StageWait =
+  | {
+      /**
+       * Nobody has started this planting, so it is not on the spine yet.
+       *
+       * `startingStageFor` parks a `planned` planting on a stage key before
+       * anything has happened to it, and `season/sown.ts` is what puts a seed in
+       * the ground. Until it does, the key is where the planting will begin
+       * rather than where it stands.
+       */
+      readonly kind: 'not_started';
+    }
+  | {
+      /** The gardener has to look at the plant and say what they see. */
+      readonly kind: 'observation';
+      readonly stageKey: StageKey;
+      /** The record's own question, written for somebody who has never gardened. */
+      readonly prompt: string;
+    }
+  | {
+      /** Time alone, and the day it runs out. */
+      readonly kind: 'elapsed';
+      readonly stageKey: StageKey;
+      /** The day the planting enters that stage, as `YYYY-MM-DD`. */
+      readonly on: string;
+    }
+  | {
+      /** A job of this family, answered Done. */
+      readonly kind: 'task';
+      readonly stageKey: StageKey;
+      readonly family: TaskFamily;
+    }
+  | {
+      /**
+       * A condition kind this engine has no reader for.
+       *
+       * `date_relative_to_frost`, `soil_temp_reached` and `photoperiod_reached`
+       * are declared in the schema and used by no curated record, so a reader
+       * for one could not be checked against a single real spine. Naming the
+       * gap is honest; writing arithmetic against no data is not.
+       */
+      readonly kind: 'no_reader';
+      readonly stageKey: StageKey;
+      readonly condition: StageEntryConditionKind;
+    }
+  | {
+      /** The last stage of the spine, which nothing follows. */
+      readonly kind: 'end_of_spine';
+    }
+  | {
+      /**
+       * The planting stands on a key this record no longer publishes.
+       *
+       * Reachable when a crop record is revised and a stage is renamed or
+       * dropped under a planting already standing on it. The planting is left
+       * exactly where it is, because moving it would mean choosing a stage on
+       * its behalf.
+       */
+      readonly kind: 'off_spine';
+    };
+
+/**
+ * The stage a completed task of this family enters, or nothing.
+ *
+ * The one reader of a `task_completed` entry condition, shared so that the
+ * bridge in `season/sown.ts` and the walk below cannot come to disagree about
+ * what a completed job means. A record names one propagation route in its first
+ * stage while `sowing.propagation_methods` may allow both, which is why the
+ * caller asks about the family it actually holds rather than about the stage it
+ * expects.
+ *
+ * @param stages - The crop's spine, in order.
+ * @param family - The family the gardener answered.
+ * @returns The stage, or undefined where the record names no such gate.
+ */
+export function stageEnteredByCompleting(
+  stages: readonly CropStage[],
+  family: TaskFamily,
+): CropStage | undefined {
+  return stages.find((stage) => {
+    const condition = stage.entry_condition;
+    return condition.kind === 'task_completed' && condition.family === family;
+  });
+}
+
+/** The day a planting entering `enteredOn` reaches a stage `days` later. */
+function dayAfter(enteredOn: string, days: number): string {
+  return formatIsoDate(addDays(parseIsoDate(enteredOn), days));
+}
+
+/**
+ * The day time alone puts a planting into this stage, or null where time is not
+ * what it is waiting for.
+ *
+ * @param stage - The stage being entered.
+ * @param enteredOn - The day the stage before it was entered.
+ * @returns The day, or null.
+ */
+function timedEntryOf(stage: CropStage, enteredOn: string): string | null {
+  const condition = stage.entry_condition;
+  return condition.kind === 'elapsed_days' ? dayAfter(enteredOn, condition.days) : null;
+}
+
+/** The wait for a gate that is neither an observation nor a stretch of time. */
+function waitForJob(stage: CropStage): StageWait {
+  const condition = stage.entry_condition;
+  return condition.kind === 'task_completed'
+    ? { kind: 'task', stageKey: stage.stage_key, family: condition.family }
+    : { kind: 'no_reader', stageKey: stage.stage_key, condition: condition.kind };
+}
+
+/**
+ * What this stage is waiting for, named rather than guessed at.
+ *
+ * @param stage - The stage being entered.
+ * @param enteredOn - The day the stage before it was entered.
+ * @returns The wait.
+ */
+function waitFor(stage: CropStage, enteredOn: string): StageWait {
+  const condition = stage.entry_condition;
+  if (condition.kind === 'user_observation') {
+    return { kind: 'observation', stageKey: stage.stage_key, prompt: condition.prompt };
+  }
+  if (condition.kind === 'elapsed_days') {
+    return { kind: 'elapsed', stageKey: stage.stage_key, on: dayAfter(enteredOn, condition.days) };
+  }
+  return waitForJob(stage);
+}
+
+/** Where a planting sits, before anything has been said about what it waits on. */
+interface Position {
+  readonly stageKey: StageKey;
+  readonly enteredOn: string;
+}
+
+/**
+ * Where a planting stands on this day, and what it is waiting for.
+ *
+ * Walked from where the planting already is rather than from the start of the
+ * spine, because the two fields it carries are the record of everything that has
+ * already happened to it, and re-deriving that from scratch would need the whole
+ * answer log for a fact the planting already states.
+ *
+ * A planting nobody has started is returned exactly as it stands. A `planned`
+ * planting is parked on the first stage of its spine before anything has
+ * happened to it, so counting days from `stage_entered_on` would grow a seed
+ * that is still in its packet.
+ *
+ * The walk is over the rest of the spine rather than over a condition, so a
+ * record that ever published one stage key twice costs a wasted pass rather
+ * than a hang.
+ *
+ * @param crop - The curated record behind this planting.
+ * @param planting - The planting as it stands.
+ * @param on - The day being asked about, as `YYYY-MM-DD`.
+ * @returns Where it stands and what it waits on.
+ */
+export function standingOn(crop: CropRecord, planting: Planting, on: string): StageStanding {
+  let sitting: Position = {
+    stageKey: planting.current_stage_key,
+    enteredOn: planting.stage_entered_on,
+  };
+  if (planting.status !== 'active') return { ...sitting, waitingOn: { kind: 'not_started' } };
+
+  const from = crop.stages.findIndex((stage) => stage.stage_key === sitting.stageKey);
+  if (from === -1) return { ...sitting, waitingOn: { kind: 'off_spine' } };
+
+  for (const next of crop.stages.slice(from + 1)) {
+    const entered = timedEntryOf(next, sitting.enteredOn);
+    if (entered === null || entered > on) {
+      return { ...sitting, waitingOn: waitFor(next, sitting.enteredOn) };
+    }
+    sitting = { stageKey: next.stage_key, enteredOn: entered };
+  }
+  return { ...sitting, waitingOn: { kind: 'end_of_spine' } };
+}
+
+/**
+ * The planting as it stands on this day, moved along by whatever time settled.
+ *
+ * The same object back where nothing moved, which is what lets a caller store
+ * the result unconditionally and still write nothing on the ordinary day when
+ * no plant in the garden crossed a stage.
+ *
+ * @param crop - The curated record behind this planting.
+ * @param planting - The planting as it stands.
+ * @param on - The day being asked about, as `YYYY-MM-DD`.
+ * @returns The planting, at the stage it has reached.
+ */
+export function advancedPlanting(crop: CropRecord, planting: Planting, on: string): Planting {
+  const standing = standingOn(crop, planting, on);
+  if (standing.stageKey === planting.current_stage_key) return planting;
+  return {
+    ...planting,
+    current_stage_key: standing.stageKey,
+    stage_entered_on: standing.enteredOn,
+  };
+}
+
+/**
+ * One space with each of its plants at the stage the day has brought it to.
+ *
+ * Both callers need the same fold and neither may write its own: the engine
+ * grows a space as it walks the days of a plan, and the device grows the stored
+ * one as real days pass, so two folds would be two answers to where a garden
+ * stands. A crop the caller holds no record for is left exactly as it is, which
+ * is the only honest answer when the spine it would be walked along is missing.
+ *
+ * The same object back where nothing moved, which is the ordinary day: a plant
+ * crosses a stage a handful of times in a season.
+ *
+ * @param space - The space as the caller holds it.
+ * @param crops - The curated record behind every crop it plants, keyed by slug.
+ * @param on - The day being asked about, as `YYYY-MM-DD`.
+ * @returns The space, with each planting at the stage it has reached.
+ */
+export function advancedSpace(
+  space: GardenSpace,
+  crops: ReadonlyMap<string, CropRecord>,
+  on: string,
+): GardenSpace {
+  const plantings = space.plantings.map((planting) => {
+    const crop = crops.get(planting.crop_slug);
+    return crop === undefined ? planting : advancedPlanting(crop, planting, on);
+  });
+  return plantings.every((planting, at) => planting === space.plantings[at])
+    ? space
+    : { ...space, plantings };
+}

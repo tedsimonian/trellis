@@ -27,6 +27,7 @@ export function SeededSeasonProvider({
         setCount: () => undefined,
         addPlanting: () => undefined,
         sow: () => undefined,
+        grow: () => undefined,
         addSpace: () => undefined,
         refreshForecast: () => undefined,
         sayPlanMoved: () => undefined,

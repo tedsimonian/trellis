@@ -19,6 +19,7 @@ import { OnboardingScreen } from './screens/onboarding-screen';
 import { SignInScreen } from './screens/sign-in-screen';
 import { takeLandingNote } from './sign-in/landing-note';
 import { useForecastRefresh } from './season/use-forecast-refresh';
+import { useGrowingPlants } from './season/use-growth';
 import { useSownPlantings } from './season/use-sown';
 import { SystemBars } from './system-bars';
 import { ThemeProvider, useScheme, useThemed } from './theme';
@@ -229,6 +230,23 @@ function SownPlantings(): null {
 }
 
 /**
+ * The plants growing on, wherever the gardener is.
+ *
+ * A component that draws nothing, for the reason `ForecastRefresh` is one: the
+ * question is about the app rather than about a screen. A plant reaches its next
+ * stage on a day rather than on a screen, and the Garden tab is where it shows,
+ * so a phone left on the Diary tab overnight still finds its garden grown.
+ *
+ * It sits inside the season because that is all it reads. See
+ * `season/use-growth.ts`, which is the wiring, and `season/grown.ts`, which is
+ * the rule.
+ */
+function GrowingPlants(): null {
+  useGrowingPlants();
+  return null;
+}
+
+/**
  * A garden that never reached the account being handed over, wherever the
  * gardener is.
  *
@@ -309,6 +327,7 @@ function SignedIn({ session }: { readonly session: Session }): React.JSX.Element
         <PushRegistration />
         <SeasonProvider>
           <SownPlantings />
+          <GrowingPlants />
           <ForecastRefresh />
           <GardenCatchUp />
           <GardenEdits />

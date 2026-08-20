@@ -18,6 +18,7 @@ import {
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import { generateCandidates, type HeldCandidate } from './generate.js';
+import { advancedSpace } from './stage.js';
 import { synthesise } from './synthesise.js';
 import { validateCandidates } from './validate.js';
 
@@ -56,6 +57,12 @@ import { validateCandidates } from './validate.js';
  * calendar and the crop record goes ahead. Those later days are estimates and
  * they move as the forecast catches up with them, which the captain accepted on
  * 13 August 2026 as the cost of the plan meaning what it says.
+ *
+ * **The plants grow while the plan is being made.** Every day of the pass takes
+ * each space with its plantings advanced to that day along the spine their own
+ * records publish, which is `advancedSpace` in `stage.ts`. Only what time
+ * settles moves, because this pass has nobody in the garden, so the plan reaches
+ * the work a later stage asks for and stops where the spine waits on a person.
  *
  * The climate cell arrives already guarded. `guardFrostDates` lives in
  * `@trellis/climate`, which this package may not depend on, and the guard is a
@@ -285,7 +292,16 @@ export function replaySeason(input: SeasonInput): ReplayedSeason {
       const outcome = runDay({
         at,
         units,
-        space,
+        // Grown into the day being planned. The pass walks a whole season and a
+        // plant does not stand still for it: until this ran, every planting was
+        // handed to every day of the plan at the stage it held on the first
+        // morning, so a radish that reaches its last stage in a fortnight was
+        // planned as a seedling into October and sixteen of the nineteen rules
+        // were gated on a stage nothing moved. Only what time settles moves
+        // here, which is the same statement `unanswered` makes below: a replay
+        // has nobody in the garden, so a stage entered by an observation or by
+        // an answered job stays exactly where it is.
+        space: advancedSpace(space, input.crops, date),
         crops: input.crops,
         climate: input.climate,
         forecast: forecastFrom(input.forecast, date),

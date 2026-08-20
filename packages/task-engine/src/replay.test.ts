@@ -216,3 +216,74 @@ describe('a garden with nothing in it', () => {
     expect(() => replay({ spaces: [] })).toThrow(/at least one garden space/);
   });
 });
+
+/**
+ * The plan walking the spine, which is what turns one stage into a season.
+ *
+ * `stage.ts` is where the rule lives and `stage.test.ts` is where it is held.
+ * What is asserted here is the one thing only the replay can say: the plants
+ * grow as the pass walks the days, so a plan reaches the work a later stage asks
+ * for instead of freezing every planting at the stage it held on the first
+ * morning. Until this ran, a radish sown in April was planned as a seedling into
+ * October and sixteen of the nineteen rules had nothing to fire on.
+ */
+describe('a plan whose plants grow while it is being made', () => {
+  /** A bed holding one radish, at whatever stage a test stands it on. */
+  function radishAt(stageKey: 'germinated' | 'vegetative', enteredOn: string): GardenSpace {
+    return outdoorSpaceNamed(FIRST_BED, [
+      planting({
+        id: 'radish-one',
+        crop_slug: 'radish',
+        status: 'active',
+        current_stage_key: stageKey,
+        stage_entered_on: enteredOn,
+      }),
+    ]);
+  }
+
+  /** Which stages a season's own jobs were generated at, in date order. */
+  function stagesCited(season: ReturnType<typeof replay>): readonly string[] {
+    const seen: string[] = [];
+    for (const day of season.days) {
+      for (const candidate of day.released) {
+        for (const field of candidate.justification.crop_fields) {
+          const stage = /^stages\.([a-z_]+)\./u.exec(field)?.[1];
+          if (stage !== undefined && !seen.includes(stage)) seen.push(stage);
+        }
+      }
+    }
+    return seen;
+  }
+
+  it('generates for a stage the planting only reaches later in the run', () => {
+    // Radish enters `seedling` seven days after `germinated` and `vegetative`
+    // seven days after that, both by `elapsed_days` alone.
+    const season = replay({ spaces: [radishAt('germinated', '2027-04-15')] });
+    expect(stagesCited(season)).toStrictEqual(['germinated', 'seedling', 'vegetative']);
+  });
+
+  it('stops where the spine stops, rather than guessing an observation', () => {
+    // `harvest` is the radish stage entered by looking at the plant, so a plan
+    // that runs to October still never reaches it.
+    const season = replay({ spaces: [radishAt('vegetative', '2027-04-15')] });
+    expect(stagesCited(season)).toStrictEqual(['vegetative']);
+    expect(season.days.some((day) => day.released.some((one) => one.family === 'harvest'))).toBe(
+      false,
+    );
+  });
+
+  it('leaves a planting nobody has started exactly where it is', () => {
+    const chosen = outdoorSpaceNamed(FIRST_BED, [
+      planting({
+        id: 'radish-one',
+        crop_slug: 'radish',
+        status: 'planned',
+        current_stage_key: 'sown',
+        stage_entered_on: '2027-04-15',
+      }),
+    ]);
+    // Nothing is generated from a stage at all, because `stageWanting` refuses a
+    // planting that is not `active`, and the whole plan is the sowing job.
+    expect(stagesCited(replay({ spaces: [chosen] }))).toStrictEqual([]);
+  });
+});
