@@ -228,9 +228,14 @@ describe('what the bed itself rules out, which neither answer can change', () =>
 
 describe('the reason on a row', () => {
   it('never says the same distinguishing thing twice on one list', () => {
+    // The first sentence and not the whole reason. A row whose sowing has not
+    // opened carries a second sentence naming the day, and that day differs per
+    // crop, so reading the whole caption would make two rows carrying one clause
+    // look distinct and this claim would stop biting.
     const clauses = listFor('trying_it', 'hour_plus')
-      .offered.map((row) => row.reason.split(', and ')[1])
+      .offered.map((row) => row.reason.split('. ')[0]?.split(', and ')[1])
       .filter((clause) => clause !== undefined);
+    expect(clauses.length).toBeGreaterThan(1);
     expect(new Set(clauses).size).toBe(clauses.length);
   });
 

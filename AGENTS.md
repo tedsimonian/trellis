@@ -1302,7 +1302,9 @@ Spring onion was silent from the day its curated band shut, because its days to 
 `sowingOutlookFor(crop, climate, at, exposure)` in `packages/task-engine/src/sowing-outlook.ts` is that one question, and it composes the three things a sowing rests on rather than restating any of them.
 `silencingField` in `confidence.ts` is the confidence gate, which `validateCandidates` refuses on; `sowing-confidence.ts` holds the fields each sowing rule cites, so the generator and the check cannot drift; `dates.ts` dates every window a sowing is offered from, indoors and out.
 It answers one of four things about a crop in a space on a day, and `apps/app/src/onboarding/shortlist.ts` draws each differently.
-`available` is a row like any other.
+`available` is a row like any other, and it carries `opens`: the day the earliest sowing still ahead of the gardener opens, or null where one is open today.
+`sowingOpensOn` in the shortlist turns that day into the row's second sentence, "I will not sow it until 14 August", and a row with nothing to wait for keeps the one sentence it always had.
+The date is `SowWindow.opens`, which is the same field `sowDirectHold` writes into the held reason the same gardener reads on the Tasks screen, so the two can never name different days; deriving it anywhere else is the defect this seam exists to prevent.
 `silenced` is no row at all, which `speakableIn` does: not offered, not on what fits, not on what struggles.
 `shut` is a row among the struggles carrying the date the last real sowing closed, which `sowingIsShutFor` turns into "Past its sowing window" where the record's own `late_sowing_habit` says there is no second sowing and leaves to the countback where it does not.
 `needs_outdoors` is a row among the struggles too, and it is the only one of the four that reads the same on every day of every year.
@@ -1420,8 +1422,9 @@ That last day is not a choice: `growing_season_days` is counted between the two 
 Inside the forecast horizon nothing changed: each day still takes the slice a forecast issued that morning would have held, and `forecastFrom` hands a day past the recording an empty forecast rather than stale weather, so a rule that needs weather holds and a rule that needs only the calendar goes ahead.
 Those later days are estimates and they move; the design system has not drawn a mark for where the estimate begins, and `docs/design-requests/2026-08-13-a-first-season-out-of-season.md` stages it.
 
-**The crop shortlist offers only what can still be sown today, and the bar agrees with it.**
+**The crop shortlist offers only what can still be sown this year, says when each row can next be sown, and the bar agrees with both.**
 `outOfYearFor` in `apps/app/src/onboarding/shortlist.ts` is the last check `struggleFor` makes, deliberately: every check above it is a fact about the place and stays true tomorrow, and this one is a fact about today.
+A row still ahead of its window is not narrowed out, per the captain's decision of 20 August 2026 against finding 5 of the fifth walkthrough: hiding it would take away a crop somebody may want to plan for and would make the shortlist quieter the later in the year a gardener joins, so the row says the day instead.
 `shortlistOpensOn` and `seasonSpanFor` in `apps/app/src/onboarding/span.ts` both take the day rather than the year, so the month the sentence names and the place each bar sits are the same answer.
 A shortlist emptied by the calendar says a different sentence from one emptied by the catalogue: `offeredNothingBecause` is what tells them apart, and both sentences are extensions staged in the design request above.
 

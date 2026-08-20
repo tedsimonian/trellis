@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
+import { nextSowWindow } from './dates.js';
 import { MINNEAPOLIS, realCrops } from './fixtures.test-helper.js';
 import { sowingOutlookFor, type SowingOutlook } from './sowing-outlook.js';
 
@@ -63,6 +64,25 @@ function kindOn(slug: string, day: string): SowingOutlook['kind'] {
 /** The same, in a space that is not outdoors. */
 function kindIn(exposure: Exposure, slug: string, day: string): SowingOutlook['kind'] {
   return outlookIn(exposure, slug, day).kind;
+}
+
+/**
+ * The day the next sowing of this crop opens, for a crop that is available.
+ *
+ * `null` where one is open on the day being asked about, which is the answer
+ * that leaves a shortlist row saying nothing extra.
+ */
+function opensOn(slug: string, day: string): string | null {
+  const outlook = outlookOn(slug, day);
+  if (outlook.kind !== 'available') throw new Error(`${slug} is ${outlook.kind} on ${day}.`);
+  return outlook.opens === null ? null : formatIsoDate(outlook.opens);
+}
+
+/** The same, in a space that is not outdoors. */
+function opensIn(exposure: Exposure, slug: string, day: string): string | null {
+  const outlook = outlookIn(exposure, slug, day);
+  if (outlook.kind !== 'available') throw new Error(`${slug} is ${outlook.kind} on ${day}.`);
+  return outlook.opens === null ? null : formatIsoDate(outlook.opens);
 }
 
 /** The day the last real sowing of this crop closed, for a crop the year is out for. */
@@ -333,5 +353,75 @@ describe('a record whose only real window is the one under cover', () => {
 
     // A greenhouse now answers with the open bed, which is the one it can take.
     expect(kindIn('greenhouse', 'sunflower', '2027-04-20')).toBe('silenced');
+  });
+});
+
+describe('the day the next sowing opens', () => {
+  /*
+   * Finding 5 of the fifth walkthrough. `available` used to mean two different
+   * things at once: a sowing open today, and a sowing months off with nothing
+   * said about it. In Seville on 1 March the shortlist offered basil first, its
+   * next sowing was on 14 August, and a hundred and ten days later it had never
+   * been offered. The captain settled it on 20 August 2026: say the date, and do
+   * not narrow the offer. So the answer carries the day, and the two states are
+   * told apart by whether there is one.
+   */
+
+  it('is nothing at all while a window is open on the day', () => {
+    // Radish is inside its curated band on both of these, so there is no day to
+    // name and every reader of this stays exactly as it was.
+    expect(opensOn('radish', '2027-04-15')).toBeNull();
+    expect(opensOn('radish', '2026-08-13')).toBeNull();
+  });
+
+  it('is the day itself on the first morning a window is open', () => {
+    // The boundary, from the closed side and the open one. Basil's curated band
+    // in this cell is one day wide, 3 May, and 2 May is the last morning the
+    // gardener is told to wait.
+    expect(opensOn('basil', '2027-05-02')).toBe('2027-05-03');
+    expect(opensOn('basil', '2027-05-03')).toBeNull();
+  });
+
+  it('names the late window once the spring one has shut', () => {
+    // The shape of the Seville fault, in the cell the repository ships. Basil's
+    // one-day band is behind the gardener on 20 May and the next chance is the
+    // late window, counted back from the first autumn frost.
+    expect(opensOn('basil', '2027-05-20')).toBe('2027-06-12');
+    expect(opensOn('basil', '2027-06-12')).toBeNull();
+  });
+
+  it('is the earliest of the ways this space can take, not the earliest stated', () => {
+    // Basil sows both ways. Outdoors on 1 March the tray is still the earlier of
+    // the two and is what the gardener is waiting on; on a windowsill the tray is
+    // the only way in, so both spaces name the same day here for two different
+    // reasons and would part company the moment the tray shut.
+    expect(opensOn('basil', '2027-03-01')).toBe('2027-03-22');
+    expect(opensIn('indoor', 'basil', '2027-03-01')).toBe('2027-03-22');
+  });
+
+  it('is nothing on a crop whose record states no sowing to date', () => {
+    // A crop the product only ever starts from a bought plant has no window for
+    // a calendar to shut and none for it to open, so there is nothing to say
+    // rather than a day to guess at.
+    for (const crop of crops.values()) {
+      const stated =
+        crop.sowing.propagation_methods.includes('direct_sow') ||
+        crop.sowing.propagation_methods.includes('sow_indoor_transplant');
+      if (stated) continue;
+      expect(opensOn(crop.slug, '2027-06-01')).toBeNull();
+    }
+  });
+
+  it('is the same day the sowing rule holds its job for', () => {
+    // The whole discipline of this seam. `sowDirectHold` writes "the outdoor
+    // sowing window opens on <date>" into the held reason a gardener reads on
+    // the Tasks screen, off `SowWindow.opens`; this reads the same field of the
+    // same window, so the shortlist row and that reason cannot name two days.
+    const weeks = record('basil').sowing.sow_outdoor_weeks_relative_to_last_frost;
+    if (weeks === undefined) throw new Error('basil states no outdoor offset.');
+    const window = nextSowWindow(record('basil'), MINNEAPOLIS, new Date('2027-05-20'), weeks);
+    expect(window === null ? null : formatIsoDate(window.opens)).toBe(
+      opensOn('basil', '2027-05-20'),
+    );
   });
 });
