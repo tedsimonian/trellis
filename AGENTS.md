@@ -1377,7 +1377,8 @@ The spring band is `sow_outdoor_weeks_relative_to_last_frost` exactly as curated
 Until 20 August 2026 every crop took the second shape, and it left a dead stretch on every direct-sown crop between the two windows: 67 days for radish in Minneapolis and 54 for bush bean, on days the bean's own sources say to keep sowing.
 The category error was reading a task-window bound as a season bound; `pushSowDirect` already clamps every sowing card to that same ceiling, so it was being applied twice and the second time it decided which days of the year a crop could be sown.
 Neither shape may open before the curated band shuts, because that opening is the end of the field the sources do publish, and `late-sowing.test.ts` asserts the floor over the whole catalogue.
-The reason the curated close does not refuse a late sowing is written on the records themselves: ten of the thirteen conflict notes on that field say the closing is the curator's own bound and that the soil temperature gate is the check that actually protects the sowing.
+The reason the curated close does not refuse a late sowing is written on the records themselves: of the thirteen conflict notes on that field, eight call the closing the curator's own bound or a derivation, and the two that are published figures after #196, bush bean and sweet corn, both end by saying that what this field never states is when the season closes.
+Radish adds that the soil temperature gate in the same group is the check that actually protects a summer sowing.
 Read as a refusal it left a garden started in August with nothing to sow at all, which the captain settled on 13 August 2026.
 `packages/task-engine/src/late-sowing.test.ts` pins every date in it.
 
@@ -1393,7 +1394,7 @@ Those later days are estimates and they move; the design system has not drawn a 
 A shortlist emptied by the calendar says a different sentence from one emptied by the catalogue: `offeredNothingBecause` is what tells them apart, and both sentences are extensions staged in the design request above.
 
 **A crop has two sowing windows and the catalogue decides whether it has the second.**
-The curated band opens on the offset every extension service publishes and closes on a bound ten of the thirteen conflict notes on that field call the curator's own, so a garden set up in August had nothing to sow.
+The curated band opens on the offset every extension service publishes and closes on a bound eight of the thirteen conflict notes on that field call the curator's own or a derivation, so a garden set up in August had nothing to sow.
 `sowing.late_sowing_habit` is the answer to that, on every record: `counted_back_from_frost` on the twenty crops a source dates against the autumn frost, `none` on the nine that either are never sown outdoors or were left out of all three fall gardening publications, and `not_curated` on six ornamental annuals, where `outdoorSowWindows` in `packages/task-engine/src/dates.ts` still derives one and says so.
 The derivation goes the day the last of those six is curated.
 
