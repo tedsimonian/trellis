@@ -1286,15 +1286,25 @@ It answers one of four things about a crop in a space on a day, and `apps/app/sr
 Five things follow and each is load bearing.
 **Every way and not any way**, because sunflower marks its outdoor offset low and the same record raises it under cover on figures nothing objects to.
 **Every way includes the one under cover**, which the shortlist modelled not at all until 20 August 2026: kale is only ever raised under cover, so a check that read the outdoor window alone offered it on every day of the Minneapolis year and it can never be sown there after 17 February.
-**Only the ways this space could take**, because `ruleSowDirect` refuses a direct sowing anywhere but an outdoor space, which is `data/enums/propagation_method.yaml`'s own definition of `direct_sow` repeated back.
-Fourteen of the thirty-five curated records state no other way of starting, so before 20 August 2026 a greenhouse in August offered five crops and the engine built a sowing for none of them.
+**Only the ways this space could take**, because `ruleSowDirect` refuses a direct sowing where the seed would not be going into its final position.
+Fourteen of the thirty-five curated records state no other way of starting, so a windowsill can be offered nothing for any of them.
 **A day and not a year**, because only a sowing counted back from the frost cites `late_sowing_habit` and `days_to_maturity`, so a record marking either low is real in spring and silent in August.
 **Silence and the calendar are two different answers**, because "no second sowing" said of a crop whose record claims one would be the product contradicting the data it is built from.
-In a space that is not outdoors neither calendar sentence is true, so `underCoverWindowShutLine` is the third and it is the only one that branch may return.
+In a space that can hold no final position neither calendar sentence is true, so `underCoverWindowShutLine` is the third and it is the only one that branch may return.
 All three faults were the same gap and all three looked identical to the gardener: the crop is picked, no sowing job is ever offered for it, and there is no Done to press.
 The fourth MVP walkthrough measured three crops chosen and one plant growing on each of three live gardens.
 `apps/app/src/onboarding/silenced-sowing.test.ts` and `space-exposure-shortlist.test.ts` are where a claim about this list is tied to what the engine really releases, and every new claim belongs there rather than against the list alone.
 **The seeded garden is outdoors, so the visual harness can see none of this.**
+
+**A bed under glass is a final position, and a tray on a bench is not.**
+`direct_sow` used to read "seed goes straight into its final position outdoors", so a greenhouse could never be direct sown and a greenhouse gardener in Minneapolis was offered nothing at all from June: every window under cover in this climate has shut by 19 April.
+The enumeration was what was wrong, and `data/enums/propagation_method.yaml` now says a final position is a bed, a pot, a plastic container or a grow bag the crop is grown to harvest in, under the open sky or under glass alike.
+The line is two halves and both are in `packages/domain/src/garden.ts` beside `MEDIA_BY_CONTAINER_KIND`, because both are properties of the place rather than of the crop.
+`canHoldAFinalPosition(exposure)` refuses a dwelling, which has no ground in it and whose crops answer `suitability.indoor_viable` for themselves.
+`isFinalPosition(kind)` refuses a windowsill tray, which `data/enums/container_kind.yaml` says nothing roots in, so a seed sown into one is `sow_indoor_transplant` and not this whatever the roof over the bench is.
+`wantsDirectSowing` in the engine asks both, `waysHere` in `sowing-outlook.ts` asks the exposure half, and the shortlist reads the same function rather than restating it.
+A greenhouse takes the cell's own frost-anchored window with no interior offset, because plan section 6.1 forbids guessing one.
+`packages/task-engine/src/final-position.test.ts` is where the four cases are pinned.
 
 **A crop record states two spacings and they are not interchangeable.**
 `sowing.sow_spacing_cm` is the gap between one seed and the next at sowing time, which the design system's task detail card labels "How far apart".

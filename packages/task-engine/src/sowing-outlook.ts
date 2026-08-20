@@ -1,4 +1,4 @@
-import type { ClimateCell, Exposure } from '@trellis/domain';
+import { canHoldAFinalPosition, type ClimateCell, type Exposure } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import { silencingField } from './confidence.js';
@@ -33,13 +33,20 @@ import { SOW_INDOOR_FIELDS, sowDirectFields } from './sowing-confidence.js';
  * after 17 February.
  *
  * The third was the space, and it is why this takes an exposure. `ruleSowDirect`
- * refuses to sow directly in any space whose exposure is not `outdoor`, which is
- * the enumeration's own definition of the method repeated back: `direct_sow` is
- * "seed goes straight into its final position outdoors". The shortlist modelled
- * no exposure at all, so a greenhouse and a windowsill were both counted every
- * direct sowing in the catalogue. Fourteen of the thirty-five curated records
- * state no other way of starting, and a greenhouse in August offered five crops
- * and could build a sowing for none of them.
+ * takes a direct sowing only where the seed would go into its final position,
+ * and the shortlist modelled no exposure at all, so a windowsill was counted
+ * every direct sowing in the catalogue. Fourteen of the thirty-five curated
+ * records state no other way of starting.
+ *
+ * **A bed under glass is a final position, as of 20 August 2026.** The gate was
+ * `exposure === 'outdoor'` when the fault above was closed, which was
+ * `data/enums/propagation_method.yaml`'s own wording repeated back, and it left
+ * a greenhouse in August offering five crops and able to build a sowing for
+ * none of them. The enumeration has been widened, so a greenhouse is judged on
+ * both ways of starting exactly as an outdoor bed is, and a dwelling is the one
+ * exposure left with only the tray. `canHoldAFinalPosition` in `@trellis/domain`
+ * is that line, and the rule and this module both read it rather than each
+ * restating it.
  */
 
 /** What the product can still do about starting one crop in one place today. */
@@ -82,9 +89,18 @@ export type SowingOutlook =
    * March as it does in August and the plant list draws it beside the container
    * and the sun rather than beside the calendar. Only one of the ways a record
    * can state is gated on where the space is: `direct_sow` is seed into its
-   * final position outdoors, which is what the enumeration defines it as and
-   * what `ruleSowDirect` refuses anywhere else. So a record that states nothing
-   * but a direct sowing has no way into a greenhouse or a windowsill at all.
+   * final position, and a dwelling holds none. So a record that states nothing
+   * but a direct sowing has no way onto a windowsill at all.
+   *
+   * **A greenhouse stopped answering this on 20 August 2026**, when the
+   * enumeration widened to say that a bed under glass is a final position too.
+   * The name is still right for what is left: the crop has to go outside, or at
+   * least under a roof with ground under it, and this is the answer for a
+   * dwelling. It is not dead. Every curated record that states nothing but a
+   * direct sowing also answers `indoor_viable: 'no'`, which the shortlist
+   * refuses one row earlier; the crop this speaks for is the one the
+   * enumeration reserves `indoor_viable: 'yes'` for, a microgreen or a chive
+   * sown on a sill and never moved.
    */
   | { readonly kind: 'needs_outdoors' };
 
@@ -100,8 +116,8 @@ interface SowingWay {
    * The one thing about a way that the space can veto, which is why it is
    * carried on the way rather than worked out again from the record. Sowing
    * under cover is a tray on a bench and `ruleSowIndoor` gates it on nothing
-   * about the space; a direct sowing is the ground itself and `ruleSowDirect`
-   * gates it on an outdoor exposure.
+   * about the space; a direct sowing is the bed itself, and `ruleSowDirect`
+   * takes it only where the space and the container are a final position.
    */
   readonly underCover: boolean;
 }
@@ -168,15 +184,23 @@ function waysFor(crop: CropRecord, climate: ClimateCell, year: number): readonly
  *
  * The whole of what an exposure decides, and it decides it in one place. A tray
  * under cover is a tray wherever the space is, so `ruleSowIndoor` gates on
- * nothing about the space at all; seed into its final position is the ground
- * itself, and `ruleSowDirect` takes it only where the exposure is `outdoor`.
+ * nothing about the space at all; seed into its final position needs a place to
+ * be final, which an open bed and a bed under glass both are and a dwelling is
+ * not.
+ *
+ * **The exposure is the whole of what this can ask.** `ruleSowDirect` asks a
+ * second question about the container the seed would go into, because a
+ * windowsill tray is not a final position anywhere. This is not given a
+ * container to ask it of, and it does not need one: onboarding offers a
+ * windowsill tray to an indoor space alone, so no space a gardener can build
+ * through the flow can make the two answers differ.
  *
  * @param ways - Every way the record states, dated.
  * @param exposure - What the space is exposed to.
  * @returns The ways that space could really be offered.
  */
 function waysHere(ways: readonly SowingWay[], exposure: Exposure): readonly SowingWay[] {
-  return exposure === 'outdoor' ? ways : ways.filter((way) => way.underCover);
+  return canHoldAFinalPosition(exposure) ? ways : ways.filter((way) => way.underCover);
 }
 
 /** The last of these ways to close, or null where there are none. */

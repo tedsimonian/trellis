@@ -1,5 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { differenceInDays } from '@trellis/domain';
+import { canHoldAFinalPosition, differenceInDays } from '@trellis/domain';
 import type {
   ClimateCell,
   ContainerKind,
@@ -442,15 +442,21 @@ function outOfYearFor(
  * thing and answers months too late. Four other crops fell through the same
  * hole: aubergine, celosia, cherry tomato and sweet pepper.
  *
- * **A space that is not outdoors gets a third sentence, and it is the only one
- * true there.** Under cover is the whole of what such a space can be offered, so
- * a record's own claim about a late sowing is a claim about a window that space
- * could never take, and the countback below measures a season that was never the
- * constraint. Saying either would be the list explaining the wrong refusal. It
- * is also the one branch here that may not fall through: an outdoor bed whose
- * windows have all shut has always run its countback down too, and a greenhouse
+ * **A space that can hold no final position gets a third sentence, and it is the
+ * only one true there.** Under cover is the whole of what such a space can be
+ * offered, so a record's own claim about a late sowing is a claim about a window
+ * that space could never take, and the countback below measures a season that
+ * was never the constraint. Saying either would be the list explaining the wrong
+ * refusal. It is also the one branch here that may not fall through: a bed whose
+ * windows have all shut has always run its countback down too, and a windowsill
  * in June has not, so a crop reaching this with nothing left to say would go
  * back on the list of what fits with no sowing behind it.
+ *
+ * **A greenhouse left this branch on 20 August 2026.** A bed under glass is a
+ * final position now, so a greenhouse is judged on both ways of starting and
+ * "that is the only way to start it here" would be a sentence about a route it
+ * has. `canHoldAFinalPosition` is the same line `waysHere` in the engine draws,
+ * read here rather than restated.
  *
  * @param crop - The curated record.
  * @param outlook - What the product can still do about starting this crop here.
@@ -464,7 +470,7 @@ function sowingIsShutFor(
 ): Struggle | null {
   if (outlook.kind !== 'shut') return null;
   const shutDaysAgo = Math.max(0, differenceInDays(outlook.on, facts.today));
-  if (facts.exposure !== 'outdoor') {
+  if (!canHoldAFinalPosition(facts.exposure)) {
     return { kind: 'no_sowing_left', reason: underCoverWindowShutLine(shutDaysAgo) };
   }
   if (crop.sowing.late_sowing_habit !== 'none') return null;

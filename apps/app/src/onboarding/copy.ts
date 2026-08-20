@@ -924,11 +924,19 @@ export function notIndoorsLine(): string {
  *
  * The fifth refusal about the place, and the design system's cards are silent
  * on it, so the wording is settled here and named in the pull request that made
- * it. `data/enums/propagation_method.yaml` defines `direct_sow` as "seed goes
- * straight into its final position outdoors", and `ruleSowDirect` refuses one
- * anywhere but an outdoor space, so a record that states nothing else has no
- * way into a greenhouse or onto a windowsill. Fourteen of the thirty-five
- * curated records are in exactly that state.
+ * it. `data/enums/propagation_method.yaml` defines `direct_sow` as seed straight
+ * into its final position, and `ruleSowDirect` refuses one where the space holds
+ * no final position, so a record that states nothing else has no way onto a
+ * windowsill.
+ *
+ * **A greenhouse stopped reaching this row on 20 August 2026**, when the
+ * enumeration widened to say that a bed under glass is a final position too. A
+ * dwelling is the only place left that reaches it, and the sentence stays true
+ * of one: a windowsill is under cover. It waits on a crop rather than being
+ * dead, because the fourteen records that state nothing but a direct sowing all
+ * answer `indoor_viable: 'no'` and are refused one row earlier; the crop this
+ * speaks for is the microgreen or the chive the enumeration reserves
+ * `indoor_viable: 'yes'` for.
  *
  * **It opens on words no other refusal opens on**, which is the plant-list
  * card's own rule: no two refusals may open the same way, because a gardener
