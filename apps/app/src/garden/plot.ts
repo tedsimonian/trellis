@@ -3,7 +3,7 @@ import { assertNever, type Container, type ContainerKind, type GardenSpace } fro
 
 import { FORM_BY_KIND, type ContainerForm } from './container-form';
 import { containerRung, type ContainerRung } from './scale';
-import { tallyPlanned } from './copy';
+import { TALLY_JOINER, tallyPlanned } from './copy';
 import type { GlyphPlant } from './planting';
 import { isInTheGround } from './stage';
 
@@ -857,6 +857,16 @@ type PlacedContainerFrame = Omit<PlacedContainer, 'glyphs' | 'tally'>;
  * them would read as a fault rather than as a fact. Below the threshold it says
  * nothing, because the plants are all there and countable and a label would be
  * the drawing arguing with itself.
+ *
+ * **The entries are joined with a comma, which is what the card writes.**
+ * `garden-plot.html` draws the caption as the container's name, a middot, then
+ * what is in it: `Bed one · lettuce, radish`. So one middot separates the name
+ * from the contents and a comma separates one crop from the next, and this line
+ * writes the second of those. It wrote a middot padded with two spaces each side
+ * until 2026-08-20, which is neither the card's punctuation nor its width:
+ * walkthrough 5's finding 12 measured the caption at 392dp in a 372dp column, so
+ * it wrapped mid-phrase and split "40 Radish to plant" across two lines. The
+ * card's own separator brings the same line to 361dp.
  */
 function tallyOf(plants: readonly GlyphPlant[]): string | null {
   if (densityOf(plants.length) !== 'field') return null;
@@ -868,7 +878,7 @@ function tallyOf(plants: readonly GlyphPlant[]): string | null {
     const name = isInTheGround(plant.state) ? plant.cropName : tallyPlanned(plant.cropName);
     counts.set(name, (counts.get(name) ?? 0) + 1);
   }
-  return [...counts].map(([name, count]) => `${String(count)} ${name}`).join('  ·  ');
+  return [...counts].map(([name, count]) => `${String(count)} ${name}`).join(TALLY_JOINER);
 }
 
 /** Lays one packed row out across the scene, at a given top edge. */

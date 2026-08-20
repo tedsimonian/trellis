@@ -33,7 +33,7 @@ import { PlantingSite } from './planting-site';
  *
  * There is no text inside the drawing. A word here would be drawn at the scene's
  * own scale rather than at a step of the type scale, so it could not honour the
- * outdoor floor of 15 and would not grow when the phone's text size did.
+ * outdoor floor and would not grow when the phone's text size did.
  * Anything the picture cannot carry is stated underneath it, in real type.
  *
  * There is no pan and no zoom. A garden is not a map to be navigated, and a

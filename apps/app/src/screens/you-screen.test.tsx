@@ -292,17 +292,6 @@ describe('what leads somewhere, and what does not', () => {
     ).toBeTruthy();
   });
 
-  it('states nothing about being reached until the account has answered', async () => {
-    await draw('light', unitsHandle().handle, {}, reachHandle(ACCOUNT_DEFAULT_REACH, false));
-
-    // The account default is what a fresh profile holds, not what this gardener
-    // said, and a row drawn from it would tell somebody who had switched the
-    // daily message off that it was still on for as long as the read took. The
-    // heading stays, because the group is the design system's own.
-    expect(screen.getByText(HOW_I_REACH_YOU)).toBeTruthy();
-    expect(screen.queryByText(digestLine(ACCOUNT_DEFAULT_REACH, true))).toBeNull();
-  });
-
   it('carries no way out of its own, because the account screen holds it', async () => {
     await draw('light');
 
@@ -360,5 +349,56 @@ describe('the three settings rows, which must do exactly what they did before', 
     expect(screen.queryByText(THE_APP)).toBeNull();
     expect(screen.getByText(YOUR_GARDEN)).toBeTruthy();
     expect(screen.getByText(HOW_I_REACH_YOU)).toBeTruthy();
+  });
+});
+
+describe.each(SCHEMES)('a group heading with nothing under it, in %s', (scheme) => {
+  /**
+   * Walkthrough 5's finding 11, in both palettes.
+   *
+   * "How I reach you" stood over an empty list for as long as the account read
+   * had not answered, and on a build where that read never answers it stood
+   * there for good. The product's own rule is four lines from where the row is
+   * written, in `you/copy.ts`: "a row that simply goes empty reads as a screen
+   * that failed to load".
+   *
+   * Both palettes, because the heading is drawn ink on a drawn ground and a gate
+   * that only ever looked at one of them is half a gate. What changes here is
+   * whether the words are on the screen at all, which is the same answer in
+   * either, and that is the point: the fix must not be a colour.
+   */
+  it('states nothing about being reached until the account has answered', async () => {
+    await draw(scheme, unitsHandle().handle, {}, reachHandle(ACCOUNT_DEFAULT_REACH, false));
+
+    // The account default is what a fresh profile holds, not what this gardener
+    // said, and a row drawn from it would tell somebody who had switched the
+    // daily message off that it was still on for as long as the read took.
+    expect(screen.queryByText(digestLine(ACCOUNT_DEFAULT_REACH, true))).toBeNull();
+    // And the heading goes with the row. It stood over nothing until 2026-08-20,
+    // which on a build whose read never lands is every frame rather than the
+    // first: walkthrough 5's finding 11, against `you/copy.ts`'s own rule that
+    // "a row that simply goes empty reads as a screen that failed to load".
+    expect(screen.queryByText(HOW_I_REACH_YOU)).toBeNull();
+    // The groups either side of it are known before any read and stay drawn, so
+    // the screen is short of one group rather than blank.
+    expect(screen.getByText(YOUR_GARDEN)).toBeTruthy();
+    expect(screen.getByText(THE_APP)).toBeTruthy();
+  });
+
+  it('draws no empty heading when the read never answers at all', async () => {
+    // A read that fails leaves `ready` false for good, because `use-reach.ts`
+    // deliberately does not fall back to the account default. So the failed
+    // state and the still-answering state are one state on this screen, and the
+    // heading must be absent in it rather than merely late.
+    await draw(
+      scheme,
+      { ...unitsHandle().handle, ready: false },
+      {},
+      reachHandle(ACCOUNT_DEFAULT_REACH, false),
+    );
+
+    expect(screen.queryByText(HOW_I_REACH_YOU)).toBeNull();
+    expect(screen.queryByText(THE_APP)).toBeNull();
+    expect(screen.getByText(YOUR_GARDEN)).toBeTruthy();
   });
 });

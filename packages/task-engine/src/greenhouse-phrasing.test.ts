@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { slotNamesIn } from './synthesise.js';
 import { TEMPLATES, type TaskTemplate } from './templates.js';
 
 /**
@@ -49,7 +50,7 @@ function proseOf(template: TaskTemplate): string {
 
 /** The slot names a template writes anywhere in its prose. */
 function slotsIn(template: TaskTemplate): readonly string[] {
-  return [...proseOf(template).matchAll(/\{([a-z_]+)\}/g)].map((match) => match[1] ?? '');
+  return slotNamesIn(proseOf(template));
 }
 
 describe('what a greenhouse task may state', () => {

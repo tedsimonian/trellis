@@ -177,6 +177,39 @@ describe.each(SCHEMES)('the space carousel as it draws itself in %s', (scheme) =
     expect(opened).toHaveBeenCalledTimes(1);
   });
 
+  it('draws the card that adds a space on one line, never broken mid-phrase', async () => {
+    // Walkthrough 5's finding 12. "Add a space" came out as "Add a" over
+    // "space", which reads as a control that did not fit rather than as a name
+    // that is long. It is a fixed string of known length, so two lines is never
+    // right for it, and the drawing beside it says the same in both palettes.
+    await drawTheRow(scheme);
+
+    expect(screen.getByText(ADD_A_SPACE).props['numberOfLines']).toBe(1);
+  });
+
+  it('gives the words the whole card, because the card spends nothing on padding', async () => {
+    // The cause of the wrap above, and the reason it showed here and not in the
+    // design system's own row: `.spacecar button` has no padding, so the drawing
+    // and the words each take the card's full width. The app spent 8dp a side,
+    // which left the words a fifth less room than the card they sit on.
+    await drawTheRow(scheme);
+
+    for (const card of CARDS) {
+      expect(styleOf(cardElementOf(card.name))['padding']).toBeUndefined();
+      expect(styleOf(thumbnailOf(card.name))['width']).toBe(
+        styleOf(cardElementOf(card.name))['width'],
+      );
+    }
+  });
+
+  it('still gives a space its own name two lines, because a gardener typed it', async () => {
+    // The other half of the same rule. A space name has no length this row can
+    // hold it to, so it wraps; the fixed label above it does not.
+    await drawTheRow(scheme);
+
+    expect(screen.getByText(CURRENT.name).props['numberOfLines']).toBe(2);
+  });
+
   it('draws the add card even where there is nothing to switch between', async () => {
     // A garden of one space is the space, so the row carries no card for it. The
     // way into the flow is the whole of the row then, and it still has to be

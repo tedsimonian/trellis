@@ -123,19 +123,3 @@ export function carouselCardWidth(trackWidth: number): number {
   const spent = trackWidth - tokens.layout.spaceCarouselPeek - gaps;
   return spent / CARDS_PER_CAROUSEL_ROW;
 }
-
-/**
- * How wide the drawing on one of those cards is.
- *
- * The card's own width less its padding, which is what a thumbnail is: the same
- * drawing as the plot at a size where a plant glyph is well under the floor its
- * growth stages can be told apart at. It still draws the plants, because saying
- * something is growing is a claim that survives the size; what it drops is the
- * asking ring, which the row's own word already carries.
- *
- * @param cardWidth - The width of the card it sits on.
- * @returns The thumbnail width, in density-independent pixels.
- */
-export function carouselThumbWidth(cardWidth: number): number {
-  return cardWidth - tokens.space.xs * 2;
-}

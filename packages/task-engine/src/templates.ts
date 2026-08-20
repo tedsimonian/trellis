@@ -416,16 +416,16 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: { sow_depth: MILLIMETRES },
     headline: 'Sow {plant_name} indoors',
     card_body:
-      'Sow about {sow_depth} deep in damp compost, somewhere warm and bright. These go outside in about {weeks_to_planting_out} weeks.',
+      'Sow about {sow_depth} deep in damp compost, somewhere warm and bright. These go outside in about {weeks_to_planting_out} {weeks_to_planting_out:week|weeks}.',
     instructions: [
       '{connective_weather_clause}',
       'Fill a small pot or tray with damp compost and sow about {sow_depth} deep.',
       'Keep it somewhere warm and bright, and keep the compost just damp.',
-      'These plants go outside in about {weeks_to_planting_out} weeks, once the frosts have finished.',
+      'These plants go outside in about {weeks_to_planting_out} {weeks_to_planting_out:week|weeks}, once the frosts have finished.',
     ].join('\n'),
     diary_headline: 'Sowed the {plant_name} indoors',
     diary_note:
-      'About {sow_depth} deep in damp compost, somewhere warm and bright. Outside in about {weeks_to_planting_out} weeks.',
+      'About {sow_depth} deep in damp compost, somewhere warm and bright. Outside in about {weeks_to_planting_out} {weeks_to_planting_out:week|weeks}.',
     success_criterion:
       'Green shows at the surface of the compost, evenly across the tray rather than in one corner. Compost that dried out at the top is the usual reason nothing comes up.',
     model_writable_slots: ['connective_weather_clause'],
@@ -443,7 +443,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: { sow_depth: MILLIMETRES },
     headline: 'Sow another batch of {plant_name}',
     card_body:
-      'One short row in the {container_label}, about {sow_depth} deep. The last one went in {days_since_last_sowing} days ago.',
+      'One short row in the {container_label}, about {sow_depth} deep. The last one went in {days_since_last_sowing} {days_since_last_sowing:day|days} ago.',
     instructions: [
       'Sow one short row rather than a whole bed, so the crop arrives a few at a time instead of all at once.',
       'Make a shallow drill about {sow_depth} deep and sow thinly along it, then cover lightly and firm the soil down.',
@@ -451,7 +451,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     ].join('\n'),
     diary_headline: 'Sowed another batch of {plant_name}',
     diary_note:
-      'One short row in the {container_label}, about {sow_depth} deep. The batch before it went in {days_since_last_sowing} days earlier.',
+      'One short row in the {container_label}, about {sow_depth} deep. The batch before it went in {days_since_last_sowing} {days_since_last_sowing:day|days} earlier.',
     // No connective clause, because nothing about this task turns on the
     // weather. It is offered because a date arrived, and the date came from
     // when the gardener last sowed rather than from a forecast.
@@ -485,17 +485,17 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: {},
     headline: 'Start hardening off the {plant_name}',
     card_body:
-      'One hour outside today, in the shade and out of the wind, then back in. A little longer each day for {hardening_days} days.',
+      'One hour outside today, in the shade and out of the wind, then back in. A little longer each day for {hardening_days} {hardening_days:day|days}.',
     instructions: [
       '{connective_weather_clause}',
       'Put the plants outside for one hour today, somewhere shaded and out of the wind, then bring them back in.',
-      'Tomorrow they go out for a little longer, and a little longer again the day after, for {hardening_days} days in all.',
+      'Tomorrow they go out for a little longer, and a little longer again the day after, for {hardening_days} {hardening_days:day|days} in all.',
       'Nothing about them will look wrong before you start. That is the point of this: the damage only shows once they are already outside.',
       'They go into the ground on about {planting_out_date}.',
     ].join('\n'),
     diary_headline: 'Started hardening off the {plant_name}',
     diary_note:
-      'One hour outside, shaded and out of the wind. {hardening_days} days of this before the ground is safe for them.',
+      'One hour outside, shaded and out of the wind. {hardening_days} {hardening_days:day|days} of this before the ground is safe for them.',
     success_criterion:
       'The plants come back in looking exactly as they went out. Anything wilted or bleached means the spot was brighter or windier than a first day can take.',
     technique: HARDENING_OFF,
@@ -513,16 +513,16 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: {},
     headline: 'Harden off the {plant_name}, day {hardening_day}',
     card_body:
-      '{outdoor_hours} hours outside today, still shaded and out of the wind, then back in. Planting out on about {planting_out_date}.',
+      '{outdoor_hours} {outdoor_hours:hour|hours} outside today, still shaded and out of the wind, then back in. Planting out on about {planting_out_date}.',
     instructions: [
       '{connective_weather_clause}',
-      'Put the plants outside for {outdoor_hours} hours today, in the same shaded, sheltered spot, then bring them back in.',
+      'Put the plants outside for {outdoor_hours} {outdoor_hours:hour|hours} today, in the same shaded, sheltered spot, then bring them back in.',
       'Full sun comes later in the run. Right now the leaves would burn in it.',
       'If you cannot get to it today, do this day tomorrow instead. The run picks up where you left it rather than skipping ahead.',
     ].join('\n'),
     diary_headline: 'Hardened off the {plant_name}, day {hardening_day}',
     diary_note:
-      '{outdoor_hours} hours outside, still shaded and out of the wind. Planting out on about {planting_out_date}.',
+      '{outdoor_hours} {outdoor_hours:hour|hours} outside, still shaded and out of the wind. Planting out on about {planting_out_date}.',
     success_criterion:
       'The leaves stay firm and green through the whole session. A plant that flags in the shade is short of water rather than short of shelter.',
     technique: HARDENING_OFF,
@@ -540,16 +540,16 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: {},
     headline: 'Harden off the {plant_name}, day {hardening_day}',
     card_body:
-      '{outdoor_hours} hours out in the open sun today, then back in for the night. Planting out on about {planting_out_date}.',
+      '{outdoor_hours} {outdoor_hours:hour|hours} out in the open sun today, then back in for the night. Planting out on about {planting_out_date}.',
     instructions: [
       '{connective_weather_clause}',
-      'Put the plants out in the open today, in full sun, for {outdoor_hours} hours.',
+      'Put the plants out in the open today, in full sun, for {outdoor_hours} {outdoor_hours:hour|hours}.',
       'Bring them back in for the night. The nights out come at the end of the run.',
       'Keep the compost just damp. They will dry out faster in the open than they did indoors.',
     ].join('\n'),
     diary_headline: 'Hardened off the {plant_name}, day {hardening_day}',
     diary_note:
-      '{outdoor_hours} hours out in the open sun, then back in for the night. Planting out on about {planting_out_date}.',
+      '{outdoor_hours} {outdoor_hours:hour|hours} out in the open sun, then back in for the night. Planting out on about {planting_out_date}.',
     success_criterion:
       'The leaves take a full day of sun without bleaching or scorching. Pale patches mean the run reached the open too quickly, so give them another shaded day before trying again.',
     technique: HARDENING_OFF,
@@ -874,21 +874,23 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     // temperatures go through the conversion layer, and the onset is the
     // record's own curated figure rather than a rounded version of it.
     //
-    // The three heat templates say "{run_days} days" rather than carrying a
-    // singular form, because a run shorter than `HEAT_RUN_DAYS` is not a run
-    // and that constant is two. A one-day heat task cannot be generated.
+    // The three heat templates write the run's length with the agreement form
+    // rather than a bare "days", even though a run shorter than `HEAT_RUN_DAYS`
+    // is not a run and that constant is two today. Carrying the singular costs
+    // nothing and stops the sentence depending on where a constant happens to
+    // sit; every count in this catalogue is written the same way.
     measurement_slots: { peak_temperature: TEMPERATURE, onset_temperature: TEMPERATURE },
     headline: 'Protect the {plant_name} from the heat',
     card_body:
-      '{run_days} days reaching {peak_temperature} are coming. That is what sends the {plant_name} in the {container_label} to seed.',
+      '{run_days} {run_days:day|days} reaching {peak_temperature} are coming. That is what sends the {plant_name} in the {container_label} to seed.',
     instructions: [
-      'The forecast has {run_days} days in a row at or above {onset_temperature}, reaching {peak_temperature}.',
+      'The forecast has {run_days} {run_days:day|days} in a row at or above {onset_temperature}, reaching {peak_temperature}.',
       'That is what makes this crop run to seed. It puts up a flower stalk, the plant stays green and standing, and what you were growing it for turns bitter and woody. It does not recover afterwards.',
       '{relief_steps}',
     ].join('\n'),
     diary_headline: 'Protected the {plant_name} from the heat',
     diary_note:
-      '{run_days} days reaching {peak_temperature} over the {container_label}, which is what sends this crop to seed.',
+      '{run_days} {run_days:day|days} reaching {peak_temperature} over the {container_label}, which is what sends this crop to seed.',
     success_criterion:
       'No flower stalk comes up through the middle of the plant, and what you are growing it for stays crisp rather than turning bitter and woody.',
     model_writable_slots: [],
@@ -909,15 +911,15 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: { peak_temperature: TEMPERATURE, onset_temperature: TEMPERATURE },
     headline: 'Protect the {plant_name} from the heat',
     card_body:
-      '{run_days} days reaching {peak_temperature} are coming. The {plant_name} in the {container_label} will drop its open flowers.',
+      '{run_days} {run_days:day|days} reaching {peak_temperature} are coming. The {plant_name} in the {container_label} will drop its open flowers.',
     instructions: [
-      'The forecast has {run_days} days in a row at or above {onset_temperature}, reaching {peak_temperature}.',
+      'The forecast has {run_days} {run_days:day|days} in a row at or above {onset_temperature}, reaching {peak_temperature}.',
       'Flowers that are open in that heat do not pollinate. They yellow at the stem and fall, and the fruit they would have set never forms. The plant itself is fine and starts setting again once it cools.',
       '{relief_steps}',
     ].join('\n'),
     diary_headline: 'Protected the {plant_name} from the heat',
     diary_note:
-      '{run_days} days reaching {peak_temperature} over the {container_label}, which is what makes it drop its open flowers.',
+      '{run_days} {run_days:day|days} reaching {peak_temperature} over the {container_label}, which is what makes it drop its open flowers.',
     success_criterion:
       'Open flowers stay on the plant instead of yellowing at the stem and falling, and small fruit forms behind them once the run breaks.',
     model_writable_slots: [],
@@ -938,15 +940,15 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: { peak_temperature: TEMPERATURE, onset_temperature: TEMPERATURE },
     headline: 'Protect the {plant_name} from the heat',
     card_body:
-      '{run_days} days reaching {peak_temperature} are coming. The {plant_name} in the {container_label} will open flowers that cannot fruit.',
+      '{run_days} {run_days:day|days} reaching {peak_temperature} are coming. The {plant_name} in the {container_label} will open flowers that cannot fruit.',
     instructions: [
-      'The forecast has {run_days} days in a row at or above {onset_temperature}, reaching {peak_temperature}.',
+      'The forecast has {run_days} {run_days:day|days} in a row at or above {onset_temperature}, reaching {peak_temperature}.',
       'This crop carries its two kinds of flower separately, and heat pushes it towards the kind that never becomes fruit. You will see plenty of flowers and very little behind them. Bees also stop working in that heat, so the few that could set often do not.',
       '{relief_steps}',
     ].join('\n'),
     diary_headline: 'Protected the {plant_name} from the heat',
     diary_note:
-      '{run_days} days reaching {peak_temperature} over the {container_label}, which pushes it towards flowers that cannot fruit.',
+      '{run_days} {run_days:day|days} reaching {peak_temperature} over the {container_label}, which pushes it towards flowers that cannot fruit.',
     success_criterion:
       'Fruit starts to swell behind the flowers, rather than the plant carrying plenty of flowers and almost nothing behind them.',
     model_writable_slots: [],
@@ -1209,14 +1211,15 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: {},
     headline: 'Find seed for the {plant_name}',
     card_body:
-      'Enough for {plant_count} plants, by {needed_by}. The sowing window opens soon after and does not wait for the post.',
+      'Enough for {plant_count} {plant_count:plant|plants}, by {needed_by}. The sowing window opens soon after and does not wait for the post.',
     instructions: [
-      'Get enough {plant_name} seed for {plant_count} plants.',
+      'Get enough {plant_name} seed for {plant_count} {plant_count:plant|plants}.',
       'Have it by {needed_by}. That is not the sowing date: it is the day the sowing job appears, and from then on the window is open.',
       'Mark it off once it is here, and this job closes.',
     ].join('\n'),
     diary_headline: 'Got the {plant_name} seed in',
-    diary_note: 'Enough for {plant_count} plants, and it was wanted by {needed_by}.',
+    diary_note:
+      'Enough for {plant_count} {plant_count:plant|plants}, and it was wanted by {needed_by}.',
     success_criterion:
       'The seed is in the house before the sowing job appears, so the window opens on a day you can act on.',
     model_writable_slots: [],
@@ -1240,14 +1243,15 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: {},
     headline: 'Find seed for the {plant_name}',
     card_body:
-      'Enough for {plant_count} plants. The sowing is on your list now, and the window for it is open until {needed_by}.',
+      'Enough for {plant_count} {plant_count:plant|plants}. The sowing is on your list now, and the window for it is open until {needed_by}.',
     instructions: [
-      'Get enough {plant_name} seed for {plant_count} plants.',
+      'Get enough {plant_name} seed for {plant_count} {plant_count:plant|plants}.',
       'The sowing job is already waiting on it. The window stays open until {needed_by}, and after that day this crop has no sowing left this year.',
       'Mark it off once it is here, and this job closes.',
     ].join('\n'),
     diary_headline: 'Got the {plant_name} seed in',
-    diary_note: 'Enough for {plant_count} plants, with the sowing window open until {needed_by}.',
+    diary_note:
+      'Enough for {plant_count} {plant_count:plant|plants}, with the sowing window open until {needed_by}.',
     success_criterion:
       'The seed is in the house with the window still open, so the sowing already on the list is one you can do.',
     model_writable_slots: [],
@@ -1259,20 +1263,24 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     family: 'acquire',
     required_slots: ['plant_name', 'plant_count', 'needed_by', 'hardening_days'],
     measurement_slots: {},
-    headline: 'Find the {plant_name} plants',
+    // Every sentence here is written to read at one plant as well as at forty,
+    // because a first planting holds exactly one. The count carries its own
+    // agreement, and the lines that state no count name the crop rather than
+    // reaching for a pronoun: "they" is as wrong for one plant as "plants" is.
+    headline: 'Find the {plant_name} {plant_count:plant|plants}',
     card_body:
-      '{plant_count} of them, by {needed_by}. That is not planting day: they need {hardening_days} days outside first, a little at a time.',
+      '{plant_count} {plant_count:plant|plants}, by {needed_by}. That is not planting day: {hardening_days} {hardening_days:day|days} outside come first, a little at a time.',
     instructions: [
-      'Get {plant_count} {plant_name} plants.',
-      'Have them by {needed_by}. That date is not the day they go in the ground: it is the day they start going outside for an hour at a time, which takes {hardening_days} days before the ground is safe for them.',
+      'Get {plant_count} {plant_name} {plant_count:plant|plants}.',
+      'Have the {plant_name} here by {needed_by}. That date is not planting day: it is the day the run outside starts, an hour at a time, and it takes {hardening_days} {hardening_days:day|days} before the ground is safe.',
       'A plant off a bench under cover has soft leaves and no wind in it. Straight into open ground it scorches, and the gardener reads that as a frost.',
-      'Mark it off once they are here, and this job closes.',
+      'Mark it off once it is here, and this job closes.',
     ].join('\n'),
-    diary_headline: 'Got the {plant_name} plants in',
+    diary_headline: 'Got the {plant_name} {plant_count:plant|plants} in',
     diary_note:
-      '{plant_count} of them. They need {hardening_days} days outside before the ground is safe for them.',
+      '{plant_count} {plant_count:plant|plants}, with {hardening_days} {hardening_days:day|days} outside to come before the ground is safe.',
     success_criterion:
-      'The plants are here with time to spare before the ground is ready for them, so the run outside can start unhurried.',
+      'The {plant_name} is here with time to spare before the ground is ready for it, so the run outside can start unhurried.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -1329,16 +1337,20 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     family: 'acquire',
     required_slots: ['plant_name', 'support_kind', 'plant_count', 'needed_by'],
     measurement_slots: {},
+    // "One for each of the {plant_count} plants" cannot be rescued by agreement
+    // alone, because "each of the 1 plant" is wrong however the noun is spelled.
+    // So the count is stated as its own sentence and the rule stays "one for
+    // each plant", which is true at every count.
     headline: 'Find a {support_kind} for the {plant_name}',
     card_body:
-      'One for each of the {plant_count} plants, by {needed_by}. It goes in the day the plant does, not the day it leans.',
+      '{plant_count} {plant_count:plant|plants} to support, by {needed_by}. It goes in the day the plant does, not the day it leans.',
     instructions: [
-      'Get {plant_count} of them, one for each plant.',
-      'Have them by {needed_by}, which is before the plants go into the ground.',
+      'Get one for each plant. That is {plant_count} {plant_count:plant|plants} in this space.',
+      'Have them by {needed_by}, which is before anything goes into the ground.',
       'A support goes in at planting time. Driving one in weeks later means driving it through roots that are already there, and by then the plant is usually already leaning.',
     ].join('\n'),
     diary_headline: 'Got the {plant_name} supports in',
-    diary_note: '{plant_count} of them, one for each plant, ahead of {needed_by}.',
+    diary_note: '{plant_count} {plant_count:plant|plants} to support, ahead of {needed_by}.',
     success_criterion:
       'There is one support for every plant, in the house on planting day rather than fetched afterwards.',
     model_writable_slots: [],

@@ -1,11 +1,13 @@
-import { render } from '@testing-library/react-native';
-import { type ColorScheme } from '@trellis/design-tokens';
+import { render, screen } from '@testing-library/react-native';
+import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { describe, expect, it, vi } from 'vitest';
 
-import { gardenSpaceOf } from '../../garden/garden.test-helper';
+import { cropOf, cropsOf, gardenSpaceOf } from '../../garden/garden.test-helper';
+import { plantsByContainer } from '../../garden/planting';
 import { plotScene, type PlotScene } from '../../garden/plot';
 import { ThemeProvider } from '../../theme';
-import { SceneDrawing } from './plot-scene';
+import { styleOf } from '../drawn.test-helper';
+import { PlotSceneView, SceneDrawing } from './plot-scene';
 
 /**
  * The plot scene, proved to draw the shapes the geometry worked out.
@@ -162,5 +164,73 @@ describe.each(SCHEMES)('the scene as the renderer draws it, in %s', (scheme) => 
 describe('the same scene in both palettes', () => {
   it('draws the identical shapes, because a garden is dimmed and not repainted', async () => {
     expect(pathsOf(await drawTheScene('light'))).toStrictEqual(pathsOf(await drawTheScene('dark')));
+  });
+});
+
+describe.each(SCHEMES)('the caption under a crowded bed, in %s', (scheme) => {
+  /**
+   * Walkthrough 5's finding 12, drawn.
+   *
+   * The line under the picture read "back raised bed · 4 Basil · 40 Radish · 40
+   * Radish to / plant", wrapping mid-phrase, because the entries were joined
+   * with a middot padded two spaces each side rather than with the comma
+   * `garden-plot.html` writes. `garden/plot.test.ts` proves the line; this
+   * proves the component draws it whole, in the step and the ink the card gives
+   * a caption, in both palettes.
+   */
+  const CROPS = cropsOf([
+    cropOf('radish', 'Radish', 'root'),
+    cropOf('tomato', 'Tomato', 'fruiting'),
+  ]);
+
+  /** One bed holding more plants than a gardener can count off the picture. */
+  const CROWDED = gardenSpaceOf({
+    id: 'space',
+    containers: [{ id: 'bed', label: 'back raised bed' }],
+    plantings: [
+      { id: 'toms', container: 'bed', crop: 'tomato', quantity: 4 },
+      { id: 'sown', container: 'bed', crop: 'radish', quantity: 40 },
+    ],
+  });
+
+  /** That bed as a scene, which is what the component is handed. */
+  const CROWDED_SCENE: PlotScene = plotScene({
+    space: CROWDED,
+    plants: plantsByContainer(CROWDED, CROPS),
+    asking: new Set<string>(),
+  });
+
+  /**
+   * Draws the scene and its captions in one palette.
+   *
+   * @param drawnIn - The palette to draw it in.
+   */
+  async function drawTheCaption(drawnIn: ColorScheme): Promise<void> {
+    palette.scheme = drawnIn;
+    await render(
+      <ThemeProvider>
+        <PlotSceneView label="South facing" needs={new Map()} scene={CROWDED_SCENE} />
+      </ThemeProvider>,
+    );
+  }
+
+  it('states the container and everything in it on one line', async () => {
+    await drawTheCaption(scheme);
+
+    const caption = screen.getByText('back raised bed · 4 Tomato, 40 Radish');
+
+    // Nothing caps it, because the design system refuses to truncate a line a
+    // gardener reads; what keeps it to one line is its length, not a clip.
+    expect(caption.props['numberOfLines']).toBeUndefined();
+  });
+
+  it('draws it in the step and the ink the card gives a caption', async () => {
+    await drawTheCaption(scheme);
+
+    expect(styleOf(screen.getByText('back raised bed · 4 Tomato, 40 Radish'))).toMatchObject({
+      color: color('text.muted', scheme),
+      fontSize: tokens.type.scale.bodyMedium.size,
+      lineHeight: tokens.type.scale.bodyMedium.lineHeight,
+    });
   });
 });
