@@ -77,6 +77,20 @@ const completionSchema = z.strictObject({
   answeredOn: z.string().regex(ISO_DATE),
   occurredAt: z.string().min(1),
   source: completionSourceSchema,
+  /**
+   * The gardener said that was the last of it, on a harvest job.
+   *
+   * A field on the completion rather than a fifth answer, because it is not one:
+   * the work happened, the diary files it, and the task reaches the database as
+   * `user_completed` exactly as any other Done does. What it adds is a second
+   * fact, about the plant rather than about the job, and the plant is where it is
+   * read: `season/harvested.ts` is the only reader.
+   *
+   * Absent on every answer that is not one, which is almost all of them, and on
+   * every answer written before this existed. Absent and false mean the same
+   * thing and the reader takes either.
+   */
+  lastOfIt: z.boolean().optional(),
 });
 export type Completion = z.infer<typeof completionSchema>;
 

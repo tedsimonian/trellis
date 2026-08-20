@@ -86,6 +86,35 @@ export function dateOfFirstAutumnFrost(
   return fromDayOfYear(year, dayOfYear);
 }
 
+/**
+ * The day the growing season ends, which is the median first autumn frost.
+ *
+ * The other half of `growing_season_days`, and the one date in the product that
+ * means "the season is over". `replaySeason` walks its plan to it, the season
+ * sheet counts its own weeks to it, and `end.ts` ends a tender plant on it, so
+ * all three are readings of one number and cannot disagree about when a season
+ * stops.
+ *
+ * **The median rather than the tenth percentile, which is the opposite of the
+ * choice above and deliberately so.** `dateOfFirstAutumnFrost` takes the early
+ * end for a crop a frost kills because the cost of being wrong when *planning*
+ * is a whole crop planted into a frost. The cost of being wrong when *ending* is
+ * the mirror of it: a product that declared a plant dead three weeks early would
+ * stop telling the gardener to pick fruit that is standing in front of them, and
+ * nine autumns in ten it would be wrong to. So planning takes the cautious end
+ * and ending takes the expected one.
+ *
+ * The cell passed in is whatever the caller planned against, so a garden the
+ * terrain guard moved gets its shortened season here too.
+ *
+ * @param climate - The cell being planned against, guard already applied.
+ * @param year - The season being planned.
+ * @returns The calendar date, at UTC midnight.
+ */
+export function endOfTheGrowingSeason(climate: ClimateCell, year: number): Date {
+  return fromDayOfYear(year, climate.first_autumn_frost.p50_day_of_year);
+}
+
 /** Whether the safety margin applied, so the justification can say so honestly. */
 export function usedLateFrostAnchor(
   climate: ClimateCell,

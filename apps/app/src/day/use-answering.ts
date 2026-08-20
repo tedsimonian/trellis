@@ -77,6 +77,16 @@ export interface Answering {
   readonly windowClosed: boolean;
   /** The primary: files today, or opens the question once the window has closed. */
   readonly done: () => void;
+  /**
+   * The same completion, carrying the gardener saying that was the last of it.
+   *
+   * One control and not two answers: the work happened either way, so this files
+   * the same Done and asks the same question of which day. What it adds is a
+   * second fact, about the plant rather than about the job, which
+   * `season/worked.ts` reads and `season/harvested` writes onto the planting.
+   * Which jobs offer it is `day/last-of-it.ts`, and neither footer decides.
+   */
+  readonly finish: () => void;
   /** The quiet one. Deferral is the pressure valve, so it is always there. */
   readonly defer: () => void;
   /** One of the three answers to the question of which day. */
@@ -185,6 +195,12 @@ export function useAnswering(
   const [asking, setAsking] = useState(false);
   const [picking, setPicking] = useState(false);
   const [filed, setFiled] = useState<string | null>(null);
+  // Held rather than passed, because the two presses that finish a plant can be
+  // a day apart on the screen: "That was the last of it" on a job whose window
+  // has closed opens the question of which day, and the answer is filed by
+  // whichever of the three targets is pressed after it. Cleared by `settle`, so
+  // the next job on the stack never inherits it.
+  const [lastOfIt, setLastOfIt] = useState(false);
 
   // Normalised once, because the parameter is optional and every reader below
   // cares only whether there is a question at all.
@@ -211,6 +227,7 @@ export function useAnswering(
     }
     setAsking(false);
     setPicking(false);
+    setLastOfIt(false);
   };
 
   const file = (answer: CompletionDay): void => {
@@ -222,6 +239,10 @@ export function useAnswering(
       effectiveOn,
       answeredOn: today,
       source: SOURCE_OF[answer.kind],
+      // Absent rather than false on the ordinary answer, which is what the log's
+      // own schema asks for: the field is the gardener having said something,
+      // and a stored false would be a claim nobody made.
+      ...(lastOfIt ? { lastOfIt: true } : {}),
     };
     record.append(draft);
     settle();
@@ -243,10 +264,35 @@ export function useAnswering(
       if (asksWhen(subject, at)) setAsking(true);
       else file({ kind: 'just-now' });
     },
+    finish: () => {
+      if (subject === null) return;
+      // The same two roads the primary takes, with the second fact carried down
+      // whichever one is taken. Inside the window the answer is filed at once,
+      // so the flag is passed rather than held: React has not re-rendered yet
+      // and reading the state this render was drawn with would file the plain
+      // completion.
+      if (!asksWhen(subject, at)) {
+        record.append({
+          answer: 'done',
+          taskId: subject.id,
+          effectiveOn: today,
+          answeredOn: today,
+          source: 'just-now',
+          lastOfIt: true,
+        });
+        settle();
+        setFiled(null);
+        onFiled?.();
+        return;
+      }
+      setLastOfIt(true);
+      setAsking(true);
+    },
     defer: () => {
       if (task === null) return;
       record.append({ answer: 'not-today', taskId: task.id, answeredOn: today });
       setAsking(false);
+      setLastOfIt(false);
       setFiled(null);
       onFiled?.();
     },

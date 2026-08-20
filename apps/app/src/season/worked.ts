@@ -3,7 +3,9 @@ import type { GardenSpace, Planting, TaskCandidate, TaskFamily } from '@trellis/
 import {
   plantingAfterCompletedTask,
   plantingAfterHardeningDay,
+  plantingAfterHarvest,
   plantingsHardeningOff,
+  type HarvestAnswer,
 } from '@trellis/task-engine';
 
 import { candidatesById, type Season } from '../day/season';
@@ -24,13 +26,22 @@ import { completions, type AnswerLog } from '../record/answers';
  * answered every morning, filed in the diary every morning, and stood at
  * `seedling` until the season ended.
  *
- * **Two things a job can settle, and they are separate facts about the plant.**
- * A completed job of the family a stage is waiting for moves the plant onto that
- * stage, which is `plantingAfterCompletedTask`. A completed day of the
+ * **Three things a job can settle, and they are separate facts about the
+ * plant.** A completed job of the family a stage is waiting for moves the plant
+ * onto that stage, which is `plantingAfterCompletedTask`. A completed day of the
  * hardening-off run counts one day onto the plant, which is
- * `plantingAfterHardeningDay`. Both live in the engine beside the rules that
- * raised the card, because the season simulator folds the same two answers and
+ * `plantingAfterHardeningDay`. A completed harvest can be the end of the plant,
+ * which is `plantingAfterHarvest`. All three live in the engine beside the rules
+ * that raised the card, because the season simulator folds the same answers and
  * two readings of one rule drift the first time either is edited.
+ *
+ * **The end of a plant has two authors and this reads both.** Where the crop's
+ * own record says the harvest takes the whole plant, the first completed harvest
+ * ends it and nobody is asked: a radish is pulled up once. Where the crop is
+ * picked again and again, only the gardener can know, so the harvest card
+ * carries the answer and `Completion.lastOfIt` is what it writes. Until 20
+ * August 2026 neither existed, and a radish that reached its harvest stage on 17
+ * May was still being asked for on 12 August.
  *
  * **Which family may move a stage is the crop record's own business.** A stage
  * carrying `entry_condition: { kind: task_completed, family: X }` is the record
@@ -76,14 +87,27 @@ export interface WorkDone {
    * is asked which day the work happened on. See `day/completion.ts`.
    */
   readonly on: string;
+  /**
+   * What the gardener said beyond Done, which only a harvest job can carry.
+   *
+   * `the_usual` on every other answer, and it is not a default standing in for a
+   * missing one: a gardener who presses Done on a harvest has said they picked
+   * some, which is exactly what `the_usual` means. The crop record decides what
+   * that does to the plant; see `plantingAfterHarvest`.
+   */
+  readonly answer: HarvestAnswer;
 }
 
 /** What one answered job says about a plant, or null where it names none. */
-function workBehind(candidate: TaskCandidate | undefined, on: string): WorkDone | null {
+function workBehind(
+  candidate: TaskCandidate | undefined,
+  on: string,
+  answer: HarvestAnswer,
+): WorkDone | null {
   if (candidate === undefined) return null;
   const { garden_space_id: spaceId, planting_id: plantingId, family } = candidate;
   if (plantingId === null) return null;
-  return { spaceId, plantingId, family, on };
+  return { spaceId, plantingId, family, on, answer };
 }
 
 /**
@@ -109,7 +133,9 @@ export function workDoneFrom(season: Season, log: AnswerLog): readonly WorkDone[
   const byId = candidatesById(season);
   const done: WorkDone[] = [];
   for (const completion of completions(log)) {
-    const work = workBehind(byId.get(completion.taskId), completion.effectiveOn);
+    const answer: HarvestAnswer =
+      completion.lastOfIt === true ? 'that_was_the_last_of_it' : 'the_usual';
+    const work = workBehind(byId.get(completion.taskId), completion.effectiveOn, answer);
     if (work !== null) done.push(work);
   }
   return done;
@@ -144,9 +170,9 @@ function hardenedSpace(space: GardenSpace, crop: CropRecord, on: string): Garden
  * @returns The plant, at its new stage, or exactly as it was.
  */
 function movedPlanting(planting: Planting, crop: CropRecord, work: WorkDone): Planting {
-  return planting.id === work.plantingId
-    ? plantingAfterCompletedTask(crop, planting, work.family, work.on)
-    : planting;
+  if (planting.id !== work.plantingId) return planting;
+  const moved = plantingAfterCompletedTask(crop, planting, work.family, work.on);
+  return work.family === 'harvest' ? plantingAfterHarvest(crop, moved, work.answer) : moved;
 }
 
 /**

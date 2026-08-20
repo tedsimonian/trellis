@@ -8,7 +8,7 @@ import {
   type WireSeededSeason,
 } from '../generated/seeded-season';
 import type { AnswerLog, AnswerRecord } from '../record/answers';
-import { dayAt, raisedGarden } from './season.test-helper';
+import { dayAt, gardenStandingAtHarvest, raisedGarden } from './season.test-helper';
 import { withWorkDone, workDoneFrom } from './worked';
 
 /**
@@ -49,8 +49,13 @@ function firstJob(wire: WireSeededSeason, family: string): WireCandidate {
   return job;
 }
 
-/** The gardener saying they did it, on the day they did it. */
-function did(taskId: string, on: string): AnswerRecord {
+/**
+ * The gardener saying they did it, on the day they did it.
+ *
+ * Answered rather than `AnswerRecord`, so that the one below can add a field to
+ * it without the spread widening back to the whole union.
+ */
+function did(taskId: string, on: string): Extract<AnswerRecord, { answer: 'done' }> {
   return {
     answer: 'done',
     taskId,
@@ -59,6 +64,11 @@ function did(taskId: string, on: string): AnswerRecord {
     occurredAt: HEARD_AT,
     source: 'just-now',
   };
+}
+
+/** The same answer, with the gardener saying that was the last of it. */
+function didTheLastOfIt(taskId: string, on: string): AnswerRecord {
+  return { ...did(taskId, on), lastOfIt: true };
 }
 
 /** One planting of a plan, wherever it stands. */
@@ -215,5 +225,63 @@ describe('the garden after a day of the hardening-off run', () => {
 
     expect(plantingIn(twice, job.planting_id ?? '').hardening_off_days_done).toBe(2);
     expect(plantingIn(twice, job.planting_id ?? '').last_hardened_off_on).toBe(dayAt(1));
+  });
+});
+
+/** A garden holding one radish standing at the stage it is pulled from. */
+const READY_TO_PULL = gardenStandingAtHarvest('radish');
+
+describe('the garden after a harvest', () => {
+  it('ends a radish at the first picking, because its record says one pull takes it', () => {
+    const job = firstJob(READY_TO_PULL, 'harvest');
+    expect(plantingIn(READY_TO_PULL, job.planting_id ?? '').status).toBe('active');
+
+    const after = plantingIn(
+      worked(READY_TO_PULL, [did(job.id, FIRST_DAY)]),
+      job.planting_id ?? '',
+    );
+
+    // `lift_whole` on `data/crops/radish.yaml`. This is the seventeen cards over
+    // 87 days walkthrough 5 measured, and nobody was asked anything.
+    expect(after.status).toBe('harvested');
+  });
+
+  it('leaves a basil picking, because its record says it is cut again and again', () => {
+    const job = firstJob(SEEDED_SEASON, 'harvest');
+    const before = plantingIn(SEEDED_SEASON, job.planting_id ?? '');
+    expect(before.crop_slug).toBe('basil');
+
+    const after = plantingIn(worked(SEEDED_SEASON, [did(job.id, FIRST_DAY)]), before.id);
+
+    expect(after.status).toBe('active');
+  });
+
+  it('ends that basil when the gardener says that was the last of it', () => {
+    const job = firstJob(SEEDED_SEASON, 'harvest');
+
+    const after = plantingIn(
+      worked(SEEDED_SEASON, [didTheLastOfIt(job.id, FIRST_DAY)]),
+      job.planting_id ?? '',
+    );
+
+    expect(after.status).toBe('harvested');
+  });
+
+  it('reads the answer off the log rather than off the job', () => {
+    const job = firstJob(SEEDED_SEASON, 'harvest');
+    const season = seasonFromWire(SEEDED_SEASON);
+
+    expect(workDoneFrom(season, [did(job.id, FIRST_DAY)])[0]?.answer).toBe('the_usual');
+    expect(workDoneFrom(season, [didTheLastOfIt(job.id, FIRST_DAY)])[0]?.answer).toBe(
+      'that_was_the_last_of_it',
+    );
+  });
+
+  it('ends a plant once, however many times the log is read again', () => {
+    const job = firstJob(READY_TO_PULL, 'harvest');
+    const log = [did(job.id, FIRST_DAY)];
+    const once = worked(READY_TO_PULL, log);
+
+    expect(withWorkDone(once, workDoneFrom(seasonFromWire(READY_TO_PULL), log))).toBe(once);
   });
 });

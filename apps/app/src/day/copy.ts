@@ -673,6 +673,23 @@ export function jobPrimaryLabel(family: TaskFamily): string {
   return `${I_HAVE} ${COMPLETION_WORDS_BY_FAMILY[family].claimed}`;
 }
 
+/**
+ * The answer that ends the plant, on a harvest job for a crop picked again and
+ * again.
+ *
+ * The gardener's own words rather than the catalogue's: `successive_pick` is
+ * what a crop record calls it and "that was the last of it" is what somebody
+ * says standing over a bed with nothing left on the plant. It states the fact
+ * and never the consequence, because the consequence is that the product stops
+ * asking, and a control labelled with that would be the app talking about
+ * itself.
+ *
+ * It is a claim about the past, like Done beside it, and not an instruction. The
+ * captain settled the shape on 20 August 2026 and left the wording here; see
+ * `day/last-of-it.ts` for which jobs carry it.
+ */
+export const LAST_OF_IT = 'That was the last of it';
+
 /** The quiet action beside it. Deferral is the pressure valve, so it is always there. */
 export const NOT_TODAY = 'Not today';
 

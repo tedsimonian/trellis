@@ -2,8 +2,16 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { Task, UnitPreferences } from '@trellis/domain';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { BACK, COULD_NOT_DO_THIS_TODAY, KNOW_IT_WORKED, THE_FIGURES, WHY_NOW } from '../day/copy';
+import {
+  BACK,
+  COULD_NOT_DO_THIS_TODAY,
+  KNOW_IT_WORKED,
+  LAST_OF_IT,
+  THE_FIGURES,
+  WHY_NOW,
+} from '../day/copy';
 import { taskDetail, type TaskDetail } from '../day/detail';
+import { offersTheLastOfIt } from '../day/last-of-it';
 import type { Season } from '../day/season';
 import type { DayScreen } from '../day/state';
 import { useAnswering, type Answering } from '../day/use-answering';
@@ -12,7 +20,7 @@ import { HIDE_THE_REASON } from '../garden/copy';
 import { textStyle, useThemed } from '../theme';
 import { BackControl } from '../ui/app-bar';
 import { ContentBlock } from '../ui/block';
-import { Disclosure, DisclosureButton, PrimaryButton } from '../ui/controls';
+import { Disclosure, DisclosureButton, OutlineButton, PrimaryButton } from '../ui/controls';
 import { DayPickerSheet } from '../ui/day-picker';
 import { FiguresTable } from '../ui/figures-table';
 import { useFootPadding } from '../ui/screen-edges';
@@ -213,14 +221,24 @@ function DetailBody({ detail }: { readonly detail: TaskDetail }): React.JSX.Elem
  * after its window closed is asked, and the same quiet way out, all through the
  * one hook that files an answer. The label is the one thing that differs, and it
  * is handed down already decided.
+ *
+ * **The answer that ends a plant is on both surfaces, in the same words.** The
+ * design system is explicit that the card and this screen are one action, so a
+ * gardener who opened the job to read what it asks of them must be able to
+ * finish it here rather than going back for a control that was on the other
+ * screen. It stays the boundary control in both places; see `WorkingFooter` in
+ * `screens/tasks-screen.tsx`.
  */
 function DetailFooter({
   answering,
   label,
+  offersLastOfIt,
 }: {
   readonly answering: Answering;
   /** What the primary says, from `TaskDetail`. */
   readonly label: string;
+  /** True where the gardener can say this harvest was the last of it. */
+  readonly offersLastOfIt: boolean;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   if (answering.asking) {
@@ -235,6 +253,11 @@ function DetailFooter({
       <View style={styles.primary}>
         <PrimaryButton label={label} onPress={answering.done} />
       </View>
+      {offersLastOfIt ? (
+        <View style={styles.primary}>
+          <OutlineButton label={LAST_OF_IT} onPress={answering.finish} />
+        </View>
+      ) : null}
       <View style={styles.escape}>
         <DisclosureButton label={COULD_NOT_DO_THIS_TODAY} onPress={answering.defer} />
       </View>
@@ -328,7 +351,11 @@ function TaskInFull({
         </View>
         <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: footPadding }]}>
           <DetailBody detail={detail} />
-          <DetailFooter answering={answering} label={detail.primaryLabel} />
+          <DetailFooter
+            answering={answering}
+            label={detail.primaryLabel}
+            offersLastOfIt={offersTheLastOfIt(task, season)}
+          />
         </ScrollView>
       </ContentBlock>
       <PickerOver answering={answering} />

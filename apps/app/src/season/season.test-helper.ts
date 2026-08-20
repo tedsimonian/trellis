@@ -190,6 +190,48 @@ export function raisedGarden(daysDone: number): WireSeededSeason {
 }
 
 /**
+ * The committed garden with one of its crops standing at the stage it is taken
+ * from, and the plan rebuilt around it.
+ *
+ * The committed season carries a harvest job for the basil and for nothing else,
+ * because its radish opens at `seedling` in the middle of August. Radish is the
+ * crop the whole ending is measured on, though: its record says `lift_whole`,
+ * "the whole plant is pulled and the planting ends", and walkthrough 5 found one
+ * being asked for seventeen times over 87 days. So this stands whichever crop a
+ * case is about where a plant ready to be taken stands.
+ *
+ * Every other plant is dropped, so the day's cap is spent on the one crop the
+ * cases are about rather than on a tomato that is not.
+ *
+ * @param cropSlug - Which of the garden's crops is standing ready.
+ * @returns The plan, rebuilt around it.
+ */
+export function gardenStandingAtHarvest(cropSlug: string): WireSeededSeason {
+  const garden: WireSeededSeason = {
+    ...SEEDED_SEASON,
+    timeBudget: REPLAN_BUDGET,
+    spaces: SEEDED_SEASON.spaces.map((space) => ({
+      ...space,
+      plantings: space.plantings
+        .filter((planting) => planting.crop_slug === cropSlug && planting.status === 'active')
+        .map((planting) => ({
+          ...planting,
+          current_stage_key: 'harvest' as const,
+          stage_entered_on: dayAt(0),
+          started_on: dayAt(0),
+        })),
+    })),
+  };
+  return resownSeason({
+    wire: garden,
+    spaces: garden.spaces,
+    crops: seededCrops(),
+    forecast: garden.forecast,
+    today: dayAt(0),
+  });
+}
+
+/**
  * The first sowing job a plan offers.
  *
  * Read off the plan rather than typed, because the three files behind the
