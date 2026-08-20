@@ -11,18 +11,27 @@ const DAYS_PER_WEEK = 7;
 const HOURS_PER_DAY = 24;
 
 /**
- * How long the late sowing window runs, in days.
+ * The longest run the product ever offers one sowing over, in days.
  *
- * The longest a sowing task's own window may ever be, which is what
- * `WINDOW_BOUNDS_BY_FAMILY['sow.direct']` already states and which that entry
- * reasons from the width of the frost band itself. A late sowing has no
- * published band behind it: it is dated by counting a crop's own days to
- * maturity back from the frost, which gives one day rather than a window. So
- * the only length this can honestly take is the longest the product ever says
- * "any time in the next" about a sowing at all. Naming a longer run would be a
- * claim no source and no arithmetic supports.
+ * The ceiling of `WINDOW_BOUNDS_BY_FAMILY['sow.direct']`, which is a statement
+ * about a card and not about a season: it is how long "sow these seeds any time
+ * in the next..." may reach, and `pushSowDirect` clamps every sowing card to it
+ * whichever window the card was raised inside.
+ *
+ * It is the right figure for a crop sown once a season, because there the card
+ * and the window are the same thing: a late single sowing is dated to one day by
+ * counting the record's own days to maturity back from the frost, and the run
+ * around that day is the product's own slack rather than a claim about the crop.
+ *
+ * It was the wrong figure for a crop sown again and again, and that was the
+ * fault fixed here on 20 August 2026. A chain is not one card, so bounding its
+ * season by a card's ceiling made "how long a card lives" decide which days of
+ * the year a crop may be sown. It left a dead stretch between every succession
+ * crop's curated band and its late window: 67 days for radish in Minneapolis and
+ * 54 for bush bean, on days all of the bean's own sources say to keep sowing.
+ * `lateWindowOpens` below is where that is now decided instead.
  */
-const LATE_SOW_WINDOW_DAYS = WINDOW_BOUNDS_BY_FAMILY['sow.direct'].maxHours / HOURS_PER_DAY;
+const SOW_DIRECT_CARD_MAX_DAYS = WINDOW_BOUNDS_BY_FAMILY['sow.direct'].maxHours / HOURS_PER_DAY;
 
 /*
  * The dates a crop's own record implies in this climate.
@@ -54,27 +63,13 @@ export interface SowWindow {
 }
 
 /**
- * The outdoor sowing window for this year, anchored on the crop's frost tolerance.
+ * The curated band, anchored on the crop's own frost tolerance.
  *
- * @param context - The generation context, which carries the clock and the climate.
- * @param crop - The curated record.
- * @param weeks - The record's own offset from the last frost, in weeks.
- * @returns The window, and whether the safety anchor moved its opening date.
- */
-export function sowDirectWindow(
-  context: GenerationContext,
-  crop: CropRecord,
-  weeks: CuratedRange,
-): SowWindow {
-  return frostAnchoredWindow(crop, context.climate, context.at.getUTCFullYear(), weeks);
-}
-
-/**
- * The same window, for the callers that hold a cell rather than a context.
- *
- * Onboarding narrows a shortlist against these dates before any generation
- * context exists, so the arithmetic takes the cell and the year directly and
- * the context-shaped call above is one line on top of it.
+ * Every caller holds a cell and a year rather than a generation context, because
+ * onboarding narrows a shortlist against these dates before any context exists.
+ * A context-shaped call sat on top of this until 20 August 2026, for the
+ * succession chain to read the band with; the chain now reads the last day the
+ * crop may be sown outdoors instead, and nothing else ever wanted it.
  *
  * @param crop - The curated record.
  * @param climate - The cell being planned against, guard already applied.
@@ -162,9 +157,10 @@ export function lastSowingThatMatures(
  *
  * Read as a refusal, that unsupported bound is what left a gardener who set a
  * garden up in August with nothing they could sow. So the curated band stays
- * exactly what it is, the spring sowing, and a second window ends the year: the
- * run of days ending on the last day a sowing still reaches picking before the
- * frost.
+ * exactly what it is, the spring sowing, and a second window ends the year,
+ * closing on the last day a sowing still reaches picking before the frost.
+ * Where that second window opens is `lateWindowOpens` below, and it is the
+ * record's own answer rather than a number this file chose.
  *
  * **Whether a crop has that second window is the record's answer and not this
  * function's.** `sowing.late_sowing_habit` carries it, because when a crop may
@@ -194,33 +190,75 @@ export function outdoorSowWindows(
   if (crop.sowing.late_sowing_habit === 'none') return [spring];
   const last = lastSowingThatMatures(crop, climate, year);
   if (last === null || last.getTime() <= spring.closes.getTime()) return [spring];
-  return [spring, lateWindowEndingOn(spring, last)];
+  return [spring, lateWindowEndingOn(crop, spring, last)];
 }
 
 /**
  * The late window, held off the front so it can never open the season early.
  *
- * Its opening is floored at the day the curated band closed. The opening date is
- * the end of this field the sources do publish, and widening it would be the one
- * change that could put a seed in the ground before any source says it may go
- * there. That floor is also why the two windows can never join: the late one
- * starts where the curated one stopped at the earliest, so nothing this returns
- * can suggest sowing radish in high summer.
+ * Its opening is floored at the day the curated band closed, whichever shape
+ * `lateWindowOpens` gives it. The opening of that band is the end of the field
+ * the sources do publish, and widening it would be the one change that could put
+ * a seed in the ground before any source says it may go there. The floor is also
+ * why the two windows can never overlap: the late one starts where the curated
+ * one stopped at the earliest.
  *
+ * @param crop - The curated record, which says how often this crop is sown.
  * @param spring - The curated band for the same crop and year.
  * @param last - The last day a sowing still reaches picking.
  * @returns The late window.
  */
-function lateWindowEndingOn(spring: SowWindow, last: Date): SowWindow {
-  const run = addDays(last, -LATE_SOW_WINDOW_DAYS);
+function lateWindowEndingOn(crop: CropRecord, spring: SowWindow, last: Date): SowWindow {
   return {
-    opens: run.getTime() > spring.closes.getTime() ? run : spring.closes,
+    opens: lateWindowOpens(crop, spring, last),
     closes: last,
     // The safety asymmetry is a spring anchor. Nothing about a date counted back
     // from the autumn frost was moved by it.
     lateAnchored: false,
     countedBackFromFrost: true,
   };
+}
+
+/**
+ * The day the late window opens, which `sowing.succession_habit` decides.
+ *
+ * **The far end of the curated band is where the sources stop naming dates, not
+ * where sowing stops**, and the records say so themselves. Thirteen of them
+ * carry a conflict note on that field. Eight say the closing is the curator's
+ * own bound or a derivation rather than a published figure. The two that are now
+ * published, bush bean and sweet corn after #196, are both Georgia's interval to
+ * the second planting, a count of weeks that says the window is still open at
+ * three rather than shut, and both notes end with the same sentence: what this
+ * field never states is when the season closes, which is `late_sowing_habit`
+ * counted back from the first autumn frost. This function is that countback's
+ * other end, so it may not take the band's far end for a season bound.
+ *
+ * So what the product may say after the band shuts is the record's other curated
+ * claim about sowing, and the two answers are different in kind:
+ *
+ * - `interval` is the record saying this crop is sown again every so many days
+ *   for as long as its own window and the frost allow, and the sources behind
+ *   that field say it in as many words: Utah State has bush beans sown "every
+ *   14-21 days until mid-July" and radish "at 10 day intervals ... throughout
+ *   the year", and Maryland has radish "every five days for several plantings".
+ *   None of them names a day between the band and the frost cutoff on which the
+ *   crop may not go in, so the late window runs the whole stretch and the season
+ *   is what closes it. This is the half that changed.
+ * - `single_sowing` is one sowing a season, and Iowa State's rule dates it to a
+ *   single day: work the crop's own days to maturity back from the first autumn
+ *   frost. There the window and the card are the same thing, so the run around
+ *   that day stays the product's own slack, `SOW_DIRECT_CARD_MAX_DAYS`. Nothing
+ *   about a crop sown once is a claim this change had any evidence to widen.
+ *
+ * @param crop - The curated record.
+ * @param spring - The curated band for the same crop and year.
+ * @param last - The last day a sowing still reaches picking.
+ * @returns The opening, never earlier than the day the curated band closed.
+ */
+function lateWindowOpens(crop: CropRecord, spring: SowWindow, last: Date): Date {
+  if (crop.sowing.succession_habit === 'interval') return spring.closes;
+  const run = addDays(last, -SOW_DIRECT_CARD_MAX_DAYS);
+  return run.getTime() > spring.closes.getTime() ? run : spring.closes;
 }
 
 /**
@@ -288,9 +326,9 @@ export function plantOutDate(context: GenerationContext, crop: CropRecord): Date
 /**
  * The same date, for the callers that hold a cell rather than a context.
  *
- * The same one-line shape `sowDirectWindow` takes over `frostAnchoredWindow`
- * above, and for the same reason: onboarding narrows a shortlist against these
- * dates before any generation context exists.
+ * The one-line shape `plantOutDate` above takes over this, and for the reason
+ * `frostAnchoredWindow` takes a cell too: onboarding narrows a shortlist against
+ * these dates before any generation context exists.
  *
  * @param crop - The curated record.
  * @param climate - The cell being planned against, guard already applied.

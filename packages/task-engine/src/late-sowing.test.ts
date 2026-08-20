@@ -5,6 +5,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import { lastSowingThatMatures, nextSowWindow } from './dates.js';
 import { generateCandidates, type GenerationResult } from './generate.js';
+import { validateCandidates } from './validate.js';
 import {
   MINNEAPOLIS,
   contextAt,
@@ -31,8 +32,13 @@ import {
  * - the first autumn frost is 14 October and radish takes at most 45 days from
  *   sowing to picking, so the last sowing that still matures goes in on
  *   30 August
- * - so the late window runs 9 August to 30 August, which is the longest a
- *   sowing task's own window may be, ending on that day
+ * - radish is sown at intervals, so its late window runs the whole stretch
+ *   between those two, 2 June to 30 August
+ *
+ * Lettuce is the crop the other half of that rule is read off, because its
+ * record says `single_sowing`. Its curated band runs 31 March to 7 April and its
+ * late window is the three weeks ending on 26 July, so it still has a stretch
+ * with no sowing in it and that stretch is correct.
  */
 
 /** The same record with a different answer to the one field under test. */
@@ -78,6 +84,11 @@ function heldReason(result: GenerationResult): string {
 /** A radish nobody has sown yet, which is what onboarding writes. */
 function unsownRadish() {
   return [planting({ id: 'p1', crop_slug: 'radish' })];
+}
+
+/** The same, for the crop whose record says it is sown once a season. */
+function unsownLettuce() {
+  return [planting({ id: 'p1', crop_slug: 'lettuce' })];
 }
 
 /**
@@ -141,8 +152,24 @@ describe('the window a sowing would now fall in', () => {
 
     const window = nextSowWindow(radish, MINNEAPOLIS, new Date('2027-08-13T00:00:00.000Z'), weeks);
 
-    expect(formatIsoDate(window?.opens ?? new Date(0))).toBe('2027-08-09');
+    expect(formatIsoDate(window?.opens ?? new Date(0))).toBe('2027-06-02');
     expect(formatIsoDate(window?.closes ?? new Date(0))).toBe('2027-08-30');
+  });
+
+  it('is the three weeks before the last sowing where the crop is sown once', () => {
+    // Lettuce, whose record says `single_sowing`. Iowa State's rule dates a late
+    // single sowing to one day, so the run around it is the product's own slack
+    // rather than a claim about the crop, and it is unchanged by the succession
+    // rule above.
+    const lettuce = crops.get('lettuce');
+    if (lettuce === undefined) throw new Error('The curated set has no lettuce.');
+    const weeks = lettuce.sowing.sow_outdoor_weeks_relative_to_last_frost;
+    if (weeks === undefined) throw new Error('Lettuce states no outdoor sowing window.');
+
+    const window = nextSowWindow(lettuce, MINNEAPOLIS, new Date('2027-07-10T00:00:00.000Z'), weeks);
+
+    expect(formatIsoDate(window?.opens ?? new Date(0))).toBe('2027-07-05');
+    expect(formatIsoDate(window?.closes ?? new Date(0))).toBe('2027-07-26');
   });
 
   it('is nothing at all once the last sowing that matures is behind', () => {
@@ -170,25 +197,17 @@ describe('sow.direct in the late window', () => {
   });
 
   it('says when the late window opens rather than that the season is over', async () => {
-    const context = await contextAt('2027-06-10', unsownRadish(), {
+    // Lettuce, because radish no longer has a day this sentence could be said
+    // on: its two windows abut. A crop sown once a season still has a stretch
+    // between them, and on 10 June the lettuce one is 25 days off, which is past
+    // the fortnight of lookahead a sowing is offered on.
+    const context = await contextAt('2027-06-10', unsownLettuce(), {
       forecast: forecastFrom(['2027-06-10']),
     });
 
     expect(heldReason(generateCandidates(context))).toBe(
-      'the outdoor sowing window opens on 2027-08-09',
+      'the outdoor sowing window opens on 2027-07-05',
     );
-  });
-
-  it('does not reopen the curated band in between', async () => {
-    // 5 July is past the curated close and five weeks short of the late window.
-    // Running the two together would have the product telling a Minneapolis
-    // gardener to sow radish in high summer, which is the reading the curator
-    // closed the band on.
-    const context = await contextAt('2027-07-05', unsownRadish(), {
-      forecast: forecastFrom(['2027-07-05'], [{ soil_temperature_c: 22 }]),
-    });
-
-    expect(sowingOf(generateCandidates(context))).toBe(false);
   });
 
   it('names the day the last sowing had to go in once the year is out', async () => {
@@ -210,14 +229,93 @@ describe('sow.direct in the late window', () => {
   });
 });
 
+describe('the stretch between the two windows', () => {
+  /*
+   * The dead stretch this shape was rewritten for. Every pass below runs in the
+   * same garden against the same warm soil, so the only thing between them is
+   * what each record says about how often its own crop is sown.
+   *
+   * The stretch was 67 days wide for radish and 54 for bush bean, and the two
+   * crops sown at intervals no longer have one at all. The last case is lettuce,
+   * whose record says `single_sowing`: it still has one, on the same day, and
+   * that is correct.
+   */
+
+  it('is not there at all for a crop the record says is sown at intervals', async () => {
+    const context = await contextAt('2027-07-05', unsownRadish(), {
+      forecast: forecastFrom(['2027-07-05'], [{ soil_temperature_c: 22 }]),
+    });
+
+    expect(sowingOf(generateCandidates(context))).toBe(true);
+  });
+
+  it('is not there for a bush bean either, on a day its own sources sow one', async () => {
+    // Utah State has bush beans sown "every 14-21 days until mid-July", and this
+    // is the middle of that. The bean's curated band shut on 12 May and its last
+    // sowing that matures goes in on 27 July, so the old shape opened nothing
+    // until 6 July.
+    const context = await contextAt(
+      '2027-06-20',
+      [planting({ id: 'p1', crop_slug: 'bush-bean' })],
+      {
+        forecast: forecastFrom(['2027-06-20'], [{ soil_temperature_c: 22 }]),
+      },
+    );
+
+    expect(sowingOf(generateCandidates(context))).toBe(true);
+  });
+
+  it('is still there for a crop the record says is sown once a season', async () => {
+    // Lettuce on the same day, and it must stay quiet. One sowing a season is
+    // dated to one day by counting back from the frost, and nothing in this
+    // change was evidence for spreading that across the summer.
+    const context = await contextAt('2027-06-20', unsownLettuce(), {
+      forecast: forecastFrom(['2027-06-20'], [{ soil_temperature_c: 22 }]),
+    });
+
+    expect(sowingOf(generateCandidates(context))).toBe(false);
+    expect(heldReason(generateCandidates(context))).toBe(
+      'the outdoor sowing window opens on 2027-07-05',
+    );
+  });
+});
+
+describe('a crop the record cannot honestly date', () => {
+  it('stays silent through the whole stretch, however wide the window is', async () => {
+    // Sunflower is sown at intervals, so the shape above gives it a late window
+    // running from the day its band shuts. It is offered nothing all the same:
+    // its record marks `sow_outdoor_weeks_relative_to_last_frost` low, and a
+    // candidate citing a field the record marked low is refused outright. A
+    // wider window is not evidence, so widening one must not turn a curated
+    // silence into advice.
+    const context = await contextAt(
+      '2027-05-22',
+      [planting({ id: 'p1', crop_slug: 'sunflower' })],
+      { forecast: forecastFrom(['2027-05-22'], [{ soil_temperature_c: 22 }]) },
+    );
+    const { candidates } = generateCandidates(context);
+    const { validated, judged } = validateCandidates(context, candidates);
+
+    expect(candidates.some((candidate) => candidate.family === 'sow.direct')).toBe(true);
+    expect(validated.some((candidate) => candidate.family === 'sow.direct')).toBe(false);
+    expect(judged.find((row) => row.candidate.family === 'sow.direct')?.reason).toContain(
+      'sowing.sow_outdoor_weeks_relative_to_last_frost',
+    );
+  });
+});
+
 describe('the seed for a late sowing', () => {
   it('is dated against the sowing that can still happen', async () => {
     // Four weeks before the late window opens, which is the acquisition lead
     // time. Dated against the curated band instead, this pass held with "the
     // seed had to be here by 2027-03-10", about a job it was three weeks from
     // offering.
-    const context = await contextAt('2027-07-15', unsownRadish(), {
-      forecast: forecastFrom(['2027-07-15'], [{ soil_temperature_c: 22 }]),
+    //
+    // Lettuce rather than radish, because a crop sown at intervals no longer has
+    // a day with its late window still ahead of it: the two abut. The claim is
+    // the same one and it is read off the same late window.
+    const context = await contextAt('2027-06-10', unsownLettuce(), {
+      forecast: forecastFrom(['2027-06-10'], [{ soil_temperature_c: 22 }]),
     });
     const { candidates } = generateCandidates(context);
 
@@ -283,16 +381,20 @@ describe('which crops have a late sowing at all', () => {
 });
 
 describe('the curated band and the late window', () => {
-  it('never join, on any crop in the catalogue', () => {
-    // The rule the whole late window is allowed to exist under: the closing of
-    // the curated band is where the sources stop, so a late window that opened
-    // before it would be the product sowing a crop in the weeks the curator shut
-    // it out of. Asserted over every curated record rather than over one,
-    // because the floor is a single line and a crop added later gets no test of
-    // its own. Two records lean on it today, carrot and sunflower: carrot's band
-    // shuts on 16 June and the run of days before its last sowing starts on the
-    // 15th, so without the floor it opens a day inside the band the curator
-    // shut.
+  it('never overlap, on any crop in the catalogue', () => {
+    // The rule the whole late window is allowed to exist under: the opening of
+    // the curated band is the end of that field the sources do publish, so a
+    // late window that opened before the band shut would be the product sowing a
+    // crop earlier in the year than any source says it may go in. A crop sown at
+    // intervals opens its late window on the day the band closes, which is that
+    // floor read at its tightest; a crop sown once counts a run back from the
+    // frost and is held to the same floor when the run reaches behind it.
+    // Asserted over every curated record rather than over one, because the floor
+    // is a single line and a crop added later gets no test of its own. Nothing
+    // in Minneapolis leans on it hard today, but a short season does: marigold
+    // and sweet pea at Flagstaff both have fewer than three weeks between the
+    // day their band shuts and the last sowing that matures, so without the
+    // floor each would open inside the band the curator shut.
     const joined = [...crops.values()]
       .filter((crop) => crop.sowing.sow_outdoor_weeks_relative_to_last_frost !== undefined)
       .map((crop) => (overlaps(crop) ? crop.slug : null))

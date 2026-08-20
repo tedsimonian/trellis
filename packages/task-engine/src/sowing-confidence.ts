@@ -57,8 +57,22 @@ const SOW_DIRECT_FIELDS: readonly string[] = [
   'sowing.soil_temp_germination_min_c',
 ];
 
-/** What a sowing counted back from the frost rests on, and nothing else does. */
-const LATE_SOW_FIELDS: readonly string[] = ['sowing.late_sowing_habit', 'sowing.days_to_maturity'];
+/**
+ * What a sowing counted back from the frost rests on, and nothing else does.
+ *
+ * `succession_habit` is on the list because the late window's opening is read
+ * off it: a crop the record says is sown at intervals has its window from the
+ * day the curated band shuts, and a crop sown once a season has the product's
+ * own run back from the last sowing that matures. See `lateWindowOpens` in
+ * `dates.ts`. A rule cites the fields it used, so a record that ever marked that
+ * field low would silence its own late sowing rather than have the product date
+ * one from a claim the curator would not stand behind.
+ */
+const LATE_SOW_FIELDS: readonly string[] = [
+  'sowing.late_sowing_habit',
+  'sowing.succession_habit',
+  'sowing.days_to_maturity',
+];
 
 /**
  * The curated fields a sowing under cover rests on.
