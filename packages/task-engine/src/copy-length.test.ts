@@ -101,13 +101,18 @@ async function longestCuratedFaultPhrase(): Promise<string> {
  * the six stage questions is the curated prompt and nothing else, so the cap has
  * to be measured against the longest of the 125 rather than against a stand-in.
  * A crop curated with a longer question moves this gate the day it lands.
+ *
+ * Both of a stage's conditions, because a stage that carries a second one for a
+ * plant sown where it will grow puts that question on the same card.
  */
 async function longestCuratedObservation(): Promise<string> {
   const crops = await realCrops();
   return longest(
     [...crops.values()].flatMap((crop) =>
       crop.stages.flatMap((stage) =>
-        stage.entry_condition.kind === 'user_observation' ? [stage.entry_condition.prompt] : [],
+        [stage.entry_condition, stage.entry_condition_direct_sown].flatMap((condition) =>
+          condition?.kind === 'user_observation' ? [condition.prompt] : [],
+        ),
       ),
     ),
   );

@@ -9,6 +9,7 @@ import {
   type DaysToMaturityBasis,
   type PlantArchetype,
   type StageKey,
+  type TaskFamily,
 } from '@trellis/domain';
 
 import {
@@ -34,7 +35,7 @@ import {
   WATER_MM_PER_WEEK_BOUND,
   type Bound,
 } from './bounds.js';
-import { fieldConfidence, type CropRecord, type CuratedRange } from './schema.js';
+import { fieldConfidence, type CropRecord, type CropStage, type CuratedRange } from './schema.js';
 
 /**
  * Any field group that carries its own three references and its own confidence.
@@ -960,6 +961,80 @@ function checkSupportPath(record: CropRecord, push: Push): void {
   );
 }
 
+/**
+ * The family a stage may be gated on that only one of the two routes ever
+ * generates.
+ *
+ * `transplant` is the whole list, and it is a list rather than a constant
+ * because the reason is general: a job the engine only ever offers to a plant
+ * raised under cover cannot be the thing that moves a plant sown where it will
+ * grow. `packages/task-engine/src/generate.ts` gates `ruleTransplant` on
+ * `isUnderCover`, which is what makes that true.
+ */
+const UNDER_COVER_ONLY_FAMILIES: readonly TaskFamily[] = ['transplant'];
+
+/**
+ * A crop that can be sown where it will grow needs a spine a plant sown there
+ * can walk to the end of.
+ *
+ * Named by pull request 212 and settled here. Basil, broccoli, cabbage and
+ * cauliflower publish `direct_sow` beside `sow_indoor_transplant` and gate
+ * `vegetative` on a completed `transplant`. A gardener who sowed one of them
+ * where it would grow had a plant that could never be transplanted, so that gate
+ * could never be met: the plant stood at `seedling` from spring to autumn,
+ * watered at the seedling rate, never protected and never picked. The record has
+ * to carry the second route or stop claiming it, and this refuses the third
+ * option of claiming it and not describing it.
+ *
+ * Three checks, and each one refuses a different way of getting it wrong.
+ *
+ * A gate only a raised plant can meet, on a crop that can be sown in place, with
+ * no alternative beside it, is the fault itself.
+ *
+ * An alternative on a crop that cannot be sown in place is data nothing will
+ * ever read, because `wasRaisedUnderCover` answers true for every planting of a
+ * crop with only the one route.
+ *
+ * An alternative that is itself a job only a raised plant can meet is the fault
+ * written twice.
+ */
+function checkDirectSownRoute(record: CropRecord, push: Push): void {
+  const directSown = record.sowing.propagation_methods.includes('direct_sow');
+  for (const stage of record.stages) {
+    const path = `stages.${stage.stage_key}`;
+    const alternative = stage.entry_condition_direct_sown;
+    if (underCoverOnlyGate(stage.entry_condition) && directSown && alternative === undefined) {
+      push(
+        'direct-sown-route',
+        `${path}.entry_condition_direct_sown`,
+        'The crop can be sown where it will grow, and this stage is entered by a job only a plant raised under cover is ever offered. A plant sown in place would stand at the stage before it for the whole season.',
+      );
+    }
+    if (alternative === undefined) continue;
+    if (!directSown) {
+      push(
+        'direct-sown-route',
+        `${path}.entry_condition_direct_sown`,
+        'The crop cannot be sown where it will grow, so nothing would ever read this condition.',
+      );
+    }
+    if (underCoverOnlyGate(alternative)) {
+      push(
+        'direct-sown-route',
+        `${path}.entry_condition_direct_sown`,
+        'A plant sown where it will grow is never offered this job, so this condition can never be met.',
+      );
+    }
+  }
+}
+
+/** Whether this condition is a job only a plant raised under cover is offered. */
+function underCoverOnlyGate(condition: CropStage['entry_condition']): boolean {
+  return (
+    condition.kind === 'task_completed' && UNDER_COVER_ONLY_FAMILIES.includes(condition.family)
+  );
+}
+
 /** Every propagation method the record claims needs the fields that method uses. */
 function checkPropagationCompleteness(record: CropRecord, push: Push): void {
   const { sowing } = record;
@@ -1314,6 +1389,7 @@ const RECORD_RULES: readonly ((record: CropRecord, push: Push) => void)[] = [
   checkMediumCoherence,
   checkSupportPath,
   checkPropagationCompleteness,
+  checkDirectSownRoute,
   checkSuccessionPath,
   checkLateSowingPath,
   checkFrostSafety,

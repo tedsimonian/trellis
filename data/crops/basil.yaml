@@ -6,7 +6,7 @@
 # date than the average last frost, and the difference is the whole plant.
 
 slug: basil
-version: 2
+version: 3
 common_name: Basil
 scientific_name: Ocimum basilicum
 gbif_usage_key: 2927096
@@ -479,6 +479,20 @@ stages:
     year_index: 1
   - stage_key: vegetative
     entry_condition: { kind: task_completed, family: transplant }
+    # A basil sown where it will grow is never transplanted, so the gate above
+    # can never be met for it. Utah State, Clemson and Maryland all publish an
+    # outdoor sowing date for basil and UMass describes direct seeding a row of
+    # it, so the route is real and the record has to describe it.
+    #
+    # A look rather than a count. Not one consulted source publishes a span from
+    # sowing to an established basil for a plant that was never moved, and
+    # `days_to_maturity` is counted from planting out, so any number here would
+    # be invented. What the sources do describe is the plant this stage's own
+    # tasks are for: Clemson and Maryland both pinch a basil that has lengthened
+    # into a stem worth branching, which is the plant a gardener can see.
+    entry_condition_direct_sown:
+      kind: user_observation
+      prompt: Is the plant standing up on a firm stem, with new leaves coming in much larger than the first pointed pair?
     typical_duration_days: { min: 30, max: 50 }
     water_mm_per_week: 38.1
     frost_tolerance_at_stage: very_tender
@@ -537,4 +551,4 @@ problems:
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-09
+last_reviewed: 2026-08-20

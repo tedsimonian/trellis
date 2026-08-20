@@ -116,12 +116,27 @@ describe('standingOn', () => {
       status: 'active',
       current_stage_key: 'seedling',
       stage_entered_on: '2027-04-15',
+      raised_under_cover: true,
     });
     expect(standingOn(basil, seedling, '2028-04-15').waitingOn).toStrictEqual({
       kind: 'task',
       stageKey: 'vegetative',
       family: 'transplant',
     });
+  });
+
+  it('names the second condition where the plant was sown where it stands', () => {
+    const seedling = planting({
+      id: 'p',
+      crop_slug: 'basil',
+      status: 'active',
+      current_stage_key: 'seedling',
+      stage_entered_on: '2027-04-15',
+      raised_under_cover: false,
+    });
+    const wait = standingOn(basil, seedling, '2028-04-15').waitingOn;
+    expect(wait.kind).toBe('observation');
+    expect(wait).toMatchObject({ stageKey: 'vegetative' });
   });
 
   it('says so at the end of the spine', () => {

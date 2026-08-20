@@ -8,7 +8,7 @@ import {
   type StageKey,
   type TaskFamily,
 } from '@trellis/domain';
-import type { CropRecord, CropStage } from '@trellis/crop-schema/pure';
+import type { CropRecord, CropStage, StageEntryCondition } from '@trellis/crop-schema/pure';
 
 /**
  * The stage machine: how a planting walks the spine its own record publishes.
@@ -225,6 +225,71 @@ function dayAfter(enteredOn: string, days: number): string {
 }
 
 /**
+ * True where the planting leaves no doubt that it was raised under cover.
+ *
+ * The fallback, for a planting that does not answer `raised_under_cover` for
+ * itself. Two readings, in the order they settle the question. A plant somebody
+ * else raised came from under cover whatever the record says about sowing it,
+ * which is what `seedling` means in `data/enums/planting_source.yaml` and what
+ * `hardensOffHere` already says about carrying one into a greenhouse; it is also
+ * the answer `raisedUnderCoverFor` in the app writes for every bought plant, so
+ * reading it here keeps a fixture that predates the field agreeing with a
+ * planting the product creates today. Otherwise `propagation_methods` is the
+ * record's own account of how this crop can be started: a crop that lists no
+ * direct sowing at all has only the one route, so every stage before planting
+ * out is spent indoors, and a crop that lists direct sowing could have gone
+ * either way and is read as standing in the bed.
+ */
+function raisedOnlyUnderCover(crop: CropRecord, planting: Planting): boolean {
+  return planting.source === 'seedling' || !crop.sowing.propagation_methods.includes('direct_sow');
+}
+
+/**
+ * Whether this plant was raised under cover at all.
+ *
+ * The planting's own answer where it has one, and the record's account of the
+ * crop where it has not. Three readers, and they ask for three different
+ * reasons. `isUnderCover` in `generate.ts` asks it second, once the plant is
+ * known to be standing where a raised plant waits. `ruleHardenOff` asks it
+ * alone, because a run of daily cards is for a plant that has been raised
+ * somewhere sheltered and now has to meet full sun, wind and the night, and a
+ * plant sown straight into the bed in April has been meeting all three since
+ * April. And the walk below asks it to choose which of a stage's two entry
+ * conditions is the one this plant is actually waiting on.
+ *
+ * It lives here rather than beside the first of those three because the walk
+ * needs it and the generator already reaches this file through `observe.ts`.
+ *
+ * @param crop - The curated record behind the plant.
+ * @param planting - The planting as it stands.
+ * @returns True where the plant was raised somewhere sheltered.
+ */
+export function wasRaisedUnderCover(crop: CropRecord, planting: Planting): boolean {
+  return planting.raised_under_cover ?? raisedOnlyUnderCover(crop, planting);
+}
+
+/**
+ * The condition this planting enters this stage by.
+ *
+ * A stage carries one condition and may carry a second for a plant sown where
+ * it will grow. Which of the two applies is a fact about the planting rather
+ * than about the crop, so it is settled here and every reader below takes the
+ * answer rather than reaching for the field.
+ *
+ * Absent is the ordinary case: 31 of the 35 records publish one route or gate
+ * their stages on something both routes reach, and for them this is the field
+ * itself.
+ *
+ * @param stage - The stage being entered.
+ * @param underCover - Whether this plant was raised somewhere sheltered.
+ * @returns The condition that enters it.
+ */
+function entryConditionOf(stage: CropStage, underCover: boolean): StageEntryCondition {
+  if (underCover) return stage.entry_condition;
+  return stage.entry_condition_direct_sown ?? stage.entry_condition;
+}
+
+/**
  * The day time alone puts a planting into this stage, or null where time is not
  * what it is waiting for.
  *
@@ -232,14 +297,13 @@ function dayAfter(enteredOn: string, days: number): string {
  * @param enteredOn - The day the stage before it was entered.
  * @returns The day, or null.
  */
-function timedEntryOf(stage: CropStage, enteredOn: string): string | null {
-  const condition = stage.entry_condition;
+function timedEntryOf(stage: CropStage, enteredOn: string, underCover: boolean): string | null {
+  const condition = entryConditionOf(stage, underCover);
   return condition.kind === 'elapsed_days' ? dayAfter(enteredOn, condition.days) : null;
 }
 
 /** The wait for a gate that is neither an observation nor a stretch of time. */
-function waitForJob(stage: CropStage): StageWait {
-  const condition = stage.entry_condition;
+function waitForJob(stage: CropStage, condition: StageEntryCondition): StageWait {
   return condition.kind === 'task_completed'
     ? { kind: 'task', stageKey: stage.stage_key, family: condition.family }
     : { kind: 'no_reader', stageKey: stage.stage_key, condition: condition.kind };
@@ -252,15 +316,15 @@ function waitForJob(stage: CropStage): StageWait {
  * @param enteredOn - The day the stage before it was entered.
  * @returns The wait.
  */
-function waitFor(stage: CropStage, enteredOn: string): StageWait {
-  const condition = stage.entry_condition;
+function waitFor(stage: CropStage, enteredOn: string, underCover: boolean): StageWait {
+  const condition = entryConditionOf(stage, underCover);
   if (condition.kind === 'user_observation') {
     return { kind: 'observation', stageKey: stage.stage_key, prompt: condition.prompt };
   }
   if (condition.kind === 'elapsed_days') {
     return { kind: 'elapsed', stageKey: stage.stage_key, on: dayAfter(enteredOn, condition.days) };
   }
-  return waitForJob(stage);
+  return waitForJob(stage, condition);
 }
 
 /** Where a planting sits, before anything has been said about what it waits on. */
@@ -301,10 +365,11 @@ export function standingOn(crop: CropRecord, planting: Planting, on: string): St
   const from = crop.stages.findIndex((stage) => stage.stage_key === sitting.stageKey);
   if (from === -1) return { ...sitting, waitingOn: { kind: 'off_spine' } };
 
+  const underCover = wasRaisedUnderCover(crop, planting);
   for (const next of crop.stages.slice(from + 1)) {
-    const entered = timedEntryOf(next, sitting.enteredOn);
+    const entered = timedEntryOf(next, sitting.enteredOn, underCover);
     if (entered === null || entered > on) {
-      return { ...sitting, waitingOn: waitFor(next, sitting.enteredOn) };
+      return { ...sitting, waitingOn: waitFor(next, sitting.enteredOn, underCover) };
     }
     sitting = { stageKey: next.stage_key, enteredOn: entered };
   }

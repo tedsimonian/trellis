@@ -8,7 +8,7 @@
 # the comment above `heat` at the bottom of this file.
 
 slug: broccoli
-version: 1
+version: 2
 common_name: Broccoli
 scientific_name: Brassica oleracea var. italica
 crop_family: brassica
@@ -455,6 +455,20 @@ stages:
     year_index: 1
   - stage_key: vegetative
     entry_condition: { kind: task_completed, family: transplant }
+    # Broccoli sown where it will grow is never transplanted, so the gate above
+    # can never be met for it. Utah State is explicit that the route is real:
+    # "Seeded broccoli may be planted at the same time" as transplants, which is
+    # the window this record already publishes.
+    #
+    # A look rather than a count. No consulted source publishes a span from
+    # sowing to an established broccoli for a plant that was never moved, and
+    # this record's own `days_to_maturity` is counted from transplanting, so any
+    # number here would be invented. The plant itself is plain enough to ask
+    # about: the seedling gate above is four or five leaves, and this one is the
+    # plant those leaves have grown into.
+    entry_condition_direct_sown:
+      kind: user_observation
+      prompt: Have the leaves grown large and blue-green on stiff stalks, wide enough to shade the soil around the plant?
     typical_duration_days: { min: 50, max: 90 }
     water_mm_per_week: 25.4
     frost_tolerance_at_stage: hardy
@@ -519,4 +533,4 @@ problems:
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-12
+last_reviewed: 2026-08-20

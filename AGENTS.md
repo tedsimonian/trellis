@@ -82,6 +82,7 @@ Over the whole 2027 season under `hour_plus`, the raised bed alone releases 347 
 `data/fixtures/flagstaff-raised-bed.yaml` is the mountain garden: run it on the same date to see the terrain guard warn the gardener and move the sowing windows.
 `data/fixtures/minneapolis-succession-bed.yaml` is a bed holding one radish sowing with nothing chosen to follow it, which is the garden succession sowing exists for.
 `data/fixtures/minneapolis-bought-plants.yaml` is the gardener who started at a garden centre: run it on `--date 2027-04-27` to see the hardening-off run, and the three days one tray lost moving its planting-out date by exactly three days.
+`data/fixtures/minneapolis-direct-sown.yaml` holds the four crops that name both routes, sown where they will grow, and `data/fixtures/flagstaff-direct-sown.yaml` is the same four in the mountain garden; both are for `pnpm simulate:season` rather than for a single day, and they are what a change to the direct-sown spine is measured over.
 `--length metric|imperial` and `--temperature celsius|fahrenheit` state the gardener's two unit settings; both default from the space's country, so a Minneapolis garden reads imperial and Fahrenheit unless told otherwise.
 `--time-budget ten_minutes|thirty_minutes|hour_plus` is onboarding step 6 on the command line and is the only flag that changes how many tasks are released; leaving it off means nobody was asked, which leaves the per-day and per-space caps to do the work on their own.
 
@@ -1453,7 +1454,7 @@ The first of those two is `lastOutdoorSowingDay`, so a chain reads the same wind
 **A crop can begin at a seed or at a bought plant, and the beginning is a property of the planting.**
 `plantings.source` says which, and `seedling` means somebody else raised it: no sowing task at either end, an `acquire` task for the plants themselves, and a stage spine that starts at `seedling`.
 `isUnderCover` in `packages/task-engine/src/generate.ts` is the single reader of "not planted out yet", derived from the record's own spine rather than from the stage name, and three weather rules consult it: rain does not land on a tray indoors and a frost does not reach one.
-`wasRaisedUnderCover` beside it is the half without the spine in it, and `ruleHardenOff` reads that one, because a run of daily cards is for a plant that has been raised somewhere sheltered whatever its record says about planting out.
+`wasRaisedUnderCover` is the half without the spine in it, and it lives in `stage.ts` because three rules ask it: `isUnderCover` asks it second, `ruleHardenOff` asks it alone, because a run of daily cards is for a plant that has been raised somewhere sheltered whatever its record says about planting out, and `standingOn` asks it to choose which of a stage's two entry conditions this plant is waiting on.
 `transplant` is what moves a planting into the ground, and it waits for the hardening-off run as well as for the frost date.
 
 **Answering a sowing job Done is the only thing that makes a planting `active`, and it happens on the device.**
@@ -1478,6 +1479,13 @@ Only `elapsed_days` needs nobody, so only it moves a planting inside `standingOn
 `plantingAfterObservation` in `observe.ts` is the reader for a look and `plantingAfterCompletedTask` in `stage.ts` is the reader for a finished job, and both guard on the plant's own position so a whole answer log can be replayed without moving anything twice.
 `typical_duration_days` sits on every stage and would make a plausible substitute, and using it would be the product claiming a plant had germinated because the average one would have.
 The three kinds no record uses are answered `no_reader` for the same reason: arithmetic written against no real spine could not be checked against one.
+
+**A stage may carry two conditions, and which one a plant is waiting on is a fact about the planting.**
+`entry_condition_direct_sown` beside `entry_condition` is what enters a stage for a plant sown where it will grow, and `wasRaisedUnderCover` in `stage.ts` is what chooses between them.
+Basil, broccoli, cabbage and cauliflower are the only four records that need it and the linter's `direct-sown-route` rule is why: a record that publishes `direct_sow` and gates a stage on a completed `transplant` has to carry the second condition, because a plant standing where it was sown is never offered that job and would stand at the stage before it for the whole season.
+It is a second condition rather than a second spine because one stage of five differs, and the durations, the water, the frost tolerance and the actions are facts about the plant rather than about how it was started.
+The same rule refuses a second condition on a crop that cannot be sown in place, and one that is itself a `transplant`.
+No migration goes with it: `crop_stages` carries no entry condition at all, so the whole of a spine reaches the database inside `crops.document`.
 
 Two callers apply it and they apply it to different things.
 `replaySeason` grows each planting as it walks the days, so a plan reaches the work a later stage asks for instead of freezing every plant at the stage it held on the first morning.
@@ -1526,6 +1534,7 @@ Absent is a genuine third answer and means nobody has said: every row written be
 Both flows that create a planting fill it in where the crop record settles the route, which is `raisedUnderCoverFor` in `apps/app/src/onboarding/space.ts`.
 Basil, broccoli, cabbage and cauliflower name both routes and are left unanswered at creation, because nothing about the crop or the space can tell which one the gardener will take; `space.test.ts` derives that list from the catalogue rather than restating it, so a curated record that gains or loses a method fails there.
 Answering one of the two sowing jobs is what settles those four, in `apps/app/src/season/sown.ts`, and the app asks no new question for it.
+Those same four are the reason `entry_condition_direct_sown` exists: until 20 August 2026 their spines described the raised route only, so a plant sown in place stood at `seedling` all season, watered at the seedling rate, never protected and never picked.
 It reaches the account through `set_planting_raised_under_cover` and the garden edits outbox, so a reinstall does not put the tray back out in the frost.
 
 **The seeded fixture is a bad witness for anything about the planting lifecycle.**

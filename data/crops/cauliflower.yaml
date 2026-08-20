@@ -3,7 +3,7 @@
 # Every date-shaped field is an offset from the local last spring frost.
 
 slug: cauliflower
-version: 1
+version: 2
 common_name: Cauliflower
 scientific_name: Brassica oleracea var. botrytis
 crop_family: brassica
@@ -352,6 +352,21 @@ stages:
     year_index: 1
   - stage_key: vegetative
     entry_condition: { kind: task_completed, family: transplant }
+    # Cauliflower sown where it will grow is never transplanted, so the gate
+    # above can never be met for it. Utah State is explicit that the route is
+    # real: "Seeded cauliflower may be planted at the same time" as transplants,
+    # and it thins the seeded row "when plants have 3-4 true leaves", which is
+    # the seedling gate above.
+    #
+    # A look rather than a count. No consulted source publishes a span from
+    # sowing to an established cauliflower for a plant that was never moved, and
+    # this record's own `days_to_maturity` is counted from transplanting, so any
+    # number here would be invented. The plant is asked about instead, at the
+    # point it has opened out and before the curd shows, which is what the
+    # harvest gate below asks about.
+    entry_condition_direct_sown:
+      kind: user_observation
+      prompt: Has the plant made a spreading circle of long upright leaves, with nothing showing at its centre yet?
     typical_duration_days: { min: 50, max: 80 }
     water_mm_per_week: 38.1
     frost_tolerance_at_stage: half_hardy
@@ -421,4 +436,4 @@ problems:
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-12
+last_reviewed: 2026-08-20

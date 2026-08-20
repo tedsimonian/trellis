@@ -801,6 +801,63 @@ describe('the consistency linter', () => {
   });
 });
 
+describe('the route a plant sown in place can walk', () => {
+  it('catches a stage a plant sown in place could never leave', async () => {
+    // The fault pull request 212 named. Broccoli publishes both routes and gates
+    // `vegetative` on a completed planting-out job, which a plant standing where
+    // it was sown is never offered.
+    const broccoli = (await records()).find((row) => row.slug === 'broccoli');
+    const broken = mutate(broccoli!, (draft) => {
+      for (const stage of draft.stages) {
+        (stage as { entry_condition_direct_sown?: unknown }).entry_condition_direct_sown =
+          undefined;
+      }
+    });
+    const issues = lintCropSet([broken]);
+    expect(issues.some((issue) => issue.rule === 'direct-sown-route')).toBe(true);
+    expect(issues.some((issue) => issue.message.includes('stand at the stage before it'))).toBe(
+      true,
+    );
+  });
+
+  it('leaves a crop that is only ever started under cover alone', async () => {
+    // Cherry tomato gates `vegetative` on the same job and publishes only the
+    // one route, so the gate is the whole truth about it.
+    const tomato = (await records()).find((row) => row.slug === 'cherry-tomato');
+    expect(
+      lintCropSet([tomato!]).filter((issue) => issue.rule === 'direct-sown-route'),
+    ).toHaveLength(0);
+  });
+
+  it('catches a second condition on a crop that cannot be sown in place', async () => {
+    const tomato = (await records()).find((row) => row.slug === 'cherry-tomato');
+    const broken = mutate(tomato!, (draft) => {
+      const stage = draft.stages.find((one) => one.stage_key === 'vegetative');
+      (stage as { entry_condition_direct_sown?: unknown }).entry_condition_direct_sown = {
+        kind: 'user_observation',
+        prompt: 'Has the plant made a bush of proper leaves?',
+      };
+    });
+    const issues = lintCropSet([broken]);
+    expect(issues.some((issue) => issue.message.includes('would ever read this condition'))).toBe(
+      true,
+    );
+  });
+
+  it('catches a second condition that is the same job written twice', async () => {
+    const broccoli = (await records()).find((row) => row.slug === 'broccoli');
+    const broken = mutate(broccoli!, (draft) => {
+      const stage = draft.stages.find((one) => one.stage_key === 'vegetative');
+      (stage as { entry_condition_direct_sown?: unknown }).entry_condition_direct_sown = {
+        kind: 'task_completed',
+        family: 'transplant',
+      };
+    });
+    const issues = lintCropSet([broken]);
+    expect(issues.some((issue) => issue.message.includes('never offered this job'))).toBe(true);
+  });
+});
+
 describe('the record loader', () => {
   it('refuses a record whose slug and filename disagree', async () => {
     const radish = (await records()).find((row) => row.slug === 'radish');

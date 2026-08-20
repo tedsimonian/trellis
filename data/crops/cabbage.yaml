@@ -5,7 +5,7 @@
 # the average (p50) last frost date.
 
 slug: cabbage
-version: 1
+version: 2
 common_name: Cabbage
 scientific_name: Brassica oleracea var. capitata
 crop_family: brassica
@@ -397,6 +397,20 @@ stages:
     year_index: 1
   - stage_key: vegetative
     entry_condition: { kind: task_completed, family: transplant }
+    # Cabbage sown where it will grow is never transplanted, so the gate above
+    # can never be met for it. Utah State is explicit that the route is real:
+    # "Seeded cabbage may be planted at the same time" as transplants, which is
+    # the window this record already publishes.
+    #
+    # A look rather than a count. No consulted source publishes a span from
+    # sowing to an established cabbage for a plant that was never moved, and
+    # this record's own `days_to_maturity` is counted from transplanting, so any
+    # number here would be invented. The plant is asked about instead, at the
+    # point it has opened out and before there is anything to feel for, which is
+    # what the harvest gate below asks about.
+    entry_condition_direct_sown:
+      kind: user_observation
+      prompt: Has the plant opened out into a wide circle of large flat leaves, with no head forming in the middle yet?
     typical_duration_days: { min: 60, max: 80 }
     water_mm_per_week: 25.4
     frost_tolerance_at_stage: hardy
@@ -458,4 +472,4 @@ problems:
     severity: high
 
 regional_overrides: []
-last_reviewed: 2026-08-12
+last_reviewed: 2026-08-20
