@@ -303,6 +303,20 @@ export function spaceAspect(degrees: number | undefined): string | null {
 const CAPTION_JOINER = ' · ';
 
 /**
+ * What separates one crop from the next inside a container's own caption.
+ *
+ * A comma, which is what the card writes: `garden-plot.html` and
+ * `screens-at-every-width.html` both draw `Bed one · lettuce, radish`, so the
+ * middot above marks where the container's name ends and this marks where one
+ * crop ends. Two separators rather than one, and the difference is what the
+ * caption is made of: a name and its contents on one side, a list on the other.
+ *
+ * `plot.ts` is the only reader, and it wrote a middot padded with two spaces
+ * each side until 2026-08-20. See `tallyOf` for what that cost.
+ */
+export const TALLY_JOINER = ', ';
+
+/**
  * How the meta line states the sun, in the card's own words.
  *
  * `garden-plot.html` writes `6 h sun`, and it is that short for a reason: this

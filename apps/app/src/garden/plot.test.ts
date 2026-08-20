@@ -2,6 +2,7 @@ import { tokens } from '@trellis/design-tokens';
 import type { ContainerKind } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
+import { containerCaption } from './copy';
 import { cropOf, cropsOf, gardenSpaceOf } from './garden.test-helper';
 import { plantsByContainer } from './planting';
 import {
@@ -184,7 +185,30 @@ describe('plotScene', () => {
       ],
     });
     const scene = plotScene({ space, plants: plantsByContainer(space, CROPS), asking: QUIET });
-    expect(scene.containers[0]?.tally).toBe('20 Radish  ·  2 Tomato');
+    expect(scene.containers[0]?.tally).toBe('20 Radish, 2 Tomato');
+  });
+
+  it('separates one crop from the next the way the card does, and no wider', () => {
+    // Walkthrough 5's finding 12. Three entries joined with a middot padded two
+    // spaces each side measured 392dp at `bodyMedium` against a 372dp column, so
+    // the caption wrapped and split "40 Radish to plant" across two lines. The
+    // card writes `Bed one · lettuce, radish`: a middot between the container's
+    // name and its contents, and a comma between one crop and the next.
+    const space = gardenSpaceOf({
+      id: 'space',
+      containers: [{ id: 'bed', label: 'back raised bed' }],
+      plantings: [
+        { id: 'toms', container: 'bed', crop: 'tomato', quantity: 4 },
+        { id: 'sown', container: 'bed', crop: 'radish', quantity: 40 },
+      ],
+    });
+    const scene = plotScene({ space, plants: plantsByContainer(space, CROPS), asking: QUIET });
+
+    expect(scene.containers[0]?.tally).toBe('4 Tomato, 40 Radish');
+    expect(scene.containers[0]?.tally).not.toContain(' · ');
+    expect(
+      containerCaption(scene.containers[0]?.label ?? null, scene.containers[0]?.tally ?? null),
+    ).toBe('back raised bed · 4 Tomato, 40 Radish');
   });
 
   it('overflows a full-grown glyph past its cell, which is what closes a canopy', () => {

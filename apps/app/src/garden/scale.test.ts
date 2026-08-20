@@ -9,7 +9,7 @@ import {
   UNFOLDED_PORTRAIT,
 } from '../layout/widths.test-helper';
 import { gardenSpaceOf } from './garden.test-helper';
-import { carouselCardWidth, carouselThumbWidth, containerRung, spaceRung } from './scale';
+import { carouselCardWidth, containerRung, spaceRung } from './scale';
 
 /**
  * The ladder, at the exact counts the design system states.
@@ -85,16 +85,12 @@ describe('carouselCardWidth', () => {
   /** The card `.spacecar button` measures in `garden-plot.html`, in dp. */
   const DESIGN_CARD_WIDTH = 79;
 
-  /** The drawing on it, which is that card less its own padding. */
-  const DESIGN_THUMB_WIDTH = 63;
-
   /** The same card at the floor, where the track is two gutters narrower. */
   const FLOOR_CARD_WIDTH = 66;
 
   it('lands on the width the design system published, on the track it published it for', () => {
     expect(REFERENCE_TRACK).toBe(372);
     expect(carouselCardWidth(REFERENCE_TRACK)).toBe(DESIGN_CARD_WIDTH);
-    expect(carouselThumbWidth(carouselCardWidth(REFERENCE_TRACK))).toBe(DESIGN_THUMB_WIDTH);
   });
 
   it('narrows the card at the 360dp floor rather than dropping one', () => {

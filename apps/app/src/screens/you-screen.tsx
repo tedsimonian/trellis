@@ -40,6 +40,7 @@ import {
   zoneLine,
 } from '../you/copy';
 import { opensDailyMessage } from '../you/message-entry';
+import type { Reach } from '../you/reach';
 import type { ReachHandle } from '../you/use-reach';
 
 /**
@@ -191,23 +192,30 @@ function gardenRows(
  * which the card also settles: "restoring the chevron on this row and opening
  * this screen are one change rather than two". See `you/message-entry.ts`.
  *
- * @param reach - What the account says, and whether it has been read.
+ * **Nothing is stated until the account has answered**, and the group goes with
+ * the row. Drawing the row from the account default would tell a gardener who
+ * had switched the daily message off that it was still on for as long as the
+ * read took, and drawing the heading over nothing is the other half of the same
+ * mistake: `you/copy.ts` says in as many words that "a row that simply goes
+ * empty reads as a screen that failed to load", and a read that never lands
+ * leaves that heading standing for good. So the caller draws this group only
+ * once there is an answer, which is what "The app" below it already does, and
+ * this function takes the settled answer rather than the handle so that it
+ * cannot be asked for a row before there is one.
+ *
+ * @param reach - What the account says, once it has said it.
  * @param notificationsOn - Whether the phone will let anything through.
  * @param onOpenMessage - Where the row leads, once it leads anywhere.
- * @returns The row, or nothing at all until the account has been read.
+ * @returns The one row.
  */
 function reachRows(
-  reach: ReachHandle,
+  reach: Reach,
   notificationsOn: boolean,
   onOpenMessage: () => void,
 ): readonly PickRowProps[] {
-  // Nothing is stated until the account has answered. Drawing the row from the
-  // account default would tell a gardener who had switched the daily message off
-  // that it was still on, for as long as the read took.
-  if (!reach.ready) return [];
   const row: PickRowProps = {
-    label: digestLine(reach.reach, notificationsOn),
-    caption: digestCaption(reach.reach, notificationsOn),
+    label: digestLine(reach, notificationsOn),
+    caption: digestCaption(reach, notificationsOn),
   };
   // The handler is added rather than passed as undefined, because `PickRow`
   // draws the chevron from whether it has one at all: a row carrying an absent
@@ -347,10 +355,12 @@ export function YouScreen({
   // than read once, so the row states what the phone says now: see
   // `notify/permission-watch.ts`.
   const notificationsOn = notificationsAreOn(useNotificationPermission());
-  // The group is drawn whole or not at all: a row that appeared a moment after
-  // the ones beside it would state a stored answer the gardener had already read
-  // as something else. The account row is inside that group, so it waits with
-  // them rather than moving up the list and back down again.
+  // Both of the last two groups are drawn whole or not at all, each waiting on
+  // its own read: a row that appeared a moment after the ones beside it would
+  // state a stored answer the gardener had already read as something else, and a
+  // heading with nothing under it reads as a screen that failed to load. The
+  // account row is inside "The app", so it waits with them rather than moving up
+  // the list and back down again.
   const settingsAreKnown = units.ready && theme.ready;
 
   return (
@@ -364,10 +374,12 @@ export function YouScreen({
             label={YOUR_GARDEN}
             rows={gardenRows(season, today, onOpenPlace, onOpenGarden)}
           />
-          <PickGroup
-            label={HOW_I_REACH_YOU}
-            rows={reachRows(reach, notificationsOn, onOpenMessage)}
-          />
+          {reach.ready ? (
+            <PickGroup
+              label={HOW_I_REACH_YOU}
+              rows={reachRows(reach.reach, notificationsOn, onOpenMessage)}
+            />
+          ) : null}
           {settingsAreKnown ? (
             <PickGroup
               label={THE_APP}

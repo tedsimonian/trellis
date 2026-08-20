@@ -2,7 +2,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ADD_A_SPACE } from '../../garden/copy';
-import { carouselCardWidth, carouselThumbWidth } from '../../garden/scale';
+import { carouselCardWidth } from '../../garden/scale';
 import type { SpaceCard } from '../../garden/screen';
 import { useContainerWidth } from '../../layout/use-width';
 import { textStyle, useScheme, useThemed } from '../../theme';
@@ -34,12 +34,18 @@ import { SpaceThumbnail } from './space-thumbnail';
  */
 
 /**
- * How many lines a card's name is allowed.
+ * How many lines a space's own name is allowed.
  *
- * Two, because the system's own row wraps every one of them: "Back beds",
- * "Kitchen sill" and "Add a space" are each drawn over two lines in a 73dp
- * card, and the row is aligned at the top so cards of different heights sit
- * level. One line would truncate almost every real space name.
+ * Two, and the row is aligned at the top so cards of different heights sit
+ * level. A space name is whatever the gardener typed: "Back yard raised bed"
+ * measures 138dp at this step against a 79dp card, so one line would truncate
+ * almost every real one.
+ *
+ * The claim this constant used to carry, that the design system's own row wraps
+ * every name including "Add a space", is not true and was measured on
+ * 2026-08-20: in `.spacecar`'s own 13/600 not one of the card's four names
+ * wraps, because the card gives the whole 79dp to the words and the app was
+ * giving 63. See `AddSpaceCard`.
  */
 const NAME_LINES = 2;
 
@@ -56,27 +62,35 @@ function createStyles(scheme: ColorScheme) {
       borderWidth: tokens.border.meaningful,
       justifyContent: 'center',
     },
+    // No padding, because `.spacecar button` has none: the drawing is the card's
+    // own width and so are the words under it. The 8dp this carried until
+    // 2026-08-20 took a fifth of the card off every name, which is what put "Add
+    // a space" on two lines here and on one line in the design system's own row.
     card: {
       borderRadius: tokens.radius.sm,
       gap: tokens.space['2xs'],
       minHeight: tokens.touch.min,
-      padding: tokens.space.xs,
     },
     cardPressed: {
       backgroundColor: color('bg.sunken', scheme),
     },
     // The two lines under a thumbnail, and neither is a label. The system draws
     // the name at 13/600 and the count under it at 12/400 in `text.secondary`,
-    // both in sentence case: "5 plants", never "5 PLANTS". Neither size is a
-    // step of this scale and both sit under the outdoor floor of 15, so each
-    // takes the nearest step at or above the floor and keeps the system's own
-    // weight and colour relationship: a 600 name over a 400 count.
+    // both in sentence case: "5 plants", never "5 PLANTS". Neither size is a step
+    // of this scale, so each takes a whole declared step and keeps the system's
+    // own weight and colour relationship: a 600 name over a 400 count.
+    //
+    // The name is `titleSmall`, which is the smallest step the document declares
+    // at that weight. It drew `titleMedium` until 2026-08-20, two steps up rather
+    // than one, on a comment claiming an outdoor floor of 15 that
+    // `foundations-type.html` does not state: the floor that card states is 12,
+    // and 17 is the reading size for instructions rather than a floor for words.
     meta: {
       ...textStyle('bodyMedium'),
       color: color('text.secondary', scheme),
     },
     name: {
-      ...textStyle('titleMedium'),
+      ...textStyle('titleSmall'),
       color: color('text.secondary', scheme),
     },
     nameCurrent: {
@@ -121,7 +135,6 @@ function SpaceCardView({
   readonly onOpen: (spaceId: string) => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const thumbWidth = carouselThumbWidth(width);
   return (
     <Pressable
       accessibilityRole="button"
@@ -138,10 +151,10 @@ function SpaceCardView({
         declared number.
       */}
       <SpaceThumbnail
-        height={thumbWidth / tokens.layout.drawnBoxAspect}
+        height={width / tokens.layout.drawnBoxAspect}
         scene={card.scene}
         style={[styles.thumb, card.current && styles.thumbCurrent]}
-        width={thumbWidth}
+        width={width}
       />
       <Text numberOfLines={NAME_LINES} style={[styles.name, card.current && styles.nameCurrent]}>
         {card.name}
@@ -166,6 +179,26 @@ function SpaceCardView({
  * The mark follows the handler, which is the rule the You screen's rows are
  * built on: a card that promises a destination is drawn as a control only where
  * the destination exists.
+ *
+ * **Its label is one line, and it is the one card in the row allowed to be wider
+ * than a card.** Walkthrough 5's finding 12: "Add a space" was drawn over two
+ * lines, "Add a" over "space", which reads as a control that did not fit rather
+ * than as a name that is long. A space name is whatever the gardener typed and
+ * has no length, so two lines is right for one; this label is a fixed string of
+ * known length and two lines is never right for it.
+ *
+ * The design system draws all four cards at one width and its own label fits,
+ * because it sets the name at 13/600 where the smallest step this scale declares
+ * at that weight is 15. Measured on 2026-08-20 in the face the phone draws with:
+ * "Add a space" is 71.5dp at the card's 13 and 81.4dp at the scale's 15, against
+ * a card of 79. So the drawing keeps the card's width exactly, the words take
+ * the 2.4dp more they need, and the row still holds its four without scrolling:
+ * three cards, this one and the gaps come to 382dp inside 412.
+ *
+ * Following the card's 13 instead would put the app on a sentence-case size
+ * `foundations-type.html` keeps for one step and one surface, which is the
+ * accessibility rule rather than a drawing question, so the scale wins and the
+ * card gives up the 2.4dp.
  */
 function AddSpaceCard({
   width,
@@ -176,19 +209,16 @@ function AddSpaceCard({
 }): React.JSX.Element {
   const scheme = useScheme();
   const styles = useThemed(THEMES);
-  const boxWidth = carouselThumbWidth(width);
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onAdd}
-      style={({ pressed }) => [styles.card, { width }, pressed && styles.cardPressed]}
+      style={({ pressed }) => [styles.card, { minWidth: width }, pressed && styles.cardPressed]}
     >
-      <View
-        style={[styles.add, { height: boxWidth / tokens.layout.drawnBoxAspect, width: boxWidth }]}
-      >
+      <View style={[styles.add, { height: width / tokens.layout.drawnBoxAspect, width }]}>
         <PlusIcon color={color('text.secondary', scheme)} size={tokens.icon.size.md} />
       </View>
-      <Text numberOfLines={NAME_LINES} style={styles.name}>
+      <Text numberOfLines={1} style={styles.name}>
         {ADD_A_SPACE}
       </Text>
     </Pressable>

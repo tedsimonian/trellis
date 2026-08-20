@@ -15,8 +15,33 @@ import {
   type TaskTemplate,
 } from './templates.js';
 
-/** The pattern a template slot is written with. */
-const SLOT_PATTERN = /\{([a-z_]+)\}/g;
+/**
+ * The pattern a template slot is written with, in its two shapes.
+ *
+ * `{plant_count}` writes the value itself. `{plant_count:plant|plants}` writes a
+ * word that agrees with it, and never the value, so a sentence that counts
+ * something states the slot once for the figure and once for the word after it:
+ * `Enough for {plant_count} {plant_count:plant|plants}`.
+ *
+ * Two shapes rather than one token carrying both, because the same count is
+ * followed by a different word in different sentences of the same template:
+ * `acquire.plant` writes "plants" on its card and "plant" bare in its headline,
+ * where no figure is stated at all. A map declared beside the text, as
+ * `measurement_slots` is, could hold one word per slot and not one per sentence.
+ */
+const SLOT_PATTERN = /\{([a-z_]+)(?::([^{}|]*)\|([^{}|]*))?\}/g;
+
+/**
+ * The written figure that takes a singular word after it, which is one and
+ * nothing else.
+ *
+ * Read off the figure the gardener will see rather than off the number behind
+ * it, because agreement is a property of the sentence: nought plants, one plant,
+ * one and a half plants. A slot rendered through the conversion layer never
+ * matches, which is right, because a unit carries its own agreement and no
+ * template puts a counted noun after one.
+ */
+const SINGULAR_FIGURE = '1';
 
 /**
  * Fills a template's slots from validated values.
@@ -32,15 +57,31 @@ const SLOT_PATTERN = /\{([a-z_]+)\}/g;
  * @throws {Error} When a slot in the text has no value.
  */
 export function fill(text: string, slots: Readonly<Record<string, string>>): string {
-  return text.replace(SLOT_PATTERN, (_match, name: string) => {
+  return text.replace(SLOT_PATTERN, (_match, name: string, one?: string, many?: string) => {
     const value = slots[name];
     if (value === undefined) {
       throw new Error(
         `Template slot "${name}" has no value. The validator should have caught this.`,
       );
     }
-    return value;
+    if (one === undefined || many === undefined) return value;
+    return value === SINGULAR_FIGURE ? one : many;
   });
+}
+
+/**
+ * Every slot name a piece of template text writes, in the order it writes them.
+ *
+ * Exported so that nothing else has to restate the pattern above. A slot named
+ * twice, once for its figure and once for the word that agrees with it, is named
+ * twice here too, because a caller asking what a sentence writes is asking about
+ * the sentence rather than about the set.
+ *
+ * @param text - Any template text.
+ * @returns The slot names it writes.
+ */
+export function slotNamesIn(text: string): readonly string[] {
+  return [...text.matchAll(SLOT_PATTERN)].map((match) => match[1] ?? '');
 }
 
 /**

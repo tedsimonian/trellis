@@ -661,7 +661,7 @@ The artefact the app carries is a window onto a season rather than the season it
 
 **The Garden tab is drawn from three primitives and holds no text inside the drawing.**
 `apps/app/src/garden/plot.ts` works the whole scene out as numbers, `apps/app/src/ui/garden/` fills each shape with a token, and nothing in between decides anything.
-A word inside an SVG scene would be drawn at the scene's own scale rather than at a step of the type scale, so it could honour neither the outdoor floor of 15 nor the phone's text size; anything the picture cannot carry is stated underneath it in real type, which is what the captions are.
+A word inside an SVG scene would be drawn at the scene's own scale rather than at a step of the type scale, so it could honour neither the outdoor floor nor the phone's text size; anything the picture cannot carry is stated underneath it in real type, which is what the captions are.
 The frame never grows and there is no pan or zoom: a July scene is drawn in the same box as an April one and the plants get smaller inside it.
 
 **That box is a fixed 348 by 230, always, and the picture fills the width it is given.**
@@ -709,7 +709,8 @@ A chip reads `Radish to plant` and never a count, because a count is a claim abo
 Containers run 1 to 6 at full size, 7 to 12 scaled, and 13 upward become a shortlist of what is asking, because that is where a plant glyph falls under the size its growth stages can be told apart at.
 **That third rung is the plot's alone: a thumbnail has no third rung**, per `garden-scale.html` of 18 August 2026, because the floor the rung is derived from is a size on glass and every thumbnail is already under it at one container.
 `rungDrawnAt` in `apps/app/src/garden/plot.ts` is the cap, and reading the rung on a thumbnail instead drew every space of thirteen containers as a picture of soil, counted nowhere because `notDrawn` counts what the box could not fit rather than what a rung set aside.
-The carousel's card and thumbnail are derived from the container rather than fixed, so "exactly four cards fit the row" stays true at every width instead of only on the phone the system drew: 79dp on the reference phone, 66 at the floor and 132.75 on the captain's unfolded panel.
+The carousel's card is derived from the container rather than fixed, so "exactly four cards fit the row" stays true at every width instead of only on the phone the system drew: 79dp on the reference phone, 66 at the floor and 132.75 on the captain's unfolded panel.
+The drawing inside it is that whole width, because the card spends nothing on padding: a 79dp card that inset its own thumbnail had 63dp left for words the design system draws on one line.
 **The seeded garden has one space, so the app itself only ever draws the bottom rung today.** Every rung above it is covered by `screen.test.ts` and `scale.test.ts` against hand-built gardens.
 
 **A plant glyph has a floor, and the picture stops shrinking when it reaches it.**
@@ -1620,6 +1621,14 @@ Onboarding builds the label out of the gardener's own answer: `spaceLabelFor` ta
 A template that wrote `The {container_label} needs about {water_depth}` therefore read "The three grow bags needs about 3/4 in of water" on the day's card, which is what the walkthrough of 2026-08-17 found.
 Every template now writes the label inside a prepositional phrase instead, such as `Sow thinly in the {container_label}` or `About {water_depth} over the {container_label}`, which reads the same however many containers there are.
 `packages/task-engine/src/container-plurality.test.ts` is the gate: it renders every template against a singular and a plural label and refuses a number-inflected verb where the label heads a clause.
+
+**A figure and the noun after it agree, and the template writes both.**
+`{plant_count}` writes the number and `{plant_count:plant|plants}` writes the word that agrees with it; the pattern is in `packages/task-engine/src/synthesise.ts` and nowhere else.
+Two shapes rather than one token carrying both, because one count is followed by a different word in different sentences of the same template.
+Agreement is read off the figure the gardener will see rather than off the number behind it, so a slot rendered through the conversion layer never matches and cannot be inflected by accident.
+`packages/task-engine/src/count-agreement.test.ts` is the gate: it renders every template at one and at three and fails on any count whose noun disagrees, which is what stops the next counted sentence written getting it wrong.
+A measurement slot is held out of that sweep, because a temperature is not a count.
+Where agreement alone cannot rescue a sentence, such as "each of the 1 plant", rephrase it, which is the same cure `container-plurality.test.ts` states for a label the gardener may have typed in the plural.
 It shares `candidateForTemplate` with the copy-length gate, so a template that gains a slot fails both on the same day.
 Pronoun reference is deliberately outside it, because telling an "it" that means the container from one that means anything else needs a parser.
 
@@ -1753,12 +1762,18 @@ Where a genuine need is not covered, extend the system deliberately: name the ad
 A silent one-off is the exact failure the system exists to prevent.
 
 **A design card's literal is not the token.**
-The screen-level cards were hand-lifted from the same system, and they carry figures that drifted off it: a 52dp control where the touch scale says 56, a 44dp target where the floor is 48, a 7dp gap where the smallest spacing step is 8, a 15/600 label where no such step exists.
+The screen-level cards were hand-lifted from the same system, and they carry figures that drifted off it: a 52dp control where the touch scale says 56, a 44dp target where the floor is 48, a 7dp gap where the smallest spacing step is 8, a 15/600 label where no such step existed.
+That last one has since been answered: `titleSmall` is 15/600, so a card drawing a label at that size is now on the scale rather than off it.
 Where the card and the scale disagree, the scale wins and the code says so in a comment.
 Where a figure is off the scale entirely, such as a 1.5dp boundary or a 36dp ring, it is taken as the card draws it, as a named constant naming the card it came from; `DAY_BAR_MIN_HEIGHT` in `apps/app/src/ui/date-header.tsx` is the pattern.
 A constant of that kind is temporary by nature: when the system later names the figure, the constant goes and the token takes its place, which is what happened to the focus ring's own offset and halo in version 3.0.0.
 Never round a real gap onto a step the system did not use, and never retype a figure that a token already holds.
 A type step is the exception to the second half of that: it is five coupled values rather than one number, so a surface takes the whole step the document declares and never assembles one out of a card's literals.
+
+**The outdoor floor is two figures, and neither of them is 15.**
+`foundations-type.html` enforces 17 for the instructions a gardener follows while holding a trowel, and 12 for everything else, which only capitals may reach; the one sentence-case step below 15 is `legend` at 13, and it is the window bar's and nothing else.
+So a surface promoting a card's own literal onto the scale takes the smallest declared step at that weight, never the smallest step at 15.
+The space carousel promoted `.spacecar`'s 13/600 label to `titleMedium` at 17 to clear a floor no card states, and the words the design system draws on one line came out on two.
 
 **A CSS rule the design system writes on one property has to arrive whole.**
 Every one of the five geometry defects the captures of 14 August 2026 measured was half of a rule.
