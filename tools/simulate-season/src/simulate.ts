@@ -19,9 +19,13 @@ import {
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
+  advancedSpace,
   confirmationOpportunityDays,
+  plantingAfterCompletedTask,
+  plantingAfterHardeningDay,
   plantingAfterObservation,
   plantingsCoveredBy,
+  plantingsHardeningOff,
   runDay,
   stageObservedBy,
   supplyAcquiredBy,
@@ -226,8 +230,79 @@ function applyAnswers(
     settleSubject(resolutions, entry.task, when.date);
     grown = afterALook(run, grown, entry.task, when.date);
     grown = afterGettingIt(grown, entry);
+    grown = afterDoingIt(run, grown, entry, when.date);
   });
   return grown;
+}
+
+/**
+ * The garden after the gardener finished a job the plant itself was waiting on.
+ *
+ * The third of the answers that change the garden rather than the ledger, and
+ * the one that arrived last. Nine of the thirty-five curated records gate
+ * `vegetative` on a completed planting-out job, and until 20 August 2026 nothing
+ * read one: a run measured a season in which the job was released every morning,
+ * answered every morning, and the plant stood at `seedling` from March to
+ * October. A day of a hardening-off run is the same shape and the same silence,
+ * and it is what held the planting-out job behind it shut all summer.
+ *
+ * Both moves are the engine's own, beside the rules that raised the cards, so
+ * the scripted gardener and the real one mean the same thing by finishing a job.
+ * The hardening-off day reaches the whole group the card spoke for, through the
+ * engine's own `plantingsHardeningOff`, because the plants go out together.
+ *
+ * @param run - The run, for the crop records.
+ * @param spaces - The garden as it stands.
+ * @param entry - The ledger row of the job that was just answered.
+ * @param date - The day the work happened.
+ * @returns The garden, with what the gardener did written on it.
+ */
+function afterDoingIt(
+  run: SeasonRun,
+  spaces: readonly GardenSpace[],
+  entry: Resolution,
+  date: string,
+): readonly GardenSpace[] {
+  const { task } = entry;
+  if (task.planting_id === null) return spaces;
+  return spaces.map((space) =>
+    space.id === task.garden_space_id ? workedOn(run, space, entry, date) : space,
+  );
+}
+
+/**
+ * One space, with whatever one finished job settled about the plants in it.
+ *
+ * @param run - The run, for the crop records.
+ * @param space - The space as it stands.
+ * @param entry - The ledger row of the job that was just answered.
+ * @param date - The day the work happened.
+ * @returns The space.
+ */
+function workedOn(
+  run: SeasonRun,
+  space: GardenSpace,
+  entry: Resolution,
+  date: string,
+): GardenSpace {
+  const named = space.plantings.find((one) => one.id === entry.task.planting_id);
+  const crop = named === undefined ? undefined : run.crops.get(named.crop_slug);
+  if (named === undefined || crop === undefined) return space;
+  if (entry.family === 'harden_off') {
+    const group = new Set(plantingsHardeningOff(space, crop).map((one) => one.id));
+    return {
+      ...space,
+      plantings: space.plantings.map((one) =>
+        group.has(one.id) ? plantingAfterHardeningDay(one, date) : one,
+      ),
+    };
+  }
+  return {
+    ...space,
+    plantings: space.plantings.map((one) =>
+      one.id === named.id ? plantingAfterCompletedTask(crop, one, entry.family, date) : one,
+    ),
+  };
 }
 
 /**
@@ -448,6 +523,13 @@ export function simulateSeason(run: SeasonRun): SeasonResult {
   for (const date of dates) {
     const at = parseIsoDate(date);
     expireClosed(resolutions, at, date);
+    // The plants grow while the plan is being made, which is the same statement
+    // `replaySeason` makes and for the same reason: a stage entered by time
+    // alone needs nobody, and a run that left every planting where the fixture
+    // put it measured a season in which time never passed. Only what time
+    // settles moves here; the gardener's own answers are folded at the foot of
+    // the day.
+    spaces = spaces.map((space) => advancedSpace(space, run.crops, date));
 
     for (const space of spaces) {
       const outcome = runDay({

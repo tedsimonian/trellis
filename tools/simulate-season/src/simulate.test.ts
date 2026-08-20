@@ -9,7 +9,9 @@ import {
   differenceInDays,
   forecastSchema,
   type Forecast,
+  type GardenSpace,
 } from '@trellis/domain';
+import type { CropRecord } from '@trellis/crop-schema/pure';
 import { loadGuardedCell, loadSpaceFile, loadValidatedCrops } from '@trellis/garden-loader';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -34,6 +36,12 @@ import { datesOf, simulateSeason, spanDays, weekOf, type SeasonRun } from './sim
 const RECORDING = '44.98_-93.26_2027-03-01.json';
 const SPACE = 'fixtures/minneapolis-raised-bed.yaml';
 
+/** The same garden's greenhouse, which is where a raised plant is planted out. */
+const GREENHOUSE = 'fixtures/minneapolis-greenhouse.yaml';
+
+/** The recording's own first day, which every raised plant here starts standing on. */
+const FIRST_DAY = '2027-03-01';
+
 /**
  * A short slice of the season, so a case runs in a moment.
  *
@@ -46,6 +54,18 @@ const SHORT_TO = '2027-05-24';
 
 let base: Omit<SeasonRun, 'behaviour' | 'seed'>;
 let recording: Forecast;
+
+/** The records whose spine waits on a completed planting-out job. */
+let GATED_ON_A_TRANSPLANT: readonly CropRecord[];
+
+/**
+ * A greenhouse holding one plant of every crop whose spine waits on a
+ * planting-out job, each standing where its own record says it waits.
+ *
+ * Derived from the catalogue rather than typed, so a record that gains or loses
+ * a transplant gate changes what this measures instead of drifting away from it.
+ */
+let greenhouseOfTransplantedCrops: GardenSpace;
 
 beforeAll(async () => {
   // The same loader the command line uses, so this exercises the path a real
@@ -65,7 +85,64 @@ beforeAll(async () => {
     units: defaultUnitPreferences(space.location.country),
     timeBudget: null,
   };
+
+  GATED_ON_A_TRANSPLANT = records.filter((crop) =>
+    crop.stages.some(
+      (stage) =>
+        stage.entry_condition.kind === 'task_completed' &&
+        stage.entry_condition.family === 'transplant',
+    ),
+  );
+  greenhouseOfTransplantedCrops = raisedGarden(await loadSpaceFile(GREENHOUSE));
 });
+
+/**
+ * The stage a crop's record says a plant waits at to be planted out.
+ *
+ * The same reading `stageBeforePlantingOut` makes in the generator.
+ */
+function waitingStage(crop: CropRecord): string {
+  const at = crop.stages.findIndex(
+    (stage) =>
+      stage.entry_condition.kind === 'task_completed' &&
+      stage.entry_condition.family === 'transplant',
+  );
+  return crop.stages[at - 1]?.stage_key ?? '';
+}
+
+/**
+ * The greenhouse fixture holding one raised plant of each transplanted crop.
+ *
+ * The fixture's own container, because what a plant may be grown on in is a
+ * property of the container rather than something to invent here.
+ *
+ * @param space - The committed greenhouse.
+ * @returns The space, holding the nine.
+ */
+function raisedGarden(space: GardenSpace): GardenSpace {
+  const container = space.containers[0];
+  if (container === undefined) throw new Error('The greenhouse fixture holds no container.');
+  return {
+    ...space,
+    plantings: GATED_ON_A_TRANSPLANT.map((crop) => ({
+      id: `p-${crop.slug}`,
+      container_id: container.id,
+      crop_slug: crop.slug,
+      quantity: 3,
+      source: 'seed' as const,
+      status: 'active' as const,
+      current_stage_key: waitingStage(
+        crop,
+      ) as GardenSpace['plantings'][number]['current_stage_key'],
+      stage_entered_on: FIRST_DAY,
+      started_on: FIRST_DAY,
+      planting_year_index: 1,
+      hardening_off_days_done: 0,
+      supply_marks: [],
+      raised_under_cover: true,
+    })),
+  };
+}
 
 /** A run of the short slice under one profile. */
 function shortRun(behaviour: SeasonRun['behaviour'], seed = 'trellis'): SeasonRun {
@@ -311,6 +388,53 @@ describe('the whole season', () => {
       (entry) => `${entry.task.planting_id ?? ''}:${entry.task.template_id}`,
     );
     expect(new Set(stages).size).toBe(stages.length);
+  });
+
+  it('plants out every crop whose record waits on it, and grows them on from there', () => {
+    // Finding 2 of the walkthrough of 20 August 2026, measured. Nine of the
+    // thirty-five curated records gate `vegetative` on a completed planting-out
+    // job and nothing read one, so a whole simulated season released that job
+    // every morning of its window, had it answered every morning, and left every
+    // one of those nine plants at the stage before `vegetative` in October.
+    //
+    // Under glass rather than in the open bed, because two of the nine mark
+    // `sowing.hardening_off_days` low confidence and the outdoor planting-out
+    // template cites it, so the validator silences the job for them. That is the
+    // confidence gate working, and it is a fact about the curated records rather
+    // than about this rule.
+    const result = simulateSeason({
+      ...base,
+      spaces: [greenhouseOfTransplantedCrops],
+      behaviour: 'diligent',
+      seed: 'trellis',
+    });
+    const after = result.spaces.flatMap((space) => space.plantings);
+
+    expect(GATED_ON_A_TRANSPLANT).toHaveLength(9);
+    expect(after).toHaveLength(GATED_ON_A_TRANSPLANT.length);
+    for (const planting of after) {
+      const spine = base.crops.get(planting.crop_slug)?.stages ?? [];
+      const at = spine.findIndex((stage) => stage.stage_key === planting.current_stage_key);
+      const vegetative = spine.findIndex((stage) => stage.stage_key === 'vegetative');
+      expect([planting.crop_slug, at >= vegetative]).toStrictEqual([planting.crop_slug, true]);
+    }
+  });
+
+  it('offers the planting-out job once, rather than every morning of its window', () => {
+    // The visible half of the same defect. A candidate is keyed on the day it
+    // was generated, so a job that settles nothing comes back with a new
+    // identity the next morning for as long as its window stands.
+    const result = simulateSeason({
+      ...base,
+      spaces: [greenhouseOfTransplantedCrops],
+      behaviour: 'diligent',
+      seed: 'trellis',
+    });
+    const plantedOut = result.resolutions.filter((entry) => entry.family === 'transplant');
+
+    expect(GATED_ON_A_TRANSPLANT).toHaveLength(9);
+    expect(plantedOut.length).toBe(GATED_ON_A_TRANSPLANT.length);
+    expect(new Set(plantedOut.map((entry) => entry.task.planting_id)).size).toBe(plantedOut.length);
   });
 
   it('leaves the garden standing where the gardener says it stands', () => {

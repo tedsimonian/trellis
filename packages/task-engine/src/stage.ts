@@ -163,6 +163,62 @@ export function stageEnteredByCompleting(
   });
 }
 
+/**
+ * One planting, moved on where the job the gardener answered is the one its next
+ * stage is waiting for.
+ *
+ * The third of the three entry-condition kinds a curated record uses, and the
+ * last one to get a reader. `season/sown.ts` on the device already reads a
+ * completed sowing, but only as the bridge that puts a `planned` planting into
+ * the ground; nothing read a completed job for a planting that was already
+ * growing. Nine of the thirty-five records gate `vegetative` on a completed
+ * `transplant`, so aubergine, basil, broccoli, cabbage, cauliflower, celosia,
+ * cherry tomato, kale and sweet pepper answered that job every morning of its
+ * window and stood at `seedling` until the season ended.
+ *
+ * **The family is matched against the record's own gate and never against a list
+ * kept here.** A stage that carries `entry_condition: { kind: task_completed,
+ * family: X }` is the record saying that completing a job of family X is what
+ * enters it, and a second list in this file would be a second answer to that
+ * question. So there is no table of families that may move a plant: a family no
+ * record names can never match, and a family a record does name is the record
+ * speaking.
+ *
+ * **The guard is the plant's own position, and it is the whole of the
+ * idempotence**, exactly as it is for `plantingAfterObservation`. The wait is
+ * re-derived from the planting's own two fields rather than trusted from the
+ * caller, so replaying a whole log of answers moves nothing twice and an answer
+ * about a gate the plant is already past leaves it where it is.
+ *
+ * **A planting that is not `active` is left alone**, which is what keeps this
+ * and the sowing bridge from both firing on one answer. `season/sown.ts` owns
+ * the `planned` half, and it does more than move a stage: it writes the status,
+ * the day the plant started and where the seed went. This owns the half after
+ * that.
+ *
+ * **The day is the day the work happened**, which is the day the stage was
+ * entered and what every `elapsed_days` gate after it counts from. A job
+ * answered after its window closed carries the day the gardener says they did
+ * it; see `day/completion.ts`.
+ *
+ * @param crop - The curated record behind the plant.
+ * @param planting - The planting as it stands.
+ * @param family - The family of the job the gardener answered Done.
+ * @param on - The day the work happened, as `YYYY-MM-DD`.
+ * @returns The planting, at its new stage, or exactly as it was.
+ */
+export function plantingAfterCompletedTask(
+  crop: CropRecord,
+  planting: Planting,
+  family: TaskFamily,
+  on: string,
+): Planting {
+  if (planting.status !== 'active') return planting;
+  const wait = standingOn(crop, planting, on).waitingOn;
+  if (wait.kind !== 'task' || wait.family !== family) return planting;
+  return { ...planting, current_stage_key: wait.stageKey, stage_entered_on: on };
+}
+
 /** The day a planting entering `enteredOn` reaches a stage `days` later. */
 function dayAfter(enteredOn: string, days: number): string {
   return formatIsoDate(addDays(parseIsoDate(enteredOn), days));

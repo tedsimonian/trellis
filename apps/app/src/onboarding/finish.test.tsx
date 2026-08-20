@@ -193,6 +193,7 @@ async function drawProbe(again = false): Promise<void> {
           stock: () => undefined,
           setSupplyMark: () => undefined,
           observe: () => undefined,
+          work: () => undefined,
           grow: () => undefined,
           addSpace: () => undefined,
           refreshForecast: () => undefined,

@@ -1449,6 +1449,7 @@ The first of those two is `lastOutdoorSowingDay`, so a chain reads the same wind
 **A crop can begin at a seed or at a bought plant, and the beginning is a property of the planting.**
 `plantings.source` says which, and `seedling` means somebody else raised it: no sowing task at either end, an `acquire` task for the plants themselves, and a stage spine that starts at `seedling`.
 `isUnderCover` in `packages/task-engine/src/generate.ts` is the single reader of "not planted out yet", derived from the record's own spine rather than from the stage name, and three weather rules consult it: rain does not land on a tray indoors and a frost does not reach one.
+`wasRaisedUnderCover` beside it is the half without the spine in it, and `ruleHardenOff` reads that one, because a run of daily cards is for a plant that has been raised somewhere sheltered whatever its record says about planting out.
 `transplant` is what moves a planting into the ground, and it waits for the hardening-off run as well as for the frost date.
 
 **Answering a sowing job Done is the only thing that makes a planting `active`, and it happens on the device.**
@@ -1461,7 +1462,8 @@ It reaches the account through `set_planting_sown` in `0023_a_seed_in_the_ground
 **The spine is walked by `packages/task-engine/src/stage.ts`, and it advances on what is known rather than on what is likely.**
 `standingOn(crop, planting, on)` walks a crop's `stages` from where the planting stands, and `advancedPlanting` is the same answer as a planting.
 Three of the six entry-condition kinds are used by the catalogue: `task_completed`, `elapsed_days` and `user_observation`.
-Only `elapsed_days` needs nobody, so only it moves a planting here; the other two are named by `waitingOn` rather than filled in.
+Only `elapsed_days` needs nobody, so only it moves a planting inside `standingOn`; the other two are named by `waitingOn` rather than filled in, and each has a reader of its own that takes the gardener's answer as an argument.
+`plantingAfterObservation` in `observe.ts` is the reader for a look and `plantingAfterCompletedTask` in `stage.ts` is the reader for a finished job, and both guard on the plant's own position so a whole answer log can be replayed without moving anything twice.
 `typical_duration_days` sits on every stage and would make a plausible substitute, and using it would be the product claiming a plant had germinated because the average one would have.
 The three kinds no record uses are answered `no_reader` for the same reason: arithmetic written against no real spine could not be checked against one.
 
@@ -1475,6 +1477,14 @@ Every one of the 35 records gates its second stage on one, and all 36 of the cat
 `voice-confirmation.html` rules its own card out for the asking: a question that needs the gardener to walk outside and look "is a task with a window like any other task, and it is scheduled rather than asked".
 So it is a job in the `observe.confirm` family rather than a prompt, decided in `packages/task-engine/src/observe.ts` and bridged back by `apps/app/src/season/observed.ts`, wired by `season/use-observed.ts` and mounted as `ObservedPlantings` in `app.tsx`.
 `docs/design-requests/2026-08-20-asking-what-the-plant-looks-like.md` is the analysis behind it.
+
+**A `task_completed` gate on a plant that is already growing is read by `apps/app/src/season/worked.ts`.**
+Which family may move a stage is the crop record's own business and there is no list of movers anywhere: a stage carrying `entry_condition: { kind: task_completed, family: X }` is the record saying that finishing a job of family X enters it.
+Nine of the thirty-five records name `transplant` there, so aubergine, basil, broccoli, cabbage, cauliflower, celosia, cherry tomato, kale and sweet pepper had the planting-out job released every morning of its window, answered every morning, and stood at `seedling` until the season ended.
+The same fold counts a day of the hardening-off run, because both are a finished job changing the plant rather than the ledger; `season/use-worked.ts` is the wiring and `WorkedPlantings` in `app.tsx` is where it is mounted.
+It guards on `status === 'active'`, which is exactly the set `season/sown.ts` does not touch, so the sowing bridge and this cannot both fire on one answer.
+Nothing follows a confirmation's `subject_task_id`: answering a confirmation Done means the job underneath it did **not** happen, and reading it as a finished job would invert the answer.
+Neither field reaches the account yet; see "Hardening off" below and `packages/db/src/garden.ts` for the two columns that are missing.
 
 **The question is the crop record's own, and nothing writes a second one.**
 `waitingOn` carries the curated prompt with it and the template's `card_body` is `{observation}` whole, because only 6 of the 125 prompts fit the 48 character headline cap and the median is 66.
@@ -1497,7 +1507,9 @@ It carries no evidence, so `evidence` stays null until there is somewhere to kee
 The table is still unreadable by `authenticated`, because the reader that would need it is the diary's first-of-the-year badge and that does not exist yet.
 
 **Where a seed went is a fact about the planting, and `plantings.raised_under_cover` is where it is kept.**
-`isUnderCover` answers true for the stage immediately before planting out, and on every earlier stage it reads the planting's own `raised_under_cover`, falling back to `sowing.propagation_methods` where nothing has said.
+`isUnderCover` reads the planting's own `raised_under_cover` on every stage up to and including the one a plant waits at, falling back to `plantings.source` and then to `sowing.propagation_methods` where nothing has said: a plant somebody else raised came from under cover whatever its record says about sowing it.
+The waiting stage was exempt from that until 20 August 2026 and answered true whatever the planting said, which was this function's whole definition before the field existed.
+That is what offered hardening off and planting out to a basil that had been growing where it stood since May, and what stopped the rain landing on it and the frost reaching it.
 Absent is a genuine third answer and means nobody has said: every row written before `0024_how_a_planting_was_started.sql` carries it, and the fallback is exactly the reading each of them had.
 Both flows that create a planting fill it in where the crop record settles the route, which is `raisedUnderCoverFor` in `apps/app/src/onboarding/space.ts`.
 Basil, broccoli, cabbage and cauliflower name both routes and are left unanswered at creation, because nothing about the crop or the space can tell which one the gardener will take; `space.test.ts` derives that list from the catalogue rather than restating it, so a curated record that gains or loses a method fails there.
@@ -1507,12 +1519,17 @@ It reaches the account through `set_planting_raised_under_cover` and the garden 
 **The seeded fixture is a bad witness for anything about the planting lifecycle.**
 Three of its four plantings are hand-written `active`, which is why two reviews passed over a defect that emptied every real gardener's Garden tab.
 Prove a lifecycle claim on a garden built the way onboarding builds one, where every planting starts `planned`; `chosenGarden()` in `apps/app/src/season/season.test-helper.ts` is that garden.
+It is a bad witness for planting out for a second reason: it opens in the middle of August on plants already at `fruiting` and `vegetative`, so it offers no planting-out job and no day of a hardening-off run at all.
+`raisedGarden(daysDone)` beside it is the same garden with its two transplanted crops standing where a plant raised under cover stands.
 
 **Hardening off is a run of daily cards, derived and counted from what the gardener confirmed.**
 The length is the crop record's own `sowing.hardening_off_days`; the shape is derived in `packages/task-engine/src/hardening.ts` from five figures in `packages/domain/src/constants.ts`, each read off published extension guidance and cited there.
 On the fourteen days every transplanted record states it is one hour on day one climbing an hour a day, the plants out of shelter and into open sun on days 10 to 12, and out overnight on days 13 and 14.
 The run is counted backwards from the frost-guarded planting-out date, so in mountain terrain it moves with the widened margin; `tools/simulate/src/frost-guarded-scheduling.test.ts` is where that composition is proved, because it is the only place that depends on both packages.
 A missed day is never skipped: `hardening_off_days_done` on the planting is the count, the window is exactly one day, and the card states the projected planting-out date, so three days lost move the plants three days later and no more.
+Nothing wrote that count until 20 August 2026, so day one was offered every morning of the window and the planting-out job behind it was held all summer; `plantingAfterHardeningDay` in the engine is the write and `apps/app/src/season/worked.ts` is what calls it, onto every plant in the group rather than onto the one the card names.
+It counts one day per day and only forward, so a replayed log lands where a morning at a time lands.
+Neither `hardening_off_days_done` nor `last_hardened_off_on` has a column, which `packages/db/src/garden.ts` says in full, so a run restarts after a reinstall.
 One card per crop per space, spoken for by the least advanced planting, and `harden_off` sits at urgency 2 so a fortnight of small daily jobs never displaces a frost or a closing window.
 
 **What a fruiting crop needs is curated per crop, never inferred from the fact that it fruits.**

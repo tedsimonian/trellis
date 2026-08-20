@@ -116,6 +116,11 @@ const HARNESS_HANDLE: SeasonHandle = {
     // The same again, for a question about a plant. A run answers nothing, so
     // nothing is ever said about what a plant looks like and no plant moves on.
   },
+  work: () => {
+    // The same again, for a job the plant itself was waiting on. A run answers
+    // nothing, so no plant is ever planted out and no day of a hardening-off
+    // run is ever counted.
+  },
   grow: () => {
     // Nothing, and this one matters most of the four: a stand-in season is
     // photographed at one fixed moment, so a plant crossing a stage part way

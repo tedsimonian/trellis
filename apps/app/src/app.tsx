@@ -23,6 +23,7 @@ import { useGrowingPlants } from './season/use-growth';
 import { useObservedPlantings } from './season/use-observed';
 import { useSownPlantings } from './season/use-sown';
 import { useStockedSupplies } from './season/use-stocked';
+import { useWorkedPlantings } from './season/use-worked';
 import { SystemBars } from './system-bars';
 import { ThemeProvider, useScheme, useThemed } from './theme';
 import { useHeadPadding } from './ui/screen-edges';
@@ -269,6 +270,26 @@ function ObservedPlantings(): null {
 }
 
 /**
+ * The plants the gardener has just worked on, wherever they answered.
+ *
+ * A component that draws nothing, for the reason `ForecastRefresh` is one: the
+ * question is about the app rather than about a screen. Planting out is answered
+ * on the day and again from the task detail view behind it, and it is the only
+ * thing in the product that can move one of the nine crops whose record gates
+ * `vegetative` on it, so the answer has to reach the season wherever it was
+ * given. A day of a hardening-off run is the same, and is what lets the run
+ * finish rather than standing on day one all summer.
+ *
+ * It sits beside `ObservedPlantings` and reads the same two stores. See
+ * `season/use-worked.ts`, which is the wiring, and `season/worked.ts`, which is
+ * the rule.
+ */
+function WorkedPlantings(): null {
+  useWorkedPlantings();
+  return null;
+}
+
+/**
  * The plants growing on, wherever the gardener is.
  *
  * A component that draws nothing, for the reason `ForecastRefresh` is one: the
@@ -368,6 +389,7 @@ function SignedIn({ session }: { readonly session: Session }): React.JSX.Element
           <SownPlantings />
           <StockedSupplies />
           <ObservedPlantings />
+          <WorkedPlantings />
           <GrowingPlants />
           <ForecastRefresh />
           <GardenCatchUp />

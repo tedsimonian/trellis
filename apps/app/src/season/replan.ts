@@ -31,10 +31,13 @@ import type {
  * settled on 19 August 2026: a planting the gardener has just sown is `active`,
  * and that is the state almost every rule in the engine generates from. The
  * fourth is the gardener saying what a plant looks like, which moves it along
- * its own spine and opens the work its new stage asks for. All four are the same
+ * its own spine and opens the work its new stage asks for. The fifth is the
+ * gardener finishing a job the plant itself was waiting on, which is planting
+ * out on the nine records that gate `vegetative` on it, and a day of a
+ * hardening-off run on every record that states one. All five are the same
  * replay, and they differ only in what the season says about itself afterwards;
- * `reforecastSeason`, `resownSeason` and `restagedSeason` at the foot of this
- * file are the three that say nothing.
+ * `reforecastSeason`, `resownSeason`, `restagedSeason` and `reworkedSeason` at
+ * the foot of this file are the four that say nothing.
  *
  * Everything here is pure. `use-season.tsx` holds the result;
  * `onboarding/use-onboarding.ts` fetches the forecast a new space plans
@@ -404,5 +407,36 @@ export function reforecastSeason(input: ReplanInput): WireSeededSeason {
  * @returns The season to store.
  */
 export function restagedSeason(input: ReplanInput): WireSeededSeason {
+  return quietlyRebuilt(input);
+}
+
+/**
+ * The plan rebuilt around a plant the gardener has just worked on.
+ *
+ * The fifth rebuild, and the other half of the growth chain the fourth opened.
+ * Nine of the thirty-five curated records gate `vegetative` on a completed
+ * planting-out job, so answering that job is what carries those plants past
+ * `seedling` and into every rule a later stage asks for; a day of a
+ * hardening-off run is the other thing a finished job settles, and the rule that
+ * offers the next day of the run reads the count off the planting.
+ *
+ * The whole garden and the shared weekly budget, for the reason `resownSeason`
+ * is the whole garden: the hour a week is the gardener's rather than the bed's,
+ * and a stage that has just opened four new jobs has to be able to move work in
+ * another bed rather than being added on top of a week that is already full.
+ *
+ * The stored forecast rather than a fresh one, and for the same reason again: a
+ * planting-out job is answered standing over the bed, which is where the signal
+ * is worst. `forecastStillReaches` in `season/sown.ts` is the guard, and it is
+ * the caller's to make.
+ *
+ * Nothing is said about it, for the reason `restagedSeason` says nothing: the
+ * plan-moved sentence is written for something the gardener added, and there is
+ * no card that writes one for a plant that grew.
+ *
+ * @param input - The stored season, every space, the crops, its own weather and today.
+ * @returns The season to store.
+ */
+export function reworkedSeason(input: ReplanInput): WireSeededSeason {
   return quietlyRebuilt(input);
 }
