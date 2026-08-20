@@ -518,6 +518,40 @@ export const WINDOW_BOUNDS_BY_FAMILY: Readonly<Record<TaskFamily, WindowBounds>>
   end_of_life: { minHours: 7 * HOURS_PER_DAY, maxHours: 14 * HOURS_PER_DAY },
 };
 
+/**
+ * The floor a window that has been cut short by its own calendar band is held
+ * to instead, in hours.
+ *
+ * Four families take their window from a band the season itself closes: the two
+ * sowing windows, the succession chain, and the day a bought thing has to be in
+ * hand by. A job offered near the close of one of those bands used to be given
+ * the family's own floor regardless, so the product could put a due date on a
+ * sowing after the day it had itself decided was too late. The window is now
+ * clamped to the band, and this is what the floor becomes when the two
+ * disagree.
+ *
+ * Zero, meaning the clamp wins outright: the job is offered with whatever is
+ * left of the band rather than withheld. Withholding was the other honest
+ * option and it costs far more than it looks. `sow.direct` has a seven-day
+ * floor, so withholding would take the last week of every outdoor sowing band
+ * away from every crop, `sow.indoor` the last ten days, `sow.succession` the
+ * last three and `acquire` the last three. A gardener with two days left to sow
+ * radish would rather be told that than be told nothing, and a season that
+ * silently stops offering a sowing a week before the season says it may still
+ * be sown is the product hiding a job that could still be done.
+ *
+ * The counter-argument, that a one-day window reads as pressure rather than
+ * help, is answered by where the date comes from rather than by hiding the job.
+ * The window ends when the crop record's own band ends, and the task already
+ * states that band as its precondition, so a short window reads as the season
+ * closing rather than as the product hurrying anybody.
+ *
+ * Zero rather than absent, because the number is the decision. Raising it is a
+ * decision to let crops lose sowings they could still make, and it should have
+ * to look like one.
+ */
+export const MIN_BAND_CLAMPED_WINDOW_HOURS = 0;
+
 // ---------------------------------------------------------------------------
 // Volume
 // ---------------------------------------------------------------------------

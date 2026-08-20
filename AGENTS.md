@@ -1307,6 +1307,14 @@ Many extension sources publish a seeding rate rather than a distance, such as fo
 `ruleHarvest` cited `harvest.harvest_window_days`, which every record marks `low` because no consulted extension source publishes a picking period in days for a home garden, and the product therefore told nobody to pick anything.
 Where a figure only sets a window bound, fall back to the family's own bound in `WINDOW_BOUNDS_BY_FAMILY` and drop the citation, rather than citing a number the record does not stand behind.
 
+**A job's own window is never allowed to outlive the calendar band it was read from.**
+`WINDOW_BOUNDS_BY_FAMILY` puts a floor under a window so a job is never offered with an impossibly short one to plan around, and that floor is blind to the season: a sowing offered two days before its window shut used to get a whole week, which put a due date on a sowing the product had already decided was too late.
+`windowWithinBand` in `packages/task-engine/src/generate.ts` is the one place that clamps it, and the four families whose timing comes from such a band all go through it: `sow.direct` on either of a crop's two outdoor windows, `sow.indoor`, `sow.succession` and `acquire`.
+A band closes at the end of its own last day rather than at the midnight that starts it, because that last day is a day the rules' own hold gates still offer the job on.
+`transplant` is not one of them and neither is any other family: `plantOutDate` returns the first day the plants may go out and nothing closes it, and every remaining family asks for a fixed run of days from today.
+Where the band leaves less time than the family floor asks for, the clamp wins and the shorter job is offered rather than withheld; `MIN_BAND_CLAMPED_WINDOW_HOURS` is that decision and says why.
+The waiver is a claim rather than a hole in the floor: a candidate carries `window_clamped_to_band`, and the validator relaxes the floor only for one that does.
+
 **One species is one record, and every record says what kind of flower it opens.**
 The linter refuses two records sharing a `scientific_name`, so courgette holds Cucurbita pepo and the winter types are a separate species in `squash.yaml`.
 `flower_sexes` is answered by every crop: `[perfect]` where one flower carries both halves, and `[male, female]` in the order they open where the sexes are separate.

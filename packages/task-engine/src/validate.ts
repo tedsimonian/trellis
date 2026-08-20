@@ -1,5 +1,6 @@
 import {
   ENUM_DEFINITIONS,
+  MIN_BAND_CLAMPED_WINDOW_HOURS,
   TASK_VOLUME_CAPS,
   WEEKLY_RELEASE_CAP_BY_TIME_BUDGET,
   WEEKLY_RELEASE_WINDOW_DAYS,
@@ -176,14 +177,31 @@ function rejectForSlots(
   );
 }
 
+/**
+ * The shortest window this candidate may carry, in hours.
+ *
+ * Its family's own floor, unless the candidate says a calendar band cut it
+ * short. Four families read their timing from a band the season closes, and at
+ * the end of one of those bands the floor and the band disagree; the band wins,
+ * and `MIN_BAND_CLAMPED_WINDOW_HOURS` is what the floor becomes when it does.
+ * That is the whole of the waiver: the ceiling below still applies, and so does
+ * the check that the window has any time in it at all.
+ */
+function windowFloorFor(candidate: TaskCandidate): number {
+  return candidate.window_clamped_to_band === true
+    ? MIN_BAND_CLAMPED_WINDOW_HOURS
+    : WINDOW_BOUNDS_BY_FAMILY[candidate.family].minHours;
+}
+
 /** Window sanity: a length its family permits, and a start before its end. */
 function rejectForWindow(candidate: TaskCandidate): string | null {
   const bounds = WINDOW_BOUNDS_BY_FAMILY[candidate.family];
+  const floor = windowFloorFor(candidate);
   const hours =
     (candidate.window_end.getTime() - candidate.window_start.getTime()) / MILLISECONDS_PER_HOUR;
   if (hours <= 0) return 'the window ends before it starts';
-  if (hours < bounds.minHours || hours > bounds.maxHours) {
-    return `a ${candidate.family} window must be ${String(bounds.minHours)} to ${String(bounds.maxHours)} hours and this one is ${hours.toFixed(0)}`;
+  if (hours < floor || hours > bounds.maxHours) {
+    return `a ${candidate.family} window must be ${String(floor)} to ${String(bounds.maxHours)} hours and this one is ${hours.toFixed(0)}`;
   }
   return null;
 }
