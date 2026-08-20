@@ -1366,8 +1366,25 @@ It stops at the earlier of the crop's own sowing window closing and the last sow
 `planting_status` has two halves: `planned` is a crop chosen with nothing in the ground, which is the state a `sow.direct` or `sow.indoor` job is generated for, and `active` is growing, which is the state the other fourteen rules are generated for.
 `apps/app/src/season/sown.ts` is the join, `season/use-sown.ts` is the wiring, and `SownPlantings` in `app.tsx` is where it is mounted, inside the season and below the answer log because it reads both.
 It is derived from the answer log rather than accumulated, so replaying the log reaches the same garden and nothing has to remember that it ran.
-The stage a sowing enters is read off the crop record's own `entry_condition` and never moved by arithmetic; the captain's narrow bridge of 19 August 2026 stops at the first stage, so the spine after it still does not advance.
+The stage a sowing enters is read off the crop record's own `entry_condition` and never moved by arithmetic; `stageEnteredByCompleting` in the engine's stage machine is the shared reader for that, so the bridge and the walk cannot disagree about what a completed job means.
 It reaches the account through `set_planting_sown` in `0023_a_seed_in_the_ground.sql`, carried by the garden edits publisher rather than by the answer outbox; see "A completion cannot travel as a task status" above.
+
+**The spine is walked by `packages/task-engine/src/stage.ts`, and it advances on what is known rather than on what is likely.**
+`standingOn(crop, planting, on)` walks a crop's `stages` from where the planting stands, and `advancedPlanting` is the same answer as a planting.
+Three of the six entry-condition kinds are used by the catalogue: `task_completed`, `elapsed_days` and `user_observation`.
+Only `elapsed_days` needs nobody, so only it moves a planting here; the other two are named by `waitingOn` rather than filled in.
+`typical_duration_days` sits on every stage and would make a plausible substitute, and using it would be the product claiming a plant had germinated because the average one would have.
+The three kinds no record uses are answered `no_reader` for the same reason: arithmetic written against no real spine could not be checked against one.
+
+Two callers apply it and they apply it to different things.
+`replaySeason` grows each planting as it walks the days, so a plan reaches the work a later stage asks for instead of freezing every plant at the stage it held on the first morning.
+`apps/app/src/season/grown.ts`, wired by `season/use-growth.ts` and mounted as `GrowingPlants` in `app.tsx`, moves the stored planting as real days pass, which is what the Garden tab draws and where the next rebuild starts counting from.
+The device half deliberately does not rebuild the plan, because the engine already planned the advance.
+
+**Nothing in the product asks a `user_observation` question, and every one of the 35 records gates its second stage on one.**
+So no planting can reach any stage past its first without a gardener answering something nobody has been asked, and all 36 of the catalogue's `elapsed_days` gates sit at position three or later.
+`voice-confirmation.html` rules its own card out for this: a question that needs the gardener to walk outside and look "is a task with a window like any other task, and it is scheduled rather than asked".
+The surface is a design request rather than an omission in the code; `docs/design-requests/2026-08-20-asking-what-the-plant-looks-like.md` states what is being asked for and the three decisions behind it.
 
 **Where a seed went is a fact about the planting, and `plantings.raised_under_cover` is where it is kept.**
 `isUnderCover` answers true for the stage immediately before planting out, and on every earlier stage it reads the planting's own `raised_under_cover`, falling back to `sowing.propagation_methods` where nothing has said.

@@ -33,6 +33,7 @@ import { SeasonProvider, useSeasonStore } from './use-season';
 const PLANT = 'plant';
 const ADD = 'add';
 const BOTH = 'both';
+const GROWN = 'grown';
 const READY = 'ready';
 
 /** The purpose the one-tick test sets, which is not what the seeded space carries. */
@@ -40,6 +41,19 @@ const OTHER_PURPOSE = 'flowers';
 
 /** The day the second bed is added on, which is one day into the committed season. */
 const ADDED_ON = dayAt(1);
+
+/**
+ * The day the garden is grown to, which is the first of the committed season.
+ *
+ * Its radish entered `seedling` a week before that day and its record enters
+ * `vegetative` seven days later, so day one is a day that really does move a
+ * plant. A day that moved nothing would let the one-tick claim below pass while
+ * proving nothing at all.
+ */
+const GROWN_ON = dayAt(0);
+
+/** The planting that moves on that day, and where it starts. */
+const GROWING = 'planting-radish-first';
 
 /** A plan under a real weekly band, which is the only kind a rebuild can move work in. */
 const CAPPED: WireSeededSeason = { ...SEEDED_SEASON, timeBudget: REPLAN_BUDGET };
@@ -109,8 +123,22 @@ function Probe(): React.JSX.Element {
         }}
         testID={BOTH}
       />
+      <Pressable
+        onPress={() => {
+          store.setPurpose(SEEDED_SEASON.spaces[0]?.id ?? '', OTHER_PURPOSE);
+          store.grow(GROWN_ON);
+        }}
+        testID={GROWN}
+      />
     </>
   );
+}
+
+/** Where one planting stands in the most recent write. */
+function stageWritten(plantingId: string): string | undefined {
+  return lastWritten()
+    .spaces.flatMap((space) => space.plantings)
+    .find((planting) => planting.id === plantingId)?.current_stage_key;
 }
 
 /**
@@ -210,5 +238,43 @@ describe('the gardener adding a second space', () => {
     // purpose out of it would have thrown the bed away.
     expect(lastWritten().spaces[0]?.purpose).toBe(OTHER_PURPOSE);
     expect(lastWritten().spaces.at(-1)?.id).toBe(SECOND_BED);
+  });
+});
+
+describe('the days passing under a garden', () => {
+  it('keeps a plant grown in the same tick as an answer', async () => {
+    await open();
+    await fireEvent.press(screen.getByTestId(PLANT));
+    await fireEvent.press(screen.getByTestId(GROWN));
+
+    await waitFor(() => {
+      expect(stageWritten(GROWING)).toBe('vegetative');
+    });
+
+    // Both changes, from one press, which is the only shape that can catch a
+    // setter built out of the render it was drawn in. The seeded artefact stands
+    // this planting at `seedling`, so the stage above is the day's work and not
+    // the fixture's.
+    expect(lastWritten().spaces[0]?.purpose).toBe(OTHER_PURPOSE);
+    expect(
+      SEEDED_SEASON.spaces
+        .flatMap((space) => space.plantings)
+        .find((planting) => planting.id === GROWING)?.current_stage_key,
+    ).toBe('seedling');
+  });
+
+  it('leaves the plan exactly as the engine built it', async () => {
+    await open();
+    await fireEvent.press(screen.getByTestId(PLANT));
+    await fireEvent.press(screen.getByTestId(GROWN));
+
+    await waitFor(() => {
+      expect(stageWritten(GROWING)).toBe('vegetative');
+    });
+
+    // A plant growing is not a rebuild. `replaySeason` already walked the spine
+    // as it made this plan, so the work the later stage asks for is on the day
+    // the gardener opens and there is nothing here to re-plan.
+    expect(lastWritten().days).toStrictEqual(CAPPED.days);
   });
 });

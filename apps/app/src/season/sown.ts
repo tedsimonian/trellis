@@ -1,5 +1,6 @@
 import type { CropStage } from '@trellis/crop-schema/pure';
 import type { GardenSpace, Planting, StageKey, TaskCandidate, TaskFamily } from '@trellis/domain';
+import { stageEnteredByCompleting } from '@trellis/task-engine';
 
 import { candidatesById, type Season } from '../day/season';
 import type { WireSeededSeason } from '../generated/seeded-season';
@@ -89,12 +90,6 @@ interface SowingJob {
   readonly plantingId: string;
 }
 
-/** Whether a stage is entered by completing one particular task family. */
-function entersOnCompleting(stage: CropStage, family: TaskFamily): boolean {
-  const condition = stage.entry_condition;
-  return condition.kind === 'task_completed' && condition.family === family;
-}
-
 /** Whether a stage is entered by completing a sowing of either kind. */
 function entersOnASowing(stage: CropStage): boolean {
   const condition = stage.entry_condition;
@@ -121,7 +116,7 @@ function stageSowingEnters(
   stages: readonly CropStage[],
   family: TaskFamily,
 ): CropStage | undefined {
-  return stages.find((stage) => entersOnCompleting(stage, family)) ?? stages.find(entersOnASowing);
+  return stageEnteredByCompleting(stages, family) ?? stages.find(entersOnASowing);
 }
 
 /** The sowing job a completed candidate is, or null where it is not one. */
