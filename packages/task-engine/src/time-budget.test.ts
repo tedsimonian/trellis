@@ -22,11 +22,18 @@ import { APRIL_DATES, contextAt, forecastFrom, planting } from './fixtures.test-
  */
 
 /**
- * One radish bed with four plantings at four stages, which is the garden that
- * produces more candidates than any cap will pass.
+ * One radish bed with four growing plantings at four stages, which is the garden
+ * that produces more candidates than any cap will pass.
  *
  * The same fixture the volume cap tests use, for the same reason: a garden that
  * generates three candidates could not tell a cap of two from a cap of ten.
+ *
+ * **Every plant is already growing, and that is load bearing.** The budget is
+ * only a claim about work the cap may withhold, and
+ * `WITHHOLDING_COST_BY_FAMILY` says a sowing is not that work. A `planned`
+ * planting in this bed would put a sowing and the seed job that funds it outside
+ * the budget entirely, so the fixture would measure the exemption rather than
+ * the band.
  *
  * @param overrides - The budget, and how much of it has already been spent.
  * @returns How many tasks were released, and why each drop happened.
@@ -42,7 +49,7 @@ async function releasedFrom(overrides: {
   const context = await contextAt(
     '2027-04-15',
     [
-      planting({ id: 'p1', crop_slug: 'radish' }),
+      planting({ id: 'p1', crop_slug: 'radish', status: 'active', current_stage_key: 'harvest' }),
       planting({ id: 'p2', crop_slug: 'radish', status: 'active', current_stage_key: 'seedling' }),
       planting({
         id: 'p3',
@@ -110,7 +117,12 @@ describe('the weekly time budget', () => {
     const context = await contextAt(
       '2027-04-15',
       [
-        planting({ id: 'p1', crop_slug: 'radish' }),
+        planting({
+          id: 'p1',
+          crop_slug: 'radish',
+          status: 'active',
+          current_stage_key: 'harvest',
+        }),
         planting({
           id: 'p2',
           crop_slug: 'radish',

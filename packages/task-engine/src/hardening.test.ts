@@ -2,6 +2,7 @@ import {
   BASE_URGENCY_BY_FAMILY,
   HARDENING_FULL_DAY_HOURS,
   NOTIFICATION_POLICY,
+  TASK_VOLUME_CAPS,
   addDays,
   differenceInDays,
   formatIsoDate,
@@ -389,10 +390,13 @@ describe('what a day of the run is allowed to displace', () => {
     );
   });
 
-  it('loses to a frost tonight when the day has room for only one card', async () => {
-    // A garden with two jobs in it and room for one. The plants already in the
-    // ground are the ones a frost can reach, and covering them is the only thing
-    // on this list that cannot be done tomorrow instead.
+  it('goes out beside a frost tonight when the day has room for only one card', async () => {
+    // A garden with two jobs in it and room for one. Covering the plants in the
+    // ground takes the room, because urgency still decides the order; the day of
+    // the run goes out anyway, because the chain counts confirmed days, so a day
+    // the cap took is a day added to the fortnight and a day the plants go out
+    // later. The captain settled on 20 August 2026 that the cap may not make
+    // that choice, and this is the day it used to make it on.
     const context = await dayIn(
       '2027-04-21',
       [boughtPlant(), boughtPlant({ id: 'in-the-ground', current_stage_key: 'vegetative' })],
@@ -405,7 +409,7 @@ describe('what a day of the run is allowed to displace', () => {
             temperature_max_c: 14,
           },
         ]),
-        releasedToday: 2,
+        releasedToday: TASK_VOLUME_CAPS.maxReleasedPerSpacePerDay - 1,
       },
     );
     const { validated, judged } = validateCandidates(
@@ -413,10 +417,9 @@ describe('what a day of the run is allowed to displace', () => {
       generateCandidates(context).candidates,
     );
 
-    expect(validated.map((row) => row.family)).toEqual(['frost.protect']);
-    expect(judged.find((row) => row.candidate.family === 'harden_off')?.reason).toContain(
-      'already had',
-    );
+    // The frost is still first, because urgency still decides the order.
+    expect(validated.map((row) => row.family)).toEqual(['frost.protect', 'harden_off']);
+    expect(judged.find((row) => row.candidate.family === 'harden_off')?.reason).toBeNull();
   });
 
   it('says nothing about covering a tray that is still indoors', async () => {

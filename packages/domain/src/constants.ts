@@ -578,6 +578,137 @@ export const TASK_VOLUME_CAPS = {
 } as const;
 
 /**
+ * What the volume cap costs the garden when it withholds a job of this family.
+ *
+ * The cap is one number for every kind of work, and until 20 August 2026 that
+ * number decided which plants a gardener kept. Measured on nine crops in one
+ * outdoor bed with every card answered: one fourteen-day hardening run took
+ * eighty-six days, and under glass three of the nine stood at `planned` after
+ * two hundred and forty-five days because only three indoor sowing cards were
+ * ever released for the seven crops that needed one. Each of those three grows
+ * and crops perfectly when it is the only plant in the bed, so it was contention
+ * and not the crops.
+ *
+ * So every family answers one question here, and `validateCandidates` reads the
+ * answer rather than carrying a list of exceptions: **what does the garden lose
+ * when this job is withheld for volume?**
+ *
+ * Keyed on the family, so a value added to `data/enums/task_family.yaml` fails
+ * to typecheck until somebody has said what withholding it costs. That is the
+ * same shape `FAMILIES_FUNDED_BY_SUPPLY` uses in the task engine and for the
+ * same reason: a table a new family must answer cannot be a table a new family
+ * forgets to join.
+ *
+ * It is not the urgency ladder and does not replace it.
+ * `BASE_URGENCY_BY_FAMILY` decides which job a gardener is handed first; this
+ * decides which jobs may be dropped at all. A hardening-off day is low urgency
+ * and unwithholdable at the same time, and both are true for the same reason: it
+ * is a small job that has to happen today.
+ */
+export type WithholdingCost =
+  /**
+   * A day, and the cap may take it.
+   *
+   * The job comes back tomorrow, it is the same job, and what the plant has lost
+   * is a day of watering or a day of standing untied. That is the cost the
+   * weekly time budget was designed to trade against.
+   */
+  | 'a_day'
+  /**
+   * The plant, and the cap may not take it.
+   *
+   * Either the job is the one gate a plant's whole season stands behind, or the
+   * day it withholds is a day that is never given back. The promise onboarding
+   * step 6 makes is about how much the product asks of a gardener, not about how
+   * many plants they are allowed to keep.
+   */
+  | 'the_plant'
+  /**
+   * The plant, and the cap takes it anyway, because the family raises one card
+   * per plant for a single act.
+   *
+   * The honest answer for the two weather interrupts today. A frost night in a
+   * nine-plant polytunnel is one job - close the vents, throw the fleece over -
+   * and the engine raises nine cards for it, one per planting. Exempting that
+   * was measured on 20 August 2026: frost cards went from 58 to 281 over one
+   * season, the questions that move a plant along its spine fell from 11 to 1,
+   * and a garden that had picked from six of nine plants picked from none and
+   * lost two. So the cap stays on it and the loss stays real.
+   *
+   * **It is a grouping defect and not a cap decision**, and the fix is upstream:
+   * a job about a structure belongs to the space rather than to each plant under
+   * it. On the day one frost night is one card, this becomes `the_plant` and
+   * nothing else changes.
+   */
+  | 'the_plant_once_it_is_one_card';
+
+export const WITHHOLDING_COST_BY_FAMILY: Readonly<Record<TaskFamily, WithholdingCost>> = {
+  // A seed that goes in three weeks late is a crop that does not finish, and
+  // past the sowing window it is no crop at all. Nothing downstream of it can
+  // fire either: most of the engine's rules generate from a planting that is
+  // growing, so a withheld sowing withholds the whole season with it.
+  'sow.indoor': 'the_plant',
+  'sow.direct': 'the_plant',
+  // The run is a chain of confirmed days, so a day withheld is a day added to
+  // the run and a day the plants go out later. It is never made up, and a run
+  // the cap keeps starving does not finish: eighty-six days for a fortnight,
+  // measured. `BASE_URGENCY_BY_FAMILY` says a missed day costs a day, and that
+  // is true of a day the gardener declined, which is one day and their own
+  // choice. This is the other case.
+  harden_off: 'the_plant',
+  // One forecast night is what kills a tender plant and there is no second
+  // chance the next morning, so the cost really is the plant. See the third
+  // answer above for why the cap still takes it.
+  'frost.protect': 'the_plant_once_it_is_one_card',
+  // The other end of the same temperature range, grouped the same way and for
+  // the same reason: shading a run of hot days is one act over a whole bed.
+  'heat.protect': 'the_plant_once_it_is_one_card',
+  // Everything below comes back tomorrow as the same job.
+  //
+  // A watering missed is a dry day; the cadence is a rate and the next card
+  // carries the same figure. This is the family the caps were designed around
+  // and it is deliberately still capped.
+  'water.outdoor': 'a_day',
+  'water.indoor': 'a_day',
+  'water.greenhouse': 'a_day',
+  // Thinning, staking, pinching and pollinating all have windows measured in
+  // weeks, so a day off the front of one costs a day of it.
+  thin: 'a_day',
+  support: 'a_day',
+  'prune.pinch': 'a_day',
+  pollinate: 'a_day',
+  'light.adjust': 'a_day',
+  // Planting out and potting on are both a move the plant is ready for rather
+  // than a day it cannot miss. The window runs from the frost-anchored date to
+  // the end of the season, the card comes back tomorrow carrying the same job,
+  // and the frost anchor is what stops the move happening too early. A week of
+  // them costs a week of the growing season, which is days.
+  transplant: 'a_day',
+  pot_on: 'a_day',
+  // A picking put off is a picking. Some crops go over, which is a day of
+  // quality rather than a plant.
+  harvest: 'a_day',
+  // The design system settles this one in the urgency ladder's own words:
+  // sowing the next batch three days late costs three days and nothing else.
+  // It is also the job the cap is meant to drop first.
+  'sow.succession': 'a_day',
+  // An acquisition is dated backwards from the job it funds and opens one whole
+  // acquisition window before it, so a day off the front of that lead time is a
+  // day. It reaches the unwithholdable jobs the other way, through funding: see
+  // `unwithholdableIn` in the task engine, where a funder inherits what it pays
+  // for rather than claiming an answer of its own.
+  acquire: 'a_day',
+  // Statements and questions. Missing one leaves the record open, which is
+  // exactly what the confirmation card already tells the gardener it costs.
+  'greenhouse.condition': 'a_day',
+  'greenhouse.vent': 'a_day',
+  'greenhouse.read': 'a_day',
+  'observe.confirm': 'a_day',
+  // The plant is already finished. Clearing it a day later costs the bed a day.
+  end_of_life: 'a_day',
+};
+
+/**
  * How long "a week" is, for the budget below.
  *
  * A trailing seven days ending at the instant the pass runs, and not a calendar
@@ -755,14 +886,17 @@ export const BASE_URGENCY_BY_FAMILY: Readonly<Record<TaskFamily, Urgency>> = {
   // next batch three days late costs three days and nothing else.
   'sow.succession': 2,
   // A rung below `transplant`, and below `minimumDigestUrgency`, for the same
-  // reason a succession sowing sits there. One day of hardening off, missed, is
-  // recoverable: the chain counts from the last day the gardener confirmed, so
-  // the run finishes a day later and the plants go out a day later, and nothing
-  // is lost but the day. A frost, a closing sowing window and an acquisition
-  // deadline are none of them recoverable, so the volume cap must drop a
-  // hardening day before it drops any of those. It also keeps a fortnight of
-  // small daily jobs out of the digest entirely, which matters: the whole
-  // notification budget is one push a day, and a run of these would spend it.
+  // reason a succession sowing sits there. One day of hardening off that the
+  // gardener declined is one day: the chain counts from the last day they
+  // confirmed, so the run finishes a day later and nothing is lost but the day.
+  // It also keeps a fortnight of small daily jobs out of the digest entirely,
+  // which matters: the whole notification budget is one push a day, and a run
+  // of these would spend it.
+  //
+  // Being low here is not permission to drop it. Ordering is what this table
+  // decides; what may be dropped at all is `WITHHOLDING_COST_BY_FAMILY`, which
+  // answers `the_plant` for this family, because a day the cap withholds is a
+  // day nobody chose and a run the cap keeps starving does not finish.
   harden_off: 2,
   'water.outdoor': 2,
   'water.indoor': 2,

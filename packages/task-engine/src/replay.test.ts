@@ -47,11 +47,28 @@ beforeAll(async () => {
 /** The crops each bed is planted with, chosen because all three generate work in April. */
 const SOWN: readonly string[] = ['radish', 'lettuce', 'carrot'];
 
-/** One bed, planted with all three. */
+/**
+ * One bed, with all three already growing.
+ *
+ * **Growing rather than planned, and that is load bearing.** Every budget claim
+ * below is a claim about work the cap may withhold, and
+ * `WITHHOLDING_COST_BY_FAMILY` puts a sowing and the trip that pays for it
+ * outside the cap altogether. A bed of `planned` plantings would therefore
+ * measure the exemption rather than the shared week.
+ */
 function bed(id: string): GardenSpace {
   return outdoorSpaceNamed(
     id,
-    SOWN.map((slug) => planting({ id: `${id}-${slug}`, crop_slug: slug })),
+    SOWN.map((slug) =>
+      planting({
+        id: `${id}-${slug}`,
+        crop_slug: slug,
+        status: 'active',
+        current_stage_key: 'seedling',
+        stage_entered_on: '2027-04-10',
+        started_on: '2027-04-05',
+      }),
+    ),
   );
 }
 

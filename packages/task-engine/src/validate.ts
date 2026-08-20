@@ -5,6 +5,7 @@ import {
   WEEKLY_RELEASE_CAP_BY_TIME_BUDGET,
   WEEKLY_RELEASE_WINDOW_DAYS,
   WINDOW_BOUNDS_BY_FAMILY,
+  WITHHOLDING_COST_BY_FAMILY,
   type JudgedCandidate,
   type SlotValue,
   type TaskCandidate,
@@ -69,6 +70,7 @@ function reject(
   context: GenerationContext,
   candidate: TaskCandidate,
   accepted: readonly TaskCandidate[],
+  unwithholdable: ReadonlySet<TaskCandidate>,
 ): string | null {
   const template = TEMPLATES_BY_ID.get(candidate.template_id);
   if (template === undefined) {
@@ -89,7 +91,7 @@ function reject(
     () => rejectForGreenhouseProvenance(candidate, crop),
     () => rejectForHeatProvenance(candidate, crop),
     () => rejectForDuplicate(context, candidate, accepted),
-    () => rejectForVolume(context, accepted),
+    () => (unwithholdable.has(candidate) ? null : rejectForVolume(context, accepted)),
   ]);
 }
 
@@ -340,7 +342,61 @@ function weeklyBudgetReason(
   );
 }
 
-/** The volume cap, which makes reasonable task volume a guarantee rather than a judgement. */
+/**
+ * The candidates in this pass the volume cap may not withhold.
+ *
+ * Two readings and the second is the whole of the reason this is a set rather
+ * than a predicate. The first is the family's own answer in
+ * `WITHHOLDING_COST_BY_FAMILY`: a sowing and a hardening-off day each answer
+ * `the_plant`, so neither may be dropped for volume. Nothing else here decides
+ * which families those are, and the two weather interrupts are deliberately not
+ * among them; that table says why.
+ *
+ * The second is funding. An acquisition costs a day of lead time on its own
+ * account, so it answers `a_day`; but a sowing nobody has the seed for is a
+ * sowing that cannot happen, and releasing the one without the other would hand
+ * the gardener a job they have no way to do. So **a funder inherits what it pays
+ * for**. That is the mechanism PR 210 already built for ordering, read once more
+ * here rather than a second mechanism written beside it: `fundsJob` is the same
+ * one spelling of which plants one acquisition speaks for, so the job that funds
+ * a sowing and the job a gardener closes to settle it cannot come apart.
+ *
+ * Nothing funds an acquisition, which is what keeps this a line rather than a
+ * knot: the second walk can only ever add acquisitions, and an acquisition it
+ * adds can never make a third candidate exempt.
+ *
+ * @param context - The same context the generator ran against.
+ * @param candidates - Candidates in generation order.
+ * @returns The candidates the caps must let through.
+ */
+function unwithholdableIn(
+  context: GenerationContext,
+  candidates: readonly TaskCandidate[],
+): ReadonlySet<TaskCandidate> {
+  const unwithholdable = new Set(
+    candidates.filter((one) => WITHHOLDING_COST_BY_FAMILY[one.family] === 'the_plant'),
+  );
+  const funded = [...unwithholdable];
+  for (const candidate of candidates) {
+    if (unwithholdable.has(candidate)) continue;
+    if (funded.some((job) => fundsJob(context.space, candidate, job))) {
+      unwithholdable.add(candidate);
+    }
+  }
+  return unwithholdable;
+}
+
+/**
+ * The volume cap, which makes reasonable task volume a guarantee rather than a
+ * judgement.
+ *
+ * All four gates, and the caller decides whether this candidate is subject to
+ * them at all. They are one thing rather than four: each of them withholds a job
+ * because of how many other jobs there are, and a plant lost to the weekly
+ * budget is as lost as a plant lost to the per-day cap. Measured on the
+ * nine-crop bed, the budget is the gate that binds: it refused four hundred and
+ * eighty-one hardening-off days and the per-day cap refused none of them.
+ */
 function rejectForVolume(
   context: GenerationContext,
   accepted: readonly TaskCandidate[],
@@ -427,6 +483,13 @@ function orderForRelease(
  * recorded: silent truncation would read as "we covered everything" when it did
  * not.
  *
+ * **What the cap may drop is a second question from what order it drops in**,
+ * and `unwithholdableIn` is the answer to it. A job whose family says
+ * withholding it costs the plant is judged on every other check here and then
+ * released whatever the counts say. It is still counted once it is out, so it
+ * spends the day's room on the jobs that come after it; the exemption is a
+ * refusal to lose a plant, not a licence to ignore the promise.
+ *
  * @param context - The same context the generator ran against.
  * @param candidates - Candidates in generation order.
  * @returns The candidates that survived, and a judgement for every one.
@@ -436,11 +499,12 @@ export function validateCandidates(
   candidates: readonly TaskCandidate[],
 ): ValidationResult {
   const ordered = orderForRelease(context, candidates);
+  const unwithholdable = unwithholdableIn(context, candidates);
   const validated: TaskCandidate[] = [];
   const judged: JudgedCandidate[] = [];
 
   for (const candidate of ordered) {
-    const reason = reject(context, candidate, validated);
+    const reason = reject(context, candidate, validated, unwithholdable);
     if (reason === null) {
       validated.push(candidate);
       judged.push({ candidate, status: 'validated', reason: null });
