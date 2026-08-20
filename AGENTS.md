@@ -668,6 +668,13 @@ The frame never grows and there is no pan or zoom: a July scene is drawn in the 
 The captain settled the shape on 2026-08-14 and reversed the size cap on 2026-08-17.
 `garden-plot.html`'s own `viewBox` is the shape, so `plotScene` returns the card's height and never the sum of its rows; a small garden gets more ground under it rather than a shorter picture.
 A garden too big for the box re-packs into more, smaller columns rather than growing the box, which is what `packToFit` in `apps/app/src/garden/plot.ts` does: the column count is the only lever, because a container's height is scaled from its column's width.
+
+**Every figure inside that box is read off a card scene, and the card wins where the scale disagrees.**
+The first row of containers stands 14 under the ground layer, not a spacing step, because `garden-plot.html`, `garden-scale.html`'s rung one and its rung three all draw 14.
+A pot is drawn 62 of the 72 unit column it is packed into and its body tapers from a shoulder of 58 to a foot of 43, which is `garden-plot.html`'s own path.
+A tray stays two columns even though `garden-scale.html` draws one 312 of a scene 332 wide, because that container is a cold frame holding four seed trays and the vocabulary has no cold frame; widening it drops one of the two trays off an indoor sill.
+The sun sits at 0.62 of the scene over a space facing the midday sun, which two cards draw to the digit and neither states in words.
+Each of those is a named constant in `plot.ts` citing the scene it came from; read the card before moving one.
 There is no height ceiling any more: `sceneWidth` in `apps/app/src/layout/width.ts` answers the width and the height follows it through the fixed shape, so the picture is 388 by 256.44 on the reference phone and 603 by 398.53 on the captain's unfolded panel.
 How tall a scene may get on a wide screen is an open captain decision and nothing bounds it here.
 One scene serves both sizes and `drawnAs` is the only thing that changes between them: a thumbnail stands a couple of plants per container instead of the whole bed, because the same geometry shrunk to 57dp drew a plant five pixels across and said nothing was growing there at all.
