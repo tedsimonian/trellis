@@ -673,8 +673,8 @@ export const propagationMethodSchema = z.enum(PROPAGATION_METHOD_VALUES);
  * What the gardener has said about already owning one kind of supply. The have-or-need mark the
  * design system puts on the container spec card, in the vocabulary the engine reads: a
  * specification nobody has confirmed is a document, and the mark is what turns it into a job. Three
- * states, because unknown is not the same as fine. Its database column arrives with the slice that
- * first writes a planting at run time.
+ * states, because unknown is not the same as fine. Stored a row at a time in
+ * `planting_supply_marks`, keyed on the plant and the supply together.
  */
 export const READINESS_MARK_VALUES = ['have_it', 'need_it', 'not_said'] as const;
 
@@ -2736,12 +2736,12 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
   },
   readiness_mark: {
     name: 'readiness_mark',
-    scope: 'engine',
+    scope: 'shared',
     valueType: 'string',
-    postgresType: null,
+    postgresType: 'readiness_mark',
     ordered: false,
     summary:
-      'What the gardener has said about already owning one kind of supply. The have-or-need mark the design system puts on the container spec card, in the vocabulary the engine reads: a specification nobody has confirmed is a document, and the mark is what turns it into a job. Three states, because unknown is not the same as fine. Its database column arrives with the slice that first writes a planting at run time.',
+      'What the gardener has said about already owning one kind of supply. The have-or-need mark the design system puts on the container spec card, in the vocabulary the engine reads: a specification nobody has confirmed is a document, and the mark is what turns it into a job. Three states, because unknown is not the same as fine. Stored a row at a time in `planting_supply_marks`, keyed on the plant and the supply together.',
     values: [
       {
         value: 'have_it',
@@ -3332,9 +3332,9 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
   },
   supply_kind: {
     name: 'supply_kind',
-    scope: 'engine',
+    scope: 'shared',
     valueType: 'string',
-    postgresType: null,
+    postgresType: 'supply_kind',
     ordered: false,
     summary:
       'The kinds of thing a gardener has to get hold of before a coming job can happen. Closed because the acquisition rule switches exhaustively on it: a value with no rule and no template would be a need the product knows about and never states. It is deliberately about supplies and never about where they come from, per design system amendment A10.',

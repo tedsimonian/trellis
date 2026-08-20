@@ -1,4 +1,12 @@
-import type { Container, GardenSpace, Planting, SpacePurpose, StageKey } from '@trellis/domain';
+import type {
+  Container,
+  GardenSpace,
+  Planting,
+  ReadinessMark,
+  SpacePurpose,
+  StageKey,
+  SupplyKind,
+} from '@trellis/domain';
 
 /**
  * Everything about a garden the gardener already has that the account has not
@@ -147,6 +155,17 @@ export type GardenEdit =
       readonly on: string;
     }
   | {
+      readonly kind: 'mark';
+      /** The space the plant stands in, which is what names the row. */
+      readonly spaceId: string;
+      /** The plant the answer is about, by the identifier the device knows it by. */
+      readonly plantingId: string;
+      /** Which kind of thing the gardener answered about. */
+      readonly supply: SupplyKind;
+      /** What they said, which is what stands. */
+      readonly mark: ReadinessMark;
+    }
+  | {
       readonly kind: 'stage';
       /** The space the plant stands in, which is what names the row. */
       readonly spaceId: string;
@@ -210,6 +229,31 @@ export interface PublishedAnswers extends GardenAnswers {
    * the two rather than both.
    */
   readonly stages: Readonly<Record<string, StageKey>>;
+  /**
+   * What the account is known to have been told the gardener owns, keyed on the
+   * plant and the supply together.
+   *
+   * Never taken from the garden, only from a send that landed, for the reason
+   * the two above are not: a planting is written into the account with nothing
+   * said about any supply, whichever flow wrote it, so the account holding one
+   * is something only a send can establish.
+   */
+  readonly marks: Readonly<Record<string, ReadinessMark>>;
+}
+
+/**
+ * The key one mark is recorded under, which is the plant and the supply.
+ *
+ * A plant carries an answer per kind of supply, so a key of the plant alone
+ * would let saying the pot is here be read as saying the seed is. That was the
+ * exact shape of the store this replaced.
+ *
+ * @param plantingId - The plant.
+ * @param supply - The kind of thing.
+ * @returns The key.
+ */
+function markKey(plantingId: string, supply: SupplyKind): string {
+  return `${plantingId}:${supply}`;
 }
 
 /** Nothing known, which is what a run that has never seen the garden starts with. */
@@ -220,6 +264,7 @@ export const NOTHING_PUBLISHED: PublishedAnswers = {
   covers: {},
   sown: {},
   stages: {},
+  marks: {},
 };
 
 /**
@@ -437,6 +482,44 @@ function coverOwed(
 }
 
 /**
+ * Whatever this plant owes the account about what the gardener already has.
+ *
+ * One per supply the plant carries an answer for, and none for a plant nobody
+ * has said anything about, which is every plant until the gardener marks one off
+ * or answers the job asking them to get it.
+ *
+ * Never taken as read from the garden, for the reason a seed in the ground is
+ * not: a planting is written into the account with nothing said about any
+ * supply, so the account holding a mark is something only a send establishes.
+ * That costs one request per answer on the first run that has never sent one,
+ * and it buys the thing this whole road is for: a gardener who marks a seed job
+ * off with no signal still has the answer in their garden, and the next launch
+ * carries it rather than quietly deciding it has already been carried.
+ *
+ * @param space - The space it stands in.
+ * @param planting - The plant, which is the record the answers live on.
+ * @param known - What the account is known to hold.
+ * @returns The edits, or nothing.
+ */
+function marksOwed(
+  space: GardenSpace,
+  planting: Planting,
+  known: PublishedAnswers,
+): readonly (GardenEdit | null)[] {
+  return planting.supply_marks.map((row) =>
+    known.marks[markKey(planting.id, row.supply)] === row.mark
+      ? null
+      : {
+          kind: 'mark' as const,
+          spaceId: space.id,
+          plantingId: planting.id,
+          supply: row.supply,
+          mark: row.mark,
+        },
+  );
+}
+
+/**
  * What one plant owes: the seed going in, where it went, how far it has got,
  * and the count.
  *
@@ -463,6 +546,7 @@ function plantOwes(
     coverOwed(space, planting, known),
     stageOwed(space, planting, known),
     countOwed(space, planting, known),
+    ...marksOwed(space, planting, known),
   ];
 }
 
@@ -524,6 +608,11 @@ function withPublishedEdit(known: PublishedAnswers, edit: GardenEdit): Published
       return { ...known, sown: { ...known.sown, [edit.plantingId]: edit.on } };
     case 'stage':
       return { ...known, stages: { ...known.stages, [edit.plantingId]: edit.stageKey } };
+    case 'mark':
+      return {
+        ...known,
+        marks: { ...known.marks, [markKey(edit.plantingId, edit.supply)]: edit.mark },
+      };
   }
 }
 
@@ -587,5 +676,9 @@ export function knownAfter(
     // gives: a plant is written into the account standing where it stood then,
     // which says nothing about what the gardener has seen since.
     stages: known.stages,
+    // The same again. A plant is written into the account with nothing said
+    // about any supply, so the account holding an answer about one is something
+    // only a send says.
+    marks: known.marks,
   });
 }

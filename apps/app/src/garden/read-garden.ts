@@ -39,14 +39,17 @@ const READ_TIMEOUT_MS = 10_000;
  * `locations!inner` because a space with no place cannot be planned for at all.
  * The containers and the plantings come back as the embedded arrays the space
  * owns, and `crops!inner(slug)` is the one join that turns a planting's crop
- * identity back into the slug a curated record is keyed on. Nothing here is a
- * column the read policies do not already allow.
+ * identity back into the slug a curated record is keyed on. What the gardener
+ * already has comes back the same way, embedded on the plant it is about,
+ * because the acquisition family reads it and a garden restored without it
+ * would ask for every packet of seed again. Nothing here is a column the read
+ * policies do not already allow.
  */
 const GARDEN_COLUMNS = [
   'id,name,exposure,placement,purpose,aspect_degrees,sun_hours_estimate,shade_level,grow_light,created_at',
   'locations!inner(id,label,latitude,longitude,timezone,country,admin1,source,climate_cell_key)',
   'containers(id,kind,label,depth_cm,volume_l,growing_medium,quantity)',
-  'plantings(id,container_id,cultivar,quantity,source,status,current_stage_key,stage_entered_at,started_at,planting_year_index,raised_under_cover,crops!inner(slug))',
+  'plantings(id,container_id,cultivar,quantity,source,status,current_stage_key,stage_entered_at,started_at,planting_year_index,raised_under_cover,crops!inner(slug),planting_supply_marks(supply,mark))',
 ].join(',');
 
 /** The greenhouse columns, which are the ones the domain's own profile carries. */

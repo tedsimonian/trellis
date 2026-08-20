@@ -1,4 +1,4 @@
-import type { ReadinessMark, UnitPreferences } from '@trellis/domain';
+import type { UnitPreferences } from '@trellis/domain';
 import { useState } from 'react';
 
 import {
@@ -15,7 +15,6 @@ import {
   statusSeason,
   type StatusFixture,
 } from './harness-garden';
-import { nextMark, withMark, type SupplyMarks } from './marks';
 import { gardenScreen } from './screen';
 import { useGarden as useRealGarden, type GardenHandle } from './use-garden.ts';
 import type { Season } from '../day/season';
@@ -215,7 +214,6 @@ function harnessGardenFor(which: HarnessGarden): Garden {
 function useFixtureGarden(units: UnitPreferences, which: HarnessGarden): GardenHandle {
   const [openSpaceId, setOpenSpaceId] = useState<string | null>(null);
   const [atIndex, setAtIndex] = useState(false);
-  const [marks, setMarks] = useState<SupplyMarks>({});
   const [counting, setCounting] = useState<string | null>(null);
 
   const garden = harnessGardenFor(which);
@@ -231,7 +229,6 @@ function useFixtureGarden(units: UnitPreferences, which: HarnessGarden): GardenH
       units,
       openSpaceId,
       atIndex,
-      marks,
       // Nothing is answered on a fixture garden. The harness photographs the
       // garden the design system's own cards are drawn on, and every job on it
       // is still asking; an answer log here would be a state no card states.
@@ -245,8 +242,11 @@ function useFixtureGarden(units: UnitPreferences, which: HarnessGarden): GardenH
     openIndex: () => {
       setAtIndex(true);
     },
-    mark: (plantingId: string, current: ReadinessMark) => {
-      setMarks(withMark(marks, plantingId, nextMark(current)));
+    mark: () => {
+      // The fixture garden is a constant and the mark now lives on the planting
+      // in it, so a tap moves nothing. Each of the three mark states is
+      // photographed by the fixture that already states it, and a run never has
+      // to see one change; the same stub `count` below carries.
     },
     counting,
     openCount: (plantingId: string) => {

@@ -15,6 +15,7 @@ import {
   postContainerLabel,
   postPlantingCount,
   postPlantingCover,
+  postSupplyMark,
   postPlantingSown,
   postPlantingStage,
   postSpaceName,
@@ -75,6 +76,7 @@ const STEPS = {
   setSown: postPlantingSown,
   setStage: postPlantingStage,
   setCover: postPlantingCover,
+  setMark: postSupplyMark,
 };
 
 /** What one instance of this hook remembers between runs. */

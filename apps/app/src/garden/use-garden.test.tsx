@@ -3,14 +3,13 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { Text } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { MARKS_KEY } from '../device-keys';
+import { SEASON_KEY } from '../device-keys';
+import type { WireSeededSeason } from '../generated/seeded-season';
 import { RecordProvider } from '../record/provider';
 import { ThemeProvider } from '../theme';
-import { loadSeason } from '../day/season';
-import { SeededSeasonProvider } from '../use-season.test-helper';
+import { SEEDED_SEASON } from '../generated/seeded-season';
 import { Pressable } from '../ui/pressable';
-import { gardenOf } from './garden';
-import { type SupplyMarks } from './marks';
+import { SeasonProvider, useSeasonStore } from '../use-season';
 import { useGarden } from './use-garden';
 
 /**
@@ -18,9 +17,15 @@ import { useGarden } from './use-garden';
  *
  * Finding 9 of the code-practices audit of 2026-08-10. `mark` used to fold the
  * new mark into the set the card was drawn from, so a second mark in the same
- * tick started from the set before the first and erased it, in React state and
- * in device storage alike. The audit's own words: it is one "mark all" button,
- * one undo or one batched retry away from being real.
+ * tick started from the set before the first and erased it. The audit's own
+ * words: it is one "mark all" button, one undo or one batched retry away from
+ * being real.
+ *
+ * The claim survived the mark moving off this hook and onto the planting on
+ * 20 August 2026, and so does the test. The fold is the season store's now, and
+ * what is proved here is that the tab's own tap goes through it: the store folds
+ * from what React holds, so two taps in one tick keep both answers in the garden
+ * and in the write that follows it.
  *
  * The plantings are the gardener's real ones rather than invented ids, because a
  * mark against a planting that does not exist would prove the store works and
@@ -34,10 +39,9 @@ const READY = 'ready';
 /** Stated rather than read off the device, because nothing here reads a figure. */
 const UNITS: UnitPreferences = { length: 'metric', temperature: 'celsius' };
 
-/** Two plantings out of the seeded garden, which is what a card would be marking. */
-const [FIRST_PLANTING, SECOND_PLANTING] = gardenOf(loadSeason()).spaces.flatMap((space) =>
-  space.plantings.map((planting) => planting.id),
-);
+/** The space the two plants stand in, and the two plants, out of the seeded garden. */
+const SPACE = SEEDED_SEASON.spaces[0];
+const [FIRST_PLANTING, SECOND_PLANTING] = (SPACE?.plantings ?? []).map((planting) => planting.id);
 
 /**
  * The theme, fixed rather than resolved.
@@ -83,8 +87,8 @@ function Probe(): React.JSX.Element {
       <Pressable
         testID={BOTH}
         onPress={() => {
-          garden.mark(FIRST_PLANTING ?? '', 'not_said');
-          garden.mark(SECOND_PLANTING ?? '', 'not_said');
+          garden.mark(SPACE?.id ?? '', FIRST_PLANTING ?? '', 'not_said');
+          garden.mark(SPACE?.id ?? '', SECOND_PLANTING ?? '', 'not_said');
         }}
       />
     </>
@@ -92,70 +96,77 @@ function Probe(): React.JSX.Element {
 }
 
 /**
- * The marks in the most recent write.
+ * The probe, once the device has answered with a garden.
  *
- * The key is asserted here rather than in each test: every write in this file is
- * the same store, and one under another key would be a different defect.
- *
- * @returns What was written.
+ * `useGarden` reads the season rather than the handle, because every screen
+ * behind the tab bar is drawn on one and none of them has anything true to draw
+ * without it. So the gate belongs above it here exactly as `app.tsx` puts it
+ * above the tab shell.
  */
-function lastWrittenMarks(): SupplyMarks {
-  const call = storage.setItem.mock.calls.at(-1);
-  expect(call?.[0]).toBe(MARKS_KEY);
-  return JSON.parse(String(call?.[1])) as SupplyMarks;
+function Gate(): React.JSX.Element | null {
+  return useSeasonStore().season === null ? null : <Probe />;
+}
+
+/** The season in the most recent write to the season's own key. */
+function lastSeason(): WireSeededSeason {
+  const call = storage.setItem.mock.calls.filter((made) => made[0] === SEASON_KEY).at(-1);
+  expect(call).toBeDefined();
+  return JSON.parse(String(call?.[1])) as WireSeededSeason;
+}
+
+/** Which plants the last stored garden says the gardener has the container for. */
+function ownedContainers(): readonly string[] {
+  return lastSeason()
+    .spaces.flatMap((space) => space.plantings)
+    .filter((planting) =>
+      planting.supply_marks.some((row) => row.supply === 'container' && row.mark === 'have_it'),
+    )
+    .map((planting) => planting.id);
+}
+
+/** Mounts the probe on the seeded garden and waits for the device to answer. */
+async function open(): Promise<void> {
+  await render(
+    <ThemeProvider>
+      <RecordProvider>
+        <SeasonProvider>
+          <Gate />
+        </SeasonProvider>
+      </RecordProvider>
+    </ThemeProvider>,
+  );
+  await waitFor(() => {
+    expect(screen.getByTestId(READY)).toHaveTextContent('ready');
+  });
 }
 
 beforeEach(() => {
   storage.getItem.mockReset();
   storage.setItem.mockReset();
-  storage.getItem.mockResolvedValue(JSON.stringify({}));
+  storage.getItem.mockImplementation((key) =>
+    Promise.resolve(key === SEASON_KEY ? JSON.stringify(SEEDED_SEASON) : null),
+  );
   storage.setItem.mockResolvedValue(undefined);
 });
 
 describe('the gardener marking two plants in one tick', () => {
-  it('keeps both, on the device', async () => {
+  it('keeps both, in the garden and on the device', async () => {
     // The garden the app opens on has to have two plants in it for this to be a
     // test of anything.
     expect(SECOND_PLANTING).toBeDefined();
 
-    await render(
-      <ThemeProvider>
-        <RecordProvider>
-          <SeededSeasonProvider>
-            <Probe />
-          </SeededSeasonProvider>
-        </RecordProvider>
-      </ThemeProvider>,
-    );
-    await waitFor(() => {
-      expect(screen.getByTestId(READY)).toHaveTextContent('ready');
-    });
-
+    await open();
     await fireEvent.press(screen.getByTestId(BOTH));
 
     await waitFor(() => {
-      expect(lastWrittenMarks()).toStrictEqual({
-        [String(FIRST_PLANTING)]: 'have_it',
-        [String(SECOND_PLANTING)]: 'have_it',
-      });
+      expect(ownedContainers()).toStrictEqual([String(FIRST_PLANTING), String(SECOND_PLANTING)]);
     });
   });
 
   it('writes nothing until a plant is marked', async () => {
-    await render(
-      <ThemeProvider>
-        <RecordProvider>
-          <SeededSeasonProvider>
-            <Probe />
-          </SeededSeasonProvider>
-        </RecordProvider>
-      </ThemeProvider>,
-    );
-    await waitFor(() => {
-      expect(screen.getByTestId(READY)).toHaveTextContent('ready');
-    });
+    await open();
 
     // What was just read is what the device already holds.
-    expect(storage.setItem).not.toHaveBeenCalled();
+    expect(storage.setItem.mock.calls.filter((made) => made[0] === SEASON_KEY)).toStrictEqual([]);
   });
 });

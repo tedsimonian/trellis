@@ -3,15 +3,16 @@ import {
   WINDOW_BOUNDS_BY_FAMILY,
   addDays,
   mediaForContainer,
-  readinessMarkFor,
   type Container,
   type GrowingMedium,
+  type SupplyKind,
   type SupportRequired,
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import type { GenerationContext, ResolvedPlanting } from './context.js';
 import { hardeningOffOpens, indoorSowWindow, nextSowWindow, plantOutDate } from './dates.js';
+import { supplyGroupKey, wantsSupply } from './supply.js';
 
 /** Hours in one day, for reading a window bound stated in hours back as days. */
 const HOURS_PER_DAY = 24;
@@ -212,13 +213,6 @@ function sowingOpensFor(context: GenerationContext, crop: CropRecord): SowingSta
   return open ?? starts[starts.length - 1] ?? null;
 }
 
-/** A planting that still has to be started, and whose gardener has not said they are stocked. */
-function wantsSupply(item: ResolvedPlanting, supply: SupplyNeed['supply']): boolean {
-  return (
-    item.planting.status === 'planned' && readinessMarkFor(item.planting, supply) !== 'have_it'
-  );
-}
-
 /** What one crop's planned plantings amount to: one date, one planting to hang it on, one count. */
 interface CropWideNeed {
   /** The planting whose own start date is the earliest, which is the one the task names. */
@@ -274,11 +268,7 @@ function seedNeeds(
   context: GenerationContext,
   items: readonly ResolvedPlanting[],
 ): readonly SupplyNeed[] {
-  return needsPerCrop(
-    items,
-    (item) => item.planting.source === 'seed' && wantsSupply(item, 'seed'),
-    (group) => seedNeedFor(context, group),
-  );
+  return needsPerCrop(items, 'seed', (group) => seedNeedFor(context, group));
 }
 
 /** Everything one crop's planned sowings imply about seed, as one need. */
@@ -350,21 +340,27 @@ function finalPositionFor(context: GenerationContext, crop: CropRecord): SowingS
  * and in how the need is built, and in nothing else.
  *
  * @param items - Every planting paired with its crop record.
- * @param wanted - Which plantings this supply is outstanding for.
+ * @param supply - The kind of thing being got hold of, which is what keys the group.
  * @param build - How one crop's group becomes a need, or null when it cannot.
+ * @param alsoWanted - A gate the planting alone cannot answer, such as whether
+ *        the crop is ever staked. Everything a planting can answer for itself is
+ *        `wantsSupply`, in `supply.ts`, so the rule that raises a job and the
+ *        reader that works out what a job covered cannot disagree.
  * @returns One need per crop that produced one.
  */
 function needsPerCrop(
   items: readonly ResolvedPlanting[],
-  wanted: (item: ResolvedPlanting) => boolean,
+  supply: SupplyKind,
   build: (group: readonly ResolvedPlanting[]) => SupplyNeed | null,
+  alsoWanted: (item: ResolvedPlanting) => boolean = () => true,
 ): readonly SupplyNeed[] {
   const byCrop = new Map<string, ResolvedPlanting[]>();
   for (const item of items) {
-    if (!wanted(item)) continue;
-    const group = byCrop.get(item.crop.slug) ?? [];
+    if (!wantsSupply(item.planting, supply) || !alsoWanted(item)) continue;
+    const key = supplyGroupKey(item.planting, supply);
+    const group = byCrop.get(key) ?? [];
     group.push(item);
-    byCrop.set(item.crop.slug, group);
+    byCrop.set(key, group);
   }
 
   const needs: SupplyNeed[] = [];
@@ -389,8 +385,9 @@ function supportNeeds(
 ): readonly SupplyNeed[] {
   return needsPerCrop(
     items,
-    (item) => item.crop.suitability.support_required !== 'none' && wantsSupply(item, 'support'),
+    'support',
     (group) => supportNeedFor(context, group),
+    (item) => item.crop.suitability.support_required !== 'none',
   );
 }
 
@@ -430,11 +427,7 @@ function plantNeeds(
   context: GenerationContext,
   items: readonly ResolvedPlanting[],
 ): readonly SupplyNeed[] {
-  return needsPerCrop(
-    items,
-    (item) => item.planting.source === 'seedling' && wantsSupply(item, 'plant'),
-    (group) => plantNeedFor(context, group),
-  );
+  return needsPerCrop(items, 'plant', (group) => plantNeedFor(context, group));
 }
 
 /** Everything one crop's bought plantings imply, as one need. */
@@ -534,10 +527,11 @@ function growingMediumNeeds(
 ): readonly SupplyNeed[] {
   const byContainer = new Map<string, ResolvedPlanting[]>();
   for (const item of items) {
-    if (!wantsSupply(item, 'growing_medium')) continue;
-    const group = byContainer.get(item.planting.container_id) ?? [];
+    if (!wantsSupply(item.planting, 'growing_medium')) continue;
+    const key = supplyGroupKey(item.planting, 'growing_medium');
+    const group = byContainer.get(key) ?? [];
     group.push(item);
-    byContainer.set(item.planting.container_id, group);
+    byContainer.set(key, group);
   }
 
   const needs: SupplyNeed[] = [];

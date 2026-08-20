@@ -1,6 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { Forecast, GardenSpace, Planting, SpacePurpose } from '@trellis/domain';
+import type {
+  Forecast,
+  GardenSpace,
+  Planting,
+  ReadinessMark,
+  SpacePurpose,
+  SupplyKind,
+} from '@trellis/domain';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 
 import {
@@ -11,13 +18,21 @@ import {
   withPlantingCount,
   withSpaceName,
   withSpacePurpose,
+  withSupplyMarked,
   type Season,
 } from './day/season';
 import { SEASON_KEY } from './device-keys';
 import type { WireSeededSeason } from './generated/seeded-season';
 import { withGrowth } from './season/grown';
 import { withObservations, type Observation } from './season/observed';
-import { reforecastSeason, replannedSeason, resownSeason, restagedSeason } from './season/replan';
+import {
+  reforecastSeason,
+  replannedSeason,
+  resownSeason,
+  restagedSeason,
+  restockedSeason,
+} from './season/replan';
+import { withStockings, type Stocking } from './season/stocked';
 import { forecastStillReaches, withSowings, type Sowing } from './season/sown';
 
 /**
@@ -127,6 +142,43 @@ export interface SeasonHandle {
    * `season/use-sown.ts` is the only caller.
    */
   readonly sow: (sowings: readonly Sowing[], today: string) => void;
+  /**
+   * Records that the gardener now has what a job was asking them to get, and
+   * rebuilds the plan without it.
+   *
+   * The one write in the product that can close an acquisition job for good. The
+   * card says "mark it off once it is here, and this job closes" and nothing
+   * wrote the mark, so the job was re-released every morning its window covered.
+   * The engine has read the mark since the family was built; this is the answer
+   * reaching it. See `season/stocked.ts`.
+   *
+   * The stored forecast rather than a fresh one, for the reason `sow` takes one:
+   * a seed job is answered in a shed or a shop rather than at a desk.
+   *
+   * `season/use-stocked.ts` is the only caller.
+   */
+  readonly stock: (stockings: readonly Stocking[], today: string) => void;
+  /**
+   * Records what the gardener said about owning one thing for one plant.
+   *
+   * The have-or-need mark from the container spec card, which used to be kept in
+   * a store of its own on the device and keyed on the plant alone. The engine
+   * reads a mark per plant *and per supply*, off the planting, so the store was a
+   * second answer to a question the garden was already holding, in a shape the
+   * engine could not read. There is one now, and this is the write to it.
+   *
+   * The plan is deliberately not rebuilt. The only supply the Garden tab marks is
+   * the container, no rule in the engine reads that one, and rebuilding a whole
+   * season on each tap of a card would replay the summer a dozen times over for
+   * a plan that cannot change. A mark that does move the plan arrives through
+   * `stock` instead, which rebuilds.
+   */
+  readonly setSupplyMark: (
+    spaceId: string,
+    plantingId: string,
+    supply: SupplyKind,
+    mark: ReadinessMark,
+  ) => void;
   /**
    * Moves plants the gardener has just looked at on to their next stage, and
    * rebuilds the plan around them.
@@ -366,6 +418,27 @@ export function SeasonProvider({
     setWire((current) => (current === null ? current : withSown(current, sowings, today)));
   };
 
+  // Folded in the same way, and for the reason `sow` is: the stockings were
+  // worked out from the season the render was drawn with, so a plant already
+  // carrying the mark has to be left alone here rather than re-marked and
+  // re-planned. `withStockings` is what hands the same season back.
+  const stock = (stockings: readonly Stocking[], today: string): void => {
+    setWire((current) => (current === null ? current : withStocked(current, stockings, today)));
+  };
+
+  // Folded in the same way, so a gardener who marks two cards inside one tick
+  // keeps both answers rather than only the second.
+  const setSupplyMark = (
+    spaceId: string,
+    plantingId: string,
+    supply: SupplyKind,
+    mark: ReadinessMark,
+  ): void => {
+    setWire((current) =>
+      current === null ? current : withSupplyMarked(current, spaceId, plantingId, supply, mark),
+    );
+  };
+
   // Folded in the same way, and for the reason `sow` is: the observations were
   // worked out from the season the render was drawn with, so a plant that has
   // already moved on has to be left alone here rather than moved twice.
@@ -411,6 +484,8 @@ export function SeasonProvider({
         addSpace,
         addPlanting,
         sow,
+        stock,
+        setSupplyMark,
         observe,
         grow,
         refreshForecast,
@@ -508,6 +583,40 @@ function withSown(
     spaces: sown.spaces,
     crops: new Map(Object.entries(sown.crops)),
     forecast: sown.forecast,
+    today,
+  });
+}
+
+/**
+ * The season with the gardener's answer on it, and the plan rebuilt without the
+ * job that answer closed.
+ *
+ * The same two steps `withSown` takes and the same order, for the same reasons:
+ * what the gardener said they have is a fact about their shed and survives
+ * whatever else is true, while a rebuild needs weather reaching forward from
+ * today. A season whose forecast has run out therefore comes back marked with
+ * its old plan still standing, and the next fresh forecast rebuilds around it.
+ *
+ * Nothing to do leaves the season exactly as it was, which is what stops a write
+ * and a rebuild firing on an answer that moved nothing.
+ *
+ * @param current - The season as it stands.
+ * @param stockings - What the answer log says the gardener now has.
+ * @param today - Today, as the phone's own calendar states it.
+ * @returns The season to store.
+ */
+function withStocked(
+  current: WireSeededSeason,
+  stockings: readonly Stocking[],
+  today: string,
+): WireSeededSeason {
+  const stocked = withStockings(current, stockings);
+  if (stocked === current || !forecastStillReaches(stocked, today)) return stocked;
+  return restockedSeason({
+    wire: stocked,
+    spaces: stocked.spaces,
+    crops: new Map(Object.entries(stocked.crops)),
+    forecast: stocked.forecast,
     today,
   });
 }

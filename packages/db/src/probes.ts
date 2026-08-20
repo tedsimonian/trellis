@@ -2131,22 +2131,7 @@ const NO_SUCH_ROW = '99999999-9999-4999-8999-999999999998';
  * behind them takes no change at all, for the reason it takes no plant.
  */
 async function probeGardenEdits(db: PGlite): Promise<ProbeResult[]> {
-  await asOwner(db);
-  const space = await idOf(
-    db,
-    `SELECT s.id::text AS id FROM garden_spaces s
-       JOIN locations l ON l.id = s.location_id
-      WHERE s.profile_id = '${PROFILE_A}' AND l.label = '${PROBE_PLACE}'
-        AND s.name = '${PROBE_GARDEN.space.name}'
-      ORDER BY s.created_at LIMIT 1;`,
-  );
-  // The radish that bed was set up with, told apart from the plant added to it
-  // afterwards by the column the flow decided.
-  const planting = await idOf(
-    db,
-    `SELECT id::text AS id FROM plantings
-      WHERE garden_space_id = '${space}' AND source = 'seed' LIMIT 1;`,
-  );
+  const { space, planting } = await theBedWithASeedIn(db);
 
   await signedOut(db);
   const anonymousPurpose = await probe(
@@ -2290,6 +2275,121 @@ async function probeGardenEdits(db: PGlite): Promise<ProbeResult[]> {
     counted('plantings: every other group keeps what it held', 'rejected', otherGroups),
     archivedPurpose,
     archivedCount,
+  ];
+}
+
+/**
+ * What the gardener already has, which is the answer that closes a seed job.
+ *
+ * The acquisition family refuses to raise a job for a supply marked `have_it`,
+ * and until 20 August 2026 nothing anywhere wrote one, so a seed job the
+ * gardener had satisfied came back every morning its window covered.
+ *
+ * What is proved here is the privilege model the answer travels under, which is
+ * the one every other per-person write in this schema keeps. That the signed-in
+ * role holds no INSERT on the table at all, so the function is the only door.
+ * That the row is reached through the space that holds the plant, because a
+ * planting carries no profile of its own, and that a hand-made request naming
+ * somebody else's plant is refused in the same words one naming nothing gets.
+ * That saying it twice is the same row rather than a second one, because this
+ * is what the gardener has rather than a history of what they have said. And
+ * that a bed they have put behind them takes no answer at all, for the reason it
+ * takes no plant.
+ */
+async function probeSupplyMarks(db: PGlite): Promise<ProbeResult[]> {
+  const { space, planting } = await theBedWithASeedIn(db);
+
+  await signedOut(db);
+  const anonymous = await probe(
+    db,
+    'set_supply_mark: no session at all',
+    'rejected',
+    `SELECT set_supply_mark('${planting}', 'seed', 'have_it');`,
+  );
+
+  await signIn(db, PROFILE_B);
+  const stranger = await probe(
+    db,
+    'set_supply_mark: a plant belonging to somebody else',
+    'rejected',
+    `SELECT set_supply_mark('${planting}', 'seed', 'have_it');`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const nowhere = await probe(
+    db,
+    'set_supply_mark: a plant nothing at all names',
+    'rejected',
+    `SELECT set_supply_mark('${NO_SUCH_ROW}', 'seed', 'have_it');`,
+  );
+  const direct = await probe(
+    db,
+    'planting_supply_marks: the phone writes what it has itself',
+    'rejected',
+    `INSERT INTO planting_supply_marks (planting_id, supply, mark)
+       VALUES ('${planting}', 'seed', 'have_it');`,
+  );
+  const said = await probe(
+    db,
+    'set_supply_mark: the gardener says they have the seed for their own plant',
+    'allowed',
+    `SELECT set_supply_mark('${planting}', 'seed', 'have_it');`,
+  );
+  const changedMind = await probe(
+    db,
+    'set_supply_mark: the gardener finds the packet empty and takes it back',
+    'allowed',
+    `SELECT set_supply_mark('${planting}', 'seed', 'need_it');`,
+  );
+  const readsOwn = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM planting_supply_marks
+      WHERE planting_id = '${planting}' AND supply = 'seed' AND mark = 'need_it';`,
+  );
+
+  await signIn(db, PROFILE_B);
+  const strangerReads = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM planting_supply_marks
+      WHERE planting_id = '${planting}';`,
+  );
+
+  await asOwner(db);
+  const onlyOneRow = await countRows(
+    db,
+    `SELECT (count(*) = 1)::int::text AS count FROM planting_supply_marks
+      WHERE planting_id = '${planting}' AND supply = 'seed';`,
+  );
+  const otherSupplies = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM planting_supply_marks
+      WHERE planting_id = '${planting}' AND supply <> 'seed';`,
+  );
+
+  await db.exec(`UPDATE garden_spaces SET archived_at = now() WHERE id = '${space}';`);
+  await signIn(db, PROFILE_A);
+  const archived = await probe(
+    db,
+    'set_supply_mark: a plant in a bed they have put behind them',
+    'rejected',
+    `SELECT set_supply_mark('${planting}', 'container', 'have_it');`,
+  );
+  await asOwner(db);
+  await db.exec(`UPDATE garden_spaces SET archived_at = NULL WHERE id = '${space}';`);
+  await db.exec(`DELETE FROM planting_supply_marks WHERE planting_id = '${planting}';`);
+
+  return [
+    anonymous,
+    stranger,
+    nowhere,
+    direct,
+    said,
+    changedMind,
+    counted('planting_supply_marks: the gardener reads what they said', 'allowed', readsOwn),
+    counted('planting_supply_marks: a stranger reads it', 'rejected', strangerReads),
+    counted('planting_supply_marks: saying it twice is one row', 'allowed', onlyOneRow),
+    counted('planting_supply_marks: no other supply was answered', 'rejected', otherSupplies),
+    archived,
   ];
 }
 
@@ -2491,12 +2591,14 @@ async function probeGardenNaming(db: PGlite): Promise<ProbeResult[]> {
 }
 
 /**
- * The bed the three plant probes work on, and the seed standing in it.
+ * The bed the plant probes work on, and the seed standing in it.
  *
- * One reading rather than three. `probePlantingSown` puts the seed in the
- * ground, `probePlantingCover` says where it was raised and `probePlantingStage`
- * moves it along its spine, so all three are about the same plant in the same
- * bed and each one used to find it again for itself.
+ * One reading rather than one per probe. `probePlantingSown` puts the seed in
+ * the ground, `probePlantingCover` says where it was raised, `probePlantingStage`
+ * moves it along its spine, `probeGardenEdits` changes what the gardener said
+ * about it and `probeSupplyMarks` says whether they have what it needs, so all
+ * five are about the same plant in the same bed and each one used to find it
+ * again for itself.
  *
  * Read as the owning role, because the point is to name the row rather than to
  * prove anything about who may see it. Each probe signs in for itself
@@ -3451,6 +3553,7 @@ export async function runProbes(): Promise<ProbeReport> {
       ...(await probeSecondSpace(db)),
       ...(await probeAddSpace(db)),
       ...(await probeGardenEdits(db)),
+      ...(await probeSupplyMarks(db)),
       ...(await probeGardenNaming(db)),
       ...(await probePlantingSown(db)),
       ...(await probePlantingCover(db)),

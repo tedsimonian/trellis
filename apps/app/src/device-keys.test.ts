@@ -9,7 +9,6 @@ import {
   DEVICE_KEYS,
   GARDEN_IDENTITIES_KEY,
   GARDENER_KEYS,
-  MARKS_KEY,
   MEASURED_CELLS_KEY,
   OUTBOX_KEY,
   SEASON_KEY,
@@ -189,7 +188,6 @@ describe('the registry against the app source', () => {
       [
         ANSWER_LOG_KEY,
         GARDEN_IDENTITIES_KEY,
-        MARKS_KEY,
         MEASURED_CELLS_KEY,
         OUTBOX_KEY,
         SEASON_KEY,
@@ -214,13 +212,14 @@ describe('forgetGardenerState', () => {
     expect([...held]).toStrictEqual([THEME_CHOICE_KEY]);
   });
 
-  it('carries the four keys the walkthrough of 2026-08-17 found surviving', () => {
-    // Named rather than counted, because these four are the finding itself: a
-    // season, a diary, a set of answers and the sending bookkeeping, all shown
-    // to whoever signed in next.
+  it('carries the keys the walkthrough of 2026-08-17 found surviving', () => {
+    // Named rather than counted, because these are the finding itself: a season,
+    // a diary, a set of answers and the sending bookkeeping, all shown to
+    // whoever signed in next. What the gardener owns was a key of its own until
+    // 20 August 2026 and is now on the plantings, so it leaves inside the
+    // season rather than beside it.
     expect(GARDENER_KEYS).toContain(SEASON_KEY);
     expect(GARDENER_KEYS).toContain(ANSWER_LOG_KEY);
-    expect(GARDENER_KEYS).toContain(MARKS_KEY);
     expect(GARDENER_KEYS).toContain(OUTBOX_KEY);
   });
 

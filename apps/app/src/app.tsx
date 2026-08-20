@@ -22,6 +22,7 @@ import { useForecastRefresh } from './season/use-forecast-refresh';
 import { useGrowingPlants } from './season/use-growth';
 import { useObservedPlantings } from './season/use-observed';
 import { useSownPlantings } from './season/use-sown';
+import { useStockedSupplies } from './season/use-stocked';
 import { SystemBars } from './system-bars';
 import { ThemeProvider, useScheme, useThemed } from './theme';
 import { useHeadPadding } from './ui/screen-edges';
@@ -231,6 +232,25 @@ function SownPlantings(): null {
 }
 
 /**
+ * What the gardener has just got hold of reaching the garden, wherever they said so.
+ *
+ * A component that draws nothing, for the reason `ForecastRefresh` is one: the
+ * question is about the app rather than about a screen. An acquisition job is
+ * answered on the day and again from the task detail view behind it, and the
+ * card promises in as many words that marking it off closes the job, so the
+ * answer has to reach the season wherever it was given or the job comes back the
+ * next morning.
+ *
+ * It sits beside `SownPlantings` and reads the same two stores. See
+ * `season/use-stocked.ts`, which is the wiring, and `season/stocked.ts`, which is
+ * the rule.
+ */
+function StockedSupplies(): null {
+  useStockedSupplies();
+  return null;
+}
+
+/**
  * The plants the gardener has just looked at, wherever they answered.
  *
  * A component that draws nothing, for the reason `ForecastRefresh` is one: the
@@ -346,6 +366,7 @@ function SignedIn({ session }: { readonly session: Session }): React.JSX.Element
         <PushRegistration />
         <SeasonProvider>
           <SownPlantings />
+          <StockedSupplies />
           <ObservedPlantings />
           <GrowingPlants />
           <ForecastRefresh />

@@ -654,6 +654,18 @@ export const heldPlantingSchema = z.object({
   /** Null on every planting written before the column existed, which is an answer. */
   raised_under_cover: z.boolean().nullable(),
   /**
+   * The embedded `planting_supply_marks` rows, which PostgREST hands over as an
+   * array.
+   *
+   * What the gardener has said about already owning each kind of supply for this
+   * plant. Absent on a plant nobody has said anything about, which is every
+   * plant until they mark one off or answer the job asking them to get it, so
+   * the array is empty rather than the field being missing.
+   */
+  planting_supply_marks: z
+    .array(z.object({ supply: z.string().min(1), mark: z.string().min(1) }))
+    .default([]),
+  /**
    * The embedded `crops` row, which PostgREST hands over as an object.
    *
    * The slug and nothing else. A planting names its crop by identity in the
@@ -810,12 +822,18 @@ function containerFrom(row: z.infer<typeof heldContainerSchema>): unknown {
 /**
  * One planting, as the domain states it.
  *
- * Four fields have no column to come back from. `hardening_off_days_done`,
- * `last_hardened_off_on`, `last_watered_on` and `supply_marks` are all things a
- * gardener answers on the day, and the slice that first writes a planting at run
- * time is where their columns arrive; `plantingSchema` says so on each of them.
- * They take the domain's own defaults here rather than being guessed at, which
- * means a run of hardening off starts again after a reinstall and says so.
+ * Three fields have no column to come back from. `hardening_off_days_done`,
+ * `last_hardened_off_on` and `last_watered_on` are all things a gardener answers
+ * on the day, and the slice that first writes a planting at run time is where
+ * their columns arrive; `plantingSchema` says so on each of them. They take the
+ * domain's own defaults here rather than being guessed at, which means a run of
+ * hardening off starts again after a reinstall and says so.
+ *
+ * `supply_marks` was the fourth until 20 August 2026. It has a table of its own
+ * now, and it had to: the acquisition family refuses to raise a job for a supply
+ * marked `have_it`, so a mark that did not come back would put every seed job
+ * the gardener had already dealt with back on their list the day they signed in
+ * on another handset.
  */
 function plantingFrom(row: z.infer<typeof heldPlantingSchema>): unknown {
   return {
@@ -831,6 +849,10 @@ function plantingFrom(row: z.infer<typeof heldPlantingSchema>): unknown {
     ...optional('cultivar', row.cultivar),
     ...optional('raised_under_cover', row.raised_under_cover),
     ...optional('started_on', row.started_at === null ? null : dayOf(row.started_at)),
+    supply_marks: row.planting_supply_marks.map((held) => ({
+      supply: held.supply,
+      mark: held.mark,
+    })),
   };
 }
 

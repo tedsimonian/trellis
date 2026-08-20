@@ -23,7 +23,6 @@ import {
   spaceMeta,
   spaceSummary,
 } from './copy';
-import type { SupplyMarks } from './marks';
 import { nameRows, type NameRow } from './naming';
 import { purposeRow, type PurposeRow } from './purpose';
 import type { Garden } from './garden';
@@ -183,8 +182,6 @@ export interface GardenInput {
   readonly openSpaceId: string | null;
   /** True once the gardener has stepped back up from a space to the index. */
   readonly atIndex: boolean;
-  /** What the gardener has said on this device about owning what a plant needs. */
-  readonly marks: SupplyMarks;
   /**
    * Everything the gardener has answered, which is what says a job is behind
    * them.
@@ -250,7 +247,6 @@ function spaceView(
   context: {
     readonly at: Date;
     readonly units: UnitPreferences;
-    readonly marks: SupplyMarks;
     /** When each planting will next want something, from the season ahead. */
     readonly nextByPlanting: ReadonlyMap<string, string>;
   },
@@ -262,7 +258,7 @@ function spaceView(
   const held = containersNamed(uniformContainerKind(space.containers), containers);
   const tally = plantTally(space, garden.crops);
   const shortlisted = containerRung(containers) === 'asking';
-  const specs = containerSpecs(space, garden.crops, context.units, context.marks);
+  const specs = containerSpecs(space, garden.crops, context.units);
   const quiet = shortlisted ? quietContainers(space, asking, context.nextByPlanting, plants) : [];
 
   return {
@@ -367,7 +363,6 @@ export function gardenScreen(input: GardenInput): GardenScreen {
     space: spaceView(open, input.garden, tasksIn(jobs, open), {
       at,
       units: input.units,
-      marks: input.marks,
       nextByPlanting: nextDayByPlanting(input.season, shown),
     }),
     // Null means no row at all, and an empty list means the row with the add

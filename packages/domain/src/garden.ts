@@ -364,10 +364,10 @@ export type GreenhouseReading = z.infer<typeof greenhouseReadingSchema>;
  * the mark is what turns it into a job, which is why the acquisition rule
  * consults it before it raises anything.
  *
- * A row per supply kind rather than a map, because that is the row a table will
- * hold when a planting is first written at run time, and because a mark carries
- * its own state rather than being present or absent: `not_said` is a genuine
- * third answer and collapsing it into a missing key would lose it.
+ * A row per supply kind rather than a map, because that is the row
+ * `planting_supply_marks` holds, and because a mark carries its own state rather
+ * than being present or absent: `not_said` is a genuine third answer and
+ * collapsing it into a missing key would lose it.
  */
 export const supplyMarkSchema = z.strictObject({
   supply: supplyKindSchema,
@@ -438,9 +438,10 @@ export const plantingSchema = z.strictObject({
    * Zero is the normal state and means the run has not begun.
    *
    * Its database column arrives with the slice that first writes a planting at
-   * run time, which is where `last_watered_on` and `supply_marks` are waiting
-   * too. Nothing writes this table yet, so a column now would be a column with
-   * no writer.
+   * run time, which is where `last_watered_on` is waiting too. `supply_marks`
+   * left that queue on 20 August 2026, because the acquisition family reads it
+   * and a mark the handset lost put every job the gardener had closed back on
+   * their list; see `0028_what_the_gardener_already_has.sql`.
    */
   hardening_off_days_done: z.number().int().nonnegative().default(0),
   /**
@@ -471,6 +472,11 @@ export const plantingSchema = z.strictObject({
    *
    * Empty is the normal state and means nothing has been said about anything,
    * which counts as outstanding rather than as fine.
+   *
+   * Read by `readinessMarkFor`, which the acquisition family consults before it
+   * raises a job, and stored in `planting_supply_marks`. It is written by the
+   * gardener answering the job asking them to get something, and by the
+   * have-or-need mark on the container spec card.
    */
   supply_marks: z.array(supplyMarkSchema).default([]),
 });
@@ -488,6 +494,34 @@ export type Planting = z.infer<typeof plantingSchema>;
  */
 export function readinessMarkFor(planting: Planting, supply: SupplyKind): ReadinessMark {
   return planting.supply_marks.find((row) => row.supply === supply)?.mark ?? 'not_said';
+}
+
+/**
+ * The planting with one supply mark on it.
+ *
+ * The writer beside the reader, so nothing else has to know that the marks are a
+ * list keyed on the supply rather than a map. A supply already carrying that
+ * answer hands the same planting back, which is what keeps a replayed answer log
+ * from rewriting a garden it has already moved.
+ *
+ * `not_said` is stored rather than removed. It is a genuine third answer and the
+ * gardener can only reach it by never having said anything, so nothing writes it
+ * today; storing it keeps the fold total rather than making the absence of a row
+ * mean two things.
+ *
+ * @param planting - The planting the mark sits on.
+ * @param supply - The kind of supply being answered about.
+ * @param mark - What the gardener said.
+ * @returns The planting, or the same one where it already said that.
+ */
+export function withSupplyMark(
+  planting: Planting,
+  supply: SupplyKind,
+  mark: ReadinessMark,
+): Planting {
+  if (readinessMarkFor(planting, supply) === mark) return planting;
+  const others = planting.supply_marks.filter((row) => row.supply !== supply);
+  return { ...planting, supply_marks: [...others, { supply, mark }] };
 }
 
 /**

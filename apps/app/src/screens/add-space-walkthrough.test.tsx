@@ -249,6 +249,8 @@ function storeOf(count: number): SeasonHandle {
     setCount: () => undefined,
     addPlanting: () => undefined,
     sow: () => undefined,
+    stock: () => undefined,
+    setSupplyMark: () => undefined,
     observe: () => undefined,
     grow: () => undefined,
     addSpace: () => undefined,

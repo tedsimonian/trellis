@@ -1,4 +1,4 @@
-import type { SpacePurpose, StageKey } from '@trellis/domain';
+import type { ReadinessMark, SpacePurpose, StageKey, SupplyKind } from '@trellis/domain';
 
 import { supabase } from '../supabase';
 
@@ -10,10 +10,11 @@ import type {
   SetPlantingSownCall,
   SetSpaceNameCall,
   SetSpacePurposeCall,
+  SetSupplyMarkCall,
 } from './publish-edit';
 
 /**
- * The seven calls a change to a garden makes, against the real database.
+ * The eight calls a change to a garden makes, against the real database.
  *
  * All seven are `SECURITY DEFINER` functions that take the profile from the
  * session, because the signed-in role holds no UPDATE privilege on
@@ -185,6 +186,34 @@ export const postPlantingCover: SetPlantingCoverCall = async (
     .rpc('set_planting_raised_under_cover', {
       p_planting: plantingId,
       p_raised: raisedUnderCover,
+    })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+/**
+ * Tells the account what the gardener already has for one plant.
+ *
+ * The answer that closes an acquisition job. The engine refuses to raise one for
+ * a supply marked `have_it`, so a mark that stayed on the handset would let a
+ * sign-out or a reinstall bring every seed job the gardener had already dealt
+ * with straight back; see `0028_what_the_gardener_already_has.sql`.
+ *
+ * @param plantingId - The `plantings` row, by the identity the database minted.
+ * @param supply - Which kind of thing they answered about.
+ * @param mark - The answer that stands.
+ * @returns Whatever Supabase said about it.
+ */
+export const postSupplyMark: SetSupplyMarkCall = async (
+  plantingId: string,
+  supply: SupplyKind,
+  mark: ReadinessMark,
+) => {
+  const { error } = await supabase
+    .rpc('set_supply_mark', {
+      p_planting: plantingId,
+      p_supply: supply,
+      p_mark: mark,
     })
     .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
   return { error };
