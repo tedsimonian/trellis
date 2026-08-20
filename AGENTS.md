@@ -1129,6 +1129,16 @@ A command line run reads it once, because the run ends.
 A phone does not end, so it holds one clock for the whole app, in `createClock`, and reads again on the two events that can make the held instant wrong: the app returning to the foreground, and the phone's own calendar turning over.
 `use-clock.ts` wires that to the real `AppState` and the real timer, and `useDay`, `useGarden` and `useDiary` all take their instant from it, which is what stops two tabs disagreeing about what day it is.
 A screen that reads the clock for itself is the defect that hook exists to prevent.
+
+**The wall clock is read as the gardener's own time of day, and the translation happens in exactly one function.**
+`instantWithinDay` in `apps/app/src/day/calendar.ts` is that function, and it translates a share of a day rather than a time of day.
+The season's days are UTC-bounded because that is what makes a season replayable; the gardener's day is the day where they are standing.
+So the point a screen is drawn at is the share of the gardener's own day that has gone, placed that far into the season's day, which reads the same at the same local time in every timezone and stays inside the day on a spring-forward one.
+Adding a wall-clock time of day to a UTC midnight instead is the defect fixed on 21 August 2026: it only lands in the right place while every window closes on a whole UTC day and every day is twenty-four hours long.
+**A test fixture therefore builds a clock from local parts, never from an ISO `Z` instant**: `localMorningOf` in `apps/app/src/day/season.test-helper.ts`.
+A clock written `2026-08-22T09:30:00.000Z` is half past nine in Greenwich and half past six in the evening in Seoul, so a suite built that way answers a different question on every machine.
+Sweep `TZ=UTC`, `TZ=Asia/Seoul` and `TZ=America/Chicago` when touching anything that reads a date.
+
 The SQL side agrees: `trellis_task_window_state(status, start, end, at)` holds the rule and `task_view` passes `now()` into it.
 
 **A window ends at an instant, and the day the gardener is told is the day before it.**

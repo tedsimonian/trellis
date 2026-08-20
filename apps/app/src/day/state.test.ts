@@ -5,6 +5,7 @@ import {
   METRIC,
   candidateOf,
   forecastOver,
+  localMorningOf,
   seasonOf,
   type CandidateSpec,
 } from './season.test-helper';
@@ -209,7 +210,7 @@ describe('what the app says it could not check', () => {
       inputOf({
         season: loadSeason(),
         today: dayAfterTheRecording,
-        clock: new Date(`${dayAfterTheRecording}T09:30:00.000Z`),
+        clock: localMorningOf(dayAfterTheRecording),
       }),
     );
 
@@ -359,7 +360,7 @@ describe('the four mornings after a job is answered', () => {
       inputOf({
         season: AUGUST,
         today: date,
-        clock: new Date(`${date}T09:30:00.000Z`),
+        clock: localMorningOf(date),
         log: SOWN_ON_THE_21ST,
       }),
     );
@@ -381,7 +382,13 @@ describe('the four mornings after a job is answered', () => {
     // Measured as "The first of two" with "1 more after this" behind it.
     expect(screen.countLine).toBe('The only one today');
     expect(screen.afterLine).toBe('The last one');
-    expect(screen.progress).toStrictEqual([{ kind: 'current', status: 'due' }]);
+    // Ochre, not green, until 21 August 2026, because the clock this stood on
+    // was written as `T09:30:00.000Z` and read as a local time of day: on the
+    // machine it was recorded on that is half past six in the evening, which is
+    // past the three quarters spent that turns the fill. Half past nine in the
+    // morning is under half a day-long window, so green is the answer in every
+    // timezone. The count is what this case is about; the hue rode along on it.
+    expect(screen.progress).toStrictEqual([{ kind: 'current', status: 'growth' }]);
   });
 
   it.each(['2026-08-23', '2026-08-24', '2026-08-25'])(
@@ -404,7 +411,7 @@ describe('the four mornings after a job is answered', () => {
         inputOf({
           season: AUGUST,
           today: date,
-          clock: new Date(`${date}T09:30:00.000Z`),
+          clock: localMorningOf(date),
         }),
       ),
     );

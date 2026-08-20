@@ -27,6 +27,9 @@ import {
   windowDateOf,
 } from './calendar';
 
+/** Milliseconds in one day, for stating where in a day an instant landed. */
+const MILLISECONDS_PER_DAY_IN_TEST = 24 * 60 * 60 * 1000;
+
 describe('the two clocks', () => {
   it('reads the device date off the device, not off UTC', () => {
     // Late on a UTC day is the next day in Seoul and the same day in Chicago,
@@ -51,6 +54,52 @@ describe('the two clocks', () => {
     const at = instantWithinDay('2026-08-12', clock);
 
     expect(at?.toISOString()).toBe('2026-08-12T06:30:15.000Z');
+  });
+
+  it('places the notch at the share of the gardener\u2019s own day that has gone', () => {
+    // The one case where a wall clock and a share of a day part company: a
+    // spring-forward day is twenty-three hours long where a zone observes one,
+    // so half past nine in the morning is eight and a half hours into it rather
+    // than nine and a half. Reading the clock\u2019s hours and minutes and adding
+    // them to a UTC midnight put the notch an hour past where the gardener was
+    // actually standing, and did it only in the zones that shift, so the app
+    // read a different point through the same window in every timezone.
+    const clock = new Date(2026, 2, 8, 9, 30, 0);
+    const dayStart = new Date(2026, 2, 8);
+    // Measured off the calendar rather than off the module under test, so the
+    // two cannot agree with each other about a day that is not twenty-four
+    // hours long.
+    const dayLength = new Date(2026, 2, 9).getTime() - dayStart.getTime();
+    const share = (clock.getTime() - dayStart.getTime()) / dayLength;
+
+    const at = instantWithinDay('2026-03-08', clock);
+
+    expect(at?.getTime()).toBe(
+      Date.UTC(2026, 2, 8) + Math.round(share * MILLISECONDS_PER_DAY_IN_TEST),
+    );
+  });
+
+  it('reads the same point through a day at the same local time in any timezone', () => {
+    // The whole of the timezone contract, stated as the one thing that has to
+    // hold: the answer moves with the gardener\u2019s own clock and with nothing
+    // else. Both of these are half past nine in the morning wherever the
+    // machine running them is standing.
+    const morning = instantWithinDay('2026-08-22', new Date(2026, 7, 22, 9, 30, 0));
+    const evening = instantWithinDay('2026-08-22', new Date(2026, 7, 22, 21, 30, 0));
+
+    expect(morning?.toISOString()).toBe('2026-08-22T09:30:00.000Z');
+    expect(evening?.toISOString()).toBe('2026-08-22T21:30:00.000Z');
+  });
+
+  it('never leaves the day it was asked about', () => {
+    const bounds = dayBounds('2026-08-22');
+
+    for (const hour of [0, 1, 12, 23]) {
+      const at = instantWithinDay('2026-08-22', new Date(2026, 7, 22, hour, 59, 59));
+
+      expect(at?.getTime()).toBeGreaterThanOrEqual(bounds?.from.getTime() ?? 0);
+      expect(at?.getTime()).toBeLessThan(bounds?.to.getTime() ?? 0);
+    }
   });
 
   it('has no instant for something that is not a date', () => {
