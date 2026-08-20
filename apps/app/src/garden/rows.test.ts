@@ -5,6 +5,14 @@ import { FROST_LOW_C, taskOf, type CandidateSpec } from '../day/season.test-help
 import { cropOf, cropsOf, gardenSpaceOf } from './garden.test-helper';
 import { gardenIndex } from './rows';
 
+/** Enough curated crops to give a big space more names than a row will spell out. */
+const MANY_CROPS = cropsOf([
+  cropOf('radish', 'Radish', 'root'),
+  cropOf('basil', 'Basil', 'herb'),
+  cropOf('lettuce', 'Lettuce', 'rosette'),
+  cropOf('cabbage', 'Cabbage', 'brassica'),
+]);
+
 /**
  * The garden index, which is sorted by what needs you and never alphabetically.
  *
@@ -26,6 +34,28 @@ function askingSpace(id: string, name: string, job: Omit<CandidateSpec, 'id' | '
     space: spaceWith(id, name),
     tasks: [taskOf({ ...job, id: `${id}-job`, planting: `${id}-planting` })],
   };
+}
+
+/**
+ * A space past the rung where its own screen stops drawing every container.
+ *
+ * Beds with one pot among them, so it is the mixture the card's own allotment is
+ * and takes the category word rather than a kind.
+ */
+function bigSpace(containers: number) {
+  return gardenSpaceOf({
+    id: 'allotment',
+    name: 'Allotment',
+    containers: Array.from({ length: containers }, (_unused, index) => ({
+      id: `bed-${String(index)}`,
+      kind: index === 0 ? ('pot' as const) : ('raised_bed' as const),
+    })),
+    plantings: Array.from({ length: containers }, (_unused, index) => ({
+      id: `planting-${String(index)}`,
+      container: `bed-${String(index)}`,
+      crop: 'radish',
+    })),
+  });
 }
 
 /** One space, with one planting in it so a job has somewhere to belong. */
@@ -200,6 +230,67 @@ describe('gardenIndex', () => {
       0,
     );
     expect(row?.scene.containers.some((container) => container.asking)).toBe(false);
+  });
+
+  it('counts the plantings once there are more of them than the row will name', () => {
+    // `garden-scale.html` names up to three and counts beyond that: its longest
+    // named tail is `2 beds · lettuce, radish, carrots`, and the one row holding
+    // more reads `Open ground · 9 plantings`.
+    const space = gardenSpaceOf({
+      id: 'border',
+      containers: [{ id: 'border-ground', kind: 'ground' }],
+      plantings: Array.from({ length: 4 }, (_unused, index) => ({
+        id: `stretch-${String(index)}`,
+        container: 'border-ground',
+        crop: 'radish',
+      })),
+    });
+    const index = gardenIndex([{ space, tasks: [] }], CROPS, AT, NOTHING_AHEAD);
+    expect(index.quiet[0]?.meta).toBe('Open ground · 4 plantings');
+  });
+
+  it('still names them at the cap itself', () => {
+    const space = gardenSpaceOf({
+      id: 'beds',
+      containers: [{ id: 'bed' }],
+      plantings: [
+        { id: 'one', container: 'bed', crop: 'lettuce' },
+        { id: 'two', container: 'bed', crop: 'radish' },
+        { id: 'three', container: 'bed', crop: 'cabbage' },
+      ],
+    });
+    const index = gardenIndex([{ space, tasks: [] }], MANY_CROPS, AT, NOTHING_AHEAD);
+    expect(index.quiet[0]?.meta).toBe('1 bed · lettuce, radish, cabbage');
+  });
+
+  it('says how much of a space is asking once its own screen has stopped drawing all of it', () => {
+    // Fourteen containers is past the rung where a space draws only what is
+    // asking, and the card writes the same `14 containers · 3 asking` on this
+    // row and on that space's own app bar.
+    const space = bigSpace(14);
+    const index = gardenIndex(
+      [
+        {
+          space,
+          tasks: [
+            taskOf({ id: 'a', from: '2027-04-14', to: '2027-04-18', planting: 'planting-0' }),
+            taskOf({ id: 'b', from: '2027-04-14', to: '2027-04-18', planting: 'planting-1' }),
+            taskOf({ id: 'c', from: '2027-04-14', to: '2027-04-18', planting: 'planting-2' }),
+          ],
+        },
+      ],
+      CROPS,
+      AT,
+      NOTHING_AHEAD,
+    );
+    expect(index.asking[0]?.meta).toBe('14 containers · 3 asking');
+  });
+
+  it('counts the plantings instead where such a space is asking for nothing', () => {
+    // A count on a space that is perfectly fine is the crowding this screen
+    // exists to prevent, so `0 asking` is never written.
+    const index = gardenIndex([{ space: bigSpace(14), tasks: [] }], CROPS, AT, NOTHING_AHEAD);
+    expect(index.quiet[0]?.meta).toBe('14 containers · 14 plantings');
   });
 
   it('says nothing under the rows when nothing is asking', () => {

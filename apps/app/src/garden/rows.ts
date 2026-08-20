@@ -8,10 +8,11 @@ import {
 } from '@trellis/domain';
 
 import { dayAndShortMonth } from '../day/calendar';
-import { needOf, outranks, pressureRank, type Need } from './attention';
-import { indexSummary, nextOn, sentenceCase } from './copy';
+import { needOf, needsByContainer, outranks, pressureRank, type Need } from './attention';
+import { indexSummary, nextOn, plantingsCounted, sentenceCase, shortlistMeta } from './copy';
 import { plantsByContainer } from './planting';
 import { plotScene, type PlotScene } from './plot';
+import { containerRung } from './scale';
 
 /**
  * The garden index: one row per space, sorted by what needs you.
@@ -77,6 +78,41 @@ function cropsIn(space: GardenSpace, crops: ReadonlyMap<string, CropRecord>): re
 }
 
 /**
+ * How many plantings a row names before it counts them instead.
+ *
+ * Three, which is read off `garden-scale.html`'s own index rather than chosen:
+ * its longest tail is `2 beds · lettuce, radish, carrots` and every other named
+ * row is shorter, so three is the most that card ever spells out. The cap counts
+ * plantings and not crops because that is the only reading both of its counted
+ * rows fit: the front border grows one crop and is still counted, at `Open
+ * ground · 9 plantings`.
+ *
+ * The row height is what the cap is really for. A subtitle is one line on every
+ * row that card draws, and an eleven-crop allotment spelled out took the app's
+ * row from one line to five and pushed the whole screen down under it.
+ */
+const NAMED_PLANTINGS_MAX = 3;
+
+/**
+ * What a row says is in a space, after the containers it is in.
+ *
+ * Named while a space holds few enough plantings to name, and counted once it
+ * does not, which is the ladder the card's own rows walk.
+ *
+ * @param space - The space.
+ * @param crops - The curated records, keyed by slug.
+ * @returns The tail of the line, or null where nothing is planted at all.
+ */
+function heldIn(space: GardenSpace, crops: ReadonlyMap<string, CropRecord>): string | null {
+  const planted = cropsIn(space, crops);
+  if (planted.length === 0) return null;
+  if (space.plantings.length > NAMED_PLANTINGS_MAX) {
+    return plantingsCounted(space.plantings.length);
+  }
+  return planted.join(', ');
+}
+
+/**
  * What a row says about a space under its name.
  *
  * The containers are named by their kind wherever they are all one kind, which
@@ -84,13 +120,30 @@ function cropsIn(space: GardenSpace, crops: ReadonlyMap<string, CropRecord>): re
  * trays`, `2 beds`, `3 grow bags`, `Open ground`. The category word is what a
  * mixture is called, and the one row that card draws it on is the allotment,
  * which holds beds, pots, trays and open ground at once.
+ *
+ * A space so big that its own screen has stopped drawing all of it says how much
+ * of it is asking, and says it in the words that screen says it in: the card
+ * draws `14 containers · 3 asking` on the allotment's index row and on the
+ * allotment's own app bar, which is one sentence about one space rather than
+ * two. It is only said where something really is asking, because a count on a
+ * space that is perfectly fine is the crowding this screen exists to prevent.
+ *
+ * @param space - The space.
+ * @param crops - The curated records, keyed by slug.
+ * @param asking - How many of its containers want something today.
+ * @returns The line under the space's name.
  */
-function metaOf(space: GardenSpace, crops: ReadonlyMap<string, CropRecord>): string {
-  const head = sentenceCase(
-    containersNamed(uniformContainerKind(space.containers), containerCount(space)),
-  );
-  const planted = cropsIn(space, crops);
-  return planted.length === 0 ? head : `${head} · ${planted.join(', ')}`;
+function metaOf(
+  space: GardenSpace,
+  crops: ReadonlyMap<string, CropRecord>,
+  asking: number,
+): string {
+  const held = containersNamed(uniformContainerKind(space.containers), containerCount(space));
+  if (asking > 0 && containerRung(containerCount(space)) === 'asking') {
+    return shortlistMeta(held, asking);
+  }
+  const tail = heldIn(space, crops);
+  return tail === null ? sentenceCase(held) : `${sentenceCase(held)} · ${tail}`;
 }
 
 /** The most pressing thing a space is asking for, or null where it is asking for nothing. */
@@ -119,7 +172,7 @@ function rowOf(
       asking: NOTHING_ASKING,
       drawnAs: 'thumbnail',
     }),
-    meta: metaOf(entry.space, crops),
+    meta: metaOf(entry.space, crops, needsByContainer(entry.space, entry.tasks, at).size),
     need: needIn(entry.tasks, at),
     next: nextDate === null ? null : nextOn(dayAndShortMonth(nextDate)),
     nextDate,

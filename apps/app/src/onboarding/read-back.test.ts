@@ -6,7 +6,14 @@ import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { NO_ANSWERS, type OnboardingAnswers } from './answers';
 import { depthBands, lengthBands } from './bands';
 import { GROWING_AREA, OVERHEAD, SHADED_FROM, SOIL_DEPTH } from './copy';
-import { containerNoun, deepestRooting, lengthIn, readBackRows, type ReadBack } from './read-back';
+import {
+  containerNoun,
+  deepestRooting,
+  lengthIn,
+  readBackRows,
+  type ReadBack,
+  type ReadBackRow,
+} from './read-back';
 
 /**
  * What the product says back before it writes anything down.
@@ -20,11 +27,26 @@ import { containerNoun, deepestRooting, lengthIn, readBackRows, type ReadBack } 
 /** Every curated record, which is what the read-back's last line is read off. */
 const CATALOGUE: readonly CropRecord[] = Object.values(CROP_CATALOGUE);
 
-/** One row's figure, so a row that stopped being drawn fails here by name. */
-function valueOf(read: ReadBack | null, name: string): string {
+/** One row, so a row that stopped being drawn fails here by name. */
+function rowOf(read: ReadBack | null, name: string): ReadBackRow {
   const row = read?.rows.find((candidate) => candidate.name === name);
   if (row === undefined) throw new Error(`The read-back has no ${name} row.`);
-  return row.value;
+  return row;
+}
+
+/** A row's whole answer, as the gardener reads it. */
+function valueOf(read: ReadBack | null, name: string): string {
+  return said(rowOf(read, name));
+}
+
+/** Every run of a row, run together. */
+function said(row: ReadBackRow | undefined): string {
+  return (row?.answer ?? []).map((run) => run.text).join('');
+}
+
+/** Only the runs the row marks out as measurements. */
+function measuredIn(row: ReadBackRow | undefined): readonly string[] {
+  return (row?.answer ?? []).filter((run) => run.measured).map((run) => run.text);
 }
 
 const METRIC = defaultUnitPreferences('DE');
@@ -63,7 +85,7 @@ describe('what the read-back has to say', () => {
     const read = readBackRows(TWO_BEDS, METRIC, CATALOGUE);
     // Each, because the area is one bed's and the gardener described two.
     expect(valueOf(read, GROWING_AREA)).toBe('1.5 m² each');
-    expect(read?.rows[0]?.value).toBe('1.5 m by 1 m');
+    expect(said(read?.rows[0])).toBe('1.5 m by 1 m');
   });
 
   it('leaves each off where there is only one of them to be each of', () => {
@@ -79,7 +101,7 @@ describe('what the read-back has to say', () => {
       widthBandId: null,
     };
     const read = readBackRows(pot, METRIC, CATALOGUE);
-    expect(read?.rows[0]?.value).toBe('');
+    expect(said(read?.rows[0])).toBe('');
     expect(read?.rows.map((row) => row.name)).not.toContain(GROWING_AREA);
   });
 
@@ -96,6 +118,26 @@ describe('what the read-back has to say', () => {
     );
   });
 
+  it('marks the measurements out and leaves the words around them alone', () => {
+    // The card sets `1.5 m`, `1 m`, `25 cm` and the area apart from the words
+    // beside them, and leaves an answer that is not a measurement at all in the
+    // weight of the row. A value assembled into one string cannot say that.
+    const read = readBackRows(TWO_BEDS, METRIC, CATALOGUE);
+    expect(measuredIn(read?.rows[0])).toEqual(['1.5 m', '1 m']);
+    expect(measuredIn(rowOf(read, SOIL_DEPTH))).toEqual(['25 cm']);
+    expect(measuredIn(rowOf(read, GROWING_AREA))).toEqual(['1.5 m²']);
+    expect(measuredIn(rowOf(read, SHADED_FROM))).toEqual([]);
+    expect(measuredIn(rowOf(read, OVERHEAD))).toEqual([]);
+  });
+
+  it('leaves the joiner and the word after the area unmarked', () => {
+    const read = readBackRows(TWO_BEDS, METRIC, CATALOGUE);
+    const unmarked = (row: ReadBackRow): readonly string[] =>
+      row.answer.filter((run) => !run.measured).map((run) => run.text);
+    expect(unmarked(rowOf(read, 'Two raised beds'))).toEqual([' by ']);
+    expect(unmarked(rowOf(read, GROWING_AREA))).toEqual([' each']);
+  });
+
   it('writes every figure in the gardener own units', () => {
     const imperial: OnboardingAnswers = {
       ...TWO_BEDS,
@@ -106,7 +148,7 @@ describe('what the read-back has to say', () => {
     const read = readBackRows(imperial, IMPERIAL, CATALOGUE);
     // Feet for the bed and inches for the soil, because that is the unit each
     // band table is stated in and it is what the gardener answered in.
-    expect(read?.rows[0]?.value).toBe('4.5 ft by 3 ft');
+    expect(said(read?.rows[0])).toBe('4.5 ft by 3 ft');
     expect(valueOf(read, SOIL_DEPTH)).toBe('10 in');
     expect(valueOf(read, GROWING_AREA)).toContain('yd²');
   });

@@ -102,9 +102,14 @@ const QUIET_NAME_WEIGHT = '500';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
+    // A group and the heading over it. `.index .grouphd` is `margin: 16px 0 4px`,
+    // so the step above a heading is `space.md` and the step under it is
+    // `space.2xs`. It had been `space.lg` above, which put every row below the
+    // first heading 8dp lower than the card draws it, and 16 lower below the
+    // second.
     group: {
       gap: tokens.space['2xs'],
-      paddingTop: tokens.space.lg,
+      paddingTop: tokens.space.md,
     },
     // The heading over a group: a word and a rule across the rest of the line.
     // The same shape the diary draws over a month, and for the same reason: a
@@ -158,13 +163,14 @@ function createStyles(scheme: ColorScheme) {
       backgroundColor: color('bg.canvas', scheme),
       flex: 1,
     },
-    // The gutter down both sides and under the last row, and nothing on top: the
-    // bar above already ends on its own padding, and the first group heading
-    // carries its own. `.index` is `padding: 2px var(--gutter) 24px` for the
-    // same reason.
+    // `.index` is `padding: 4px var(--gutter) 24px`, which is three different
+    // figures and not one: the gutter down both sides, `space.lg` under the last
+    // row, and `space.2xs` on top of the first heading over what the bar above
+    // already ends on.
     pageContent: {
-      paddingBottom: tokens.layout.screenGutter,
+      paddingBottom: tokens.space.lg,
       paddingHorizontal: tokens.layout.screenGutter,
+      paddingTop: tokens.space['2xs'],
     },
     // What a quiet row says instead: when it will next want something, in muted
     // ink and on nothing. A surface here would put a mark on a space that is
@@ -258,7 +264,19 @@ function SpaceRowView({
       />
       <View style={styles.rowBody}>
         <Text style={[styles.spaceName, quiet && styles.spaceNameQuiet]}>{row.name}</Text>
-        <Text style={styles.meta}>{row.meta}</Text>
+        {/*
+          One line, and never two. `garden-scale.html` draws every row of its own
+          index at one line under the name, and a row that takes a second one
+          pushes every row below it down the screen: an allotment with its crops
+          spelled out took this row from about 68dp to about 130dp. What the row
+          says is capped in `rows.ts`, which is where the rule belongs; this is
+          the floor under it, because a container the gardener named themselves
+          has no length the content rule can hold it to. It is the same guard the
+          switcher's own card already puts on the same line.
+        */}
+        <Text numberOfLines={1} style={styles.meta}>
+          {row.meta}
+        </Text>
       </View>
       {need === null ? (
         <Text style={styles.rest}>{row.next ?? NOTHING_DATED}</Text>
