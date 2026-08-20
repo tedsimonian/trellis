@@ -919,6 +919,46 @@ export function notIndoorsLine(): string {
   return 'It needs to be outside. Nothing indoors gives it the light it wants.';
 }
 
+/**
+ * A crop whose record states no way of starting it that this space could take.
+ *
+ * The fifth refusal about the place, and the design system's cards are silent
+ * on it, so the wording is settled here and named in the pull request that made
+ * it. `data/enums/propagation_method.yaml` defines `direct_sow` as "seed goes
+ * straight into its final position outdoors", and `ruleSowDirect` refuses one
+ * anywhere but an outdoor space, so a record that states nothing else has no
+ * way into a greenhouse or onto a windowsill. Fourteen of the thirty-five
+ * curated records are in exactly that state.
+ *
+ * **It opens on words no other refusal opens on**, which is the plant-list
+ * card's own rule: no two refusals may open the same way, because a gardener
+ * reads two of them a row apart. "It needs to be outside" is one row away and is
+ * a different claim, about light rather than about how the seed goes in, so the
+ * two sentences may not be merged either.
+ *
+ * @returns The row's reason.
+ */
+export function sownOutdoorsOnlyLine(): string {
+  return 'Sown outdoors only. The seed goes straight into the ground where it grows, and this space is under cover.';
+}
+
+/**
+ * A crop under cover was the only route to, on a day that route has shut.
+ *
+ * The calendar's third sentence and the one the space asks for. In a space that
+ * is not outdoors, sowing under cover is the whole of what the product can
+ * offer, so neither of the two sentences an outdoor bed uses is true here:
+ * "no second sowing" is a claim about the record, which may well state a late
+ * outdoor sowing this space could never take, and "too late to start this year"
+ * counts a season down that was never the constraint.
+ *
+ * @param shutDaysAgo - How long ago the window under cover closed, in days.
+ * @returns The row's reason.
+ */
+export function underCoverWindowShutLine(shutDaysAgo: number): string {
+  return `Its window under cover has shut. That is the only way to start it here, and it closed ${String(shutDaysAgo)} days ago.`;
+}
+
 /* ---------------------------------------------------------------------------
  * What each container is called, in the two forms this flow needs
  * ------------------------------------------------------------------------ */

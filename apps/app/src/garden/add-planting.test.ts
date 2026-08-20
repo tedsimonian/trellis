@@ -126,7 +126,7 @@ describe('whether a pick is a seed or a plant somebody else raised', () => {
     expect(sourceForPick(RADISH, null)).toBe('seed');
   });
 
-  it.each<StruggleKind>(['no_sowing_left', 'too_late_this_year'])(
+  it.each<StruggleKind>(['no_sowing_left', 'too_late_this_year', 'sown_outdoors_only'])(
     'is a bought plant behind %s, because there is no way to sow it this year',
     (kind) => {
       expect(sourceForPick(RADISH, struggleOf(kind))).toBe('seedling');

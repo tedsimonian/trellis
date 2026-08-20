@@ -1,4 +1,4 @@
-import { formatIsoDate } from '@trellis/domain';
+import { formatIsoDate, type Exposure } from '@trellis/domain';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import type { CropRecord } from '@trellis/crop-schema/pure';
@@ -11,10 +11,10 @@ import { sowingOutlookFor, type SowingOutlook } from './sowing-outlook.js';
  * day.
  *
  * The judgement onboarding asks before it offers a crop, and the one place it is
- * made. Two faults have walked in through a second copy of it, and both looked
- * the same to the gardener: the crop is picked, no sowing job is ever offered
- * for it, and there is no Done to press. The first was confidence and the second
- * was the calendar. `apps/app/src/onboarding/silenced-sowing.test.ts` makes the
+ * made. Three faults have walked in through a second copy of it, and all three
+ * looked the same to the gardener: the crop is picked, no sowing job is ever
+ * offered for it, and there is no Done to press. The first was confidence, the
+ * second was the calendar and the third was the space. `apps/app/src/onboarding/silenced-sowing.test.ts` makes the
  * same claims through the gardener's own flow and ties each one to what the
  * engine really releases; these are the unit claims underneath it.
  *
@@ -37,19 +37,36 @@ function record(slug: string): CropRecord {
   return crop;
 }
 
-/** What the product could do about this crop in Minneapolis on this day. */
-function outlookOn(slug: string, day: string): SowingOutlook {
-  return sowingOutlookFor(record(slug), MINNEAPOLIS, new Date(`${day}T00:00:00.000Z`));
+/** What the product could do about this crop in a space of this exposure, on this day. */
+function outlookIn(exposure: Exposure, slug: string, day: string): SowingOutlook {
+  return sowingOutlookFor(record(slug), MINNEAPOLIS, new Date(`${day}T00:00:00.000Z`), exposure);
 }
 
-/** Which of the three answers came back, as a word a claim can read. */
+/** What the product could do about this crop in an outdoor Minneapolis bed on this day. */
+function outlookOn(slug: string, day: string): SowingOutlook {
+  return outlookIn('outdoor', slug, day);
+}
+
+/** Which of the four answers came back, as a word a claim can read. */
 function kindOn(slug: string, day: string): SowingOutlook['kind'] {
   return outlookOn(slug, day).kind;
+}
+
+/** The same, in a space that is not outdoors. */
+function kindIn(exposure: Exposure, slug: string, day: string): SowingOutlook['kind'] {
+  return outlookIn(exposure, slug, day).kind;
 }
 
 /** The day the last real sowing of this crop closed, for a crop the year is out for. */
 function shutOn(slug: string, day: string): string {
   const outlook = outlookOn(slug, day);
+  if (outlook.kind !== 'shut') throw new Error(`${slug} is ${outlook.kind} on ${day}.`);
+  return formatIsoDate(outlook.on);
+}
+
+/** The same, in a space that is not outdoors. */
+function shutIn(exposure: Exposure, slug: string, day: string): string {
+  const outlook = outlookIn(exposure, slug, day);
   if (outlook.kind !== 'shut') throw new Error(`${slug} is ${outlook.kind} on ${day}.`);
   return formatIsoDate(outlook.on);
 }
@@ -184,5 +201,86 @@ describe('a record whose sowing figures are all supported', () => {
     // rather than the confidence gate, and the gardener is told so in the
     // calendar's own words, so this must not answer for it.
     expect(kindOn('radish', '2026-11-20')).toBe('shut');
+  });
+});
+
+describe('a record that states nothing but a direct sowing', () => {
+  it('has no way at all into a space that is not outdoors', () => {
+    // Radish, and the third fault. `direct_sow` is the enumeration's "seed goes
+    // straight into its final position outdoors" and `ruleSowDirect` refuses one
+    // in any space whose exposure is not `outdoor`, so a greenhouse and a
+    // windowsill can be offered nothing for this crop on any day of any year.
+    // The shortlist modelled no exposure, so both were counted the whole
+    // outdoor band.
+    for (const day of ['2027-02-10', '2027-04-15', '2027-06-01', '2026-08-13']) {
+      expect(kindIn('greenhouse', 'radish', day)).toBe('needs_outdoors');
+      expect(kindIn('indoor', 'radish', day)).toBe('needs_outdoors');
+    }
+  });
+
+  it('says the same of every other record in that state', () => {
+    // Fourteen of the thirty-five curated records state no way of starting but a
+    // direct sowing. Four of them are named here rather than all fourteen,
+    // because the claim is about the propagation method and not about the crop.
+    for (const slug of ['lettuce', 'carrot', 'pea', 'swiss-chard']) {
+      expect(kindIn('greenhouse', slug, '2027-06-01')).toBe('needs_outdoors');
+    }
+  });
+
+  it('is answered before the confidence gate is, and hides nothing it silenced', () => {
+    // Bush bean marks its outdoor offset low, so outdoors the product stays
+    // silent about it on every day of the year. Under cover the refusal rests on
+    // the propagation method instead, which no record marks low, so the plant
+    // list has something true to say and says it.
+    expect(kindOn('bush-bean', '2027-03-25')).toBe('silenced');
+    expect(kindIn('greenhouse', 'bush-bean', '2027-03-25')).toBe('needs_outdoors');
+  });
+
+  it('leaves an outdoor space exactly as it was', () => {
+    expect(kindOn('radish', '2027-06-01')).toBe('available');
+    expect(kindOn('radish', '2026-08-13')).toBe('available');
+  });
+});
+
+describe('a record the space can take one of the two ways of', () => {
+  it('is judged on the window under cover alone', () => {
+    // Basil sows both ways. Outdoors on 15 April its curated band is wide open;
+    // in a greenhouse the only way in is the tray, and that window shut on 5
+    // April. Reading the outdoor band there is what left the shortlist offering
+    // it with nothing behind it.
+    expect(kindOn('basil', '2027-04-15')).toBe('available');
+    expect(kindIn('greenhouse', 'basil', '2027-04-15')).toBe('shut');
+    expect(shutIn('greenhouse', 'basil', '2027-04-15')).toBe('2027-04-05');
+  });
+
+  it('is available inside that window and shut the day after it', () => {
+    expect(kindIn('greenhouse', 'basil', '2027-04-05')).toBe('available');
+    expect(kindIn('greenhouse', 'basil', '2027-04-06')).toBe('shut');
+  });
+});
+
+describe('a record that is only ever raised under cover', () => {
+  it('answers the same whatever the space is exposed to', () => {
+    // Kale states `sow_indoor_transplant` and nothing else, so no exposure can
+    // take anything away from it. Its window is 3 to 17 February here and it is
+    // the same window in all three kinds of space.
+    for (const exposure of ['outdoor', 'greenhouse', 'indoor'] as const) {
+      expect(kindIn(exposure, 'kale', '2027-02-10')).toBe('available');
+      expect(kindIn(exposure, 'kale', '2027-02-18')).toBe('shut');
+      expect(shutIn(exposure, 'kale', '2027-06-01')).toBe('2027-02-17');
+    }
+  });
+});
+
+describe('a record whose only real window is the one under cover', () => {
+  it('is out of year under cover on the day it is silent outdoors', () => {
+    // Sunflower marks its outdoor offset low, so outdoors the two ways still
+    // ahead of the gardener on 20 April are both ways the record asked for
+    // silence about, and the crop gets no row at all. In a greenhouse neither of
+    // those ways was ever on offer, so nothing is left to be silent about and
+    // the calendar has something true to say: the tray shut on 19 April.
+    expect(kindOn('sunflower', '2027-04-20')).toBe('silenced');
+    expect(kindIn('greenhouse', 'sunflower', '2027-04-20')).toBe('shut');
+    expect(shutIn('greenhouse', 'sunflower', '2027-04-20')).toBe('2027-04-19');
   });
 });
