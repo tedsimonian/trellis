@@ -2082,7 +2082,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   'bush-bean': {
     slug: 'bush-bean',
-    version: 1,
+    version: 2,
     common_name: 'Bush bean',
     scientific_name: 'Phaseolus vulgaris',
     crop_family: 'fabaceae',
@@ -2212,7 +2212,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
       sow_outdoor_weeks_relative_to_last_frost: {
         min: 0,
-        max: 4,
+        max: 3,
       },
       late_sowing_habit: 'counted_back_from_frost',
       soil_temp_germination_min_c: 15.6,
@@ -2242,9 +2242,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         max: 7.6,
       },
       confidence: 'high',
-      field_confidence: {
-        sow_outdoor_weeks_relative_to_last_frost: 'low',
-      },
+      field_confidence: {},
       sources: [
         {
           tier: 1,
@@ -2292,12 +2290,22 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
         },
+        {
+          tier: 1,
+          publisher: 'University of Georgia Extension',
+          title: 'Vegetable Garden Calendar, Circular 943',
+          url: 'https://fieldreport.caes.uga.edu/publications/C943/',
+          read_on: '2026-08-20',
+          curator: 'ted',
+          locator:
+            'April, "Make a second planting within 2 to 3 weeks of the first planting of snap beans, corn, and squash"',
+        },
       ],
       conflicts: [
         {
           field: 'sow_outdoor_weeks_relative_to_last_frost',
           resolution: 'unresolved',
-          note: 'Utah State starts beans "one week before the last frost-free date", which is advice for Utah\'s own frost dates and would put a tender crop out before the last frost anywhere else. The record starts at the frost date with Colorado State instead. The far end is a derivation rather than a published figure, because Utah State closes the window with a calendar date, mid-July, which does not transfer, so the field is marked low.',
+          note: "Utah State starts beans \"one week before the last frost-free date\", which is advice for Utah's own frost dates and would put a tender crop out before the last frost anywhere else. The record starts at the frost date with Colorado State instead, and that half of the field is what stays unsettled. The far end no longer is. It used to be a derivation from Utah State's mid-July, a calendar date written for Utah's own frost dates, and it is now Georgia's published interval to the second planting of snap beans, which is a count of weeks rather than a date and therefore carries to any latitude. What this field never states is when the season closes: that is `late_sowing_habit` below, counted back from the first autumn frost.",
         },
         {
           field: 'germination_days',
@@ -2596,7 +2604,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-08-20',
   },
   cabbage: {
     slug: 'cabbage',
@@ -13481,7 +13489,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   'spring-onion': {
     slug: 'spring-onion',
-    version: 1,
+    version: 2,
     common_name: 'Spring onion',
     scientific_name: 'Allium cepa',
     crop_family: 'allium',
@@ -13616,7 +13624,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
       days_to_maturity: {
         min: 50,
-        max: 50,
+        max: 70,
       },
       days_to_maturity_basis: 'sowing',
       sow_spacing_cm: {
@@ -13628,9 +13636,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         max: 10.2,
       },
       confidence: 'medium',
-      field_confidence: {
-        days_to_maturity: 'low',
-      },
+      field_confidence: {},
       sources: [
         {
           tier: 1,
@@ -13696,8 +13702,8 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         },
         {
           field: 'days_to_maturity',
-          resolution: 'unresolved',
-          note: "Utah State publishes only the earliest date a green onion can be pulled and no late end, because the crop is thinned and used over weeks rather than lifted on a day. Clemson's chart gives 35 to 45 days but counts from sets rather than from seed, which is a different crop. The field carries the one figure that matches how this record is sown and is marked low.",
+          resolution: 'widened_range',
+          note: "Utah State publishes only the earliest date a green onion can be pulled and no late end, because the crop is thinned and used over weeks rather than lifted on a day. That one open-ended figure is why the field was a point and was marked low. Minnesota closes it: its midsummer table gives green onion 60 to 70 days, counted from a sowing rather than from sets, which is how this record is sown. The range now covers both tier 1 figures rather than either alone. Clemson's chart gives 35 to 45 days but counts from sets, which is a different crop, and stays out of the range.",
         },
       ],
     },
@@ -13923,7 +13929,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-08-20',
   },
   squash: {
     slug: 'squash',
@@ -16286,7 +16292,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   sweetcorn: {
     slug: 'sweetcorn',
-    version: 1,
+    version: 2,
     common_name: 'Sweet corn',
     scientific_name: 'Zea mays',
     crop_family: 'poaceae',
@@ -16438,9 +16444,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         max: 22.9,
       },
       confidence: 'high',
-      field_confidence: {
-        sow_outdoor_weeks_relative_to_last_frost: 'low',
-      },
+      field_confidence: {},
       sources: [
         {
           tier: 1,
@@ -16479,6 +16483,16 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           locator:
             'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
         },
+        {
+          tier: 1,
+          publisher: 'University of Georgia Extension',
+          title: 'Vegetable Garden Calendar, Circular 943',
+          url: 'https://fieldreport.caes.uga.edu/publications/C943/',
+          read_on: '2026-08-20',
+          curator: 'ted',
+          locator:
+            'April, "Make a second planting within 2 to 3 weeks of the first planting of snap beans, corn, and squash" and "Within 3 to 4 weeks of the first planting, plant more lima beans and corn"',
+        },
       ],
       conflicts: [
         {
@@ -16488,8 +16502,8 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         },
         {
           field: 'sow_outdoor_weeks_relative_to_last_frost',
-          resolution: 'unresolved',
-          note: 'Utah State closes the sowing window with a calendar date, early July, which does not transfer to another latitude. The far end here is the shortest window in which the published 10 to 14 day interval can repeat, so it is a derivation rather than a figure and the field is marked low.',
+          resolution: 'widened_range',
+          note: 'Utah State closes the sowing window with a calendar date, early July, which does not transfer to another latitude, so the far end used to be a derivation from its 10 to 14 day interval and the field was marked low over it. Georgia publishes the figure instead, and names corn twice: a second planting "within 2 to 3 weeks of the first" and more corn "within 3 to 4 weeks of the first planting". The record takes the outer of the two rather than the nearer, which is what covering both means here, and it is a count of weeks rather than a date so it carries to any latitude. What this field never states is when the season closes: that is `late_sowing_habit` above, counted back from the first autumn frost.',
         },
       ],
     },
@@ -16754,7 +16768,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-08-20',
   },
   'swiss-chard': {
     slug: 'swiss-chard',

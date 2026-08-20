@@ -6,7 +6,7 @@
 # frost date.
 
 slug: bush-bean
-version: 1
+version: 2
 common_name: Bush bean
 scientific_name: Phaseolus vulgaris
 crop_family: fabaceae
@@ -128,11 +128,12 @@ sowing:
   # production."
   succession_interval_days: { min: 14, max: 21 }
   # Colorado State puts its Tender vegetables in from seed "around the date of
-  # the average last spring frost", which is week zero. The far end is four weeks
-  # because Utah State sows "every 14-21 days until mid-July", and four weeks is
-  # the shortest window in which that published interval can repeat. See the
-  # conflict note for Utah State's earlier start.
-  sow_outdoor_weeks_relative_to_last_frost: { min: 0, max: 4 }
+  # the average last spring frost", which is week zero. Georgia closes the band:
+  # "Make a second planting within 2 to 3 weeks of the first planting of snap
+  # beans, corn, and squash", so the window is still open three weeks on, which
+  # is what the second sowing that source prescribes needs. See the conflict note
+  # for Utah State's earlier start.
+  sow_outdoor_weeks_relative_to_last_frost: { min: 0, max: 3 }
   # Iowa State names green beans in its tender table and Minnesota bush
   # beans in its midsummer list, so there is a sowing left after the band
   # above shuts. The day it shuts on is not restated here because it can be
@@ -162,8 +163,6 @@ sowing:
   # NC State's container table gives the same 2 to 3 inches.
   spacing_in_row_cm: { min: 5.1, max: 7.6 }
   confidence: high
-  field_confidence:
-    sow_outdoor_weeks_relative_to_last_frost: low
   sources:
     - tier: 1
       publisher: Utah State University Extension
@@ -203,6 +202,15 @@ sowing:
       read_on: 2026-08-14
       curator: ted
       locator: Vegetables for midsummer planting, the crop list and its days to maturity
+    - tier: 1
+      publisher: University of Georgia Extension
+      title: 'Vegetable Garden Calendar, Circular 943'
+      url: https://fieldreport.caes.uga.edu/publications/C943/
+      read_on: 2026-08-20
+      curator: ted
+      locator: >-
+        April, "Make a second planting within 2 to 3 weeks of the first planting
+        of snap beans, corn, and squash"
   conflicts:
     - field: sow_outdoor_weeks_relative_to_last_frost
       resolution: unresolved
@@ -210,9 +218,14 @@ sowing:
         Utah State starts beans "one week before the last frost-free date", which
         is advice for Utah's own frost dates and would put a tender crop out
         before the last frost anywhere else. The record starts at the frost date
-        with Colorado State instead. The far end is a derivation rather than a
-        published figure, because Utah State closes the window with a calendar
-        date, mid-July, which does not transfer, so the field is marked low.
+        with Colorado State instead, and that half of the field is what stays
+        unsettled. The far end no longer is. It used to be a derivation from Utah
+        State's mid-July, a calendar date written for Utah's own frost dates, and
+        it is now Georgia's published interval to the second planting of snap
+        beans, which is a count of weeks rather than a date and therefore carries
+        to any latitude. What this field never states is when the season closes:
+        that is `late_sowing_habit` below, counted back from the first autumn
+        frost.
     - field: germination_days
       resolution: widened_range
       note: >-
@@ -429,4 +442,4 @@ problems:
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-12
+last_reviewed: 2026-08-20

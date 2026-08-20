@@ -94,15 +94,22 @@ describe('a crop the record starts both ways', () => {
 });
 
 describe('a record that marks its outdoor offset low', () => {
-  it('is silent whichever window the day falls in', () => {
-    // Bush bean and sweetcorn both mark `sow_outdoor_weeks_relative_to_last_frost`
-    // low, because both sources close the window with a South Carolina calendar
-    // date that does not transfer to another latitude. Every direct sowing cites
-    // that field, so no day of the year has one to offer, and neither record
-    // states an indoor sowing to fall back on.
-    for (const day of ['2027-03-01', '2027-06-20', '2026-11-20']) {
-      expect(kindOn('bush-bean', day)).toBe('silenced');
-      expect(kindOn('sweetcorn', day)).toBe('silenced');
+  it('is nothing the catalogue still does to a crop it cannot raise under cover', () => {
+    // Bush bean and sweetcorn used to be here, and this claim used to read the
+    // other way round: both marked `sow_outdoor_weeks_relative_to_last_frost`
+    // low because both records closed the window by reading a calendar date
+    // that does not transfer to another latitude, every direct sowing cites that
+    // field, and neither record states an indoor sowing to fall back on. So
+    // neither crop had a sowable day in any year. The curation of 20 August 2026
+    // put a published interval behind the closing date instead, and
+    // `curated-sowing.test.ts` proves the engine now really builds the sowing.
+    // What is left here is the guard: re-marking either field low takes the
+    // whole crop back out of the product, and it must not happen quietly.
+    for (const slug of ['bush-bean', 'sweetcorn']) {
+      expect(
+        record(slug).sowing.field_confidence['sow_outdoor_weeks_relative_to_last_frost'],
+      ).toBeUndefined();
+      expect(kindOn(slug, '2027-05-10')).toBe('available');
     }
   });
 
@@ -141,21 +148,23 @@ describe('a record that marks its outdoor offset low', () => {
 
 describe('a record that marks only a late-window field low', () => {
   it('is silent in the late window and not in its curated band', () => {
-    // Spring onion marks `days_to_maturity` low, and only a sowing counted back
+    // Sweet pea marks `days_to_maturity` low, and only a sowing counted back
     // from the frost rests on it. Judging the crop once for the year would
-    // either hide it in March, when it is real, or offer it in August, when the
+    // either hide it in March, when it is real, or offer it in June, when the
     // late window is the only one there is and the validator refuses it.
-    expect(kindOn('spring-onion', '2027-03-25')).toBe('available');
-    expect(kindOn('spring-onion', '2026-08-13')).toBe('silenced');
-  });
-
-  it('says the same of sweet pea, whose band shuts a fortnight earlier', () => {
-    // The same pair of answers on a different crop, and the dates are the
-    // record's rather than the calendar's: sweet pea sows 4 to 3 weeks before
-    // the last frost, so its band has shut by mid-April where spring onion's is
-    // still open a week later.
     expect(kindOn('sweet-pea', '2027-03-25')).toBe('available');
     expect(kindOn('sweet-pea', '2027-04-15')).toBe('silenced');
+  });
+
+  it('no longer says it of spring onion, whose figure is now published', () => {
+    // Spring onion was the other half of that pair until 20 August 2026: its
+    // days to maturity was one open-ended Utah State figure and the record
+    // marked it low, so the crop went silent the day its curated band shut and
+    // stayed silent through the only window a gardener setting up in August has.
+    // Minnesota's own midsummer table closed the figure at 60 to 70 days, and
+    // both ends of the crop's year are real again.
+    expect(kindOn('spring-onion', '2027-03-25')).toBe('available');
+    expect(kindOn('spring-onion', '2027-08-01')).toBe('available');
   });
 
   it('catches nasturtium in the gap between its own two windows', () => {

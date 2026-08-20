@@ -1250,7 +1250,11 @@ Where no source names the crop, say so in a `conflicts` note and mark the field 
 
 **A field marked low confidence blocks every task built from it.**
 `validateCandidates` in `packages/task-engine` refuses a candidate that cites a path the record marked `field_confidence: low`, so marking a figure low is a decision to stay silent about it rather than a note in the margin.
-Bush bean and sweet corn have no sowing task for that reason: both sources close the sowing window with a calendar date, which does not transfer to another latitude.
+Sweet pea has no late sowing for that reason: the one source that publishes a days-to-bloom figure for it writes for the Arizona low desert, where the seed goes in in autumn and carries a whole cool season a temperate spring sowing does not have.
+**The way out of a low mark is curation, never a suppression**, and 20 August 2026 is the worked example.
+Bush bean and sweet corn were silent on every day of every year, because both closed the sowing window by reading a calendar date off the source's own state; Georgia's Vegetable Garden Calendar publishes the interval to a second planting instead, which is a count of weeks and carries to any latitude.
+Spring onion was silent from the day its curated band shut, because its days to maturity was one open-ended Utah State figure; Minnesota's midsummer table closes it at 60 to 70 days.
+`packages/task-engine/src/curated-sowing.test.ts` ties each of those three to the sowing the engine really releases, and it is where the next one belongs.
 
 **So anything that offers a crop has to ask the same question before it does, and ask it of the engine.**
 `sowingOutlookFor(crop, climate, at)` in `packages/task-engine/src/sowing-outlook.ts` is that one question, and it composes the two things a sowing rests on rather than restating either.
