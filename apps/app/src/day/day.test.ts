@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 
 import type { AnswerLog } from '../record/answers';
 import { REST_REASON_NOTHING_CLOSING, THIS_MONTH, countedLine } from './copy';
-import { buildDay } from './day';
-import type { SeededDay } from './season';
+import { buildDay, jobsOn } from './day';
+import type { Season, SeededDay } from './season';
 import { METRIC, candidateOf, seasonOf, type CandidateSpec } from './season.test-helper';
 
 /** A gardener who has answered nothing yet, which is where most of these start. */
@@ -386,6 +386,128 @@ describe('which jobs a day holds', () => {
     );
 
     expect(day?.next).toBeNull();
+  });
+});
+
+describe('every job still asking on a day', () => {
+  /**
+   * The gardener putting a job off, on one day.
+   *
+   * @param taskId - The job that was answered.
+   * @param answeredOn - The day the gardener pressed it, in `YYYY-MM-DD` form.
+   * @returns A log of that one answer.
+   */
+  function deferredOn(taskId: string, answeredOn: string): AnswerLog {
+    return [{ answer: 'not-today', taskId, answeredOn, occurredAt: `${answeredOn}T12:00:00.000Z` }];
+  }
+
+  /**
+   * What the Garden tab reads, as identifiers.
+   *
+   * @param season - The season the day is read out of.
+   * @param date - The day being read, in `YYYY-MM-DD` form.
+   * @param log - Everything the gardener has answered.
+   * @param today - The day they are standing in. The day being read unless a
+   *        test is about a season that no longer reaches today.
+   * @returns The identifiers, in the order the day would hand them over.
+   */
+  function openJobs(season: Season, date: string, log: AnswerLog, today = date): string[] {
+    return jobsOn({ season, date, today, at: at(date), units: METRIC, log }).map((task) => task.id);
+  }
+
+  /** One job, open for a week from the ninth. */
+  function oneWeekJob(): Season {
+    return seasonOf([
+      {
+        date: '2026-08-09',
+        released: [candidateOf({ id: 'job-stake', from: '2026-08-09', to: '2026-08-16' })],
+      },
+      { date: '2026-08-12', released: [] },
+    ]);
+  }
+
+  it('keeps a job nobody has answered', () => {
+    expect(openJobs(oneWeekJob(), '2026-08-12', NOTHING_ANSWERED)).toStrictEqual(['job-stake']);
+  });
+
+  it('drops a job the gardener answered on an earlier day', () => {
+    expect(openJobs(oneWeekJob(), '2026-08-12', doneOn('job-stake', '2026-08-09'))).toStrictEqual(
+      [],
+    );
+  });
+
+  it('drops a job the gardener answered this morning', () => {
+    // The defect this reading exists for: the day itself keeps the card so it
+    // cannot vanish under the gardener's own finger, and the Garden tab used to
+    // read that and light the bed up beside a job the day had finished with.
+    expect(openJobs(oneWeekJob(), '2026-08-09', doneOn('job-stake', '2026-08-09'))).toStrictEqual(
+      [],
+    );
+  });
+
+  it('leaves the day itself holding that same job, so its own count is unchanged', () => {
+    const day = buildDay(
+      oneWeekJob(),
+      '2026-08-09',
+      at('2026-08-09'),
+      METRIC,
+      doneOn('job-stake', '2026-08-09'),
+    );
+
+    expect(day?.tasks.map((task) => task.id)).toStrictEqual(['job-stake']);
+  });
+
+  it('drops a job put off this morning, and asks again tomorrow', () => {
+    const season = oneWeekJob();
+    const deferred = deferredOn('job-stake', '2026-08-09');
+
+    expect(openJobs(season, '2026-08-09', deferred)).toStrictEqual([]);
+    expect(openJobs(season, '2026-08-12', deferred)).toStrictEqual(['job-stake']);
+  });
+
+  it('scopes a deferral to the day it was given, not to the day a stale season shows', () => {
+    // A season that no longer reaches today shows its last known day, and a
+    // deferral given this morning is still a thing said this morning. It is the
+    // reading `dayScreen` takes, so it is the reading this takes.
+    const season = oneWeekJob();
+
+    expect(
+      openJobs(season, '2026-08-12', deferredOn('job-stake', '2026-08-14'), '2026-08-14'),
+    ).toStrictEqual([]);
+  });
+
+  it("answering today's watering leaves tomorrow's occurrence of it alone", () => {
+    // One job re-issued every morning. Answering the card in front of the
+    // gardener closes that occurrence and says nothing about the next one, which
+    // is the same thing the season sheet is right about.
+    const season = seasonOf([
+      {
+        date: '2026-08-10',
+        released: [
+          candidateOf({
+            id: 'job-water-1',
+            from: '2026-08-10',
+            to: '2026-08-11',
+            planting: 'planting-basil',
+          }),
+        ],
+      },
+      {
+        date: '2026-08-11',
+        released: [
+          candidateOf({
+            id: 'job-water-2',
+            from: '2026-08-11',
+            to: '2026-08-12',
+            planting: 'planting-basil',
+          }),
+        ],
+      },
+    ]);
+    const watered = doneOn('job-water-1', '2026-08-10');
+
+    expect(openJobs(season, '2026-08-10', watered)).toStrictEqual([]);
+    expect(openJobs(season, '2026-08-11', watered)).toStrictEqual(['job-water-2']);
   });
 });
 

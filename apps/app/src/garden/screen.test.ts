@@ -3,6 +3,8 @@ import { defaultUnitPreferences, type GardenSpace } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { loadSeason } from '../day/season';
+import { dayScreen } from '../day/state';
+import type { AnswerLog } from '../record/answers';
 import type { Garden } from './garden';
 import { SEEDED_CROPS, SEEDED_SPACE, cropOf, cropsOf, gardenSpaceOf } from './garden.test-helper';
 import { gardenScreen, type GardenInput } from './screen';
@@ -66,7 +68,7 @@ function crowded(containers: number): GardenSpace {
 function screenOf(
   spaces: readonly GardenSpace[],
   crops: ReadonlyMap<string, CropRecord>,
-  open: Partial<Pick<GardenInput, 'openSpaceId' | 'atIndex'>> = {},
+  open: Partial<Pick<GardenInput, 'openSpaceId' | 'atIndex' | 'log'>> = {},
 ) {
   const garden: Garden = { spaces, crops };
   return gardenScreen({
@@ -77,10 +79,11 @@ function screenOf(
     units: METRIC,
     openSpaceId: open.openSpaceId ?? null,
     atIndex: open.atIndex ?? false,
-    // Nothing answered, so every job the season released is still asking. What
-    // an answer takes off the list is held in `day/day.test.ts`, which is where
-    // the stack itself is decided.
-    log: [],
+    // Nothing answered by default, so every job the season released is still
+    // asking. What an answer takes off the list is held in `day/day.test.ts`,
+    // which is where the stack itself is decided, and the block at the foot of
+    // this file walks a whole day of it through this tab.
+    log: open.log ?? [],
   });
 }
 
@@ -275,5 +278,87 @@ describe('a space whose crops are all chosen and none of them in the ground', ()
 
     expect(screen.space?.empty).toBe(false);
     expect(screen.carousel?.[0]?.meta).toBe('One plant in one container, and one more to plant.');
+  });
+});
+
+/**
+ * The whole day, worked through, and then the tab beside it.
+ *
+ * The one behaviour the two tabs have to agree about: a job the day has finished
+ * with must not still be lighting a bed up on the Garden tab. It is driven
+ * through the real `dayScreen` rather than by answering the garden's own list,
+ * because the gardener answers cards on the day and the fault was that the two
+ * screens read the same log differently.
+ */
+describe('a day the gardener has worked through', () => {
+  /** The rest of what the day's screen needs, none of which is under test here. */
+  const QUIET_EDGES = { reachability: 'reachable', saveFailed: false, refusedJob: null } as const;
+
+  /** The day, as the Tasks screen states it. */
+  function day(log: AnswerLog) {
+    return dayScreen({
+      season: SEASON,
+      today: TODAY,
+      clock: CLOCK,
+      units: METRIC,
+      log,
+      ...QUIET_EDGES,
+    });
+  }
+
+  /**
+   * Pressing Done on every card the day hands over, one at a time.
+   *
+   * @returns The log, and how many cards were answered.
+   */
+  function workThroughTheDay(): { readonly log: AnswerLog; readonly answered: number } {
+    let log: AnswerLog = [];
+    let answered = 0;
+    for (let stage = day(log).stage; stage.kind === 'working'; stage = day(log).stage) {
+      log = [
+        ...log,
+        {
+          answer: 'done',
+          taskId: stage.task.id,
+          effectiveOn: TODAY,
+          answeredOn: TODAY,
+          occurredAt: `${TODAY}T12:00:00.000Z`,
+          source: 'just-now',
+        },
+      ];
+      answered += 1;
+    }
+    return { log, answered };
+  }
+
+  it('leaves no bed on the Garden tab ringed as asking', () => {
+    const before = screenOf([SEEDED_SPACE], SEEDED_CROPS);
+    // Stated as a requirement rather than assumed: a seed that released nothing
+    // into this space would make the assertion below true of nothing at all.
+    expect(before.space?.tasks.length).toBeGreaterThan(0);
+    expect(before.space?.scene.containers.some((container) => container.asking)).toBe(true);
+
+    const { log, answered } = workThroughTheDay();
+    expect(answered).toBe(before.space?.tasks.length);
+    expect(day(log).stage.kind).toBe('finished');
+
+    const after = screenOf([SEEDED_SPACE], SEEDED_CROPS, { log });
+    expect(after.space?.tasks).toStrictEqual([]);
+    expect(after.space?.needs.size).toBe(0);
+    expect(after.space?.scene.containers.some((container) => container.asking)).toBe(false);
+  });
+
+  it('leaves the day itself counting every one of them as done', () => {
+    const { log } = workThroughTheDay();
+    const stage = day(log).stage;
+
+    // The Tasks screen is unchanged: the day still holds the cards it was
+    // answered on, and its own count is built from them.
+    expect(stage).toStrictEqual({
+      kind: 'finished',
+      done: day(log).progress.length,
+      heldBack: day(log).heldBack,
+    });
+    expect(day(log).progress.length).toBeGreaterThan(0);
   });
 });

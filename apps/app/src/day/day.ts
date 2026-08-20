@@ -7,7 +7,7 @@ import {
 } from '@trellis/domain';
 import { synthesise } from '@trellis/task-engine';
 
-import { settledBefore, type AnswerLog } from '../record/answers';
+import { answersOn, settledBefore, type AnswerLog } from '../record/answers';
 import { dayBounds, monthAfter, monthKey } from './calendar';
 import { REST_REASON_NOTHING_CLOSING, THIS_MONTH, beforeMonth } from './copy';
 import { dayOf, lastDate, type Season, type SeededDay } from './season';
@@ -135,31 +135,58 @@ export function jobKey(job: JobIdentity): string {
   return `${job.template_id}|${job.planting_id ?? job.garden_space_id}`;
 }
 
+/** Everything one reading of the open jobs is taken from. */
+export interface OpenJobsInput {
+  readonly season: Season;
+  /** The day to read, in `YYYY-MM-DD` form. */
+  readonly date: string;
+  /**
+   * The day the gardener is standing in, in `YYYY-MM-DD` form.
+   *
+   * The same day as `date` in every season that reaches today, and the two part
+   * only where a stale season shows its last known day instead. It is named
+   * separately because a deferral is scoped to the day it was given, which is
+   * the reading `dayScreen` takes for the same reason.
+   */
+  readonly today: string;
+  /** The instant inside `date` to derive window states at. */
+  readonly at: Date;
+  readonly units: UnitPreferences;
+  /**
+   * Everything the gardener has answered, which is what says a job released
+   * earlier has nothing left to ask.
+   */
+  readonly log: AnswerLog;
+}
+
 /**
- * Every job open on a day, in the order the day would hand them over.
+ * Every job still asking on a day, in the order the day would hand them over.
  *
- * The Tasks screen takes the first four of these and holds the rest back,
- * because a day is a short stack worked through one card at a time. The Garden
- * tab takes all of them, because it is answering a different question: not what
- * to do next, but which part of the garden is asking. The cap belongs to the
- * screen that paces the work and not to the list itself.
+ * Two readings of the answer log, and both of them are needed. `settledBefore`
+ * is what the stack itself takes, and it deliberately keeps a job answered today
+ * on the day that answered it, so the card cannot vanish under the gardener's
+ * own finger and the day can count it into its own progress. `answersOn` is the
+ * second reading, and it is what the Tasks screen lays over that stack to decide
+ * which card is on the stage: a job answered today is behind the gardener.
  *
- * @param season - The seeded season.
- * @param date - The day to read, in `YYYY-MM-DD` form.
- * @param at - The instant inside that day to derive window states at.
- * @param units - The gardener's two unit settings.
- * @param log - Everything the gardener has answered, which is what says a job
- *        released earlier has nothing left to ask.
+ * A caller asking "what is still asking" wants both, which is why they are taken
+ * here rather than left to each caller to remember. The Tasks screen is the one
+ * surface that needs the two apart, and it reads `buildDay` and `answersOn` for
+ * exactly that reason; everything else asking which part of the garden is asking
+ * gets the honest answer from this one function.
+ *
+ * The cap belongs to the screen that paces the work and not to the list itself,
+ * so nothing is dropped here for volume: the Tasks screen takes the first four,
+ * and the Garden tab takes all of them because it is answering a different
+ * question.
+ *
+ * @param input - The season, the two days, the instant, the settings and the log.
  * @returns The jobs, ordered and uncapped.
  */
-export function jobsOn(
-  season: Season,
-  date: string,
-  at: Date,
-  units: UnitPreferences,
-  log: AnswerLog,
-): readonly Task[] {
-  return orderedStack(season, date, at, units, log);
+export function jobsOn(input: OpenJobsInput): readonly Task[] {
+  const answers = answersOn(input.log, input.today);
+  const stack = orderedStack(input.season, input.date, input.at, input.units, input.log);
+  return stack.filter((task) => answers[task.id] === undefined);
 }
 
 /** The full ordered stack for a day, before the cap takes anything off it. */
