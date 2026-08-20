@@ -1148,6 +1148,49 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     safety_critical: true,
     fallback_clauses: {},
   },
+  {
+    id: 'transplant.plant_out_greenhouse',
+    family: 'transplant',
+    // Planting out for a gardener whose plants are not going outside. A plant
+    // raised in a tray on the bench moves into the bed beside it, under the
+    // same glass, so the outdoor template's own words are wrong twice: its
+    // fallback clause says "these can go outside now", and it is silent about
+    // the question a greenhouse gardener will certainly ask, which is why the
+    // glass has not bought them any of the season.
+    //
+    // It answers that outright rather than leaving it, which is the same thing
+    // `frost.protect.cover_greenhouse` does one family over: a beginner who has
+    // just bought a greenhouse assumes it holds the frost off, and the plan says
+    // in section 6.1 that no interior offset may be guessed and in 6.6 that a
+    // greenhouse never suppresses a frost warning. So the date is the outdoor
+    // date, and the instruction says why.
+    //
+    // Nothing about hardening off appears here, because no day of that run is
+    // ever offered in this space. See `hardensOffHere` in `generate.ts`.
+    required_slots: ['plant_name', 'container_label', 'spacing'],
+    measurement_slots: { spacing: CENTIMETRES },
+    headline: 'Plant out the {plant_name}',
+    card_body:
+      'Into the {container_label}, {spacing} apart and at the same depth they were growing, then water them in well.',
+    instructions: [
+      '{connective_weather_clause}',
+      'A greenhouse loses its heat to a clear sky overnight, so unless yours is heated the last frost inside it falls at very nearly the same time as the one outside. That is why this waits for the same date an open bed does.',
+      'Dig a hole a little wider than the pot and set the plant in at the same depth it was growing.',
+      'Space the plants about {spacing} apart.',
+      'Firm the soil around each one and water it in well.',
+    ].join('\n'),
+    diary_headline: 'Planted out the {plant_name}',
+    diary_note:
+      'Into the {container_label} under glass, about {spacing} apart and at the same depth they were growing.',
+    success_criterion:
+      'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
+    technique: TRANSPLANTING,
+    model_writable_slots: ['connective_weather_clause'],
+    safety_critical: false,
+    fallback_clauses: {
+      connective_weather_clause: 'The frosts have finished, so these can go in now.',
+    },
+  },
   // The two acquisition templates.
   //
   // The verb is "find", never "buy". Design system amendment A10: the product

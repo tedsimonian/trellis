@@ -385,28 +385,61 @@ function sowDirectHold(
 }
 
 /**
- * Whether this planting stands somewhere a seed could be sown where it grows.
+ * Whether the place this planting names is one a crop is grown on to harvest in.
  *
  * Two questions and neither one is the roof on its own. The space has to be
  * able to hold a final position at all, which a dwelling cannot, and the
  * container the planting sits in has to be one, which a windowsill tray is not.
  * `canHoldAFinalPosition` and `isFinalPosition` in `@trellis/domain` are both
- * halves, so the rule and the crop shortlist read one definition rather than
- * two.
+ * halves, so every reader of the line reads one definition rather than its own.
  *
  * A container the space does not have is not a final position either. The
  * validator refuses such a candidate outright, and answering false here means
- * the rule never builds one to be refused.
+ * no rule ever builds one to be refused.
+ *
+ * **Two families ask it and they ask it of the same place.** A direct sowing
+ * puts the seed there and planting out puts the plant there, so a space with
+ * nowhere final in it can offer neither, and a space with somewhere final in it
+ * can offer both. That is why this is named for the place rather than for the
+ * sowing it was written for on 20 August 2026: `ruleTransplant` used to read
+ * `exposure === 'outdoor'`, so a plant raised in a greenhouse was sown and then
+ * stood still for the rest of the season with no way into the bed beside it.
  *
  * @param context - The generation context, for the space and its containers.
  * @param planting - The planting, for the container it names.
- * @returns Whether a seed sown here would be sown where it grows.
+ * @returns Whether the crop would be grown on to harvest where it stands.
  */
-function sowsWhereItGrows(context: GenerationContext, planting: Planting): boolean {
+function standsInAFinalPosition(context: GenerationContext, planting: Planting): boolean {
   const { space } = context;
   if (!canHoldAFinalPosition(space.exposure)) return false;
   const container = space.containers.find((row) => row.id === planting.container_id);
   return container !== undefined && isFinalPosition(container.kind);
+}
+
+/**
+ * Whether a plant raised here has to be hardened off before it is planted out.
+ *
+ * The one question the roof really does answer on its own, and the reason this
+ * is not folded into the line above. Hardening off is acclimatising a soft
+ * plant to being *outdoors*: to full sun, to wind and to the night. A plant that
+ * moves from a tray on the bench into the bed under the same glass meets none of
+ * those, so a run of fourteen daily cards asking a greenhouse gardener to put
+ * their plants outside for an hour would be asking for something the job does
+ * not need and the space does not do.
+ *
+ * So it is skipped rather than emitted empty, and `transplantHold` reads the
+ * same answer: a run that is never offered may not be a reason to refuse the
+ * planting out that follows it, or the plant is held for a fortnight it can
+ * never serve.
+ *
+ * A bought plant is the same answer for the same reason. One raised at a garden
+ * centre and carried into a greenhouse has gone from under cover to under cover.
+ *
+ * @param context - The generation context, for the space.
+ * @returns Whether the hardening-off run means anything in this space.
+ */
+function hardensOffHere(context: GenerationContext): boolean {
+  return context.space.exposure === 'outdoor';
 }
 
 /**
@@ -435,7 +468,7 @@ function wantsDirectSowing(context: GenerationContext, item: ResolvedPlanting): 
   return (
     planting.status === 'planned' &&
     planting.source === 'seed' &&
-    sowsWhereItGrows(context, planting) &&
+    standsInAFinalPosition(context, planting) &&
     crop.sowing.propagation_methods.includes('direct_sow')
   );
 }
@@ -969,9 +1002,7 @@ interface HardeningFacts {
 function ruleHardenOff(builder: Builder, item: ResolvedPlanting): void {
   const { context } = builder;
   const { crop, planting } = item;
-  // Hardening off is acclimatising a plant to being outdoors, so it is a job
-  // about an outdoor space and means nothing under glass.
-  if (context.space.exposure !== 'outdoor') return;
+  if (!hardensOffHere(context)) return;
   if (stageWanting(crop, planting, 'harden_off') === null) return;
 
   const days = crop.sowing.hardening_off_days;
@@ -1248,11 +1279,22 @@ function isUnderCover(crop: CropRecord, planting: Planting): boolean {
  * product that offered this on the climate date alone would be handing a
  * gardener a soft plant and a hole in the ground, which is the failure hardening
  * off exists to prevent.
+ *
+ * **The second of those two gates is not universal, and until 20 August 2026
+ * the rule pretended it was.** The gate on the rule read `exposure ===
+ * 'outdoor'`, so a plant raised under glass was sown, germinated and then stood
+ * still for the rest of the season: no planting out, no hardening off, and
+ * nothing after the sowing at all. Where the plant goes is `standsInAFinalPosition`,
+ * which is the same line #203 drew for the sowing that starts it, read off the
+ * container the planting already names rather than guessed: the gardener said
+ * where the plant was going when they made the planting, and under glass that is
+ * the bed beside the bench. Whether the run means anything is `hardensOffHere`,
+ * which it does not under a roof.
  */
 function ruleTransplant(builder: Builder, item: ResolvedPlanting): void {
   const { context } = builder;
   const { crop, planting } = item;
-  if (context.space.exposure !== 'outdoor') return;
+  if (!standsInAFinalPosition(context, planting)) return;
   if (planting.status !== 'active') return;
   if (!isUnderCover(crop, planting)) return;
 
@@ -1274,6 +1316,21 @@ function ruleTransplant(builder: Builder, item: ResolvedPlanting): void {
  * The run first, because it is a fact about these plants, and the frost date
  * second, because it is a fact about the year. A gardener whose plants are not
  * ready deserves to hear that rather than a date they would then wait for.
+ *
+ * **A run that is never offered may never be the reason.** `hardensOffHere` is
+ * read here and in `ruleHardenOff`, so the two cannot drift apart: under glass
+ * no day of the run is ever released, `hardening_off_days_done` therefore never
+ * moves off zero, and a rule that still demanded the run would hold the plant
+ * with "14 of the 14 days of hardening off are still to do" every morning until
+ * the season ended. That is worse than the silence it replaced, because it reads
+ * as the gardener's own fault.
+ *
+ * The frost date is unchanged under glass, and deliberately. `facesTheNight`
+ * already says that by dawn an unheated house has lost its heat to a clear sky
+ * and sits close to outside, which is plan section 6.6, and section 6.1 forbids
+ * guessing an interior offset. So a greenhouse waits for the same day an open
+ * bed does, exactly as #203 gave it the cell's own frost-anchored sowing window
+ * with no offset.
  */
 function transplantHold(
   context: GenerationContext,
@@ -1281,16 +1338,69 @@ function transplantHold(
   planting: Planting,
   plantOut: Date,
 ): string | null {
-  const days = crop.sowing.hardening_off_days;
-  const schedule = days === undefined ? null : hardeningSchedule(Math.round(days.max));
-  const remaining = schedule === null ? 0 : schedule.length - planting.hardening_off_days_done;
-  if (schedule !== null && remaining > 0) {
-    return `${String(remaining)} of the ${String(schedule.length)} days of hardening off are still to do, and a plant set out before it has had them scorches`;
-  }
+  const reason = hardeningRunHold(context, crop, planting);
+  if (reason !== null) return reason;
   if (context.at.getTime() < plantOut.getTime()) {
     return `the plants go out on ${formatIsoDate(plantOut)}, once the frosts have finished`;
   }
   return null;
+}
+
+/** How much of the run is still to do, or null where it is done or never asked for. */
+function hardeningRunHold(
+  context: GenerationContext,
+  crop: CropRecord,
+  planting: Planting,
+): string | null {
+  if (!hardensOffHere(context)) return null;
+  const days = crop.sowing.hardening_off_days;
+  const schedule = days === undefined ? null : hardeningSchedule(Math.round(days.max));
+  if (schedule === null) return null;
+  const remaining = schedule.length - planting.hardening_off_days_done;
+  if (remaining <= 0) return null;
+  return `${String(remaining)} of the ${String(schedule.length)} days of hardening off are still to do, and a plant set out before it has had them scorches`;
+}
+
+/**
+ * Which planting-out template this space takes, and what it may cite.
+ *
+ * The same shape `frostTemplateFor` takes one family below, and for the same
+ * reason: a gardener standing inside a structure gets different instructions
+ * from one standing in a bed, and one of those instructions is why the glass
+ * does not move the date. The trigger is identical either way.
+ *
+ * The citation moves with the words. A rule cites the fields it actually used,
+ * so a greenhouse may not cite `sowing.hardening_off_days`: under glass no day
+ * of the run is offered, `transplantHold` never reads the field, and citing it
+ * would put a figure behind the task that had no part in producing it. That
+ * matters beyond tidiness, because a citation is what `validateCandidates`
+ * checks a crop record's confidence against.
+ */
+interface TransplantCopy {
+  readonly templateId: string;
+  readonly cropFields: readonly string[];
+  readonly precondition: string;
+}
+
+/** The words and the citations, by whether the plants are going out or going in. */
+function transplantCopyFor(context: GenerationContext, plantOut: Date): TransplantCopy {
+  const frostHasPassed = `the last frost has passed on ${formatIsoDate(plantOut)}`;
+  if (!hardensOffHere(context)) {
+    return {
+      templateId: 'transplant.plant_out_greenhouse',
+      cropFields: ['sowing.transplant_weeks_relative_to_last_frost', 'sowing.spacing_in_row_cm'],
+      precondition: frostHasPassed,
+    };
+  }
+  return {
+    templateId: 'transplant.plant_out',
+    cropFields: [
+      'sowing.transplant_weeks_relative_to_last_frost',
+      'sowing.hardening_off_days',
+      'sowing.spacing_in_row_cm',
+    ],
+    precondition: `the hardening-off run is finished and ${frostHasPassed}`,
+  };
 }
 
 /** Emits the planting-out task. */
@@ -1303,11 +1413,12 @@ function pushTransplant(
   const { context } = builder;
   const { crop, planting } = item;
   const bounds = windowFor('transplant', context.at, DAYS_PER_WEEK);
+  const copy = transplantCopyFor(context, plantOut);
   push(builder, {
     planting_id: planting.id,
     family: 'transplant',
     rule_id: 'transplant.plant_out',
-    template_id: 'transplant.plant_out',
+    template_id: copy.templateId,
     slot_values: {
       plant_name: crop.common_name.toLowerCase(),
       container_label: containerLabel(context, planting.container_id),
@@ -1317,15 +1428,11 @@ function pushTransplant(
     window_start: bounds.start,
     window_end: bounds.end,
     justification: {
-      crop_fields: [
-        'sowing.transplant_weeks_relative_to_last_frost',
-        'sowing.hardening_off_days',
-        'sowing.spacing_in_row_cm',
-      ],
+      crop_fields: copy.cropFields,
       crop_version: crop.version,
       weather_rows: [],
       observations: [],
-      precondition: `the hardening-off run is finished and the last frost has passed on ${formatIsoDate(plantOut)}`,
+      precondition: copy.precondition,
     },
   });
 }

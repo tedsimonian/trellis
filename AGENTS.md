@@ -1306,6 +1306,15 @@ The line is two halves and both are in `packages/domain/src/garden.ts` beside `M
 A greenhouse takes the cell's own frost-anchored window with no interior offset, because plan section 6.1 forbids guessing one.
 `packages/task-engine/src/final-position.test.ts` is where the four cases are pinned.
 
+**Where a plant is planted out is the place; whether it is hardened off first is the roof.**
+The two questions were one gate until 20 August 2026, when both `ruleTransplant` and `ruleHardenOff` read `exposure === 'outdoor'`, so a plant raised under glass was sown, germinated and then stood still for the rest of the season.
+`standsInAFinalPosition` in `generate.ts` answers the first and is the same line above, read off the container the planting already names: the gardener said where the plant was going when they made the planting, so nothing chooses it.
+`hardensOffHere` answers the second and is `outdoor` alone, because hardening off is acclimatising a soft plant to full sun, to wind and to the night, and a plant moving from the bench into the bed under the same glass meets none of them.
+Both halves have to move together: no day of the run is offered under glass, so `hardening_off_days_done` never leaves zero, and a planting-out rule that still demanded the run would refuse the plant every morning until the season ended.
+That is why `transplantHold` reads `hardensOffHere` too, and why the greenhouse takes `transplant.plant_out_greenhouse`, which drops the `sowing.hardening_off_days` citation because the rule never read the field.
+The frost date is unchanged under glass, per plan sections 6.1 and 6.6.
+`packages/task-engine/src/planting-out.test.ts` pins the greenhouse, the dwelling, the tray and the open bed.
+
 **A crop record states two spacings and they are not interchangeable.**
 `sowing.sow_spacing_cm` is the gap between one seed and the next at sowing time, which the design system's task detail card labels "How far apart".
 `sowing.spacing_in_row_cm` is what the plants stand at, which the same card labels "Thin to" and the container spec card labels "Spacing".
