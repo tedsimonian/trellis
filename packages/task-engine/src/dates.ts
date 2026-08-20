@@ -359,13 +359,14 @@ export interface IndoorSowWindow {
  * than four weeks before planting out is not a transplant that will be ready.
  *
  * It lives here rather than in `generate.ts`, where it was until 20 August 2026,
- * because two callers need the same answer and neither may derive it
- * separately. `ruleSowIndoor` asks when the window is open so it can offer the
- * job, and onboarding's crop shortlist asks whether it has shut so it can stop
- * offering a crop nothing can be sown from. While only the rule held it, the
- * shortlist modelled no indoor window at all: it offered kale on every day of
- * the Minneapolis year and kale can never be sown there after the middle of
- * February.
+ * because three callers need the same answer and none may derive it separately.
+ * `ruleSowIndoor` asks when the window is open so it can offer the job,
+ * onboarding's crop shortlist asks whether it has shut so it can stop offering a
+ * crop nothing can be sown from, and `acquire.ts` reads both ends: the opening
+ * dates the seed backwards and the closing is the day that seed stops buying
+ * anything this year. While only the rule held it, the shortlist modelled no
+ * indoor window at all: it offered kale on every day of the Minneapolis year and
+ * kale can never be sown there after the middle of February.
  *
  * @param crop - The curated record.
  * @param climate - The cell being planned against, guard already applied.
@@ -386,21 +387,6 @@ export function indoorSowWindow(
     plantOut,
     leadWeeks: lead.min,
   };
-}
-
-/**
- * The first day this crop may be sown under cover.
- *
- * Counted back from the day the plants go out, because that is how the sources
- * publish it and therefore how the record states it.
- *
- * @param context - The generation context, which carries the clock and the climate.
- * @param crop - The curated record.
- * @returns The day the indoor sowing window opens, or null when the record does
- *          not raise this crop under cover.
- */
-export function indoorSowingOpens(context: GenerationContext, crop: CropRecord): Date | null {
-  return indoorSowWindow(crop, context.climate, context.at.getUTCFullYear())?.opens ?? null;
 }
 
 /**

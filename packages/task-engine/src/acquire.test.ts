@@ -142,13 +142,16 @@ describe('what an acquisition task is dated against', () => {
     expect(acquisitionHolds(context).join(' ')).toContain(RADISH_LIST_OPENS);
   });
 
-  it('stops asking once the day it had to be here has passed', async () => {
+  it('hands over to the other deadline the day after the sowing appears', async () => {
+    // The lead-time promise is spent on 10 March, which is the day the sowing
+    // job first stands. From the 11th the seed is dated against the far end of
+    // the same window instead of going quiet. `acquire-mid-window.test.ts`
+    // holds the whole of that behaviour; this is the handover itself.
     const context = await contextAt('2027-03-11', [planting({ id: 'p1', crop_slug: 'radish' })]);
 
     expect(acquisitionsOf(context, 'acquire.seed')).toHaveLength(0);
-    expect(acquisitionHolds(context).join(' ')).toContain(
-      `had to be here by ${RADISH_SEED_BY}, which has already passed`,
-    );
+    expect(acquisitionsOf(context, 'acquire.seed.sowing_open')).toHaveLength(1);
+    expect(acquisitionHolds(context)).toHaveLength(0);
   });
 
   it('dates seed against the next sowing the gardener could still take', async () => {
