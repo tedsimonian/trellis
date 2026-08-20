@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { answersFrom, answersOn, completions, stamp, withAnswer, type AnswerLog } from './answers';
+import {
+  answersFrom,
+  answersOn,
+  completions,
+  settledBefore,
+  stamp,
+  withAnswer,
+  type AnswerLog,
+} from './answers';
 
 /** The instant every stamp in this file gets, so nothing here reads a clock. */
 const HEARD_AT = new Date('2026-08-12T09:16:22.000Z');
@@ -13,6 +21,11 @@ function done(taskId: string, effectiveOn: string, answeredOn = '2026-08-12'): A
 /** One deferral, given on whichever day the test says. */
 function deferred(taskId: string, answeredOn: string): AnswerLog[number] {
   return stamp({ answer: 'not-today', taskId, answeredOn }, HEARD_AT);
+}
+
+/** One decline, given on whichever day the test says. */
+function declined(taskId: string, answeredOn: string): AnswerLog[number] {
+  return stamp({ answer: 'declined', taskId, answeredOn }, HEARD_AT);
 }
 
 describe('the answer log', () => {
@@ -66,6 +79,44 @@ describe('the answers one day reads', () => {
   it('takes the last answer for a job when there is more than one', () => {
     const log = [deferred('job-basil', '2026-08-12'), done('job-basil', '2026-08-12')];
     expect(answersOn(log, '2026-08-12')['job-basil']).toBe('done');
+  });
+});
+
+describe('the jobs a day no longer has to ask about', () => {
+  it('holds a completion from an earlier day, so the job leaves the day', () => {
+    const log = [done('job-basil', '2026-08-09', '2026-08-09')];
+    expect([...settledBefore(log, '2026-08-12')]).toStrictEqual(['job-basil']);
+  });
+
+  it('holds a decline too, because a decline says the job is over', () => {
+    const log = [declined('job-basil', '2026-08-09')];
+    expect([...settledBefore(log, '2026-08-12')]).toStrictEqual(['job-basil']);
+  });
+
+  it('holds nothing on the day the answer was given, which is the day that counts it', () => {
+    const log = [done('job-basil', '2026-08-09', '2026-08-09')];
+    expect([...settledBefore(log, '2026-08-09')]).toStrictEqual([]);
+  });
+
+  it('never holds a deferral, because a deferred job has to ask again', () => {
+    const log = [deferred('job-basil', '2026-08-09')];
+    expect([...settledBefore(log, '2026-08-12')]).toStrictEqual([]);
+  });
+
+  it('reads the standing answer, so a deferral after a completion reopens the job', () => {
+    const log = [
+      done('job-basil', '2026-08-09', '2026-08-09'),
+      deferred('job-basil', '2026-08-10'),
+    ];
+    expect([...settledBefore(log, '2026-08-12')]).toStrictEqual([]);
+  });
+
+  it('files a late completion on the day it was heard, not the day it happened', () => {
+    // Pressed on the 12th about work done on the 9th. The job was still asking
+    // on the 10th and the 11th, because nobody had said anything yet.
+    const log = [done('job-basil', '2026-08-09', '2026-08-12')];
+    expect([...settledBefore(log, '2026-08-11')]).toStrictEqual([]);
+    expect([...settledBefore(log, '2026-08-13')]).toStrictEqual(['job-basil']);
   });
 });
 

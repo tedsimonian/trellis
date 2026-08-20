@@ -1,10 +1,39 @@
 import { tokens } from '@trellis/design-tokens';
 import { describe, expect, it } from 'vitest';
 
+import type { AnswerLog } from '../record/answers';
 import { REST_REASON_NOTHING_CLOSING, THIS_MONTH, countedLine } from './copy';
 import { buildDay } from './day';
 import type { SeededDay } from './season';
 import { METRIC, candidateOf, seasonOf, type CandidateSpec } from './season.test-helper';
+
+/** A gardener who has answered nothing yet, which is where most of these start. */
+const NOTHING_ANSWERED: AnswerLog = [];
+
+/**
+ * The gardener pressing Done on one job, on one day.
+ *
+ * The whole record, because the day reads the day it was answered on as well as
+ * what was said. `effectiveOn` is the same day here: filing a completion late
+ * moves the day the diary reads and never the day the app heard, so it is the
+ * second of the two that this file is about.
+ *
+ * @param taskId - The job that was answered.
+ * @param answeredOn - The day the gardener pressed it, in `YYYY-MM-DD` form.
+ * @returns A log of that one answer.
+ */
+function doneOn(taskId: string, answeredOn: string): AnswerLog {
+  return [
+    {
+      answer: 'done',
+      taskId,
+      effectiveOn: answeredOn,
+      answeredOn,
+      occurredAt: `${answeredOn}T12:00:00.000Z`,
+      source: 'just-now',
+    },
+  ];
+}
 
 /** The instant a day is being drawn at. Midday, so a job can be past its own deadline. */
 function at(date: string, hour = 12): Date {
@@ -33,20 +62,38 @@ const SIX_JOBS: readonly CandidateSpec[] = ['a', 'b', 'c', 'd', 'e', 'f'].map((l
 
 describe('the four-card cap', () => {
   it('never hands over more cards than the design system draws in a day', () => {
-    const day = buildDay(oneDay('2026-08-09', SIX_JOBS), '2026-08-09', at('2026-08-09'), METRIC);
+    const day = buildDay(
+      oneDay('2026-08-09', SIX_JOBS),
+      '2026-08-09',
+      at('2026-08-09'),
+      METRIC,
+      NOTHING_ANSWERED,
+    );
 
     expect(tokens.renderRule.dayMaxCards).toBe(4);
     expect(day?.tasks).toHaveLength(tokens.renderRule.dayMaxCards);
   });
 
   it('counts everything it kept back rather than hinting at it', () => {
-    const day = buildDay(oneDay('2026-08-09', SIX_JOBS), '2026-08-09', at('2026-08-09'), METRIC);
+    const day = buildDay(
+      oneDay('2026-08-09', SIX_JOBS),
+      '2026-08-09',
+      at('2026-08-09'),
+      METRIC,
+      NOTHING_ANSWERED,
+    );
 
     expect(day?.heldBack).toBe(SIX_JOBS.length - tokens.renderRule.dayMaxCards);
   });
 
   it('holds nothing back on a day that fits', () => {
-    const day = buildDay(oneDay('2026-08-09', MIXED), '2026-08-09', at('2026-08-09'), METRIC);
+    const day = buildDay(
+      oneDay('2026-08-09', MIXED),
+      '2026-08-09',
+      at('2026-08-09'),
+      METRIC,
+      NOTHING_ANSWERED,
+    );
 
     expect(day?.tasks).toHaveLength(MIXED.length);
     expect(day?.heldBack).toBe(0);
@@ -55,7 +102,13 @@ describe('the four-card cap', () => {
 
 describe('the order a day is worked in', () => {
   it('puts weather first, then late work, then a closing window, then an open one', () => {
-    const day = buildDay(oneDay('2026-08-09', MIXED), '2026-08-09', at('2026-08-09'), METRIC);
+    const day = buildDay(
+      oneDay('2026-08-09', MIXED),
+      '2026-08-09',
+      at('2026-08-09'),
+      METRIC,
+      NOTHING_ANSWERED,
+    );
 
     expect(day?.tasks.map((task) => task.id)).toStrictEqual([
       'job-weather',
@@ -66,12 +119,19 @@ describe('the order a day is worked in', () => {
   });
 
   it('is the same order whichever order the jobs arrived in', () => {
-    const forward = buildDay(oneDay('2026-08-09', MIXED), '2026-08-09', at('2026-08-09'), METRIC);
+    const forward = buildDay(
+      oneDay('2026-08-09', MIXED),
+      '2026-08-09',
+      at('2026-08-09'),
+      METRIC,
+      NOTHING_ANSWERED,
+    );
     const reversed = buildDay(
       oneDay('2026-08-09', [...MIXED].reverse()),
       '2026-08-09',
       at('2026-08-09'),
       METRIC,
+      NOTHING_ANSWERED,
     );
 
     expect(reversed?.tasks.map((task) => task.id)).toStrictEqual(
@@ -82,8 +142,8 @@ describe('the order a day is worked in', () => {
   it('is the same order at every hour of the day it was sorted for', () => {
     const season = oneDay('2026-08-09', MIXED);
 
-    const morning = buildDay(season, '2026-08-09', at('2026-08-09', 7), METRIC);
-    const evening = buildDay(season, '2026-08-09', at('2026-08-09', 20), METRIC);
+    const morning = buildDay(season, '2026-08-09', at('2026-08-09', 7), METRIC, NOTHING_ANSWERED);
+    const evening = buildDay(season, '2026-08-09', at('2026-08-09', 20), METRIC, NOTHING_ANSWERED);
 
     expect(evening?.tasks.map((task) => task.id)).toStrictEqual(
       morning?.tasks.map((task) => task.id),
@@ -97,7 +157,13 @@ describe('the order a day is worked in', () => {
       { id: 'job-sooner-loud', from: '2026-08-09', to: '2026-08-12', urgency: 4 },
     ];
 
-    const day = buildDay(oneDay('2026-08-09', specs), '2026-08-09', at('2026-08-09'), METRIC);
+    const day = buildDay(
+      oneDay('2026-08-09', specs),
+      '2026-08-09',
+      at('2026-08-09'),
+      METRIC,
+      NOTHING_ANSWERED,
+    );
 
     expect(day?.tasks.map((task) => task.id)).toStrictEqual([
       'job-sooner-loud',
@@ -112,14 +178,20 @@ describe('the order a day is worked in', () => {
       { id: 'job-a', from: '2026-08-09', to: '2026-08-12' },
     ];
 
-    const day = buildDay(oneDay('2026-08-09', specs), '2026-08-09', at('2026-08-09'), METRIC);
+    const day = buildDay(
+      oneDay('2026-08-09', specs),
+      '2026-08-09',
+      at('2026-08-09'),
+      METRIC,
+      NOTHING_ANSWERED,
+    );
 
     expect(day?.tasks.map((task) => task.id)).toStrictEqual(['job-a', 'job-b']);
   });
 });
 
 describe('which jobs a day holds', () => {
-  it('carries a job forward from an earlier day while its window is still open', () => {
+  it('carries an unanswered job forward from an earlier day while its window is open', () => {
     const season = seasonOf([
       {
         date: '2026-08-09',
@@ -128,7 +200,7 @@ describe('which jobs a day holds', () => {
       { date: '2026-08-12', released: [] },
     ]);
 
-    const day = buildDay(season, '2026-08-12', at('2026-08-12'), METRIC);
+    const day = buildDay(season, '2026-08-12', at('2026-08-12'), METRIC, NOTHING_ANSWERED);
 
     expect(day?.tasks.map((task) => task.id)).toStrictEqual(['job-stake']);
   });
@@ -142,7 +214,7 @@ describe('which jobs a day holds', () => {
       { date: '2026-08-12', released: [] },
     ]);
 
-    const day = buildDay(season, '2026-08-12', at('2026-08-12'), METRIC);
+    const day = buildDay(season, '2026-08-12', at('2026-08-12'), METRIC, NOTHING_ANSWERED);
 
     expect(day?.tasks).toStrictEqual([]);
   });
@@ -154,7 +226,7 @@ describe('which jobs a day holds', () => {
       { date: '2026-08-10', released: [twice] },
     ]);
 
-    const day = buildDay(season, '2026-08-10', at('2026-08-10'), METRIC);
+    const day = buildDay(season, '2026-08-10', at('2026-08-10'), METRIC, NOTHING_ANSWERED);
 
     expect(day?.tasks).toHaveLength(1);
   });
@@ -188,7 +260,7 @@ describe('which jobs a day holds', () => {
       },
     ]);
 
-    const day = buildDay(season, '2026-08-09', at('2026-08-09'), METRIC);
+    const day = buildDay(season, '2026-08-09', at('2026-08-09'), METRIC, NOTHING_ANSWERED);
 
     expect(day?.tasks).toStrictEqual([]);
     expect(day?.heldBack).toBe(1);
@@ -196,8 +268,124 @@ describe('which jobs a day holds', () => {
 
   it('knows nothing about a day the season never had', () => {
     expect(
-      buildDay(oneDay('2026-08-09', MIXED), '2026-09-01', at('2026-09-01'), METRIC),
+      buildDay(
+        oneDay('2026-08-09', MIXED),
+        '2026-09-01',
+        at('2026-09-01'),
+        METRIC,
+        NOTHING_ANSWERED,
+      ),
     ).toBeNull();
+  });
+
+  it('drops a job the gardener answered on an earlier day, window open or not', () => {
+    const season = seasonOf([
+      {
+        date: '2026-08-09',
+        released: [candidateOf({ id: 'job-stake', from: '2026-08-09', to: '2026-08-16' })],
+      },
+      { date: '2026-08-12', released: [] },
+    ]);
+
+    const day = buildDay(
+      season,
+      '2026-08-12',
+      at('2026-08-12'),
+      METRIC,
+      doneOn('job-stake', '2026-08-09'),
+    );
+
+    expect(day?.tasks).toStrictEqual([]);
+  });
+
+  it('keeps it on the day it was answered on, which is the day that counts it', () => {
+    // The carry-forward is what the test above takes away and this one is what
+    // it must not: the day the gardener pressed Done is the day whose progress
+    // row, position and done count are built from that job.
+    const season = seasonOf([
+      {
+        date: '2026-08-09',
+        released: [candidateOf({ id: 'job-stake', from: '2026-08-09', to: '2026-08-16' })],
+      },
+    ]);
+
+    const day = buildDay(
+      season,
+      '2026-08-09',
+      at('2026-08-09'),
+      METRIC,
+      doneOn('job-stake', '2026-08-09'),
+    );
+
+    expect(day?.tasks.map((task) => task.id)).toStrictEqual(['job-stake']);
+  });
+
+  it('carries a deferred job forward, because a deferral settles nothing', () => {
+    const season = seasonOf([
+      {
+        date: '2026-08-09',
+        released: [candidateOf({ id: 'job-stake', from: '2026-08-09', to: '2026-08-16' })],
+      },
+      { date: '2026-08-12', released: [] },
+    ]);
+    const deferred: AnswerLog = [
+      {
+        answer: 'not-today',
+        taskId: 'job-stake',
+        answeredOn: '2026-08-09',
+        occurredAt: '2026-08-09T12:00:00.000Z',
+      },
+    ];
+
+    const day = buildDay(season, '2026-08-12', at('2026-08-12'), METRIC, deferred);
+
+    expect(day?.tasks.map((task) => task.id)).toStrictEqual(['job-stake']);
+  });
+
+  it('drops a job the gardener declined, because a decline settles it too', () => {
+    const season = seasonOf([
+      {
+        date: '2026-08-09',
+        released: [candidateOf({ id: 'job-stake', from: '2026-08-09', to: '2026-08-16' })],
+      },
+      { date: '2026-08-12', released: [] },
+    ]);
+    const declined: AnswerLog = [
+      {
+        answer: 'declined',
+        taskId: 'job-stake',
+        answeredOn: '2026-08-09',
+        occurredAt: '2026-08-09T12:00:00.000Z',
+      },
+    ];
+
+    const day = buildDay(season, '2026-08-12', at('2026-08-12'), METRIC, declined);
+
+    expect(day?.tasks).toStrictEqual([]);
+  });
+
+  it('never names an answered job as the next dated thing', () => {
+    // The over-count one day further out: the day the gardener is standing on
+    // would end on "Next: Thursday - stake the tomatoes" for a job they staked
+    // on Sunday.
+    const season = seasonOf([
+      {
+        date: '2026-08-09',
+        released: [candidateOf({ id: 'job-stake', from: '2026-08-09', to: '2026-08-16' })],
+      },
+      { date: '2026-08-10', released: [] },
+      { date: '2026-08-12', released: [] },
+    ]);
+
+    const day = buildDay(
+      season,
+      '2026-08-10',
+      at('2026-08-10'),
+      METRIC,
+      doneOn('job-stake', '2026-08-09'),
+    );
+
+    expect(day?.next).toBeNull();
   });
 });
 
@@ -265,7 +453,13 @@ describe('the horizon the counted line states', () => {
   // of the season and said "this week". The two are asserted together here,
   // because stating either one without the other is what made it a lie.
   it('names the month everything it counted falls before', () => {
-    const day = buildDay(seasonOf(LATER_MONTHS), '2026-08-09', at('2026-08-09'), METRIC);
+    const day = buildDay(
+      seasonOf(LATER_MONTHS),
+      '2026-08-09',
+      at('2026-08-09'),
+      METRIC,
+      NOTHING_ANSWERED,
+    );
 
     expect(day?.heldBack).toBe(3);
     expect(countedLine(day?.heldBack ?? 0, day?.heldBackHorizon ?? '')).toBe(
@@ -282,7 +476,7 @@ describe('the horizon the counted line states', () => {
       },
     ]);
 
-    const day = buildDay(season, '2026-08-09', at('2026-08-09'), METRIC);
+    const day = buildDay(season, '2026-08-09', at('2026-08-09'), METRIC, NOTHING_ANSWERED);
 
     expect(day?.heldBackHorizon).toBe(THIS_MONTH);
     expect(countedLine(day?.heldBack ?? 0, day?.heldBackHorizon ?? '')).toBe(
@@ -295,7 +489,7 @@ describe('the horizon the counted line states', () => {
 
     for (const days of [LATER_MONTHS, LATER_MONTHS.slice(0, 2)]) {
       const season = seasonOf(days);
-      const day = buildDay(season, shown, at(shown), METRIC);
+      const day = buildDay(season, shown, at(shown), METRIC, NOTHING_ANSWERED);
       const end = horizonEnd(day?.heldBackHorizon ?? '', shown);
 
       // Every job the count reached is a job on one of these days, so the days
@@ -315,7 +509,7 @@ describe('the horizon the counted line states', () => {
       },
     ]);
 
-    const day = buildDay(season, '2026-11-30', at('2026-11-30'), METRIC);
+    const day = buildDay(season, '2026-11-30', at('2026-11-30'), METRIC, NOTHING_ANSWERED);
 
     expect(countedLine(day?.heldBack ?? 0, day?.heldBackHorizon ?? '')).toBe(
       'One more thing before January',
@@ -324,7 +518,13 @@ describe('the horizon the counted line states', () => {
   });
 
   it('states the same horizon for work the four-card cap held back', () => {
-    const day = buildDay(oneDay('2026-08-09', SIX_JOBS), '2026-08-09', at('2026-08-09'), METRIC);
+    const day = buildDay(
+      oneDay('2026-08-09', SIX_JOBS),
+      '2026-08-09',
+      at('2026-08-09'),
+      METRIC,
+      NOTHING_ANSWERED,
+    );
 
     expect(day?.heldBack).toBe(SIX_JOBS.length - tokens.renderRule.dayMaxCards);
     expect(countedLine(day?.heldBack ?? 0, day?.heldBackHorizon ?? '')).toBe(
@@ -344,14 +544,20 @@ describe('the next dated thing', () => {
       },
     ]);
 
-    const day = buildDay(season, '2026-08-09', at('2026-08-09'), METRIC);
+    const day = buildDay(season, '2026-08-09', at('2026-08-09'), METRIC, NOTHING_ANSWERED);
 
     expect(day?.next?.date).toBe('2026-08-11');
     expect(day?.next?.headline).toBe('Put a cane in for the tomato');
   });
 
   it('says nothing when the season ends here', () => {
-    const day = buildDay(oneDay('2026-08-09', MIXED), '2026-08-09', at('2026-08-09'), METRIC);
+    const day = buildDay(
+      oneDay('2026-08-09', MIXED),
+      '2026-08-09',
+      at('2026-08-09'),
+      METRIC,
+      NOTHING_ANSWERED,
+    );
 
     expect(day?.next).toBeNull();
   });
@@ -367,7 +573,7 @@ describe('why a quiet day is quiet', () => {
       },
     ]);
 
-    const day = buildDay(season, '2026-08-09', at('2026-08-09'), METRIC);
+    const day = buildDay(season, '2026-08-09', at('2026-08-09'), METRIC, NOTHING_ANSWERED);
 
     expect(day?.tasks).toHaveLength(0);
     expect(day?.restReason).toBe(REST_REASON_NOTHING_CLOSING);
@@ -382,7 +588,7 @@ describe('why a quiet day is quiet', () => {
       },
     ]);
 
-    const day = buildDay(season, '2026-08-09', at('2026-08-09'), METRIC);
+    const day = buildDay(season, '2026-08-09', at('2026-08-09'), METRIC, NOTHING_ANSWERED);
 
     expect(day?.restReason).toBeNull();
   });
@@ -409,11 +615,13 @@ describe('why a quiet day is quiet', () => {
     ]);
 
     expect(
-      buildDay(closesOnTheEdge, '2026-08-09', at('2026-08-09'), METRIC)?.restReason,
+      buildDay(closesOnTheEdge, '2026-08-09', at('2026-08-09'), METRIC, NOTHING_ANSWERED)
+        ?.restReason,
     ).toBeNull();
-    expect(buildDay(closesTheDayAfter, '2026-08-09', at('2026-08-09'), METRIC)?.restReason).toBe(
-      REST_REASON_NOTHING_CLOSING,
-    );
+    expect(
+      buildDay(closesTheDayAfter, '2026-08-09', at('2026-08-09'), METRIC, NOTHING_ANSWERED)
+        ?.restReason,
+    ).toBe(REST_REASON_NOTHING_CLOSING);
   });
 
   it('ignores a window that has already closed, which says nothing about today', () => {
@@ -425,7 +633,7 @@ describe('why a quiet day is quiet', () => {
       { date: '2026-08-09', released: [] },
     ]);
 
-    const day = buildDay(season, '2026-08-09', at('2026-08-09'), METRIC);
+    const day = buildDay(season, '2026-08-09', at('2026-08-09'), METRIC, NOTHING_ANSWERED);
 
     expect(day?.tasks).toHaveLength(0);
     expect(day?.restReason).toBe(REST_REASON_NOTHING_CLOSING);

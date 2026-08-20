@@ -7,6 +7,7 @@ import {
 } from '@trellis/domain';
 import { synthesise } from '@trellis/task-engine';
 
+import { settledBefore, type AnswerLog } from '../record/answers';
 import { dayBounds, monthAfter, monthKey } from './calendar';
 import { REST_REASON_NOTHING_CLOSING, THIS_MONTH, beforeMonth } from './copy';
 import { dayOf, lastDate, type Season, type SeededDay } from './season';
@@ -16,9 +17,11 @@ import { daysLeft } from './window';
  * The day's stack: which jobs it holds, in what order, and how much is behind it.
  *
  * The design system's season screen is one job at a time out of a short stack.
- * Three rules make that defensible and all three are here rather than in a
- * screen, because they are behaviour: the stack is capped, it is ordered once,
- * and everything it holds back is counted rather than hinted at.
+ * Four rules make that defensible and all four are here rather than in a screen,
+ * because they are behaviour: the stack is capped, it is ordered once, a job
+ * still asking is carried forward for as long as its window runs, and one the
+ * gardener has answered leaves. Everything it holds back is counted rather than
+ * hinted at.
  */
 
 /**
@@ -83,6 +86,31 @@ function coversDay(candidate: TaskCandidate, date: string): boolean {
   );
 }
 
+/**
+ * Whether a job released on or before a day is still asking on it.
+ *
+ * Two conditions, and they are two different facts. The window still covering
+ * the day is what carries an unanswered job forward, which is the whole reason
+ * a day reads every earlier day's releases rather than only its own: a job that
+ * can still be done has to keep asking until it is. No settled answer behind it
+ * is what stops the same carry-forward holding a job the gardener has already
+ * dealt with, which the captain settled on 19 August 2026: an answered job
+ * leaves the day. See `settledBefore` for why the day it was answered on is the
+ * one day it does not leave.
+ *
+ * @param candidate - One job the season released on or before the day.
+ * @param date - The day being built, in `YYYY-MM-DD` form.
+ * @param settled - The jobs an answer closed before that day.
+ * @returns True when the day should hand it over.
+ */
+function stillAsking(
+  candidate: TaskCandidate,
+  date: string,
+  settled: ReadonlySet<string>,
+): boolean {
+  return !settled.has(candidate.id) && coversDay(candidate, date);
+}
+
 /** The three fields that say which piece of work a job is, on a task or a candidate alike. */
 export type JobIdentity = Pick<TaskCandidate, 'template_id' | 'planting_id' | 'garden_space_id'>;
 
@@ -120,6 +148,8 @@ export function jobKey(job: JobIdentity): string {
  * @param date - The day to read, in `YYYY-MM-DD` form.
  * @param at - The instant inside that day to derive window states at.
  * @param units - The gardener's two unit settings.
+ * @param log - Everything the gardener has answered, which is what says a job
+ *        released earlier has nothing left to ask.
  * @returns The jobs, ordered and uncapped.
  */
 export function jobsOn(
@@ -127,16 +157,24 @@ export function jobsOn(
   date: string,
   at: Date,
   units: UnitPreferences,
+  log: AnswerLog,
 ): readonly Task[] {
-  return orderedStack(season, date, at, units);
+  return orderedStack(season, date, at, units, log);
 }
 
 /** The full ordered stack for a day, before the cap takes anything off it. */
-function orderedStack(season: Season, date: string, at: Date, units: UnitPreferences): Task[] {
+function orderedStack(
+  season: Season,
+  date: string,
+  at: Date,
+  units: UnitPreferences,
+  log: AnswerLog,
+): Task[] {
+  const settled = settledBefore(log, date);
   const seen = new Set<string>();
   const tasks: Task[] = [];
   for (const candidate of releasedBy(season, date)) {
-    if (seen.has(candidate.id) || !coversDay(candidate, date)) continue;
+    if (seen.has(candidate.id) || !stillAsking(candidate, date, settled)) continue;
     seen.add(candidate.id);
     tasks.push(synthesise(candidate, at, units));
   }
@@ -203,12 +241,21 @@ export interface NextThing {
  * because a job that is routine on Thursday is not late merely because it is
  * being looked at from Monday.
  */
-function nextThing(season: Season, date: string, units: UnitPreferences): NextThing | null {
+function nextThing(
+  season: Season,
+  date: string,
+  units: UnitPreferences,
+  log: AnswerLog,
+): NextThing | null {
   for (const day of season.days) {
     if (day.date <= date) continue;
     const bounds = dayBounds(day.date);
     if (bounds === null) continue;
-    const first = orderedStack(season, day.date, bounds.from, units)[0];
+    // Each day settles its own answers, so the log is handed on rather than the
+    // set derived from it: a job answered this morning is behind the gardener
+    // by tomorrow, and naming it as the next dated thing would be the same
+    // over-count one day further out.
+    const first = orderedStack(season, day.date, bounds.from, units, log)[0];
     if (first !== undefined) return { date: day.date, headline: first.headline };
   }
   return null;
@@ -218,10 +265,13 @@ function nextThing(season: Season, date: string, units: UnitPreferences): NextTh
  * Whether any window the season holds closes between a day and the end of its
  * week.
  *
- * Every candidate the season carries, answered or not. A job the gardener has
- * already dealt with still has a window, and counting it can only hold the
- * sentence back rather than let it say something untrue, which is the right way
- * round for a line whose whole job is to justify a screen with nothing on it.
+ * Every candidate the season carries, answered or not, which is deliberately
+ * unlike the stack above. A job the gardener has already dealt with still has a
+ * window, and counting it can only hold the sentence back rather than let it say
+ * something untrue, which is the right way round for a line whose whole job is
+ * to justify a screen with nothing on it. So the answered job that no longer
+ * fills the day can still keep the day from claiming nothing is closing, and
+ * that asymmetry is the safe direction rather than an oversight.
  */
 function anythingClosingThisWeek(season: Season, date: string): boolean {
   const from = dayBounds(date)?.from ?? new Date(0);
@@ -285,6 +335,8 @@ export interface DayStack {
  * @param date - The day to build, in `YYYY-MM-DD` form.
  * @param at - The instant inside that day to derive window states at.
  * @param units - The gardener's two unit settings, which the copy is rendered in.
+ * @param log - Everything the gardener has answered, which is what says a job
+ *        released earlier has nothing left to ask.
  * @returns The stack, or null when the season knows nothing about that day.
  */
 export function buildDay(
@@ -292,16 +344,17 @@ export function buildDay(
   date: string,
   at: Date,
   units: UnitPreferences,
+  log: AnswerLog,
 ): DayStack | null {
   if (dayOf(season, date) === null) return null;
-  const ordered = orderedStack(season, date, at, units);
+  const ordered = orderedStack(season, date, at, units, log);
   const tasks = ordered.slice(0, tokens.renderRule.dayMaxCards);
   return {
     date,
     tasks,
     heldBack: heldBackCount(season, date, tasks, ordered.slice(tokens.renderRule.dayMaxCards)),
     heldBackHorizon: heldBackHorizon(season, date),
-    next: nextThing(season, date, units),
+    next: nextThing(season, date, units, log),
     restReason: restReasonFor(season, date),
   };
 }

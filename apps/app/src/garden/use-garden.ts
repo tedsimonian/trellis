@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { deviceDateOf } from '../day/calendar';
 import { MARKS_KEY } from '../device-keys';
 
+import { useRecord } from '../record/provider';
 import { useClock } from '../use-clock';
 import { useSeason, useSeasonStore } from '../use-season';
 import { gardenOf } from './garden';
@@ -70,6 +71,11 @@ export function useGarden(units: UnitPreferences): GardenHandle {
   const today = deviceDateOf(clock);
 
   const store = useSeasonStore();
+  // The answer log, so a job the gardener has already dealt with stops lighting
+  // its bed up. It lives above the tab bar rather than here for the same reason
+  // the Tasks screen reads it from there: two copies would disagree the moment a
+  // job was marked done on the other tab.
+  const log = useRecord().log;
   const [openSpaceId, setOpenSpaceId] = useState<string | null>(null);
   const [counting, setCounting] = useState<string | null>(null);
   const [atIndex, setAtIndex] = useState(false);
@@ -104,18 +110,23 @@ export function useGarden(units: UnitPreferences): GardenHandle {
     void AsyncStorage.setItem(MARKS_KEY, JSON.stringify(marks)).catch(() => undefined);
   }, [ready, marks]);
 
-  const screen = ready
-    ? gardenScreen({
-        garden: GARDEN,
-        season: SEASON,
-        today,
-        clock,
-        units,
-        openSpaceId,
-        atIndex,
-        marks,
-      })
-    : null;
+  // Both device reads have to land first. The marks are this hook's own, and the
+  // log is the provider's; a screen drawn on one of them would draw a garden
+  // still asking for work the gardener finished yesterday.
+  const screen =
+    ready && log !== null
+      ? gardenScreen({
+          garden: GARDEN,
+          season: SEASON,
+          today,
+          clock,
+          units,
+          openSpaceId,
+          atIndex,
+          marks,
+          log,
+        })
+      : null;
 
   return {
     screen,

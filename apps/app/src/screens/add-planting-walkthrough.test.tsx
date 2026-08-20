@@ -17,6 +17,7 @@ import { plantGroups } from '../garden/group';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { plantLabel, shortlistTitle } from '../onboarding/copy';
 import type * as SeasonFor from '../onboarding/season-for';
+import { RecordProvider } from '../record/provider';
 import { ThemeProvider } from '../theme';
 import { SeasonContextForTests, type AddedPlantings, type SeasonHandle } from '../use-season';
 import { AddPlantingScreen } from './add-planting-screen';
@@ -200,9 +201,11 @@ function offeredToday(plantings: number): readonly CropRecord[] {
 function on(plantings: number, children: React.ReactNode): React.JSX.Element {
   return (
     <ThemeProvider>
-      <SeasonContextForTests.Provider value={storeOf(plantings)}>
-        {children}
-      </SeasonContextForTests.Provider>
+      <RecordProvider>
+        <SeasonContextForTests.Provider value={storeOf(plantings)}>
+          {children}
+        </SeasonContextForTests.Provider>
+      </RecordProvider>
     </ThemeProvider>
   );
 }

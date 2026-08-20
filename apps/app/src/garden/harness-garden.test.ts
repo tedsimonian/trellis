@@ -88,7 +88,7 @@ function cardOf(status: StatusFixture, at: Date): Task {
  * @throws {Error} When the fixture released nothing, or released more than one job.
  */
 function onlyCardOf(season: Season, named: string, at: Date): Task {
-  const day = buildDay(season, HARNESS_TODAY, at, METRIC);
+  const day = buildDay(season, HARNESS_TODAY, at, METRIC, []);
   const [task, ...rest] = day?.tasks ?? [];
   if (task === undefined)
     throw new Error(`The ${named} fixture released no job at ${at.toISOString()}.`);
