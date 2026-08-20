@@ -55,7 +55,9 @@ describe('the fields a sowing rests on', () => {
   });
 
   it('adds them to a sowing counted back from the frost', () => {
-    const late = windowOn('spring-onion', '2026-08-13');
+    // 1 August 2027, inside the late window spring onion's own days to maturity
+    // dates: 15 July to 5 August, counted back from the first autumn frost.
+    const late = windowOn('spring-onion', '2027-08-01');
 
     expect(late.countedBackFromFrost).toBe(true);
     expect(sowDirectFields(late)).toContain('sowing.days_to_maturity');

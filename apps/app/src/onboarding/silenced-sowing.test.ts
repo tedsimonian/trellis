@@ -58,6 +58,20 @@ const CATALOGUE: Readonly<Record<string, CropRecord>> = CROP_CATALOGUE;
 /** The day a gardener setting up in August is asking on. */
 const AUGUST = '2026-08-13';
 
+/**
+ * Inside spring onion's own late window, which is 15 July to 5 August here.
+ *
+ * The window that figure dates, rather than the walkthrough's own day: spring
+ * onion's days to maturity is 60 to 70 rather than 50 since 20 August 2026, so
+ * the last sowing that still matures moved twenty days earlier and 13 August is
+ * past it. The gardener is told that in the calendar's words now, which is the
+ * true answer; before the curation they were told nothing at all.
+ */
+const EARLY_AUGUST = '2026-08-01';
+
+/** Inside the curated band bush bean and sweetcorn both open on 3 May. */
+const MAY = '2027-05-10';
+
 /** Inside the band spring onion's and sweet pea's own offsets open. */
 const MARCH = '2027-03-25';
 
@@ -219,24 +233,45 @@ function familiesReleasedFor(slug: string, at: string): readonly string[] {
 }
 
 describe('a crop the product could never build a sowing for', () => {
-  it('is on none of the three lists, on any day of the year', () => {
-    // Bush bean and sweetcorn both mark `sow_outdoor_weeks_relative_to_last_frost`
-    // low and neither states an indoor sowing, so every day of their year is
-    // silent. Nothing is drawn about them at all: they are not offered, not on
-    // the list of what fits, and not on the list of what struggles, because
-    // every refusal that list can write would be about the place or the year and
-    // this is about neither.
-    for (const today of [MARCH, '2027-06-20', AUGUST]) {
-      expect(shownIn(today)).not.toContain('bush-bean');
-      expect(shownIn(today)).not.toContain('sweetcorn');
-    }
+  it('is on none of the three lists while it is silent', () => {
+    // Sweet pea, and it is the only crop left in this state. Its late window
+    // rests on a days-to-bloom figure only Arizona publishes, for a low-desert
+    // autumn sowing that carries a whole cool season a temperate spring sowing
+    // does not have, so the record still marks the field low and the curation of
+    // 20 August found nothing that would settle it. Nothing is drawn about the
+    // crop at all: not offered, not on the list of what fits, and not on the
+    // list of what struggles, because every refusal that list can write would be
+    // about the place or the year and this is about neither.
+    expect(shownIn(MAY)).not.toContain('sweet-pea');
   });
 
   it('is one the engine really does release nothing for', () => {
     // The other half of the same claim, made against the engine rather than
-    // against the record. Planting a bush bean produces no task of any family at
-    // all, in the month it would have been offered in.
-    expect(familiesReleasedFor('bush-bean', '2027-03-01')).toStrictEqual([]);
+    // against the record. Planting a sweet pea in May produces no sowing job.
+    expect(sowingsReleasedFor('sweet-pea', MAY)).toStrictEqual([]);
+  });
+});
+
+describe('a crop whose silencing figure has since been curated', () => {
+  it('is offered on every day of the year its own windows are open', () => {
+    // Bush bean and sweetcorn. Both marked `sow_outdoor_weeks_relative_to_last_frost`
+    // low, every direct sowing cites that field, and neither record states an
+    // indoor sowing to fall back on, so until 20 August 2026 each was silent on
+    // every day of every year: two crops the product carried a full record for
+    // and could not grow. The far end of that field is now a published interval
+    // to a second planting rather than a calendar date read off another state.
+    for (const slug of ['bush-bean', 'sweetcorn']) {
+      expect(shownIn(MARCH)).toContain(slug);
+      expect(shownIn(MAY)).toContain(slug);
+    }
+  });
+
+  it('is one the engine really does build a sowing for', () => {
+    // The claim that matters, made against the engine. Inside the band each
+    // record opens on the ninetieth-percentile last frost, the gardener gets a
+    // real sowing job with a real Done to press.
+    expect(sowingsReleasedFor('bush-bean', MAY)).toContain('sow.direct');
+    expect(sowingsReleasedFor('sweetcorn', MAY)).toContain('sow.direct');
   });
 });
 
@@ -249,8 +284,22 @@ describe('a crop silenced only in its late window', () => {
     expect(familiesReleasedFor('spring-onion', MARCH)).toContain('sow.direct');
   });
 
-  it('is gone by the time the late window is the only one left', () => {
-    expect(shownIn(AUGUST)).not.toContain('spring-onion');
+  it('is sown in that late window too, now the figure behind it is published', () => {
+    // The half that was silent. Only a sowing counted back from the frost cites
+    // days to maturity, so spring onion was real in March and gone from every
+    // list from the day its curated band shut. For a gardener setting a garden
+    // up in August the late window is the only window there is.
+    expect(shownIn(EARLY_AUGUST)).toContain('spring-onion');
+    expect(sowingsReleasedFor('spring-onion', EARLY_AUGUST)).toContain('sow.direct');
+  });
+
+  it('is out of year rather than silent once that window has passed', () => {
+    // 13 August is past the last sowing that still matures, so the crop keeps
+    // its row among the struggles and the sentence names the date. A shut window
+    // is the calendar rather than the confidence gate, and the two are drawn
+    // differently on purpose.
+    expect(shownIn(AUGUST)).toContain('spring-onion');
+    expect(couldGrowIn(AUGUST)).not.toContain('spring-onion');
   });
 });
 
