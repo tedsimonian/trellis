@@ -1,10 +1,11 @@
-import { render, screen, userEvent } from '@testing-library/react-native';
+import { render, screen, userEvent, within } from '@testing-library/react-native';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
+import { containerCount, containersNamed, uniformContainerKind } from '@trellis/domain';
 import { describe, expect, it, vi } from 'vitest';
 
 import { METRIC } from '../../day/season.test-helper';
 import type { QuietContainer } from '../../garden/attention';
-import { ASKING_TODAY } from '../../garden/copy';
+import { ASKING_TODAY, THIS_SPACE, spaceAspect, spaceMeta } from '../../garden/copy';
 import { gardenSpaceOf } from '../../garden/garden.test-helper';
 import type { PlantGroup } from '../../garden/group';
 import { nameRows, type NameTarget } from '../../garden/naming';
@@ -49,6 +50,16 @@ vi.mock('../../use-theme', () => ({
 
 /** Both palettes, because a dashed edge is the weaker of the two marks in the dark one. */
 const SCHEMES: readonly ColorScheme[] = ['light', 'dark'];
+
+/**
+ * Which way the space faces, in degrees, and the word the screen puts on the bar.
+ *
+ * South, which is the bearing `garden-plot.html` draws this exact scene at. The
+ * word is typed because the table that spells an exposure is private to
+ * `garden/screen.ts`; everything else on the line is read off the module.
+ */
+const SOUTH = 180;
+const OUTDOORS = 'Outdoors';
 
 /** What the panel of folded containers is called here, and what it says under that. */
 const QUIET_HEADING = '2 more containers';
@@ -104,14 +115,29 @@ const GROUPS: readonly PlantGroup[] = [
 const SPACE = gardenSpaceOf({
   id: 'back-beds',
   name: 'Back beds',
+  aspect: SOUTH,
   containers: [{ id: 'bed-one' }, { id: 'bed-two' }],
 });
+
+/**
+ * What is in the space, named by the function that names it on every surface.
+ *
+ * Read off the module rather than typed, because this is the fact the app bar
+ * dropped on 20 August 2026 and the body took on: a test that typed the words
+ * would still pass on a screen drawing a different count from the one the
+ * decision half worked out.
+ */
+const CONTAINERS = containersNamed(uniformContainerKind(SPACE.containers), containerCount(SPACE));
+
+/** The line the app bar over this body draws, written the way the screen writes it. */
+const META = spaceMeta(OUTDOORS, spaceAspect(SPACE.aspect_degrees), SPACE.sun_hours_estimate);
 
 /** One opened space, carrying the two surfaces this file is about and nothing else. */
 const VIEW: SpaceView = {
   spaceId: 'back-beds',
   name: 'Back beds',
-  meta: '2 containers',
+  meta: META,
+  containers: CONTAINERS,
   shortlist: null,
   askingCount: null,
   scene: plotScene({ space: SPACE, plants: new Map(), asking: new Set() }),
@@ -465,5 +491,40 @@ describe('the naming rows in the block under a space', () => {
     if (space === undefined) throw new Error('The block drew no row for the space.');
     expect(screen.getByText(space.label)).toBeTruthy();
     expect(screen.queryByRole('button', { name: rowNamed(space.label) })).toBeNull();
+  });
+});
+
+describe.each(SCHEMES)('what is in the space, in %s', (scheme) => {
+  it('is stated in the heading over the rows that name what is in the space', async () => {
+    // The fourth fact of the app bar, and where it went on 20 August 2026: four
+    // facts beside a 98dp back control wrapped that bar and pushed every row of
+    // this screen down a line, so the drawing's own three stayed up there and
+    // this one came down here. It has to sit in the heading rather than near it,
+    // because a figure adrift from the block it is about is a figure a gardener
+    // has to guess the subject of.
+    await drawTheSpace(scheme);
+
+    const heading = drawn(screen.getByText(THIS_SPACE).parent, `${THIS_SPACE} heading`);
+
+    expect(within(heading).getByText(VIEW.containers)).toBeTruthy();
+  });
+
+  it('is said once on the screen, and never twice', async () => {
+    await drawTheSpace(scheme);
+
+    expect(screen.getAllByText(VIEW.containers)).toHaveLength(1);
+  });
+
+  it('is drawn as a statement, at the muted step the heading beside it takes', async () => {
+    // `garden-scale.html` draws a heading and its count in one row: the word at
+    // `labelSmall` and the figure at `counted`, both muted, both hard against
+    // their own edge. This is the same shape the shortlist heading above it
+    // takes, and one heading written twice reads as one heading only if it is.
+    await drawTheSpace(scheme);
+
+    expect(styleOf(screen.getByText(VIEW.containers))).toMatchObject({
+      color: color('text.muted', scheme),
+      fontSize: tokens.type.scale.counted.size,
+    });
   });
 });

@@ -35,8 +35,11 @@ That is long enough to wrap onto a second line at the one width the system draws
 That offset is the whole of what the `garden-space` pair now measures.
 It moves the plot, the captions, the card and the chips together, so no region of the picture below the app bar lands where the prototype puts it, and neither score can separate a real difference from the shift.
 
-**What the system needs to settle.** Whether the container count belongs on that line at all.
-It is the only line on the screen that is decided twice, and it is the one that decides where every other row sits.
+**Settled on 20 August 2026, and the app has moved.** The container count does not belong on that line.
+Where a card's words and its own drawing disagree, the drawing is the claim about what the screen looks like, so the app drew the prototype's three facts and dropped the count into the screen body, over the block that names every container.
+No design file changed for it.
+`apps/app/src/garden/copy.ts` carries the reasoning where the line is written.
+Section 1 above is still open, because which containers the Back beds hold is a different question from how many of them the bar states.
 
 ## 3. What the beds hold: settled on 18 August 2026, except for the carrots
 

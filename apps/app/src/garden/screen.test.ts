@@ -1,5 +1,11 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { defaultUnitPreferences, type GardenSpace } from '@trellis/domain';
+import {
+  containerCount,
+  containersNamed,
+  defaultUnitPreferences,
+  uniformContainerKind,
+  type GardenSpace,
+} from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { loadSeason } from '../day/season';
@@ -106,9 +112,40 @@ describe('gardenScreen', () => {
     expect(screen.carousel?.map((card) => card.current)).toStrictEqual([true, false, false]);
   });
 
-  it('names a space by the kind it holds, on the line under its own name', () => {
+  it('states three facts on the line under a space name, and never what is in it', () => {
+    // Four wrapped the app bar and pushed every row of the screen down with
+    // them, so what is in the space came off this line on 20 August 2026 and
+    // went into the body. `garden/copy.ts` is where the decision is written and
+    // `ui/garden/space-view.test.tsx` is where the body is read.
     const screen = screenOf([planted('one')], CROPS);
-    expect(screen.space?.meta).toBe('Outdoors · 1 bed · 7 h sun');
+    expect(screen.space?.meta).toBe('Outdoors · 7 h sun');
+  });
+
+  it('names a space by the kind it holds, where the body has room for it', () => {
+    const space = planted('one');
+    const screen = screenOf([space], CROPS);
+    expect(screen.space?.containers).toBe(
+      containersNamed(uniformContainerKind(space.containers), containerCount(space)),
+    );
+    expect(screen.space?.meta).not.toContain(screen.space?.containers);
+  });
+
+  it('counts what is in the space, and never the rows the block names it in', () => {
+    // A container is one thing the gardener named and any number of pots, so a
+    // lot of three grow bags is one naming row and three of this count. The
+    // heading it is drawn in sits over those rows, which is what makes the
+    // difference worth stating: it is the same string the index row and the
+    // carousel card write, so all three agree about how much is in the bed.
+    const space = gardenSpaceOf({
+      id: 'one',
+      containers: [
+        { id: 'bed', kind: 'raised_bed' },
+        { id: 'bags', kind: 'grow_bag', quantity: 3 },
+      ],
+    });
+    const screen = screenOf([space], CROPS);
+    expect(screen.space?.containers).toBe(containersNamed(null, 4));
+    expect(screen.space?.names).toHaveLength(space.containers.length + 1);
   });
 
   it('draws what is growing on a carousel card, but never a ring', () => {

@@ -64,8 +64,19 @@ export interface SpaceCard {
 export interface SpaceView {
   readonly spaceId: string;
   readonly name: string;
-  /** What it is, under its name: where, how many containers, how much sun. */
+  /** What it is, under its name: where, which way it faces, how much sun. */
   readonly meta: string;
+  /**
+   * What is in it, named by kind, which the bar over it no longer has room for.
+   *
+   * The fourth fact of the meta line until 20 August 2026, when four facts beside
+   * a 98dp back control wrapped the bar and pushed the whole screen down a line.
+   * It is drawn at the right of the `This space` heading, over the rows naming
+   * what is in the space. The same string the index row and the carousel card
+   * already state, so it counts containers and not rows: a container holding
+   * three grow bags is three of this count and one row. See `spaceMeta`.
+   */
+  readonly containers: string;
   /**
    * How many containers there are and how many are asking, or null.
    *
@@ -267,10 +278,10 @@ function spaceView(
     name: space.name,
     meta: spaceMeta(
       EXPOSURE_WORDS[space.exposure],
-      held,
       spaceAspect(space.aspect_degrees),
       space.sun_hours_estimate,
     ),
+    containers: held,
     shortlist: shortlisted ? shortlistMeta(held, asking.size) : null,
     askingCount: shortlisted ? askingOfAll(asking.size, containers) : null,
     scene: plotScene({ space, plants, asking }),

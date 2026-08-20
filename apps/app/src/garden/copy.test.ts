@@ -1,3 +1,4 @@
+import { containersNamed } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -148,12 +149,22 @@ describe('sceneCaptions', () => {
  * can read which way their own bed faces.
  */
 describe('spaceMeta', () => {
-  it('states all four facts, in the order the card draws them', () => {
-    expect(spaceMeta('Outdoors', '2 beds', 'south', 6)).toBe('Outdoors · 2 beds · south · 6 h sun');
+  it('states the three facts the drawing carries, in the order it draws them', () => {
+    expect(spaceMeta('Outdoors', 'south', 6)).toBe('Outdoors · south · 6 h sun');
   });
 
   it('says nothing about an aspect the gardener was never sure of', () => {
-    expect(spaceMeta('Outdoors', '2 beds', null, 6)).toBe('Outdoors · 2 beds · 6 h sun');
+    expect(spaceMeta('Outdoors', null, 6)).toBe('Outdoors · 6 h sun');
+  });
+
+  it('leaves what is in the space to the screen body, however it is named', () => {
+    // The fourth fact, dropped on 20 August 2026 because four beside a 98dp back
+    // control wrapped the bar. It is `SpaceView.containers` now, and no shape of
+    // it may come back here: a bed, a pot and a mixture are all named by the
+    // same function and all of them are the fact this line no longer states.
+    for (const kind of ['raised_bed', 'pot', null] as const) {
+      expect(spaceMeta('Outdoors', 'south', 6)).not.toContain(containersNamed(kind, 2));
+    }
   });
 });
 

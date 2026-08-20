@@ -91,11 +91,18 @@ export const ADD_A_SPACE = 'Add a space';
 export const ADD_A_PLANT = 'Add a plant';
 
 /**
- * The heading over the one row at the foot of a space the gardener wrote.
+ * The heading over the rows at the foot of a space the gardener wrote.
  *
  * `garden-plot.html` puts the purpose row "under a label of its own, because
  * everything above it is what the space is doing and this is the only line on
  * the screen the gardener wrote rather than the agent worked out".
+ *
+ * It states what is in the space at its right from 20 August 2026: the app bar
+ * dropped that fact to stop wrapping and this block is where it went. It is here
+ * rather than adrift on the screen because the rows under it are what the
+ * gardener calls each thing in the space, so the fact and the things it is about
+ * are read together. See `spaceMeta` for the decision and `SpaceView.containers`
+ * for the words.
  */
 export const THIS_SPACE = 'This space';
 
@@ -320,24 +327,34 @@ export const TALLY_JOINER = ', ';
  * How the meta line states the sun, in the card's own words.
  *
  * `garden-plot.html` writes `6 h sun`, and it is that short for a reason: this
- * line carries four facts inside an app bar that a back control takes 98dp out
- * of, so the difference between this and the spelled-out phrase is the
- * difference between one line and two. Hours are not a unit setting, because
- * the word is the same in both systems, so nothing here goes through
- * `formatMeasurement`.
+ * line shares an app bar with a back control that takes 98dp out of it, so the
+ * difference between this and the spelled-out phrase is the difference between
+ * one line and two. Hours are not a unit setting, because the word is the same
+ * in both systems, so nothing here goes through `formatMeasurement`.
  */
 const SUN_UNIT = 'h sun';
 
 /**
  * What a space is, under its name.
  *
- * Four facts, and every one of them is something the gardener told us: where it
- * is, what is in it, which way it faces and how much sun it gets. Sun is stated
- * in hours, in the card's own short form; see `SUN_UNIT`.
+ * Three facts, and every one of them is something the gardener told us: where it
+ * is, which way it faces and how much sun it gets. Sun is stated in hours, in
+ * the card's own short form; see `SUN_UNIT`.
  *
- * The containers are named by their kind, the same way the index names them: the
- * space screen on `garden-plot.html` reads `Outdoors · two raised beds · south ·
- * 6 h sun`, and the category word is what a mixture of kinds is called.
+ * **Three and not four, because the drawing carries three.** `garden-plot.html`
+ * writes `Outdoors · two raised beds · south · 6 h sun` in prose and draws it
+ * in a bar with no back control in it; the prototype's own drawing of the screen
+ * a gardener actually opens writes `Outdoors · south · 6 h sun` in a bar the
+ * back control shares. Where a card's words and its own drawing disagree the
+ * drawing wins, because the drawing is the claim about what the screen looks
+ * like. Four facts beside that 98dp pill wrapped onto a second row and took the
+ * whole screen down with them, which is finding 12 of the fifth walkthrough and
+ * finding 7 of the fourth. Captain's decision, 20 August 2026.
+ *
+ * What is in it is the fact that goes, because it is the one the drawing under
+ * this bar already answers, and because it is the only one of the four with
+ * somewhere else to be said in words: `SpaceView.containers` states it over the
+ * block that names every container. The other three are nowhere else at all.
  *
  * **The aspect is here because it is nowhere else.** `garden-plot.html` takes
  * the words out of the drawing and says where they go instead: "The space's own
@@ -347,19 +364,13 @@ const SUN_UNIT = 'h sun';
  * all to learn which way their own bed faced.
  *
  * @param exposure - Outdoors, in a greenhouse, or indoors, in the gardener's words.
- * @param containers - What is in it, already named by kind.
  * @param aspect - Which way it faces, in one word, or null where the gardener
  *        said they were not sure. A space that answered nothing says nothing.
  * @param sunHours - The estimate the gardener gave.
  * @returns The line under the space's name.
  */
-export function spaceMeta(
-  exposure: string,
-  containers: string,
-  aspect: string | null,
-  sunHours: number,
-): string {
-  const parts = [exposure, containers, aspect, `${String(sunHours)} ${SUN_UNIT}`];
+export function spaceMeta(exposure: string, aspect: string | null, sunHours: number): string {
+  const parts = [exposure, aspect, `${String(sunHours)} ${SUN_UNIT}`];
   return parts.filter((part) => part !== null).join(CAPTION_JOINER);
 }
 
