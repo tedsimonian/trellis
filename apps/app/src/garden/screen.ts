@@ -189,7 +189,8 @@ export interface GardenInput {
    * The tab asks which part of the garden is asking, and a job already answered
    * is not asking. It is the same log and the same reading the Tasks screen
    * takes, because a job the day has finished with must not still be lighting a
-   * bed up on the tab beside it.
+   * bed up on the tab beside it. `jobsOn` is where both halves of that reading
+   * are taken; the day answered today is the half this tab used to miss.
    */
   readonly log: AnswerLog;
 }
@@ -342,7 +343,14 @@ function opensOnIndex(rung: SpaceRung, input: GardenInput): boolean {
 export function gardenScreen(input: GardenInput): GardenScreen {
   const shown = shownDate(input.season, input.today);
   const at = instantWithinDay(shown, input.clock) ?? dayBounds(shown)?.from ?? input.clock;
-  const jobs = jobsOn(input.season, shown, at, input.units, input.log);
+  const jobs = jobsOn({
+    season: input.season,
+    date: shown,
+    today: input.today,
+    at,
+    units: input.units,
+    log: input.log,
+  });
   const rung = spaceRung(input.garden.spaces.length);
   const open = spaceOf(input.garden, input.openSpaceId);
 
