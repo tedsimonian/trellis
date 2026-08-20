@@ -4,7 +4,14 @@ import { describe, expect, it } from 'vitest';
 
 import { cropOf, cropsOf, gardenSpaceOf } from './garden.test-helper';
 import { plantsByContainer } from './planting';
-import { densityOf, plotScene, sunPathOf, type PlotScene, type SceneSize } from './plot';
+import {
+  densityOf,
+  plotScene,
+  potOutline,
+  sunPathOf,
+  type PlotScene,
+  type SceneSize,
+} from './plot';
 
 /**
  * The drawing, as geometry.
@@ -503,5 +510,185 @@ describe('sunPathOf', () => {
     expect(narrow.startX).toBe(sunPathOf(CARD_WIDTH, skyHeightOfAPlainGarden()).startX);
     expect(half - narrow.endX).toBe(narrow.startX);
     expect(narrow.radiusX * 2).toBe(narrow.endX - narrow.startX);
+  });
+});
+
+/**
+ * The scene `garden-plot.html` draws, rebuilt as a space.
+ *
+ * Two raised beds and a porch step of two pots, facing the midday sun. Every
+ * figure asserted against it below is written out as the card writes it rather
+ * than read back off the module, so moving one has to be a decision about the
+ * drawing and not a rename that carried the test along with it.
+ */
+const CARD_SPACE = gardenSpaceOf({
+  id: 'back-beds',
+  aspect: 180,
+  containers: [
+    { id: 'bed-one', kind: 'raised_bed' },
+    { id: 'bed-two', kind: 'raised_bed' },
+    { id: 'porch-step', kind: 'pot', quantity: 2 },
+  ],
+});
+
+/** The bearing that faces the midday sun, which is the only one the cards draw. */
+const SOUTH = 180;
+
+/** The card's own `circle cx` for that bearing, in a scene 348 wide. */
+const CARD_SUN_X = 215.76;
+
+/** Where the card puts its two beds: `rect x 12 y 44 width 156 height 96`, twice. */
+const CARD_BED_Y = 44;
+const CARD_BED_WIDTH = 156;
+const CARD_BED_HEIGHT = 96;
+const CARD_BED_ONE_X = 12;
+const CARD_BED_TWO_X = 180;
+
+/** And the soil inside the first of them: `rect x 19 y 51 width 142 height 82`. */
+const CARD_SOIL_X = 19;
+const CARD_SOIL_Y = 51;
+const CARD_SOIL_WIDTH = 142;
+const CARD_SOIL_HEIGHT = 82;
+
+/** The pot it draws: a rim 62 wide, a shoulder of 58 and a foot of 43. */
+const CARD_POT_WIDTH = 62;
+const CARD_POT_SHOULDER = 58;
+const CARD_POT_FOOT = 43;
+
+describe('the space scene, against the card it is drawn from', () => {
+  const scene = plotScene({ space: CARD_SPACE, plants: new Map(), asking: QUIET });
+  const beds = scene.containers.filter((container) => container.kind === 'raised_bed');
+  const pots = scene.containers.filter((container) => container.kind === 'pot');
+
+  it('stands the first row of containers where the card stands it', () => {
+    // Fourteen under the sky band and not a gutter. Every card scene draws that
+    // gap: 44 under a band of 30 here, 42 under a band of 28 on `garden-scale`'s
+    // rung one, and 14 of bare ground before the first row on its rung three.
+    expect(beds.map((bed) => bed.y)).toStrictEqual([CARD_BED_Y, CARD_BED_Y]);
+  });
+
+  it('draws the two beds and the first bed’s soil at the card’s own figures', () => {
+    expect(beds.map((bed) => bed.x)).toStrictEqual([CARD_BED_ONE_X, CARD_BED_TWO_X]);
+    expect(beds.map((bed) => bed.width)).toStrictEqual([CARD_BED_WIDTH, CARD_BED_WIDTH]);
+    expect(beds.map((bed) => bed.height)).toStrictEqual([CARD_BED_HEIGHT, CARD_BED_HEIGHT]);
+    expect(beds[0]?.soil).toStrictEqual({ x: CARD_SOIL_X, y: CARD_SOIL_Y });
+    expect(beds[0]?.soilWidth).toBe(CARD_SOIL_WIDTH);
+    expect(beds[0]?.soilHeight).toBe(CARD_SOIL_HEIGHT);
+  });
+
+  it('puts the sun where the card puts it over a space facing the midday sun', () => {
+    const share = scene.ground.kind === 'outdoor' ? scene.ground.sunShare : 0;
+    expect(share * CARD_WIDTH).toBeCloseTo(CARD_SUN_X);
+  });
+
+  it('draws a pot narrower than the cell it was dealt, as the card draws one', () => {
+    // The card sets two pots 72 apart, which is exactly the column a four
+    // column row gives them, and draws each rim 62 wide inside that. A pot
+    // filling its cell would have square shoulders.
+    expect(pots).toHaveLength(2);
+    for (const pot of pots) expect(pot.width).toBeCloseTo(CARD_POT_WIDTH);
+  });
+
+  it('tapers that pot from the card’s shoulder to the card’s foot', () => {
+    const pot = pots[0];
+    if (pot === undefined) throw new Error('The card’s scene drew no pot.');
+    const outline = potOutline(pot);
+    expect(pot.width - outline.shoulder * 2).toBeCloseTo(CARD_POT_SHOULDER);
+    expect(pot.width - outline.foot * 2).toBeCloseTo(CARD_POT_FOOT);
+    // The mouth is the rim and the soil sitting in it, which is the band the
+    // plants stand on and where the body below begins.
+    expect(outline.mouth).toBe(pot.soilHeight * 2);
+    expect(outline.radius).toBeGreaterThan(0);
+  });
+});
+
+describe('the sun, over each bearing the track has a figure for', () => {
+  /** The share the scene puts the sun at, for a space facing one way. */
+  function shareFacing(aspect: number): number {
+    const scene = plotScene({
+      space: gardenSpaceOf({ id: 'space', aspect, containers: [{ id: 'bed' }] }),
+      plants: new Map(),
+      asking: QUIET,
+    });
+    return scene.ground.kind === 'outdoor' ? scene.ground.sunShare : Number.NaN;
+  }
+
+  it('puts a space facing the rising sun at one end and the setting sun at the other', () => {
+    expect(shareFacing(90)).toBe(0);
+    expect(shareFacing(270)).toBe(1);
+  });
+
+  it('puts the midday sun where both cards draw it, which is not halfway', () => {
+    expect(shareFacing(SOUTH) * CARD_WIDTH).toBeCloseTo(CARD_SUN_X);
+  });
+
+  it('never runs backwards between one bearing and the next', () => {
+    const shares = [0, 45, 90, 135, 180, 225, 270, 315, 360].map(shareFacing);
+    const pairs = shares.slice(1).map((share, index) => [shares[index] ?? 0, share]);
+    for (const [before, after] of pairs) expect(after).toBeGreaterThanOrEqual(before ?? 0);
+  });
+});
+
+describe('a tray, which is the container the cards and the vocabulary disagree about', () => {
+  /**
+   * The allotment `garden-scale.html`'s rung three draws: fourteen containers of
+   * which three are asking, two beds and the thing it captions `Seed trays, cold
+   * frame`.
+   */
+  const ASKING = ['bed-4', 'bed-7', 'cold-frame'];
+  const shortlist = plotScene({
+    space: gardenSpaceOf({
+      id: 'allotment',
+      containers: [
+        ...Array.from({ length: 13 }, (_unused, index) => ({
+          id: `bed-${String(index + 1)}`,
+          kind: 'raised_bed' as const,
+        })),
+        { id: 'cold-frame', kind: 'windowsill_tray' as const },
+      ],
+    }),
+    plants: new Map(),
+    asking: new Set(ASKING),
+  });
+
+  /** A windowsill holding the two seed trays the vocabulary is written for. */
+  const sill = plotScene({
+    space: gardenSpaceOf({
+      id: 'sill',
+      exposure: 'indoor',
+      containers: [{ id: 'trays', kind: 'windowsill_tray', quantity: 2 }],
+    }),
+    plants: new Map(),
+    asking: QUIET,
+  });
+
+  it('draws only what is asking, once a space is past the shortlist threshold', () => {
+    expect(shortlist.containers.map((container) => container.containerId)).toStrictEqual(ASKING);
+  });
+
+  it('gives a tray the two columns a windowsill holds it in, and not the whole row', () => {
+    // The card's own rung three draws its third container 312 of 332, which is
+    // four columns, and this is deliberately not that. That container is a cold
+    // frame holding four seed trays; `data/enums/container_kind.yaml` says a
+    // `windowsill_tray` is "a shallow indoor tray" that "suits microgreens and
+    // nothing that roots", and there is no cold frame in the vocabulary to say
+    // the other thing with.
+    const tray = shortlist.containers.at(-1);
+    const bed = shortlist.containers[0];
+    if (tray === undefined || bed === undefined) throw new Error('The shortlist drew nothing.');
+    expect(tray.width).toBe(bed.width);
+  });
+
+  it('fits both trays of a windowsill in the box, which four columns would not', () => {
+    // Measured on 20 August 2026: at four columns the two trays need two rows,
+    // the indoor box holds one at any size a plant stays legible at, and the
+    // second is dropped. A picture of a sill missing half of what is on it is
+    // worse than a tray drawn narrower than one card draws a cold frame.
+    expect(sill.containers).toHaveLength(2);
+    expect(sill.notDrawn).toBe(0);
+    expect(sill.containers.map((container) => container.y)).toStrictEqual([
+      sill.containers[0]?.y ?? 0,
+      sill.containers[0]?.y ?? 0,
+    ]);
   });
 });

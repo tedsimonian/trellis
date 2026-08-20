@@ -61,6 +61,21 @@ export const SCENE_ASPECT = SCENE_WIDTH / SCENE_HEIGHT;
  */
 export const SCENE_GUTTER = tokens.space.sm;
 
+/**
+ * The gap between the ground layer and the first row of containers under it.
+ *
+ * Fourteen and not the gutter, because that is what every card scene draws and
+ * none of them draws twelve: `garden-plot.html` puts its first bed at y 44 under
+ * a sky band 30 deep, `garden-scale.html`'s rung one puts one at y 42 under a
+ * band of 28, and its rung three, which has no sky at all, opens with 14 of bare
+ * ground. Off the spacing scale, so it is named here as the cards' own figure
+ * rather than rounded onto a step none of them used.
+ *
+ * It is the reserve at the foot of the picture as well, so the ground shows the
+ * same amount of itself above the first row and below the last.
+ */
+const SCENE_TOP_GAP = 14;
+
 /** How tall the sky band is on an outdoor scene, before the ground begins. */
 const SKY_HEIGHT = 30;
 
@@ -100,6 +115,15 @@ interface ContainerShape {
  * under the picture reads the same fact. Everything left here is a proportion:
  * open ground is the whole width because it has no edges, and a pot is one
  * column because a windowsill holds several.
+ *
+ * A tray is two columns for that same reason and it is deliberately not four.
+ * `garden-scale.html`'s rung three draws a container 312 units wide in a scene
+ * of 332, which is four columns, but that container is a cold frame holding four
+ * seed trays and this vocabulary has no cold frame: `container_kind.yaml` calls
+ * `windowsill_tray` "a shallow indoor tray" that "suits microgreens and nothing
+ * that roots". Widening it to four was measured on 20 August 2026 and costs a
+ * container: two trays on a sill stop fitting the indoor box at any legible
+ * plant size, so one of the two is left undrawn.
  */
 const SHAPE_BY_KIND: Readonly<Record<ContainerKind, ContainerShape>> = {
   ground: { columns: 4, height: 96 },
@@ -115,6 +139,50 @@ const BED_RIM = 7;
 
 /** How deep a pot's rim strip is, which is also the line its plants stand on. */
 const POT_RIM = 7;
+
+/**
+ * The pot `garden-plot.html` draws, in that card's own scene units.
+ *
+ * Four figures off one drawing: the rim across its mouth, the shoulder the body
+ * hangs from, the foot it stands on, and how far apart the card sets two of
+ * them. The pitch is the interesting one, because 72 is exactly the column a
+ * four column row gives a container in a scene 348 wide, so the card is saying
+ * that a pot does not fill its cell the way a bed does.
+ */
+const CARD_POT_RIM_WIDTH = 62;
+const CARD_POT_SHOULDER_WIDTH = 58;
+const CARD_POT_FOOT_WIDTH = 43;
+const CARD_POT_PITCH = 72;
+
+/**
+ * How wide a pot is drawn, as a share of the cell it is packed into.
+ *
+ * A pot is a round thing standing in a square cell and the card leaves it that
+ * gap. Everything else fills its cell.
+ */
+const POT_WIDTH_SHARE = CARD_POT_RIM_WIDTH / CARD_POT_PITCH;
+
+/** How far in from each side of the rim a pot's shoulder stands, as a share of its width. */
+const POT_SHOULDER_SHARE = (CARD_POT_RIM_WIDTH - CARD_POT_SHOULDER_WIDTH) / 2 / CARD_POT_RIM_WIDTH;
+
+/** How far in from each side its foot stands, as a share of the same width. */
+const POT_FOOT_SHARE = (CARD_POT_RIM_WIDTH - CARD_POT_FOOT_WIDTH) / 2 / CARD_POT_RIM_WIDTH;
+
+/**
+ * The radius the foot's two corners are drawn at, in scene units.
+ *
+ * The card's own `a4 4` at each corner of the body's foot. Off the radius scale,
+ * so it is taken as the card draws it rather than rounded onto `radius.xs`.
+ */
+const POT_FOOT_RADIUS = 4;
+
+/**
+ * How many rim depths deep a pot's mouth is drawn.
+ *
+ * The rim itself and the soil sitting in it, which is the band the plants stand
+ * on and the point the tapered body below begins at.
+ */
+const POT_MOUTH_RIMS = 2;
 
 /**
  * The narrowest a column may be drawn, in the scene's own units.
@@ -231,22 +299,90 @@ export interface PlotInput {
 const SUNRISE_BEARING = 90;
 const SUNSET_BEARING = 270;
 
+/** The bearing a space faces when it is looking at the midday sun. */
+const MIDDAY_BEARING = 180;
+
+/** The two ends of the track, which are the edges of the scene the arc reaches. */
+const SUN_SHARE_AT_SUNRISE = 0;
+const SUN_SHARE_AT_SUNSET = 1;
+
+/**
+ * Where the sun sits over a space that faces the midday sun.
+ *
+ * Read off the cards rather than derived. `garden-plot.html` puts the disc at
+ * `cx 215.76` in a scene 348 wide and `garden-scale.html`'s rung one puts it at
+ * `cx 206` in a scene 332 wide, and each is 0.62 of its own scene's width to the
+ * digit. Neither card says the figure in words and south is the only bearing
+ * either of them draws, so the position is taken from the two drawings that
+ * agree on it. The app read the middle of the scene here until 20 August 2026,
+ * which put the sun 42 units left of every specimen in the system.
+ */
+const SUN_SHARE_AT_MIDDAY = 0.62;
+
+/**
+ * Where it sits over a space nobody has been asked about.
+ *
+ * The middle of the scene, which is the top of the arc and claims nothing. The
+ * midday share above is a claim about a bearing, so it is not the answer here.
+ */
+const SUN_SHARE_UNASKED = 0.5;
+
+/** One run of the sun's track: the bearings it covers, and the share at each end. */
+interface SunRun {
+  readonly fromBearing: number;
+  readonly toBearing: number;
+  readonly fromShare: number;
+  readonly toShare: number;
+}
+
+/**
+ * The two runs the track is read in.
+ *
+ * Two rather than one because midday is not halfway along it: the cards put the
+ * midday sun at 0.62 of the scene and the ends of the track are its two edges,
+ * so a single straight reading would miss every drawing in the system.
+ */
+const MORNING: SunRun = {
+  fromBearing: SUNRISE_BEARING,
+  toBearing: MIDDAY_BEARING,
+  fromShare: SUN_SHARE_AT_SUNRISE,
+  toShare: SUN_SHARE_AT_MIDDAY,
+};
+const AFTERNOON: SunRun = {
+  fromBearing: MIDDAY_BEARING,
+  toBearing: SUNSET_BEARING,
+  fromShare: SUN_SHARE_AT_MIDDAY,
+  toShare: SUN_SHARE_AT_SUNSET,
+};
+
+/**
+ * How far along one run of the track a bearing stands.
+ *
+ * @param bearing - The compass bearing, already inside the run.
+ * @param run - The run to read it against.
+ * @returns The share of the scene's width.
+ */
+function alongTheTrack(bearing: number, run: SunRun): number {
+  const through = (bearing - run.fromBearing) / (run.toBearing - run.fromBearing);
+  return run.fromShare + (run.toShare - run.fromShare) * through;
+}
+
 /**
  * Where the sun sits, as a share of the scene's width.
  *
  * The space's own aspect and nothing else: a space facing east is looking at the
  * morning sun and a space facing west is looking at the evening one, so the sun
- * sits where the space is pointed. A space that has not been asked which way it
- * faces gets the top of the arc, which claims nothing.
+ * sits where the space is pointed. Midday is not halfway between the two,
+ * because the cards put it at `SUN_SHARE_AT_MIDDAY`, so the track is read in two
+ * runs that meet there.
  *
  * @param aspect - The compass bearing the space faces, or undefined.
  * @returns A share between 0 and 1.
  */
 function sunShareOf(aspect: number | undefined): number {
-  const HALF = 0.5;
-  if (aspect === undefined) return HALF;
-  const share = (aspect - SUNRISE_BEARING) / (SUNSET_BEARING - SUNRISE_BEARING);
-  return Math.min(1, Math.max(0, share));
+  if (aspect === undefined) return SUN_SHARE_UNASKED;
+  const held = Math.min(SUNSET_BEARING, Math.max(SUNRISE_BEARING, aspect));
+  return alongTheTrack(held, held <= MIDDAY_BEARING ? MORNING : AFTERNOON);
 }
 
 /**
@@ -489,6 +625,35 @@ function spanOf(kind: ContainerKind, columns: number): number {
 }
 
 /**
+ * How wide the columns one container spans come to, the gutters inside included.
+ *
+ * The cell it is placed in rather than the shape drawn inside it. The two are
+ * the same for everything but a pot, which the card draws narrower than its own
+ * cell.
+ *
+ * @param kind - What the container is.
+ * @param columns - How many columns a row holds.
+ * @returns The cell's width, in the scene's own units.
+ */
+function cellWidthOf(kind: ContainerKind, columns: number): number {
+  const span = spanOf(kind, columns);
+  return columnWidth(columns) * span + SCENE_GUTTER * (span - 1);
+}
+
+/**
+ * How much of that cell a container is drawn across.
+ *
+ * One over everything the design system draws edge to edge, and the pot's own
+ * share for the one thing it does not.
+ *
+ * @param kind - What the container is.
+ * @returns The share, 1 where the shape fills its cell.
+ */
+function widthShareOf(kind: ContainerKind): number {
+  return FORM_BY_KIND[kind] === 'pot' ? POT_WIDTH_SHARE : 1;
+}
+
+/**
  * The box one container is drawn in, at a column count.
  *
  * The one place a column count becomes a size. The packing, the placement and
@@ -500,9 +665,8 @@ function spanOf(kind: ContainerKind, columns: number): number {
  * @returns Its width and height, in the scene's own units.
  */
 function boxOf(kind: ContainerKind, columns: number): { width: number; height: number } {
-  const span = spanOf(kind, columns);
   return {
-    width: columnWidth(columns) * span + SCENE_GUTTER * (span - 1),
+    width: cellWidthOf(kind, columns) * widthShareOf(kind),
     height: SHAPE_BY_KIND[kind].height * heightScaleOf(columns),
   };
 }
@@ -533,6 +697,39 @@ function soilOf(
     y: y + BED_RIM,
     width: width - BED_RIM * 2,
     height: height - BED_RIM * 2,
+  };
+}
+
+/** The outline of a pot, in the scene's own units, as the card draws one. */
+export interface PotOutline {
+  /** How far under the container's own top the tapered body begins. */
+  readonly mouth: number;
+  /** How far in from each side the body's shoulder stands. */
+  readonly shoulder: number;
+  /** How far in from each side its foot stands. */
+  readonly foot: number;
+  /** The radius the foot's two corners are drawn at. */
+  readonly radius: number;
+}
+
+/**
+ * The silhouette of one placed pot.
+ *
+ * A pot is seen from the side rather than looked down into, so it is the one
+ * container that is not a rectangle: `garden-plot.html` hangs a body off the rim
+ * and narrows it to a foot, and that taper is the whole of what makes it read as
+ * a pot. The figures are the card's, held as shares of the pot's own width so
+ * that a re-packed scene keeps the shape.
+ *
+ * @param container - A placed container whose form is a pot.
+ * @returns The outline, in the scene's own units.
+ */
+export function potOutline(container: PlacedContainer): PotOutline {
+  return {
+    mouth: container.soilHeight * POT_MOUTH_RIMS,
+    shoulder: container.width * POT_SHOULDER_SHARE,
+    foot: container.width * POT_FOOT_SHARE,
+    radius: POT_FOOT_RADIUS,
   };
 }
 
@@ -684,16 +881,21 @@ function placeRow(
   const placed: PlacedContainer[] = [];
   let x = SCENE_GUTTER;
   for (const unit of row.units) {
+    const cell = cellWidthOf(unit.container.kind, columns);
     const box = boxOf(unit.container.kind, columns);
     const frame = frameOf(unit, {
-      x,
+      // Centred in its cell, because a shape narrower than the columns it was
+      // dealt has to stand somewhere and the middle is the only place that
+      // treats a row of them evenly. Only a pot is narrower, so the offset is
+      // zero for everything else and the row is unchanged.
+      x: x + (cell - box.width) / 2,
       y: top + row.height - box.height,
       width: box.width,
       height: box.height,
       asking: asking.has(unit.container.id),
     });
     placed.push({ ...frame, glyphs: placeGlyphs(frame, unit.plants), tally: tallyOf(unit.plants) });
-    x += box.width + SCENE_GUTTER;
+    x += cell + SCENE_GUTTER;
   }
   return placed;
 }
@@ -913,11 +1115,11 @@ export function plotScene(input: PlotInput): PlotScene {
   const drawn = drawnUnits(all, rung, input.asking);
   const ground = groundOf(input.space);
   const top = ground.kind === 'outdoor' ? ground.skyHeight : ground.windowHeight;
-  const available = SCENE_HEIGHT - top - SCENE_GUTTER;
+  const available = SCENE_HEIGHT - top - SCENE_TOP_GAP;
   const packing = packToFit(drawn, columnsAt(rung), available);
 
   const containers: PlacedContainer[] = [];
-  let y = top + SCENE_GUTTER;
+  let y = top + SCENE_TOP_GAP;
   for (const row of rowsThatFit(packing.rows, available)) {
     containers.push(...placeRow(row, y, packing.columns, input.asking));
     y += row.height + SCENE_GUTTER;

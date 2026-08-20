@@ -6,6 +6,7 @@ import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 import type { Need } from '../../garden/attention';
 import { sceneCaptions } from '../../garden/copy';
 import {
+  potOutline,
   SCENE_ASPECT,
   SCENE_GUTTER,
   sunPathOf,
@@ -235,32 +236,82 @@ function Glazing({
 }
 
 /**
- * The thing itself: a bed seen from above, or a pot seen from the side.
+ * A pot, which is the one container seen from the side.
  *
- * A pot gets a rim strip across its top, which is the line its plants stand on
- * and the only part of a pot that shows what is in it. A bed does not, because a
- * bed is looked down into and its soil is the whole of it.
+ * `garden-plot.html` draws it as a rim across the mouth with a body hanging
+ * under it, narrowing from the shoulder to the foot and rounded off at the two
+ * bottom corners. The taper is the whole of what makes a pot read as a pot
+ * rather than as a box on its end, and until 20 August 2026 the app drew the
+ * box. Every figure comes from `potOutline`, so this decides no shape of its
+ * own.
+ *
+ * @param props.container - The pot, placed.
  */
-function ContainerShape({ container }: { readonly container: PlacedContainer }): React.JSX.Element {
-  const pot = container.form === 'pot';
+function PotShape({ container }: { readonly container: PlacedContainer }): React.JSX.Element {
+  const { mouth, shoulder, foot, radius } = potOutline(container);
+  const left = container.x;
+  const right = container.x + container.width;
+  const shoulderY = container.y + mouth;
+  const footY = container.y + container.height;
   return (
     <G>
-      <Rect
+      <Path
+        d={[
+          `M${left + shoulder} ${shoulderY}`,
+          `H${right - shoulder}`,
+          `L${right - foot} ${footY - radius}`,
+          `A${radius} ${radius} 0 0 1 ${right - foot - radius} ${footY}`,
+          `H${left + foot + radius}`,
+          `A${radius} ${radius} 0 0 1 ${left + foot} ${footY - radius}`,
+          'Z',
+        ].join('')}
         fill={MATERIAL_BY_KIND[container.kind]}
-        height={pot ? container.height - RING_INSET : container.height}
+      />
+      {/*
+        The rim across the mouth, which is the line the plants stand on and the
+        only part of a pot that shows what is in it. It runs the pot's full
+        width where the body is inset, which is the shoulder the card draws.
+      */}
+      <Rect
+        fill={tokens.color.earth.soilRim}
+        height={mouth}
         rx={tokens.radius.xs}
-        transform={`translate(${container.x} ${pot ? container.y + RING_INSET : container.y})`}
+        transform={`translate(${container.x} ${container.y})`}
         width={container.width}
       />
-      {pot ? (
-        <Rect
-          fill={tokens.color.earth.soilRim}
-          height={container.soilHeight * 2}
-          rx={tokens.radius.xs}
-          transform={`translate(${container.x} ${container.y})`}
-          width={container.width}
-        />
-      ) : null}
+    </G>
+  );
+}
+
+/**
+ * A bed, a tray, a bag or a patch of open ground, all of which are looked down into.
+ *
+ * One rounded rectangle, because the soil is the whole of it and there is no
+ * side to see.
+ *
+ * @param props.container - The container, placed.
+ */
+function BedShape({ container }: { readonly container: PlacedContainer }): React.JSX.Element {
+  return (
+    <Rect
+      fill={MATERIAL_BY_KIND[container.kind]}
+      height={container.height}
+      rx={tokens.radius.xs}
+      transform={`translate(${container.x} ${container.y})`}
+      width={container.width}
+    />
+  );
+}
+
+/** The thing itself, then the soil in it, which is what the plants stand on. */
+function ContainerShape({ container }: { readonly container: PlacedContainer }): React.JSX.Element {
+  return (
+    <G>
+      {container.form === 'pot' ? (
+        <PotShape container={container} />
+      ) : (
+        <BedShape container={container} />
+      )}
       <Rect
         fill={SOIL}
         height={container.soilHeight}
