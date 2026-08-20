@@ -1,4 +1,4 @@
-import type { GardenSpace, SpacePurpose } from '@trellis/domain';
+import type { GardenSpace, SpacePurpose, StageKey } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -14,13 +14,14 @@ import { gardenSpaceOf } from './garden.test-helper';
  * What the account has not heard yet, which is the whole of what this module
  * decides.
  *
- * Four of the five answers are stored on the device the moment they are pressed
- * and the fifth is derived from the answer log, so the question is never "what
- * did the gardener do" but "what has the account not been told". The cases below
- * are the five ways that can happen: a value that moved, a value that appeared,
- * a value that could not be sent, a seed going into the ground, which is the one
- * answer no flow ever writes a row with, and where that seed went, which is the
- * one answer that appears on a row the account already holds.
+ * Four of the six answers are stored on the device the moment they are pressed
+ * and the other two are derived from the answer log, so the question is never
+ * "what did the gardener do" but "what has the account not been told". The cases
+ * below are the ways that can happen: a value that moved, a value that appeared,
+ * a value that could not be sent, a seed going into the ground, which is one of
+ * the two answers no flow ever writes a row with, where that seed went, which is
+ * the one answer that appears on a row the account already holds, and the stage
+ * a plant is standing on, which is the other answer a send alone can establish.
  */
 
 /** The day the gardener says they sowed, wherever a case puts a seed in. */
@@ -95,6 +96,22 @@ function sown(space: GardenSpace, plantingId: string, on: string): GardenSpace {
             stage_entered_on: on,
             started_on: on,
           }
+        : planting,
+    ),
+  });
+}
+
+/** The same bed with one plant standing further along, as a look leaves it. */
+function grown(
+  space: GardenSpace,
+  plantingId: string,
+  stageKey: StageKey,
+  on: string,
+): GardenSpace {
+  return moved(space, {
+    plantings: space.plantings.map((planting) =>
+      planting.id === plantingId
+        ? { ...planting, current_stage_key: stageKey, stage_entered_on: on }
         : planting,
     ),
   });
@@ -264,6 +281,17 @@ describe('a seed the gardener put in the ground', () => {
 
     expect(editsOwed([changed], told([BED]))).toStrictEqual([
       { kind: 'sown', spaceId: 'space-1', plantingId: 'space-1-radish', on: SOWN_ON },
+      // Where it stands travels beside it, because a plant in the ground is a
+      // plant standing somewhere and the account holding it anywhere is only
+      // ever something a send said. The call writes nothing here, because the
+      // stage the seed enters is the one the row was written with.
+      {
+        kind: 'stage',
+        spaceId: 'space-1',
+        plantingId: 'space-1-radish',
+        stageKey: 'sown',
+        on: SOWN_ON,
+      },
     ]);
   });
 
@@ -276,6 +304,13 @@ describe('a seed the gardener put in the ground', () => {
 
     expect(editsOwed([changed], NOTHING_PUBLISHED)).toStrictEqual([
       { kind: 'sown', spaceId: 'space-1', plantingId: 'space-1-radish', on: SOWN_ON },
+      {
+        kind: 'stage',
+        spaceId: 'space-1',
+        plantingId: 'space-1-radish',
+        stageKey: 'sown',
+        on: SOWN_ON,
+      },
     ]);
   });
 
@@ -286,6 +321,13 @@ describe('a seed the gardener put in the ground', () => {
 
     expect(editsOwed([changed], told([BED]))).toStrictEqual([
       { kind: 'sown', spaceId: 'space-1', plantingId: 'space-1-radish', on: SOWN_ON },
+      {
+        kind: 'stage',
+        spaceId: 'space-1',
+        plantingId: 'space-1-radish',
+        stageKey: 'sown',
+        on: SOWN_ON,
+      },
       { kind: 'count', spaceId: 'space-1', plantingId: 'space-1-radish', count: 3 },
     ]);
   });
@@ -303,6 +345,13 @@ describe('a seed the gardener put in the ground', () => {
 
     expect(editsOwed([changed], known)).toStrictEqual([
       { kind: 'sown', spaceId: 'space-1', plantingId: 'space-1-radish', on: SOWN_ON },
+      {
+        kind: 'stage',
+        spaceId: 'space-1',
+        plantingId: 'space-1-radish',
+        stageKey: 'sown',
+        on: SOWN_ON,
+      },
     ]);
   });
 
@@ -314,7 +363,9 @@ describe('a seed the gardener put in the ground', () => {
       plantings: BED.plantings.map((planting) => ({ ...planting, status: 'active' as const })),
     });
 
-    expect(editsOwed([growing], told([BED]))).toStrictEqual([]);
+    expect(editsOwed([growing], told([BED])).filter((edit) => edit.kind === 'sown')).toStrictEqual(
+      [],
+    );
   });
 });
 
@@ -350,6 +401,13 @@ describe('where the gardener says the seed went', () => {
     expect(editsOwed([changed], told([BED]))).toStrictEqual([
       { kind: 'sown', spaceId: 'space-1', plantingId: 'space-1-radish', on: SOWN_ON },
       { kind: 'cover', spaceId: 'space-1', plantingId: 'space-1-radish', raisedUnderCover: true },
+      {
+        kind: 'stage',
+        spaceId: 'space-1',
+        plantingId: 'space-1-radish',
+        stageKey: 'sown',
+        on: SOWN_ON,
+      },
     ]);
   });
 
@@ -374,11 +432,106 @@ describe('where the gardener says the seed went', () => {
   });
 });
 
+describe('the stage a plant is standing on', () => {
+  /** The day the gardener looked and could see shoots. */
+  const LOOKED_ON = '2027-04-27';
+
+  /** The bed with one plant in the ground, which is where a stage can move at all. */
+  const PLANTED = sown(BED, 'space-1-radish', SOWN_ON);
+
+  it('is owed the moment a look moves the plant', () => {
+    const changed = grown(PLANTED, 'space-1-radish', 'germinated', LOOKED_ON);
+
+    expect(editsOwed([changed], told([PLANTED]))).toStrictEqual([
+      {
+        kind: 'stage',
+        spaceId: 'space-1',
+        plantingId: 'space-1-radish',
+        stageKey: 'germinated',
+        on: LOOKED_ON,
+      },
+    ]);
+  });
+
+  it('says nothing about a plant nobody has put in the ground', () => {
+    // Every planting is written `planned` and stands on the first stage of its
+    // own spine before anything has happened to it, so there is nothing to say
+    // and `advance_planting_stage` refuses a claim about one.
+    expect(
+      editsOwed([BED], NOTHING_PUBLISHED).filter((edit) => edit.kind === 'stage'),
+    ).toStrictEqual([]);
+  });
+
+  it('is owed no longer once the send has landed', () => {
+    const changed = grown(PLANTED, 'space-1-radish', 'germinated', LOOKED_ON);
+    const owed = editsOwed([changed], told([PLANTED]));
+
+    expect(editsOwed([changed], knownAfter([changed], told([PLANTED]), owed))).toStrictEqual([]);
+  });
+
+  it('is still owed where the send did not land', () => {
+    // The trap this record is shaped around, and the reason it is never seeded
+    // from the garden. A plant is written into the account standing where it
+    // stood then, so taking that as read would put a fruiting tomato back on
+    // `sown` after a reinstall and ask whether its shoots were up.
+    const changed = grown(PLANTED, 'space-1-radish', 'germinated', LOOKED_ON);
+    const known = knownAfter([changed], told([PLANTED]), []);
+
+    expect(editsOwed([changed], known)).toStrictEqual([
+      {
+        kind: 'stage',
+        spaceId: 'space-1',
+        plantingId: 'space-1-radish',
+        stageKey: 'germinated',
+        on: LOOKED_ON,
+      },
+    ]);
+  });
+
+  it('carries where the plant is now, where two answers landed with no signal', () => {
+    // A gardener who answered twice with no signal owes one send rather than
+    // two: the account is told where the plant is, and the day it got there.
+    const twice = grown(
+      grown(PLANTED, 'space-1-radish', 'germinated', LOOKED_ON),
+      'space-1-radish',
+      'seedling',
+      '2027-05-04',
+    );
+
+    expect(editsOwed([twice], told([PLANTED]))).toStrictEqual([
+      {
+        kind: 'stage',
+        spaceId: 'space-1',
+        plantingId: 'space-1-radish',
+        stageKey: 'seedling',
+        on: '2027-05-04',
+      },
+    ]);
+  });
+
+  it('follows the seed going in, so the account has a plant that can move', () => {
+    // `advance_planting_stage` refuses a plant the account still holds as only
+    // chosen, and a refusal stops the run. The order here is what stops that
+    // happening: the seed lands first and the stage lands behind it.
+    const changed = grown(
+      sown(BED, 'space-1-radish', SOWN_ON),
+      'space-1-radish',
+      'germinated',
+      LOOKED_ON,
+    );
+
+    expect(editsOwed([changed], told([BED])).map((edit) => edit.kind)).toStrictEqual([
+      'sown',
+      'stage',
+    ]);
+  });
+});
+
 describe('knownAfter', () => {
   it('takes the answers of a garden it has never seen without sending them', () => {
     const known = knownAfter([BED], NOTHING_PUBLISHED, []);
 
-    expect(known).toStrictEqual({ ...answersIn([BED]), sown: {} });
+    expect(known).toStrictEqual({ ...answersIn([BED]), sown: {}, stages: {} });
     expect(editsOwed([BED], known)).toStrictEqual([]);
   });
 
@@ -386,6 +539,12 @@ describe('knownAfter', () => {
     const changed = sown(BED, 'space-1-radish', SOWN_ON);
 
     expect(knownAfter([changed], NOTHING_PUBLISHED, []).sown).toStrictEqual({});
+  });
+
+  it('never takes the stage a plant is standing on that way either', () => {
+    const changed = sown(BED, 'space-1-radish', SOWN_ON);
+
+    expect(knownAfter([changed], NOTHING_PUBLISHED, []).stages).toStrictEqual({});
   });
 
   it('leaves an answer that could not be sent still owed', () => {

@@ -100,11 +100,19 @@ const ACTOR: StatusActor = 'user';
 /**
  * The status change an answer asks for.
  *
+ * `Not yet` sends nothing, for a different reason from a deferral. A deferral
+ * has nothing to report at all; a not-yet reports something the task lattice has
+ * no word for, because what it says is about the plant rather than about the
+ * job: the plant is still where the record already thinks it is. There is
+ * nothing to write, since the row that would hold it already holds it, and the
+ * one answer that does change a plant is the Yes, which travels as a stage
+ * advance through `garden/edits.ts` rather than as a status.
+ *
  * @param record - One answer from the log.
  * @returns What to send, or null when the answer stays on the device.
  */
 export function sendableOf(record: AnswerRecord): Sendable | null {
-  if (record.answer === 'not-today') return null;
+  if (record.answer === 'not-today' || record.answer === 'not-yet') return null;
   if (record.answer === 'declined') {
     return {
       taskId: record.taskId,

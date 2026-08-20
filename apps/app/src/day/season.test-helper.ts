@@ -4,10 +4,11 @@ import {
   type Justification,
   type Task,
   type TaskCandidate,
+  type StageKey,
   type UnitPreferences,
   type Urgency,
 } from '@trellis/domain';
-import { synthesise } from '@trellis/task-engine';
+import { OBSERVATION_TEMPLATE_BY_STAGE, synthesise } from '@trellis/task-engine';
 
 import { loadSeason, type Season, type SeededDay } from './season';
 
@@ -118,6 +119,16 @@ export interface CandidateSpec {
    * one without the other would let a test build a task the engine never could.
    */
   readonly asksAbout?: string;
+  /**
+   * The stage this job asks the gardener to look for, which makes it the
+   * engine's other question.
+   *
+   * The stage is what picks the template, through the engine's own table, for
+   * the reason `asksAbout` picks the one above: the two are the same fact and a
+   * spec that could set one without the other would let a test build a task the
+   * engine never could.
+   */
+  readonly asksAboutThePlant?: StageKey;
 }
 
 /**
@@ -144,8 +155,30 @@ const QUESTION_TEMPLATE = {
   },
 } as const;
 
+/**
+ * The question the engine asks about a plant, for the stage it is looking for.
+ *
+ * The prompt is the crop record's own, which is the contract the whole family
+ * rests on: the rule carries the curated question with it and nothing writes a
+ * second one. This is a fixture, so it states one rather than reading a record.
+ */
+function lookTemplate(stageKey: StageKey) {
+  const id = OBSERVATION_TEMPLATE_BY_STAGE[stageKey];
+  if (id === undefined) throw new Error(`Nothing asks about ${stageKey}.`);
+  return {
+    id,
+    family: 'observe.confirm',
+    slots: {
+      plant_name: 'radish',
+      container_label: 'grow bags',
+      observation: 'Is the shoulder of a root showing at the soil surface?',
+    },
+  } as const;
+}
+
 /** Which template a spec asks for, and the slot values that go with it. */
 function templateOf(spec: CandidateSpec) {
+  if (spec.asksAboutThePlant !== undefined) return lookTemplate(spec.asksAboutThePlant);
   if (spec.asksAbout !== undefined) return QUESTION_TEMPLATE;
   if (spec.frostLowC !== undefined) return frostTemplate(spec.frostLowC);
   return spec.weather === true ? WEATHER_TEMPLATE : ROUTINE_TEMPLATE;

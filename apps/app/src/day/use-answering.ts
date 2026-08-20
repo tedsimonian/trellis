@@ -32,13 +32,22 @@ import {
  * filed a late completion on today without asking would be quietly wrong about
  * the one thing this product keeps a record of.
  *
- * **A question is answered about the job underneath it, and never about itself.**
- * `observe.confirm` is a task in its own right, so answering it completes it, but
- * the fact being recorded belongs to the job whose window closed with nothing
- * said. So a degree files two answers: the question is done, and the job it asks
- * about is either done or declined. The second is the one the diary reads and the
- * one the outbox sends, and it is why a confirmation carries no diary lines of
- * its own.
+ * **A question about a job is answered about the job underneath it, and never
+ * about itself.** `observe.confirm.missed_job` is a task in its own right, so
+ * answering it completes it, but the fact being recorded belongs to the job
+ * whose window closed with nothing said. So a degree files two answers: the
+ * question is done, and the job it asks about is either done or declined. The
+ * second is the one the diary reads and the one the outbox sends, and it is why
+ * a confirmation carries no diary lines of its own.
+ *
+ * **A question about a plant is answered about itself, and there is no day to
+ * ask for.** Nothing sits underneath it: the fact is where the plant stands, and
+ * a plant is not a task. So one answer is filed, against the question, on today.
+ * Today rather than a day the gardener names, because what they are reporting is
+ * what they can see now, and asking which morning the shoots first showed would
+ * be asking them to remember something they were not watching for. The day the
+ * question is answered is the day the stage was entered, and every
+ * `elapsed_days` gate after it counts from there; see `season/observed.ts`.
  *
  * Nothing here reads a clock. The instant and today's date come from the screen
  * above, which got them from the app's one clock.
@@ -75,11 +84,12 @@ export interface Answering {
   readonly pickADay: () => void;
   readonly dismissPicker: () => void;
   /**
-   * One of the two degrees of a confirmation.
+   * One of the two degrees of either question.
    *
-   * "I did" goes on to ask which day, because the job it asks about is by
-   * definition past its own window. "I did not" settles it there and then: there
-   * is no day to name, because nothing happened on any of them.
+   * On a question about a job, "I did" goes on to ask which day, because the job
+   * it asks about is by definition past its own window, and "I did not" settles
+   * it there and then: there is no day to name, because nothing happened on any
+   * of them. On a question about a plant, both answers settle it on today.
    */
   readonly answerDegree: (degree: ConfirmationDegree) => void;
 }
@@ -98,6 +108,33 @@ export interface Answering {
  */
 function subjectOf(task: Task | null, confirmation: Confirmation | null): Task | null {
   return confirmation === null ? task : confirmation.subject;
+}
+
+/**
+ * What a question about a plant files, which is one answer against itself.
+ *
+ * Both degrees are stamped on today. The Yes says the plant has reached the
+ * stage the question named, and the day it is filed on is the day that stage was
+ * entered. The not-yet says it has not, which is a fact about the same day and
+ * settles the card in front of the gardener without closing the question: the
+ * engine raises it again when the window it set runs out.
+ *
+ * @param question - The question on the surface.
+ * @param degree - The answer the gardener gave.
+ * @param today - Today, as the phone's own calendar states it.
+ * @returns The answer to append.
+ */
+function observationDraft(question: Task, degree: ConfirmationDegree, today: string): AnswerDraft {
+  if (degree.settles === 'done') {
+    return {
+      answer: 'done',
+      taskId: question.id,
+      effectiveOn: today,
+      answeredOn: today,
+      source: 'just-now',
+    };
+  }
+  return { answer: 'not-yet', taskId: question.id, answeredOn: today };
 }
 
 /**
@@ -221,6 +258,14 @@ export function useAnswering(
       setPicking(false);
     },
     answerDegree: (degree) => {
+      if (asked?.asks === 'plant') {
+        record.append(observationDraft(asked.question, degree, today));
+        setAsking(false);
+        setPicking(false);
+        setFiled(null);
+        onFiled?.();
+        return;
+      }
       if (subject === null) return;
       if (degree.settles === 'done') {
         setAsking(true);

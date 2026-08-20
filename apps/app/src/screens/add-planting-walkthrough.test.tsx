@@ -171,6 +171,7 @@ function storeOf(plantings: number): SeasonHandle {
       added.calls.push(plants);
     },
     sow: () => undefined,
+    observe: () => undefined,
     grow: () => undefined,
     addSpace: () => undefined,
     refreshForecast: () => undefined,

@@ -1,9 +1,9 @@
 import type { Task, UnitPreferences } from '@trellis/domain';
-import { familyOf, synthesise } from '@trellis/task-engine';
+import { familyOf, isStageObservation, synthesise } from '@trellis/task-engine';
 
 import type { Answer } from '../record/answers';
 
-import { CONFIRMATION_LABELS } from './copy';
+import { CONFIRMATION_LABELS, OBSERVATION_LABELS } from './copy';
 import { candidatesById, type Season } from './season';
 
 /**
@@ -37,6 +37,26 @@ import { candidatesById, type Season } from './season';
  * question is a task in its own right and answering it completes it, but the
  * fact being recorded belongs to the missed job: that is what `subject_task_id`
  * names, and it is why a confirmation files no diary entry of its own.
+ *
+ * **The engine now asks two different questions and this module draws both.**
+ * The second arrived on 20 August 2026 and it is the one every crop record has
+ * been waiting for: what does the plant look like now. It is the same card and
+ * the same two controls, and it differs in what an answer is about. A
+ * confirmation asks about a job that is already over and files its answer
+ * against that job. An observation asks about the plant itself, so the answer is
+ * filed against the question, and what it settles is where the plant stands on
+ * its own spine; see `packages/task-engine/src/observe.ts` and
+ * `season/observed.ts`.
+ *
+ * **Two degrees again, and again because the card allows it.** The card requires
+ * degrees rather than a boolean and names the exception itself: "A genuinely
+ * binary fact may use two." Whether the gardener can see shoots is that. The
+ * middle degree that would carry the most information, part of a row up and part
+ * not, has nowhere at all to be filed: a planting stands on one stage and cannot
+ * stand on two, so a third control would settle nothing, which is exactly the
+ * failure the card's own do-not column names. What it must not be is "Yes / No",
+ * and it is not: the second answer is "not yet", which is a fact about a plant
+ * that is still coming rather than a refusal.
  */
 
 /** One answer the gardener may give, and what it settles. */
@@ -44,7 +64,7 @@ export interface ConfirmationDegree {
   /** The words on the control. */
   readonly label: string;
   /**
-   * What it records about the missed job.
+   * What it records.
    *
    * `done` is the gardener saying the work happened, which files a diary entry
    * on the day they name and reaches the database as `user_completed`. `declined`
@@ -52,8 +72,12 @@ export interface ConfirmationDegree {
    * database as `user_declined`. `data/enums/status_reason.yaml` calls the second
    * a fact for exactly this reason: it is what the engine cannot hear any other
    * way, and it is not `window_elapsed_no_response`.
+   *
+   * `not-yet` is the third, and it belongs to the observation alone: the
+   * gardener looked and the thing they were asked about was not there. It is
+   * neither of the other two and `record/answers.ts` says why at length.
    */
-  readonly settles: Extract<Answer, 'done' | 'declined'>;
+  readonly settles: Extract<Answer, 'done' | 'declined' | 'not-yet'>;
 }
 
 /**
@@ -71,17 +95,49 @@ const DEGREES: readonly ConfirmationDegree[] = [
   { label: CONFIRMATION_LABELS.didNot, settles: 'declined' },
 ];
 
+/**
+ * The two answers to what a plant looks like, most to least.
+ *
+ * The same shape and the same reasoning as the pair above. The question is on
+ * the card in the record's own words, so neither answer repeats it, and neither
+ * of them is a "no": the first says the gardener can see the thing they were
+ * asked about and the second says it has not arrived yet.
+ */
+const OBSERVATION_DEGREES: readonly ConfirmationDegree[] = [
+  { label: OBSERVATION_LABELS.seen, settles: 'done' },
+  { label: OBSERVATION_LABELS.notYet, settles: 'not-yet' },
+];
+
+/**
+ * What one of the engine's two questions is about.
+ *
+ * `job` is a window that closed with nothing said, and the answer is filed
+ * against the job underneath. `plant` is what the plant looks like now, and the
+ * answer is filed against the question itself because there is nothing
+ * underneath it. Two kinds rather than a nullable subject, because a subject the
+ * season has lost is a third state and the card draws it differently.
+ */
+export type QuestionAbout = 'job' | 'plant';
+
 /** A question on the day, with the job it asks about resolved. */
 export interface Confirmation {
+  /** Which of the two questions it is. */
+  readonly asks: QuestionAbout;
   /** The question itself, which answering completes. */
   readonly question: Task;
-  /** The job it asks about, or null when the season no longer holds it. */
+  /**
+   * What an answer is filed against.
+   *
+   * The job it asks about on a `job` question, or null when the season no
+   * longer holds that job. The question itself on a `plant` question, because
+   * the plant is not a task and the question is the only row an answer has.
+   */
   readonly subject: Task | null;
   /** The answers, in the order they are drawn. */
   readonly degrees: readonly ConfirmationDegree[];
 }
 
-/** True when this job is a question about another one. */
+/** True when this job is one of the engine's two questions rather than work. */
 export function isConfirmation(task: Task): boolean {
   return familyOf(task.template_id) === 'observe.confirm';
 }
@@ -112,9 +168,13 @@ export function confirmationOf(
   units: UnitPreferences,
 ): Confirmation | null {
   if (!isConfirmation(task)) return null;
+  if (isStageObservation(task.template_id)) {
+    return { asks: 'plant', question: task, subject: task, degrees: OBSERVATION_DEGREES };
+  }
   const subjectId = task.subject_task_id;
   const candidate = subjectId === null ? undefined : candidatesById(season).get(subjectId);
   return {
+    asks: 'job',
     question: task,
     subject: candidate === undefined ? null : synthesise(candidate, candidate.window_start, units),
     degrees: DEGREES,

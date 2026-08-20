@@ -2490,6 +2490,41 @@ async function probeGardenNaming(db: PGlite): Promise<ProbeResult[]> {
   ];
 }
 
+/**
+ * The bed the three plant probes work on, and the seed standing in it.
+ *
+ * One reading rather than three. `probePlantingSown` puts the seed in the
+ * ground, `probePlantingCover` says where it was raised and `probePlantingStage`
+ * moves it along its spine, so all three are about the same plant in the same
+ * bed and each one used to find it again for itself.
+ *
+ * Read as the owning role, because the point is to name the row rather than to
+ * prove anything about who may see it. Each probe signs in for itself
+ * afterwards.
+ *
+ * @param db - The probe database.
+ * @returns The bed and the plant, by identifier.
+ */
+async function theBedWithASeedIn(
+  db: PGlite,
+): Promise<{ readonly space: string; readonly planting: string }> {
+  await asOwner(db);
+  const space = await idOf(
+    db,
+    `SELECT s.id::text AS id FROM garden_spaces s
+       JOIN locations l ON l.id = s.location_id
+      WHERE s.profile_id = '${PROFILE_A}' AND l.label = '${PROBE_PLACE}'
+        AND s.name = '${PROBE_GARDEN.space.name}'
+      ORDER BY s.created_at LIMIT 1;`,
+  );
+  const planting = await idOf(
+    db,
+    `SELECT id::text AS id FROM plantings
+      WHERE garden_space_id = '${space}' AND source = 'seed' LIMIT 1;`,
+  );
+  return { space, planting };
+}
+
 /** The day a probe says a seed went into the ground, which has to be in the past. */
 const SOWN_ON = "(now() - interval '1 day')";
 
@@ -2519,20 +2554,7 @@ const SOWN_LATER = "(now() - interval '2 days')";
  * the reason it takes no plant.
  */
 async function probePlantingSown(db: PGlite): Promise<ProbeResult[]> {
-  await asOwner(db);
-  const space = await idOf(
-    db,
-    `SELECT s.id::text AS id FROM garden_spaces s
-       JOIN locations l ON l.id = s.location_id
-      WHERE s.profile_id = '${PROFILE_A}' AND l.label = '${PROBE_PLACE}'
-        AND s.name = '${PROBE_GARDEN.space.name}'
-      ORDER BY s.created_at LIMIT 1;`,
-  );
-  const planting = await idOf(
-    db,
-    `SELECT id::text AS id FROM plantings
-      WHERE garden_space_id = '${space}' AND source = 'seed' LIMIT 1;`,
-  );
+  const { space, planting } = await theBedWithASeedIn(db);
   // The stage the plant is parked on, read rather than named. This function
   // does not move it and the probe below says so, so what it is matters less
   // than that it is the same afterwards.
@@ -2663,20 +2685,7 @@ async function probePlantingSown(db: PGlite): Promise<ProbeResult[]> {
  * @returns The results.
  */
 async function probePlantingCover(db: PGlite): Promise<ProbeResult[]> {
-  await asOwner(db);
-  const space = await idOf(
-    db,
-    `SELECT s.id::text AS id FROM garden_spaces s
-       JOIN locations l ON l.id = s.location_id
-      WHERE s.profile_id = '${PROFILE_A}' AND l.label = '${PROBE_PLACE}'
-        AND s.name = '${PROBE_GARDEN.space.name}'
-      ORDER BY s.created_at LIMIT 1;`,
-  );
-  const planting = await idOf(
-    db,
-    `SELECT id::text AS id FROM plantings
-      WHERE garden_space_id = '${space}' AND source = 'seed' LIMIT 1;`,
-  );
+  const { space, planting } = await theBedWithASeedIn(db);
   // The state every row written before the column existed is in, and the state a
   // crop that can be sown either way is created in.
   await db.exec(`UPDATE plantings SET raised_under_cover = NULL WHERE id = '${planting}';`);
@@ -2759,6 +2768,209 @@ async function probePlantingCover(db: PGlite): Promise<ProbeResult[]> {
     answered,
     counted('plantings: the plant now says where it was started', 'allowed', plantSaysSo),
     counted('plantings: every other plant keeps its own answer', 'rejected', otherPlants),
+    archived,
+  ];
+}
+
+/** The day a probe says the gardener looked at their plant, which is in the past. */
+const LOOKED_ON = "(now() - interval '1 day')";
+
+/**
+ * A plant the gardener has looked at, and the seven things that make it safe to
+ * let a phone move a stage.
+ *
+ * Every curated crop record gates its second stage on something only a person
+ * standing in the garden can know, so a stage is the one thing about a plant
+ * that no amount of arithmetic reaches and a phone is the only thing that can
+ * report it. `0026_what_a_plant_looks_like.sql` is the write path and it is
+ * also where this table's first row is decided.
+ *
+ * That the row is found by its identifier and the caller's own profile in one
+ * predicate. That the signed-in role holds no UPDATE on `plantings` and no
+ * privilege at all on `planting_stage_events`, so the function is the only door
+ * to either. That a day after today is refused. That a plant still standing
+ * `planned` is refused rather than answered, so an advance that arrives before
+ * its sowing stays owed instead of being dropped. That a claim at or behind
+ * where the plant already stands writes nothing and is answered, which is what
+ * makes a phone that was out of signal safe to retry. That the log gains exactly
+ * one row for one arrival, carrying the stage it came from. And that the log is
+ * append-only, like the status events beside it.
+ *
+ * @param db - The probe database.
+ * @returns The results.
+ */
+async function probePlantingStage(db: PGlite): Promise<ProbeResult[]> {
+  // The plant `probePlantingSown` put in the ground, which is the only one in
+  // this garden that could have reached anything.
+  const { space, planting } = await theBedWithASeedIn(db);
+  // Where it stands, read rather than named, because what the probe is about is
+  // that it moves one step forward from wherever that is.
+  const stage = await idOf(
+    db,
+    `SELECT current_stage_key::text AS id FROM plantings WHERE id = '${planting}';`,
+  );
+  const chosen = await idOf(
+    db,
+    `SELECT id::text AS id FROM plantings
+      WHERE garden_space_id = '${space}' AND status = 'planned' LIMIT 1;`,
+  );
+
+  await signedOut(db);
+  const anonymous = await probe(
+    db,
+    'advance_planting_stage: no session at all',
+    'rejected',
+    `SELECT advance_planting_stage('${planting}', 'germinated', ${LOOKED_ON});`,
+  );
+
+  await signIn(db, PROFILE_B);
+  const stranger = await probe(
+    db,
+    'advance_planting_stage: a plant belonging to somebody else',
+    'rejected',
+    `SELECT advance_planting_stage('${planting}', 'germinated', ${LOOKED_ON});`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const nowhere = await probe(
+    db,
+    'advance_planting_stage: a plant nothing at all names',
+    'rejected',
+    `SELECT advance_planting_stage('${NO_SUCH_ROW}', 'germinated', ${LOOKED_ON});`,
+  );
+  const directStage = await probe(
+    db,
+    'plantings: the phone moves a stage itself',
+    'rejected',
+    `UPDATE plantings SET current_stage_key = 'harvest' WHERE id = '${planting}';`,
+  );
+  const directLog = await probe(
+    db,
+    'planting_stage_events: the phone writes the log itself',
+    'rejected',
+    `INSERT INTO planting_stage_events (planting_id, to_stage, actor, effective_at)
+          VALUES ('${planting}', 'harvest', 'user', now());`,
+  );
+  const tomorrow = await probe(
+    db,
+    'advance_planting_stage: a day nobody has lived through yet',
+    'rejected',
+    `SELECT advance_planting_stage('${planting}', 'germinated', now() + interval '3 days');`,
+  );
+  const notInTheGround = await probe(
+    db,
+    'advance_planting_stage: a plant that is still only chosen',
+    'rejected',
+    `SELECT advance_planting_stage('${chosen}', 'germinated', ${LOOKED_ON});`,
+  );
+  const backwards = await probe(
+    db,
+    'advance_planting_stage: a stage it has already passed',
+    'allowed',
+    `SELECT advance_planting_stage('${planting}', '${stage}', ${LOOKED_ON});`,
+  );
+  const looked = await probe(
+    db,
+    'advance_planting_stage: the gardener says they can see shoots',
+    'allowed',
+    `SELECT advance_planting_stage('${planting}', 'germinated', ${LOOKED_ON});`,
+  );
+  const again = await probe(
+    db,
+    'advance_planting_stage: the same answer, sent again after no signal',
+    'allowed',
+    `SELECT advance_planting_stage('${planting}', 'germinated', ${LOOKED_ON});`,
+  );
+
+  await asOwner(db);
+  const standing = await countRows(
+    db,
+    `SELECT (count(*) = 1)::int::text AS count FROM plantings
+      WHERE id = '${planting}' AND current_stage_key = 'germinated'
+        AND stage_entered_at::date = ${LOOKED_ON}::date
+        AND status = 'active'
+        AND started_at::date = ${SOWN_ON}::date;`,
+  );
+  const logged = await countRows(
+    db,
+    `SELECT (count(*) = 1)::int::text AS count FROM planting_stage_events
+      WHERE planting_id = '${planting}' AND from_stage = '${stage}'
+        AND to_stage = 'germinated' AND actor = 'user'
+        AND effective_at::date = ${LOOKED_ON}::date
+        AND evidence IS NULL;`,
+  );
+  // Every other plant this gardener has. A change reaching a second row would
+  // show as one standing somewhere its own spine never took it.
+  const otherPlants = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM plantings p
+       JOIN garden_spaces s ON s.id = p.garden_space_id
+      WHERE s.profile_id = '${PROFILE_A}' AND p.id <> '${planting}'
+        AND p.current_stage_key = 'germinated';`,
+  );
+
+  // The owning role rather than the gardener, because the gardener is refused a
+  // row above by having no privilege at all and that proves nothing about the
+  // trigger. This is the same reading `agent_runs` takes of its own log.
+  const amended = await probe(
+    db,
+    'planting_stage_events: the owning role amends an arrival (append-only)',
+    'rejected',
+    `UPDATE planting_stage_events SET to_stage = 'harvest' WHERE planting_id = '${planting}';`,
+  );
+  const removed = await probe(
+    db,
+    'planting_stage_events: the owning role takes an arrival back (append-only)',
+    'rejected',
+    `DELETE FROM planting_stage_events WHERE planting_id = '${planting}';`,
+  );
+  const cascaded = await probe(
+    db,
+    'plantings: deleting a plant, cascading into the append-only log',
+    'rejected',
+    `DELETE FROM plantings WHERE id = '${planting}';`,
+  );
+  // The one hatch account deletion needs, rolled back so the garden the probes
+  // after this one read is the garden they were left.
+  const purgeable = await probe(
+    db,
+    'plantings: the same delete with trellis.allow_purge set (deletion path)',
+    'allowed',
+    `BEGIN;
+       SELECT set_config('trellis.allow_purge', 'on', true);
+       DELETE FROM plantings WHERE id = '${planting}';
+     ROLLBACK;`,
+  );
+
+  await db.exec(`UPDATE garden_spaces SET archived_at = now() WHERE id = '${space}';`);
+  await signIn(db, PROFILE_A);
+  const archived = await probe(
+    db,
+    'advance_planting_stage: a plant in a bed they have put behind them',
+    'rejected',
+    `SELECT advance_planting_stage('${planting}', 'seedling', ${LOOKED_ON});`,
+  );
+  await asOwner(db);
+  await db.exec(`UPDATE garden_spaces SET archived_at = NULL WHERE id = '${space}';`);
+
+  return [
+    anonymous,
+    stranger,
+    nowhere,
+    directStage,
+    directLog,
+    tomorrow,
+    notInTheGround,
+    backwards,
+    looked,
+    again,
+    counted('plantings: the plant now stands where the gardener says', 'allowed', standing),
+    counted('planting_stage_events: one arrival, from where it stood', 'allowed', logged),
+    counted('plantings: no other plant moved', 'rejected', otherPlants),
+    amended,
+    removed,
+    cascaded,
+    purgeable,
     archived,
   ];
 }
@@ -3242,6 +3454,7 @@ export async function runProbes(): Promise<ProbeReport> {
       ...(await probeGardenNaming(db)),
       ...(await probePlantingSown(db)),
       ...(await probePlantingCover(db)),
+      ...(await probePlantingStage(db)),
       ...(await probePushDevices(db)),
       ...(await probeDigestPreference(db)),
       ...(await probeNotifications(db)),

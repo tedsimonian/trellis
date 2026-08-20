@@ -16,6 +16,7 @@ import {
   postPlantingCount,
   postPlantingCover,
   postPlantingSown,
+  postPlantingStage,
   postSpaceName,
   postSpacePurpose,
 } from './post-edit';
@@ -28,7 +29,7 @@ import { publishEdits } from './publish-edit';
  *
  * The edge, in the shape every other boundary in this app keeps: the rules are
  * `garden/edits.ts` and `garden/publish-edit.ts`, which are pure, and the real
- * device stores and the six real account calls are here.
+ * device stores and the seven real account calls are here.
  *
  * **The season is the trigger, because the season is where the answer lands.**
  * `use-season.tsx` folds every press into whatever React holds, so the settled
@@ -39,7 +40,8 @@ import { publishEdits } from './publish-edit';
  * given it. The other two are given on the Tasks screen and never touch the
  * Garden tab at all: `season/use-sown.ts` puts the seed in the ground the moment
  * a sowing job is answered Done and records where that job says it went, and
- * this reads the season it left behind.
+ * this reads the season it left behind, along with the stage a plant reached
+ * when the gardener answered a question about what it looks like.
  *
  * **One run at a time, and each one reads the answers again when its turn
  * comes.** Two changes to one garden have to reach the account in the order the
@@ -71,6 +73,7 @@ const STEPS = {
   setPurpose: postSpacePurpose,
   setCount: postPlantingCount,
   setSown: postPlantingSown,
+  setStage: postPlantingStage,
   setCover: postPlantingCover,
 };
 

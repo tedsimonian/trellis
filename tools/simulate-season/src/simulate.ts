@@ -9,6 +9,7 @@ import {
   type Forecast,
   type GardenSpace,
   type JudgedCandidate,
+  type StageKey,
   type Task,
   type TaskFamily,
   type UnitPreferences,
@@ -17,7 +18,9 @@ import {
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   confirmationOpportunityDays,
+  plantingAfterObservation,
   runDay,
+  stageObservedBy,
   type DayOutcome,
   type HeldCandidate,
 } from '@trellis/task-engine';
@@ -98,6 +101,15 @@ export interface SeasonResult {
   readonly rejections: readonly { readonly family: TaskFamily; readonly reason: string }[];
   /** How many candidates the generator produced in total, released or not. */
   readonly candidates: number;
+  /**
+   * The garden as the run left it.
+   *
+   * The same spaces it was given, with every plant standing where the scripted
+   * gardener's answers put it. It is the only part of a run that is not a count,
+   * and it is here because a season in which nothing grew and a season in which
+   * everything did produce the same ledger shape and very different gardens.
+   */
+  readonly spaces: readonly GardenSpace[];
 }
 
 /** Milliseconds in one day, for turning a window length into whole days. */
@@ -168,19 +180,93 @@ function doesItToday(run: SeasonRun, entry: Resolution, at: Date): boolean {
 }
 
 /**
- * Marks every task the gardener did today, in place.
+ * Marks every task the gardener did today, in place, and grows what they looked at.
  *
  * Answering a confirmation is doing it, so the question resolves exactly like
  * any other job. What it says about the job underneath is settled separately,
  * because the two are different acts on different rows.
+ *
+ * A question about a plant is the other of the two, and it is the only answer
+ * that changes the garden rather than the ledger. Every curated record gates its
+ * second stage on one, so a run that resolved the question and left the plant
+ * where it was would ask it again every time the window ran out and would
+ * measure a season in which nothing ever grows. That is what this returns.
+ *
+ * @param run - The garden, the recording, the profile and the seed.
+ * @param resolutions - The run's ledger, amended in place.
+ * @param spaces - The garden as it stands this morning.
+ * @param when - The day being simulated, as an instant and as a date.
+ * @returns The garden, with whatever the gardener saw today in it.
  */
-function applyAnswers(run: SeasonRun, resolutions: Resolution[], at: Date, date: string): void {
+function applyAnswers(
+  run: SeasonRun,
+  resolutions: Resolution[],
+  spaces: readonly GardenSpace[],
+  when: { readonly at: Date; readonly date: string },
+): readonly GardenSpace[] {
+  let grown = spaces;
   resolutions.forEach((entry, index) => {
-    if (!stillOpen(entry, at)) return;
-    if (!doesItToday(run, entry, at)) return;
-    resolutions[index] = { ...entry, outcome: 'completed', actor: 'user', on: date };
-    settleSubject(resolutions, entry.task, date);
+    if (!stillOpen(entry, when.at)) return;
+    if (!doesItToday(run, entry, when.at)) return;
+    resolutions[index] = { ...entry, outcome: 'completed', actor: 'user', on: when.date };
+    settleSubject(resolutions, entry.task, when.date);
+    grown = afterALook(run, grown, entry.task, when.date);
   });
+  return grown;
+}
+
+/**
+ * The garden after the gardener answered one question about one plant.
+ *
+ * The stage is read off the template that asked, which is the same table
+ * `season/observed.ts` reads backwards, and the move itself is the engine's own
+ * `plantingAfterObservation`, so the simulated gardener and the real one mean
+ * the same thing by an answer.
+ *
+ * The scripted gardener answers truthfully and this simulator's only truth about
+ * a plant is where the record says it should be by now, so an answered question
+ * is a plant that has arrived. The other answer, "not yet", is a share this file
+ * has no honest source for; see `settleSubject` for the same refusal about the
+ * other question.
+ *
+ * @param run - The run, for the crop records.
+ * @param spaces - The garden as it stands.
+ * @param task - The job that was just answered.
+ * @param date - The day they looked.
+ * @returns The garden, with that plant where they say it is.
+ */
+function afterALook(
+  run: SeasonRun,
+  spaces: readonly GardenSpace[],
+  task: Task,
+  date: string,
+): readonly GardenSpace[] {
+  const stageKey = stageObservedBy(task.template_id);
+  if (stageKey === null || task.planting_id === null) return spaces;
+  return spaces.map((space) =>
+    space.id === task.garden_space_id
+      ? { ...space, plantings: space.plantings.map((one) => grownIn(run, one, stageKey, date)) }
+      : space,
+  );
+}
+
+/**
+ * One plant, moved on where the answer was about it and it is still waiting.
+ *
+ * @param run - The run, for the crop records.
+ * @param planting - The plant as it stands.
+ * @param stageKey - The stage the answered question asked about.
+ * @param date - The day they looked.
+ * @returns The plant, where they say it is.
+ */
+function grownIn(
+  run: SeasonRun,
+  planting: GardenSpace['plantings'][number],
+  stageKey: StageKey,
+  date: string,
+): GardenSpace['plantings'][number] {
+  const crop = run.crops.get(planting.crop_slug);
+  return crop === undefined ? planting : plantingAfterObservation(crop, planting, stageKey, date);
 }
 
 /**
@@ -293,11 +379,16 @@ export function simulateSeason(run: SeasonRun): SeasonResult {
   const rejections: { family: TaskFamily; reason: string }[] = [];
   let candidates = 0;
 
+  // The garden as it stands, which a question about a plant moves. Everything
+  // else about a run is fixed, so this is the one thing that is folded rather
+  // than read from `run`.
+  let spaces = run.spaces;
+
   for (const date of dates) {
     const at = parseIsoDate(date);
     expireClosed(resolutions, at, date);
 
-    for (const space of run.spaces) {
+    for (const space of spaces) {
       const outcome = runDay({
         at,
         units: run.units,
@@ -319,7 +410,7 @@ export function simulateSeason(run: SeasonRun): SeasonResult {
       recordReleases(resolutions, outcome, date);
     }
 
-    applyAnswers(run, resolutions, at, date);
+    spaces = applyAnswers(run, resolutions, spaces, { at, date });
   }
 
   // One last sweep, so the ledger states an outcome for every job the season had
@@ -330,7 +421,7 @@ export function simulateSeason(run: SeasonRun): SeasonResult {
   if (lastDate !== undefined)
     expireClosed(resolutions, addDays(parseIsoDate(lastDate), 1), lastDate);
 
-  return { days: dates, resolutions, held, rejections, candidates };
+  return { days: dates, resolutions, held, rejections, candidates, spaces };
 }
 
 /** The Monday-anchored week a date falls in, for the busiest and quietest counts. */

@@ -121,6 +121,8 @@ interface Run {
   readonly sowings: [string, string][];
   /** Every plant the account was told where it was raised, in the order it was told. */
   readonly covers: [string, boolean][];
+  /** Every plant the account was told how far it has got, in the order it was told. */
+  readonly stages: [string, string, string][];
   /** How many times the gardener's own spaces were asked for. */
   reads: () => number;
 }
@@ -146,10 +148,17 @@ function runOver(answers: Answers): Run {
   const counts: [string, number][] = [];
   const sowings: [string, string][] = [];
   const covers: [string, boolean][] = [];
+  const stages: [string, string, string][] = [];
   let ledger = answers.identities ?? NO_LEDGER;
   let reads = 0;
   const made = (): number =>
-    names.length + labels.length + purposes.length + counts.length + sowings.length + covers.length;
+    names.length +
+    labels.length +
+    purposes.length +
+    counts.length +
+    sowings.length +
+    covers.length +
+    stages.length;
   const refuse = (): boolean => made() === answers.refuseAfter;
   return {
     names,
@@ -159,6 +168,7 @@ function runOver(answers: Answers): Run {
     counts,
     sowings,
     covers,
+    stages,
     reads: () => reads,
     steps: {
       readIdentities: () => Promise.resolve(ledger.spaces),
@@ -205,6 +215,11 @@ function runOver(answers: Answers): Run {
       setCover: (plantingId, raisedUnderCover) => {
         if (refuse()) return Promise.resolve({ error: { message: REFUSAL } });
         covers.push([plantingId, raisedUnderCover]);
+        return Promise.resolve({ error: null });
+      },
+      setStage: (plantingId, stageKey, enteredAt) => {
+        if (refuse()) return Promise.resolve({ error: { message: REFUSAL } });
+        stages.push([plantingId, stageKey, enteredAt]);
         return Promise.resolve({ error: null });
       },
     },
