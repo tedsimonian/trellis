@@ -184,7 +184,7 @@ export function lastSowingThatMatures(
  * @param weeks - The record's own offset from the last frost, in weeks.
  * @returns The windows, earliest first.
  */
-function outdoorSowWindows(
+export function outdoorSowWindows(
   crop: CropRecord,
   climate: ClimateCell,
   year: number,
@@ -282,14 +282,72 @@ export function lastOutdoorSowingDay(
  * @returns The planting-out date, or null when the record never transplants.
  */
 export function plantOutDate(context: GenerationContext, crop: CropRecord): Date | null {
+  return plantOutDay(crop, context.climate, context.at.getUTCFullYear());
+}
+
+/**
+ * The same date, for the callers that hold a cell rather than a context.
+ *
+ * The same one-line shape `sowDirectWindow` takes over `frostAnchoredWindow`
+ * above, and for the same reason: onboarding narrows a shortlist against these
+ * dates before any generation context exists.
+ *
+ * @param crop - The curated record.
+ * @param climate - The cell being planned against, guard already applied.
+ * @param year - The season being planned.
+ * @returns The planting-out date, or null when the record never transplants.
+ */
+function plantOutDay(crop: CropRecord, climate: ClimateCell, year: number): Date | null {
   const offset = crop.sowing.transplant_weeks_relative_to_last_frost;
   if (offset === undefined) return null;
-  return dateFromLastFrost(
-    context.climate,
-    context.at.getUTCFullYear(),
-    offset.min,
-    crop.suitability.frost_tolerance,
-  );
+  return dateFromLastFrost(climate, year, offset.min, crop.suitability.frost_tolerance);
+}
+
+/** The three dates the indoor sowing window is bounded by, and what closes it. */
+export interface IndoorSowWindow {
+  readonly opens: Date;
+  readonly closes: Date;
+  readonly plantOut: Date;
+  /** The record's own shortest lead time, in weeks, which is what closes it. */
+  readonly leadWeeks: number;
+}
+
+/**
+ * The window this crop may be sown under cover in, or null where it is not.
+ *
+ * **One window a year, and both its ends are counted back from the day the
+ * plants go out.** The record publishes a lead time as a range, so the far end
+ * of that range opens the window and the near end closes it: a kale sown less
+ * than four weeks before planting out is not a transplant that will be ready.
+ *
+ * It lives here rather than in `generate.ts`, where it was until 20 August 2026,
+ * because two callers need the same answer and neither may derive it
+ * separately. `ruleSowIndoor` asks when the window is open so it can offer the
+ * job, and onboarding's crop shortlist asks whether it has shut so it can stop
+ * offering a crop nothing can be sown from. While only the rule held it, the
+ * shortlist modelled no indoor window at all: it offered kale on every day of
+ * the Minneapolis year and kale can never be sown there after the middle of
+ * February.
+ *
+ * @param crop - The curated record.
+ * @param climate - The cell being planned against, guard already applied.
+ * @param year - The season being planned.
+ * @returns The window, or null when the record does not raise this crop under cover.
+ */
+export function indoorSowWindow(
+  crop: CropRecord,
+  climate: ClimateCell,
+  year: number,
+): IndoorSowWindow | null {
+  const lead = crop.sowing.sow_indoor_weeks_before_transplant;
+  const plantOut = plantOutDay(crop, climate, year);
+  if (lead === undefined || plantOut === null) return null;
+  return {
+    opens: addDays(plantOut, -Math.round(lead.max * DAYS_PER_WEEK)),
+    closes: addDays(plantOut, -Math.round(lead.min * DAYS_PER_WEEK)),
+    plantOut,
+    leadWeeks: lead.min,
+  };
 }
 
 /**
@@ -304,10 +362,7 @@ export function plantOutDate(context: GenerationContext, crop: CropRecord): Date
  *          not raise this crop under cover.
  */
 export function indoorSowingOpens(context: GenerationContext, crop: CropRecord): Date | null {
-  const lead = crop.sowing.sow_indoor_weeks_before_transplant;
-  const plantOut = plantOutDate(context, crop);
-  if (lead === undefined || plantOut === null) return null;
-  return addDays(plantOut, -Math.round(lead.max * DAYS_PER_WEEK));
+  return indoorSowWindow(crop, context.climate, context.at.getUTCFullYear())?.opens ?? null;
 }
 
 /**

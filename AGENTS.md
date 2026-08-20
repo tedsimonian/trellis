@@ -1253,14 +1253,20 @@ Where no source names the crop, say so in a `conflicts` note and mark the field 
 Bush bean and sweet corn have no sowing task for that reason: both sources close the sowing window with a calendar date, which does not transfer to another latitude.
 
 **So anything that offers a crop has to ask the same question before it does, and ask it of the engine.**
-`silencingField` in `packages/task-engine/src/confidence.ts` is the judgement itself, and `validateCandidates` is one of its two readers.
-`sowing-confidence.ts` is the other: it holds the fields each sowing rule cites, so the generator and the check cannot drift, and `sowingIsSilencedFor(crop, climate, at)` answers whether a sowing job could be built for a crop on a day.
-`speakableIn` in `apps/app/src/onboarding/shortlist.ts` calls it, and a crop it answers yes about is on none of the three lists onboarding draws: not offered, not on what fits, not on what struggles.
-Three things follow and each is load bearing.
+`sowingOutlookFor(crop, climate, at)` in `packages/task-engine/src/sowing-outlook.ts` is that one question, and it composes the two things a sowing rests on rather than restating either.
+`silencingField` in `confidence.ts` is the confidence gate, which `validateCandidates` refuses on; `sowing-confidence.ts` holds the fields each sowing rule cites, so the generator and the check cannot drift; `dates.ts` dates every window a sowing is offered from, indoors and out.
+It answers one of three things about a crop on a day, and `apps/app/src/onboarding/shortlist.ts` draws each differently.
+`available` is a row like any other.
+`silenced` is no row at all, which `speakableIn` does: not offered, not on what fits, not on what struggles.
+`shut` is a row among the struggles carrying the date the last real sowing closed, which `sowingIsShutFor` turns into "Past its sowing window" where the record's own `late_sowing_habit` says there is no second sowing and leaves to the countback where it does not.
+Four things follow and each is load bearing.
 **Every way and not any way**, because sunflower marks its outdoor offset low and the same record raises it under cover on figures nothing objects to.
+**Every way includes the one under cover**, which the shortlist modelled not at all until 20 August 2026: kale is only ever raised under cover, so a check that read the outdoor window alone offered it on every day of the Minneapolis year and it can never be sown there after 17 February.
 **A day and not a year**, because only a sowing counted back from the frost cites `late_sowing_habit` and `days_to_maturity`, so a record marking either low is real in spring and silent in August.
-**No refusal sentence**, because every sentence the plant list can write is about the place or the year and this is about neither.
-Before 20 August 2026 the shortlist made its own judgement from `sowing.late_sowing_habit` and the sowing window, and offered crops the validator then refused to build a single job from; the fourth MVP walkthrough measured three crops chosen and one plant growing.
+**Silence and the calendar are two different answers**, because "no second sowing" said of a crop whose record claims one would be the product contradicting the data it is built from.
+Both faults were the same gap and both looked identical to the gardener: the crop is picked, no sowing job is ever offered for it, and there is no Done to press.
+The fourth MVP walkthrough measured three crops chosen and one plant growing on each of three live gardens.
+`apps/app/src/onboarding/silenced-sowing.test.ts` is where a claim about this list is tied to what the engine really releases, and every new claim belongs there rather than against the list alone.
 
 **A crop record states two spacings and they are not interchangeable.**
 `sowing.sow_spacing_cm` is the gap between one seed and the next at sowing time, which the design system's task detail card labels "How far apart".
@@ -1349,7 +1355,7 @@ Each of the six records carries the full reading in its own `late_sowing_habit` 
 The late window's own dating is the rule Iowa State publishes, which is the record's `days_to_maturity` counted back from the first autumn frost the crop's frost tolerance selects, so no figure is restated that can be read.
 Its opening is floored at the day the curated band shut, which is what stops the two ever joining, and `late-sowing.test.ts` asserts that over the whole catalogue.
 A late sowing cites `sowing.late_sowing_habit` and `sowing.days_to_maturity` in its justification and the curated band cites neither, so a record that marks either one low is silent about a late sowing and keeps its spring one.
-`apps/app/src/onboarding/shortlist.ts` reads the same field through `nextSowWindow`, because a crop the shortlist offers has to be a crop a sowing task would be built for.
+`apps/app/src/onboarding/shortlist.ts` reads the same windows through `sowingOutlookFor`, because a crop the shortlist offers has to be a crop a sowing task would be built for.
 
 **Succession follows the confirmations, and stops before the frost.**
 Every crop record answers `sowing.succession_habit`, and `single_sowing` is a curated claim rather than a field left blank.

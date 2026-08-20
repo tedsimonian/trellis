@@ -1,0 +1,187 @@
+import type { ClimateCell } from '@trellis/domain';
+import type { CropRecord } from '@trellis/crop-schema/pure';
+
+import { silencingField } from './confidence.js';
+import { indoorSowWindow, outdoorSowWindows } from './dates.js';
+import { SOW_INDOOR_FIELDS, sowDirectFields } from './sowing-confidence.js';
+
+/**
+ * Whether the product could start this crop here today, and why it could not.
+ *
+ * **One judgement, and every reader of it reads the same one.** The generator
+ * dates its sowing windows in `dates.ts` and cites its curated fields from
+ * `sowing-confidence.ts`; this composes those two into the answer onboarding
+ * needs before it offers a crop, so the crop shortlist and the rules that
+ * release a sowing job cannot come to different conclusions about the same crop
+ * on the same day.
+ *
+ * Two separate faults have now walked in through exactly that gap, and both
+ * looked identical to the gardener: the crop is picked, no sowing job is ever
+ * offered for it, and there is no Done to press.
+ *
+ * The first was confidence. `validateCandidates` refuses a candidate citing a
+ * field the record marks `field_confidence: low`, and until 20 August 2026 the
+ * shortlist judged a crop on `sowing.late_sowing_habit` and the sowing window
+ * instead. It offered seven of thirty-five curated crops on the strength of
+ * figures the validator would then refuse to build any job from.
+ *
+ * The second was the calendar, and it is why this module exists rather than the
+ * function that first closed the gap. The shortlist modelled the outdoor sowing
+ * window and no indoor one at all, so a crop that is only ever raised under
+ * cover was offered on days its one window had already shut. In the Minneapolis
+ * climate kale was offered on every day of the year and can never be sown there
+ * after 17 February.
+ */
+
+/** What the product can still do about starting one crop in one place today. */
+export type SowingOutlook =
+  /**
+   * A sowing is still open, or the record states none for a calendar to shut.
+   *
+   * A crop with no sowing at all is not a crop the product is silent about: a
+   * bought plant is a beginning too, and what the year does to it is the
+   * calendar's to say rather than this module's.
+   */
+  | { readonly kind: 'available' }
+  /**
+   * Every way still ahead this year is one a curated figure marked low.
+   *
+   * The product says nothing whatsoever about a crop in this state: it is not
+   * offered, not on the list of what fits, and not on the list of what
+   * struggles. Marking a figure low is a decision to stay silent about it rather
+   * than a note in the margin, and every sentence the plant list could write
+   * would be about the place or the year, while this is about neither. It would
+   * say "past its sowing window" of a crop whose window is open.
+   */
+  | { readonly kind: 'silenced' }
+  /**
+   * Every way of starting this crop here has run out of year.
+   *
+   * The gardener is told so in the calendar's own words, which are the plant
+   * list's to choose rather than this module's: which of the two things the
+   * calendar can say is true depends on the crop's own `late_sowing_habit`.
+   */
+  | {
+      readonly kind: 'shut';
+      /** The last day the product would have taken a sowing of this crop. */
+      readonly on: Date;
+    };
+
+/** One way of starting this crop here this year, and what became of it. */
+interface SowingWay {
+  /** The last day it is open. */
+  readonly closes: Date;
+  /** True when the record has asked the product to stay silent about this way. */
+  readonly silenced: boolean;
+}
+
+/**
+ * Every outdoor sowing this crop's record states, window by window.
+ *
+ * **Window by window and not crop by crop**, because the two outdoor windows
+ * rest on different curated figures. Only a sowing counted back from the frost
+ * cites `late_sowing_habit` and `days_to_maturity`, so a record marking either
+ * one low has a real curated band in spring and a silent window in August.
+ * Judging the crop once for the year would either hide it in April or offer it
+ * in August, and August is the month a gardener setting a garden up has only the
+ * late window in.
+ *
+ * @param crop - The curated record.
+ * @param climate - The cell being planned against, guard already applied.
+ * @param year - The season being planned.
+ * @returns One way per window, or none where the record sows nothing outdoors.
+ */
+function outdoorWays(crop: CropRecord, climate: ClimateCell, year: number): readonly SowingWay[] {
+  const weeks = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
+  if (weeks === undefined || !crop.sowing.propagation_methods.includes('direct_sow')) return [];
+  return outdoorSowWindows(crop, climate, year, weeks).map((window) => ({
+    closes: window.closes,
+    silenced: silencingField(crop, sowDirectFields(window)) !== null,
+  }));
+}
+
+/**
+ * The one sowing under cover this crop's record states, or none.
+ *
+ * One rather than a list, because sowing under cover is counted back from the
+ * day the plants go out and there is one such day a year. It is also the way the
+ * shortlist had no model of at all until this module existed, which is what left
+ * five crops on a list nothing could be sown from.
+ *
+ * @param crop - The curated record.
+ * @param climate - The cell being planned against, guard already applied.
+ * @param year - The season being planned.
+ * @returns The way, or null where the record does not raise this crop under cover.
+ */
+function indoorWay(crop: CropRecord, climate: ClimateCell, year: number): SowingWay | null {
+  if (!crop.sowing.propagation_methods.includes('sow_indoor_transplant')) return null;
+  const window = indoorSowWindow(crop, climate, year);
+  if (window === null) return null;
+  return { closes: window.closes, silenced: silencingField(crop, SOW_INDOOR_FIELDS) !== null };
+}
+
+/** Every way this crop's record states of starting it here this year. */
+function waysFor(crop: CropRecord, climate: ClimateCell, year: number): readonly SowingWay[] {
+  const indoor = indoorWay(crop, climate, year);
+  const outdoor = outdoorWays(crop, climate, year);
+  return indoor === null ? outdoor : [...outdoor, indoor];
+}
+
+/** The last of these ways to close, or null where there are none. */
+function latestOf(ways: readonly SowingWay[]): SowingWay | null {
+  let latest: SowingWay | null = null;
+  for (const way of ways) {
+    if (latest === null || way.closes.getTime() > latest.closes.getTime()) latest = way;
+  }
+  return latest;
+}
+
+/**
+ * The answer while some way of starting this crop is still ahead of today.
+ *
+ * **Any way, and not every way.** Sunflower marks its outdoor offset low, so no
+ * direct sowing of it can ever be built, and the same record raises it under
+ * cover on figures nothing objects to. Refusing it in March would take a whole
+ * crop off the list the product can deliver in full. Once the window under cover
+ * has closed, though, the only ways left ahead of the gardener are the two the
+ * record asked for silence about, and the crop goes.
+ *
+ * @param ahead - The ways whose closing date has not passed.
+ * @returns Available where one of them is real, silent where none is.
+ */
+function whileSomethingIsAhead(ahead: readonly SowingWay[]): SowingOutlook {
+  return ahead.some((way) => !way.silenced) ? { kind: 'available' } : { kind: 'silenced' };
+}
+
+/**
+ * What the product can still do about starting this crop here, on this day.
+ *
+ * **The year running out and a figure marked low are two different silences and
+ * the plant list draws them differently**, so this separates them rather than
+ * answering yes or no. A crop the calendar has run past gets a row and a
+ * sentence naming the date; a crop a curated figure silenced gets no row at all,
+ * because nothing the plant list can say about a place or a year would be true
+ * of it.
+ *
+ * **Once every way has shut, the judgement falls back to the ways that were ever
+ * real.** "Too late to start this year" promises the same crop is real in March,
+ * so it may only be said of a crop some month of the year has a sowing for. A
+ * crop whose every window is silenced stays silent all the way through the
+ * winter; a crop with one honest window gets the calendar's sentence once that
+ * window has passed.
+ *
+ * @param crop - The curated record.
+ * @param climate - The cell being planned against, guard already applied.
+ * @param at - The day being asked about.
+ * @returns Whether a sowing is open, silent, or out of year.
+ */
+export function sowingOutlookFor(crop: CropRecord, climate: ClimateCell, at: Date): SowingOutlook {
+  const ways = waysFor(crop, climate, at.getUTCFullYear());
+  if (ways.length === 0) return { kind: 'available' };
+
+  const ahead = ways.filter((way) => way.closes.getTime() >= at.getTime());
+  if (ahead.length > 0) return whileSomethingIsAhead(ahead);
+
+  const last = latestOf(ways.filter((way) => !way.silenced));
+  return last === null ? { kind: 'silenced' } : { kind: 'shut', on: last.closes };
+}
