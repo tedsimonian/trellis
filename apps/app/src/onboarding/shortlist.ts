@@ -13,6 +13,7 @@ import {
   daysFromSowingToHarvest,
   lastSowingThatMatures,
   sowingOutlookFor,
+  type SowingOutlook,
 } from '@trellis/task-engine';
 
 import {
@@ -27,8 +28,10 @@ import {
   runsPastSeasonLine,
   shortlistFullLine,
   shortlistReason,
+  sownOutdoorsOnlyLine,
   tooLateThisYearLine,
   tooShallowForItLine,
+  underCoverWindowShutLine,
   wrongContainerLine,
 } from './copy';
 
@@ -191,6 +194,7 @@ export type StruggleKind =
   | 'too_late_this_year'
   | 'no_sowing_left'
   | 'needs_to_be_outside'
+  | 'sown_outdoors_only'
   | 'wrong_container'
   | 'not_deep_enough'
   | 'not_enough_sun';
@@ -271,6 +275,15 @@ export interface Shortlist {
  * hardest to softest: a season that is too short cannot be argued with, a
  * container can be swapped, and a sun estimate corrects itself as things grow.
  *
+ * **The exposure is asked twice and both answers sit at the hard end.** A crop
+ * that will not live indoors is one refusal, and a crop whose record states no
+ * way of starting it that this space could take is another; neither can be
+ * argued with and neither changes tomorrow, so both stand above the container.
+ * The second is `sowingOutlookFor`'s answer rather than a reading of the record
+ * taken here, which is the whole discipline of this seam: a second reading is
+ * how the shortlist and the rules that release a sowing job came to disagree
+ * about the same crop three times running.
+ *
  * @param crop - The curated record.
  * @param facts - What the gardener said about the space.
  * @param depthOf - Writes a length in centimetres in the gardener's own units.
@@ -294,6 +307,10 @@ export function struggleFor(
   if (facts.exposure === 'indoor' && suitability.indoor_viable === 'no') {
     return { kind: 'needs_to_be_outside', reason: notIndoorsLine() };
   }
+  const outlook = outlookFor(crop, facts);
+  if (outlook.kind === 'needs_outdoors') {
+    return { kind: 'sown_outdoors_only', reason: sownOutdoorsOnlyLine() };
+  }
   const container = containerStruggleFor(crop, facts, depthOf, containerName);
   if (container !== null) return container;
   if (suitability.sun_hours_min > facts.sunHours) {
@@ -302,7 +319,22 @@ export function struggleFor(
       reason: notEnoughSunLine(suitability.sun_hours_min, facts.sunHours),
     };
   }
-  return outOfYearFor(crop, facts);
+  return outOfYearFor(crop, outlook, facts);
+}
+
+/**
+ * What the product can still do about starting this crop in this space today.
+ *
+ * One line, and the only place this module asks the question. `speakableIn` and
+ * `struggleFor` both need the answer and neither may derive it, so both come
+ * here and here alone reads the four things the engine's own judgement takes.
+ *
+ * @param crop - The curated record.
+ * @param facts - The space, its cell, its exposure and the day being asked about.
+ * @returns Whether a sowing is open, silent, out of year, or out of this space.
+ */
+function outlookFor(crop: CropRecord, facts: SpaceFacts): SowingOutlook {
+  return sowingOutlookFor(crop, facts.climate, facts.today, facts.exposure);
 }
 
 /** Whether the crop's record names this kind of container at all. */
@@ -380,11 +412,16 @@ function containerStruggleFor(
  * the percentile this crop's own frost tolerance selects.
  *
  * @param crop - The curated record.
+ * @param outlook - What the product can still do about starting this crop here.
  * @param facts - The space, its cell and the day being asked about.
  * @returns The struggle, or null where there is still time.
  */
-function outOfYearFor(crop: CropRecord, facts: SpaceFacts): Struggle | null {
-  return sowingIsShutFor(crop, facts) ?? tooLateFor(crop, facts);
+function outOfYearFor(
+  crop: CropRecord,
+  outlook: SowingOutlook,
+  facts: SpaceFacts,
+): Struggle | null {
+  return sowingIsShutFor(crop, outlook, facts) ?? tooLateFor(crop, facts);
 }
 
 /**
@@ -405,18 +442,33 @@ function outOfYearFor(crop: CropRecord, facts: SpaceFacts): Struggle | null {
  * thing and answers months too late. Four other crops fell through the same
  * hole: aubergine, celosia, cherry tomato and sweet pepper.
  *
+ * **A space that is not outdoors gets a third sentence, and it is the only one
+ * true there.** Under cover is the whole of what such a space can be offered, so
+ * a record's own claim about a late sowing is a claim about a window that space
+ * could never take, and the countback below measures a season that was never the
+ * constraint. Saying either would be the list explaining the wrong refusal. It
+ * is also the one branch here that may not fall through: an outdoor bed whose
+ * windows have all shut has always run its countback down too, and a greenhouse
+ * in June has not, so a crop reaching this with nothing left to say would go
+ * back on the list of what fits with no sowing behind it.
+ *
  * @param crop - The curated record.
+ * @param outlook - What the product can still do about starting this crop here.
  * @param facts - The space, its cell and the day being asked about.
  * @returns The struggle, or null where a sowing is still open to this crop.
  */
-function sowingIsShutFor(crop: CropRecord, facts: SpaceFacts): Struggle | null {
-  if (crop.sowing.late_sowing_habit !== 'none') return null;
-  const outlook = sowingOutlookFor(crop, facts.climate, facts.today);
+function sowingIsShutFor(
+  crop: CropRecord,
+  outlook: SowingOutlook,
+  facts: SpaceFacts,
+): Struggle | null {
   if (outlook.kind !== 'shut') return null;
-  return {
-    kind: 'no_sowing_left',
-    reason: noSowingLeftLine(Math.max(0, differenceInDays(outlook.on, facts.today))),
-  };
+  const shutDaysAgo = Math.max(0, differenceInDays(outlook.on, facts.today));
+  if (facts.exposure !== 'outdoor') {
+    return { kind: 'no_sowing_left', reason: underCoverWindowShutLine(shutDaysAgo) };
+  }
+  if (crop.sowing.late_sowing_habit !== 'none') return null;
+  return { kind: 'no_sowing_left', reason: noSowingLeftLine(shutDaysAgo) };
 }
 
 /**
@@ -607,8 +659,9 @@ export interface ShortlistInput {
  * this list offer seven of thirty-five curated crops that the validator would
  * then build no job from.
  *
- * **It answers about a day and never about a crop**, which is why a crop can
- * leave the catalogue in May and be back in it in June. Sunflower is the case:
+ * **It answers about a crop in a space on a day**, which is why a crop can leave
+ * the catalogue in May and be back in it in June, and why a greenhouse and the
+ * bed beside it do not draw the same list. Sunflower is the case:
  * the product raises it under cover on figures nothing objects to and can never
  * date it a direct sowing, so it is real until the window under cover closes on
  * 19 April, silent while the only windows ahead of the gardener are the two the
@@ -620,9 +673,7 @@ export interface ShortlistInput {
  * @returns The crops there is still something true to say about.
  */
 function speakableIn(catalogue: readonly CropRecord[], facts: SpaceFacts): readonly CropRecord[] {
-  return catalogue.filter(
-    (crop) => sowingOutlookFor(crop, facts.climate, facts.today).kind !== 'silenced',
-  );
+  return catalogue.filter((crop) => outlookFor(crop, facts).kind !== 'silenced');
 }
 
 /**

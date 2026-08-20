@@ -211,17 +211,26 @@ export function bearingFor(space: GardenSpace): AspectAnswer {
 }
 
 /**
- * The two ways the calendar shuts the sowing route, which is what flips a pick
- * from a seed to a plant somebody else raised.
+ * The three refusals that shut the sowing route, which is what flips a pick from
+ * a seed to a plant somebody else raised.
  *
- * Two of the three calendar refusals and not all three. Past its sowing window
- * and too late to start this year both mean there is no way to have that crop
- * this year except to buy the plant, so a gardener who chose it anyway is
- * holding a tray. Runs past your season means the route in is still open and the
- * crop simply will not finish, so choosing it anyway is a gardener taking a
- * short crop rather than a gardener who came home from a garden centre.
+ * The test is the same for all three: there is no way to have that crop this
+ * year except to buy the plant, so a gardener who chose it anyway is holding a
+ * tray. Past its sowing window and too late to start this year are the calendar
+ * shutting it. Sown outdoors only is the space shutting it, on every day of
+ * every year: the record states nothing but a direct sowing, which
+ * `ruleSowDirect` takes in an outdoor space and nowhere else.
+ *
+ * Runs past your season is deliberately not among them. It means the route in is
+ * still open and the crop simply will not finish, so choosing it anyway is a
+ * gardener taking a short crop rather than a gardener who came home from a
+ * garden centre.
  */
-const SOWING_ROUTE_SHUT: readonly StruggleKind[] = ['no_sowing_left', 'too_late_this_year'];
+const SOWING_ROUTE_SHUT: readonly StruggleKind[] = [
+  'no_sowing_left',
+  'too_late_this_year',
+  'sown_outdoors_only',
+];
 
 /**
  * Whether this pick is a seed or a plant somebody else raised, worked out.

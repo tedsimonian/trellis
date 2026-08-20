@@ -1057,7 +1057,7 @@ The schema will not accept a greenhouse space without a profile, and the other f
 
 **The shortlist reads two answers and they do different jobs.**
 Purpose decides what is offered and the weekly time budget decides how many, and `shortlist.test.ts` changes one while holding the other.
-A crop the place cannot grow is never on either list: `struggleFor` checks season, then cover, then container, then depth, then sun.
+A crop the place cannot grow is never on either list: `struggleFor` checks season, then cover, then whether this space could start it at all, then container, then depth, then sun.
 A crop the product could build no sowing job for is on no list at all, and that check runs before every one of those; see the confidence entry under "Things that are load bearing".
 
 **The photo route is not built.**
@@ -1234,7 +1234,7 @@ The card that opens it is a control at every count the row is drawn at, because 
 **Adding a plant to a space that already exists asks one question, and infers the other two.**
 Captain's decision, 17 August 2026, on `scenario-add-planting.html`: only the crop is asked, because where the gardener grows, what is in the space and which way it faces were all answered when the space was described.
 `apps/app/src/garden/add-planting.ts` is the pure half: `shortlistForSpace` narrows the catalogue against the space's own facts, `containerForCrop` ranks the containers the crop suits by fewest plants standing and then by largest volume, and `sourceForPick` reads seed or bought plant off how the crop was reached.
-A crop taken from the shortlist is a seed, and one taken through `Grow it anyway` behind `Past its sowing window` or `Too late to start this year` is a bought plant; `Runs past your season` leaves it a seed, because a season too short is a gardener choosing a short crop rather than one who came home with a tray.
+A crop taken from the shortlist is a seed, and one taken through `Grow it anyway` behind `Past its sowing window`, `Too late to start this year` or `Sown outdoors only` is a bought plant; `Runs past your season` leaves it a seed, because a season too short is a gardener choosing a short crop rather than one who came home with a tray.
 A wrong inference is accepted, since asking would cost a question to settle a field the gardener can already see.
 `garden/use-add-planting.ts` is the flow, `screens/add-planting-screen.tsx` draws it, and `AddPlantingRoute` in `navigation.tsx` asks the plan first, so a plan ceiling is met on the screen the control opens rather than after the question; no plan sets one today.
 Finishing re-plans from today across every space under the one shared weekly budget, exactly as adding a space does, and the moved-jobs line takes a counted noun slot so it says the same sentence about a plant that it says about a space.
@@ -1265,20 +1265,25 @@ Spring onion was silent from the day its curated band shut, because its days to 
 `packages/task-engine/src/curated-sowing.test.ts` ties each of those three to the sowing the engine really releases, and it is where the next one belongs.
 
 **So anything that offers a crop has to ask the same question before it does, and ask it of the engine.**
-`sowingOutlookFor(crop, climate, at)` in `packages/task-engine/src/sowing-outlook.ts` is that one question, and it composes the two things a sowing rests on rather than restating either.
+`sowingOutlookFor(crop, climate, at, exposure)` in `packages/task-engine/src/sowing-outlook.ts` is that one question, and it composes the three things a sowing rests on rather than restating any of them.
 `silencingField` in `confidence.ts` is the confidence gate, which `validateCandidates` refuses on; `sowing-confidence.ts` holds the fields each sowing rule cites, so the generator and the check cannot drift; `dates.ts` dates every window a sowing is offered from, indoors and out.
-It answers one of three things about a crop on a day, and `apps/app/src/onboarding/shortlist.ts` draws each differently.
+It answers one of four things about a crop in a space on a day, and `apps/app/src/onboarding/shortlist.ts` draws each differently.
 `available` is a row like any other.
 `silenced` is no row at all, which `speakableIn` does: not offered, not on what fits, not on what struggles.
 `shut` is a row among the struggles carrying the date the last real sowing closed, which `sowingIsShutFor` turns into "Past its sowing window" where the record's own `late_sowing_habit` says there is no second sowing and leaves to the countback where it does not.
-Four things follow and each is load bearing.
+`needs_outdoors` is a row among the struggles too, and it is the only one of the four that reads the same on every day of every year.
+Five things follow and each is load bearing.
 **Every way and not any way**, because sunflower marks its outdoor offset low and the same record raises it under cover on figures nothing objects to.
 **Every way includes the one under cover**, which the shortlist modelled not at all until 20 August 2026: kale is only ever raised under cover, so a check that read the outdoor window alone offered it on every day of the Minneapolis year and it can never be sown there after 17 February.
+**Only the ways this space could take**, because `ruleSowDirect` refuses a direct sowing anywhere but an outdoor space, which is `data/enums/propagation_method.yaml`'s own definition of `direct_sow` repeated back.
+Fourteen of the thirty-five curated records state no other way of starting, so before 20 August 2026 a greenhouse in August offered five crops and the engine built a sowing for none of them.
 **A day and not a year**, because only a sowing counted back from the frost cites `late_sowing_habit` and `days_to_maturity`, so a record marking either low is real in spring and silent in August.
 **Silence and the calendar are two different answers**, because "no second sowing" said of a crop whose record claims one would be the product contradicting the data it is built from.
-Both faults were the same gap and both looked identical to the gardener: the crop is picked, no sowing job is ever offered for it, and there is no Done to press.
+In a space that is not outdoors neither calendar sentence is true, so `underCoverWindowShutLine` is the third and it is the only one that branch may return.
+All three faults were the same gap and all three looked identical to the gardener: the crop is picked, no sowing job is ever offered for it, and there is no Done to press.
 The fourth MVP walkthrough measured three crops chosen and one plant growing on each of three live gardens.
-`apps/app/src/onboarding/silenced-sowing.test.ts` is where a claim about this list is tied to what the engine really releases, and every new claim belongs there rather than against the list alone.
+`apps/app/src/onboarding/silenced-sowing.test.ts` and `space-exposure-shortlist.test.ts` are where a claim about this list is tied to what the engine really releases, and every new claim belongs there rather than against the list alone.
+**The seeded garden is outdoors, so the visual harness can see none of this.**
 
 **A crop record states two spacings and they are not interchangeable.**
 `sowing.sow_spacing_cm` is the gap between one seed and the next at sowing time, which the design system's task detail card labels "How far apart".

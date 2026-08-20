@@ -1,4 +1,4 @@
-import type { ClimateCell } from '@trellis/domain';
+import type { ClimateCell, Exposure } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import { silencingField } from './confidence.js';
@@ -31,6 +31,15 @@ import { SOW_INDOOR_FIELDS, sowDirectFields } from './sowing-confidence.js';
  * cover was offered on days its one window had already shut. In the Minneapolis
  * climate kale was offered on every day of the year and can never be sown there
  * after 17 February.
+ *
+ * The third was the space, and it is why this takes an exposure. `ruleSowDirect`
+ * refuses to sow directly in any space whose exposure is not `outdoor`, which is
+ * the enumeration's own definition of the method repeated back: `direct_sow` is
+ * "seed goes straight into its final position outdoors". The shortlist modelled
+ * no exposure at all, so a greenhouse and a windowsill were both counted every
+ * direct sowing in the catalogue. Fourteen of the thirty-five curated records
+ * state no other way of starting, and a greenhouse in August offered five crops
+ * and could build a sowing for none of them.
  */
 
 /** What the product can still do about starting one crop in one place today. */
@@ -65,7 +74,19 @@ export type SowingOutlook =
       readonly kind: 'shut';
       /** The last day the product would have taken a sowing of this crop. */
       readonly on: Date;
-    };
+    }
+  /**
+   * The record states a sowing, and this space can take none of them.
+   *
+   * A fact about the place rather than about the year, so it reads the same in
+   * March as it does in August and the plant list draws it beside the container
+   * and the sun rather than beside the calendar. Only one of the ways a record
+   * can state is gated on where the space is: `direct_sow` is seed into its
+   * final position outdoors, which is what the enumeration defines it as and
+   * what `ruleSowDirect` refuses anywhere else. So a record that states nothing
+   * but a direct sowing has no way into a greenhouse or a windowsill at all.
+   */
+  | { readonly kind: 'needs_outdoors' };
 
 /** One way of starting this crop here this year, and what became of it. */
 interface SowingWay {
@@ -73,6 +94,16 @@ interface SowingWay {
   readonly closes: Date;
   /** True when the record has asked the product to stay silent about this way. */
   readonly silenced: boolean;
+  /**
+   * True where the seed starts in a tray rather than in its final position.
+   *
+   * The one thing about a way that the space can veto, which is why it is
+   * carried on the way rather than worked out again from the record. Sowing
+   * under cover is a tray on a bench and `ruleSowIndoor` gates it on nothing
+   * about the space; a direct sowing is the ground itself and `ruleSowDirect`
+   * gates it on an outdoor exposure.
+   */
+  readonly underCover: boolean;
 }
 
 /**
@@ -97,6 +128,7 @@ function outdoorWays(crop: CropRecord, climate: ClimateCell, year: number): read
   return outdoorSowWindows(crop, climate, year, weeks).map((window) => ({
     closes: window.closes,
     silenced: silencingField(crop, sowDirectFields(window)) !== null,
+    underCover: false,
   }));
 }
 
@@ -117,7 +149,11 @@ function indoorWay(crop: CropRecord, climate: ClimateCell, year: number): Sowing
   if (!crop.sowing.propagation_methods.includes('sow_indoor_transplant')) return null;
   const window = indoorSowWindow(crop, climate, year);
   if (window === null) return null;
-  return { closes: window.closes, silenced: silencingField(crop, SOW_INDOOR_FIELDS) !== null };
+  return {
+    closes: window.closes,
+    silenced: silencingField(crop, SOW_INDOOR_FIELDS) !== null,
+    underCover: true,
+  };
 }
 
 /** Every way this crop's record states of starting it here this year. */
@@ -125,6 +161,22 @@ function waysFor(crop: CropRecord, climate: ClimateCell, year: number): readonly
   const indoor = indoorWay(crop, climate, year);
   const outdoor = outdoorWays(crop, climate, year);
   return indoor === null ? outdoor : [...outdoor, indoor];
+}
+
+/**
+ * The ways this space can take, out of the ways the record states.
+ *
+ * The whole of what an exposure decides, and it decides it in one place. A tray
+ * under cover is a tray wherever the space is, so `ruleSowIndoor` gates on
+ * nothing about the space at all; seed into its final position is the ground
+ * itself, and `ruleSowDirect` takes it only where the exposure is `outdoor`.
+ *
+ * @param ways - Every way the record states, dated.
+ * @param exposure - What the space is exposed to.
+ * @returns The ways that space could really be offered.
+ */
+function waysHere(ways: readonly SowingWay[], exposure: Exposure): readonly SowingWay[] {
+  return exposure === 'outdoor' ? ways : ways.filter((way) => way.underCover);
 }
 
 /** The last of these ways to close, or null where there are none. */
@@ -170,14 +222,29 @@ function whileSomethingIsAhead(ahead: readonly SowingWay[]): SowingOutlook {
  * winter; a crop with one honest window gets the calendar's sentence once that
  * window has passed.
  *
+ * **The space is asked before the year is.** A record that states a sowing this
+ * space can take none of is not a crop the calendar has anything to say about:
+ * it reads the same on every day of every year, so it is answered once and never
+ * dated. That is the third fault this module has closed and the module doc names
+ * it in full.
+ *
  * @param crop - The curated record.
  * @param climate - The cell being planned against, guard already applied.
  * @param at - The day being asked about.
- * @returns Whether a sowing is open, silent, or out of year.
+ * @param exposure - What the space the crop would go into is exposed to.
+ * @returns Whether a sowing is open, silent, out of year, or out of this space.
  */
-export function sowingOutlookFor(crop: CropRecord, climate: ClimateCell, at: Date): SowingOutlook {
-  const ways = waysFor(crop, climate, at.getUTCFullYear());
-  if (ways.length === 0) return { kind: 'available' };
+export function sowingOutlookFor(
+  crop: CropRecord,
+  climate: ClimateCell,
+  at: Date,
+  exposure: Exposure,
+): SowingOutlook {
+  const stated = waysFor(crop, climate, at.getUTCFullYear());
+  if (stated.length === 0) return { kind: 'available' };
+
+  const ways = waysHere(stated, exposure);
+  if (ways.length === 0) return { kind: 'needs_outdoors' };
 
   const ahead = ways.filter((way) => way.closes.getTime() >= at.getTime());
   if (ahead.length > 0) return whileSomethingIsAhead(ahead);
