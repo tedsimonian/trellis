@@ -737,14 +737,57 @@ export const DISTINGUISHING_CLAUSE = {
 } as const;
 
 /**
+ * When the product will first sow a crop it is offering today.
+ *
+ * **An extension to the design system, marked as one.** The shortlist card
+ * writes one caption per row and it is the reason the crop is on the list;
+ * nothing on either card says when the work on that row starts, because the
+ * cards were drawn against a garden set up in spring where every offered crop
+ * could go in that week. Finding 5 of the fifth walkthrough measured what that
+ * silence costs: Seville on 1 March offers basil first, its next sowing is on
+ * 14 August, and a hundred and ten days later it had never once been offered.
+ * The captain settled the shape on 20 August 2026, which is to say the date and
+ * leave the crop where it is. The wording is the app's, and this note is it.
+ *
+ * **The voice picks the pronoun.** `voice-rules.html` gives "I" to what the
+ * agent decided and "you" to what the gardener must do, and this is the first
+ * kind: the crop can be ticked today and the product is the one holding the
+ * seed back. Saying "you can sow it from" would read as an instruction for a
+ * day four months off.
+ *
+ * It is deliberately the earliest day rather than a range. The window is a
+ * fortnight or more wide and the soil gate can hold a sowing inside it, so the
+ * far end is not a promise the product can keep, and the near end is exactly
+ * what the gardener is waiting on.
+ *
+ * @param day - The day the sowing opens, already written as the day and month.
+ * @returns The second sentence of the row's reason.
+ */
+export function notSownUntilLine(day: string): string {
+  return `I will not sow it until ${day}.`;
+}
+
+/**
  * The whole reason on a shortlist row.
+ *
+ * Two sentences where the sowing is still ahead, which is the same shape the
+ * plant-list card already draws on a row it has two things to say about:
+ * "Ready in 60 to 80 days. Not on your shortlist only because radish already
+ * covers the quick crop." The derived fact about the crop comes first and the
+ * product's own judgement second.
  *
  * @param maturity - What `maturityClause` returned.
  * @param distinguishing - One of `DISTINGUISHING_CLAUSE`, or null.
- * @returns One sentence.
+ * @param sownFrom - The day a sowing of it opens, or null where one is open today.
+ * @returns One sentence, or two where the sowing has not opened yet.
  */
-export function shortlistReason(maturity: string, distinguishing: string | null): string {
-  return distinguishing === null ? `${maturity}.` : `${maturity}, and ${distinguishing}.`;
+export function shortlistReason(
+  maturity: string,
+  distinguishing: string | null,
+  sownFrom: string | null,
+): string {
+  const reason = distinguishing === null ? `${maturity}.` : `${maturity}, and ${distinguishing}.`;
+  return sownFrom === null ? reason : `${reason} ${notSownUntilLine(sownFrom)}`;
 }
 
 /**

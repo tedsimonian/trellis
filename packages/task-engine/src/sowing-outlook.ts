@@ -52,13 +52,41 @@ import { SOW_INDOOR_FIELDS, sowDirectFields } from './sowing-confidence.js';
 /** What the product can still do about starting one crop in one place today. */
 export type SowingOutlook =
   /**
-   * A sowing is still open, or the record states none for a calendar to shut.
+   * A sowing is still ahead, or the record states none for a calendar to shut.
+   *
+   * Still ahead rather than open today: `opens` below is which of the two it
+   * is, and the whole of what the crop shortlist now says out loud.
    *
    * A crop with no sowing at all is not a crop the product is silent about: a
    * bought plant is a beginning too, and what the year does to it is the
    * calendar's to say rather than this module's.
    */
-  | { readonly kind: 'available' }
+  | {
+      readonly kind: 'available';
+      /**
+       * The day the earliest sowing still ahead opens, or null where one is
+       * open today.
+       *
+       * **Available never meant sowable today and now it says which it is.**
+       * A crop can be available on 1 March and have nothing sown until the
+       * middle of August: basil in Seville is exactly that, its spring window
+       * shuts on 10 February and its late one, counted back from the autumn
+       * frost, opens on 14 August. The shortlist offered it first, said nothing
+       * about the date, and a gardener who ticked three crops grew two. Finding
+       * 5 of the fifth walkthrough measured it and the captain settled it on
+       * 20 August 2026: say the date on the row, and do not narrow the offer.
+       *
+       * It is the same day `sowDirectHold` names in the held reason the same
+       * gardener reads later, because both read `SowWindow.opens` off the same
+       * dated window. Deriving it a second time anywhere else is how the two
+       * would come to disagree about one crop on one day.
+       *
+       * Null on a crop whose record states no sowing at all, for the reason the
+       * variant's own note gives: a bought plant is a beginning, and the
+       * calendar has nothing to say about it here.
+       */
+      readonly opens: Date | null;
+    }
   /**
    * Every way still ahead this year is one a curated figure marked low.
    *
@@ -106,6 +134,8 @@ export type SowingOutlook =
 
 /** One way of starting this crop here this year, and what became of it. */
 interface SowingWay {
+  /** The first day it is open. */
+  readonly opens: Date;
   /** The last day it is open. */
   readonly closes: Date;
   /** True when the record has asked the product to stay silent about this way. */
@@ -142,6 +172,7 @@ function outdoorWays(crop: CropRecord, climate: ClimateCell, year: number): read
   const weeks = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
   if (weeks === undefined || !crop.sowing.propagation_methods.includes('direct_sow')) return [];
   return outdoorSowWindows(crop, climate, year, weeks).map((window) => ({
+    opens: window.opens,
     closes: window.closes,
     silenced: silencingField(crop, sowDirectFields(window)) !== null,
     underCover: false,
@@ -166,6 +197,7 @@ function indoorWay(crop: CropRecord, climate: ClimateCell, year: number): Sowing
   const window = indoorSowWindow(crop, climate, year);
   if (window === null) return null;
   return {
+    opens: window.opens,
     closes: window.closes,
     silenced: silencingField(crop, SOW_INDOOR_FIELDS) !== null,
     underCover: true,
@@ -212,6 +244,12 @@ function latestOf(ways: readonly SowingWay[]): SowingWay | null {
   return latest;
 }
 
+/** The first day any of these ways opens, or null where there are none. */
+function earliestOpening(ways: readonly SowingWay[]): Date | null {
+  const days = ways.map((way) => way.opens.getTime());
+  return days.length === 0 ? null : new Date(Math.min(...days));
+}
+
 /**
  * The answer while some way of starting this crop is still ahead of today.
  *
@@ -222,11 +260,19 @@ function latestOf(ways: readonly SowingWay[]): SowingWay | null {
  * has closed, though, the only ways left ahead of the gardener are the two the
  * record asked for silence about, and the crop goes.
  *
+ * **Ahead is not the same as open, and the date is the difference.** A way whose
+ * closing date has not passed may not have opened either, which is the whole of
+ * finding 5. So the earliest real way ahead names its opening day, and only a
+ * way that has already opened answers with nothing to say.
+ *
  * @param ahead - The ways whose closing date has not passed.
+ * @param at - The day being asked about.
  * @returns Available where one of them is real, silent where none is.
  */
-function whileSomethingIsAhead(ahead: readonly SowingWay[]): SowingOutlook {
-  return ahead.some((way) => !way.silenced) ? { kind: 'available' } : { kind: 'silenced' };
+function whileSomethingIsAhead(ahead: readonly SowingWay[], at: Date): SowingOutlook {
+  const opens = earliestOpening(ahead.filter((way) => !way.silenced));
+  if (opens === null) return { kind: 'silenced' };
+  return { kind: 'available', opens: opens.getTime() > at.getTime() ? opens : null };
 }
 
 /**
@@ -265,13 +311,13 @@ export function sowingOutlookFor(
   exposure: Exposure,
 ): SowingOutlook {
   const stated = waysFor(crop, climate, at.getUTCFullYear());
-  if (stated.length === 0) return { kind: 'available' };
+  if (stated.length === 0) return { kind: 'available', opens: null };
 
   const ways = waysHere(stated, exposure);
   if (ways.length === 0) return { kind: 'needs_outdoors' };
 
   const ahead = ways.filter((way) => way.closes.getTime() >= at.getTime());
-  if (ahead.length > 0) return whileSomethingIsAhead(ahead);
+  if (ahead.length > 0) return whileSomethingIsAhead(ahead, at);
 
   const last = latestOf(ways.filter((way) => !way.silenced));
   return last === null ? { kind: 'silenced' } : { kind: 'shut', on: last.closes };

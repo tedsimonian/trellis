@@ -16,6 +16,7 @@ import {
   type SowingOutlook,
 } from '@trellis/task-engine';
 
+import { dayAndMonth, windowDateOf } from '../day/calendar';
 import {
   DISTINGUISHING_CLAUSE,
   crowdedOutLine,
@@ -63,6 +64,16 @@ import {
  * category gets its own left-off reason rather than being told the week was
  * full, no distinguishing clause is used twice on one list, and both long lists
  * are ordered so a gardener can find one specific crop by eye.
+ *
+ * **A row says when the crop can next be sown, and the offer is not narrowed for
+ * it.** The captain settled that on 20 August 2026, against finding 5 of the
+ * fifth walkthrough: in Seville on 1 March the shortlist offered basil first and
+ * said nothing about the fact that nothing would be sown until 14 August, and a
+ * hundred and ten days later it never had been. Narrowing the list instead would
+ * hide a crop somebody may legitimately want to plan for and would make the
+ * shortlist quieter the later in the year a gardener joins. `sowingOpensOn`
+ * reads that date off the engine's own judgement, so the row and the held reason
+ * on the Tasks screen cannot name two different days.
  *
  * **A left-off reason that states how much of a bed one plant takes is retired
  * rather than pending.** The area a plant occupies needs the gap between rows as
@@ -337,6 +348,29 @@ function outlookFor(crop: CropRecord, facts: SpaceFacts): SowingOutlook {
   return sowingOutlookFor(crop, facts.climate, facts.today, facts.exposure);
 }
 
+/**
+ * The day a sowing of this crop opens here, or null where one is open today.
+ *
+ * **The engine's own date, never a second one.** `sowingOutlookFor` reads it off
+ * the same `SowWindow` the sowing rule is released from, so the day a shortlist
+ * row names is the day `sowDirectHold` names in the held reason the gardener
+ * reads on the Tasks screen weeks later. Working it out here from the record's
+ * own offset would be the second answer this whole seam exists to prevent.
+ *
+ * A crop the calendar has run past has no such day: `struggleFor` has already
+ * taken it off the shortlist and given it the calendar's own sentence, and this
+ * is only ever asked of a crop that fits.
+ *
+ * @param crop - The curated record.
+ * @param facts - The space, its cell, its exposure and the day being asked about.
+ * @returns The day and month, or null where the crop can be sown today.
+ */
+function sowingOpensOn(crop: CropRecord, facts: SpaceFacts): string | null {
+  const outlook = outlookFor(crop, facts);
+  if (outlook.kind !== 'available' || outlook.opens === null) return null;
+  return dayAndMonth(windowDateOf(outlook.opens));
+}
+
 /** Whether the crop's record names this kind of container at all. */
 function kindSuits(crop: CropRecord, container: FactContainer): boolean {
   return crop.suitability.container_kinds.includes(container.kind);
@@ -598,10 +632,15 @@ function maturityOf(crop: CropRecord): string {
  * per row. `longest` is withheld from a list of one, where being the longest
  * crop on it says nothing.
  *
+ * The day the sowing opens is not one of the four and never competes with them:
+ * it is a fact about the calendar rather than about what tells this crop apart
+ * from the one under it, so every row that has one carries it.
+ *
  * @param offered - Every crop the shortlist offers, in the order it draws them.
+ * @param facts - The space, its cell and the day being asked about.
  * @returns One reason per crop, in the same order.
  */
-function reasonsFor(offered: readonly CropRecord[]): readonly string[] {
+function reasonsFor(offered: readonly CropRecord[], facts: SpaceFacts): readonly string[] {
   const longest = Math.max(...offered.map((crop) => crop.sowing.days_to_maturity.max));
   const sunniest = Math.max(...offered.map((crop) => crop.suitability.sun_hours_min));
   const spokenFor = new Set<string>();
@@ -613,7 +652,7 @@ function reasonsFor(offered: readonly CropRecord[]): readonly string[] {
         candidate.holds(crop, longest, sunniest),
     );
     if (rule !== undefined) spokenFor.add(rule.clause);
-    return shortlistReason(maturityOf(crop), rule?.clause ?? null);
+    return shortlistReason(maturityOf(crop), rule?.clause ?? null, sowingOpensOn(crop, facts));
   });
 }
 
@@ -702,10 +741,10 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
 
   const wanted = fitting.filter((crop) => eligibleFor(purpose, crop)).sort(orderFor(purpose));
   const offeredCrops = wanted.slice(0, size);
-  const reasons = reasonsFor(offeredCrops);
+  const reasons = reasonsFor(offeredCrops, facts);
   const offered = offeredCrops.map((crop, index) => ({
     crop,
-    reason: reasons[index] ?? shortlistReason(maturityOf(crop), null),
+    reason: reasons[index] ?? shortlistReason(maturityOf(crop), null, sowingOpensOn(crop, facts)),
     struggle: null,
   }));
 
