@@ -322,6 +322,48 @@ export function SeedIcon({ size, color }: IconProps): React.JSX.Element {
 }
 
 /**
+ * The box a planting site is drawn in, and how it is broken.
+ *
+ * Wider than it is tall and sitting low in the box, because it is the ground a
+ * plant will stand on rather than the plant. The dash is the scene mark's own,
+ * scaled from a 40 unit glyph box to this 24 unit one, so the outline in the
+ * picture and the outline on the chip beside it read as one mark.
+ */
+const SITE_X = 3.4;
+const SITE_Y = 11.6;
+const SITE_WIDTH = 17.2;
+const SITE_HEIGHT = 8.4;
+const SITE_CORNER = 1.6;
+const SITE_DASH = '2.4 1.8';
+
+/**
+ * A planting site, which a chip carries for a crop that is not in the ground.
+ *
+ * **Not one of the design system's twenty-four set glyphs**, and it is here
+ * because no card draws this state at all: the set has a seed for a crop that is
+ * sown and nothing for a crop that is only chosen. The shape is the dashed
+ * outline the system already spends on a thing that is here and not yet, and it
+ * is the same mark `ui/garden/planting-site.tsx` draws inside the picture, at
+ * icon scale. Both go the moment the system publishes a glyph for this.
+ */
+export function PlantingSiteIcon({ size, color }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      <Rect
+        fill="none"
+        height={SITE_HEIGHT}
+        rx={SITE_CORNER}
+        stroke={color}
+        strokeDasharray={SITE_DASH}
+        strokeWidth={tokens.icon.stroke}
+        transform={`translate(${String(SITE_X)} ${String(SITE_Y)})`}
+        width={SITE_WIDTH}
+      />
+    </Svg>
+  );
+}
+
+/**
  * A pot, which a chip carries for a crop standing in one.
  *
  * The rim is a separate rectangle rather than part of the body, which is the

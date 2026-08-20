@@ -3,6 +3,8 @@ import { formatMeasurement, type Measurement, type UnitPreferences } from '@trel
 import { countWord, countWordCapitalised } from '../day/copy';
 import { bearingFromDegrees } from '../onboarding/answers';
 import { BEARING_WORD } from '../onboarding/copy';
+import type { GroupState } from './group';
+import type { PlantTally } from './planting';
 import type { PlotScene } from './plot';
 
 /**
@@ -574,18 +576,48 @@ export const MARK_THEM_OFF = 'You can mark them off as you get hold of them.';
 export const NOTHING_OUTSTANDING = 'Everything these plants need is already here.';
 
 /**
+ * What a crop the gardener has chosen and not yet put in is called.
+ *
+ * The one phrase this state needs, written once and read by the chip, by the
+ * container caption and by the carousel card, because three spellings of one
+ * fact is how a screen starts contradicting itself. Built from the verb the
+ * design system already publishes on the control that plants a crop.
+ */
+const TO_PLANT = 'to plant';
+
+/**
+ * What a container's caption calls a crop that is chosen and not yet in.
+ *
+ * The caption is a count and a name, so the state has to travel on the name, and
+ * they are the same three words the chip uses: a gardener reading "40 radish to
+ * plant" under the picture and "Radish to plant" beside it is reading one fact
+ * twice rather than two facts.
+ *
+ * @param cropName - The crop's own name.
+ * @returns The name the caption counts.
+ */
+export function tallyPlanned(cropName: string): string {
+  return `${cropName} ${TO_PLANT}`;
+}
+
+/**
  * What a plant is, in the chip under the picture.
  *
- * A crop and a count, or a crop and the fact that it is only sown, because a
- * count of seed in the ground is a claim about germination nobody can make.
+ * Three forms, and which one is drawn is a fact about the bed rather than a
+ * choice. A crop and a count once it is up. A crop and the word sown while it is
+ * seed in the ground, because a count of seed is a claim about germination
+ * nobody can make. A crop and the fact that it is still to plant while nothing
+ * of it is in the ground at all, because a count of plants there would be a
+ * claim about a bed nobody has touched.
  *
  * @param cropName - The crop's own name.
  * @param count - How many plants of it there are.
- * @param sown - True while nothing is above ground yet.
+ * @param state - Which of the three things the chip is saying.
  * @returns The chip's label.
  */
-export function plantChip(cropName: string, count: number, sown: boolean): string {
-  return sown ? `${cropName} sown` : `${cropName} ${String(count)}`;
+export function plantChip(cropName: string, count: number, state: GroupState): string {
+  if (state === 'planned') return tallyPlanned(cropName);
+  return state === 'sown' ? `${cropName} sown` : `${cropName} ${String(count)}`;
 }
 
 /**
@@ -598,14 +630,40 @@ export function plantChip(cropName: string, count: number, sown: boolean): strin
  * carries no chips, so the counts are new there and the line stays. See
  * `data/decisions/2026-08-14-space-summary-line.md`.
  *
- * @param plants - How many plants are in the ground.
+ * It is a sentence, so it opens with a capital: every count comes from
+ * `countWord` and all of those are lower case, which had this card reading "four
+ * plants in two containers." until 2026-08-20.
+ *
+ * A space with nothing in the ground states only what is waiting, because "no
+ * plants in one container" was what the card said about a garden the gardener
+ * had just chosen three crops for.
+ *
+ * @param tally - What is in the ground and what is still to go in.
  * @param containers - How many containers they are in.
  * @returns The sentence.
  */
-export function spaceSummary(plants: number, containers: number): string {
-  const plantWord = plants === 1 ? 'plant' : 'plants';
-  const containerWord = containers === 1 ? 'container' : 'containers';
-  return `${countWord(plants)} ${plantWord} in ${countWord(containers)} ${containerWord}.`;
+export function spaceSummary(tally: PlantTally, containers: number): string {
+  if (tally.planted === 0) return `${plantsWord(tally.planned, true)} ${TO_PLANT}.`;
+  const held = `${plantsWord(tally.planted, true)} in ${containersWord(containers)}`;
+  if (tally.planned === 0) return `${held}.`;
+  return `${held}, and ${countWord(tally.planned)} more ${TO_PLANT}.`;
+}
+
+/**
+ * A count of plants, with the noun agreeing with it.
+ *
+ * @param plants - How many.
+ * @param opening - True where the count opens a sentence and takes the capital.
+ * @returns The words.
+ */
+function plantsWord(plants: number, opening = false): string {
+  const count = opening ? countWordCapitalised(plants) : countWord(plants);
+  return `${count} ${plants === 1 ? 'plant' : 'plants'}`;
+}
+
+/** A count of containers, with the noun agreeing with it. */
+function containersWord(containers: number): string {
+  return `${countWord(containers)} ${containers === 1 ? 'container' : 'containers'}`;
 }
 
 /** The heading on a space with nothing planted in it. */

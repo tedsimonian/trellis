@@ -29,7 +29,7 @@ import { purposeRow, type PurposeRow } from './purpose';
 import type { Garden } from './garden';
 import { spaceOf } from './garden';
 import { plantGroups, type PlantGroup } from './group';
-import { plantCount, plantsByContainer } from './planting';
+import { plantTally, plantsByContainer } from './planting';
 import { plotScene, type PlotScene } from './plot';
 import { gardenIndex, type GardenIndex, type SpaceTasks } from './rows';
 import { containerRung, spaceRung, type SpaceRung } from './scale';
@@ -121,7 +121,15 @@ export interface SpaceView {
   readonly specs: readonly ContainerSpec[];
   /** How many of those marks are not "have it". */
   readonly outstanding: number;
-  /** True where nothing is planted, which is the state every space starts in. */
+  /**
+   * True where the gardener has chosen nothing for it, which is where every
+   * space starts.
+   *
+   * It is not "nothing is growing": a bed whose crops are all chosen and none of
+   * them in the ground is a bed the gardener has filled in, and telling them it
+   * was empty on the day they did is finding 3 of the fourth walkthrough. That
+   * space says what it holds the way any other does, in its chips.
+   */
   readonly empty: boolean;
   /**
    * What the gardener said this space is for, as the row at the foot of it.
@@ -252,7 +260,7 @@ function spaceView(
   const plants = plantsByContainer(space, garden.crops);
   const containers = containerCount(space);
   const held = containersNamed(uniformContainerKind(space.containers), containers);
-  const planted = plantCount(space, garden.crops);
+  const tally = plantTally(space, garden.crops);
   const shortlisted = containerRung(containers) === 'asking';
   const specs = containerSpecs(space, garden.crops, context.units, context.marks);
   const quiet = shortlisted ? quietContainers(space, asking, context.nextByPlanting, plants) : [];
@@ -277,7 +285,10 @@ function spaceView(
     quietSentence: quietSentenceOf(quiet),
     specs,
     outstanding: outstandingCount(specs),
-    empty: planted === 0,
+    // Not "nothing is growing". A space holding three chosen plantings is a
+    // space the gardener has told us about, and calling it empty was the screen
+    // saying the bed was empty above a chip for every crop in it.
+    empty: tally.planted === 0 && tally.planned === 0,
     purpose: purposeRow(space),
     names: nameRows(space),
   };
@@ -297,7 +308,7 @@ function carouselOf(garden: Garden, current: string): readonly SpaceCard[] {
   return garden.spaces.map((space) => ({
     spaceId: space.id,
     name: space.name,
-    meta: spaceSummary(plantCount(space, garden.crops), containerCount(space)),
+    meta: spaceSummary(plantTally(space, garden.crops), containerCount(space)),
     current: space.id === current,
     scene: plotScene({
       space,
