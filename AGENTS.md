@@ -1477,14 +1477,15 @@ Every ending guards on `status === 'active'`, so replaying a whole answer log en
 Three of the six entry-condition kinds are used by the catalogue: `task_completed`, `elapsed_days` and `user_observation`.
 Only `elapsed_days` needs nobody, so only it moves a planting inside `standingOn`; the other two are named by `waitingOn` rather than filled in, and each has a reader of its own that takes the gardener's answer as an argument.
 `plantingAfterObservation` in `observe.ts` is the reader for a look and `plantingAfterCompletedTask` in `stage.ts` is the reader for a finished job, and both guard on the plant's own position so a whole answer log can be replayed without moving anything twice.
+`typical_duration_days` sits on every stage and would make a plausible substitute, and using it would be the product claiming a plant had germinated because the average one would have.
+The three kinds no record uses are answered `no_reader` for the same reason: arithmetic written against no real spine could not be checked against one.
+
 **A stage may carry two conditions, and which one a plant is waiting on is a fact about the planting.**
 `entry_condition_direct_sown` beside `entry_condition` is what enters a stage for a plant sown where it will grow, and `wasRaisedUnderCover` in `stage.ts` is what chooses between them.
 Basil, broccoli, cabbage and cauliflower are the only four records that need it and the linter's `direct-sown-route` rule is why: a record that publishes `direct_sow` and gates a stage on a completed `transplant` has to carry the second condition, because a plant standing where it was sown is never offered that job and would stand at the stage before it for the whole season.
 It is a second condition rather than a second spine because one stage of five differs, and the durations, the water, the frost tolerance and the actions are facts about the plant rather than about how it was started.
 The same rule refuses a second condition on a crop that cannot be sown in place, and one that is itself a `transplant`.
 No migration goes with it: `crop_stages` carries no entry condition at all, so the whole of a spine reaches the database inside `crops.document`.
-`typical_duration_days` sits on every stage and would make a plausible substitute, and using it would be the product claiming a plant had germinated because the average one would have.
-The three kinds no record uses are answered `no_reader` for the same reason: arithmetic written against no real spine could not be checked against one.
 
 Two callers apply it and they apply it to different things.
 `replaySeason` grows each planting as it walks the days, so a plan reaches the work a later stage asks for instead of freezing every plant at the stage it held on the first morning.
