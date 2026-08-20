@@ -297,15 +297,18 @@ Postgres gives no route to changing a function's return type but dropping and re
 `0022_changing_a_bed_and_its_plants.sql` adds each planting to the answer, keyed by a `key` the document gives it exactly as a container already is, and `add_planting` already returned the row it wrote.
 A planting that carries no key is written and simply not named, unlike a container, which is refused: a container key is what a planting in the same document names its container by, so a document without one is unwritable, while a planting without one leaves only that planting unaddressable.
 `garden/publish-planting.ts` writes down what each plant it sent turned out to be called, because that is the only moment it is ever said.
-`link-space.ts` deliberately guesses at none of them: it recognises a space by four columns nothing in the app can change, and a planting has no such set, since the count is the column being changed and the stage moves on its own.
+`link-space.ts` deliberately guesses at none of them: it recognises a space by four columns nothing in the app can change, and a planting has no such set, since the count and the stage are both columns the gardener's own answers change.
 
-**Four answers about a garden can be changed after it is written, and all four reach the account.**
+**Seven answers about a garden can be changed after it is written, and every one of them reaches the account.**
+`apps/app/src/garden/edits.ts` holds the union and `garden/post-edit.ts` names the seven calls; the four below are the first of them, `0025_what_a_gardener_calls_a_bed.sql` adds the two naming setters, and `0026_what_a_plant_looks_like.sql` adds `advance_planting_stage`.
 `0022_changing_a_bed_and_its_plants.sql` holds `set_space_purpose` and `set_planting_quantity`: what a bed is for, and how many plants stand in one group.
 `0023_a_seed_in_the_ground.sql` holds `set_planting_sown`, which is the seed going in: the status and the two dates, and no stage, because the row is already parked on the first stage of its own spine and a stage parameter would let a caller claim a plant is fruiting.
-It is the one of the four that had to be made idempotent rather than being so by nature: only a `planned` planting moves, so a phone that was out of signal can send again and a plant that has grown past `sown` is never pulled back to it.
+It is the first of two that had to be made idempotent rather than being so by nature: only a `planned` planting moves, so a phone that was out of signal can send again and a plant that has grown past `sown` is never pulled back to it.
+`advance_planting_stage` is the second, and it is idempotent the same way: it answers a claim at or behind where the plant already stands without writing a row, and it refuses a plant the account still holds as only chosen, which leaves the answer owed until the sowing beside it lands.
+That is why `plantOwes` orders the two sown before stage: a refusal stops the whole run, so the account never sees a stage for a plant it still holds as `planned`.
 `0024_how_a_planting_was_started.sql` holds `set_planting_raised_under_cover`, which is where that seed went, and it refuses a null for the reason `set_space_purpose` refuses one: null is what the column already holds for a plant nobody has told, so a request carrying one would be the app un-answering a question on the gardener's behalf.
 Each takes parameters rather than a `jsonb` document, because none of them maps a shape `@trellis/db/garden` already builds and there is nothing that could drift; that is the form `set_digest_preference` already takes.
-Ownership is checked the way `add_planting` checks it, in one predicate, and a planting is reached through the space that holds it because it carries no profile of its own; all four refuse a bed the gardener has put behind them, and all four refuse a row that is not theirs in the same words a row that does not exist gets.
+Ownership is checked the way `add_planting` checks it, in one predicate, and a planting is reached through the space that holds it because it carries no profile of its own; every one of the seven refuses a bed the gardener has put behind them, and every one refuses a row that is not theirs in the same words a row that does not exist gets.
 `apps/app/src/garden/edits.ts` decides what the account has not heard, `garden/publish-edit.ts` is the write and `garden/use-edits.ts` is the wiring, mounted once in `app.tsx` beside the catch-up.
 The season is the trigger for all four, so the seed needs no wiring of its own: `season/use-sown.ts` puts it in the ground on the Tasks screen and this reads the season it left behind.
 The settled answer travels rather than the press, so a stepper pressed five times is one send; runs are queued one at a time, because two changes to one garden have to land in the order they were made.
@@ -1412,10 +1415,31 @@ Two callers apply it and they apply it to different things.
 `apps/app/src/season/grown.ts`, wired by `season/use-growth.ts` and mounted as `GrowingPlants` in `app.tsx`, moves the stored planting as real days pass, which is what the Garden tab draws and where the next rebuild starts counting from.
 The device half deliberately does not rebuild the plan, because the engine already planned the advance.
 
-**Nothing in the product asks a `user_observation` question, and every one of the 35 records gates its second stage on one.**
-So no planting can reach any stage past its first without a gardener answering something nobody has been asked, and all 36 of the catalogue's `elapsed_days` gates sit at position three or later.
-`voice-confirmation.html` rules its own card out for this: a question that needs the gardener to walk outside and look "is a task with a window like any other task, and it is scheduled rather than asked".
-The surface is a design request rather than an omission in the code; `docs/design-requests/2026-08-20-asking-what-the-plant-looks-like.md` states what is being asked for and the three decisions behind it.
+**A `user_observation` gate is asked as a job, and answering it is the only thing that moves a plant past its first stage.**
+Every one of the 35 records gates its second stage on one, and all 36 of the catalogue's `elapsed_days` gates sit at position three or later, so until 20 August 2026 no planting could reach any stage past its first and sixteen of the nineteen rules never fired.
+`voice-confirmation.html` rules its own card out for the asking: a question that needs the gardener to walk outside and look "is a task with a window like any other task, and it is scheduled rather than asked".
+So it is a job in the `observe.confirm` family rather than a prompt, decided in `packages/task-engine/src/observe.ts` and bridged back by `apps/app/src/season/observed.ts`, wired by `season/use-observed.ts` and mounted as `ObservedPlantings` in `app.tsx`.
+`docs/design-requests/2026-08-20-asking-what-the-plant-looks-like.md` is the analysis behind it.
+
+**The question is the crop record's own, and nothing writes a second one.**
+`waitingOn` carries the curated prompt with it and the template's `card_body` is `{observation}` whole, because only 6 of the 125 prompts fit the 48 character headline cap and the median is 66.
+The headline is one short imperative per stage, in `STAGE_OBSERVATION_HEADLINES` in `packages/task-engine/src/templates.ts`, because every other card in the catalogue heads itself with the job and the job here is to go and look.
+One question per space per morning, longest wait first: a bed of four crops germinating in one week would otherwise fill the whole four-card day with looking.
+It sits at urgency 3 rather than the family's own 2, and `OBSERVATION_URGENCY` in `generate.ts` carries the measurement that settled it: at 2 it lost the per-space daily cap to a watering job on every day of the seeded season and was never released once.
+
+**"Not yet" is a fourth answer, not a deferral and not a refusal.**
+`declined` says the job will not happen and `not-today` is scoped to one day, and neither is true of a gardener who looked carefully and the shoots are simply not up.
+`not-yet` in `apps/app/src/record/answers.ts` settles the card without closing the question: it files nothing in the diary, writes nothing to the account, leaves the plant where it was, and the engine asks again when the window runs out.
+Two degrees rather than the three the design system allows, because the middle one has nowhere to be filed: a planting stands on one stage and cannot stand on two.
+The stage an answer moves a plant to is read off the template that asked, through `stageObservedBy`, never off the answer.
+
+**`planting_stage_events` is the plant's history: one row for each stage it reached, saying which stage it came from, which it reached, who said so and on what day it happened.**
+`0026_what_a_plant_looks_like.sql` decides that, which `0022` and `0023` both deliberately refused to do, and three refusals follow from it and are written into the file.
+It is a log of arrivals and never of observations, so a "not yet" writes no row at all.
+It records the day the gardener looked and not the moment we heard, because every `elapsed_days` gate after that stage counts from there.
+It carries no evidence, so `evidence` stays null until there is somewhere to keep a photograph.
+`advance_planting_stage` is the only write path, forward-only by the ordered `stage_key` enum, which refuses a perennial's second year and says so; the comparison becomes `crop_stages.ordinal` within `year_index` when perennials arrive after v1.
+The table is still unreadable by `authenticated`, because the reader that would need it is the diary's first-of-the-year badge and that does not exist yet.
 
 **Where a seed went is a fact about the planting, and `plantings.raised_under_cover` is where it is kept.**
 `isUnderCover` answers true for the stage immediately before planting out, and on every earlier stage it reads the planting's own `raised_under_cover`, falling back to `sowing.propagation_methods` where nothing has said.
