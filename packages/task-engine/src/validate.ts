@@ -13,6 +13,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import { silencingField } from './confidence.js';
 import type { GenerationContext } from './context.js';
+import { fundsJob } from './supply.js';
 import { TEMPLATES_BY_ID, type TaskTemplate } from './templates.js';
 
 /** Milliseconds in one hour, for checking a window against its family's bounds in hours. */
@@ -358,6 +359,65 @@ function rejectForVolume(
   return null;
 }
 
+/** Appends a candidate the first time it is reached, and never a second time. */
+function emitInto(
+  ordered: TaskCandidate[],
+  emitted: Set<TaskCandidate>,
+  candidate: TaskCandidate,
+): void {
+  if (emitted.has(candidate)) return;
+  emitted.add(candidate);
+  ordered.push(candidate);
+}
+
+/**
+ * The candidates in the order the caps should spend on them.
+ *
+ * Highest urgency first, so the cap drops the least important candidate rather
+ * than whichever rule happened to run last. Within that, **a job that pays for
+ * another job is placed ahead of it**, however the two were generated.
+ *
+ * The second half is the whole of the fix of 20 August 2026. Both a sowing and
+ * the trip to buy its seed sit at urgency 3, and the per-planting rules run
+ * before the space rules, so a garden set up mid-season put three sowings in
+ * front of the daily cap and every one of the three shopping trips behind it.
+ * The gardener was told to plant things nobody had told them to buy, and
+ * because an acquisition only speaks for a plant still waiting to go in, the
+ * morning they acted on the sowing was the morning the seed job stopped
+ * existing. Raising the cap would have bought a day and spent the promise the
+ * cap is; this spends nothing, because the day holds the same number of jobs
+ * and they are the ones that can actually be done.
+ *
+ * A funder takes the place of the earliest job it funds, which can lift it past
+ * candidates more urgent than itself. That is deliberate: if the job matters
+ * enough to be on the day, so does the thing without which it cannot happen.
+ *
+ * Being immediately ahead is what makes the promise hold rather than merely
+ * making it likely. The caps cut this list at a prefix, so a funded job is
+ * reached only once everything before it was reached, and its funder is one of
+ * those. A funder refused for its own reasons - already open, silenced by a low
+ * confidence field, marked as in hand - costs the job it funds nothing, because
+ * a refusal takes no room.
+ *
+ * @param context - The same context the generator ran against.
+ * @param candidates - Candidates in generation order.
+ * @returns The same candidates, in the order they should be judged.
+ */
+function orderForRelease(
+  context: GenerationContext,
+  candidates: readonly TaskCandidate[],
+): readonly TaskCandidate[] {
+  const byUrgency = [...candidates].sort((left, right) => right.urgency - left.urgency);
+  const ordered: TaskCandidate[] = [];
+  const emitted = new Set<TaskCandidate>();
+  for (const candidate of byUrgency) {
+    const funders = byUrgency.filter((other) => fundsJob(context.space, other, candidate));
+    for (const funder of funders) emitInto(ordered, emitted, funder);
+    emitInto(ordered, emitted, candidate);
+  }
+  return ordered;
+}
+
 /**
  * Everything checkable, checked by code.
  *
@@ -375,9 +435,7 @@ export function validateCandidates(
   context: GenerationContext,
   candidates: readonly TaskCandidate[],
 ): ValidationResult {
-  // Highest urgency first, so the cap drops the least important candidate
-  // rather than whichever rule happened to run last.
-  const ordered = [...candidates].sort((left, right) => right.urgency - left.urgency);
+  const ordered = orderForRelease(context, candidates);
   const validated: TaskCandidate[] = [];
   const judged: JudgedCandidate[] = [];
 
