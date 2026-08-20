@@ -1618,6 +1618,14 @@ Three rules settle a figure: state the source's own number when the source is al
 The vocabulary is `packages/crop-schema/src/unit-tokens.json`, read by the same two gates the folk measures use.
 Storage keeps `profiles.length_unit_system` and `profiles.temperature_unit`; the app keeps the choice on the device until the slice that first writes this database at run time exists.
 
+**A comparison made in one unit and stated in another has to allow for both roundings, and `depthSuffices` is the only one this product makes.**
+`apps/app/src/onboarding/depth.ts`, read by the shortlist's refusal, by the container the add-a-plant flow chooses, and by the read-back line under the size questions, so no two screens can disagree about the same bed.
+Every `container_depth_min_cm` is a whole inch from an extension source held in centimetres to one decimal, so twelve inches is 30.5 and not 30.48, and `depthBands` restates those same boundaries again as whole inches in one table and whole centimetres in the other.
+Comparing the two figures as written refused a bed for being exactly the depth it was asked for, in both unit systems, and the sentence then read "it wants 12 in of soil and this one is 12 in".
+Equal has always passed and still does; `DEPTH_ROUNDING_CM` is what the rounding costs and says where it comes from.
+The other half of that fault is the sentence: `barelyTooShallowLine` in `onboarding/copy.ts` states the requirement once where both figures would be written the same, because a container depth is stated to the whole inch and two depths that really differ can read alike.
+`onboarding/depth.test.ts` holds both halves, and its last case walks every depth band against every curated record so a refusal onboarding can produce never states two figures that read the same.
+
 **Frost is named in words, and every figure below freezing is marked.**
 Captain's decision, 9 August 2026, and it is both halves rather than either.
 A night at minus two reads `-2°C` to one gardener and `28°F` to another, and every bit of the alarm is in the minus sign, so the number can never carry the warning on its own.

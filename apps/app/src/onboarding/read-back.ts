@@ -25,6 +25,7 @@ import {
   lengthBands,
 } from './bands';
 import type { OnboardingAnswers } from './answers';
+import { depthSuffices } from './depth';
 import { isBed } from './questions';
 
 /**
@@ -196,6 +197,10 @@ export function readBackRows(
  * shortlist early, because the shortlist two steps later is where a crop is
  * chosen and this screen has no business deciding for it.
  *
+ * The verdict is `depthSuffices`, which is the shortlist's own comparison. This
+ * line and that list would otherwise disagree about the same bed on two screens
+ * a step apart.
+ *
  * @param catalogue - Every curated record.
  * @param depthCm - What the gardener's container is.
  * @param units - Their own units.
@@ -209,7 +214,7 @@ function depthVerdict(
   const deepest = deepestRooting(catalogue);
   if (deepest === null) return '';
   const name = deepest.crop.common_name.toLowerCase();
-  return deepest.depthCm <= depthCm
+  return depthSuffices(deepest.depthCm, depthCm)
     ? deepEnoughLine(name, lengthIn(deepest.depthCm, units))
     : tooShallowLine(name, lengthIn(deepest.depthCm, units));
 }
