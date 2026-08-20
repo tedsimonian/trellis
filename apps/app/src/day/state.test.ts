@@ -9,8 +9,41 @@ import {
   type CandidateSpec,
 } from './season.test-helper';
 import { loadSeason } from './season';
-import type { Answers } from '../record/answers';
+import type { AnswerLog, AnswerRecord, Answers } from '../record/answers';
 import { dayScreen, type DayInput } from './state';
+
+/** The day every test below stands on, and the day it gives its answers on. */
+const TODAY = '2026-08-09';
+
+/** One answer, given on the day being shown. */
+function recordOf(taskId: string, answer: Answers[string]): AnswerRecord {
+  const occurredAt = `${TODAY}T12:00:00.000Z`;
+  if (answer === 'done') {
+    return {
+      answer,
+      taskId,
+      effectiveOn: TODAY,
+      answeredOn: TODAY,
+      occurredAt,
+      source: 'just-now',
+    };
+  }
+  return { answer, taskId, answeredOn: TODAY, occurredAt };
+}
+
+/**
+ * What the gardener answered, as the log the screen actually reads.
+ *
+ * Every answer given on the day being shown, because these tests are about how
+ * one day reads its own. An answer given on an earlier day takes the job out of
+ * the stack altogether, and `day.test.ts` is where that is held.
+ *
+ * @param answers - What was said about each job.
+ * @returns The log.
+ */
+function answeredToday(answers: Answers): AnswerLog {
+  return Object.entries(answers).map(([taskId, answer]) => recordOf(taskId, answer));
+}
 
 /** The last day the committed recording behind the seeded season covers. */
 const SEEDED_FORECAST_END = loadSeason().forecast.days.at(-1)?.date ?? '';
@@ -54,7 +87,7 @@ function inputOf(overrides: Partial<DayInput> = {}): DayInput {
     today: '2026-08-09',
     clock: new Date(2026, 7, 9, 9, 30, 0),
     units: METRIC,
-    answers: {},
+    log: [],
     reachability: 'reachable',
     saveFailed: false,
     refusedJob: null,
@@ -79,7 +112,7 @@ describe('what fills the stage', () => {
   it('moves on once a job has been answered, whichever way it was answered', () => {
     const answers: Answers = { 'job-heat': 'not-today' };
 
-    const screen = dayScreen(inputOf({ answers }));
+    const screen = dayScreen(inputOf({ log: answeredToday(answers) }));
 
     expect(screen.stage.kind === 'working' ? screen.stage.task.id : null).toBe('job-stake');
   });
@@ -87,7 +120,7 @@ describe('what fills the stage', () => {
   it('ends the day once every job has an answer, counting only what was done', () => {
     const answers: Answers = { 'job-heat': 'done', 'job-stake': 'not-today' };
 
-    const screen = dayScreen(inputOf({ answers }));
+    const screen = dayScreen(inputOf({ log: answeredToday(answers) }));
 
     expect(screen.stage).toStrictEqual({ kind: 'finished', done: 1, heldBack: 0 });
   });
@@ -107,7 +140,7 @@ describe('the day progress row', () => {
           ...TWO_JOBS,
           { id: 'job-water', from: '2026-08-09', to: '2026-08-16' },
         ]),
-        answers: { 'job-heat': 'done' },
+        log: answeredToday({ 'job-heat': 'done' }),
       }),
     );
 
@@ -125,7 +158,7 @@ describe('the day progress row', () => {
   it('draws every segment answered once the day is done', () => {
     const answers: Answers = { 'job-heat': 'done', 'job-stake': 'not-today' };
 
-    expect(dayScreen(inputOf({ answers })).progress).toStrictEqual([
+    expect(dayScreen(inputOf({ log: answeredToday(answers) })).progress).toStrictEqual([
       { kind: 'answered' },
       { kind: 'answered' },
     ]);
@@ -234,7 +267,7 @@ describe('the day counting itself out loud', () => {
   it('moves on with the stack', () => {
     const answers: Answers = { 'job-heat': 'done' };
 
-    const screen = dayScreen(inputOf({ answers }));
+    const screen = dayScreen(inputOf({ log: answeredToday(answers) }));
 
     expect(screen.countLine).toBe('The second of two');
   });
@@ -246,13 +279,13 @@ describe('the day counting itself out loud', () => {
   it('says the last one is the last one, rather than counting nothing', () => {
     const answers: Answers = { 'job-heat': 'done' };
 
-    expect(dayScreen(inputOf({ answers })).afterLine).toBe('The last one');
+    expect(dayScreen(inputOf({ log: answeredToday(answers) })).afterLine).toBe('The last one');
   });
 
   it('draws no after line once the day is finished, because there is no card', () => {
     const answers: Answers = { 'job-heat': 'done', 'job-stake': 'done' };
 
-    expect(dayScreen(inputOf({ answers })).afterLine).toBeNull();
+    expect(dayScreen(inputOf({ log: answeredToday(answers) })).afterLine).toBeNull();
   });
 
   it('counts a day of one job without asking a gardener to count to one', () => {
@@ -269,7 +302,7 @@ describe('the day counting itself out loud', () => {
   it('says the day is done once every job has an answer', () => {
     const answers: Answers = { 'job-heat': 'done', 'job-stake': 'not-today' };
 
-    expect(dayScreen(inputOf({ answers })).countLine).toBe('All two done');
+    expect(dayScreen(inputOf({ log: answeredToday(answers) })).countLine).toBe('All two done');
   });
 
   it('says there is nothing rather than counting to zero on a quiet day', () => {
@@ -277,6 +310,108 @@ describe('the day counting itself out loud', () => {
 
     expect(screen.countLine).toBe('Nothing today');
     expect(screen.afterLine).toBeNull();
+  });
+});
+
+describe('the four mornings after a job is answered', () => {
+  // Walkthrough 4, finding 4, measured on Minneapolis with Done pressed on
+  // 21 August. A sowing job with a nine-day window stayed in every later day's
+  // stack, so 22 August counted two jobs where one was outstanding, and the
+  // three mornings after it read finished with a done count of one on days that
+  // held no work at all. The captain settled it on 19 August 2026: an answered
+  // job leaves the day.
+  const SOWING_ON_THE_21ST: CandidateSpec = {
+    id: 'job-sow',
+    from: '2026-08-21',
+    to: '2026-08-30',
+  };
+
+  /** One job on the 22nd alone, so the days after it are genuinely empty. */
+  const WATERING_ON_THE_22ND: CandidateSpec = {
+    id: 'job-water',
+    from: '2026-08-22',
+    to: '2026-08-23',
+  };
+
+  const AUGUST = seasonOf([
+    { date: '2026-08-21', released: [candidateOf(SOWING_ON_THE_21ST)] },
+    { date: '2026-08-22', released: [candidateOf(WATERING_ON_THE_22ND)] },
+    { date: '2026-08-23', released: [] },
+    { date: '2026-08-24', released: [] },
+    { date: '2026-08-25', released: [] },
+  ]);
+
+  /** The gardener sowing on the 21st, inside the job's own window. */
+  const SOWN_ON_THE_21ST: AnswerLog = [
+    {
+      answer: 'done',
+      taskId: 'job-sow',
+      effectiveOn: '2026-08-21',
+      answeredOn: '2026-08-21',
+      occurredAt: '2026-08-21T09:30:00.000Z',
+      source: 'just-now',
+    },
+  ];
+
+  /** The screen as it stands on one of those mornings. */
+  function morningOf(date: string) {
+    return dayScreen(
+      inputOf({
+        season: AUGUST,
+        today: date,
+        clock: new Date(`${date}T09:30:00.000Z`),
+        log: SOWN_ON_THE_21ST,
+      }),
+    );
+  }
+
+  it('counts the job on the day it was answered on, which is the day it belongs to', () => {
+    const screen = morningOf('2026-08-21');
+
+    // One held back, which is the watering job the 22nd releases.
+    expect(screen.stage).toStrictEqual({ kind: 'finished', done: 1, heldBack: 1 });
+    expect(screen.countLine).toBe('Nothing left today');
+    expect(screen.progress).toStrictEqual([{ kind: 'answered' }]);
+  });
+
+  it('counts one job on the morning after, not two', () => {
+    const screen = morningOf('2026-08-22');
+
+    expect(screen.stage.kind === 'working' ? screen.stage.task.id : null).toBe('job-water');
+    // Measured as "The first of two" with "1 more after this" behind it.
+    expect(screen.countLine).toBe('The only one today');
+    expect(screen.afterLine).toBe('The last one');
+    expect(screen.progress).toStrictEqual([{ kind: 'current', status: 'due' }]);
+  });
+
+  it.each(['2026-08-23', '2026-08-24', '2026-08-25'])(
+    'rests on %s rather than congratulating the gardener for finishing nothing',
+    (date) => {
+      const screen = morningOf(date);
+
+      // Each of these three measured as finished with a done count of one and
+      // "Nothing left today" under it, on a morning with no work on it at all.
+      expect(screen.stage).toStrictEqual({ kind: 'rest' });
+      expect(screen.countLine).toBe('Nothing today');
+      expect(screen.progress).toStrictEqual([]);
+      expect(screen.afterLine).toBeNull();
+    },
+  );
+
+  it('keeps asking on all four mornings when nothing was ever answered', () => {
+    const asking = ['2026-08-22', '2026-08-23', '2026-08-24', '2026-08-25'].map((date) =>
+      dayScreen(
+        inputOf({
+          season: AUGUST,
+          today: date,
+          clock: new Date(`${date}T09:30:00.000Z`),
+        }),
+      ),
+    );
+
+    expect(
+      asking.map((screen) => (screen.stage.kind === 'working' ? screen.stage.task.id : null)),
+    ).toStrictEqual(['job-water', 'job-sow', 'job-sow', 'job-sow']);
   });
 });
 
@@ -298,7 +433,7 @@ describe('the reason a quiet day gives for itself', () => {
   it('says nothing once the day is finished, which is a different sentence', () => {
     const answers: Answers = { 'job-heat': 'done', 'job-stake': 'done' };
 
-    const screen = dayScreen(inputOf({ answers }));
+    const screen = dayScreen(inputOf({ log: answeredToday(answers) }));
 
     expect(screen.stage.kind).toBe('finished');
     expect(screen.restReason).toBeNull();

@@ -18,6 +18,7 @@ import { ADD_A_SPACE } from '../garden/copy';
 import { gardenSpaceOf } from '../garden/garden.test-helper';
 import { GardenTab } from '../navigation';
 import { WHERE_WILL_YOU_GROW } from '../onboarding/copy';
+import { RecordProvider } from '../record/provider';
 import { ThemeProvider } from '../theme';
 import { SeasonContextForTests, type SeasonHandle } from '../use-season';
 
@@ -259,11 +260,13 @@ function storeOf(count: number): SeasonHandle {
 async function pressTheAddCard(spaces: number): Promise<void> {
   await render(
     <ThemeProvider>
-      <SeasonContextForTests.Provider value={storeOf(spaces)}>
-        <NavigationContainer>
-          <GardenTab />
-        </NavigationContainer>
-      </SeasonContextForTests.Provider>
+      <RecordProvider>
+        <SeasonContextForTests.Provider value={storeOf(spaces)}>
+          <NavigationContainer>
+            <GardenTab />
+          </NavigationContainer>
+        </SeasonContextForTests.Provider>
+      </RecordProvider>
     </ThemeProvider>,
   );
   // The garden reads what the gardener has marked before it draws, which takes

@@ -10,6 +10,7 @@ import {
 import { dayAndMonth, dayBounds, instantWithinDay } from '../day/calendar';
 import { jobsOn } from '../day/day';
 import { dayOf, lastDate, type Season } from '../day/season';
+import type { AnswerLog } from '../record/answers';
 import { drawsSpaceCards, drawsSpaceRow } from './add-entry';
 import { needsByContainer, quietContainers, type Need, type QuietContainer } from './attention';
 import {
@@ -176,6 +177,16 @@ export interface GardenInput {
   readonly atIndex: boolean;
   /** What the gardener has said on this device about owning what a plant needs. */
   readonly marks: SupplyMarks;
+  /**
+   * Everything the gardener has answered, which is what says a job is behind
+   * them.
+   *
+   * The tab asks which part of the garden is asking, and a job already answered
+   * is not asking. It is the same log and the same reading the Tasks screen
+   * takes, because a job the day has finished with must not still be lighting a
+   * bed up on the tab beside it.
+   */
+  readonly log: AnswerLog;
 }
 
 /** The day the season can actually speak about, which is today wherever it reaches. */
@@ -324,7 +335,7 @@ function opensOnIndex(rung: SpaceRung, input: GardenInput): boolean {
 export function gardenScreen(input: GardenInput): GardenScreen {
   const shown = shownDate(input.season, input.today);
   const at = instantWithinDay(shown, input.clock) ?? dayBounds(shown)?.from ?? input.clock;
-  const jobs = jobsOn(input.season, shown, at, input.units);
+  const jobs = jobsOn(input.season, shown, at, input.units, input.log);
   const rung = spaceRung(input.garden.spaces.length);
   const open = spaceOf(input.garden, input.openSpaceId);
 

@@ -3,7 +3,7 @@ import { synthesise } from '@trellis/task-engine';
 
 import type { Reachability } from '../notice';
 import { useReachability } from '../use-reachability';
-import { answersOn, type Answer, type AnswerDraft, type AnswerLog } from '../record/answers';
+import type { Answer, AnswerDraft, AnswerLog } from '../record/answers';
 import { useRecord } from '../record/provider';
 import { useOutbox } from '../record/use-outbox';
 import { seasonSheet, type SeasonSheet } from '../season/sheet';
@@ -168,7 +168,7 @@ function readingOf(input: ReadingInput): Pick<DayHandle, 'screen' | 'sheet'> {
     today,
     clock,
     units,
-    answers: answersOn(log, today),
+    log,
     reachability,
     saveFailed,
     refusedJob,

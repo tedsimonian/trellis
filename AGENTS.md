@@ -764,6 +764,14 @@ The weather line and the photo plate are not built at all, because there is no o
 It is a provider rather than a hook because both tabs read it, and a second copy would let the Diary miss a job marked done on Tasks.
 Three answers: `Done` is a fact and files an entry, `Not today` is a deferral scoped to the day it was given and files nothing, and `I did not` is the second degree of a question and reaches the database as `user_declined`, which the enumeration calls a fact rather than an assumption.
 
+**A job carries forward until it is answered, and an answered one leaves the day after the one it was answered on.**
+Captain's decision, 19 August 2026.
+A window that runs for nine days is handed to every day it covers, because a job that can still be done has to keep asking; before that decision an answered one kept being handed over too, so three consecutive mornings read finished with a done count of one on days that held no work at all.
+`settledBefore` in `apps/app/src/record/answers.ts` is the whole rule and `stillAsking` in `day/day.ts` is its one reader, which is why the Tasks screen and the Garden tab cannot disagree about whether a bed is asking.
+It is read strictly before the day, because the day an answer was given is the day whose progress row, position and done count are built from it.
+`Done` and `I did not` each settle a job; a deferral settles nothing and is the answer the carry-forward exists for.
+The one deliberate asymmetry is `anythingClosingThisWeek`, which still counts an answered job's window: it holds back the quiet day's reason rather than letting it claim something untrue, and that file says so.
+
 **The device is where an answer is true, and the database is where it is sent afterwards.**
 A garden is a place with no signal in it, so `apps/app/src/record/outbox.ts` keeps what each answer still owes and `send.ts` drains it one at a time, stopping at the first send the network could not carry rather than spending a request per answer proving the same thing.
 A refusal is kept rather than retried for ever, because asking again gets the same answer.

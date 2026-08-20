@@ -173,6 +173,53 @@ function latestByTask(log: AnswerLog): ReadonlyMap<string, AnswerRecord> {
 export type Answers = Readonly<Record<string, Answer>>;
 
 /**
+ * Which of the three answers settles a job for good.
+ *
+ * A completion and a decline each say what happened, so the job has nothing left
+ * to ask about. A deferral says only that nothing has happened yet, which is why
+ * it is false here: a deferred job is exactly the job the carry-forward exists
+ * for, and it must come back the next morning and ask again.
+ *
+ * Exhaustive over `Answer`, so a fourth answer fails to compile here rather than
+ * quietly deciding it settles nothing.
+ */
+const SETTLES: Readonly<Record<Answer, boolean>> = {
+  done: true,
+  declined: true,
+  'not-today': false,
+};
+
+/**
+ * The jobs an answer has already closed before a day.
+ *
+ * A job whose window runs for a fortnight is handed to every day that window
+ * covers, so that an unanswered one keeps asking for as long as it can still be
+ * done. Once it has been answered there is nothing left to ask, and a day that
+ * kept holding it would count it into its own progress, its own position and its
+ * own done count on mornings that had no work on them at all.
+ *
+ * Strictly before the day, because the day an answer was given is the day whose
+ * progress row, position and done count are built from it. Dropping the job from
+ * that day as well would take the card off the screen under the gardener's own
+ * finger and un-count the thing they had just finished.
+ *
+ * Read against the standing answer rather than against every event, which is the
+ * same reading `answersOn` takes: an answer that replaces an earlier one is a
+ * later event, and the later one is the one that stands.
+ *
+ * @param log - The whole log.
+ * @param date - The day being built, in `YYYY-MM-DD` form.
+ * @returns The identifiers of the jobs that day no longer has to ask about.
+ */
+export function settledBefore(log: AnswerLog, date: string): ReadonlySet<string> {
+  const settled = new Set<string>();
+  for (const record of latestByTask(log).values()) {
+    if (SETTLES[record.answer] && record.answeredOn < date) settled.add(record.taskId);
+  }
+  return settled;
+}
+
+/**
  * The answers that apply to one day of the season.
  *
  * A completion and a decline apply whatever day they are looked at from, because

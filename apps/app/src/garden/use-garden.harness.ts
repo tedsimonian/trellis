@@ -232,6 +232,10 @@ function useFixtureGarden(units: UnitPreferences, which: HarnessGarden): GardenH
       openSpaceId,
       atIndex,
       marks,
+      // Nothing is answered on a fixture garden. The harness photographs the
+      // garden the design system's own cards are drawn on, and every job on it
+      // is still asking; an answer log here would be a state no card states.
+      log: [],
     }),
     plantings,
     open: (spaceId: string) => {

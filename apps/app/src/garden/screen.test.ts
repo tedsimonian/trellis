@@ -78,6 +78,10 @@ function screenOf(
     openSpaceId: open.openSpaceId ?? null,
     atIndex: open.atIndex ?? false,
     marks: NOTHING_SAID,
+    // Nothing answered, so every job the season released is still asking. What
+    // an answer takes off the list is held in `day/day.test.ts`, which is where
+    // the stack itself is decided.
+    log: [],
   });
 }
 

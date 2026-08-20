@@ -4,6 +4,7 @@ import { Text } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MARKS_KEY } from '../device-keys';
+import { RecordProvider } from '../record/provider';
 import { ThemeProvider } from '../theme';
 import { loadSeason } from '../day/season';
 import { SeededSeasonProvider } from '../use-season.test-helper';
@@ -119,9 +120,11 @@ describe('the gardener marking two plants in one tick', () => {
 
     await render(
       <ThemeProvider>
-        <SeededSeasonProvider>
-          <Probe />
-        </SeededSeasonProvider>
+        <RecordProvider>
+          <SeededSeasonProvider>
+            <Probe />
+          </SeededSeasonProvider>
+        </RecordProvider>
       </ThemeProvider>,
     );
     await waitFor(() => {
@@ -141,9 +144,11 @@ describe('the gardener marking two plants in one tick', () => {
   it('writes nothing until a plant is marked', async () => {
     await render(
       <ThemeProvider>
-        <SeededSeasonProvider>
-          <Probe />
-        </SeededSeasonProvider>
+        <RecordProvider>
+          <SeededSeasonProvider>
+            <Probe />
+          </SeededSeasonProvider>
+        </RecordProvider>
       </ThemeProvider>,
     );
     await waitFor(() => {

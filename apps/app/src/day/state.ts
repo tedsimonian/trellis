@@ -1,7 +1,7 @@
 import type { ForecastDay, Task, UnitPreferences } from '@trellis/domain';
 
 import { noticeFor, type Notice, type Reachability } from '../notice';
-import type { Answers } from '../record/answers';
+import { answersOn, type AnswerLog, type Answers } from '../record/answers';
 import { dayBounds, instantWithinDay } from './calendar';
 import { statusRole, type StatusRole } from './card';
 import { THIS_MONTH, afterLine, dayCountLine } from './copy';
@@ -95,7 +95,19 @@ export interface DayInput {
   /** The instant the phone read off its clock, once, at the edge. */
   readonly clock: Date;
   readonly units: UnitPreferences;
-  readonly answers: Answers;
+  /**
+   * Everything the gardener has answered, as one log rather than as a day's
+   * worth of it.
+   *
+   * The whole log, because the screen reads it twice and the two readings are
+   * different questions. Which jobs the day holds at all needs to know when each
+   * answer was given, so that an answered job leaves the day after the one it
+   * was answered on; which of the jobs it holds are already behind the gardener
+   * needs only what stands today. Deriving one of those two outside and passing
+   * the other in is what would let the stack and the progress row disagree about
+   * the same job.
+   */
+  readonly log: AnswerLog;
   readonly reachability: Reachability;
   /** True when something the gardener asked for could not be saved. */
   readonly saveFailed: boolean;
@@ -192,15 +204,20 @@ function emptyStack(date: string): DayStack {
 export function dayScreen(input: DayInput): DayScreen {
   const shown = shownDate(input.season, input.today) ?? input.today;
   const at = instantWithinDay(shown, input.clock) ?? dayBounds(shown)?.from ?? input.clock;
-  const stack = buildDay(input.season, shown, at, input.units) ?? emptyStack(shown);
-  const stage = stageOf(stack, input.answers);
-  const position = positionIn(stack, input.answers);
+  // Scoped to today rather than to the day being shown, because a deferral is
+  // scoped to the day the gardener gave it. The two are the same day in every
+  // season that reaches today, and where a stale season shows its last known day
+  // instead, a deferral given this morning is still a thing said this morning.
+  const answers = answersOn(input.log, input.today);
+  const stack = buildDay(input.season, shown, at, input.units, input.log) ?? emptyStack(shown);
+  const stage = stageOf(stack, answers);
+  const position = positionIn(stack, answers);
   return {
     date: shown,
     at,
     weather: weatherOf(input.season, shown),
     stage,
-    progress: progressOf(stack, input.answers, at),
+    progress: progressOf(stack, answers, at),
     countLine: dayCountLine(position, stack.tasks.length),
     afterLine: stage.kind === 'working' ? afterLine(stack.tasks.length - position - 1) : null,
     heldBack: stack.heldBack,
