@@ -495,13 +495,13 @@ describe('the naming rows in the block under a space', () => {
 });
 
 describe.each(SCHEMES)('what is in the space, in %s', (scheme) => {
-  it('is stated over the rows that name every container it counts', async () => {
+  it('is stated in the heading over the rows that name what is in the space', async () => {
     // The fourth fact of the app bar, and where it went on 20 August 2026: four
     // facts beside a 98dp back control wrapped that bar and pushed every row of
     // this screen down a line, so the drawing's own three stayed up there and
-    // this one came down here. The count has to sit in the heading rather than
-    // near it, because a figure adrift from the rows it counts is a figure a
-    // gardener has to guess the subject of.
+    // this one came down here. It has to sit in the heading rather than near it,
+    // because a figure adrift from the block it is about is a figure a gardener
+    // has to guess the subject of.
     await drawTheSpace(scheme);
 
     const heading = drawn(screen.getByText(THIS_SPACE).parent, `${THIS_SPACE} heading`);

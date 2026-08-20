@@ -130,6 +130,24 @@ describe('gardenScreen', () => {
     expect(screen.space?.meta).not.toContain(screen.space?.containers);
   });
 
+  it('counts what is in the space, and never the rows the block names it in', () => {
+    // A container is one thing the gardener named and any number of pots, so a
+    // lot of three grow bags is one naming row and three of this count. The
+    // heading it is drawn in sits over those rows, which is what makes the
+    // difference worth stating: it is the same string the index row and the
+    // carousel card write, so all three agree about how much is in the bed.
+    const space = gardenSpaceOf({
+      id: 'one',
+      containers: [
+        { id: 'bed', kind: 'raised_bed' },
+        { id: 'bags', kind: 'grow_bag', quantity: 3 },
+      ],
+    });
+    const screen = screenOf([space], CROPS);
+    expect(screen.space?.containers).toBe(containersNamed(null, 4));
+    expect(screen.space?.names).toHaveLength(space.containers.length + 1);
+  });
+
   it('draws what is growing on a carousel card, but never a ring', () => {
     const screen = screenOf([planted('one'), planted('two')], CROPS);
     const containers = screen.carousel?.flatMap((card) => card.scene.containers) ?? [];

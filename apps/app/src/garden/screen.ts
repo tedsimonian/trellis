@@ -71,8 +71,10 @@ export interface SpaceView {
    *
    * The fourth fact of the meta line until 20 August 2026, when four facts beside
    * a 98dp back control wrapped the bar and pushed the whole screen down a line.
-   * It is drawn at the right of the `This space` heading, over the rows that name
-   * every container it counts. See `spaceMeta`.
+   * It is drawn at the right of the `This space` heading, over the rows naming
+   * what is in the space. The same string the index row and the carousel card
+   * already state, so it counts containers and not rows: a container holding
+   * three grow bags is three of this count and one row. See `spaceMeta`.
    */
   readonly containers: string;
   /**

@@ -567,12 +567,12 @@ function AddPlantingControl({
  * screen are `labelSmall`, which is what `garden-scale.html` draws a group
  * heading on the garden at.
  *
- * **The heading also counts what is in the space**, which is where the fourth
+ * **The heading also states what is in the space**, which is where the fourth
  * fact of the app bar went on 20 August 2026: four facts beside a 98dp back
  * control wrapped the bar and pushed every row of this screen down with them.
- * It is here rather than anywhere else on the screen because every container has
- * a row of its own directly under it, so the count is a count of what follows
- * rather than a figure standing on its own. See `garden/copy.ts`.
+ * It is here rather than anywhere else on the screen because the rows under it
+ * are what the gardener calls each thing in the space, so the fact and the things
+ * it is about are read together. See `garden/copy.ts`.
  *
  * @param props.space - The space, as a value.
  * @param props.onOpenPurpose - What tapping the purpose row does, or null.
@@ -596,10 +596,10 @@ function SpaceBlockView({
   return (
     <View>
       {/*
-        The heading counts what is in the space, which the app bar carried until
+        The heading states what is in the space, which the app bar carried until
         20 August 2026 and had no room for beside the back control. It is the
         same heading-and-count shape the shortlist heading takes at the top of
-        this screen, and it counts the rows directly under it: one per container.
+        this screen, drawn over the rows naming each thing in the space.
       */}
       <View style={[styles.groupHeading, styles.purposeHeading]}>
         <Text style={styles.groupHeadingLabel}>{THIS_SPACE}</Text>

@@ -97,11 +97,12 @@ export const ADD_A_PLANT = 'Add a plant';
  * everything above it is what the space is doing and this is the only line on
  * the screen the gardener wrote rather than the agent worked out".
  *
- * It carries a count at its right from 20 August 2026, which is what is in the
- * space: the app bar dropped that fact to stop wrapping and this block is where
- * it went. It is a count over the rows it counts rather than a figure standing
- * on its own, because every container in the space has a row of its own here.
- * See `spaceMeta` for the decision and `SpaceView.containers` for the words.
+ * It states what is in the space at its right from 20 August 2026: the app bar
+ * dropped that fact to stop wrapping and this block is where it went. It is here
+ * rather than adrift on the screen because the rows under it are what the
+ * gardener calls each thing in the space, so the fact and the things it is about
+ * are read together. See `spaceMeta` for the decision and `SpaceView.containers`
+ * for the words.
  */
 export const THIS_SPACE = 'This space';
 
