@@ -1,0 +1,95 @@
+# The same four plants in the mountain garden, so a measurement of this change
+# is made at two latitudes rather than one.
+#
+# Flagstaff sits at 2135 m and is the one location in the frost validation set
+# where the derived dates are wrong, which is what the terrain guard exists for;
+# `docs/climate-validation.md` is the evidence. The guard moves the sowing
+# windows and the frost-anchored dates, so the counts here differ from the
+# Minneapolis run in the way the place does.
+#
+#   pnpm simulate:season --space fixtures/flagstaff-direct-sown.yaml \
+#     --recording 35.14_-111.67_2027-03-01.json --behaviour diligent
+#
+# `data/fixtures/minneapolis-direct-sown.yaml` is the lowland twin, and it says
+# in full why these four plants are the ones that matter.
+
+id: space-flagstaff-direct-sown
+name: Mountain direct sown bed
+exposure: outdoor
+placement: backyard
+location:
+  label: Flagstaff, AZ
+  latitude: 35.14
+  longitude: -111.67
+  timezone: America/Phoenix
+  country: US
+  admin1: Arizona
+  source: manual
+aspect_degrees: 180
+sun_hours_estimate: 8
+shade_level: none
+grow_light: none
+
+containers:
+  - id: mountain-direct-sown-bed
+    kind: raised_bed
+    label: the bed by the porch
+    depth_cm: 30
+    volume_l: 340
+    growing_medium: raised_bed_mix
+    quantity: 1
+
+plantings:
+  # Each of the four standing at the stage a raised plant would be waiting at to
+  # go out, which is the stage the old spine stranded them on.
+  - id: planting-basil-sown-in-place
+    container_id: mountain-direct-sown-bed
+    crop_slug: basil
+    cultivar: Genovese
+    quantity: 3
+    source: seed
+    status: active
+    current_stage_key: seedling
+    stage_entered_on: '2027-03-01'
+    started_on: '2027-03-01'
+    planting_year_index: 1
+    raised_under_cover: false
+
+  - id: planting-broccoli-sown-in-place
+    container_id: mountain-direct-sown-bed
+    crop_slug: broccoli
+    cultivar: Green Magic
+    quantity: 3
+    source: seed
+    status: active
+    current_stage_key: seedling
+    stage_entered_on: '2027-03-01'
+    started_on: '2027-03-01'
+    planting_year_index: 1
+    raised_under_cover: false
+
+  - id: planting-cabbage-sown-in-place
+    container_id: mountain-direct-sown-bed
+    crop_slug: cabbage
+    cultivar: Golden Acre
+    quantity: 3
+    source: seed
+    status: active
+    current_stage_key: seedling
+    stage_entered_on: '2027-03-01'
+    started_on: '2027-03-01'
+    planting_year_index: 1
+    raised_under_cover: false
+
+  - id: planting-cauliflower-sown-in-place
+    container_id: mountain-direct-sown-bed
+    crop_slug: cauliflower
+    cultivar: Snow Crown
+    quantity: 3
+    source: seed
+    status: active
+    current_stage_key: seedling
+    stage_entered_on: '2027-03-01'
+    started_on: '2027-03-01'
+    planting_year_index: 1
+    raised_under_cover: false

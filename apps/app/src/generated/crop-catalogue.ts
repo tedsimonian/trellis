@@ -497,7 +497,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   basil: {
     slug: 'basil',
-    version: 2,
+    version: 3,
     common_name: 'Basil',
     scientific_name: 'Ocimum basilicum',
     gbif_usage_key: 2927096,
@@ -991,6 +991,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           kind: 'task_completed',
           family: 'transplant',
         },
+        entry_condition_direct_sown: {
+          kind: 'user_observation',
+          prompt:
+            'Is the plant standing up on a firm stem, with new leaves coming in much larger than the first pointed pair?',
+        },
         typical_duration_days: {
           min: 30,
           max: 50,
@@ -1066,7 +1071,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-09',
+    last_reviewed: '2026-08-20',
   },
   beetroot: {
     slug: 'beetroot',
@@ -1543,7 +1548,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   broccoli: {
     slug: 'broccoli',
-    version: 1,
+    version: 2,
     common_name: 'Broccoli',
     scientific_name: 'Brassica oleracea var. italica',
     crop_family: 'brassica',
@@ -1998,6 +2003,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           kind: 'task_completed',
           family: 'transplant',
         },
+        entry_condition_direct_sown: {
+          kind: 'user_observation',
+          prompt:
+            'Have the leaves grown large and blue-green on stiff stalks, wide enough to shade the soil around the plant?',
+        },
         typical_duration_days: {
           min: 50,
           max: 90,
@@ -2078,7 +2088,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-08-20',
   },
   'bush-bean': {
     slug: 'bush-bean',
@@ -2608,7 +2618,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   cabbage: {
     slug: 'cabbage',
-    version: 1,
+    version: 2,
     common_name: 'Cabbage',
     scientific_name: 'Brassica oleracea var. capitata',
     crop_family: 'brassica',
@@ -3020,6 +3030,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           kind: 'task_completed',
           family: 'transplant',
         },
+        entry_condition_direct_sown: {
+          kind: 'user_observation',
+          prompt:
+            'Has the plant opened out into a wide circle of large flat leaves, with no head forming in the middle yet?',
+        },
         typical_duration_days: {
           min: 60,
           max: 80,
@@ -3101,7 +3116,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-08-20',
   },
   calendula: {
     slug: 'calendula',
@@ -4618,7 +4633,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   cauliflower: {
     slug: 'cauliflower',
-    version: 1,
+    version: 2,
     common_name: 'Cauliflower',
     scientific_name: 'Brassica oleracea var. botrytis',
     crop_family: 'brassica',
@@ -5023,6 +5038,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           kind: 'task_completed',
           family: 'transplant',
         },
+        entry_condition_direct_sown: {
+          kind: 'user_observation',
+          prompt:
+            'Has the plant made a spreading circle of long upright leaves, with nothing showing at its centre yet?',
+        },
         typical_duration_days: {
           min: 50,
           max: 80,
@@ -5115,7 +5135,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-08-20',
   },
   celosia: {
     slug: 'celosia',

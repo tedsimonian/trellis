@@ -1,0 +1,101 @@
+# The garden this change exists for: four crops that name both routes, sown
+# where they will grow.
+#
+# Basil, broccoli, cabbage and cauliflower each publish `direct_sow` beside
+# `sow_indoor_transplant` and each gates `vegetative` on a completed planting-out
+# job. A plant standing where it was sown is never offered that job, so before
+# `entry_condition_direct_sown` existed every one of these four stood at
+# `seedling` from the day it germinated to the end of the season: watered at the
+# seedling rate rather than its own, never protected, and never picked.
+#
+# Every planting says outright that it was sown in place, because that is the
+# fact the engine reads. `plantings.raised_under_cover` is the gardener's own
+# route and the product writes it from the sowing job they answered.
+#
+#   pnpm simulate:season --space fixtures/minneapolis-direct-sown.yaml \
+#     --recording 44.98_-93.26_2027-03-01.json --behaviour diligent
+#
+# `data/fixtures/flagstaff-direct-sown.yaml` is the same four plants in the
+# mountain garden, so the only thing that differs between the two runs is the
+# place.
+
+id: space-minneapolis-direct-sown
+name: Direct sown bed
+exposure: outdoor
+placement: backyard
+location:
+  label: Minneapolis, MN
+  latitude: 44.98
+  longitude: -93.26
+  timezone: America/Chicago
+  country: US
+  admin1: Minnesota
+  source: manual
+aspect_degrees: 180
+sun_hours_estimate: 7
+shade_level: light
+grow_light: none
+
+containers:
+  - id: direct-sown-bed
+    kind: raised_bed
+    label: the long bed
+    depth_cm: 30
+    volume_l: 340
+    growing_medium: raised_bed_mix
+    quantity: 1
+
+plantings:
+  # Each of the four standing at the stage a raised plant would be waiting at to
+  # go out, which is the stage the old spine stranded them on.
+  - id: planting-basil-sown-in-place
+    container_id: direct-sown-bed
+    crop_slug: basil
+    cultivar: Genovese
+    quantity: 3
+    source: seed
+    status: active
+    current_stage_key: seedling
+    stage_entered_on: '2027-03-01'
+    started_on: '2027-03-01'
+    planting_year_index: 1
+    raised_under_cover: false
+
+  - id: planting-broccoli-sown-in-place
+    container_id: direct-sown-bed
+    crop_slug: broccoli
+    cultivar: Green Magic
+    quantity: 3
+    source: seed
+    status: active
+    current_stage_key: seedling
+    stage_entered_on: '2027-03-01'
+    started_on: '2027-03-01'
+    planting_year_index: 1
+    raised_under_cover: false
+
+  - id: planting-cabbage-sown-in-place
+    container_id: direct-sown-bed
+    crop_slug: cabbage
+    cultivar: Golden Acre
+    quantity: 3
+    source: seed
+    status: active
+    current_stage_key: seedling
+    stage_entered_on: '2027-03-01'
+    started_on: '2027-03-01'
+    planting_year_index: 1
+    raised_under_cover: false
+
+  - id: planting-cauliflower-sown-in-place
+    container_id: direct-sown-bed
+    crop_slug: cauliflower
+    cultivar: Snow Crown
+    quantity: 3
+    source: seed
+    status: active
+    current_stage_key: seedling
+    stage_entered_on: '2027-03-01'
+    started_on: '2027-03-01'
+    planting_year_index: 1
+    raised_under_cover: false

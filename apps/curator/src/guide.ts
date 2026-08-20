@@ -93,6 +93,8 @@ const FIELD_GUIDE: Readonly<Record<string, string>> = {
     'The spine the task engine walks. Stages must be in order and must not repeat.',
   'stages.entry_condition':
     'What moves a planting into this stage. This is what the status layer will ask about.',
+  'stages.entry_condition_direct_sown':
+    'Only where the condition above is a job a plant sown in place is never offered, such as a transplant. It is what moves a plant that was sown where it will grow, and without it that plant stands at the stage before this one all season.',
   'stages.frost_tolerance_at_stage':
     'Overrides the crop-level tolerance for this stage. A seedling is more fragile than the same plant in fruit.',
   'stages.task_cadence_days': 'Task volume as a property of the data rather than of the engine.',
