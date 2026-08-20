@@ -1564,7 +1564,8 @@ export const ENUM_OPTIONS: Readonly<Record<string, EnumOptionGroup>> = {
       {
         value: 'direct_sow',
         label: 'direct_sow',
-        rationale: 'Seed goes straight into its final position outdoors.',
+        rationale:
+          'Seed goes straight into its final position rather than into a tray to be moved on later. A final position is a bed, a pot, a plastic container or a grow bag the crop is grown to harvest in, and it counts whether that stands under the open sky or under glass: sowing radish straight into a greenhouse bed is ordinary practice. A windowsill tray is not one, because nothing roots in it, and neither is anything inside a dwelling.',
         reserved: null,
       },
       {

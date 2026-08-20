@@ -20,19 +20,24 @@ import { shortlistFor, type Shortlist, type SpaceFacts } from './shortlist';
 import { isComplete, spaceFrom } from './space';
 
 /**
- * The crops the shortlist stops offering to a space that is not outdoors.
+ * The crops the shortlist stops offering to a space that holds no final position.
  *
  * The third fault of one family, one day after the second. `ruleSowDirect`
- * refuses a direct sowing in any space whose exposure is not `outdoor`, which is
- * `data/enums/propagation_method.yaml`'s own definition of the method repeated
- * back: `direct_sow` is "seed goes straight into its final position outdoors".
- * The shortlist modelled no exposure at all, so a greenhouse and a windowsill
- * were counted every direct sowing in the catalogue. Fourteen of the
- * thirty-five curated records state no other way of starting.
+ * refuses a direct sowing where the seed would not be going into its final
+ * position, and the shortlist modelled no exposure at all, so a windowsill was
+ * counted every direct sowing in the catalogue. Fourteen of the thirty-five
+ * curated records state no other way of starting.
  *
  * The gardener picked the crop, was never offered a sowing job for it, and had
- * no Done to press. A greenhouse on 15 April offered eight crops and the engine
- * built a sowing for none of them.
+ * no Done to press.
+ *
+ * **A greenhouse was on the wrong side of that line until 20 August 2026.** The
+ * gate was `exposure === 'outdoor'`, which was the enumeration's own wording
+ * repeated back, and it left a greenhouse offered nothing at all from June:
+ * every window under cover in this climate has shut by 19 April. The
+ * enumeration now says a bed under glass is a final position, so a greenhouse
+ * reads the same catalogue an open bed does and a windowsill is the one space
+ * these claims are still about.
  *
  * **No crop in the seeded garden hits any of it, because that bed is outdoors**,
  * so the visual harness cannot see this and neither can any test that was
@@ -227,13 +232,14 @@ describe('every crop a space that is not outdoors says it could grow', () => {
 });
 
 describe('a crop whose record states nothing but a direct sowing', () => {
-  it('is off the list of what could grow, in a greenhouse and indoors alike', () => {
+  it('is off the list of what could grow on a windowsill', () => {
     // Radish is the case a gardener would notice first: the quickest crop in the
-    // catalogue, offered by a greenhouse on every day of the year, and the
-    // engine refuses a direct sowing anywhere but outdoors.
+    // catalogue, and a dwelling holds no final position to sow it into. A
+    // greenhouse used to be here too, and 20 August 2026 is when it stopped
+    // being: see the block below.
     for (const today of DAYS) {
-      expect(couldGrowIn('greenhouse', today)).not.toContain('radish');
-      expect(sowingsReleasedFor('greenhouse', 'radish', today)).toStrictEqual([]);
+      expect(couldGrowIn('indoor', today)).not.toContain('radish');
+      expect(sowingsReleasedFor('indoor', 'radish', today)).toStrictEqual([]);
     }
   });
 
@@ -241,48 +247,89 @@ describe('a crop whose record states nothing but a direct sowing', () => {
     // Off the list of what could grow is not off the screen. The row says what is
     // true on every day of every year, which is that the seed goes into the
     // ground where it grows and this space is not the ground.
-    const row = struggleIn('greenhouse', '2027-06-01', 'radish');
+    //
+    // A windowsill reaches it through the crop rather than through the outlook
+    // today: radish answers `indoor_viable: 'no'`, which `struggleFor` refuses
+    // one row earlier. `sownOutdoorsOnlyLine` waits on the microgreen the
+    // enumeration reserves `indoor_viable: 'yes'` for, and its own doc says so.
+    const row = struggleIn('indoor', '2027-06-01', 'radish');
 
-    expect(row?.struggle?.kind).toBe('sown_outdoors_only');
-    expect(row?.reason).toContain('Sown outdoors only');
+    expect(row?.struggle?.kind).toBe('needs_to_be_outside');
+    expect(row?.reason).toContain('It needs to be outside');
   });
 
-  it('is a plant somebody else raised when the gardener grows it anyway', () => {
-    // The escape route's own control. There is no way to have this crop from
-    // seed in this space, so a gardener who takes it anyway is holding a tray,
-    // which is the same answer the two calendar refusals already give.
+  it('is a seed again in a greenhouse, which is the escape route it no longer needs', () => {
+    // The escape route's own control, from the other side. `SOWING_ROUTE_SHUT`
+    // turns a pick into a bought plant where there is no way to have the crop
+    // from seed, and until 20 August 2026 a greenhouse was in that state for
+    // every one of the fourteen direct-sowing-only records. It now sows them.
+    //
+    // The mapping from `sown_outdoors_only` to a bought plant is unchanged and
+    // is claimed directly in `garden/add-planting.test.ts`, which is where it
+    // belongs now that no curated crop reaches that row.
     const struggle = struggleIn('greenhouse', '2027-06-01', 'radish')?.struggle ?? null;
 
-    expect(sourceForPick(CATALOGUE['radish']!, struggle)).toBe('seedling');
+    expect(struggle).toBeNull();
+    expect(sourceForPick(CATALOGUE['radish']!, struggle)).toBe('seed');
   });
 });
 
-describe('a crop a greenhouse can start one of the two ways', () => {
+describe('a greenhouse bed', () => {
+  it('is offered every crop an open bed is, and the engine builds each one a sowing', () => {
+    // The change of 20 August 2026, through the gardener's own flow. A bed under
+    // glass is a final position, so the two spaces read the same catalogue on the
+    // same day; before it, a greenhouse offered 20, 4, 0 and 0 crops against the
+    // open bed's 33, 28, 22 and 5.
+    for (const today of DAYS) {
+      expect(couldGrowIn('greenhouse', today).slice().sort()).toStrictEqual(
+        couldGrowIn('outdoor', today).slice().sort(),
+      );
+    }
+  });
+
+  it('really is sown radish in June, which is the work it had none of', () => {
+    // The whole point, named. A greenhouse set up on 1 June was offered nothing
+    // at all and now gets the quickest crop in the catalogue, sown straight into
+    // the bed.
+    expect(couldGrowIn('greenhouse', '2027-06-01')).toContain('radish');
+    expect(sowingsReleasedFor('greenhouse', 'radish', '2027-06-01')).toContain('sow.direct');
+  });
+});
+
+describe('a crop a windowsill can start one of the two ways', () => {
   it('is offered while its window under cover is open, and a sowing really is built', () => {
-    // Basil sows both ways and the tray is the only one of them a greenhouse can
+    // Basil sows both ways and the tray is the only one of them a windowsill can
     // be offered. That window is open on 10 February.
-    expect(couldGrowIn('greenhouse', '2027-02-10')).toContain('basil');
-    expect(sowingsReleasedFor('greenhouse', 'basil', '2027-02-10')).toContain('sow.indoor');
+    expect(couldGrowIn('indoor', '2027-02-10')).toContain('basil');
+    expect(sowingsReleasedFor('indoor', 'basil', '2027-02-10')).toContain('sow.indoor');
   });
 
   it('is off that list once the tray window has shut, though the bed outside is open', () => {
     // The fault in one line. On 15 April basil's curated outdoor band is wide
     // open, which is what the shortlist read, and its window under cover shut on
-    // 5 April, which is the only one a greenhouse could ever have used.
+    // 5 April, which is the only one a windowsill could ever use.
     expect(couldGrowIn('outdoor', '2027-04-15')).toContain('basil');
-    expect(couldGrowIn('greenhouse', '2027-04-15')).not.toContain('basil');
-    expect(sowingsReleasedFor('greenhouse', 'basil', '2027-04-15')).toStrictEqual([]);
+    expect(couldGrowIn('indoor', '2027-04-15')).not.toContain('basil');
+    expect(sowingsReleasedFor('indoor', 'basil', '2027-04-15')).toStrictEqual([]);
   });
 
   it('is refused in the words the space makes true, and not in the calendar’s', () => {
     // Neither sentence an outdoor bed uses is true here. Basil's record does
     // claim a later sowing, so "no second sowing" would contradict it, and the
     // season it counts down was never the constraint.
-    const row = struggleIn('greenhouse', '2027-04-15', 'basil');
+    const row = struggleIn('indoor', '2027-04-15', 'basil');
 
     expect(row?.struggle?.kind).toBe('no_sowing_left');
     expect(row?.reason).toContain('Its window under cover has shut');
     expect(row?.reason).toContain('10 days ago');
+  });
+
+  it('keeps the bed under glass on the list, on the same day', () => {
+    // The half that changed. A greenhouse has both ways now, so the sentence
+    // above may not be said of one: its bed is open on 15 April and it is
+    // offered basil exactly as the open bed is.
+    expect(couldGrowIn('greenhouse', '2027-04-15')).toContain('basil');
+    expect(struggleIn('greenhouse', '2027-04-15', 'basil')).toBeUndefined();
   });
 });
 
@@ -297,19 +344,28 @@ describe('a windowsill', () => {
     expect(couldGrowIn('indoor', '2027-04-15')).toStrictEqual([]);
     expect(sowingsReleasedFor('indoor', 'basil', '2027-04-15')).toStrictEqual([]);
   });
-});
 
-describe('a greenhouse with nothing left to start', () => {
   it('says the year ran out rather than that nothing is curated', () => {
     // The cost, and the captain accepted its shape on 13 August 2026: a
     // shortlist that only offers what can still be sown will sometimes offer
-    // nothing. From 1 June every window under cover in this climate has shut and
-    // a direct sowing is not a thing this space can be offered, so the honest
-    // answer is that there is nothing left to sow.
-    const shortlist = listIn('greenhouse', '2027-06-01');
+    // nothing. A greenhouse said this on 1 June until 20 August 2026, and a
+    // dwelling is the space it is still true of.
+    const shortlist = listIn('indoor', '2027-06-01');
 
     expect(shortlist.offered).toStrictEqual([]);
     expect(shortlist.offeredNothingBecause).toBe('nothing_left_to_sow');
+  });
+});
+
+describe('a greenhouse in June', () => {
+  it('has a full week of work rather than nothing at all', () => {
+    // What the change is for, stated as the gardener meets it. On 1 June a
+    // greenhouse offered nothing and said the year had run out; it now offers
+    // the same eight crops an open bed does.
+    const shortlist = listIn('greenhouse', '2027-06-01');
+
+    expect(shortlist.offeredNothingBecause).toBeNull();
+    expect(shortlist.offered.length).toBe(listIn('outdoor', '2027-06-01').offered.length);
   });
 });
 

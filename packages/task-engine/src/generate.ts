@@ -9,9 +9,11 @@ import {
   WINDOW_BOUNDS_BY_FAMILY,
   addDays,
   assertNever,
+  canHoldAFinalPosition,
   differenceInDays,
   formatIsoDate,
   formatMeasurement,
+  isFinalPosition,
   lastUsableDate,
   parseIsoDate,
   type ForecastDay,
@@ -384,12 +386,46 @@ function sowDirectHold(
 }
 
 /**
+ * Whether this planting stands somewhere a seed could be sown where it grows.
+ *
+ * Two questions and neither one is the roof on its own. The space has to be
+ * able to hold a final position at all, which a dwelling cannot, and the
+ * container the planting sits in has to be one, which a windowsill tray is not.
+ * `canHoldAFinalPosition` and `isFinalPosition` in `@trellis/domain` are both
+ * halves, so the rule and the crop shortlist read one definition rather than
+ * two.
+ *
+ * A container the space does not have is not a final position either. The
+ * validator refuses such a candidate outright, and answering false here means
+ * the rule never builds one to be refused.
+ *
+ * @param context - The generation context, for the space and its containers.
+ * @param planting - The planting, for the container it names.
+ * @returns Whether a seed sown here would be sown where it grows.
+ */
+function sowsWhereItGrows(context: GenerationContext, planting: Planting): boolean {
+  const { space } = context;
+  if (!canHoldAFinalPosition(space.exposure)) return false;
+  const container = space.containers.find((row) => row.id === planting.container_id);
+  return container !== undefined && isFinalPosition(container.kind);
+}
+
+/**
  * Whether a direct sowing could ever be offered for this planting.
  *
  * Four facts about the planting and the space rather than about the season:
- * nothing is in the ground yet, it began as a seed, the space is outdoors, and
- * the record says the crop can be sown where it grows. None of them moves as
- * the year does, so they are settled before any date is read.
+ * nothing is in the ground yet, it began as a seed, the place it would go into
+ * is a final position, and the record says the crop can be sown where it grows.
+ * None of them moves as the year does, so they are settled before any date is
+ * read.
+ *
+ * **A bed under glass is a final position.** Until 20 August 2026 the third
+ * fact read `exposure === 'outdoor'`, which was `data/enums/propagation_method
+ * .yaml`'s own wording repeated back, and it left a greenhouse gardener with
+ * nothing to sow: every window under cover in the Minneapolis climate has shut
+ * by 19 April, and fourteen of the thirty-five curated records state no other
+ * way of starting. Gardeners really do sow radish straight into a greenhouse
+ * bed. The vocabulary was what was wrong, and it has been widened to say so.
  *
  * @param context - The generation context, for the space.
  * @param item - The planting and the curated record behind it.
@@ -400,7 +436,7 @@ function wantsDirectSowing(context: GenerationContext, item: ResolvedPlanting): 
   return (
     planting.status === 'planned' &&
     planting.source === 'seed' &&
-    context.space.exposure === 'outdoor' &&
+    sowsWhereItGrows(context, planting) &&
     crop.sowing.propagation_methods.includes('direct_sow')
   );
 }

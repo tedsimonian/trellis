@@ -22,6 +22,7 @@ import {
   stageKeySchema,
   supplyKindSchema,
   type ContainerKind,
+  type Exposure,
   type GrowingMedium,
   type ReadinessMark,
   type SupplyKind,
@@ -81,6 +82,64 @@ export const MEDIA_BY_CONTAINER_KIND: Readonly<Record<ContainerKind, readonly Gr
   grow_bag: ['soilless_potting_mix'],
   windowsill_tray: ['soilless_potting_mix'],
 };
+
+/**
+ * Whether a seed sown into this kind of container is already where it will grow.
+ *
+ * The question `direct_sow` turns on, and it is a property of the container
+ * rather than of the crop or of the roof over it, which is why it sits beside
+ * `MEDIA_BY_CONTAINER_KIND` and takes the same shape. A bed, a pot, a plastic
+ * container and a grow bag are all places a crop is grown on to harvest, and
+ * that is true under the open sky and under glass alike.
+ *
+ * A windowsill tray is the one kind that is not. Its own rationale in
+ * `data/enums/container_kind.yaml` calls it "a shallow indoor tray" and "the
+ * only container that suits microgreens and nothing that roots", so a seed sown
+ * into one is a seed waiting to be moved, which is `sow_indoor_transplant` and
+ * not this.
+ */
+const FINAL_POSITION_BY_CONTAINER_KIND: Readonly<Record<ContainerKind, boolean>> = {
+  ground: true,
+  raised_bed: true,
+  pot: true,
+  plastic_container: true,
+  grow_bag: true,
+  windowsill_tray: false,
+};
+
+/**
+ * Whether a seed sown into this container is in its final position.
+ *
+ * @param kind - What the container is.
+ * @returns True where the crop would be grown on to harvest in it.
+ */
+export function isFinalPosition(kind: ContainerKind): boolean {
+  return FINAL_POSITION_BY_CONTAINER_KIND[kind];
+}
+
+/**
+ * Whether a space of this exposure can hold a final position at all.
+ *
+ * The other half of the same question, asked of the space rather than of the
+ * container. Open ground and a greenhouse border are both somewhere a crop is
+ * grown to harvest, and `data/enums/exposure.yaml` already treats a greenhouse
+ * as "a first-class third model" joined to the weather tables rather than as a
+ * variety of indoors.
+ *
+ * A dwelling is the exception and it is refused deliberately rather than by
+ * omission. `exposure.yaml` says an indoor space "never joins the weather
+ * tables at all", the containers onboarding offers one are the three that stand
+ * on a sill or a table, and whether a crop produces anything there is a
+ * question the crop record answers for itself in `suitability.indoor_viable`.
+ * Sowing a carrot straight into a pot in a living room is not a thing the
+ * product should tell anybody to do.
+ *
+ * @param exposure - What the space is exposed to.
+ * @returns True where a seed sown in this space could be sown where it grows.
+ */
+export function canHoldAFinalPosition(exposure: Exposure): boolean {
+  return exposure !== 'indoor';
+}
 
 /**
  * What each fill is called in a sentence a gardener reads.
