@@ -25,14 +25,16 @@ import type {
  * module counts what moved as well as producing the new plan: the same decision
  * requires the gardener be told rather than have their plan quietly rewritten.
  *
- * A garden changing shape is one of the three things that rebuild a plan. The
+ * A garden changing shape is one of the four things that rebuild a plan. The
  * second is the weather moving on under it, which the captain settled on
  * 14 August 2026. The third is a seed going into the ground, which the captain
  * settled on 19 August 2026: a planting the gardener has just sown is `active`,
- * and that is the state almost every rule in the engine generates from. All
- * three are the same replay, and they differ only in what the season says about
- * itself afterwards; `reforecastSeason` and `resownSeason` at the foot of this
- * file are the two that say nothing.
+ * and that is the state almost every rule in the engine generates from. The
+ * fourth is the gardener saying what a plant looks like, which moves it along
+ * its own spine and opens the work its new stage asks for. All four are the same
+ * replay, and they differ only in what the season says about itself afterwards;
+ * `reforecastSeason`, `resownSeason` and `restagedSeason` at the foot of this
+ * file are the three that say nothing.
  *
  * Everything here is pure. `use-season.tsx` holds the result;
  * `onboarding/use-onboarding.ts` fetches the forecast a new space plans
@@ -279,16 +281,17 @@ export function replannedSeason(input: GrownGardenInput): WireSeededSeason {
 }
 
 /**
- * The plan rebuilt with nothing said about it, which is what two of the three
+ * The plan rebuilt with nothing said about it, which is what three of the four
  * rebuilds are.
  *
  * The sentence the day says about a rebuild is written for something the
  * gardener added: "I have moved two jobs to fit your new space in." Weather
- * arriving is not something they did, and a seed going in is something they did
- * that the sentence has no noun for, so both of them leave the last account of a
- * rebuild exactly as it was rather than narrating a fresh count under words that
- * are not true of it. Writing a sentence for either is a question for the design
- * system, and this file must not answer it by inventing one.
+ * arriving is not something they did, and a seed going in and a plant growing on
+ * are things they did that the sentence has no noun for, so all three leave the
+ * last account of a rebuild exactly as it was rather than narrating a fresh count
+ * under words that are not true of it. Writing a sentence for any of them is a
+ * question for the design system, and this file must not answer it by inventing
+ * one.
  *
  * @param input - The stored season, every space, the crops, the weather and today.
  * @returns The season to store, carrying whatever account of a rebuild it had.
@@ -344,5 +347,37 @@ export function resownSeason(input: ReplanInput): WireSeededSeason {
  * @returns The season to store.
  */
 export function reforecastSeason(input: ReplanInput): WireSeededSeason {
+  return quietlyRebuilt(input);
+}
+
+/**
+ * The plan rebuilt around a plant the gardener has just looked at.
+ *
+ * The fourth rebuild, and the one the whole growth chain hangs on. Every curated
+ * record gates its second stage on something only a person standing in the
+ * garden can know, so a planting the gardener has answered about is at a stage
+ * the plan was never built for: thinning, staking, pinching, feeding and picking
+ * are all generated from a stage rather than from a date. Rebuilding is what
+ * turns that answer into work on the day.
+ *
+ * The whole garden and the shared weekly budget, for the reason `resownSeason`
+ * is the whole garden: the hour a week is the gardener's rather than the bed's,
+ * and a stage that has just opened four new jobs has to be able to move work in
+ * another bed rather than being added on top of a week that is already full.
+ *
+ * The stored forecast rather than a fresh one, and for the same reason again: a
+ * question about a plant is answered standing in front of the plant, which is
+ * where the signal is worst. `forecastStillReaches` in `season/sown.ts` is the
+ * guard, and it is the caller's to make.
+ *
+ * Nothing is said about it. The plan-moved sentence is written for something the
+ * gardener added and there is no card that writes one for a plant that grew, so
+ * this leaves the last account of a rebuild exactly as it was; see
+ * `quietlyRebuilt`.
+ *
+ * @param input - The stored season, every space, the crops, its own weather and today.
+ * @returns The season to store.
+ */
+export function restagedSeason(input: ReplanInput): WireSeededSeason {
   return quietlyRebuilt(input);
 }

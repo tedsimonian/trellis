@@ -282,6 +282,88 @@ const JUDGING_RIPENESS: TaskTechnique = {
 };
 
 /**
+ * The six questions that ask a gardener what their plant looks like.
+ *
+ * Every curated record gates its second stage on a `user_observation` and 125
+ * of those gates exist across the catalogue, so until something asked, no
+ * planting in any garden reached any stage past its first. `observe.ts` is the
+ * rule that asks and these are the words it asks in.
+ *
+ * **The question itself is the record's own and none of it is written here.**
+ * The prompt is curated, cited where a citation is possible, and held to design
+ * system amendments A5 and A6 by a gate in the crop schema. It arrives as the
+ * `observation` slot and it is the whole of the card body: six of the 125 fit
+ * the 48 character headline cap and the median is 66, so the prompt could never
+ * have been the headline, and shortening one to fit would be the product
+ * rewriting a cited field.
+ *
+ * **The headline is per stage, and it is an instruction rather than a second
+ * question.** Every other card in the catalogue heads itself with the job in the
+ * imperative, and the job here is to go and look. So the six read as the product
+ * already speaks, they name the plant because that is what tells one card on the
+ * day from another, and the question underneath them is the one that decides.
+ *
+ * **No diary pair, like the one confirmation beside them.** Answering a question
+ * is not something that happened in the garden. What a Yes does is move the
+ * plant along its own spine, which the Garden tab draws and which releases the
+ * work the next stage asks for; see `TaskTemplate.diary_headline`.
+ *
+ * **No technique.** The design system names six actions that carry one and
+ * looking at a plant is not among them.
+ */
+const STAGE_OBSERVATION_HEADLINES: Readonly<Record<string, string>> = {
+  'observe.confirm.germinated': 'Look for the first {plant_name} shoots',
+  'observe.confirm.seedling': 'Look at the {plant_name} seedlings',
+  'observe.confirm.vegetative': 'Look at how the {plant_name} is growing',
+  'observe.confirm.flowering': 'Look for flowers on the {plant_name}',
+  'observe.confirm.fruiting': 'Look for fruit on the {plant_name}',
+  'observe.confirm.harvest': 'Check whether the {plant_name} is ready',
+};
+
+/**
+ * One of the six, built from its headline.
+ *
+ * Built rather than written out six times, because everything except the
+ * headline is identical: the same curated question fills the body, the same
+ * three lines explain what each answer settles, and the same criterion says what
+ * answering buys. Six copies of that would be six places for one sentence to
+ * drift, and the clone detector would be right to say so.
+ *
+ * @param id - The template identifier, which `observe.ts` maps a stage to.
+ * @returns The template.
+ */
+function stageObservationTemplate(id: string): TaskTemplate {
+  const headline = STAGE_OBSERVATION_HEADLINES[id];
+  if (headline === undefined) {
+    throw new Error(`No headline is written for the stage question ${id}.`);
+  }
+  return {
+    id,
+    family: 'observe.confirm',
+    required_slots: ['plant_name', 'container_label', 'observation'],
+    measurement_slots: {},
+    headline,
+    // The curated prompt and nothing else. A sentence of the product's own
+    // beside it would push the longest of the 125 past the card body's cap, and
+    // the plant is already named in the headline and the place in the
+    // instructions below.
+    card_body: '{observation}',
+    instructions: [
+      'Go and look at the {plant_name} in the {container_label}, and answer what you see.',
+      '{observation}',
+      'If it is there, the plant moves on and the work its new stage needs starts arriving on your day.',
+      'If it is not there yet, say so. Nothing is wrong and nothing is late: I will ask again in a few days rather than deciding either way on my own.',
+      'Nothing else about this plant moves until one of the two is answered, which is why it is worth the walk.',
+    ].join('\n'),
+    success_criterion:
+      'The plant stands where you say it stands rather than where an average one would, and the jobs its stage asks for arrive on the day they are due.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  };
+}
+
+/**
  * The template catalogue.
  *
  * Written in the same plain register the product speaks in. No dash longer than
@@ -1277,6 +1359,9 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     safety_critical: false,
     fallback_clauses: {},
   },
+  // The six that ask what a plant looks like, last in the catalogue because
+  // they were the last to be written. See `stageObservationTemplate`.
+  ...Object.keys(STAGE_OBSERVATION_HEADLINES).map(stageObservationTemplate),
 ];
 
 /**

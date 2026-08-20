@@ -20,6 +20,7 @@ import { SignInScreen } from './screens/sign-in-screen';
 import { takeLandingNote } from './sign-in/landing-note';
 import { useForecastRefresh } from './season/use-forecast-refresh';
 import { useGrowingPlants } from './season/use-growth';
+import { useObservedPlantings } from './season/use-observed';
 import { useSownPlantings } from './season/use-sown';
 import { SystemBars } from './system-bars';
 import { ThemeProvider, useScheme, useThemed } from './theme';
@@ -230,6 +231,24 @@ function SownPlantings(): null {
 }
 
 /**
+ * The plants the gardener has just looked at, wherever they answered.
+ *
+ * A component that draws nothing, for the reason `ForecastRefresh` is one: the
+ * question is about the app rather than about a screen. A question about a plant
+ * is answered on the day and again from the task detail view behind it, and the
+ * answer is the only thing in the product that can move a plant past its first
+ * stage, so it has to reach the season wherever it was given.
+ *
+ * It sits beside `SownPlantings` and reads the same two stores. See
+ * `season/use-observed.ts`, which is the wiring, and `season/observed.ts`, which
+ * is the rule.
+ */
+function ObservedPlantings(): null {
+  useObservedPlantings();
+  return null;
+}
+
+/**
  * The plants growing on, wherever the gardener is.
  *
  * A component that draws nothing, for the reason `ForecastRefresh` is one: the
@@ -327,6 +346,7 @@ function SignedIn({ session }: { readonly session: Session }): React.JSX.Element
         <PushRegistration />
         <SeasonProvider>
           <SownPlantings />
+          <ObservedPlantings />
           <GrowingPlants />
           <ForecastRefresh />
           <GardenCatchUp />

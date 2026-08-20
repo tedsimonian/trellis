@@ -28,6 +28,11 @@ function declined(taskId: string, answeredOn: string): AnswerLog[number] {
   return stamp({ answer: 'declined', taskId, answeredOn }, HEARD_AT);
 }
 
+/** The gardener looking and saying the thing is not there yet. */
+function notYet(taskId: string, answeredOn: string): AnswerLog[number] {
+  return stamp({ answer: 'not-yet', taskId, answeredOn }, HEARD_AT);
+}
+
 describe('the answer log', () => {
   it('keeps the day the work happened apart from the day we heard about it', () => {
     const record = done('job-basil', '2026-08-09');
@@ -61,6 +66,44 @@ describe('the answer log', () => {
         '[{"answer":"not-today","taskId":"x","answeredOn":"2026-08-12","effectiveOn":"2026-08-12","occurredAt":"z"}]',
       ),
     ).toEqual([]);
+    // Nor has a look at a plant a day the work happened on. Nothing happened:
+    // the gardener went and looked, and the thing was not there.
+    expect(
+      answersFrom(
+        '[{"answer":"not-yet","taskId":"x","answeredOn":"2026-08-12","effectiveOn":"2026-08-12","occurredAt":"z"}]',
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe('the fourth answer', () => {
+  it('is kept as itself, because it is neither of the other two', () => {
+    // "Not yet" is not a decline: the gardener has refused nothing and the
+    // question will be asked again. It is not a deferral either: they did the
+    // job, which was to go and look. Reading it as either would lose the one
+    // thing it says, which is that the plant has not got there.
+    const log = withAnswer([], notYet('question-shoots', '2026-08-12'));
+
+    expect(log[0]?.answer).toBe('not-yet');
+    expect(answersFrom(JSON.stringify(log))).toEqual(log);
+  });
+
+  it('carries no day the work happened, because nothing happened', () => {
+    expect(notYet('question-shoots', '2026-08-12')).not.toHaveProperty('effectiveOn');
+  });
+
+  it('settles the card, so the gardener is not asked again the next morning', () => {
+    // The whole of what it is for. The engine raises the question again when the
+    // window it set runs out, which is days rather than tomorrow.
+    const log = [notYet('question-shoots', '2026-08-09')];
+
+    expect([...settledBefore(log, '2026-08-12')]).toStrictEqual(['question-shoots']);
+  });
+
+  it('files nothing in the diary, because there is nothing to write down', () => {
+    const log = [notYet('question-shoots', '2026-08-09')];
+
+    expect(completions(log)).toStrictEqual([]);
   });
 });
 

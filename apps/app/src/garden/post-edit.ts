@@ -1,8 +1,9 @@
-import type { SpacePurpose } from '@trellis/domain';
+import type { SpacePurpose, StageKey } from '@trellis/domain';
 
 import { supabase } from '../supabase';
 
 import type {
+  AdvancePlantingStageCall,
   SetContainerLabelCall,
   SetPlantingCountCall,
   SetPlantingCoverCall,
@@ -12,9 +13,9 @@ import type {
 } from './publish-edit';
 
 /**
- * The six calls a change to a garden makes, against the real database.
+ * The seven calls a change to a garden makes, against the real database.
  *
- * All six are `SECURITY DEFINER` functions that take the profile from the
+ * All seven are `SECURITY DEFINER` functions that take the profile from the
  * session, because the signed-in role holds no UPDATE privilege on
  * `garden_spaces`, `containers` or `plantings` at all. The phone therefore does not write a
  * row; it names one and the function decides, checking in the same statement
@@ -26,12 +27,12 @@ import type {
  * nothing here that a builder in `@trellis/db/garden` already describes and
  * nothing that could drift from it; see
  * `0022_changing_a_bed_and_its_plants.sql`, `0023_a_seed_in_the_ground.sql`,
- * `0024_how_a_planting_was_started.sql` and
- * `0025_what_a_gardener_calls_a_bed.sql`.
+ * `0024_how_a_planting_was_started.sql`, `0025_what_a_gardener_calls_a_bed.sql`
+ * and `0026_what_a_plant_looks_like.sql`.
  */
 
 /**
- * How long any of the six may take before it is abandoned.
+ * How long any of the seven may take before it is abandoned.
  *
  * The same ten seconds the garden write, the plant write and the town lookup are
  * given, because all of them are one round trip to the same hosted service over
@@ -133,6 +134,38 @@ export const postPlantingSown: SetPlantingSownCall = async (
 ) => {
   const { error } = await supabase
     .rpc('set_planting_sown', { p_planting: plantingId, p_on: startedAt })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+/**
+ * Tells the account how far one plant has got.
+ *
+ * The stage the gardener's own answer put it on, and the day they looked, as the
+ * instant the column holds; `publish-edit.ts` is where the one turns into the
+ * other. The function moves a plant that is standing behind that stage and
+ * answers a claim at or behind where it already stands without writing, so a
+ * phone that sends again after being out of signal is answered rather than
+ * refused. It refuses a plant the account still holds as only chosen, which
+ * leaves the answer owed until the sowing beside it lands; see
+ * `0026_what_a_plant_looks_like.sql`.
+ *
+ * @param plantingId - The `plantings` row, by the identity the database minted.
+ * @param stageKey - The stage it is standing on.
+ * @param enteredAt - The instant it reached that stage.
+ * @returns Whatever Supabase said about it.
+ */
+export const postPlantingStage: AdvancePlantingStageCall = async (
+  plantingId: string,
+  stageKey: StageKey,
+  enteredAt: string,
+) => {
+  const { error } = await supabase
+    .rpc('advance_planting_stage', {
+      p_planting: plantingId,
+      p_to: stageKey,
+      p_on: enteredAt,
+    })
     .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
   return { error };
 };

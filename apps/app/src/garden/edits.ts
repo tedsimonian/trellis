@@ -1,4 +1,4 @@
-import type { Container, GardenSpace, Planting, SpacePurpose } from '@trellis/domain';
+import type { Container, GardenSpace, Planting, SpacePurpose, StageKey } from '@trellis/domain';
 
 /**
  * Everything about a garden the gardener already has that the account has not
@@ -29,6 +29,13 @@ import type { Container, GardenSpace, Planting, SpacePurpose } from '@trellis/do
  * folded into the season the moment the answer is given. All this module sees is
  * the planting standing `active` where it stood `planned`.
  *
+ * A plant reaching its next stage is the sixth, and it came by that same road.
+ * Every curated record gates its second stage on something only a person
+ * standing in the garden can know, so the gardener answering a question about
+ * the plant is the only event that can move one; `season/observed.ts` folds it
+ * into the season and all this module sees is the stage the planting stands on.
+ * See `0026_what_a_plant_looks_like.sql`.
+ *
  * **A change is a value that moved, never a value that appeared.** A bed or a
  * plant the app has not seen before was written whole by the flow that added it,
  * which is `add_space` or `add_planting`, so restating its answers here would be
@@ -44,8 +51,8 @@ import type { Container, GardenSpace, Planting, SpacePurpose } from '@trellis/do
  * tells it apart from a plant the account has never been told about at all; see
  * `0024_how_a_planting_was_started.sql`.
  *
- * **A seed in the ground is the one answer that is never taken as read**, and
- * the reason is the sentence above. Every planting is written into the account
+ * **A seed in the ground and the stage a plant stands on are the two answers
+ * that are never taken as read**, and the reason is the sentence above. Every planting is written into the account
  * `planned`, whichever flow wrote it, because that is the status it carries at
  * the moment it is written. So the account holding one as `active` is something
  * only a send can establish, and `knownAfter` never seeds it from the garden.
@@ -62,6 +69,18 @@ import type { Container, GardenSpace, Planting, SpacePurpose } from '@trellis/do
  * rather than paying for the rest. It also heals a garden the two copies had
  * already drifted apart on, which every garden a phone answered before this
  * existed has.
+ *
+ * The stage pays the same price for the same reason, and one more besides. A
+ * plant is written into the account standing on the stage it stood on when the
+ * row was written, so the account's copy is right at that moment and says
+ * nothing about what the gardener has seen since. Taking it as read would mean
+ * a garden that came back after a reinstall put a fruiting tomato back on
+ * `sown` and asked whether its shoots were up, which is the product forgetting
+ * something the gardener told it. So the account holding a plant anywhere but
+ * where it was written is something only a send can establish, and a plant that
+ * has not moved costs one request that writes nothing;
+ * `advance_planting_stage` answers a claim at or behind where the plant already
+ * stands rather than refusing it.
  *
  * **What the account is known to hold is what was sent, not what was read.**
  * Nothing polls, and a change that could not be sent stays owed rather than
@@ -126,6 +145,23 @@ export type GardenEdit =
        * day `season/sown.ts` already put on the planting.
        */
       readonly on: string;
+    }
+  | {
+      readonly kind: 'stage';
+      /** The space the plant stands in, which is what names the row. */
+      readonly spaceId: string;
+      /** The plant that moved on, by the identifier the device knows it by. */
+      readonly plantingId: string;
+      /** The stage it is standing on now. */
+      readonly stageKey: StageKey;
+      /**
+       * The day it reached that stage, as `YYYY-MM-DD`.
+       *
+       * The day the gardener looked, which is the day `season/observed.ts` put
+       * on the planting, and the day every `elapsed_days` gate on the rest of
+       * its spine counts from.
+       */
+      readonly on: string;
     };
 
 /** The answers a garden states about itself, which a row is written whole with. */
@@ -165,6 +201,15 @@ export interface PublishedAnswers extends GardenAnswers {
    * the top of this file.
    */
   readonly sown: Readonly<Record<string, string>>;
+  /**
+   * The stage each plant is known to be standing on in the account.
+   *
+   * Never taken from the garden, only from a send that landed; see the note at
+   * the top of this file. An entry is the last stage the account was told, so a
+   * plant that has moved twice since is owed one send that carries the head of
+   * the two rather than both.
+   */
+  readonly stages: Readonly<Record<string, StageKey>>;
 }
 
 /** Nothing known, which is what a run that has never seen the garden starts with. */
@@ -174,6 +219,7 @@ export const NOTHING_PUBLISHED: PublishedAnswers = {
   counts: {},
   covers: {},
   sown: {},
+  stages: {},
 };
 
 /**
@@ -332,6 +378,39 @@ function sownOwed(
 }
 
 /**
+ * The stage this plant owes the account, or nothing.
+ *
+ * A plant that is not in the ground owes nothing, because it has not reached
+ * anything and `advance_planting_stage` refuses a claim about one. Nor does a
+ * plant already standing where the account was last told it stands.
+ *
+ * Everything else is owed, including a plant that has never moved off the stage
+ * it was written on. That costs one request that writes nothing and it buys the
+ * thing the note at the top of this file is about: the account holding a plant
+ * anywhere is something a send said rather than something this file assumed.
+ *
+ * @param space - The space it stands in.
+ * @param planting - The plant.
+ * @param known - What the account is known to hold.
+ * @returns The edit, or null.
+ */
+function stageOwed(
+  space: GardenSpace,
+  planting: Planting,
+  known: PublishedAnswers,
+): GardenEdit | null {
+  if (planting.status !== 'active') return null;
+  if (known.stages[planting.id] === planting.current_stage_key) return null;
+  return {
+    kind: 'stage',
+    spaceId: space.id,
+    plantingId: planting.id,
+    stageKey: planting.current_stage_key,
+    on: planting.stage_entered_on,
+  };
+}
+
+/**
  * Where this plant was started, if the account has not heard it yet.
  *
  * A plant the account has never been told about owes nothing, because it was
@@ -358,13 +437,16 @@ function coverOwed(
 }
 
 /**
- * What one plant owes the account: the seed going in, where it went, the count.
+ * What one plant owes: the seed going in, where it went, how far it has got,
+ * and the count.
  *
  * The seed first, because it is the thing that happened; where it went beside
- * it, because the same answer establishes both; and the count last, because it
- * is a correction to a plant that is already there. Answers about one plant
- * reach the account in the order they are listed here, and the order they are
- * listed in is the order they happened in.
+ * it, because the same answer establishes both; the stage after them, because
+ * the account refuses a stage on a plant it still holds as only chosen, so the
+ * seed has to land first; and the count last, because it is a correction to a
+ * plant that is already there. Answers about one plant reach the account in the
+ * order they are listed here, and the order they are listed in is the order
+ * they happened in.
  *
  * @param space - The space it stands in.
  * @param planting - The plant.
@@ -379,12 +461,13 @@ function plantOwes(
   return [
     sownOwed(space, planting, known),
     coverOwed(space, planting, known),
+    stageOwed(space, planting, known),
     countOwed(space, planting, known),
   ];
 }
 
 /**
- * Whichever of the five a space owes, in the order a garden is read in.
+ * Whichever of the six a space owes, in the order a garden is read in.
  *
  * What the gardener calls the bed first, then what they call each thing in it,
  * then what the bed is for, then the plants. The two names lead because they are
@@ -439,6 +522,8 @@ function withPublishedEdit(known: PublishedAnswers, edit: GardenEdit): Published
       return { ...known, covers: { ...known.covers, [edit.plantingId]: edit.raisedUnderCover } };
     case 'sown':
       return { ...known, sown: { ...known.sown, [edit.plantingId]: edit.on } };
+    case 'stage':
+      return { ...known, stages: { ...known.stages, [edit.plantingId]: edit.stageKey } };
   }
 }
 
@@ -498,5 +583,9 @@ export function knownAfter(
     // written into the account `planned` whichever flow wrote it, so the
     // account holding a seed in the ground is something only a send says.
     sown: known.sown,
+    // The same, and for the second reason the note at the top of this file
+    // gives: a plant is written into the account standing where it stood then,
+    // which says nothing about what the gardener has seen since.
+    stages: known.stages,
   });
 }

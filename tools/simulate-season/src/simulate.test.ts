@@ -1,4 +1,4 @@
-import { confirmationOpportunityDays } from '@trellis/task-engine';
+import { confirmationOpportunityDays, isStageObservation } from '@trellis/task-engine';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -266,7 +266,12 @@ describe('the whole season', () => {
 
   it('asks about a missed job, and asks about it once', () => {
     const result = simulateSeason({ ...base, behaviour: 'realistic', seed: 'trellis' });
-    const questions = result.resolutions.filter((entry) => entry.family === 'observe.confirm');
+    // The family holds two questions now and only one of them is about a job.
+    // Told apart by the template rather than by whether a subject is there,
+    // because that is the table the engine and the app both read.
+    const questions = result.resolutions.filter(
+      (entry) => entry.family === 'observe.confirm' && !isStageObservation(entry.task.template_id),
+    );
 
     expect(questions.length).toBeGreaterThan(0);
     // One question per missed job and never a second, which is what the ask band
@@ -278,11 +283,53 @@ describe('the whole season', () => {
     expect(subjects).not.toContain(null);
   });
 
-  it('asks nobody anything when the gardener does everything', () => {
+  it('asks nobody about a missed job when the gardener does everything', () => {
     // The diligent profile answers every task on the day it appears, so no
     // window ever closes with nothing said and there is no gap to ask about.
     const result = simulateSeason({ ...base, behaviour: 'diligent', seed: 'trellis' });
+    const missed = result.resolutions.filter(
+      (entry) => entry.family === 'observe.confirm' && !isStageObservation(entry.task.template_id),
+    );
 
-    expect(result.resolutions.some((entry) => entry.family === 'observe.confirm')).toBe(false);
+    expect(missed).toStrictEqual([]);
+  });
+
+  it('asks what the plants look like, and grows them when it is told', () => {
+    // The other half of the family, and the one the whole growth chain hangs on.
+    // Every curated record gates its second stage on a look, so a run that never
+    // asked would carry every plant to the first stage of its own spine and stop
+    // there; that is what a whole simulated season measured before this existed.
+    const result = simulateSeason({ ...base, behaviour: 'diligent', seed: 'trellis' });
+    const asked = result.resolutions.filter((entry) => isStageObservation(entry.task.template_id));
+
+    expect(asked.length).toBeGreaterThan(0);
+    // Answered rather than left standing, and each stage of each plant asked
+    // about once: a plant that never moved would be asked again every time the
+    // window ran out.
+    expect(asked.every((entry) => entry.outcome === 'completed')).toBe(true);
+    const stages = asked.map(
+      (entry) => `${entry.task.planting_id ?? ''}:${entry.task.template_id}`,
+    );
+    expect(new Set(stages).size).toBe(stages.length);
+  });
+
+  it('leaves the garden standing where the gardener says it stands', () => {
+    // The measurement behind the whole change. A plant that nobody looks at
+    // stops at the first stage of its own spine, because that is where every
+    // curated record's `user_observation` sits, and sixteen of the engine's
+    // nineteen rules are gated on a stage. This is the run showing one plant
+    // crossing that gate on an answer.
+    const before = base.spaces.flatMap((space) =>
+      space.plantings.filter((one) => one.current_stage_key === 'seedling'),
+    );
+    expect(before.length).toBeGreaterThan(0);
+
+    const result = simulateSeason({ ...base, behaviour: 'diligent', seed: 'trellis' });
+    const after = result.spaces.flatMap((space) => space.plantings);
+
+    for (const planting of before) {
+      const grown = after.find((one) => one.id === planting.id);
+      expect(grown?.current_stage_key).not.toBe(planting.current_stage_key);
+    }
   });
 });

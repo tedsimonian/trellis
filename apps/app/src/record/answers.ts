@@ -9,18 +9,31 @@ import { z } from 'zod';
  * reads, and the instant we heard about it, which only the audit trail keeps.
  * The gap between the two is the app's business and is never shown to anybody.
  *
- * Three kinds of answer, and two of them are facts about the garden.
+ * Four kinds of answer, and three of them are facts about the garden.
  * `Done` says the work happened, so it carries the day it happened on and it
  * files a diary entry. `Declined` says it did not happen and will not, which is
  * `user_declined` in `data/enums/status_reason.yaml` and is the one answer only
- * the confirmation card can collect. `Not today` is the deferral that makes a
- * one-at-a-time screen tolerable: nothing has been decided, so there is nothing
- * to file, and it is scoped to the day it was given rather than to the task for
- * ever.
+ * the confirmation card can collect. `Not yet` is what a gardener says when they
+ * went and looked at a plant and the thing they were asked about was not there.
+ * `Not today` is the deferral that makes a one-at-a-time screen tolerable:
+ * nothing has been decided, so there is nothing to file, and it is scoped to the
+ * day it was given rather than to the task for ever.
  *
- * The difference between the second and the third is the difference between a
+ * The difference between the second and the fourth is the difference between a
  * fact and a silence, and it is the whole reason the engine asks. A deferral
  * says nothing about what happened; a decline says the job is over.
+ *
+ * **`Not yet` is neither of those, which is why it is a fourth answer rather
+ * than a reading of one of them.** It arrived with the surface that asks what a
+ * plant looks like, on 20 August 2026, and it is the commonest honest answer to
+ * "can you see shoots". A decline would close the record for good, and a seed
+ * that has not come up is not a closed record: it will come up, and the question
+ * has to be asked again. A deferral would file nothing, which throws away a
+ * gardener saying they walked out and looked. So it settles the occurrence in
+ * front of them, exactly as a decline does, and it means the opposite of one: it
+ * says the plant is where the record already thinks it is. The engine raises the
+ * question again on its own cadence, which is the crop's own stage band; see
+ * `packages/task-engine/src/observe.ts`.
  *
  * The store is the device, one key for the whole log rather than one per day,
  * because the diary reads across days and a day-keyed store cannot answer it.
@@ -34,7 +47,7 @@ import { z } from 'zod';
  */
 
 /** How the gardener answered one job. Every answer advances the stack. */
-export type Answer = 'done' | 'declined' | 'not-today';
+export type Answer = 'done' | 'declined' | 'not-today' | 'not-yet';
 
 /** A calendar date, which is the only form the day the work happened is kept in. */
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/u;
@@ -91,10 +104,28 @@ const deferralSchema = z.strictObject({
 });
 export type Deferral = z.infer<typeof deferralSchema>;
 
+/**
+ * The gardener looked, and what they were asked about was not there.
+ *
+ * It carries no `effectiveOn` for the reason a decline does not: nothing
+ * happened on any day. What it carries is the day they looked, which is
+ * `answeredOn`, and that is the whole fact: on this day, this plant had not got
+ * there yet. It files no diary entry, because looking at a plant is not
+ * something that happened in the garden.
+ */
+const notYetSchema = z.strictObject({
+  answer: z.literal('not-yet'),
+  taskId: z.string().min(1),
+  answeredOn: z.string().regex(ISO_DATE),
+  occurredAt: z.string().min(1),
+});
+export type NotYet = z.infer<typeof notYetSchema>;
+
 const answerRecordSchema = z.discriminatedUnion('answer', [
   completionSchema,
   declineSchema,
   deferralSchema,
+  notYetSchema,
 ]);
 
 /** One answer, as it is stored. */
@@ -109,7 +140,10 @@ export type AnswerRecord = z.infer<typeof answerRecordSchema>;
  * more inside the thing that writes the log.
  */
 export type AnswerDraft =
-  Omit<Completion, 'occurredAt'> | Omit<Decline, 'occurredAt'> | Omit<Deferral, 'occurredAt'>;
+  | Omit<Completion, 'occurredAt'>
+  | Omit<Decline, 'occurredAt'>
+  | Omit<Deferral, 'occurredAt'>
+  | Omit<NotYet, 'occurredAt'>;
 
 /**
  * The answer with the moment we heard about it on it.
@@ -180,13 +214,22 @@ export type Answers = Readonly<Record<string, Answer>>;
  * it is false here: a deferred job is exactly the job the carry-forward exists
  * for, and it must come back the next morning and ask again.
  *
- * Exhaustive over `Answer`, so a fourth answer fails to compile here rather than
+ * `Not yet` settles, and it is the one entry here worth arguing about. It closes
+ * the occurrence and not the question: the gardener has answered the card in
+ * front of them and it has to leave the day, and the engine raises the same
+ * question again once the window it set has run out. Leaving it open instead
+ * would put the same card back the next morning under somebody who had already
+ * walked out and looked at the plant, which is the nagging the design system's
+ * confirmation card is written against.
+ *
+ * Exhaustive over `Answer`, so a fifth answer fails to compile here rather than
  * quietly deciding it settles nothing.
  */
 const SETTLES: Readonly<Record<Answer, boolean>> = {
   done: true,
   declined: true,
   'not-today': false,
+  'not-yet': true,
 };
 
 /**
@@ -222,10 +265,11 @@ export function settledBefore(log: AnswerLog, date: string): ReadonlySet<string>
 /**
  * The answers that apply to one day of the season.
  *
- * A completion and a decline apply whatever day they are looked at from, because
- * each of them settles what happened. A deferral applies only on the day it was
- * given, because putting a job off until tomorrow is not putting it off for
- * ever, and the design system is explicit that nothing is silently re-queued.
+ * A completion, a decline and a not-yet apply whatever day they are looked at
+ * from, because each of them settles what the gardener saw. A deferral applies
+ * only on the day it was given, because putting a job off until tomorrow is not
+ * putting it off for ever, and the design system is explicit that nothing is
+ * silently re-queued.
  *
  * @param log - The whole log.
  * @param date - The day being shown, in `YYYY-MM-DD` form.

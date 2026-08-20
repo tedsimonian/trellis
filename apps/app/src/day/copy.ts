@@ -1037,6 +1037,27 @@ export const CONFIRMATION_LABELS = {
   didNot: 'I did not',
 } as const;
 
+/**
+ * The two answers to what a plant looks like, most to least.
+ *
+ * The same rule as the pair above, applied to the other question the engine
+ * asks. The card already carries the question in the crop record's own words, so
+ * neither answer repeats it, and both are words a gardener would say standing
+ * over the bed.
+ *
+ * Neither of them is a "no". `voice-confirmation.html` bans "Yes / No / Not
+ * sure" by name, and the ban is about what the middle one means rather than
+ * about the count: a control that settles nothing is the failure. These two both
+ * settle something. The first says the plant has got there, which moves it on;
+ * the second says it has not got there yet, which is a fact about a plant still
+ * coming rather than a refusal to answer, and it is why `record/answers.ts`
+ * carries a fourth answer at all.
+ */
+export const OBSERVATION_LABELS = {
+  seen: 'I can see it',
+  notYet: 'Not yet',
+} as const;
+
 /** The four destinations, in the order the tab bar draws them. */
 export const TAB_LABELS = {
   tasks: 'Tasks',

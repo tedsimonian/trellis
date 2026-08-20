@@ -30,6 +30,7 @@ import {
 } from './identities';
 import {
   publishEdits,
+  type AdvancePlantingStageCall,
   type EditWriteSteps,
   type SetContainerLabelCall,
   type SetPlantingCountCall,
@@ -217,6 +218,18 @@ function setCountOver(db: ProbeDatabase): SetPlantingCountCall {
 function setSownOver(db: ProbeDatabase): SetPlantingSownCall {
   return async (plantingId, startedAt) => {
     await db.query(`SELECT set_planting_sown($1::uuid, $2::timestamptz);`, [plantingId, startedAt]);
+    return { error: null };
+  };
+}
+
+/** `advance_planting_stage`, called the way the phone calls it. */
+function advanceStageOver(db: ProbeDatabase): AdvancePlantingStageCall {
+  return async (plantingId, stageKey, enteredAt) => {
+    await db.query(`SELECT advance_planting_stage($1::uuid, $2::stage_key, $3::timestamptz);`, [
+      plantingId,
+      stageKey,
+      enteredAt,
+    ]);
     return { error: null };
   };
 }
@@ -552,6 +565,74 @@ function sownIn(space: GardenSpace, plantingId: string, on: string): GardenSpace
   };
 }
 
+/** The day the gardener looked at their plant and could see shoots. */
+const LOOKED_ON = '2026-08-18';
+
+/**
+ * The same garden with one plant standing further along, as `season/observed.ts`
+ * leaves it.
+ *
+ * The stage and the day it was reached, which is the whole of what answering a
+ * question about a plant changes. The rule that derives it from the answer log
+ * is `season/observed.ts` and it is proved in `season/observed.test.ts`; this is
+ * the garden it hands on.
+ *
+ * @param space - The bed, as the device's own copy holds it.
+ * @param plantingId - The plant the gardener looked at.
+ * @param stageKey - The stage they say it has reached.
+ * @param on - The day they looked.
+ * @returns The bed, with that plant standing there.
+ */
+function grownIn(
+  space: GardenSpace,
+  plantingId: string,
+  stageKey: 'germinated' | 'seedling',
+  on: string,
+): GardenSpace {
+  return {
+    ...space,
+    plantings: space.plantings.map((planting) =>
+      planting.id === plantingId
+        ? { ...planting, current_stage_key: stageKey, stage_entered_on: on }
+        : planting,
+    ),
+  };
+}
+
+/**
+ * Every arrival the account has logged for the one plant in a bed, oldest first.
+ *
+ * Read as the owning role and never as the gardener, because the signed-in role
+ * holds no privilege at all on `planting_stage_events` and is not meant to: the
+ * reader that will choose its read privilege is the diary's first-of-the-year
+ * badge and nothing builds it yet. The session is put back afterwards, so a case
+ * carries on as the gardener it signed in as.
+ *
+ * @param db - The database.
+ * @param spaceName - The bed the plant stands in.
+ * @param gardener - The profile to sign back in as.
+ * @returns The arrivals, oldest first.
+ */
+async function arrivalsLoggedFor(
+  db: ProbeDatabase,
+  spaceName: string,
+  gardener: string,
+): Promise<readonly { readonly from: string | null; readonly to: string; readonly on: string }[]> {
+  await db.exec(`RESET ROLE;`);
+  const rows = await db.query<{ from: string | null; to: string; on: string }>(
+    `SELECT e.from_stage::text AS "from", e.to_stage::text AS "to",
+            e.effective_at::date::text AS "on"
+       FROM planting_stage_events e
+       JOIN plantings p ON p.id = e.planting_id
+       JOIN garden_spaces s ON s.id = p.garden_space_id
+      WHERE s.name = $1
+      ORDER BY e.effective_at, e.id;`,
+    [spaceName],
+  );
+  await signIn(db, gardener);
+  return rows.rows;
+}
+
 /** The calls a phone with no signal at all makes, which land nothing. */
 function unreachable(device: Device): EditWriteSteps {
   const refused = (): Promise<{ error: { message: string } }> =>
@@ -567,6 +648,7 @@ function unreachable(device: Device): EditWriteSteps {
     setPurpose: refused,
     setCount: refused,
     setSown: refused,
+    setStage: refused,
     setCover: refused,
   };
 }
@@ -621,6 +703,7 @@ function editStepsOver(db: ProbeDatabase, device: Device): EditWriteSteps {
     setPurpose: setPurposeOver(db),
     setCount: setCountOver(db),
     setSown: setSownOver(db),
+    setStage: advanceStageOver(db),
     setCover: setCoverOver(db),
   };
 }
@@ -1015,6 +1098,11 @@ describe('a seed the gardener put in the ground', () => {
     const owed = editsOwed([growing], knownAfter([space], NOTHING_PUBLISHED, []));
     expect(owed).toStrictEqual([
       { kind: 'sown', spaceId: space.id, plantingId: chosen.id, on: SOWN_ON },
+      // Where it stands travels beside it, and writes nothing: the stage a seed
+      // enters is the one the row was already written with. It is sent all the
+      // same, because the account holding a plant anywhere is only ever
+      // something a send said; see `edits.ts`.
+      { kind: 'stage', spaceId: space.id, plantingId: chosen.id, stageKey: 'sown', on: SOWN_ON },
     ]);
 
     const sent = await publishEdits(editStepsOver(db, phone), {
@@ -1082,6 +1170,7 @@ describe('a seed the gardener put in the ground', () => {
     });
     expect(sent).toStrictEqual([
       { kind: 'sown', spaceId: space.id, plantingId: chosen.id, on: SOWN_ON },
+      { kind: 'stage', spaceId: space.id, plantingId: chosen.id, stageKey: 'sown', on: SOWN_ON },
     ]);
     expect(await plantingHeldFor(db, space.name)).toStrictEqual({
       status: 'active',
@@ -1127,6 +1216,119 @@ describe('a seed the gardener put in the ground', () => {
       edits: editsOwed([later], knownAfter([space], NOTHING_PUBLISHED, [])),
     });
     expect((await plantingHeldFor(db, space.name)).started).toBe(SOWN_ON);
+  });
+});
+
+describe('a plant the gardener has looked at', () => {
+  beforeAll(async () => {
+    await db.exec(`RESET ROLE;`);
+    await db.exec(`UPDATE garden_spaces SET archived_at = now() WHERE archived_at IS NULL;`);
+  });
+
+  it('is still standing where they said after a reinstall', async () => {
+    // The gate the whole growth chain hangs on. Every curated record stops its
+    // second stage on something only a person standing in the garden can know,
+    // so the gardener's answer is the only thing that can move a plant past
+    // `sown`. Without this write that answer went with the app, and a garden
+    // read back put a plant that was already up back on the day it was sown and
+    // asked whether its shoots had come.
+    await signIn(db, gardenerA);
+    const space = spaceOf('space-looked-at', 'The bed whose shoots came up');
+    const [chosen] = space.plantings;
+    if (chosen === undefined) throw new Error('The bed was set up holding no plant.');
+
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, space);
+    const known = knownAfter([space], NOTHING_PUBLISHED, []);
+
+    // The seed goes in, and then the gardener looks two days later and can see
+    // shoots. Both answers are what the device's own season carries.
+    const looked = grownIn(sownIn(space, chosen.id, SOWN_ON), chosen.id, 'germinated', LOOKED_ON);
+    const owed = editsOwed([looked], known);
+    expect(owed).toStrictEqual([
+      { kind: 'sown', spaceId: space.id, plantingId: chosen.id, on: SOWN_ON },
+      {
+        kind: 'stage',
+        spaceId: space.id,
+        plantingId: chosen.id,
+        stageKey: 'germinated',
+        on: LOOKED_ON,
+      },
+    ]);
+
+    const steps = editStepsOver(db, phone);
+    expect(
+      await publishEdits(steps, { spaces: [looked], cellKey: CELL.cell_key, edits: owed }),
+    ).toStrictEqual(owed);
+    expect(await plantingHeldFor(db, space.name)).toStrictEqual({
+      status: 'active',
+      stage: 'germinated',
+      started: SOWN_ON,
+    });
+    // One arrival, from where the plant stood, on the day they looked. The
+    // sowing writes none, because the stage a seed enters is the one the row was
+    // written with; see `0026_what_a_plant_looks_like.sql`.
+    expect(await arrivalsLoggedFor(db, space.name, gardenerA)).toStrictEqual([
+      { from: 'sown', to: 'germinated', on: LOOKED_ON },
+    ]);
+
+    // The same answer again, which is what a phone that could not tell whether
+    // the first one landed sends. It writes nothing and logs nothing.
+    await publishEdits(steps, { spaces: [looked], cellKey: CELL.cell_key, edits: owed });
+    expect(await arrivalsLoggedFor(db, space.name, gardenerA)).toHaveLength(1);
+
+    // The reinstall. Everything the phone knew is gone, including the answer
+    // that moved the plant and the season derived from it.
+    phone.reinstall();
+    expect(await settleHandset(phone.claim, gardenerA)).toBe('kept');
+    const outcome = restoredBy(
+      await restoreGarden(readStepsOver(db), { now: NOW, catalogue: CROP_CATALOGUE }),
+    );
+    const restored = outcome.wire.spaces.find((held) => held.name === space.name);
+    if (restored === undefined) throw new Error('The read came back without that bed.');
+    const [plant] = restored.plantings;
+    if (plant === undefined) throw new Error('The bed came back holding no plant.');
+    expect(plant.current_stage_key).toBe('germinated');
+    expect(plant.stage_entered_on).toBe(LOOKED_ON);
+    expect(plant.started_on).toBe(SOWN_ON);
+  });
+
+  it('is never pulled back to where it was', async () => {
+    // A phone whose answers arrive out of order, or one that was restored from
+    // an older read. The account holds the plant further along than the claim,
+    // so nothing moves and nothing is logged, rather than the plant being told
+    // its shoots have not come up yet.
+    await signIn(db, gardenerA);
+    const space = spaceOf('space-looked-at-twice', 'The bed told about twice');
+    const [chosen] = space.plantings;
+    if (chosen === undefined) throw new Error('The bed was set up holding no plant.');
+
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, space);
+    const known = knownAfter([space], NOTHING_PUBLISHED, []);
+    const seedling = grownIn(sownIn(space, chosen.id, SOWN_ON), chosen.id, 'seedling', LOOKED_ON);
+    const steps = editStepsOver(db, phone);
+    await publishEdits(steps, {
+      spaces: [seedling],
+      cellKey: CELL.cell_key,
+      edits: editsOwed([seedling], known),
+    });
+    expect((await plantingHeldFor(db, space.name)).stage).toBe('seedling');
+
+    const earlier = grownIn(sownIn(space, chosen.id, SOWN_ON), chosen.id, 'germinated', LOOKED_ON);
+    const sent = await publishEdits(steps, {
+      spaces: [earlier],
+      cellKey: CELL.cell_key,
+      edits: editsOwed([earlier], known),
+    });
+
+    // Answered rather than refused, so the answer leaves the outbox, and the
+    // plant is exactly where it was.
+    expect(sent.map((edit) => edit.kind)).toStrictEqual(['sown', 'stage']);
+    expect((await plantingHeldFor(db, space.name)).stage).toBe('seedling');
+    expect(await arrivalsLoggedFor(db, space.name, gardenerA)).toStrictEqual([
+      { from: 'sown', to: 'seedling', on: LOOKED_ON },
+    ]);
   });
 });
 

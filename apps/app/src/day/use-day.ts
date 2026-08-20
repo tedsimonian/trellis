@@ -68,15 +68,22 @@ export interface DayHandle {
 /**
  * What each answer means to the database's own status lattice.
  *
- * Exhaustive over `Answer`, so a fourth answer fails to compile here rather than
- * quietly falling through to `released`. A deferral is that third case and it is
- * deliberately `released`: putting a job off says nothing happened, so the job
- * stands exactly where the engine left it.
+ * Exhaustive over `Answer`, so a fifth answer fails to compile here rather than
+ * quietly falling through to `released`. A deferral is `released`: putting a job
+ * off says nothing happened, so the job stands exactly where the engine left it.
+ *
+ * `Not yet` is `completed`, and that is not a slip. The job it answers is a
+ * question, and the job was to go and look; the gardener did, and the question
+ * has nothing left to ask. What they saw is a fact about the plant rather than
+ * about the question, and the plant is not in this lattice at all: a stage that
+ * did not move is `plantings.current_stage_key` staying where it is. Calling it
+ * `expired` would say the gardener refused to answer.
  */
 const STATUS_OF_ANSWER: Readonly<Record<Answer, TaskStatus>> = {
   done: 'completed',
   declined: 'expired',
   'not-today': 'released',
+  'not-yet': 'completed',
 };
 
 /**

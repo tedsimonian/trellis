@@ -297,6 +297,10 @@ const TEMPLATE_SLOT_VALUES: Readonly<Record<string, SlotValue>> = {
   // missing slot rather than on a blank.
   plant_name: 'radish',
   container_label: 'raised bed by the porch',
+  // A fourth read from the curated records by the gate that measures length: the
+  // question a stage's own entry condition asks. Stated here so a gate that does
+  // not care about length still has something to render.
+  observation: 'Can you see a line of small green shoots along the row?',
   support_kind: 'cane',
   medium_name: 'potting compost',
   fault_names: 'splitting',

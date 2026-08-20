@@ -75,6 +75,9 @@ function result(): SeasonResult {
     held: [],
     rejections: [],
     candidates: 3,
+    // The report says nothing about the garden, so an empty one is honest here
+    // rather than a fixture nothing reads.
+    spaces: [],
   };
 }
 

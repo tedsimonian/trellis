@@ -102,6 +102,10 @@ const HARNESS_HANDLE: SeasonHandle = {
     // The same again. A harness run answers nothing, so no sowing job is ever
     // completed and no planting ever goes into the ground mid-run.
   },
+  observe: () => {
+    // The same again, for a question about a plant. A run answers nothing, so
+    // nothing is ever said about what a plant looks like and no plant moves on.
+  },
   grow: () => {
     // Nothing, and this one matters most of the four: a stand-in season is
     // photographed at one fixed moment, so a plant crossing a stage part way

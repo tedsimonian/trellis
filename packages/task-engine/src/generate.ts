@@ -44,6 +44,7 @@ import {
 import { confirmationsDue, type ConfirmationRequest } from './confirm.js';
 import { consistencyFaultPhraseAtStage, ripenessDetail } from './crop-copy.js';
 import { resolvePlantings, type GenerationContext, type ResolvedPlanting } from './context.js';
+import { observationsDue, type ObservationRequest } from './observe.js';
 import {
   hardeningOffOpens,
   indoorSowWindow,
@@ -127,6 +128,35 @@ const HEAT_URGENCY_IMMINENT: Urgency = 5;
 
 /** The run is further out: the digest carries it, same day. */
 const HEAT_URGENCY_APPROACHING: Urgency = 4;
+
+/**
+ * The urgency of asking a gardener what their plant looks like.
+ *
+ * Three rather than the family's own two, and it is the whole difference
+ * between a question that gets asked and one the cap never releases. Urgency 3
+ * is where the table puts a closing window, "after it the job it feeds cannot
+ * happen", and that is exactly what this is: sixteen of the nineteen rules are
+ * gated on the stage a planting stands on, so a plant nobody has looked at
+ * stops for the rest of the season rather than losing a day. Measured on the
+ * seeded garden on 20 August 2026: at the family's own 2 the question lost the
+ * per-space daily cap to a watering job on every day of the season and was
+ * never once released.
+ *
+ * Not four, and not five. A frost tonight and a heat run tomorrow are losses
+ * nothing can undo, and a question that outranked them would be the product
+ * asking about a plant it is about to lose. It sits with sowing, transplanting,
+ * harvesting and acquiring, which is the company it belongs in: each of those is
+ * a thing that has to happen before the next thing is possible at all.
+ *
+ * It is above `minimumDigestUrgency`, so a question can reach the daily digest.
+ * That is intended: one line in one digest is what stops a plant standing still
+ * for a fortnight because nobody opened the app on the morning it was asked.
+ *
+ * The other rule in this family keeps the family's own 2. A question about a job
+ * whose window has closed asks about something already over and can wait a day
+ * at no cost; this cannot.
+ */
+const OBSERVATION_URGENCY: Urgency = 3;
 
 /** A candidate the generator declined to produce, and the reason a person would give. */
 export interface HeldCandidate {
@@ -2377,6 +2407,80 @@ function pushConfirmation(builder: Builder, request: ConfirmationRequest): void 
 }
 
 /**
+ * Asking a gardener what their plant looks like, which is what moves it on.
+ *
+ * A space rule rather than a planting rule, and for the same reason `acquire` is
+ * one: the question it answers is about the whole bed. Every plant standing on a
+ * stage its record gates on a look is a question that could be asked this
+ * morning, and the day is a short stack of four cards worked one at a time, so
+ * asking about all of them would spend a morning on questions rather than on
+ * work. One plant a morning, longest wait first, and the rest are asked on the
+ * mornings after. `observe.ts` decides all of it and says why.
+ *
+ * It cites no crop field, because the figure behind it is not stated to the
+ * gardener at all: the record's own band decides when the question is worth
+ * asking and never appears on the card. The prompt itself is a cited field on
+ * the entry condition rather than a field group `fieldConfidence` can silence,
+ * and the precondition is the plant standing where it stands, so revalidation
+ * re-tests exactly the right thing: a plant that has already moved on has
+ * nothing left to be asked.
+ */
+function ruleObserveStage(builder: Builder, items: readonly ResolvedPlanting[]): void {
+  const pass = observationsDue(builder.context, items);
+  for (const skipped of pass.held) {
+    builder.held.push({
+      family: 'observe.confirm',
+      crop_slug: skipped.planting.crop_slug,
+      planting_id: skipped.planting.id,
+      reason: skipped.reason,
+    });
+  }
+  const first = pass.due[0];
+  if (first !== undefined) pushObservation(builder, first);
+}
+
+/** Emits one question about one plant, dated from the day it is raised. */
+function pushObservation(builder: Builder, request: ObservationRequest): void {
+  const { context } = builder;
+  const { planting, crop } = request;
+  const bounds = windowFor('observe.confirm', context.at, request.windowDays);
+
+  push(
+    builder,
+    {
+      planting_id: planting.id,
+      family: 'observe.confirm',
+      urgency: OBSERVATION_URGENCY,
+      rule_id: request.templateId,
+      template_id: request.templateId,
+      slot_values: {
+        plant_name: crop.common_name.toLowerCase(),
+        container_label: containerLabel(context, planting.container_id),
+        // The record's own question, carried whole. It is curated prose, so a
+        // measurement inside it is written `{{2.5 cm}}` and `synthesise`
+        // renders it in the gardener's own units on the way out.
+        observation: request.prompt,
+      },
+      weather_dependent: false,
+      window_start: bounds.start,
+      window_end: bounds.end,
+      justification: {
+        crop_fields: [],
+        crop_version: crop.version,
+        weather_rows: [],
+        observations: [],
+        precondition: `the ${crop.slug} is still standing on ${request.standingOnStage}`,
+      },
+    },
+    // A variant, because this family has two rules in it and both can speak for
+    // one plant on one day: a question about a missed job and a question about
+    // the plant itself would otherwise mint the same identifier and the day
+    // would show one of them.
+    '.stage',
+  );
+}
+
+/**
  * The rules that reason over the space rather than over one planting.
  *
  * They run after the per-planting rules, so the cap sees the day's plant care
@@ -2385,12 +2489,17 @@ function pushConfirmation(builder: Builder, request: ConfirmationRequest): void 
  * having to know about the cap.
  */
 const SPACE_RULES: readonly ((builder: Builder, items: readonly ResolvedPlanting[]) => void)[] = [
-  // Ventilation first of the three, because it is the only one of them with a
+  // Ventilation first of the four, because it is the only one of them with a
   // deadline: the house heats this morning whether or not anything else on the
   // list gets done. The reading request runs last of all, at urgency 1, because
   // it asks for information rather than for work.
   ruleGreenhouseVent,
   ruleAcquire,
+  // After the acquisition and before the two questions. It shares urgency 2
+  // with the confirmation below it, and rule order is what breaks a tie when
+  // the cap binds: a plant waiting on a look is holding up every stage after it
+  // and a missed job is already over, so the look is the one to keep.
+  ruleObserveStage,
   ruleGreenhouseRead,
   // Dead last, after every rule that asks for work. A confirmation asks about a
   // job that is already over, so it is the one thing on the list that can wait a

@@ -95,6 +95,25 @@ async function longestCuratedFaultPhrase(): Promise<string> {
 }
 
 /**
+ * The longest question any curated record would put on a stage question's card.
+ *
+ * Read from the records for the reason the ripeness detail is: the card body of
+ * the six stage questions is the curated prompt and nothing else, so the cap has
+ * to be measured against the longest of the 125 rather than against a stand-in.
+ * A crop curated with a longer question moves this gate the day it lands.
+ */
+async function longestCuratedObservation(): Promise<string> {
+  const crops = await realCrops();
+  return longest(
+    [...crops.values()].flatMap((crop) =>
+      crop.stages.flatMap((stage) =>
+        stage.entry_condition.kind === 'user_observation' ? [stage.entry_condition.prompt] : [],
+      ),
+    ),
+  );
+}
+
+/**
  * The longest ripeness detail any curated record would put in an instruction.
  *
  * Uncapped by design, and measured anyway: the last assertion below proves the
@@ -128,22 +147,24 @@ interface CuratedLongest {
   readonly plantName: string;
   readonly faultPhrase: string;
   readonly ripenessDetail: string;
+  readonly observation: string;
 }
 
-/** Reads all three at once, so a test measures one consistent worst case. */
+/** Reads all four at once, so a test measures one consistent worst case. */
 async function curatedLongest(): Promise<CuratedLongest> {
   return {
     plantName: await longestCuratedPlantName(),
     faultPhrase: await longestCuratedFaultPhrase(),
     ripenessDetail: await longestCuratedRipenessDetail(),
+    observation: await longestCuratedObservation(),
   };
 }
 
 /**
- * The three slot values this gate reads from the curated records.
+ * The four slot values this gate reads from the curated records.
  *
  * Everything else comes from `TEMPLATE_SLOT_VALUES` in the shared fixtures,
- * which already holds each slot at the longest value it may carry. These three
+ * which already holds each slot at the longest value it may carry. These four
  * are the ones a curated record decides, so they are read rather than typed and
  * a longer plant name moves the gate the day it lands.
  */
@@ -155,6 +176,7 @@ function curatedOverrides(curated: CuratedLongest): Readonly<Record<string, Slot
     medium_name: longestGrowingMediumName(),
     fault_names: curated.faultPhrase,
     ripeness_detail: curated.ripenessDetail,
+    observation: curated.observation,
     // The longest completion verb in the table, because that is what the
     // confirmation's headline is built from and it is the only slot in it that
     // varies. Read off the table rather than typed, so a longer verb added to a
