@@ -2241,6 +2241,15 @@ Anything that builds, tests on a device or publishes an update belongs in `apps/
 `scripts/dev-setup.sh` is the prerequisites walkthrough for a new machine, and `--check` reports what is in place without changing anything.
 Everything above its `STAGES` marker is a shared library that is identical across every script of its kind, so never hand-edit that part.
 
+## Working in a worktree of this repository
+
+**Never run `git stash` here.**
+Several agents work this repository at once, each in its own treehouse worktree, and every worktree of one clone shares a single `refs/stash`.
+So a stash pushed in one worktree is `stash@{0}` in all of them, and the next `git stash pop` anywhere takes whichever entry is on top rather than the one that worktree pushed.
+Measured on 21 August 2026: two workers stashed within twenty seconds of each other and each popped the other's work into their own tree.
+To read the committed behaviour of a file while your own change is in the tree, use `git show <ref>:<path>` or `git checkout <ref> -- <path>` and put your own version back the same way.
+Recovering from it is `git fsck --unreachable`, then `git stash store <commit>` to put the other worker's entry back on the list before touching anything.
+
 ## Agent skills
 
 ### Issue tracker
