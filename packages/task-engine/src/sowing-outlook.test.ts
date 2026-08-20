@@ -237,12 +237,18 @@ describe('a record that states nothing but a direct sowing', () => {
   });
 
   it('is answered before the confidence gate is, and hides nothing it silenced', () => {
-    // Bush bean marks its outdoor offset low, so outdoors the product stays
-    // silent about it on every day of the year. Under cover the refusal rests on
-    // the propagation method instead, which no record marks low, so the plant
-    // list has something true to say and says it.
-    expect(kindOn('bush-bean', '2027-03-25')).toBe('silenced');
-    expect(kindIn('greenhouse', 'bush-bean', '2027-03-25')).toBe('needs_outdoors');
+    // Sweet pea marks its days to maturity low and only a sowing counted back
+    // from the frost cites that figure, so outdoors the product stays silent
+    // about it from the day its curated band shuts. Under cover the refusal
+    // rests on the propagation method instead, which no record marks low, so
+    // the plant list has something true to say and says it.
+    //
+    // Bush bean stood here until 20 August 2026, when #196 curated the outdoor
+    // offset it had marked low and gave the crop its sowing back. Sweet pea is
+    // the one record #196 left uncertain on purpose, which is why the claim
+    // moved onto it rather than being dropped.
+    expect(kindOn('sweet-pea', '2027-06-01')).toBe('silenced');
+    expect(kindIn('greenhouse', 'sweet-pea', '2027-06-01')).toBe('needs_outdoors');
   });
 
   it('leaves an outdoor space exactly as it was', () => {

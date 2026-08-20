@@ -1163,14 +1163,19 @@ Retuning the promise is retuning that one table and nothing else.
 
 **No feature is locked behind a plan while the MVP is being tested.**
 The captain's direction of 18 August 2026: everything is on `develop`, every feature has to be reachable to be tested, and paid plans arrive after the MVP settles.
-`MVP_ALLOWANCES` in `packages/domain/src/entitlements.ts` is what a garden is measured against, and nothing in it meters anything: the three counts and both feature meters are null, and it borrows no figure from the free tier.
+`MVP_ALLOWANCES` in `packages/domain/src/entitlements.ts` is what a garden is measured against, and nothing in it meters anything: the three counts, both feature meters and both figures of the photo diagnosis grant are null, and it borrows no figure from the free tier.
 `PLANS_ARE_IN_FORCE` in `apps/app/src/entitlement/plan.ts` is the one word that puts the captain's own table back.
 **The absence of a limit is written as an absence and never as a large number.** `Ceiling` already publishes null as "this plan does not meter this" and every reader already treats it as offer everything, so nothing had to learn a new state; a big number would leave a gardener counted against a total and one step from a paywall with no store behind it.
 So no ceiling is stated, the count question offers `Four or more` for the first time, and `PlanHeldScreen` is unreachable but still built, still wired and still walked.
 Nothing about the entitlement was deleted for this: read the two blocks below as the shape that comes back, not as behaviour a gardener meets today.
 **Null means the opposite thing on a count and on a meter, so never carry one convention onto the other.**
-A null `Ceiling` is no ceiling and every reader offers everything; a null `MeteredAllowance` is "this plan pays for none", which `payerForDiagnosis` answers by falling through to the lifetime grant.
-So the shape has no way to say unlimited, and the day a photo diagnosis or an AI review cycle is built while the MVP runs, that gap is what has to be closed rather than a number written into `MVP_ALLOWANCES`.
+A null `Ceiling` is no ceiling and every reader offers everything; a null `MeteredAllowance` is "this plan pays for none", which `payerForDiagnosis` answers by falling through to the photo diagnosis grant.
+So a meter has no way to say unlimited, and the day a photo diagnosis or an AI review cycle is metered while the MVP runs, that gap is what has to be closed rather than a number written into `MVP_ALLOWANCES`.
+
+**Every figure a check reads comes off the table it was handed, and a module constant read straight is the bug that keeps recurring.**
+`LIFETIME_FREE_DIAGNOSES` and `FREE_HEALTHY_VERDICTS` were read in by `payerForDiagnosis` and `grantSurvives` until 20 August 2026, so `allowancesInForce` could not switch either off.
+They are `PlanAllowances.diagnosisGrant` now, two `Ceiling` fields rather than a meter, because the grant counts what has been spent against a gift and that is what `Ceiling` already publishes null for.
+Both constants stay and still carry the captain's reasoning; the plan rows read them, and the paid row repeats the free tier's figures because the grant belongs to the account and survives a trial.
 
 **What a plan holds is configuration, and it is never schema.**
 `packages/domain/src/entitlements.ts` is the whole of it: three spaces, three containers and ten plantings on the free tier, four AI review cycles per rolling 30 days, eight photo diagnoses a calendar month on the paid one, a 14-day trial, one lifetime free diagnosis and one free healthy verdict, settled by the captain on 10 August 2026 and the space figure raised on 17 August.
@@ -1236,6 +1241,9 @@ Captain's decision, 17 August 2026, on `scenario-add-planting.html`: only the cr
 `apps/app/src/garden/add-planting.ts` is the pure half: `shortlistForSpace` narrows the catalogue against the space's own facts, `containerForCrop` ranks the containers the crop suits by fewest plants standing and then by largest volume, and `sourceForPick` reads seed or bought plant off how the crop was reached.
 A crop taken from the shortlist is a seed, and one taken through `Grow it anyway` behind `Past its sowing window`, `Too late to start this year` or `Sown outdoors only` is a bought plant; `Runs past your season` leaves it a seed, because a season too short is a gardener choosing a short crop rather than one who came home with a tray.
 A wrong inference is accepted, since asking would cost a question to settle a field the gardener can already see.
+**A crop no container in the space suits is dropped by `plantingsFor` rather than planted somewhere it does not fit, and the escape route really can reach it.**
+Every row of its `will struggle here` group carries `Grow it anyway`, and `containerNameFor` exists to name the container in the very refusal such a row draws, so a tick of one arrives at nothing.
+Where it was the only tick the screen says it could not finish; where it was one of several the plant silently does not appear, which is an open product decision rather than a defect to patch, because onboarding plants the same crop in the one container it is describing.
 `garden/use-add-planting.ts` is the flow, `screens/add-planting-screen.tsx` draws it, and `AddPlantingRoute` in `navigation.tsx` asks the plan first, so a plan ceiling is met on the screen the control opens rather than after the question; no plan sets one today.
 Finishing re-plans from today across every space under the one shared weekly budget, exactly as adding a space does, and the moved-jobs line takes a counted noun slot so it says the same sentence about a plant that it says about a space.
 

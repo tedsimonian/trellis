@@ -233,6 +233,40 @@ describe('everything the gardener ticked', () => {
     expect(chosen.crops.size).toBe(0);
   });
 
+  it('is reached through the escape route, which draws that crop and offers to grow it', () => {
+    // The claim `plantingsFor` used to make about itself, settled against the
+    // real narrowing rather than a hand-built one. A crop no container in the
+    // space suits is on `struggles`, which is the group the escape route draws
+    // with the control that says yes anyway, so a gardener really can tick it
+    // and the drop below is what happens next.
+    const space = tooShallow();
+    const deep = deepRooted();
+    const shortlist = shortlistForSpace({ ...inputFor(space), catalogue: [deep] });
+
+    expect(shortlist.struggles.map((row) => row.crop.slug)).toStrictEqual([deep.slug]);
+    expect(shortlist.struggles[0]?.struggle?.kind).toBe('not_deep_enough');
+    expect(containerForCrop(space, deep)).toBeNull();
+    expect(plantingsFor(space, [deep.slug], shortlist, TODAY).plantings).toStrictEqual([]);
+  });
+
+  it('drops it out of the middle of a run of ticks, leaving the rest planted', () => {
+    // The half nothing tells the gardener about: where the crop with nowhere to
+    // go is one tick of several, the others arrive and it does not. The screen
+    // only speaks when there is nothing at all to plant.
+    const space = tooShallow();
+    const deep = deepRooted();
+    const shallow = shallowRooted();
+    const shortlist: Shortlist = {
+      ...shortlistOf([shallow]),
+      struggles: [
+        { crop: deep, reason: 'Inline test fixture.', struggle: struggleOf('not_deep_enough') },
+      ],
+    };
+    const chosen = plantingsFor(space, [deep.slug, shallow.slug], shortlist, TODAY);
+
+    expect(chosen.plantings.map((planting) => planting.crop_slug)).toStrictEqual([shallow.slug]);
+  });
+
   it('ignores a slug the narrowing never offered', () => {
     const space = oneBed();
     expect(plantingsFor(space, ['sea-kale'], shortlistOf([RADISH]), TODAY).plantings).toStrictEqual(
@@ -282,6 +316,16 @@ function deepRooted(): CropRecord {
     slug: 'parsnip',
     common_name: 'Parsnip',
     suitability: { ...RADISH.suitability, container_depth_min_cm: 45 },
+  };
+}
+
+/** A crop that bed is deep enough for, so a run of ticks is not all dropped. */
+function shallowRooted(): CropRecord {
+  return {
+    ...RADISH,
+    slug: 'cress',
+    common_name: 'Cress',
+    suitability: { ...RADISH.suitability, container_depth_min_cm: 5 },
   };
 }
 

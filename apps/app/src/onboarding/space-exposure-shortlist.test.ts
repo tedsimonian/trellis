@@ -316,11 +316,15 @@ describe('a greenhouse with nothing left to start', () => {
 describe('an outdoor bed', () => {
   it('draws exactly the list it drew before, on every one of the four days', () => {
     // The other half of the change. Nothing about an outdoor space passes
-    // through the new judgement, and these four counts are the ones #194
-    // published for the same bed.
+    // through the new judgement, so the only thing that has moved these counts
+    // since #194 published them is the curation they were measured across.
+    // #196 gave bush bean, sweetcorn and spring onion a sowing figure with a
+    // citation behind it, and all three are on this bed now; the counts were
+    // 31, 25, 19 and 5 before it, and the case below is what proves the three
+    // that joined are real rather than merely listed.
     const counts = DAYS.map((today) => couldGrowIn('outdoor', today).length);
 
-    expect(counts).toStrictEqual([31, 25, 19, 5]);
+    expect(counts).toStrictEqual([33, 28, 22, 5]);
   });
 
   it('still builds a sowing for every crop on it', () => {

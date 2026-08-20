@@ -1,4 +1,4 @@
-import { formatIsoDate, type TaskCandidate } from '@trellis/domain';
+import { formatIsoDate, type Exposure, type TaskCandidate } from '@trellis/domain';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import type { CropRecord } from '@trellis/crop-schema/pure';
@@ -41,6 +41,16 @@ import {
  * in through the gap between those, and `sowing-outlook.test.ts` says what each
  * one looked like to the gardener.
  */
+
+/**
+ * The bed every claim here is made about, which is a Minneapolis garden outside.
+ *
+ * `sowingOutlookFor` takes the exposure since #197, because a space that is not
+ * outdoors is offered only the ways that start under cover. Every curated record
+ * this file is about was curated for the open ground, so stating it once keeps
+ * the claims what they were.
+ */
+const OUTDOORS: Exposure = 'outdoor';
 
 /** The real curated catalogue, which is what the app carries too. */
 let crops: ReadonlyMap<string, CropRecord>;
@@ -146,7 +156,7 @@ describe('a crop whose outdoor offset was the figure marked low', () => {
     // all 365 days of a Minneapolis year.
     const silentAllYear = [...crops.values()].filter((crop) =>
       Array.from({ length: 365 }, (_unused, index) => new Date(Date.UTC(2027, 0, 1 + index))).every(
-        (day) => sowingOutlookFor(crop, MINNEAPOLIS, day).kind === 'silenced',
+        (day) => sowingOutlookFor(crop, MINNEAPOLIS, day, OUTDOORS).kind === 'silenced',
       ),
     );
 
@@ -186,7 +196,12 @@ describe('the crop this curation left uncertain', () => {
     // dating a sowing off a figure from another season.
     expect(marksLow('sweet-pea', 'days_to_maturity')).toBe(true);
     expect(
-      sowingOutlookFor(record('sweet-pea'), MINNEAPOLIS, new Date('2027-06-01T00:00:00.000Z')),
+      sowingOutlookFor(
+        record('sweet-pea'),
+        MINNEAPOLIS,
+        new Date('2027-06-01T00:00:00.000Z'),
+        OUTDOORS,
+      ),
     ).toStrictEqual({ kind: 'silenced' });
     expect(await sowingReleased('sweet-pea', '2027-06-01')).toBeUndefined();
   });

@@ -119,6 +119,11 @@ function factContainer(container: Container): FactContainer {
  * for. The design system publishes no phrase for "none of the containers you
  * have", and coining one here would be a one-off the system never wrote.
  *
+ * **That sentence is drawn, which is what makes the crop behind it pickable.**
+ * It is the reason on a `wrong_container` row, the escape route draws those
+ * rows, and every row it draws there carries the control that says yes anyway.
+ * `plantingsFor` at the foot of this file is where such a pick lands.
+ *
  * @param space - The space.
  * @returns The name, with the article the sentence needs.
  */
@@ -314,10 +319,24 @@ export interface ChosenPlants {
  * Every planting the gardener's ticks come to, in the order they ticked them.
  *
  * A crop the space cannot hold is left out rather than planted somewhere it does
- * not fit. It is unreachable through the screen, because a crop with no
- * container is on neither list, and it is dropped rather than thrown because a
- * control that greys out and says nothing is worse than a garden with one fewer
- * plant in it.
+ * not fit.
+ *
+ * **The gardener can reach it, and this file said the opposite here until 20
+ * August 2026.** `containerNameFor` above is the answer: it writes the name that
+ * goes in the refusal drawn for exactly this crop, that refusal is a row of the
+ * escape route's "will struggle here" group, and every row of that group carries
+ * the control that says yes anyway. It is not confined to the two container
+ * refusals either, because `struggleFor` answers with the first thing it finds,
+ * so a crop that runs past the season and has no container suited to it is drawn
+ * with the season sentence and is dropped here all the same.
+ *
+ * Dropped rather than thrown, because a control that greys out and says nothing
+ * is worse than a garden with one fewer plant in it. Where it was the only tick
+ * `useAddPlanting` has nothing to plant and says so; where it was one tick of
+ * several the plant simply does not arrive, and nothing is said. Closing that
+ * last gap is a product decision rather than a correction: onboarding plants the
+ * same crop in the one container it is describing, so the two flows would have
+ * to be told apart before the control could be taken off the row.
  *
  * @param space - The space the plants are going into.
  * @param picks - The slugs the gardener ticked, in the order they ticked them.
