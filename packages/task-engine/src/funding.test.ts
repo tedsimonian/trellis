@@ -1,4 +1,4 @@
-import { TASK_VOLUME_CAPS, type TaskCandidate } from '@trellis/domain';
+import { TASK_VOLUME_CAPS, WITHHOLDING_COST_BY_FAMILY, type TaskCandidate } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import type { GenerationContext } from './context.js';
@@ -69,6 +69,22 @@ function candidateNamed(candidates: readonly TaskCandidate[], name: string): Tas
 }
 
 /**
+ * The labels of every candidate the volume cap may not withhold on this day.
+ *
+ * Read out of the same two facts the validator reads: the family's own answer in
+ * `WITHHOLDING_COST_BY_FAMILY`, and a funder inheriting what it pays for.
+ */
+function unwithholdable(context: GenerationContext): ReadonlySet<string> {
+  const { candidates } = generateCandidates(context);
+  const costs = candidates.filter((one) => WITHHOLDING_COST_BY_FAMILY[one.family] === 'the_plant');
+  const out = new Set(costs.map(label));
+  for (const funder of candidates) {
+    if (costs.some((job) => fundsJob(context.space, funder, job))) out.add(label(funder));
+  }
+  return out;
+}
+
+/**
  * Every job on the day whose funding was refused while it was let through.
  *
  * The promise the ordering makes, tested as the promise rather than as an
@@ -87,12 +103,16 @@ function unfunded(context: GenerationContext): readonly string[] {
 }
 
 describe('a job that funds another job goes out first', () => {
-  it('hands a three crop garden its first sowing and both trips that pay for it', async () => {
+  it('hands a three crop garden every sowing and every trip that pays for one', async () => {
     const context = await firstMorning(3);
     expect(releasedOn(context).map(label)).toEqual([
       'acquire.seed/p-radish',
       'acquire.growing_medium/p-beetroot',
       'sow.direct.open_window/p-radish',
+      'acquire.seed/p-beetroot',
+      'sow.direct.open_window/p-beetroot',
+      'acquire.seed/p-carrot',
+      'sow.direct.open_window/p-carrot',
     ]);
   });
 
@@ -102,13 +122,13 @@ describe('a job that funds another job goes out first', () => {
     }
   });
 
-  it('gives a two crop garden the same first day, because the cap is three either way', async () => {
-    const context = await firstMorning(2);
-    expect(releasedOn(context).map(label)).toEqual([
-      'acquire.seed/p-radish',
-      'acquire.growing_medium/p-beetroot',
-      'sow.direct.open_window/p-radish',
-    ]);
+  it('gives every crop the gardener picked a sowing, however many they picked', async () => {
+    for (const count of [1, 2, 3]) {
+      const sowings = releasedOn(await firstMorning(count)).filter((one) =>
+        one.family.startsWith('sow.'),
+      );
+      expect(sowings).toHaveLength(count);
+    }
   });
 
   it('hands a one crop garden the whole of its day', async () => {
@@ -120,19 +140,36 @@ describe('a job that funds another job goes out first', () => {
     ]);
   });
 
-  it('keeps the day inside the cap it always had', async () => {
+  it('spends nothing above the cap on work the cap is allowed to withhold', async () => {
+    // The day may run past the per-day cap now, and only on the sowings and the
+    // trips that pay for them. Everything else on it is still counted against
+    // the same three, which is what makes the exemption a refusal to lose a
+    // plant rather than a licence to fill the morning.
     for (const count of [1, 2, 3]) {
-      const released = releasedOn(await firstMorning(count));
-      expect(released.length).toBeLessThanOrEqual(TASK_VOLUME_CAPS.maxReleasedPerSpacePerDay);
+      const context = await firstMorning(count);
+      const withholdable = releasedOn(context).filter(
+        (one) => !unwithholdable(context).has(label(one)),
+      );
+      expect(withholdable.length).toBeLessThanOrEqual(TASK_VOLUME_CAPS.maxReleasedPerSpacePerDay);
     }
   });
 
-  it('spends a ten minute week on the trips before the job they pay for', async () => {
+  it('gives a ten minute week every sowing, because a band is not a number of plants', async () => {
+    // The narrowest band there is, and it still gets all three seeds into the
+    // ground with the trips that pay for them. Onboarding step 6 promises how
+    // many jobs a week, and the captain settled on 20 August 2026 that the
+    // promise is kept by what the product asks for rather than by quietly
+    // losing plants.
     const context = await firstMorning(3);
     const released = releasedOn({ ...context, timeBudget: 'ten_minutes' });
     expect(released.map(label)).toEqual([
       'acquire.seed/p-radish',
       'acquire.growing_medium/p-beetroot',
+      'sow.direct.open_window/p-radish',
+      'acquire.seed/p-beetroot',
+      'sow.direct.open_window/p-beetroot',
+      'acquire.seed/p-carrot',
+      'sow.direct.open_window/p-carrot',
     ]);
   });
 });

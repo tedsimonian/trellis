@@ -1,0 +1,140 @@
+# Nine crops in one outdoor bed, which is the garden the volume cap starved.
+#
+# Every plant is `planned` on 1 March, so every one of the nine needs a sowing
+# card before it is a plant at all, and five of them need a fortnight of
+# hardening-off cards after that. It is the garden finding 2 of MVP walkthrough
+# 6 was measured on: five hardening runs opened at once, the per-day cap could
+# not serve them, and one fourteen-day run took thirty-six days.
+#
+#   pnpm simulate:season --space fixtures/minneapolis-nine-crop-bed.yaml \
+#     --recording 44.98_-93.26_2027-03-01.json --behaviour diligent \
+#     --time-budget hour_plus
+#
+# `data/fixtures/minneapolis-nine-crop-greenhouse.yaml` is the same nine plants
+# under glass, where three of them ended the season never sown at all.
+
+id: space-minneapolis-nine-crop-bed
+name: Nine crop bed
+exposure: outdoor
+placement: backyard
+location:
+  label: Minneapolis, MN
+  latitude: 44.98
+  longitude: -93.26
+  timezone: America/Chicago
+  country: US
+  admin1: Minnesota
+  source: manual
+aspect_degrees: 180
+sun_hours_estimate: 7
+shade_level: light
+grow_light: none
+
+containers:
+  - id: nine-crop-bed
+    kind: raised_bed
+    label: the long bed
+    depth_cm: 40
+    volume_l: 900
+    growing_medium: raised_bed_mix
+    quantity: 1
+
+plantings:
+  - id: planting-aubergine
+    container_id: nine-crop-bed
+    crop_slug: aubergine
+    cultivar: Black Beauty
+    quantity: 3
+    source: seed
+    status: planned
+    current_stage_key: sown
+    stage_entered_on: '2027-03-01'
+    planting_year_index: 1
+
+  - id: planting-basil
+    container_id: nine-crop-bed
+    crop_slug: basil
+    cultivar: Genovese
+    quantity: 3
+    source: seed
+    status: planned
+    current_stage_key: sown
+    stage_entered_on: '2027-03-01'
+    planting_year_index: 1
+
+  - id: planting-broccoli
+    container_id: nine-crop-bed
+    crop_slug: broccoli
+    cultivar: Green Magic
+    quantity: 3
+    source: seed
+    status: planned
+    current_stage_key: sown
+    stage_entered_on: '2027-03-01'
+    planting_year_index: 1
+
+  - id: planting-cabbage
+    container_id: nine-crop-bed
+    crop_slug: cabbage
+    cultivar: Golden Acre
+    quantity: 3
+    source: seed
+    status: planned
+    current_stage_key: sown
+    stage_entered_on: '2027-03-01'
+    planting_year_index: 1
+
+  - id: planting-cauliflower
+    container_id: nine-crop-bed
+    crop_slug: cauliflower
+    cultivar: Snow Crown
+    quantity: 3
+    source: seed
+    status: planned
+    current_stage_key: sown
+    stage_entered_on: '2027-03-01'
+    planting_year_index: 1
+
+  - id: planting-celosia
+    container_id: nine-crop-bed
+    crop_slug: celosia
+    cultivar: Flamingo Feather
+    quantity: 3
+    source: seed
+    status: planned
+    current_stage_key: sown
+    stage_entered_on: '2027-03-01'
+    planting_year_index: 1
+
+  - id: planting-cherry-tomato
+    container_id: nine-crop-bed
+    crop_slug: cherry-tomato
+    cultivar: Sungold
+    quantity: 3
+    source: seed
+    status: planned
+    current_stage_key: sown
+    stage_entered_on: '2027-03-01'
+    planting_year_index: 1
+
+  - id: planting-kale
+    container_id: nine-crop-bed
+    crop_slug: kale
+    cultivar: Red Russian
+    quantity: 3
+    source: seed
+    status: planned
+    current_stage_key: sown
+    stage_entered_on: '2027-03-01'
+    planting_year_index: 1
+
+  - id: planting-sweet-pepper
+    container_id: nine-crop-bed
+    crop_slug: sweet-pepper
+    cultivar: California Wonder
+    quantity: 3
+    source: seed
+    status: planned
+    current_stage_key: sown
+    stage_entered_on: '2027-03-01'
+    planting_year_index: 1

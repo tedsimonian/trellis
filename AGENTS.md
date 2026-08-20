@@ -81,6 +81,7 @@ Over the whole 2027 season under `hour_plus`, the raised bed alone releases 347 
 `data/fixtures/minneapolis-greenhouse.yaml` is the same garden's unheated greenhouse and exercises the greenhouse field group.
 `data/fixtures/flagstaff-raised-bed.yaml` is the mountain garden: run it on the same date to see the terrain guard warn the gardener and move the sowing windows.
 `data/fixtures/minneapolis-succession-bed.yaml` is a bed holding one radish sowing with nothing chosen to follow it, which is the garden succession sowing exists for.
+`data/fixtures/minneapolis-nine-crop-bed.yaml` and `data/fixtures/minneapolis-nine-crop-greenhouse.yaml` are nine chosen crops in one space, outdoors and under glass, which is the garden the volume cap used to starve; walk them with `pnpm simulate:season --behaviour diligent --time-budget hour_plus`.
 `data/fixtures/minneapolis-bought-plants.yaml` is the gardener who started at a garden centre: run it on `--date 2027-04-27` to see the hardening-off run, and the three days one tray lost moving its planting-out date by exactly three days.
 `data/fixtures/minneapolis-direct-sown.yaml` holds the four crops that name both routes, sown where they will grow, and `data/fixtures/flagstaff-direct-sown.yaml` is the same four in the mountain garden; both are for `pnpm simulate:season` rather than for a single day, and they are what a change to the direct-sown spine is measured over.
 `--length metric|imperial` and `--temperature celsius|fahrenheit` state the gardener's two unit settings; both default from the space's country, so a Minneapolis garden reads imperial and Fahrenheit unless told otherwise.
@@ -1187,6 +1188,22 @@ Take the words from the family's own templates in `packages/task-engine/src/temp
 `profiles.weekly_time_budget` is the band onboarding step 6 asks for, `WEEKLY_RELEASE_CAP_BY_TIME_BUDGET` in `packages/domain/src/constants.ts` is the only place it becomes a number, and `rejectForVolume` in `packages/task-engine/src/validate.ts` is the only gate that reads it.
 It is counted per profile over a trailing week, because it is the gardener's time and a bed does not have any.
 Retuning the promise is retuning that one table and nothing else.
+
+**The volume cap may not withhold a job whose absence costs the plant, and one table says which those are.**
+`WITHHOLDING_COST_BY_FAMILY` in `packages/domain/src/constants.ts` is keyed on `TaskFamily`, so a value added to `data/enums/task_family.yaml` fails to typecheck until somebody has said what withholding it costs.
+`the_plant` is a sowing and a hardening-off day; everything else answers `a_day` and stays capped.
+`unwithholdableIn` in `packages/task-engine/src/validate.ts` reads it, and an acquisition inherits the answer of the job it funds through `fundsJob`, which is the same mechanism the release ordering already uses rather than a second one.
+Exempt work is still counted once released, so it spends the day's room on the jobs after it; the promise the band makes is now about the work a gardener can choose to skip.
+The captain settled it on 20 August 2026, after nine crops in one bed took eighty-six days over a fortnight of hardening off and left three plants under glass never sown.
+
+**Ordering and withholding are two different questions and two different tables.**
+`BASE_URGENCY_BY_FAMILY` decides which job a gardener is handed first; `WITHHOLDING_COST_BY_FAMILY` decides which jobs may be dropped at all.
+A hardening-off day is low urgency and unwithholdable at the same time, and both are true for the same reason: it is a small job that has to happen today.
+
+**`frost.protect` and `heat.protect` cost the plant and are capped anyway, because the engine raises one card per plant for a single act.**
+Nine plants under one sheet of polythene produce nine frost cards for one job.
+Exempting them was measured on 20 August 2026: frost cards went from 58 to 281 over one season, the questions that move a plant along its spine fell from 11 to 1, and a nine-plant polytunnel that had picked from six plants picked from none and lost two.
+They carry `the_plant_once_it_is_one_card`, which names the blocker; the fix is upstream, where a job about a structure belongs to the space rather than to each plant under it.
 
 **No feature is locked behind a plan while the MVP is being tested.**
 The captain's direction of 18 August 2026: everything is on `develop`, every feature has to be reachable to be tested, and paid plans arrive after the MVP settles.
