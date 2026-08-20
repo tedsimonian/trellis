@@ -793,9 +793,16 @@ Three answers: `Done` is a fact and files an entry, `Not today` is a deferral sc
 **A job carries forward until it is answered, and an answered one leaves the day after the one it was answered on.**
 Captain's decision, 19 August 2026.
 A window that runs for nine days is handed to every day it covers, because a job that can still be done has to keep asking; before that decision an answered one kept being handed over too, so three consecutive mornings read finished with a done count of one on days that held no work at all.
-`settledBefore` in `apps/app/src/record/answers.ts` is the whole rule and `stillAsking` in `day/day.ts` is its one reader, which is why the Tasks screen and the Garden tab cannot disagree about whether a bed is asking.
+`settledBefore` in `apps/app/src/record/answers.ts` is that rule and `stillAsking` in `day/day.ts` is its one reader.
 It is read strictly before the day, because the day an answer was given is the day whose progress row, position and done count are built from it.
 `Done` and `I did not` each settle a job; a deferral settles nothing and is the answer the carry-forward exists for.
+
+**Answering what is still asking takes two readings of the log, and `jobsOn` is where both are taken.**
+`settledBefore` keeps a job answered today on the day that answered it, so the card cannot vanish under the gardener's own finger; `answersOn` is what the Tasks screen lays over that stack to decide which card is on the stage.
+Either one alone is a half answer, and the Garden tab took `settledBefore` alone until 20 August 2026: a gardener could work through every card on the day and find the bed still ringed as asking on the tab beside it.
+So `jobsOn` in `day/day.ts` takes both, and a surface that wants to know what is still open reads it rather than assembling the pair again.
+The Tasks screen is the one surface that needs the two apart, which is why it reads `buildDay` and `answersOn`.
+A deferral is scoped to `today` rather than to the day being shown, in both readers, because a job put off this morning is still a thing said this morning where a stale season shows its last known day.
 The one deliberate asymmetry is `anythingClosingThisWeek`, which still counts an answered job's window: it holds back the quiet day's reason rather than letting it claim something untrue, and that file says so.
 
 **The device is where an answer is true, and the database is where it is sent afterwards.**
