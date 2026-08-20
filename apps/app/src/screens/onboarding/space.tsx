@@ -62,27 +62,45 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('label'),
       color: color('text.muted', scheme),
     },
-    // The read-back's own rows: a name on the left and the figure on the right,
-    // which is how the card draws every one of them.
+    // The read-back's own rows: two columns, both flush to their own left edge,
+    // which is what the card draws. It is `table.data`, and a browser lays that
+    // out by giving each column a share of the row in proportion to how wide its
+    // own longest cell is. Measured on the card, those two are near enough equal
+    // ("Two raised beds" against "1.5 m by 0.6 m"), so the two columns take one
+    // share each and the answers all start at the same place.
+    //
+    // Until 2026-08-20 this row was `space-between` with the answer set
+    // `textAlign: 'right'`, under a comment claiming the card put the figure on
+    // the right. It does not: every answer on it is left aligned on one shared
+    // column, and flushing each one to the card's edge is what took that column
+    // away.
     row: {
       alignItems: 'baseline',
       flexDirection: 'row',
       gap: tokens.space.sm,
-      justifyContent: 'space-between',
       paddingVertical: tokens.space['2xs'],
     },
     rowName: {
       ...textStyle('bodyMedium'),
-      color: color('text.muted', scheme),
+      color: color('text.secondary', scheme),
+      flexBasis: 0,
+      flexGrow: 1,
     },
     rows: {
       marginTop: tokens.space.xs,
     },
+    // The answer's own column. The measurements in it are marked out of the
+    // words around them the way this product already marks a figure in a table:
+    // the ink comes up and the step stays where it is. See `ui/figures-table.tsx`,
+    // which draws the same `table.data` on the task detail view.
     rowValue: {
-      ...textStyle('bodyLarge'),
+      ...textStyle('bodyMedium'),
+      color: color('text.secondary', scheme),
+      flexBasis: 0,
+      flexGrow: 1,
+    },
+    rowValueMeasured: {
       color: color('text.primary', scheme),
-      flexShrink: 1,
-      textAlign: 'right',
     },
     // The line under the rows. `.caption` in the system, which the card puts 12
     // under the last row of figures.
@@ -314,7 +332,23 @@ export function ReadBackScreen({
         {read.rows.map((row) => (
           <View key={row.name} style={styles.row}>
             <Text style={styles.rowName}>{row.name}</Text>
-            <Text style={styles.rowValue}>{row.value}</Text>
+            {/*
+              One `Text` with the runs nested inside it, so an answer that runs
+              past its column wraps as one phrase rather than breaking between a
+              figure and the word holding it.
+            */}
+            <Text style={styles.rowValue}>
+              {row.answer.map((run, index) => (
+                // The place in the answer, because a square bed says the same
+                // figure twice and the text alone would not tell them apart.
+                <Text
+                  key={`${row.name}:${String(index)}`}
+                  style={run.measured ? styles.rowValueMeasured : undefined}
+                >
+                  {run.text}
+                </Text>
+              ))}
+            </Text>
           </View>
         ))}
       </View>

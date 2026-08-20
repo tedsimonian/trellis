@@ -260,7 +260,22 @@ export const NOTHING_DATED = 'Nothing dated';
  * @returns The line under the garden heading.
  */
 export function gardenMeta(spaces: number, plantings: number): string {
-  return `${String(spaces)} spaces · ${String(plantings)} plantings`;
+  return `${String(spaces)} spaces · ${plantingsCounted(plantings)}`;
+}
+
+/**
+ * How many plantings something holds, in digits.
+ *
+ * Digits rather than a word, which is the reading the garden heading's own line
+ * already takes: `8 spaces · 45 plantings` on `garden-scale.html`, and
+ * `Open ground · 9 plantings` on the index row underneath it. The two are one
+ * count of one thing said twice, so they are written once here.
+ *
+ * @param plantings - How many there are.
+ * @returns The count and its noun.
+ */
+export function plantingsCounted(plantings: number): string {
+  return `${String(plantings)} ${plantings === 1 ? 'planting' : 'plantings'}`;
 }
 
 /**

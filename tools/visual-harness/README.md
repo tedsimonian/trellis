@@ -62,7 +62,7 @@ The prototype is a fixed drawing of the reference phone, and the design system's
 | `--via web` or `--via device`     | Which app route to use. App side only, `web` by default.                                                                       |
 | `--serial <id>`                   | Which phone to drive, when `adb` sees more than one. Device route only.                                                        |
 | `--width <n,...>`                 | Judge only these widths. Compare only, defaults to every width it finds.                                                       |
-| `--capture missing\|all\|app`     | Take pictures before judging: the ones absent, both sides again, or the app's side alone. Compare only, takes none by default. |
+| `--capture missing\|all\|app`     | Take pictures before judging: the absent ones, the absent app-side ones, or both sides. Only `all` re-takes one already there. |
 | `--baseline <dir>`                | Where the checked-in prototype pictures are. Compare and baseline only.                                                        |
 
 `SURFACES.md` beside this file lists every name and the exact prototype state behind it.
@@ -131,7 +131,7 @@ Measured 2026-08-18: the prototype photographed against itself, same page and sa
 Greyscale on both rather than subpixel on both, because greyscale is the one of the two that a phone panel does not have a say in.
 
 **The checked-in baseline is part of this setting rather than beside it.**
-`compare --capture app` re-takes the app side and reads the prototype side out of `baseline/`, so a flag that changes how text is drawn has to be applied to both or it makes the score worse.
+`compare --capture app` takes the app pictures that are absent and reads the prototype side out of `baseline/`, so a flag that changes how text is drawn has to be applied to both or it makes the score worse.
 Measured the same day: with the flag on the app side alone, `garden.light` scored colour 0.922 over chrome that is identical on both sides, where the matched pair scores 1.000.
 So `pnpm shots baseline` was re-run in the same change, and any later change to how the browser draws has to do the same.
 

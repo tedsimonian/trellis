@@ -1878,6 +1878,11 @@ Three fields of a planting cannot survive that trip and the test says so rather 
 That is how a screen is judged against the prototype without a phone in the room.
 `tools/visual-harness/README.md` says what the comparison proves and what it does not, and `SURFACES.md` beside it names every surface and the prototype state behind it.
 
+**`--capture` never refreshes a picture that is already on disk.**
+`missing` and `app` both fill gaps and nothing else, and only `all` re-takes a side that is already there.
+So `pnpm shots compare --capture app` after a code change judges the picture from before it, which reads as a change that did nothing.
+Take the app side with `pnpm shots app` first, then compare.
+
 **`--via device` drives the captain's own phone rather than photographing whatever is open, and it is the only route that sees more than one width.**
 Maestro writes one flow per picture, the phone is walked to the surface, and the shutter opens only after two checks the route cannot be asked to skip: the tab bar proves which surface is on screen, and `dumpsys window` proves the app is the focused window.
 The second is privacy rather than correctness, and it runs per picture: a blind capture takes a picture of whatever is open, and when this was first measured that was WhatsApp.
@@ -1917,7 +1922,7 @@ Its band keeps the frame edge, and so do the two task detail bands, where the dr
 Chrome picks text antialiasing per page: the prototype is a plain document and gets LCD subpixel rendering, the app is composited by `react-native-web` and gets greyscale, and every glyph edge is therefore coloured differently before either side has drawn anything wrong.
 Measured 2026-08-18: the prototype photographed against itself, same page and same browser, scored colour 0.727 where it can only be 1.000.
 `chrome.ts` starts the browser with `--disable-lcd-text` through the `CHROME_DEVTOOLS_AXI_CHROME_ARGS` variable it already forwards.
-**The checked-in baseline is part of that setting**, because `compare --capture app` re-takes the app side and reads the prototype side from `tools/visual-harness/baseline`: with the flag on one side only, a pair of identical chrome scored colour 0.922 instead of 1.000.
+**The checked-in baseline is part of that setting**, because `compare --capture app` takes the app pictures that are absent and reads the prototype side from `tools/visual-harness/baseline`: with the flag on one side only, a pair of identical chrome scored colour 0.922 instead of 1.000.
 Change anything about how the browser draws and re-run `pnpm shots baseline` in the same change.
 
 **A component that fills its parent through style alone is drawn wrong in the browser, and the harness photographs it.**

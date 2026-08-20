@@ -266,6 +266,25 @@ const ALLOTMENT_PLANTINGS: readonly PlantingFixture[] = [...ALLOTMENT_BEDS, ...A
   },
 );
 
+/**
+ * How many stretches of radish the front border was sown in.
+ *
+ * Nine, which is what `garden-scale.html` counts on that row. It is the one row
+ * of its index holding more plantings than the row will name, so it is also the
+ * only place a picture of this fixture can show the counted tail at all.
+ */
+const BORDER_PLANTINGS_COUNT = 9;
+
+/** Those stretches, the first keeping the identifier the season ahead names. */
+const BORDER_PLANTINGS: readonly PlantingFixture[] = Array.from(
+  { length: BORDER_PLANTINGS_COUNT },
+  (_unused, index) => ({
+    id: index === 0 ? 'border-radish' : `border-radish-${String(index + 1)}`,
+    container: 'border-ground',
+    crop: RADISH,
+  }),
+);
+
 /** The eight spaces, in the order the prototype's index lists them. */
 const SPACES: readonly SpaceFixture[] = [
   {
@@ -355,7 +374,11 @@ const SPACES: readonly SpaceFixture[] = [
     id: 'front-border',
     name: 'Front border',
     containers: [{ id: 'border-ground', kind: 'ground', label: 'the border' }],
-    plantings: [{ id: 'border-radish', container: 'border-ground', crop: RADISH, quantity: 9 }],
+    // Nine plantings and not one planting of nine, because the card's own row
+    // reads `Open ground · 9 plantings`: a border is sown a stretch at a time
+    // and each stretch is its own row in the schema. The drawing is unchanged
+    // either way, since a planting is drawn as the plants it stands for.
+    plantings: BORDER_PLANTINGS,
   },
   {
     id: 'propagator',

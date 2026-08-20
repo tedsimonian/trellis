@@ -83,9 +83,12 @@ are.
 compare reads those pictures back rather than taking them again, judges every
 pair at every width it finds, writes a contact sheet for each pair that drifted
 and an index.html beside them. --capture takes the pictures first: missing for
-the ones that are not there, all to retake both sides, app for the app's own side
-alone. A prototype picture the output directory does not hold is read from the
-checked-in baseline, so a fresh checkout needs only the app side captured.
+the ones that are not there, app for the ones that are not there on the app's own
+side alone, and all to retake both sides whether they are there or not. Only all
+refreshes a picture the directory already holds, so a comparison after a code
+change wants all, or a pnpm shots app run of its own first. A prototype picture the
+output directory does not hold is read from the checked-in baseline, so a fresh
+checkout needs only the app side captured.
 
 compare reports and does not gate. Drift is printed, drawn and counted, and does
 not fail the command; --gate makes it fail. A run that could not do its job fails

@@ -46,10 +46,36 @@ import { isBed } from './questions';
 /** How deep a bed is stated in, which is the unit the schema holds. */
 const CENTIMETRES = 'cm' as const;
 
-/** One row of the read-back: what it is, and the figure. */
+/**
+ * One run of a row's answer: a figure, or the words standing around it.
+ *
+ * The answer is runs and not one string because the card marks the measurements
+ * out of the words beside them: `1.5 m` **by** `0.6 m` sets both lengths apart
+ * and leaves the joiner alone, `0.9 m²` **each** sets the area apart and leaves
+ * the word after it, and `one side` and `open sky` are not measurements at all
+ * and are set apart from nothing. A value assembled into one string before it
+ * reaches a `Text` cannot say any of that, which is what it used to do.
+ */
+export interface AnswerRun {
+  readonly text: string;
+  /** True where the run is a measurement, which is what the row marks out. */
+  readonly measured: boolean;
+}
+
+/** One row of the read-back: what it is, and the answer in its runs. */
 export interface ReadBackRow {
   readonly name: string;
-  readonly value: string;
+  readonly answer: readonly AnswerRun[];
+}
+
+/** A measurement, which the row marks out. */
+function measured(text: string): AnswerRun {
+  return { text, measured: true };
+}
+
+/** The words around one, which it does not. */
+function words(text: string): AnswerRun {
+  return { text, measured: false };
 }
 
 /**
@@ -129,28 +155,36 @@ export function readBackRows(
         }
       : null;
 
-  // The space itself is the first pair, and its figure is empty on a container:
+  // The space itself is the first pair, and its answer is empty on a container:
   // the card asks a container only for its depth, so there is no size to state.
   const rows: ReadBackRow[] = [
     {
       name: containerPhrase(count, containerNoun(containerKind, count)),
-      value:
+      answer:
         bed === null
-          ? ''
+          ? []
           : [
-              formatMeasurement(figureMeasurementOf(bed.length), units),
-              SIZE_JOINER,
-              formatMeasurement(figureMeasurementOf(bed.width), units),
-            ].join(' '),
+              measured(formatMeasurement(figureMeasurementOf(bed.length), units)),
+              words(` ${SIZE_JOINER} `),
+              measured(formatMeasurement(figureMeasurementOf(bed.width), units)),
+            ],
     },
-    { name: SOIL_DEPTH, value: formatMeasurement(figureMeasurementOf(depthBand), units) },
+    {
+      name: SOIL_DEPTH,
+      answer: [measured(formatMeasurement(figureMeasurementOf(depthBand), units))],
+    },
   ];
   if (bed !== null) {
     const area = formatArea(growingArea(figureOf(bed.length), figureOf(bed.width), units), units);
-    rows.push({ name: GROWING_AREA, value: count === 1 ? area : `${area} ${AREA_EACH}` });
+    rows.push({
+      name: GROWING_AREA,
+      answer: count === 1 ? [measured(area)] : [measured(area), words(` ${AREA_EACH}`)],
+    });
   }
-  rows.push({ name: SHADED_FROM, value: SHADED_FROM_VALUE[beside] });
-  if (answers.above !== null) rows.push({ name: OVERHEAD, value: OVERHEAD_VALUE[answers.above] });
+  rows.push({ name: SHADED_FROM, answer: [words(SHADED_FROM_VALUE[beside])] });
+  if (answers.above !== null) {
+    rows.push({ name: OVERHEAD, answer: [words(OVERHEAD_VALUE[answers.above])] });
+  }
 
   return { rows, depthLine: depthVerdict(catalogue, depthCm, units) };
 }
