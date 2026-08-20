@@ -2,7 +2,11 @@ import type { TaskCandidate } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { loadSeason, seasonFromWire, type Season } from '../day/season';
-import { SEEDED_SEASON, type WireSeededSeason } from '../generated/seeded-season';
+import {
+  SEEDED_SEASON,
+  type WireCandidate,
+  type WireSeededSeason,
+} from '../generated/seeded-season';
 import type { AnswerLog, AnswerRecord } from '../record/answers';
 import { resownSeason } from './replan';
 import { chosenGarden, dayAt, firstSowingJob, seededCrops } from './season.test-helper';
@@ -84,6 +88,39 @@ function offeringAnIndoorSowing(wire: WireSeededSeason): WireSeededSeason {
     ),
   };
 }
+
+/**
+ * The same season with a succession sowing offered for the radish already growing.
+ *
+ * Built rather than found, the way the indoor sowing above is and for the same
+ * reason: the committed season is a late-summer window whose radish chain is
+ * already waiting on a sowing the gardener has chosen, so the generator holds
+ * the succession card rather than offering it. What is under test here is what
+ * an answered card does to the garden, and the candidate is the only part of the
+ * season it reads. The planting it speaks for is the real radish that really is
+ * in the ground.
+ *
+ * @param wire - The plan as it stands.
+ * @returns The same plan with one more job on its first working day.
+ */
+function offeringASuccessionSowing(wire: WireSeededSeason): WireSeededSeason {
+  const direct = firstSowingJob(wire);
+  const next = {
+    ...direct,
+    id: `${direct.id}-succession`,
+    family: 'sow.succession' as const,
+    planting_id: SPEAKER,
+  };
+  return {
+    ...wire,
+    days: wire.days.map((day) =>
+      day.released.includes(direct) ? { ...day, released: [...day.released, next] } : day,
+    ),
+  };
+}
+
+/** The radish that is really in the ground, which speaks for the seeded chain. */
+const SPEAKER = 'planting-radish-first';
 
 /** The gardener saying they did the job, on the day its window opened. */
 function answered(taskId: string, on: string): AnswerRecord {
@@ -169,9 +206,11 @@ describe('what the answer log says has been sown', () => {
     const job = sowingJob(season);
     const on = SEEDED_SEASON.days[0]?.date ?? '';
 
-    const [sowing, ...rest] = sowingsFrom(season, [answered(job.id, on)]);
+    const { started, batches } = sowingsFrom(season, [answered(job.id, on)]);
+    const [sowing, ...rest] = started;
 
     expect(rest).toHaveLength(0);
+    expect(batches).toHaveLength(0);
     expect(sowing?.plantingId).toBe(job.planting_id);
     expect(sowing?.spaceId).toBe(job.garden_space_id);
     expect(sowing?.on).toBe(on);
@@ -188,10 +227,11 @@ describe('what the answer log says has been sown', () => {
         stage.entry_condition.family === 'sow.direct',
     );
 
-    const [sowing] = sowingsFrom(season, [answered(job.id, '2026-08-18')]);
+    const log: AnswerLog = [answered(job.id, '2026-08-18')];
+    const moved = withSowings(SEEDED_SEASON, sowingsFrom(season, log));
 
     expect(stated).toBeDefined();
-    expect(sowing?.stageKey).toBe(stated?.stage_key);
+    expect(plantingIn(moved, job.planting_id ?? '').current_stage_key).toBe(stated?.stage_key);
   });
 
   it('says nothing about a job that is not a sowing', () => {
@@ -201,7 +241,7 @@ describe('what the answer log says has been sown', () => {
       .find((candidate) => candidate.family === 'water.outdoor');
 
     expect(other).toBeDefined();
-    expect(sowingsFrom(season, [answered(other?.id ?? '', '2026-08-18')])).toHaveLength(0);
+    expect(sowingsFrom(season, [answered(other?.id ?? '', '2026-08-18')]).started).toHaveLength(0);
   });
 
   it('says nothing about a sowing the gardener took back', () => {
@@ -212,7 +252,7 @@ describe('what the answer log says has been sown', () => {
       { answer: 'declined', taskId: job.id, answeredOn: '2026-08-19', occurredAt: HEARD_AT },
     ];
 
-    expect(sowingsFrom(season, log)).toHaveLength(0);
+    expect(sowingsFrom(season, log).started).toHaveLength(0);
   });
 
   it('says nothing about a job the gardener put off', () => {
@@ -222,7 +262,7 @@ describe('what the answer log says has been sown', () => {
       { answer: 'not-today', taskId: job.id, answeredOn: '2026-08-18', occurredAt: HEARD_AT },
     ];
 
-    expect(sowingsFrom(season, log)).toHaveLength(0);
+    expect(sowingsFrom(season, log).started).toHaveLength(0);
   });
 
   it('says nothing about a planting that is already growing', () => {
@@ -230,7 +270,7 @@ describe('what the answer log says has been sown', () => {
     const log: AnswerLog = [answered(job.id, '2026-08-18')];
     const already = withSowings(SEEDED_SEASON, sowingsFrom(loadSeason(), log));
 
-    expect(sowingsFrom(seasonFromWire(already), log)).toHaveLength(0);
+    expect(sowingsFrom(seasonFromWire(already), log).started).toHaveLength(0);
   });
 });
 
@@ -250,10 +290,10 @@ describe('where the gardener says the seed went', () => {
     if (indoor === undefined) throw new Error('The plan offers no indoor sowing job.');
 
     const sowings = sowingsFrom(seasonFromWire(wire), [answered(indoor.id, dayAt(0))]);
-    const [sowing] = sowings;
+    const [sowing] = sowings.started;
 
     expect(sowing?.plantingId).toBe('planting-basil');
-    expect(sowing?.raisedUnderCover).toBe(true);
+    expect(sowing?.family).toBe('sow.indoor');
     expect(plantingIn(withSowings(wire, sowings), 'planting-basil').raised_under_cover).toBe(true);
   });
 
@@ -263,7 +303,7 @@ describe('where the gardener says the seed went', () => {
 
     const sowings = sowingsFrom(seasonFromWire(wire), [answered(direct.id, dayAt(0))]);
 
-    expect(sowings[0]?.raisedUnderCover).toBe(false);
+    expect(sowings.started[0]?.family).toBe('sow.direct');
     const moved = withSowings(wire, sowings);
     expect(plantingIn(moved, direct.planting_id ?? '').raised_under_cover).toBe(false);
   });
@@ -324,7 +364,7 @@ describe('folding a sowing into the stored season', () => {
   });
 
   it('hands the same season back where nothing was sown', () => {
-    expect(withSowings(SEEDED_SEASON, [])).toBe(SEEDED_SEASON);
+    expect(withSowings(SEEDED_SEASON, { started: [], batches: [] })).toBe(SEEDED_SEASON);
   });
 });
 
@@ -388,5 +428,85 @@ describe('whether the weather the season carries can still carry a rebuild', () 
   it('does not reach a day past the end of it', () => {
     const last = SEEDED_SEASON.forecast.days.at(-1)?.date ?? '';
     expect(forecastStillReaches(SEEDED_SEASON, `${last}x`)).toBe(false);
+  });
+});
+
+describe('the batch a succession sowing puts in the garden', () => {
+  // Finding 1 of the walkthrough of 20 August 2026. The card was offered, it was
+  // answered Done, and nothing was written: the chain reads `started_on` off the
+  // plantings, so the anchor never moved and the card's own figure climbed until
+  // it told a gardener who had sown eleven batches that the last one went in a
+  // hundred and twenty-nine days ago. The captain settled it the same day.
+
+  /** The seeded plan with a succession card on it, and the card itself. */
+  function offered(): { readonly wire: WireSeededSeason; readonly card: WireCandidate } {
+    const wire = offeringASuccessionSowing(SEEDED_SEASON);
+    const card = wire.days
+      .flatMap((day) => day.released)
+      .find((candidate) => candidate.family === 'sow.succession');
+    if (card === undefined) throw new Error('The plan offers no succession sowing.');
+    return { wire, card };
+  }
+
+  it('is written into the space the card was raised in', () => {
+    const { wire, card } = offered();
+    const on = SEEDED_SEASON.days[0]?.date ?? '';
+
+    const { started, batches } = sowingsFrom(seasonFromWire(wire), [answered(card.id, on)]);
+
+    expect(started).toHaveLength(0);
+    expect(batches).toHaveLength(1);
+    expect(batches[0]?.spaceId).toBe(card.garden_space_id);
+    expect(batches[0]?.planting.started_on).toBe(on);
+  });
+
+  it('carries the row it follows on behind, in the same container', () => {
+    const { wire, card } = offered();
+    const on = SEEDED_SEASON.days[0]?.date ?? '';
+    const speaker = plantingIn(SEEDED_SEASON, SPEAKER);
+
+    const log: AnswerLog = [answered(card.id, on)];
+    const moved = withSowings(wire, sowingsFrom(seasonFromWire(wire), log));
+    const batch = moved.spaces
+      .flatMap((space) => space.plantings)
+      .find((planting) => planting.started_on === on && planting.crop_slug === 'radish');
+
+    expect(batch?.quantity).toBe(speaker.quantity);
+    expect(batch?.container_id).toBe(speaker.container_id);
+    expect(batch?.status).toBe('active');
+  });
+
+  it('leaves the batch it follows exactly as it was', () => {
+    const { wire, card } = offered();
+    const on = SEEDED_SEASON.days[0]?.date ?? '';
+    const log: AnswerLog = [answered(card.id, on)];
+
+    const grown = withSowings(wire, sowingsFrom(seasonFromWire(wire), log));
+
+    expect(plantingIn(grown, SPEAKER)).toStrictEqual(plantingIn(SEEDED_SEASON, SPEAKER));
+  });
+
+  it('sows one batch however many times the answer log is read', () => {
+    const { wire, card } = offered();
+    const on = SEEDED_SEASON.days[0]?.date ?? '';
+    const log: AnswerLog = [answered(card.id, on)];
+
+    const once = withSowings(wire, sowingsFrom(seasonFromWire(wire), log));
+    const twice = withSowings(once, sowingsFrom(seasonFromWire(once), log));
+
+    expect(once.spaces.flatMap((space) => space.plantings)).toHaveLength(
+      wire.spaces.flatMap((space) => space.plantings).length + 1,
+    );
+    expect(twice).toBe(once);
+  });
+
+  it('says nothing about a succession card the gardener took back', () => {
+    const { wire, card } = offered();
+    const log: AnswerLog = [
+      answered(card.id, dayAt(0)),
+      { answer: 'declined', taskId: card.id, answeredOn: dayAt(1), occurredAt: HEARD_AT },
+    ];
+
+    expect(sowingsFrom(seasonFromWire(wire), log).batches).toHaveLength(0);
   });
 });

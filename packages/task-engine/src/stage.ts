@@ -164,6 +164,105 @@ export function stageEnteredByCompleting(
 }
 
 /**
+ * The two families that put a seed in the ground.
+ *
+ * The two routes a sowing job can be, and the list every reader of "a seed just
+ * went in" shares. `sow.succession` is deliberately not one of them: it offers
+ * the next batch of a chain that is already running, so it starts a planting of
+ * its own rather than moving one the gardener had already chosen. See
+ * `batch.ts`, which is where that answer lands.
+ */
+export const SOWING_FAMILIES: readonly TaskFamily[] = ['sow.direct', 'sow.indoor'];
+
+/** Whether a stage is entered by completing a sowing of either kind. */
+function entersOnASowing(stage: CropStage): boolean {
+  const condition = stage.entry_condition;
+  return condition.kind === 'task_completed' && SOWING_FAMILIES.includes(condition.family);
+}
+
+/**
+ * The stage a completed sowing of this family enters.
+ *
+ * The family the gardener answered first, and the crop's own sowing stage as the
+ * fallback. A record names one propagation route in its first stage while
+ * `sowing.propagation_methods` may allow both: broccoli enters `sown` on
+ * `sow.indoor` and can still be direct sown, so a gardener who answered
+ * `sow.direct` for it would match nothing on the family alone. Both readings
+ * land on the same stage, because the sowing stage is the first one on every
+ * spine, and asking for the family first is what keeps that true if a record
+ * ever publishes two.
+ *
+ * @param stages - The crop's spine, in order.
+ * @param family - The family the gardener answered, or a sowing family to stand
+ *        for one where the answer was not a sowing job of either route.
+ * @returns The stage, or undefined where the record names no sowing at all.
+ */
+export function stageASowingEnters(
+  stages: readonly CropStage[],
+  family: TaskFamily,
+): CropStage | undefined {
+  return stageEnteredByCompleting(stages, family) ?? stages.find(entersOnASowing);
+}
+
+/**
+ * One planting, put in the ground where the job the gardener answered sowed it.
+ *
+ * The one event in the product that can honestly say a seed went in, and what it
+ * does to the planting behind it. `data/enums/planting_status.yaml` states the
+ * lifecycle in two halves: a planting is `planned` while the gardener has chosen
+ * a crop and a space and nothing is in the ground, which is the state a sowing
+ * job is generated for, and `active` once it is growing, which is the state that
+ * generates every other job.
+ *
+ * **The stage is read off the curated record, never assumed.** A `planned`
+ * planting is parked on that key by the caller that created it before anything
+ * has happened to it, so what this changes is the status and the three dates
+ * rather than the spelling of the key.
+ *
+ * **It is derived rather than accumulated.** The status is the whole of the
+ * idempotence, exactly as the plant's own position is for
+ * `plantingAfterCompletedTask`: a planting that has already crossed is no longer
+ * `planned`, so replaying a whole answer log moves nothing twice.
+ *
+ * **Where the seed went is written from the family**, because the job the
+ * gardener pressed Done on is the only honest answer for a crop
+ * `sowing.propagation_methods` gives both routes to. `wasRaisedUnderCover` is
+ * the reader.
+ *
+ * Both the device and the simulator fold an answer through this, because two
+ * folds would be two answers to what putting a seed in the ground means.
+ *
+ * @param crop - The curated record behind the plant.
+ * @param planting - The planting as it stands.
+ * @param family - The family of the job the gardener answered Done.
+ * @param on - The day the seed actually went in, as `YYYY-MM-DD`.
+ * @returns The planting, growing, or exactly as it was.
+ */
+export function plantingAfterSowing(
+  crop: CropRecord,
+  planting: Planting,
+  family: TaskFamily,
+  on: string,
+): Planting {
+  if (planting.status !== 'planned') return planting;
+  if (!SOWING_FAMILIES.includes(family)) return planting;
+  const stage = stageASowingEnters(crop.stages, family);
+  if (stage === undefined) return planting;
+  return {
+    ...planting,
+    status: 'active',
+    current_stage_key: stage.stage_key,
+    stage_entered_on: on,
+    // The day this planting first existed as something the gardener was looking
+    // after, which for a seed is the day it went in. The succession chain reads
+    // exactly this pair, so it counts its interval from the day the gardener
+    // sowed rather than from the day the plan expected.
+    started_on: on,
+    raised_under_cover: family === 'sow.indoor',
+  };
+}
+
+/**
  * One planting, moved on where the job the gardener answered is the one its next
  * stage is waiting for.
  *

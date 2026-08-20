@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { advancedPlanting, stageEnteredByCompleting, standingOn } from './stage.js';
+import {
+  advancedPlanting,
+  plantingAfterSowing,
+  stageEnteredByCompleting,
+  standingOn,
+} from './stage.js';
 import { planting, realCrops } from './fixtures.test-helper.js';
 
 /**
@@ -224,5 +229,49 @@ describe('advancedPlanting', () => {
       stage_entered_on: '2027-04-15',
     });
     expect(advancedPlanting(basil, seed, '2028-04-15')).toBe(seed);
+  });
+});
+
+describe('plantingAfterSowing', () => {
+  // The one move that can honestly say a seed went in, shared so that the phone
+  // and the simulator cannot come to disagree about what answering a sowing job
+  // means.
+
+  it('puts a chosen planting in the ground, dated from the gardener s own answer', () => {
+    const chosen = planting({ id: 'p', crop_slug: 'radish', stage_entered_on: '2027-04-01' });
+
+    const sown = plantingAfterSowing(radish, chosen, 'sow.direct', '2027-04-15');
+
+    expect(sown.status).toBe('active');
+    expect(sown.started_on).toBe('2027-04-15');
+    expect(sown.stage_entered_on).toBe('2027-04-15');
+    expect(sown.current_stage_key).toBe('sown');
+    expect(sown.raised_under_cover).toBe(false);
+  });
+
+  it('says the seed went into a tray where that is the job they answered', () => {
+    const chosen = planting({ id: 'p', crop_slug: 'basil' });
+
+    expect(plantingAfterSowing(basil, chosen, 'sow.indoor', '2027-04-15').raised_under_cover).toBe(
+      true,
+    );
+  });
+
+  it('leaves a planting that is already growing exactly as it is', () => {
+    const growing = planting({
+      id: 'p',
+      crop_slug: 'radish',
+      status: 'active',
+      started_on: '2027-04-05',
+    });
+
+    expect(plantingAfterSowing(radish, growing, 'sow.direct', '2027-04-15')).toBe(growing);
+  });
+
+  it('leaves a planting alone where the job answered was not a sowing', () => {
+    const chosen = planting({ id: 'p', crop_slug: 'radish' });
+
+    expect(plantingAfterSowing(radish, chosen, 'sow.succession', '2027-04-15')).toBe(chosen);
+    expect(plantingAfterSowing(radish, chosen, 'water.outdoor', '2027-04-15')).toBe(chosen);
   });
 });

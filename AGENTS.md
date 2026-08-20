@@ -95,9 +95,9 @@ pnpm simulate:season --space fixtures/minneapolis-raised-bed.yaml \
   --recording 44.98_-93.26_2027-03-01.json --behaviour realistic
 ```
 
-**The garden is a still photograph for the whole run**, and that is the first thing to check when a family shows up in the silent list.
-Nothing advances a planting: completing a sowing task does not put a plant in the ground and no plant ever grows up, so a family that only speaks to a stage the fixture never reaches cannot fire.
-Growing the garden as the season runs needs the stage events the scheduler writes, which is slice 7.
+**The garden grows as the run walks it, and every one of the gardener's answers reaches it.**
+Each move is the engine's own, so the scripted gardener and the real one mean the same thing by an answer: `plantingAfterObservation`, `plantingAfterCompletedTask`, `plantingAfterHardeningDay`, `plantingAfterSowing` and `spaceAfterSuccessionSowing`, with `advancedSpace` for what time alone settles.
+So a family on the silent list is a family the fixture never asks for rather than one an unread answer held shut, which is the first thing to check when one shows up there.
 
 Leave `--now` off unless the simulated date is inside the live forecast horizon.
 The weather source is `auto`, which reads a live forecast when `--now` and `--date` are close enough for one to cover it, and replays the committed recording otherwise.
@@ -1447,6 +1447,9 @@ A late sowing cites `sowing.late_sowing_habit`, `sowing.succession_habit` and `s
 **Succession follows the confirmations, and stops before the frost.**
 Every crop record answers `sowing.succession_habit`, and `single_sowing` is a curated claim rather than a field left blank.
 The chain is counted from the day the gardener actually sowed, read off the plantings, so a late sowing moves every sowing after it and an unconfirmed one is never followed.
+**Answering the card sows the batch**, which is `spaceAfterSuccessionSowing` in `packages/task-engine/src/batch.ts`: a second planting in the same container, carrying the row it follows because no curated record can say how many plants a gardener sowed, and named after the day the card fell due so reading the answer twice sows one batch.
+It moves the anchor, which is the whole point; until 20 August 2026 nothing was written and the card's own figure climbed to a hundred and twenty-nine days.
+Its batch is on the device and the account is not told about it, because `publishPlantings` is reached from the add-a-plant screen and from nowhere else.
 It stops at the earlier of the last day the record lets the crop be sown outdoors at all and the last sowing that still matures before the first autumn frost, taken from `context.climate`, which is the cell the terrain guard has already moved.
 The first of those two is `lastOutdoorSowingDay`, so a chain reads the same windows a first sowing does; bounding it on the curated band instead stopped every chain in the catalogue months early, which is the other half of what 20 August 2026 fixed.
 `sow.succession` sits at urgency 2 and runs last in the rule list, so the volume cap drops it before anything with a deadline.
@@ -1462,6 +1465,7 @@ The first of those two is `lastOutdoorSowingDay`, so a chain reads the same wind
 `apps/app/src/season/sown.ts` is the join, `season/use-sown.ts` is the wiring, and `SownPlantings` in `app.tsx` is where it is mounted, inside the season and below the answer log because it reads both.
 It is derived from the answer log rather than accumulated, so replaying the log reaches the same garden and nothing has to remember that it ran.
 The stage a sowing enters is read off the crop record's own `entry_condition` and never moved by arithmetic; `stageEnteredByCompleting` in the engine's stage machine is the shared reader for that, so the bridge and the walk cannot disagree about what a completed job means.
+The move itself is `plantingAfterSowing` in that same file, because the season simulator folds the same answer into the same garden and two folds would be two answers to what sowing means.
 It reaches the account through `set_planting_sown` in `0023_a_seed_in_the_ground.sql`, carried by the garden edits publisher rather than by the answer outbox; see "A completion cannot travel as a task status" above.
 
 **A planting can end, and three different authors write the ending.**

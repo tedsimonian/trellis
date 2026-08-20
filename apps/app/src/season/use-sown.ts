@@ -13,7 +13,8 @@ import { sowingsFrom } from './sown';
  */
 
 /**
- * Moves a planting into the ground the moment its sowing job is answered Done.
+ * Moves a planting into the ground the moment its sowing job is answered Done,
+ * and sows the batch a succession answer put in.
  *
  * Nothing is filtered here. A log holding no sowing answers produces no sowings,
  * and a season with nothing to move comes back as the same object, so the common

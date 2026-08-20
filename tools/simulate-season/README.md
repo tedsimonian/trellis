@@ -64,7 +64,8 @@ A report that prints a zero it could not compute reads exactly like one that mea
 **User-actor expiries.** A gardener saying "no, and I will not" is heard through `observe.confirm`, which has no rule yet.
 So every expiry in a run is the engine assuming, and none of them is a gardener declining.
 
-**A seed going into the ground.** Three of the gardener's answers change the garden rather than only the ledger: a question about a plant moves its stage, a job asking them to get something writes the mark on the plants it covered, and a finished job the plant itself was waiting on either moves it along its spine or counts a day of its hardening-off run.
+**Every answer reaches the garden**, which was not true until 20 August 2026.
+A question about a plant moves its stage, a job asking them to get something writes the mark on the plants it covered, a finished job the plant itself was waiting on either moves it along its spine or counts a day of its hardening-off run, a sowing answered Done puts that planting in the ground, and a succession sowing answered Done sows the next batch beside it.
 Time moves a plant here too, along whatever part of its spine an `elapsed_days` gate covers, which is the same fold the seeded replay and the phone both run.
-A sowing answered Done does not, so every planting holds the status the fixture gave it, which means a family that only speaks to a stage the fixture never reaches cannot fire.
-That is the first thing to check when a family appears in the silent list.
+Every one of those moves is the engine's own, so the scripted gardener and the real one mean the same thing by an answer.
+So a family on the silent list is a family this garden never asks for, rather than one an unread answer held shut.

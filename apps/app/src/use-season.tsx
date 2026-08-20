@@ -34,7 +34,7 @@ import {
   reworkedSeason,
 } from './season/replan';
 import { withStockings, type Stocking } from './season/stocked';
-import { forecastStillReaches, withSowings, type Sowing } from './season/sown';
+import { forecastStillReaches, withSowings, type Sown } from './season/sown';
 import { withWorkDone, type WorkDone } from './season/worked';
 
 /**
@@ -135,6 +135,10 @@ export interface SeasonHandle {
    * and the weather did not move, but the plan was built for a bed with nothing
    * in it and there is now something in it.
    *
+   * A succession answer is the one that does change the shape of the garden: it
+   * sows a batch nobody had chosen, so the space comes back carrying one more
+   * plant than it went in with. See `season/sown.ts`.
+   *
    * The stored forecast rather than a fresh one, because a sowing is answered in
    * the garden and a garden is where the signal is worst. Where that forecast no
    * longer reaches today the plantings still go in and the plan is left standing:
@@ -143,7 +147,7 @@ export interface SeasonHandle {
    *
    * `season/use-sown.ts` is the only caller.
    */
-  readonly sow: (sowings: readonly Sowing[], today: string) => void;
+  readonly sow: (sown: Sown, today: string) => void;
   /**
    * Records that the gardener now has what a job was asking them to get, and
    * rebuilds the plan without it.
@@ -433,8 +437,8 @@ export function SeasonProvider({
   // were worked out from the season the render was drawn with, so a planting
   // that crossed in an earlier tick has to be left alone here rather than moved
   // again. `withSowings` is what refuses it. See `season/sown.ts`.
-  const sow = (sowings: readonly Sowing[], today: string): void => {
-    setWire((current) => (current === null ? current : withSown(current, sowings, today)));
+  const sow = (sown: Sown, today: string): void => {
+    setWire((current) => (current === null ? current : withSown(current, sown, today)));
   };
 
   // Folded in the same way, and for the reason `sow` is: the stockings were
@@ -595,22 +599,19 @@ function withPlantings(current: WireSeededSeason, added: AddedPlantings): WireSe
  * and a rebuild firing on an answer that moved nothing.
  *
  * @param current - The season as it stands.
- * @param sowings - The plantings the answer log says have just gone in.
+ * @param sown - What the answer log says has just gone into the ground: the
+ *        plantings that have started, and the batches a succession answer sowed.
  * @param today - Today, as the phone's own calendar states it.
  * @returns The season to store.
  */
-function withSown(
-  current: WireSeededSeason,
-  sowings: readonly Sowing[],
-  today: string,
-): WireSeededSeason {
-  const sown = withSowings(current, sowings);
-  if (sown === current || !forecastStillReaches(sown, today)) return sown;
+function withSown(current: WireSeededSeason, sown: Sown, today: string): WireSeededSeason {
+  const planted = withSowings(current, sown);
+  if (planted === current || !forecastStillReaches(planted, today)) return planted;
   return resownSeason({
-    wire: sown,
-    spaces: sown.spaces,
-    crops: new Map(Object.entries(sown.crops)),
-    forecast: sown.forecast,
+    wire: planted,
+    spaces: planted.spaces,
+    crops: new Map(Object.entries(planted.crops)),
+    forecast: planted.forecast,
     today,
   });
 }

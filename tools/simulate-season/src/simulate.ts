@@ -21,6 +21,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   confirmationOpportunityDays,
   plantingAfterCompletedTask,
+  plantingAfterSowing,
   plantingAfterHarvest,
   plantingAfterHardeningDay,
   plantingAfterObservation,
@@ -28,6 +29,7 @@ import {
   plantingsHardeningOff,
   runDay,
   settledSpace,
+  spaceAfterSuccessionSowing,
   stageObservedBy,
   supplyAcquiredBy,
   type DayOutcome,
@@ -289,6 +291,37 @@ function workedOn(
   const named = space.plantings.find((one) => one.id === entry.task.planting_id);
   const crop = named === undefined ? undefined : run.crops.get(named.crop_slug);
   if (named === undefined || crop === undefined) return space;
+  return settledBy(space, crop, entry, date);
+}
+
+/**
+ * One space, with what one finished job of this family settles about it.
+ *
+ * Three shapes and they reach three different sets of plants. A succession
+ * sowing puts a batch in that nobody had chosen, so the space comes back
+ * carrying one more plant. A hardening-off day counts a day onto every plant
+ * that goes out with the one the card named. Everything else settles the one
+ * plant the job speaks for.
+ *
+ * @param space - The space as it stands.
+ * @param crop - The curated record behind the plant the job names.
+ * @param entry - The ledger row of the job that was just answered.
+ * @param date - The day the work happened.
+ * @returns The space.
+ */
+function settledBy(
+  space: GardenSpace,
+  crop: CropRecord,
+  entry: Resolution,
+  date: string,
+): GardenSpace {
+  if (entry.family === 'sow.succession') {
+    return spaceAfterSuccessionSowing(space, crop, {
+      dueOn: formatIsoDate(entry.task.window_start),
+      afterPlantingId: entry.task.planting_id ?? '',
+      on: date,
+    });
+  }
   if (entry.family === 'harden_off') {
     const group = new Set(plantingsHardeningOff(space, crop).map((one) => one.id));
     return {
@@ -301,7 +334,7 @@ function workedOn(
   return {
     ...space,
     plantings: space.plantings.map((one) =>
-      one.id === named.id ? finishedWork(crop, one, entry.family, date) : one,
+      one.id === entry.task.planting_id ? finishedWork(crop, one, entry.family, date) : one,
     ),
   };
 }
@@ -309,11 +342,16 @@ function workedOn(
 /**
  * One plant, with everything one finished job settles about it.
  *
- * Two facts and they are asked in this order because the second reads the
- * status the first may have written. A completed job of the family a stage
- * waits on moves the plant onto that stage. A completed harvest ends the plant
- * where the crop's own record says one picking is the whole harvest, which is
- * `plantingAfterHarvest` and the reason a radish stops being asked for.
+ * Three facts and they are asked in this order because each reads the status the
+ * one before it may have written. A completed sowing job puts a planting the
+ * gardener had chosen into the ground, which is `plantingAfterSowing` and the
+ * one answer this file did not read until 20 August 2026: a run measured a
+ * season in which every sowing was answered and every planting stayed `planned`,
+ * so the whole spine behind it, the succession chain included, could never
+ * fire. A completed job of the family a stage waits on moves the plant onto that
+ * stage. A completed harvest ends the plant where the crop's own record says one
+ * picking is the whole harvest, which is `plantingAfterHarvest` and the reason a
+ * radish stops being asked for.
  *
  * The answer given is always `the_usual`. The other one is the gardener saying
  * that was the last of it on a crop picked again and again, and how often
@@ -334,7 +372,8 @@ function finishedWork(
   family: TaskFamily,
   date: string,
 ): GardenSpace['plantings'][number] {
-  const moved = plantingAfterCompletedTask(crop, planting, family, date);
+  const sown = plantingAfterSowing(crop, planting, family, date);
+  const moved = plantingAfterCompletedTask(crop, sown, family, date);
   return family === 'harvest' ? plantingAfterHarvest(crop, moved, 'the_usual') : moved;
 }
 
