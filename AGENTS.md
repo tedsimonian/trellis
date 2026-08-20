@@ -1643,6 +1643,13 @@ So the seed is dated against the soonest chance whose window has not shut, and `
 While the job is ahead that is `IN_HAND_LEAD_DAYS` before it, which is the day the sowing first appears and is what the family was built on.
 Once the job stands on the list the lead-time promise is spent by the calendar rather than by the gardener, so the deadline becomes the day the sowing window shuts, which is the day the seed stops buying anything this year.
 `acquire.seed.sowing_open` and `acquire.growing_medium.sowing_open` are the words for the second case, because every sentence of the first two is a claim about lead time.
+
+**A job that pays for another job is released ahead of it, and that is stated rather than left to rule order.**
+`FAMILIES_FUNDED_BY_SUPPLY` and `fundsJob` in `packages/task-engine/src/supply.ts` say which work each supply pays for, and `orderForRelease` in `validate.ts` puts each funder immediately before the earliest job it funds.
+The caps cut that list at a prefix, so a funded job is reached only once its funder was, which makes "no sowing goes out on a day that refused the seed for it" a property rather than a hope.
+Before it, a sowing and its seed job both sat at urgency 3 and the per-planting rules ran first, so a garden set up mid-season put three sowings in front of a daily cap of three and every shopping trip behind it; because an acquisition only speaks for a plant still `planned`, the morning the gardener acted was the morning the seed job stopped existing.
+Fix an ordering fault of this shape here and never by raising `TASK_VOLUME_CAPS`, which is a promise about how much the product asks of somebody.
+Only an acquisition funds anything and nothing funds an acquisition, which is what keeps the ordering a line rather than a knot.
 Support and bought plants keep the first deadline for their whole lives: each is dated against one day rather than a window, so there is no far end to read.
 
 **The day's temperature is the median of four national models, never Open-Meteo's own pick.**

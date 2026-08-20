@@ -5,6 +5,7 @@ import {
   type Planting,
   type SupplyKind,
   type TaskCandidate,
+  type TaskFamily,
 } from '@trellis/domain';
 
 /**
@@ -147,5 +148,86 @@ export function plantingsCoveredBy(
       one.status === 'planned' &&
       beginningWants(one, supply) &&
       supplyGroupKey(one, supply) === key,
+  );
+}
+
+/**
+ * The work each supply pays for.
+ *
+ * Stated as a table rather than left to rule order, because rule order is a
+ * fact about this file's neighbours and this is a fact about gardening: a
+ * sowing spends seed and it spends whatever the container is filled with, and
+ * neither of those is something the gardener can be assumed to have. Reading
+ * the relationship off generation sequence instead is how the day came to hold
+ * three sowings and none of the three shopping trips that pay for them.
+ *
+ * Keyed on the supply, so adding one to `data/enums/supply_kind.yaml` fails to
+ * typecheck until somebody has said what it is for. A family appears here only
+ * where the job cannot honestly be done without the thing: a stake is not
+ * needed to sow a tomato, so `support` funds the job that drives the stake in
+ * and nothing else, and no acquisition funds a harvest.
+ *
+ * `container` names the same work its fill does, because a container is the
+ * thing the fill goes in. No rule raises that supply yet; the row is what the
+ * rule will read on the day one does.
+ */
+const FAMILIES_FUNDED_BY_SUPPLY: Readonly<Record<SupplyKind, readonly TaskFamily[]>> = {
+  seed: ['sow.direct', 'sow.indoor', 'sow.succession'],
+  plant: ['harden_off', 'transplant'],
+  growing_medium: ['sow.direct', 'sow.indoor', 'sow.succession', 'pot_on', 'transplant'],
+  container: ['sow.direct', 'sow.indoor', 'sow.succession', 'pot_on', 'transplant'],
+  support: ['support'],
+};
+
+/** An acquisition read back as what it is about and the plant it names. */
+interface Acquisition {
+  readonly supply: SupplyKind;
+  readonly plantingId: string;
+}
+
+/**
+ * One candidate read back as an acquisition, or null where it is not one.
+ *
+ * @param candidate - A candidate or a written task.
+ * @returns What it is about and the plant it names, or null.
+ */
+function acquisitionIn(
+  candidate: Pick<TaskCandidate, 'rule_id' | 'planting_id'>,
+): Acquisition | null {
+  const supply = supplyAcquiredBy(candidate);
+  if (supply === null) return null;
+  if (candidate.planting_id === null) return null;
+  return { supply, plantingId: candidate.planting_id };
+}
+
+/**
+ * Whether one job pays for another.
+ *
+ * True when the first is an acquisition, the second is work that acquisition's
+ * table above says the thing is needed for, and the second is about a plant the
+ * first speaks for. The last of those three is `plantingsCoveredBy`, which is
+ * already the one spelling of which plants one job settles, so the job that
+ * funds a sowing and the job a gardener closes to settle it cannot be different
+ * jobs.
+ *
+ * Only an acquisition funds anything, and nothing funds an acquisition. That is
+ * what makes the ordering it drives a line rather than a knot: two jobs can
+ * never each be waiting on the other.
+ *
+ * @param space - The space both jobs belong to.
+ * @param funder - The job that might be paying.
+ * @param job - The job that might be paid for.
+ * @returns Whether the first has to be released no later than the second.
+ */
+export function fundsJob(
+  space: GardenSpace,
+  funder: Pick<TaskCandidate, 'rule_id' | 'planting_id'>,
+  job: Pick<TaskCandidate, 'planting_id' | 'family'>,
+): boolean {
+  const acquisition = acquisitionIn(funder);
+  if (acquisition === null) return false;
+  if (!FAMILIES_FUNDED_BY_SUPPLY[acquisition.supply].includes(job.family)) return false;
+  return plantingsCoveredBy(space, acquisition.plantingId, acquisition.supply).some(
+    (one) => one.id === job.planting_id,
   );
 }
