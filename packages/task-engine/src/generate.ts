@@ -46,7 +46,8 @@ import { consistencyFaultPhraseAtStage, ripenessDetail } from './crop-copy.js';
 import { resolvePlantings, type GenerationContext, type ResolvedPlanting } from './context.js';
 import {
   hardeningOffOpens,
-  indoorSowingOpens,
+  indoorSowWindow,
+  type IndoorSowWindow,
   lastOutdoorSowingDay,
   lastSowingThatMatures,
   nextSowWindow,
@@ -750,34 +751,6 @@ function pushSowSuccession(builder: Builder, item: ResolvedPlanting, facts: Succ
   });
 }
 
-/** The three dates the indoor sowing window is bounded by. */
-interface IndoorSowWindow {
-  readonly opens: Date;
-  readonly closes: Date;
-  readonly plantOut: Date;
-  /** The record's own shortest lead time, in weeks, which is what closes it. */
-  readonly leadWeeks: number;
-}
-
-/**
- * The indoor sowing window, or null when the record does not publish one.
- *
- * Kept apart from the rule so that the gates below read as one sentence each,
- * the way the direct-sowing ones do.
- */
-function indoorSowWindow(context: GenerationContext, crop: CropRecord): IndoorSowWindow | null {
-  const lead = crop.sowing.sow_indoor_weeks_before_transplant;
-  const plantOut = plantOutDate(context, crop);
-  const opens = indoorSowingOpens(context, crop);
-  if (lead === undefined || plantOut === null || opens === null) return null;
-  return {
-    opens,
-    closes: addDays(plantOut, -Math.round(lead.min * DAYS_PER_WEEK)),
-    plantOut,
-    leadWeeks: lead.min,
-  };
-}
-
 /** Why sowing under cover cannot happen today, or null when nothing is in the way. */
 function sowIndoorHold(context: GenerationContext, window: IndoorSowWindow): string | null {
   if (context.at.getTime() > window.closes.getTime()) {
@@ -801,7 +774,7 @@ function ruleSowIndoor(builder: Builder, item: ResolvedPlanting): void {
   if (planting.source !== 'seed') return;
   if (!crop.sowing.propagation_methods.includes('sow_indoor_transplant')) return;
 
-  const window = indoorSowWindow(context, crop);
+  const window = indoorSowWindow(crop, context.climate, context.at.getUTCFullYear());
   if (window === null) return;
 
   const reason = sowIndoorHold(context, window);

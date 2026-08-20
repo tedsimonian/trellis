@@ -14,27 +14,36 @@ import { NO_ANSWERS, type OnboardingAnswers } from './answers';
 import { depthBands, lengthBands } from './bands';
 import { shortlistFrom } from './facts';
 import { plannedSeason } from './season-for';
-import { shortlistFor, type SpaceFacts } from './shortlist';
+import { shortlistFor, type Shortlist, type SpaceFacts } from './shortlist';
 import { isComplete, spaceFrom } from './space';
 
 /**
  * The crops the shortlist stops offering, because no sowing job can be built
  * for them.
  *
- * `validateCandidates` refuses a candidate citing a crop field the record marks
- * `field_confidence: low`, and `AGENTS.md` states that as an invariant: a field
- * marked low blocks every task built from it. Until 20 August 2026 this list
- * did not consult it. It offered a crop on the strength of a figure the
- * validator would then refuse, the gardener picked it, was never offered a
- * sowing job for it, and had no Done to press. The fourth MVP walkthrough
- * measured it on three live gardens: three crops chosen, one plant growing.
+ * Two faults with one symptom, one week apart. Both times the gardener picked a
+ * crop, was never offered a sowing job for it, and had no Done to press: the
+ * fourth MVP walkthrough measured three crops chosen and one plant growing on
+ * each of three live gardens.
  *
+ * The first was confidence. `validateCandidates` refuses a candidate citing a
+ * crop field the record marks `field_confidence: low`, and `AGENTS.md` states
+ * that as an invariant: a field marked low blocks every task built from it.
  * Seven of thirty-five curated records ask for that silence. Three mark
  * `sow_outdoor_weeks_relative_to_last_frost` low, which every direct sowing
  * rests on; four mark `days_to_maturity` low, which only a sowing counted back
  * from the frost rests on, so those four are real in spring and silent in
  * August. For a gardener setting a garden up in August the late window is the
  * only window there is.
+ *
+ * The second was the calendar. This list modelled the outdoor sowing window and
+ * no indoor one at all, so five crops that are only ever started under cover
+ * were offered on days their one window had shut. Kale was offered on every day
+ * of the Minneapolis year and can never be sown there after 17 February.
+ *
+ * Every claim below is tied to what the engine really releases and not to what
+ * this list believes, because a test that only reads the list is precisely the
+ * test that let both of these through.
  */
 
 /** The real derived Minneapolis cell, which is what the seeded season carries. */
@@ -51,6 +60,12 @@ const AUGUST = '2026-08-13';
 
 /** Inside the band spring onion's and sweet pea's own offsets open. */
 const MARCH = '2027-03-25';
+
+/** Inside kale's own window under cover, which is 3 to 17 February here. */
+const INDOOR_WINDOW_OPEN = '2027-02-10';
+
+/** Past the window under cover of every crop that has one, and long before the frost. */
+const INDOOR_WINDOW_SHUT = '2027-04-15';
 
 /**
  * Everything a gardener says before the crops: one raised bed, sunny, for food.
@@ -129,9 +144,9 @@ function generousBedOn(today: string): SpaceFacts {
   };
 }
 
-/** Every crop that bed puts in front of the gardener on a day, however it draws it. */
-function shownIn(today: string): readonly string[] {
-  const shortlist = shortlistFor({
+/** What that bed's plant list holds on a day, in the three groups it draws. */
+function generousListOn(today: string): Shortlist {
+  return shortlistFor({
     catalogue: Object.values(CATALOGUE),
     facts: generousBedOn(today),
     // Both, so nothing is left off for being a flower rather than for being
@@ -141,9 +156,27 @@ function shownIn(today: string): readonly string[] {
     depthOf: (centimetres) => `${String(centimetres)} cm`,
     containerName: 'a raised bed',
   });
+}
+
+/** Every crop that bed puts in front of the gardener on a day, however it draws it. */
+function shownIn(today: string): readonly string[] {
+  const shortlist = generousListOn(today);
   return [...shortlist.offered, ...shortlist.fits, ...shortlist.struggles].map(
     (row) => row.crop.slug,
   );
+}
+
+/**
+ * Every crop that bed says it could grow on a day, which is the claim that has
+ * to hold.
+ *
+ * The two lists the design system draws above the escape route. A row among the
+ * struggles is a refusal with a reason on it, and a gardener cannot pick one; a
+ * row on either of these is an offer.
+ */
+function couldGrowIn(today: string): readonly string[] {
+  const shortlist = generousListOn(today);
+  return [...shortlist.offered, ...shortlist.fits].map((row) => row.crop.slug);
 }
 
 /** The shortlist the seeded bed's own answers produce on a day. */
@@ -156,6 +189,11 @@ function seededBedOn(today: string) {
   );
   if (shortlist === null) throw new Error('The seeded answers do not make a shortlist.');
   return shortlist;
+}
+
+/** Every sowing job the engine really releases for one crop planted alone on a day. */
+function sowingsReleasedFor(slug: string, at: string): readonly string[] {
+  return familiesReleasedFor(slug, at).filter((family) => family.startsWith('sow.'));
 }
 
 /** Every task family the engine releases for one crop planted alone on a day. */
@@ -231,6 +269,80 @@ describe('a crop whose sowing figures are all supported', () => {
   it('is untouched, in the band and in the late window alike', () => {
     for (const today of [MARCH, '2027-06-20', AUGUST]) {
       expect(shownIn(today)).toContain('radish');
+    }
+  });
+});
+
+describe('a crop that is only ever raised under cover', () => {
+  it('is offered while its one window is open, and a sowing really is built', () => {
+    // Kale states `sow_indoor_transplant` and nothing else, so its only window
+    // is counted back from the day the plants go out: 3 to 17 February in this
+    // climate. On 10 February the product has a real job for it.
+    expect(couldGrowIn(INDOOR_WINDOW_OPEN)).toContain('kale');
+    expect(sowingsReleasedFor('kale', INDOOR_WINDOW_OPEN)).toContain('sow.indoor');
+  });
+
+  it('is off the list of what could grow once that window has shut', () => {
+    // The fault. This list read the outdoor sowing window alone, so kale, which
+    // has none, fell through to the countback and stayed on the list until the
+    // middle of July. A gardener setting up on 15 April picked it and got a
+    // season with no sowing in it.
+    expect(couldGrowIn(INDOOR_WINDOW_SHUT)).not.toContain('kale');
+    expect(sowingsReleasedFor('kale', INDOOR_WINDOW_SHUT)).toStrictEqual([]);
+  });
+
+  it('is still drawn, with the reason the calendar gives', () => {
+    // Off the list of what could grow is not off the screen. The crop keeps its
+    // row among the struggles, and the sentence names the window that shut
+    // rather than the season running down, because kale's own record says it has
+    // no second sowing.
+    const row = generousListOn(INDOOR_WINDOW_SHUT).struggles.find(
+      (candidate) => candidate.crop.slug === 'kale',
+    );
+
+    expect(row?.struggle?.kind).toBe('no_sowing_left');
+    expect(row?.reason).toContain('Past its sowing window');
+  });
+
+  it('says the same of the other three the bed can hold', () => {
+    // Aubergine, cherry tomato and sweet pepper are the rest of what the brief
+    // measured. Celosia is the fifth and is refused by this bed for its
+    // container before the calendar is ever read, so it is covered against the
+    // engine in `packages/task-engine/src/sowing-outlook.test.ts` instead.
+    for (const slug of ['aubergine', 'cherry-tomato', 'sweet-pepper']) {
+      expect(couldGrowIn(INDOOR_WINDOW_SHUT)).not.toContain(slug);
+      expect(sowingsReleasedFor(slug, INDOOR_WINDOW_SHUT)).toStrictEqual([]);
+    }
+  });
+});
+
+describe('a crop whose only real window is the one under cover', () => {
+  it('keeps its place while that window is open', () => {
+    // Sunflower marks its outdoor offset low, so the confidence gate takes its
+    // direct sowing away and the window under cover is the whole of what the
+    // product can offer for it. It closes on 19 April.
+    expect(couldGrowIn('2027-04-19')).toContain('sunflower');
+    expect(sowingsReleasedFor('sunflower', '2027-04-19')).toContain('sow.indoor');
+  });
+
+  it('goes the day after it closes, and the engine agrees', () => {
+    expect(shownIn('2027-04-20')).not.toContain('sunflower');
+    expect(sowingsReleasedFor('sunflower', '2027-04-20')).toStrictEqual([]);
+  });
+});
+
+describe('every crop the plant list says could grow', () => {
+  it('is one the engine really builds a sowing for, on any day of the year', () => {
+    // The claim the whole change exists to make, over the whole catalogue rather
+    // than over the crops somebody thought to name. Four days a season apart,
+    // and on each one every crop on either of the two lists above the escape
+    // route is planted on its own and the engine is asked what it released.
+    //
+    // Before this, 15 April failed on four crops and 1 June on one.
+    for (const today of [INDOOR_WINDOW_OPEN, INDOOR_WINDOW_SHUT, '2027-06-01', AUGUST]) {
+      for (const slug of couldGrowIn(today)) {
+        expect(sowingsReleasedFor(slug, today), `${slug} on ${today}`).not.toStrictEqual([]);
+      }
     }
   });
 });

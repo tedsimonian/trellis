@@ -11,10 +11,8 @@ import type {
 import {
   dateOfFirstAutumnFrost,
   daysFromSowingToHarvest,
-  lastOutdoorSowingDay,
   lastSowingThatMatures,
-  nextSowWindow,
-  sowingIsSilencedFor,
+  sowingOutlookFor,
 } from '@trellis/task-engine';
 
 import {
@@ -390,33 +388,34 @@ function outOfYearFor(crop: CropRecord, facts: SpaceFacts): Struggle | null {
 }
 
 /**
- * A crop whose sowing window has shut and whose record gives it no later one.
+ * A crop every way of starting has run out for, and how long ago it did.
  *
- * The one check on this screen that reads `sowing.late_sowing_habit`, and it is
- * here so the shortlist and the generator cannot disagree. `nextSowWindow` is
- * what the sowing rule asks, so asking it here means a crop is offered exactly
- * when a sowing task would be built for it. Before the record answered this, the
- * engine derived a late window for every crop alike and the countback below
- * happened to agree with it; a record that now says it has none would otherwise
- * have put winter squash on a shortlist in June and then produced a plan with no
- * sowing in it, which is the week of nothing this whole flow exists to prevent.
+ * **Which of the two sentences the calendar writes is the record's answer, and
+ * the date under it is the engine's.** `late_sowing_habit` is the record saying
+ * outright that no consulted source publishes a later sowing for this crop, so
+ * "no second sowing" is only ever the record's own claim repeated back; the
+ * countback below is what speaks for every other crop. `sowingOutlookFor` is
+ * where the date comes from, so the shortlist and the rules that release a
+ * sowing job cannot disagree about the same crop on the same day.
  *
- * Crops the record never sows outdoors fall through, because a window they do
- * not have cannot have shut. The countback below is their answer, as before.
+ * Deriving that date here instead is what left this screen offering kale on
+ * every day of the Minneapolis year. Kale is only ever raised under cover, this
+ * check read the outdoor sowing window alone, and a crop with no outdoor window
+ * fell straight through it to the countback below, which measures a different
+ * thing and answers months too late. Four other crops fell through the same
+ * hole: aubergine, celosia, cherry tomato and sweet pepper.
  *
  * @param crop - The curated record.
  * @param facts - The space, its cell and the day being asked about.
  * @returns The struggle, or null where a sowing is still open to this crop.
  */
 function sowingIsShutFor(crop: CropRecord, facts: SpaceFacts): Struggle | null {
-  const outdoor = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
-  if (outdoor === undefined || crop.sowing.late_sowing_habit !== 'none') return null;
-  if (nextSowWindow(crop, facts.climate, facts.today, outdoor) !== null) return null;
-  const year = facts.today.getUTCFullYear();
-  const shut = lastOutdoorSowingDay(crop, facts.climate, year, outdoor);
+  if (crop.sowing.late_sowing_habit !== 'none') return null;
+  const outlook = sowingOutlookFor(crop, facts.climate, facts.today);
+  if (outlook.kind !== 'shut') return null;
   return {
     kind: 'no_sowing_left',
-    reason: noSowingLeftLine(Math.max(0, differenceInDays(shut, facts.today))),
+    reason: noSowingLeftLine(Math.max(0, differenceInDays(outlook.on, facts.today))),
   };
 }
 
@@ -602,17 +601,28 @@ export interface ShortlistInput {
  * "past its sowing window" of a crop whose window is open, or "too late to
  * start this year" of a crop the season is long enough for.
  *
- * The judgement itself is the task engine's, through the same two lists the
- * sowing rules cite and the same gate `validateCandidates` refuses on. Asking
- * the crop record here instead is what let this list offer seven of
- * thirty-five curated crops that the validator would then build no job from.
+ * The judgement itself is the task engine's, through `sowingOutlookFor`, which
+ * dates the same windows the sowing rules are offered from and reads confidence
+ * off the same lists they cite. Asking the crop record here instead is what let
+ * this list offer seven of thirty-five curated crops that the validator would
+ * then build no job from.
+ *
+ * **It answers about a day and never about a crop**, which is why a crop can
+ * leave the catalogue in May and be back in it in June. Sunflower is the case:
+ * the product raises it under cover on figures nothing objects to and can never
+ * date it a direct sowing, so it is real until the window under cover closes on
+ * 19 April, silent while the only windows ahead of the gardener are the two the
+ * record asked for silence about, and back on the list of what struggles once
+ * those have passed too and the calendar has something true to say.
  *
  * @param catalogue - Every curated crop.
  * @param facts - The space, its cell and the day being asked about.
  * @returns The crops there is still something true to say about.
  */
 function speakableIn(catalogue: readonly CropRecord[], facts: SpaceFacts): readonly CropRecord[] {
-  return catalogue.filter((crop) => !sowingIsSilencedFor(crop, facts.climate, facts.today));
+  return catalogue.filter(
+    (crop) => sowingOutlookFor(crop, facts.climate, facts.today).kind !== 'silenced',
+  );
 }
 
 /**

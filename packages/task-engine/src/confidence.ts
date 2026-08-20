@@ -10,7 +10,7 @@ import { fieldConfidence, type CropRecord } from '@trellis/crop-schema/pure';
  * incomplete part.
  *
  * This module is the one place that rule is expressed. `validate.ts` reads it to
- * refuse a candidate, and `sowing-confidence.ts` reads it to answer whether a
+ * refuse a candidate, and `sowing-outlook.ts` reads it to answer whether a
  * sowing task could ever be built for a crop, which is what stops onboarding
  * offering a crop the validator would then refuse to let anybody act on. Two
  * copies of this judgement is exactly the gap that bug walked in through, and it

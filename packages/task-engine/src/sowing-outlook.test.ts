@@ -1,0 +1,188 @@
+import { formatIsoDate } from '@trellis/domain';
+import { beforeAll, describe, expect, it } from 'vitest';
+
+import type { CropRecord } from '@trellis/crop-schema/pure';
+
+import { MINNEAPOLIS, realCrops } from './fixtures.test-helper.js';
+import { sowingOutlookFor, type SowingOutlook } from './sowing-outlook.js';
+
+/**
+ * What the product can still do about starting a crop, crop by crop and day by
+ * day.
+ *
+ * The judgement onboarding asks before it offers a crop, and the one place it is
+ * made. Two faults have walked in through a second copy of it, and both looked
+ * the same to the gardener: the crop is picked, no sowing job is ever offered
+ * for it, and there is no Done to press. The first was confidence and the second
+ * was the calendar. `apps/app/src/onboarding/silenced-sowing.test.ts` makes the
+ * same claims through the gardener's own flow and ties each one to what the
+ * engine really releases; these are the unit claims underneath it.
+ *
+ * Every claim is made against the real curated records rather than invented
+ * ones, because the whole point of the check is that it agrees with what the
+ * catalogue actually says.
+ */
+
+/** The real curated catalogue, which is what the app carries too. */
+let crops: ReadonlyMap<string, CropRecord>;
+
+beforeAll(async () => {
+  crops = await realCrops();
+});
+
+/** One curated record, by slug. */
+function record(slug: string): CropRecord {
+  const crop = crops.get(slug);
+  if (crop === undefined) throw new Error(`The catalogue has no ${slug}.`);
+  return crop;
+}
+
+/** What the product could do about this crop in Minneapolis on this day. */
+function outlookOn(slug: string, day: string): SowingOutlook {
+  return sowingOutlookFor(record(slug), MINNEAPOLIS, new Date(`${day}T00:00:00.000Z`));
+}
+
+/** Which of the three answers came back, as a word a claim can read. */
+function kindOn(slug: string, day: string): SowingOutlook['kind'] {
+  return outlookOn(slug, day).kind;
+}
+
+/** The day the last real sowing of this crop closed, for a crop the year is out for. */
+function shutOn(slug: string, day: string): string {
+  const outlook = outlookOn(slug, day);
+  if (outlook.kind !== 'shut') throw new Error(`${slug} is ${outlook.kind} on ${day}.`);
+  return formatIsoDate(outlook.on);
+}
+
+describe('a crop that is only ever raised under cover', () => {
+  it('is available inside its one window and out of year after it', () => {
+    // Kale, and the whole reason this module exists. Its record states
+    // `sow_indoor_transplant` and nothing else, so its only window is counted
+    // back from the day the plants go out: 4 to 6 weeks before a planting-out
+    // date five weeks before the last frost, which in this climate is 3 to 17
+    // February. The shortlist modelled no indoor window at all, so it offered
+    // kale on every day of the Minneapolis year.
+    expect(kindOn('kale', '2027-02-10')).toBe('available');
+    expect(kindOn('kale', '2027-02-17')).toBe('available');
+    expect(kindOn('kale', '2027-02-18')).toBe('shut');
+    expect(shutOn('kale', '2027-06-20')).toBe('2027-02-17');
+  });
+
+  it("says the same of the other four, on each record's own date", () => {
+    // The dates are the records' rather than the calendar's: each one is that
+    // crop's own lead time counted back from its own planting-out date, and the
+    // four are three weeks apart end to end.
+    expect(shutOn('sweet-pepper', '2027-06-20')).toBe('2027-03-08');
+    expect(shutOn('celosia', '2027-06-20')).toBe('2027-03-22');
+    expect(shutOn('aubergine', '2027-06-20')).toBe('2027-03-24');
+    expect(shutOn('cherry-tomato', '2027-06-20')).toBe('2027-03-31');
+
+    // And each is still available on the last day of its own window.
+    expect(kindOn('sweet-pepper', '2027-03-08')).toBe('available');
+    expect(kindOn('cherry-tomato', '2027-03-31')).toBe('available');
+  });
+});
+
+describe('a crop the record starts both ways', () => {
+  it('is available while either way is still ahead', () => {
+    // Cucumber sows under cover to 19 April and outdoors to 17 July. The window
+    // under cover shutting is not the crop shutting, which is the other half of
+    // the same rule: this asks about every way and takes any of them.
+    expect(kindOn('cucumber', '2027-05-20')).toBe('available');
+    expect(shutOn('cucumber', '2027-08-01')).toBe('2027-07-17');
+  });
+});
+
+describe('a record that marks its outdoor offset low', () => {
+  it('is silent whichever window the day falls in', () => {
+    // Bush bean and sweetcorn both mark `sow_outdoor_weeks_relative_to_last_frost`
+    // low, because both sources close the window with a South Carolina calendar
+    // date that does not transfer to another latitude. Every direct sowing cites
+    // that field, so no day of the year has one to offer, and neither record
+    // states an indoor sowing to fall back on.
+    for (const day of ['2027-03-01', '2027-06-20', '2026-11-20']) {
+      expect(kindOn('bush-bean', day)).toBe('silenced');
+      expect(kindOn('sweetcorn', day)).toBe('silenced');
+    }
+  });
+
+  it('is left alone while the same record raises it under cover', () => {
+    // Sunflower marks the same field low and is the reason this asks about every
+    // way of sowing rather than about the first one. Its record also states
+    // `sow_indoor_transplant`, and the three fields that sowing cites are ones
+    // nothing objects to, so the product has a real job to offer for it and
+    // refusing it outright would take a whole crop off the list for nothing.
+    expect(
+      record('sunflower').sowing.field_confidence['sow_outdoor_weeks_relative_to_last_frost'],
+    ).toBe('low');
+    expect(kindOn('sunflower', '2027-03-01')).toBe('available');
+  });
+
+  it('goes silent once that way under cover is the one that has closed', () => {
+    // The fault this module was written for, on the crop the confidence gate
+    // kept. Sunflower's window under cover closes on 19 April and the only two
+    // windows left ahead of the gardener after it are the two the record asked
+    // for silence about, so from 20 April there is nothing the product could
+    // build. It was offered until the middle of July, which is when the
+    // countback finally caught up with it.
+    expect(kindOn('sunflower', '2027-04-19')).toBe('available');
+    expect(kindOn('sunflower', '2027-04-20')).toBe('silenced');
+    expect(kindOn('sunflower', '2027-05-15')).toBe('silenced');
+  });
+
+  it('comes back to the calendar once every window has passed', () => {
+    // The fallback, and the reason it is not simply "silent for the rest of the
+    // year". "Too late to start this year" promises the same crop is real in
+    // March, and March really does have a sowing under cover for a sunflower, so
+    // the calendar has something true to say about it once nothing is ahead.
+    expect(shutOn('sunflower', '2027-06-01')).toBe('2027-04-19');
+  });
+});
+
+describe('a record that marks only a late-window field low', () => {
+  it('is silent in the late window and not in its curated band', () => {
+    // Spring onion marks `days_to_maturity` low, and only a sowing counted back
+    // from the frost rests on it. Judging the crop once for the year would
+    // either hide it in March, when it is real, or offer it in August, when the
+    // late window is the only one there is and the validator refuses it.
+    expect(kindOn('spring-onion', '2027-03-25')).toBe('available');
+    expect(kindOn('spring-onion', '2026-08-13')).toBe('silenced');
+  });
+
+  it('says the same of sweet pea, whose band shuts a fortnight earlier', () => {
+    // The same pair of answers on a different crop, and the dates are the
+    // record's rather than the calendar's: sweet pea sows 4 to 3 weeks before
+    // the last frost, so its band has shut by mid-April where spring onion's is
+    // still open a week later.
+    expect(kindOn('sweet-pea', '2027-03-25')).toBe('available');
+    expect(kindOn('sweet-pea', '2027-04-15')).toBe('silenced');
+  });
+
+  it('catches nasturtium in the gap between its own two windows', () => {
+    // Nasturtium marks the same field low, and its curated band shuts on 3 May
+    // while the late window it is silent about opens on 7 May. Between those two
+    // dates the only window ahead of the gardener is the silent one, and the
+    // window under cover closed on 29 March, so the product has nothing at all.
+    // It was on the list of what fits for all of it.
+    expect(kindOn('nasturtium', '2027-05-03')).toBe('available');
+    expect(kindOn('nasturtium', '2027-05-04')).toBe('silenced');
+    expect(shutOn('nasturtium', '2027-06-01')).toBe('2027-05-03');
+  });
+});
+
+describe('a record whose sowing figures are all supported', () => {
+  it('is available on every day its windows are open', () => {
+    // Radish, which the seeded season is built on. Nothing about this check may
+    // reach a record that has asked for no silence.
+    for (const day of ['2027-03-25', '2027-06-20', '2026-08-13']) {
+      expect(kindOn('radish', day)).toBe('available');
+    }
+  });
+
+  it('is out of year rather than silent once its windows have all shut', () => {
+    // 20 November, past every sowing radish has. A shut window is the calendar
+    // rather than the confidence gate, and the gardener is told so in the
+    // calendar's own words, so this must not answer for it.
+    expect(kindOn('radish', '2026-11-20')).toBe('shut');
+  });
+});

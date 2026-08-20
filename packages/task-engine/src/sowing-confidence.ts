@@ -1,19 +1,14 @@
-import type { ClimateCell } from '@trellis/domain';
-import type { CropRecord } from '@trellis/crop-schema/pure';
-
-import { silencingField } from './confidence.js';
-import { nextSowWindow, type SowWindow } from './dates.js';
+import type { SowWindow } from './dates.js';
 
 /**
- * The curated fields a sowing rests on, and what it means when one is marked
- * low.
+ * The curated fields a sowing rests on.
  *
  * Two readers, one statement. `generate.ts` cites these paths on the sowing
  * candidates it builds, and `validateCandidates` refuses a candidate citing a
  * field the record marks `low`; so the same two lists decide whether a sowing
  * task can exist for a crop at all. Onboarding needs that answer before it
- * offers the crop, and it needs it from here rather than from a second reading
- * of the same records.
+ * offers the crop, and `sowing-outlook.ts` gives it from here rather than from a
+ * second reading of the same records.
  *
  * That second reading is what this module exists to prevent. Until 20 August
  * 2026 the crop shortlist judged a crop on `sowing.late_sowing_habit` and the
@@ -41,8 +36,8 @@ import { nextSowWindow, type SowWindow } from './dates.js';
  * curated band cites neither, because neither has anything to do with it.
  *
  * That split is also why a crop can be sowable early in the year and silent late
- * in it, and why the check below has to be asked about a day rather than about a
- * crop.
+ * in it, and why `sowingOutlookFor` reads this window by window rather than once
+ * per crop.
  *
  * @param window - The window the sowing falls in.
  * @returns The dotted paths, which the validator reads confidence off.
@@ -77,72 +72,3 @@ export const SOW_INDOOR_FIELDS: readonly string[] = [
   'sowing.transplant_weeks_relative_to_last_frost',
   'sowing.sow_depth_mm',
 ];
-
-/**
- * The direct sowing this crop could be given, as the fields it would cite.
- *
- * Null where the record never sows this crop outdoors at all, which is not a
- * question about confidence.
- *
- * A year whose windows have all shut is not null either, and falls back to the
- * curated band. The gardener is told a shut window in the calendar's own words,
- * and "too late to start this year" is a promise that the same crop is real in
- * March: saying it of a crop no month of the year has a sowing for would be the
- * product arguing for a seed it can never date. The fallback can only ever
- * silence a crop the band silences too, so a crop whose band is clean is left to
- * the calendar exactly as before.
- *
- * @param crop - The curated record.
- * @param climate - The cell being planned against, guard already applied.
- * @param at - The day being asked about.
- * @returns The citation, or null where the record states no outdoor sowing.
- */
-function directSowingCitation(
-  crop: CropRecord,
-  climate: ClimateCell,
-  at: Date,
-): readonly string[] | null {
-  const weeks = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
-  if (weeks === undefined || !crop.sowing.propagation_methods.includes('direct_sow')) return null;
-  const window = nextSowWindow(crop, climate, at, weeks);
-  return window === null ? SOW_DIRECT_FIELDS : sowDirectFields(window);
-}
-
-/** The sowing under cover this crop could be given, as the fields it would cite. */
-function indoorSowing(crop: CropRecord): readonly string[] | null {
-  return crop.sowing.propagation_methods.includes('sow_indoor_transplant')
-    ? SOW_INDOOR_FIELDS
-    : null;
-}
-
-/**
- * Whether every way this crop could be sown here today is silenced.
- *
- * The question onboarding has to ask before it offers a crop, and the reason it
- * cannot ask a simpler one. **Every way, and not any way**: sunflower marks its
- * outdoor offset low, so no direct sowing of it can ever be built, and the same
- * record raises it under cover on figures nothing objects to. Refusing it
- * outright would take a crop off the list the product can deliver in full.
- *
- * **Asked about a day, and not about a crop.** The late window cites two fields
- * the curated band does not, so a record that marks either of those low is
- * sowable in spring and silent in August. Judging it once for the year would
- * either hide a crop that is real in April or offer one that is dead in August,
- * and August is the month a gardener setting a garden up has only the late
- * window in.
- *
- * A crop with no sowing at all is not silenced, it simply has none: a bought
- * plant is a beginning too, and what the year does to it is the calendar's to
- * say rather than this gate's.
- *
- * @param crop - The curated record.
- * @param climate - The cell being planned against, guard already applied.
- * @param at - The day being asked about.
- * @returns True where the product could not build a single sowing job for it today.
- */
-export function sowingIsSilencedFor(crop: CropRecord, climate: ClimateCell, at: Date): boolean {
-  const ways = [directSowingCitation(crop, climate, at), indoorSowing(crop)].filter(
-    (cited): cited is readonly string[] => cited !== null,
-  );
-  return ways.length > 0 && ways.every((cited) => silencingField(crop, cited) !== null);
-}
