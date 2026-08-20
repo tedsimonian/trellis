@@ -125,6 +125,8 @@ interface Run {
   readonly stages: [string, string, string][];
   /** Every answer the account was told about what the gardener already has. */
   readonly marks: [string, string, string][];
+  /** Every plant the account was told is over, in the order it was told. */
+  readonly endings: [string, string, string][];
   /** How many times the gardener's own spaces were asked for. */
   reads: () => number;
 }
@@ -152,6 +154,7 @@ function runOver(answers: Answers): Run {
   const covers: [string, boolean][] = [];
   const stages: [string, string, string][] = [];
   const marks: [string, string, string][] = [];
+  const endings: [string, string, string][] = [];
   let ledger = answers.identities ?? NO_LEDGER;
   let reads = 0;
   const made = (): number =>
@@ -174,6 +177,7 @@ function runOver(answers: Answers): Run {
     covers,
     stages,
     marks,
+    endings,
     reads: () => reads,
     steps: {
       readIdentities: () => Promise.resolve(ledger.spaces),
@@ -230,6 +234,11 @@ function runOver(answers: Answers): Run {
       setMark: (plantingId, supply, mark) => {
         if (refuse()) return Promise.resolve({ error: { message: REFUSAL } });
         marks.push([plantingId, supply, mark]);
+        return Promise.resolve({ error: null });
+      },
+      setEnded: (plantingId, status, endedAt) => {
+        if (refuse()) return Promise.resolve({ error: { message: REFUSAL } });
+        endings.push([plantingId, status, endedAt]);
         return Promise.resolve({ error: null });
       },
     },

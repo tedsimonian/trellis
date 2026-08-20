@@ -4,7 +4,6 @@ import {
   addDays,
   defaultUnitPreferences,
   formatIsoDate,
-  fromDayOfYear,
   parseIsoDate,
   type ClimateCell,
   type Forecast,
@@ -18,7 +17,8 @@ import {
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import { generateCandidates, type HeldCandidate } from './generate.js';
-import { advancedSpace } from './stage.js';
+import { settledSpace } from './end.js';
+import { endOfTheGrowingSeason } from './frost-anchor.js';
 import { synthesise } from './synthesise.js';
 import { validateCandidates } from './validate.js';
 
@@ -60,9 +60,11 @@ import { validateCandidates } from './validate.js';
  *
  * **The plants grow while the plan is being made.** Every day of the pass takes
  * each space with its plantings advanced to that day along the spine their own
- * records publish, which is `advancedSpace` in `stage.ts`. Only what time
- * settles moves, because this pass has nobody in the garden, so the plan reaches
- * the work a later stage asks for and stops where the spine waits on a person.
+ * records publish, which is `settledSpace` in `end.ts`. Only what time settles
+ * moves, because this pass has nobody in the garden, so the plan reaches the
+ * work a later stage asks for and stops where the spine waits on a person. The
+ * same day that grows a plant is what ends a tender one: the first autumn frost
+ * is a fact about the calendar and needs nobody either.
  *
  * The climate cell arrives already guarded. `guardFrostDates` lives in
  * `@trellis/climate`, which this package may not depend on, and the guard is a
@@ -218,10 +220,7 @@ function planningDays(climate: ClimateCell, forecast: Forecast): readonly string
   const first = forecast.days[0]?.date;
   if (first === undefined) return [];
   const start = parseIsoDate(first);
-  const seasonEnd = fromDayOfYear(
-    start.getUTCFullYear(),
-    climate.first_autumn_frost.p50_day_of_year,
-  );
+  const seasonEnd = endOfTheGrowingSeason(climate, start.getUTCFullYear());
   const forecastEnd = parseIsoDate(forecast.days[forecast.days.length - 1]?.date ?? first);
   const end = seasonEnd.getTime() > forecastEnd.getTime() ? seasonEnd : forecastEnd;
 
@@ -301,7 +300,12 @@ export function replaySeason(input: SeasonInput): ReplayedSeason {
         // here, which is the same statement `unanswered` makes below: a replay
         // has nobody in the garden, so a stage entered by an observation or by
         // an answered job stays exactly where it is.
-        space: advancedSpace(space, input.crops, date),
+        //
+        // The day ends a plant as well as growing one. A tender crop still
+        // standing after the first autumn frost is over, and a plan that kept
+        // it standing kept asking about it for the rest of the recording; see
+        // `end.ts`.
+        space: settledSpace(space, input.crops, input.climate, date),
         crops: input.crops,
         climate: input.climate,
         forecast: forecastFrom(input.forecast, date),

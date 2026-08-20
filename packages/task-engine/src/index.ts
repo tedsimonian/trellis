@@ -1,6 +1,7 @@
 export * from './acquire.js';
 export * from './context.js';
 export * from './dates.js';
+export * from './end.js';
 export * from './frost-anchor.js';
 export * from './hardening.js';
 export * from './observe.js';

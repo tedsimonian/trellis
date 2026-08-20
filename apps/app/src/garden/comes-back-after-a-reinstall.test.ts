@@ -40,6 +40,7 @@ import {
   publishEdits,
   type AdvancePlantingStageCall,
   type EditWriteSteps,
+  type EndPlantingCall,
   type SetContainerLabelCall,
   type SetPlantingCountCall,
   type SetPlantingCoverCall,
@@ -250,6 +251,18 @@ function setMarkOver(db: ProbeDatabase): SetSupplyMarkCall {
       plantingId,
       supply,
       mark,
+    ]);
+    return { error: null };
+  };
+}
+
+/** `end_planting`, called the way the phone calls it. */
+function setEndedOver(db: ProbeDatabase): EndPlantingCall {
+  return async (plantingId, status, endedAt) => {
+    await db.query(`SELECT end_planting($1::uuid, $2::planting_status, $3::timestamptz);`, [
+      plantingId,
+      status,
+      endedAt,
     ]);
     return { error: null };
   };
@@ -677,6 +690,7 @@ function unreachable(device: Device): EditWriteSteps {
     setStage: refused,
     setCover: refused,
     setMark: refused,
+    setEnded: refused,
   };
 }
 
@@ -733,6 +747,7 @@ function editStepsOver(db: ProbeDatabase, device: Device): EditWriteSteps {
     setStage: advanceStageOver(db),
     setCover: setCoverOver(db),
     setMark: setMarkOver(db),
+    setEnded: setEndedOver(db),
   };
 }
 

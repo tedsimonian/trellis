@@ -1,6 +1,7 @@
 import { instantFor, type MintedGarden } from '@trellis/db/garden';
 import type {
   GardenSpace,
+  PlantingStatus,
   ReadinessMark,
   SpacePurpose,
   StageKey,
@@ -112,6 +113,23 @@ export type SetSupplyMarkCall = (
   mark: ReadinessMark,
 ) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
 
+/**
+ * Tells `end_planting` that one of the caller's plants is over.
+ *
+ * The instant rather than the day, for the reason the two calls above take one:
+ * `@trellis/db/garden` owns the one rule that turns a garden's calendar day into
+ * the instant a column holds.
+ *
+ * An ending is never amended, so this is idempotent by nature: the function
+ * answers a second claim about a plant that is already over as a repeat rather
+ * than rewriting the first; see `0029_a_planting_can_end.sql`.
+ */
+export type EndPlantingCall = (
+  plantingId: string,
+  status: PlantingStatus,
+  endedAt: string,
+) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
+
 /** Everything this needs from outside the app, and from the device. */
 export interface EditWriteSteps extends SpaceIdentitySteps {
   readonly setName: SetSpaceNameCall;
@@ -122,6 +140,7 @@ export interface EditWriteSteps extends SpaceIdentitySteps {
   readonly setStage: AdvancePlantingStageCall;
   readonly setCover: SetPlantingCoverCall;
   readonly setMark: SetSupplyMarkCall;
+  readonly setEnded: EndPlantingCall;
   /**
    * Writes down that the account has caught up with what one thing is called.
    *
@@ -253,8 +272,11 @@ async function sendPurpose(
   return landed(await steps.setPurpose(minted.space, purpose));
 }
 
-/** The five answers that are about one plant rather than about the bed. */
-type PlantEdit = Extract<GardenEdit, { kind: 'count' | 'sown' | 'cover' | 'stage' | 'mark' }>;
+/** The six answers that are about one plant rather than about the bed. */
+type PlantEdit = Extract<
+  GardenEdit,
+  { kind: 'count' | 'sown' | 'cover' | 'stage' | 'mark' | 'ended' }
+>;
 
 /** Whichever call one plant's answer is carried by. */
 function callFor(
@@ -273,13 +295,15 @@ function callFor(
       return steps.setStage(planting, edit.stageKey, instantFor(edit.on));
     case 'mark':
       return steps.setMark(planting, edit.supply, edit.mark);
+    case 'ended':
+      return steps.setEnded(planting, edit.status, instantFor(edit.on));
   }
 }
 
 /**
  * Sends whichever answer one plant owes, once the account can name the plant.
  *
- * The identity is looked up once for all five, because a plant that nothing on
+ * The identity is looked up once for all six, because a plant that nothing on
  * this handset can name owes none of them for the same reason.
  *
  * @param steps - The calls.

@@ -1,9 +1,10 @@
-import { advancedSpace } from '@trellis/task-engine';
+import { settledSpace } from '@trellis/task-engine';
 
 import type { WireSeededSeason } from '../generated/seeded-season';
 
 /**
- * A plant reaching its next stage because the days for it have passed.
+ * A plant reaching its next stage because the days for it have passed, and a
+ * tender plant reaching the end of its season because the frost has.
  *
  * Every curated record publishes a stage spine, and a stage after the first is
  * entered in one of three ways: a job the gardener answered, something they can
@@ -28,6 +29,13 @@ import type { WireSeededSeason } from '../generated/seeded-season';
  * where a spine stops today, and `stage.ts` in the engine names that wait rather
  * than filling it in. See `docs/design-requests/2026-08-20-asking-what-the-plant-looks-like.md`.
  *
+ * **The first autumn frost is the other thing time settles.** A tender crop
+ * still standing after it is over, and until 20 August 2026 nothing said so, so
+ * the product went on asking a gardener to harvest and to shade a plant the
+ * weather had already finished. That is `settledSpace` in the engine, beside the
+ * growth, because both are facts about the day rather than about anybody; see
+ * `packages/task-engine/src/end.ts`.
+ *
  * A season stored before the engine walked the spine is the one case where the
  * plan really is behind the plants, and it fixes itself: `season/refresh.ts`
  * rebuilds on the same two events the clock reads, so the first foreground or
@@ -37,7 +45,7 @@ import type { WireSeededSeason } from '../generated/seeded-season';
  */
 
 /**
- * The stored season with every plant at the stage today has brought it to.
+ * The stored season with every plant where today has left it.
  *
  * The wire and not the drawn season, for the reason `withSowings` is on the
  * wire: the wire is what is written back to the device, and rebuilding one shape
@@ -49,10 +57,10 @@ import type { WireSeededSeason } from '../generated/seeded-season';
  *
  * @param wire - The season as it is stored.
  * @param today - Today, as the phone's own calendar states it.
- * @returns The season, with its plants grown into it.
+ * @returns The season, with its plants grown into it and the finished ones over.
  */
 export function withGrowth(wire: WireSeededSeason, today: string): WireSeededSeason {
   const crops = new Map(Object.entries(wire.crops));
-  const spaces = wire.spaces.map((space) => advancedSpace(space, crops, today));
+  const spaces = wire.spaces.map((space) => settledSpace(space, crops, wire.climate, today));
   return spaces.every((space, at) => space === wire.spaces[at]) ? wire : { ...wire, spaces };
 }

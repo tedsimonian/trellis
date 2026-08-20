@@ -1,9 +1,16 @@
-import type { ReadinessMark, SpacePurpose, StageKey, SupplyKind } from '@trellis/domain';
+import type {
+  PlantingStatus,
+  ReadinessMark,
+  SpacePurpose,
+  StageKey,
+  SupplyKind,
+} from '@trellis/domain';
 
 import { supabase } from '../supabase';
 
 import type {
   AdvancePlantingStageCall,
+  EndPlantingCall,
   SetContainerLabelCall,
   SetPlantingCountCall,
   SetPlantingCoverCall,
@@ -14,9 +21,9 @@ import type {
 } from './publish-edit';
 
 /**
- * The eight calls a change to a garden makes, against the real database.
+ * The nine calls a change to a garden makes, against the real database.
  *
- * All seven are `SECURITY DEFINER` functions that take the profile from the
+ * All nine are `SECURITY DEFINER` functions that take the profile from the
  * session, because the signed-in role holds no UPDATE privilege on
  * `garden_spaces`, `containers` or `plantings` at all. The phone therefore does not write a
  * row; it names one and the function decides, checking in the same statement
@@ -214,6 +221,35 @@ export const postSupplyMark: SetSupplyMarkCall = async (
       p_planting: plantingId,
       p_supply: supply,
       p_mark: mark,
+    })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+/**
+ * Tells the account that one plant is over.
+ *
+ * The answer that stops a finished plant being asked about. Every rule in the
+ * engine is gated on a planting standing `active`, so an ending that stayed on
+ * the handset would let a sign-out or a reinstall bring a radish back and ask
+ * the gardener to harvest it every week until October; see
+ * `0029_a_planting_can_end.sql`.
+ *
+ * @param plantingId - The `plantings` row, by the identity the database minted.
+ * @param status - Which of the three terminal values it ended at.
+ * @param endedAt - The instant it ended.
+ * @returns Whatever Supabase said about it.
+ */
+export const postPlantingEnded: EndPlantingCall = async (
+  plantingId: string,
+  status: PlantingStatus,
+  endedAt: string,
+) => {
+  const { error } = await supabase
+    .rpc('end_planting', {
+      p_planting: plantingId,
+      p_status: status,
+      p_on: endedAt,
     })
     .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
   return { error };

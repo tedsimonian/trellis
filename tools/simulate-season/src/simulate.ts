@@ -19,14 +19,15 @@ import {
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
-  advancedSpace,
   confirmationOpportunityDays,
   plantingAfterCompletedTask,
+  plantingAfterHarvest,
   plantingAfterHardeningDay,
   plantingAfterObservation,
   plantingsCoveredBy,
   plantingsHardeningOff,
   runDay,
+  settledSpace,
   stageObservedBy,
   supplyAcquiredBy,
   type DayOutcome,
@@ -300,9 +301,41 @@ function workedOn(
   return {
     ...space,
     plantings: space.plantings.map((one) =>
-      one.id === named.id ? plantingAfterCompletedTask(crop, one, entry.family, date) : one,
+      one.id === named.id ? finishedWork(crop, one, entry.family, date) : one,
     ),
   };
+}
+
+/**
+ * One plant, with everything one finished job settles about it.
+ *
+ * Two facts and they are asked in this order because the second reads the
+ * status the first may have written. A completed job of the family a stage
+ * waits on moves the plant onto that stage. A completed harvest ends the plant
+ * where the crop's own record says one picking is the whole harvest, which is
+ * `plantingAfterHarvest` and the reason a radish stops being asked for.
+ *
+ * The answer given is always `the_usual`. The other one is the gardener saying
+ * that was the last of it on a crop picked again and again, and how often
+ * somebody says that is a share this file has no honest source for; it is the
+ * same refusal `settleSubject` makes about the other question. What it means is
+ * that these counts are the floor of what the change is worth rather than the
+ * whole of it.
+ *
+ * @param crop - The curated record behind the plant.
+ * @param planting - The plant as it stands.
+ * @param family - The kind of job that was answered.
+ * @param date - The day the work happened.
+ * @returns The plant, with what the gardener did written on it.
+ */
+function finishedWork(
+  crop: CropRecord,
+  planting: GardenSpace['plantings'][number],
+  family: TaskFamily,
+  date: string,
+): GardenSpace['plantings'][number] {
+  const moved = plantingAfterCompletedTask(crop, planting, family, date);
+  return family === 'harvest' ? plantingAfterHarvest(crop, moved, 'the_usual') : moved;
 }
 
 /**
@@ -528,8 +561,9 @@ export function simulateSeason(run: SeasonRun): SeasonResult {
     // alone needs nobody, and a run that left every planting where the fixture
     // put it measured a season in which time never passed. Only what time
     // settles moves here; the gardener's own answers are folded at the foot of
-    // the day.
-    spaces = spaces.map((space) => advancedSpace(space, run.crops, date));
+    // the day. The same day ends a tender plant the first autumn frost has
+    // reached, which needs nobody either; see `end.ts` in the engine.
+    spaces = spaces.map((space) => settledSpace(space, run.crops, run.climate, date));
 
     for (const space of spaces) {
       const outcome = runDay({

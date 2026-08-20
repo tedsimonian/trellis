@@ -6,6 +6,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { weekdayName } from '../day/calendar';
 import type { CompletionDay } from '../day/completion';
 import {
+  LAST_OF_IT,
   LOOK_AT_THE_GARDEN,
   NOT_TODAY,
   REST_SENTENCE,
@@ -15,6 +16,7 @@ import {
   finishedSentence,
 } from '../day/copy';
 import type { NextThing } from '../day/day';
+import { offersTheLastOfIt } from '../day/last-of-it';
 import type { Season } from '../day/season';
 import type { DayScreen, Stage } from '../day/state';
 import { confirmationOf, type Confirmation, type ConfirmationDegree } from '../day/confirmation';
@@ -24,7 +26,13 @@ import { usePlanMoved } from '../day/use-plan-moved';
 import { textStyle, useThemed } from '../theme';
 import type { SeasonSheet } from '../season/sheet';
 import { ContentBlock } from '../ui/block';
-import { ChoiceButton, CountedLine, PrimaryButton, QuietButton } from '../ui/controls';
+import {
+  ChoiceButton,
+  CountedLine,
+  OutlineButton,
+  PrimaryButton,
+  QuietButton,
+} from '../ui/controls';
 import { DateHeader } from '../ui/date-header';
 import { DayCount, DayProgress } from '../ui/day-progress';
 import { DayPickerSheet } from '../ui/day-picker';
@@ -225,8 +233,10 @@ function FooterView({
   stage,
   asking,
   asksDegrees,
+  offersLastOfIt,
   windowClosed,
   onDone,
+  onFinish,
   onDefer,
   onAnswerWhen,
   onPickADay,
@@ -246,9 +256,17 @@ function FooterView({
    * photograph and is not built.
    */
   readonly asksDegrees: boolean;
+  /**
+   * True where the gardener can say this harvest was the last of it.
+   *
+   * Decided by `day/last-of-it.ts` off the crop's own record, never here: this
+   * draws the control and holds no rule about which crops carry it.
+   */
+  readonly offersLastOfIt: boolean;
   /** True once the job on the stage is past its own window, which renames the primary. */
   readonly windowClosed: boolean;
   readonly onDone: () => void;
+  readonly onFinish: () => void;
   readonly onDefer: () => void;
   readonly onAnswerWhen: (answer: CompletionDay) => void;
   readonly onPickADay: () => void;
@@ -259,9 +277,11 @@ function FooterView({
       <WorkingFooter
         asking={asking}
         asksDegrees={asksDegrees}
+        offersLastOfIt={offersLastOfIt}
         onAnswerWhen={onAnswerWhen}
         onDefer={onDefer}
         onDone={onDone}
+        onFinish={onFinish}
         onPickADay={onPickADay}
         windowClosed={windowClosed}
       />
@@ -272,20 +292,35 @@ function FooterView({
   return null;
 }
 
-/** The footer under a job: the question of which day, nothing, or the two answers. */
+/**
+ * The footer under a job: the question of which day, nothing, or the answers.
+ *
+ * **A harvest on a crop picked again and again carries a third.** The captain
+ * settled on 20 August 2026 that the answer which ends a planting goes on the
+ * card the gardener is already looking at rather than on a surface of its own,
+ * and the three weights `component-controls.html` states are what hold it apart
+ * from the other two: Done is the ink primary because it is what the screen is
+ * asking for, "That was the last of it" is the boundary control because it is a
+ * second true answer and not the expected one, and the deferral stays the quiet
+ * one. Which jobs carry it is `day/last-of-it.ts`.
+ */
 function WorkingFooter({
   asking,
   asksDegrees,
+  offersLastOfIt,
   windowClosed,
   onDone,
+  onFinish,
   onDefer,
   onAnswerWhen,
   onPickADay,
 }: {
   readonly asking: boolean;
   readonly asksDegrees: boolean;
+  readonly offersLastOfIt: boolean;
   readonly windowClosed: boolean;
   readonly onDone: () => void;
+  readonly onFinish: () => void;
   readonly onDefer: () => void;
   readonly onAnswerWhen: (answer: CompletionDay) => void;
   readonly onPickADay: () => void;
@@ -295,6 +330,7 @@ function WorkingFooter({
   return (
     <>
       <PrimaryButton label={donePrimaryLabel(windowClosed)} onPress={onDone} />
+      {offersLastOfIt ? <OutlineButton label={LAST_OF_IT} onPress={onFinish} /> : null}
       <QuietButton label={NOT_TODAY} onPress={onDefer} />
     </>
   );
@@ -432,9 +468,11 @@ function DayView({
           <FooterView
             asking={answering.asking}
             asksDegrees={confirmation !== null}
+            offersLastOfIt={offersTheLastOfIt(onStage, day.season)}
             onAnswerWhen={answering.answerWhen}
             onDefer={answering.defer}
             onDone={answering.done}
+            onFinish={answering.finish}
             onOpenGarden={onOpenGarden}
             onPickADay={answering.pickADay}
             stage={screen.stage}

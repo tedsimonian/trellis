@@ -2,6 +2,7 @@ import type {
   Container,
   GardenSpace,
   Planting,
+  PlantingStatus,
   ReadinessMark,
   SpacePurpose,
   StageKey,
@@ -99,6 +100,17 @@ import type {
  * in `publish-edit.ts` where the write is made.
  */
 
+/**
+ * The three terminal values, which are what an ending may write.
+ *
+ * `data/enums/planting_status.yaml` declares five values past `planned` and only
+ * these three are endings. `overwintering` "generates protection tasks" and
+ * `dormant` is "alive, above-ground growth gone", so both are plants that are
+ * still there, both are declared for the post-v1 perennial pass, and neither is
+ * something to tell the account a plant is over about.
+ */
+const TERMINAL_STATUSES: readonly PlantingStatus[] = ['harvested', 'failed', 'removed'];
+
 /** One thing about a garden that has changed since the account last heard it. */
 export type GardenEdit =
   | {
@@ -181,6 +193,17 @@ export type GardenEdit =
        * its spine counts from.
        */
       readonly on: string;
+    }
+  | {
+      readonly kind: 'ended';
+      /** The space the plant stood in, which is what names the row. */
+      readonly spaceId: string;
+      /** The plant that is over, by the identifier the device knows it by. */
+      readonly plantingId: string;
+      /** Which of the three terminal values it ended at. */
+      readonly status: PlantingStatus;
+      /** The day it ended, as `YYYY-MM-DD`. */
+      readonly on: string;
     };
 
 /** The answers a garden states about itself, which a row is written whole with. */
@@ -239,6 +262,19 @@ export interface PublishedAnswers extends GardenAnswers {
    * is something only a send can establish.
    */
   readonly marks: Readonly<Record<string, ReadinessMark>>;
+  /**
+   * Which of the three terminal values each plant is known to have ended at.
+   *
+   * Never taken from the garden, only from a send that landed, for the reason
+   * `sown` and `stages` are not: every planting is written into the account
+   * `planned` whichever flow wrote it, so the account holding one as over is
+   * something only a send can establish.
+   *
+   * An ending is never amended, so an entry here is the end of the matter: the
+   * plant owes nothing further and `end_planting` answers a second claim as a
+   * repeat rather than rewriting the first.
+   */
+  readonly endings: Readonly<Record<string, PlantingStatus>>;
 }
 
 /**
@@ -265,6 +301,7 @@ export const NOTHING_PUBLISHED: PublishedAnswers = {
   sown: {},
   stages: {},
   marks: {},
+  endings: {},
 };
 
 /**
@@ -417,7 +454,12 @@ function sownOwed(
   planting: Planting,
   known: PublishedAnswers,
 ): GardenEdit | null {
-  if (planting.status !== 'active' || planting.started_on === undefined) return null;
+  // A plant nobody has started, rather than a plant that is not growing right
+  // now. A finished plant went into the ground on a real day and the account
+  // needs that day for two reasons: it is true, and `end_planting` refuses a
+  // plant the account still holds as only chosen, so the seed has to land before
+  // the ending can.
+  if (planting.status === 'planned' || planting.started_on === undefined) return null;
   if (known.sown[planting.id] !== undefined) return null;
   return { kind: 'sown', spaceId: space.id, plantingId: planting.id, on: planting.started_on };
 }
@@ -520,6 +562,38 @@ function marksOwed(
 }
 
 /**
+ * The ending this plant owes the account, or nothing.
+ *
+ * Only a plant that is really over, which is one of the three terminal values
+ * `data/enums/planting_status.yaml` declares. `overwintering` and `dormant` are
+ * alive and are not endings; `0029_a_planting_can_end.sql` refuses either.
+ *
+ * A plant the account already holds as over owes nothing, because an ending is
+ * never amended: the first answer was the one made while the gardener was
+ * standing over the plant.
+ *
+ * @param space - The space it stands in.
+ * @param planting - The plant.
+ * @param known - What the account is known to hold.
+ * @returns The edit, or null.
+ */
+function endedOwed(
+  space: GardenSpace,
+  planting: Planting,
+  known: PublishedAnswers,
+): GardenEdit | null {
+  if (!TERMINAL_STATUSES.includes(planting.status)) return null;
+  if (known.endings[planting.id] !== undefined) return null;
+  return {
+    kind: 'ended',
+    spaceId: space.id,
+    plantingId: planting.id,
+    status: planting.status,
+    on: planting.stage_entered_on,
+  };
+}
+
+/**
  * What one plant owes: the seed going in, where it went, how far it has got,
  * and the count.
  *
@@ -547,6 +621,12 @@ function plantOwes(
     stageOwed(space, planting, known),
     countOwed(space, planting, known),
     ...marksOwed(space, planting, known),
+    // Last of all, because it is the last thing that happened to the plant and
+    // because the account refuses an ending on a plant it still holds as only
+    // chosen. Everything above it is true of a plant that has finished as much
+    // as of one still growing, so the whole of its history lands before the end
+    // of it does.
+    endedOwed(space, planting, known),
   ];
 }
 
@@ -586,6 +666,54 @@ export function editsOwed(
 }
 
 /**
+ * How one kind of landed answer is written into the record.
+ *
+ * @typeParam K - The kind of edit this write is for.
+ */
+type Recorded<K extends GardenEdit['kind']> = (
+  known: PublishedAnswers,
+  edit: Extract<GardenEdit, { kind: K }>,
+) => PublishedAnswers;
+
+/**
+ * Where each kind of landed answer goes.
+ *
+ * Nine one-line writes, each the same sentence with three words changed, so
+ * they are a table rather than a nine-armed switch. The mapped key is what
+ * keeps it exhaustive: a new kind of edit with no entry here fails to compile,
+ * which is the job the switch's own exhaustive return was doing.
+ */
+const RECORDED_BY_KIND: { readonly [K in GardenEdit['kind']]: Recorded<K> } = {
+  name: (known, edit) => ({ ...known, names: { ...known.names, [edit.spaceId]: edit.name } }),
+  label: (known, edit) => ({ ...known, names: { ...known.names, [edit.containerId]: edit.label } }),
+  purpose: (known, edit) => ({
+    ...known,
+    purposes: { ...known.purposes, [edit.spaceId]: edit.purpose },
+  }),
+  count: (known, edit) => ({
+    ...known,
+    counts: { ...known.counts, [edit.plantingId]: edit.count },
+  }),
+  cover: (known, edit) => ({
+    ...known,
+    covers: { ...known.covers, [edit.plantingId]: edit.raisedUnderCover },
+  }),
+  sown: (known, edit) => ({ ...known, sown: { ...known.sown, [edit.plantingId]: edit.on } }),
+  stage: (known, edit) => ({
+    ...known,
+    stages: { ...known.stages, [edit.plantingId]: edit.stageKey },
+  }),
+  mark: (known, edit) => ({
+    ...known,
+    marks: { ...known.marks, [markKey(edit.plantingId, edit.supply)]: edit.mark },
+  }),
+  ended: (known, edit) => ({
+    ...known,
+    endings: { ...known.endings, [edit.plantingId]: edit.status },
+  }),
+};
+
+/**
  * The same record with one edit's answer marked as the account's own.
  *
  * @param known - What the account was known to hold.
@@ -593,27 +721,12 @@ export function editsOwed(
  * @returns What the account is known to hold now.
  */
 function withPublishedEdit(known: PublishedAnswers, edit: GardenEdit): PublishedAnswers {
-  switch (edit.kind) {
-    case 'name':
-      return { ...known, names: { ...known.names, [edit.spaceId]: edit.name } };
-    case 'label':
-      return { ...known, names: { ...known.names, [edit.containerId]: edit.label } };
-    case 'purpose':
-      return { ...known, purposes: { ...known.purposes, [edit.spaceId]: edit.purpose } };
-    case 'count':
-      return { ...known, counts: { ...known.counts, [edit.plantingId]: edit.count } };
-    case 'cover':
-      return { ...known, covers: { ...known.covers, [edit.plantingId]: edit.raisedUnderCover } };
-    case 'sown':
-      return { ...known, sown: { ...known.sown, [edit.plantingId]: edit.on } };
-    case 'stage':
-      return { ...known, stages: { ...known.stages, [edit.plantingId]: edit.stageKey } };
-    case 'mark':
-      return {
-        ...known,
-        marks: { ...known.marks, [markKey(edit.plantingId, edit.supply)]: edit.mark },
-      };
-  }
+  // The table is keyed on the edit's own discriminant, so the write and the
+  // answer handed to it always belong to the same kind. TypeScript cannot narrow
+  // a lookup and its argument together, and widening the parameter is the whole
+  // of what this says.
+  const record = RECORDED_BY_KIND[edit.kind] as Recorded<GardenEdit['kind']>;
+  return record(known, edit);
 }
 
 /**
@@ -680,5 +793,8 @@ export function knownAfter(
     // about any supply, so the account holding an answer about one is something
     // only a send says.
     marks: known.marks,
+    // And again. A plant is written into the account `planned`, so the account
+    // holding one as over is something only a send says.
+    endings: known.endings,
   });
 }

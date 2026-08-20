@@ -18,6 +18,7 @@ import {
   parseIsoDate,
   type ForecastDay,
   type FrostBand,
+  type FrostTolerance,
   type GardenSpace,
   type GreenhouseProfile,
   type MeasurementUnit,
@@ -1301,7 +1302,7 @@ function stageIndex(crop: CropRecord, stageKey: string): number {
  * standing in that same bed. A planting that has never been told falls back to
  * `raisedOnlyUnderCover`, which is the reading each of those rows already had.
  */
-function isUnderCover(crop: CropRecord, planting: Planting): boolean {
+export function isUnderCover(crop: CropRecord, planting: Planting): boolean {
   const waiting = stageBeforePlantingOut(crop);
   if (waiting === undefined) return false;
   if (!isWaitingToBePlantedOut(crop, waiting, planting)) return false;
@@ -1882,9 +1883,25 @@ function frostTemplateFor(context: GenerationContext): string {
  * crop is not yet hardy.
  */
 function toleratesFrostAtStage(crop: CropRecord, planting: Planting): boolean {
-  const stage = stageFor(crop, planting.current_stage_key);
-  const tolerance = stage?.frost_tolerance_at_stage ?? crop.suitability.frost_tolerance;
+  const tolerance = frostToleranceAtStage(crop, planting);
   return tolerance === 'very_hardy' || tolerance === 'hardy';
+}
+
+/**
+ * How much frost this plant survives where it is standing now.
+ *
+ * The stage figure wins over the crop-wide one, for the reason above, and it is
+ * split out because two rules ask the same question of it: the warning asks
+ * whether to tell the gardener to cover the plant tonight, and `end.ts` asks
+ * whether the first autumn frost is the end of it. One reading rather than two.
+ *
+ * @param crop - The curated record behind the plant.
+ * @param planting - The planting as it stands.
+ * @returns The tolerance in force at its current stage.
+ */
+export function frostToleranceAtStage(crop: CropRecord, planting: Planting): FrostTolerance {
+  const stage = stageFor(crop, planting.current_stage_key);
+  return stage?.frost_tolerance_at_stage ?? crop.suitability.frost_tolerance;
 }
 
 /**

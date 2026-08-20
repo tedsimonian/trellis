@@ -531,7 +531,13 @@ describe('knownAfter', () => {
   it('takes the answers of a garden it has never seen without sending them', () => {
     const known = knownAfter([BED], NOTHING_PUBLISHED, []);
 
-    expect(known).toStrictEqual({ ...answersIn([BED]), sown: {}, stages: {}, marks: {} });
+    expect(known).toStrictEqual({
+      ...answersIn([BED]),
+      sown: {},
+      stages: {},
+      marks: {},
+      endings: {},
+    });
     expect(editsOwed([BED], known)).toStrictEqual([]);
   });
 
