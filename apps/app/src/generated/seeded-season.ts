@@ -2447,6 +2447,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           weather_dependent: false,
           window_start: '2026-08-18T00:00:00.000Z',
           window_end: '2026-08-30T00:00:00.000Z',
+          window_clamped_to_band: false,
           justification: {
             crop_fields: [
               'sowing.sow_outdoor_weeks_relative_to_last_frost',

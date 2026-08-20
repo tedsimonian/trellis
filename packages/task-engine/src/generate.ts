@@ -246,6 +246,49 @@ function windowFor(
   return { start, end: new Date(start.getTime() + hours * MILLISECONDS_PER_HOUR) };
 }
 
+/** A window, and whether the band it came from is what ended it. */
+interface BandedWindow {
+  readonly start: Date;
+  readonly end: Date;
+  /** True when the band closed the window before its family's floor was reached. */
+  readonly clamped: boolean;
+}
+
+/**
+ * A window that fits its family's bounds and never outlives the calendar band
+ * it was read from.
+ *
+ * Four rules take their timing from a band the season itself closes, and the
+ * family floor in `WINDOW_BOUNDS_BY_FAMILY` is blind to it. That floor is right
+ * in the general case, which is why it exists: a job offered with a two-day
+ * window in April is a job the gardener has no room to plan around. It is wrong
+ * at the end of a band, where it gave a sowing offered two days before its
+ * window shut a whole week to be done in, and so let the product put a due date
+ * on a sowing after the day it had itself decided was too late.
+ *
+ * The band closes at the end of its own last day rather than at the midnight
+ * that starts it. That is the same day the rules' own hold gates still offer the
+ * job on, and it is the day the copy names, so the gardener keeps the whole of
+ * the closing day rather than losing it to an off-by-one.
+ *
+ * @param family - The task family, which supplies the floor and the ceiling.
+ * @param start - When the window opens.
+ * @param requestedDays - What the rule would like, before either bound applies.
+ * @param bandCloses - The last day of the band, at UTC midnight.
+ * @returns The window, and whether the band is what ended it.
+ */
+function windowWithinBand(
+  family: TaskFamily,
+  start: Date,
+  requestedDays: number,
+  bandCloses: Date,
+): BandedWindow {
+  const unclamped = windowFor(family, start, requestedDays);
+  const bandEnds = addDays(bandCloses, 1);
+  if (unclamped.end.getTime() <= bandEnds.getTime()) return { ...unclamped, clamped: false };
+  return { start, end: bandEnds, clamped: true };
+}
+
 function stageFor(crop: CropRecord, stageKey: string): CropStage | undefined {
   return crop.stages.find((stage) => stage.stage_key === stageKey);
 }
@@ -446,7 +489,7 @@ function pushSowDirect(builder: Builder, item: ResolvedPlanting, facts: SowDirec
 
   const start = context.at.getTime() > window.opens.getTime() ? context.at : window.opens;
   const requestedDays = Math.max(1, differenceInDays(start, window.closes));
-  const bounds = windowFor('sow.direct', start, requestedDays);
+  const bounds = windowWithinBand('sow.direct', start, requestedDays, window.closes);
 
   push(builder, {
     planting_id: planting.id,
@@ -457,6 +500,7 @@ function pushSowDirect(builder: Builder, item: ResolvedPlanting, facts: SowDirec
     weather_dependent: false,
     window_start: bounds.start,
     window_end: bounds.end,
+    window_clamped_to_band: bounds.clamped,
     justification: {
       crop_fields: sowDirectFields(window),
       crop_version: crop.version,
@@ -748,8 +792,7 @@ function pushSowSuccession(builder: Builder, item: ResolvedPlanting, facts: Succ
   const { context } = builder;
   const { crop, planting } = item;
 
-  const remaining = Math.max(1, differenceInDays(context.at, facts.closes));
-  const bounds = windowFor('sow.succession', context.at, Math.min(facts.intervalDays, remaining));
+  const bounds = windowWithinBand('sow.succession', context.at, facts.intervalDays, facts.closes);
 
   push(builder, {
     planting_id: planting.id,
@@ -765,6 +808,7 @@ function pushSowSuccession(builder: Builder, item: ResolvedPlanting, facts: Succ
     weather_dependent: false,
     window_start: bounds.start,
     window_end: bounds.end,
+    window_clamped_to_band: bounds.clamped,
     justification: {
       crop_fields: [
         'sowing.succession_habit',
@@ -815,7 +859,12 @@ function ruleSowIndoor(builder: Builder, item: ResolvedPlanting): void {
 
   const { opens, closes, plantOut } = window;
   const start = context.at.getTime() > opens.getTime() ? context.at : opens;
-  const bounds = windowFor('sow.indoor', start, Math.max(1, differenceInDays(start, closes)));
+  const bounds = windowWithinBand(
+    'sow.indoor',
+    start,
+    Math.max(1, differenceInDays(start, closes)),
+    closes,
+  );
 
   push(builder, {
     planting_id: planting.id,
@@ -830,6 +879,7 @@ function ruleSowIndoor(builder: Builder, item: ResolvedPlanting): void {
     weather_dependent: false,
     window_start: bounds.start,
     window_end: bounds.end,
+    window_clamped_to_band: bounds.clamped,
     justification: {
       crop_fields: SOW_INDOOR_FIELDS,
       crop_version: crop.version,
@@ -2018,7 +2068,12 @@ function pushAcquire(builder: Builder, need: SupplyNeed): void {
 
   const start = context.at.getTime() > opens.getTime() ? context.at : opens;
   const copy = acquisitionCopy(need, inHandBy);
-  const bounds = windowFor('acquire', start, Math.max(1, differenceInDays(start, inHandBy)));
+  const bounds = windowWithinBand(
+    'acquire',
+    start,
+    Math.max(1, differenceInDays(start, inHandBy)),
+    inHandBy,
+  );
 
   push(
     builder,
@@ -2031,6 +2086,7 @@ function pushAcquire(builder: Builder, need: SupplyNeed): void {
       weather_dependent: false,
       window_start: bounds.start,
       window_end: bounds.end,
+      window_clamped_to_band: bounds.clamped,
       justification: {
         crop_fields: copy.cropFields,
         crop_version: need.item.crop.version,

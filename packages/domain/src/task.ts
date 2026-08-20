@@ -68,6 +68,19 @@ export interface TaskCandidate {
   readonly weather_dependent: boolean;
   readonly window_start: Date;
   readonly window_end: Date;
+  /**
+   * True when this window was cut short by the calendar band the rule read it
+   * from, rather than being the length its family would otherwise give it.
+   *
+   * A claim rather than a note: the validator waives the family's window floor
+   * for a candidate that carries it, and enforces the floor for one that does
+   * not. A sowing job offered two days before its sowing window shuts carries a
+   * two-day window and says so here; every other job omits the field.
+   *
+   * See `MIN_BAND_CLAMPED_WINDOW_HOURS` for why the shorter job is offered at
+   * all rather than withheld.
+   */
+  readonly window_clamped_to_band?: boolean;
   readonly justification: Justification;
 }
 
