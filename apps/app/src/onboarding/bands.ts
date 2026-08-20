@@ -191,16 +191,19 @@ const LENGTH_BANDS: Readonly<Record<UnitSystem, readonly Band[]>> = {
  *
  * The boundaries are the decision points the curated set actually has. Every
  * crop record states `container_depth_min_cm`, and across the whole catalogue
- * those figures take three distinct values: 10.2, 20.3 and 30.5 centimetres,
- * which are four, eight and twelve inches, because NC State Extension's own
- * Table 18-1 publishes them in inches. So a depth band boundary is not a number
- * chosen for this screen, it is the number that decides whether a crop can be
- * grown, and the imperial table is the source's own figures untouched.
+ * those figures are whole inches: four, six, eight, ten, twelve and twenty-four,
+ * because NC State Extension's own Table 18-1 publishes them in inches. So a
+ * depth band boundary is not a number chosen for this screen, it is the number
+ * that decides whether a crop can be grown, and the imperial table is the
+ * source's own figures untouched. The two boundaries a band table cannot carry,
+ * six and ten inches, are the middles of the two closed bands, which is the
+ * figure `figureOf` plans a bed of that band with.
  *
- * The metric table rounds those three to 10, 20 and 30 centimetres, because a
- * boundary has to be something a gardener can judge by eye and 10.2 is not. The
- * rounding is downward at every boundary, which keeps a band from claiming a
- * depth the crop would refuse.
+ * The metric table rounds those to 10, 20 and 30 centimetres, because a boundary
+ * has to be something a gardener can judge by eye and 10.2 is not. That rounding
+ * is why `depthSuffices` exists rather than a bare comparison: a bed the metric
+ * table calls thirty centimetres deep is the same twelve inches the record holds
+ * as 30.5, and comparing the two figures as written refused it.
  */
 const DEPTH_BANDS: Readonly<Record<UnitSystem, readonly Band[]>> = {
   metric: [

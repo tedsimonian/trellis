@@ -19,6 +19,7 @@ import {
 import { dayAndMonth, windowDateOf } from '../day/calendar';
 import {
   DISTINGUISHING_CLAUSE,
+  barelyTooShallowLine,
   crowdedOutLine,
   maturityClause,
   noSowingLeftLine,
@@ -35,6 +36,7 @@ import {
   underCoverWindowShutLine,
   wrongContainerLine,
 } from './copy';
+import { depthSuffices } from './depth';
 
 /**
  * Which crops onboarding puts in front of a gardener, and why each one is
@@ -390,8 +392,10 @@ function kindSuits(crop: CropRecord, container: FactContainer): boolean {
  * @returns True where the crop could stand in it.
  */
 export function containerSuitsCrop(crop: CropRecord, container: FactContainer): boolean {
-  const minimumDepth = crop.suitability.container_depth_min_cm ?? 0;
-  return kindSuits(crop, container) && container.depthCm >= minimumDepth;
+  return (
+    kindSuits(crop, container) &&
+    depthSuffices(crop.suitability.container_depth_min_cm, container.depthCm)
+  );
 }
 
 /**
@@ -402,6 +406,12 @@ export function containerSuitsCrop(crop: CropRecord, container: FactContainer): 
  * container of the right kind that is too shallow is the right thing too small.
  * The depth reported is the deepest of the right kind, because that is the one
  * the gardener would have reached for.
+ *
+ * **The comparison is `depthSuffices` and not a second reading of the two
+ * numbers.** A bed of exactly the wanted depth has never been refused here, and
+ * one short of it by less than the rounding both figures carry is not refused
+ * either; that module says why. What is left is a real shortfall, and
+ * `tooShallowLine` states it in whichever shape the gardener's own units allow.
  *
  * @param crop - The curated record.
  * @param facts - The space and its containers.
@@ -420,12 +430,29 @@ function containerStruggleFor(
     return { kind: 'wrong_container', reason: wrongContainerLine(containerName) };
   }
   const minimumDepth = crop.suitability.container_depth_min_cm;
+  if (minimumDepth === undefined) return null;
   const deepest = Math.max(...rightKind.map((container) => container.depthCm));
-  if (minimumDepth === undefined || minimumDepth <= deepest) return null;
+  if (depthSuffices(minimumDepth, deepest)) return null;
   return {
     kind: 'not_deep_enough',
-    reason: tooShallowForItLine(depthOf(minimumDepth), depthOf(deepest)),
+    reason: tooShallowLine(depthOf(minimumDepth), depthOf(deepest)),
   };
+}
+
+/**
+ * The depth refusal, in whichever of its two shapes the figures allow.
+ *
+ * Both figures where they are written differently, and the requirement alone
+ * where they are not. `barelyTooShallowLine` says why the second shape exists;
+ * this is the one place that chooses between them, so the sentence cannot come
+ * apart from the comparison that produced it.
+ *
+ * @param needs - The crop's minimum, in the gardener's units.
+ * @param has - The deepest suitable container, in the same units.
+ * @returns The row's reason.
+ */
+function tooShallowLine(needs: string, has: string): string {
+  return needs === has ? barelyTooShallowLine(needs) : tooShallowForItLine(needs, has);
 }
 
 /**

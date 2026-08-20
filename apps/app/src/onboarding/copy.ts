@@ -933,6 +933,28 @@ export function tooShallowForItLine(needs: string, has: string): string {
 }
 
 /**
+ * The same refusal where both figures are written the same way.
+ *
+ * A container depth is stated to the whole inch, because that is the precision a
+ * source publishes one at and the precision a gardener has. So two depths that
+ * really do differ can be written the same word, and the sentence above then
+ * reads "it wants 12 in of soil and this one is 12 in", which argues with
+ * itself. The gardener reads that as the product being broken rather than as a
+ * fact about their bed, which is the one thing a refusal must never do.
+ *
+ * The requirement is stated once and the bed is described rather than measured
+ * again. "Just short" is the whole of what is known and it is exactly true: the
+ * two figures were written the same, so the shortfall is under one step of the
+ * precision they were written at.
+ *
+ * @param needs - `container_depth_min_cm`, already written in the gardener's units.
+ * @returns The row's reason.
+ */
+export function barelyTooShallowLine(needs: string): string {
+  return `Not deep enough. It wants ${needs} of soil, and this one is just short of that.`;
+}
+
+/**
  * A crop that wants more sun than the space is reckoned to get.
  *
  * @param needs - `sun_hours_min` from the record.
