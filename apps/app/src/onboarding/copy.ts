@@ -1016,6 +1016,33 @@ export function sownOutdoorsOnlyLine(): string {
 }
 
 /**
+ * A crop the product raises under cover and could never carry into the ground.
+ *
+ * The sixth refusal about the place, and like the fifth the design system's
+ * cards are silent on it, so the wording is settled here and named in the pull
+ * request that made it. Sowing under cover is a promise: the card says "These
+ * go outside in about 9 weeks" and means it. Where a curated figure the move
+ * itself rests on is marked low, the product cannot make that move, so it must
+ * not make the promise either. Finding 3 of MVP walkthrough 7 is what the
+ * silence cost: a sweet pepper sown on 1 March, five cards, and nothing at all
+ * after 30 March.
+ *
+ * **It names no number, and that is the honest shape of it.** The three
+ * calendar refusals state both figures because both are known. This one is the
+ * product declining to guess, so there is no second figure to set beside a
+ * first, and inventing one would be the fault the refusal exists to report.
+ *
+ * **It opens on words no other refusal opens on**, which is the plant-list
+ * card's own rule. "Sown outdoors only" is the nearest row and is the opposite
+ * claim, about a crop that has no tray rather than one that cannot leave it.
+ *
+ * @returns The row's reason.
+ */
+export function neverReachesTheGroundLine(): string {
+  return 'No way to plant it out. It has to be started under cover and moved outside, and I have nothing I would stand behind on how to make that move.';
+}
+
+/**
  * A crop under cover was the only route to, on a day that route has shut.
  *
  * The calendar's third sentence and the one the space asks for. In a space that

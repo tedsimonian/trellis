@@ -22,7 +22,7 @@
 # sexes and answers nothing at the flowering stage.
 
 slug: squash
-version: 2
+version: 3
 common_name: Winter squash
 scientific_name: Cucurbita maxima
 gbif_usage_key: 2874515
@@ -632,7 +632,20 @@ stages:
     recurring: false
     year_index: 1
   - stage_key: vegetative
-    entry_condition:
+    # A plant raised under cover reaches this stage by going into the ground.
+    # Until 21 August 2026 this was the condition below, which a plant standing
+    # in a tray can meet: the look, or the days, arrived while the plants were
+    # still indoors and carried them off `seedling`, which is the stage the
+    # hardening-off run is asked at. So the run stopped part way through the
+    # fortnight the record states, no planting-out job was ever offered, and the
+    # season went on picking from a plant the record still said was under cover.
+    # Hardening off exists only to precede planting out, so the record has to
+    # say what planting out is.
+    entry_condition: { kind: task_completed, family: transplant }
+    # A squash sown where it will grow is never transplanted, so the gate above
+    # can never be met for it. This is what the stage was entered by before the
+    # split, carried across unchanged: the same look, or the same count of days.
+    entry_condition_direct_sown:
       kind: user_observation
       prompt: Has the plant sent out long trailing stems running away from the crown?
     typical_duration_days: { min: 21, max: 35 }
@@ -729,4 +742,4 @@ problems:
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-09
+last_reviewed: 2026-08-21

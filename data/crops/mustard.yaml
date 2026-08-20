@@ -4,7 +4,7 @@
 # takes it from seed to a full-sized leaf in as little as forty days.
 
 slug: mustard
-version: 1
+version: 2
 common_name: Mustard
 scientific_name: Brassica juncea
 crop_family: brassica
@@ -311,11 +311,29 @@ stages:
     water_mm_per_week: 25.4
     frost_tolerance_at_stage: hardy
     task_cadence_days: 4
-    actions: [water, thin]
+    # The record states a fortnight of hardening off and no stage asked for it,
+    # so a mustard raised under cover could never earn a day of the run and the
+    # planting-out job was held on it for the rest of the season. A plant sown
+    # where it will grow is never offered the run, because the rule reads the
+    # planting's own route rather than this list.
+    actions: [water, thin, harden_off]
     recurring: false
     year_index: 1
   - stage_key: vegetative
-    entry_condition: { kind: elapsed_days, days: 12 }
+    # A plant raised under cover reaches this stage by going into the ground.
+    # Until 21 August 2026 this was the condition below, which a plant standing
+    # in a tray can meet: the look, or the days, arrived while the plants were
+    # still indoors and carried them off `seedling`, which is the stage the
+    # hardening-off run is asked at. So the run stopped part way through the
+    # fortnight the record states, no planting-out job was ever offered, and the
+    # season went on picking from a plant the record still said was under cover.
+    # Hardening off exists only to precede planting out, so the record has to
+    # say what planting out is.
+    entry_condition: { kind: task_completed, family: transplant }
+    # A mustard sown where it will grow is never transplanted, so the gate above
+    # can never be met for it. This is what the stage was entered by before the
+    # split, carried across unchanged: the same look, or the same count of days.
+    entry_condition_direct_sown: { kind: elapsed_days, days: 12 }
     typical_duration_days: { min: 15, max: 25 }
     water_mm_per_week: 25.4
     frost_tolerance_at_stage: hardy
@@ -368,4 +386,4 @@ problems:
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-12
+last_reviewed: 2026-08-21

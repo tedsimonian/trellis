@@ -19,7 +19,7 @@
 # the succession rule reads it and nasturtium is sown once.
 
 slug: nasturtium
-version: 2
+version: 3
 common_name: Nasturtium
 scientific_name: Tropaeolum majus
 # Tropaeolaceae is a family of its own and the enumeration does not carry it, so
@@ -512,7 +512,20 @@ stages:
     recurring: false
     year_index: 1
   - stage_key: vegetative
-    entry_condition: { kind: elapsed_days, days: 14 }
+    # A plant raised under cover reaches this stage by going into the ground.
+    # Until 21 August 2026 this was the condition below, which a plant standing
+    # in a tray can meet: the look, or the days, arrived while the plants were
+    # still indoors and carried them off `seedling`, which is the stage the
+    # hardening-off run is asked at. So the run stopped part way through the
+    # fortnight the record states, no planting-out job was ever offered, and the
+    # season went on picking from a plant the record still said was under cover.
+    # Hardening off exists only to precede planting out, so the record has to
+    # say what planting out is.
+    entry_condition: { kind: task_completed, family: transplant }
+    # A nasturtium sown where it will grow is never transplanted, so the gate above
+    # can never be met for it. This is what the stage was entered by before the
+    # split, carried across unchanged: the same look, or the same count of days.
+    entry_condition_direct_sown: { kind: elapsed_days, days: 14 }
     typical_duration_days: { min: 30, max: 55 }
     water_mm_per_week: 25.4
     frost_tolerance_at_stage: tender
@@ -575,4 +588,4 @@ problems:
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-13
+last_reviewed: 2026-08-21

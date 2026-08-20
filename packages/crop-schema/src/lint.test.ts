@@ -858,6 +858,64 @@ describe('the route a plant sown in place can walk', () => {
   });
 });
 
+describe('the route a plant raised under cover has to walk', () => {
+  it('catches a record that hardens a plant off and never plants it out', async () => {
+    // Finding 1 of MVP walkthrough 7, as a rule. Courgette listed `harden_off`
+    // among its `seedling` actions, stated a fortnight of it, and gated
+    // `vegetative` on a look. So the run had nothing to lead to: no rule could
+    // offer the move into the ground, the run stopped the moment the stage
+    // question carried the plant off `seedling`, and the season went on picking
+    // from a plant the record still said was in a tray.
+    const courgette = (await records()).find((row) => row.slug === 'courgette');
+    const broken = mutate(courgette!, (draft) => {
+      const stage = draft.stages.find((one) => one.stage_key === 'vegetative');
+      if (stage?.entry_condition_direct_sown === undefined) throw new Error('no second condition');
+      (stage as { entry_condition: unknown }).entry_condition = stage.entry_condition_direct_sown;
+      (stage as { entry_condition_direct_sown?: unknown }).entry_condition_direct_sown = undefined;
+    });
+    const issues = lintCropSet([broken]).filter((issue) => issue.rule === 'planting-out-route');
+
+    expect(issues).toHaveLength(1);
+    expect(issues[0]?.message).toContain('can never be planted out');
+  });
+
+  it('catches a record that states a run no stage ever asks for', async () => {
+    // The other half, and mustard was it. `propagation-completeness` already
+    // insists a crop raised under cover states a hardening-off period, and
+    // `ruleHardenOff` reads the stage the plant stands at, so a period no stage
+    // asks for is a run the plants can never earn a day of and a planting out
+    // held on it every morning until the season ends.
+    const courgette = (await records()).find((row) => row.slug === 'courgette');
+    const broken = mutate(courgette!, (draft) => {
+      for (const stage of draft.stages) {
+        (stage as { actions: string[] }).actions = stage.actions.filter(
+          (action) => action !== 'harden_off',
+        );
+      }
+    });
+    const issues = lintCropSet([broken]).filter((issue) => issue.rule === 'planting-out-route');
+
+    expect(issues).toHaveLength(1);
+    expect(issues[0]?.message).toContain('no stage asks for hardening off');
+  });
+
+  it('leaves a crop that is only ever sown where it will grow alone', async () => {
+    // Radish states one route and it is the bed itself, so there is no tray for
+    // a plant to leave and neither half of the rule has anything to say.
+    const radish = (await records()).find((row) => row.slug === 'radish');
+
+    expect(
+      lintCropSet([radish!]).filter((issue) => issue.rule === 'planting-out-route'),
+    ).toHaveLength(0);
+  });
+
+  it('passes every curated record as the catalogue stands', async () => {
+    expect(
+      lintCropSet(await records()).filter((issue) => issue.rule === 'planting-out-route'),
+    ).toHaveLength(0);
+  });
+});
+
 describe('the record loader', () => {
   it('refuses a record whose slug and filename disagree', async () => {
     const radish = (await records()).find((row) => row.slug === 'radish');

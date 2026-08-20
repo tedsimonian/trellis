@@ -1600,6 +1600,21 @@ It counts one day per day and only forward, so a replayed log lands where a morn
 Neither `hardening_off_days_done` nor `last_hardened_off_on` has a column, which `packages/db/src/garden.ts` says in full, so a run restarts after a reinstall.
 One card per crop per space, spoken for by the least advanced planting, and `harden_off` sits at urgency 2 so a fortnight of small daily jobs never displaces a frost or a closing window.
 
+**A plant raised under cover has to reach the ground, and the record is what says so.**
+`sow_indoor_transplant` is the tray and the move together, so every record that publishes it must gate a stage on `{ kind: task_completed, family: transplant }` and ask for `harden_off` at some stage before it.
+`planting-out-route` in `packages/crop-schema/src/lint.ts` refuses a record that does neither, and `direct-sown-route` beside it is the mirror: a record that also publishes `direct_sow` carries `entry_condition_direct_sown` on that stage, and `wasRaisedUnderCover` chooses between the two.
+Without the gate `stageBeforePlantingOut` finds nothing, `isUnderCover` is false for every planting, and the plant is picked from while the record still says it is in a tray; without the hardening action no day of the run can be earned and the planting out that waits on it is held all season.
+Eleven records were in the first state and one in the second until 21 August 2026, which is finding 1 of MVP walkthrough 7.
+
+**A sowing under cover is a promise to plant out, and the product does not make one it cannot keep.**
+`reachesTheGround(crop, exposure)` in `packages/task-engine/src/planting-out.ts` is the one judgement, and it holds the citation lists the planting-out job rests on, exactly as `sowing-confidence.ts` does for the sowing at the other end.
+A record marking `sowing.hardening_off_days` low can be raised and planted out under glass, where no day of the run is asked for, and cannot be raised in an open bed at all: `ruleSowIndoor` withholds the sowing and `sowingOutlookFor` answers `never_reaches_the_ground`, which the plant list draws as a refusal with a sentence rather than as silence.
+Four records are in that state; three publish a direct sowing beside the tray and keep it, and sweet pepper does not and is refused an open bed outright.
+
+**A planting-out card is offered from the plant's own position as well as from the frost date.**
+`notYetGrownHold` in `generate.ts`.
+The two are anchored to different things, so the frost date really can arrive while the plant is still short of the stage its record says a plant waits at, and answering the card then asks the stage machine to move a plant that is waiting on a look: the answer moves nothing, the card is spent, and the plant stands still for the rest of the season.
+
 **What a fruiting crop needs is curated per crop, never inferred from the fact that it fruits.**
 Four fields carry it, and each one is paired with the stages that use it by its own linter rule, the way the flower sexes are.
 `training` is a cited group, null on every crop that is never staked or pinched: `growth_habit` says whether the plant ever stops and `pinch_style` says what gets pinched out, so a tomato loses its side shoots and basil loses its growing tip from the same rule.

@@ -22,6 +22,7 @@ import {
   barelyTooShallowLine,
   crowdedOutLine,
   maturityClause,
+  neverReachesTheGroundLine,
   noSowingLeftLine,
   notEnoughSunLine,
   notIndoorsLine,
@@ -208,6 +209,7 @@ export type StruggleKind =
   | 'no_sowing_left'
   | 'needs_to_be_outside'
   | 'sown_outdoors_only'
+  | 'never_reaches_the_ground'
   | 'wrong_container'
   | 'not_deep_enough'
   | 'not_enough_sun';
@@ -323,6 +325,9 @@ export function struggleFor(
   const outlook = outlookFor(crop, facts);
   if (outlook.kind === 'needs_outdoors') {
     return { kind: 'sown_outdoors_only', reason: sownOutdoorsOnlyLine() };
+  }
+  if (outlook.kind === 'never_reaches_the_ground') {
+    return { kind: 'never_reaches_the_ground', reason: neverReachesTheGroundLine() };
   }
   const container = containerStruggleFor(crop, facts, depthOf, containerName);
   if (container !== null) return container;

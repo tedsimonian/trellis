@@ -113,18 +113,54 @@ describe('a crop that is only ever raised under cover', () => {
     expect(shutOn('kale', '2027-06-20')).toBe('2027-02-17');
   });
 
-  it("says the same of the other four, on each record's own date", () => {
+  it("says the same of the other three, on each record's own date", () => {
     // The dates are the records' rather than the calendar's: each one is that
     // crop's own lead time counted back from its own planting-out date, and the
-    // four are three weeks apart end to end.
-    expect(shutOn('sweet-pepper', '2027-06-20')).toBe('2027-03-08');
+    // three are ten days apart end to end. Sweet pepper was a fourth until it
+    // stopped being offered outdoors at all; see the next block.
     expect(shutOn('celosia', '2027-06-20')).toBe('2027-03-22');
     expect(shutOn('aubergine', '2027-06-20')).toBe('2027-03-24');
     expect(shutOn('cherry-tomato', '2027-06-20')).toBe('2027-03-31');
 
     // And each is still available on the last day of its own window.
-    expect(kindOn('sweet-pepper', '2027-03-08')).toBe('available');
+    expect(kindOn('celosia', '2027-03-22')).toBe('available');
     expect(kindOn('cherry-tomato', '2027-03-31')).toBe('available');
+  });
+});
+
+describe('a crop the product could never carry into the ground', () => {
+  it('is refused outdoors on every day of the year, rather than dated', () => {
+    // Finding 3 of MVP walkthrough 7. Sweet pepper's record marks
+    // `sowing.hardening_off_days` low, the outdoor planting-out job cites that
+    // field, and the validator therefore silences it: the plants can be raised
+    // and can never be moved. Under the old reading the crop was `available`,
+    // was sown on 1 March, and produced nothing at all after 30 March.
+    //
+    // It is a fact about the record and the roof rather than about the year, so
+    // it reads the same in the middle of the window and six months past it.
+    expect(kindOn('sweet-pepper', '2027-03-08')).toBe('never_reaches_the_ground');
+    expect(kindOn('sweet-pepper', '2027-06-20')).toBe('never_reaches_the_ground');
+    expect(kindOn('sweet-pepper', '2027-12-31')).toBe('never_reaches_the_ground');
+  });
+
+  it('is available under glass, where the run it cannot state is never asked for', () => {
+    // The move itself is dated on figures nothing objects to. What the record
+    // will not stand behind is how long to harden the plants off, and a plant
+    // going from a tray on the bench into the bed under the same glass meets no
+    // full sun, no wind and no night, so no day of the run is ever offered
+    // there. The crop is whole under a roof and refused in the open.
+    expect(kindIn('greenhouse', 'sweet-pepper', '2027-03-08')).toBe('available');
+    expect(shutIn('greenhouse', 'sweet-pepper', '2027-06-20')).toBe('2027-03-08');
+  });
+
+  it('keeps the sowing it can still finish, where the record states one', () => {
+    // Cantaloupe and watermelon mark the same field low and publish a direct
+    // sowing beside the tray. Only the tray is refused, because a seed sown
+    // where it will grow is already in the ground, so the crop is still dated
+    // on the window it can actually complete.
+    expect(kindOn('cantaloupe', '2027-03-01')).toBe('available');
+    expect(opensOn('cantaloupe', '2027-03-01')).toBe('2027-05-03');
+    expect(kindOn('watermelon', '2027-03-01')).toBe('available');
   });
 });
 

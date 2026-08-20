@@ -70,10 +70,15 @@ function raised(crop: CropRecord, on = '2027-04-20'): Planting {
 }
 
 describe('a completed planting-out job', () => {
-  it('moves every one of the nine crops whose record waits on it', () => {
-    // The whole finding, stated as the catalogue states it. Nine records, and
-    // each of them stood at the stage before `vegetative` for the whole season.
-    expect(GATED_ON_A_TRANSPLANT.length).toBe(9);
+  it('moves every one of the twenty-one crops whose record waits on it', () => {
+    // The whole finding, stated as the catalogue states it. Nine records when
+    // this was written, and each of them stood at the stage before `vegetative`
+    // for the whole season. Twelve more joined them on 21 August 2026: finding
+    // 1 of MVP walkthrough 7 found eleven crops that were hardened off and
+    // gated their next stage on a look or a count of days, so the fortnight of
+    // hardening off had nothing to lead to, and a twelfth that stated a
+    // hardening-off period no stage asked for.
+    expect(GATED_ON_A_TRANSPLANT.length).toBe(21);
 
     for (const crop of GATED_ON_A_TRANSPLANT) {
       const before = raised(crop);
