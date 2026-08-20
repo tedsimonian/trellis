@@ -406,10 +406,30 @@ describe('a generated flow', () => {
   );
 
   it('scrolls to the words it is named after where the design system puts them below the fold', () => {
-    const foot = flow('garden-foot', 'light');
-    const scroll = foot.slice(foot.indexOf('# Below the fold on purpose'));
+    const scroll = scrollBlockIn(flow('garden-foot', 'light'));
+
     expect(scroll).toContain('- scrollUntilVisible:');
+    expect(scroll).toContain(surface('garden-foot').drawnWhen);
     expect(flow('garden', 'light')).not.toContain('# Below the fold on purpose');
+  });
+
+  it('scrolls to the sentence a surface names, where it names one', () => {
+    // A surface whose subject is neither at the head nor at the foot says where
+    // its own picture starts, and the phone scrolls down to that rather than to
+    // the words the arrival check is written on. `garden-allotment-quiets` is
+    // the one that does, and no phone can reach it, because it stands on a
+    // fixture garden, so the case is stated on a surface a phone can reach.
+    const scroll = scrollBlockIn(
+      flowFor(
+        { ...surface('garden-foot'), scrolledTo: { headOf: '11 containers are fine' } },
+        'light',
+        ANY_APP_ID,
+        BAR_WIDTH_DP,
+      ),
+    );
+
+    expect(scroll).toContain('11 containers are fine');
+    expect(scroll).not.toContain(surface('garden-foot').drawnWhen);
   });
 
   it('scrolls to a control it cannot see before pressing it, the way the web route does', () => {
@@ -530,3 +550,20 @@ describe('Maestro itself', () => {
     },
   );
 });
+
+/**
+ * The scroll block of a flow on its own, without the arrival check under it.
+ *
+ * Bounded at the blank line between blocks, because the arrival check names the
+ * sentence the surface is recognised by too: a slice that ran to the end of the
+ * file would pass whatever the scroll had been written on.
+ *
+ * @param written - The whole flow.
+ * @returns The block, or the empty string when the flow has no scroll in it.
+ */
+function scrollBlockIn(written: string): string {
+  const from = written.indexOf('# Below the fold on purpose');
+  if (from < 0) return '';
+  const to = written.indexOf('\n\n', from);
+  return to < 0 ? written.slice(from) : written.slice(from, to);
+}

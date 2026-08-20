@@ -75,6 +75,7 @@ Sixty-three names, which is what `pnpm shots:app --list` prints.
 One of the prototype's onboarding states still has no counterpart, and it is missing for a stated reason rather than by omission.
 `onboarding-1-ask` is the operating system's own permission sheet, which the app raises and does not draw, so there is nothing of the app's in that picture.
 The lock screen is a later slice.
+`garden-allotment-quiets` lost its counterpart on 20 August 2026, on both sides at once, because the app's picture of it is now scrolled to the panel and the prototype does not scroll; the paragraph on scrolling below says the rest.
 The gap is what the instrument is for.
 
 No surface states what a plan holds any more, because no plan has been in force since 18 August 2026.
@@ -152,7 +153,7 @@ The task detail view is pushed over the Tasks tab rather than being a fifth dest
 | `garden-space`            | The fixture garden, then Garden and the Back beds row.                                      | `garden-space`.                                                                                                                                                                                                                                                                                                                                 |
 | `garden-count`            | The fixture garden, then Garden, the Back beds row and the group chip on it.                | None. `component-inputs.html` draws the counting panel and places it on no surface.                                                                                                                                                                                                                                                             |
 | `garden-allotment`        | The fixture garden, then Garden and the Allotment row.                                      | `garden-allotment`.                                                                                                                                                                                                                                                                                                                             |
-| `garden-allotment-quiets` | The same, then the panel of folded containers.                                              | `garden-allotment-quiets`.                                                                                                                                                                                                                                                                                                                      |
+| `garden-allotment-quiets` | The same, then the panel of folded containers, scrolled to the panel.                       | None. The app draws the panel several hundred rows below the fold and the picture is scrolled to it; the prototype does not scroll.                                                                                                                                                                                                             |
 | `garden-crowded`          | The crowded garden, then the Garden tab.                                                    | None. The prototype draws no space that fills the picture; this is twelve beds in one box, re-packed to hold them.                                                                                                                                                                                                                              |
 | `diary`                   | Stub session, then the Diary tab.                                                           | `diary`. Both sides head the screen with the same two words, so the register judges the title and excuses the season under it.                                                                                                                                                                                                                  |
 | `diary-filed`             | The sowing garden, the control called Done on the day's job, then the Diary tab.            | `diary`, with an entry in it. A garden files nothing until a job is answered, so the run answers one. Excused in the same place as `diary`.                                                                                                                                                                                                     |
@@ -207,22 +208,25 @@ Nothing here is missing because it was hard.
 `lock` is a surface the app does not have.
 When it lands, it gets a row in `APP_SURFACES` naming the controls that reach it, and its counterpart is already here waiting.
 
-`garden-foot` is the one surface photographed scrolled rather than as it lands.
+**Two surfaces are photographed scrolled, and `scrolledTo` on the surface is what asks for it.**
+It happens after the resize to the phone's width, because a box scrolled at one width is not scrolled to the same place at another.
+`foot` is the foot of every scrolling box and `{ headOf }` names the sentence the picture starts at, so a subject the design system puts last and a subject it puts in the middle are both reachable and neither is guessed at.
+
+`garden-foot` takes the first.
 The purpose row is the last thing on a space, and `garden-plot.html` argues for that position rather than apologising for it, so on a space as full as the app's own the row is below the fold.
-A harness that could only photograph the fold could never review it.
-`scrolledToFoot` on the surface is what asks for the scroll, and it happens after the resize to the phone's width, because a box scrolled to its foot at one width is not at its foot at another.
+
+`garden-allotment-quiets` takes the second, and until 20 August 2026 it took neither.
+The disclosed panel is the whole subject of that surface, and the app draws it under a scene, two task cards and the roll call of what is growing here.
+Pinned to the head the picture held the space and not the panel: the two app pictures of the allotment were byte for byte identical in both palettes, measured on 19 August 2026, so the surface reported on a disclosure it never held and the comparison scored it twice.
+It now starts at `11 containers are fine`, which is the row the last step pressed to open the panel, and the picture holds the panel.
 
 **Every other surface is photographed at the head, and that is said rather than assumed.**
 A press brings its control into view before it lands, on both routes, so a surface whose last step names a control below the fold would otherwise be photographed wherever that scroll left it.
-That is a fact about how the harness reached the screen and not about the screen, and the prototype is never scrolled at all.
-`garden-allotment-quiets` is where it was measured, on 18 August 2026: the prototype draws the quiet panel's heading on screen and the app draws it several hundred rows below the fold, so the click scrolled first and 78 per cent of the pair compared unrelated content.
+That is a fact about how the harness reached the screen and not about the screen.
 
-**That picture therefore holds the head of the space and not the disclosed panel**, and it is worth knowing before reading it.
-The app drew about 280 rows the design card's version of this screen does not, which was the crop chip row on a shortlisted space and two taller cards, so no scroll put the panel where the prototype draws it.
-The captain dropped the chip row on this rung on 18 August 2026 and the app followed, so the cards are the whole of what is left of that.
-The panel is open all the same: the run waits on `The strawberry row`, which only the disclosed panel draws, before the shutter opens.
-So the arrival check is what proves the disclosure and the picture is what proves the screen it opened on.
-The two app pictures of the allotment are byte for byte the same picture, measured again on 19 August 2026 once the chip row had gone: the cards alone still hold the panel below the fold, so dropping the row moved nothing either picture can see.
+**The prototype is never scrolled**, so a surface photographed scrolled has no counterpart and is judged against nothing.
+`garden-foot` has always been in that position and `garden-allotment-quiets` now joins it, both sides of it: the drawing of the disclosed state differs from the drawing of the folded one by a single clipped row at the foot of the frame, so there was never a picture of the open panel to lay the app's against.
+Nothing stops being judged by that, because the head of that space is what `garden-allotment` beside it judges whole.
 
 A step that opens an animated surface is waited out rather than raced: `STEP_SETTLE_MS` in `src/app-web.ts` is the longest motion the design system states plus a margin, so a picture is never taken part way through one.
 
@@ -304,6 +308,7 @@ A surface in neither fails `src/coverage.test.ts`, which is deliberate: a surfac
 A prototype surface needs the state patch that reaches it.
 An app surface needs whether it is behind the session, and the accessible names of the controls pressed after load, in order.
 An onboarding surface needs `onboardingAt` instead: the route's own name, and a question index after a colon for step three.
+A surface whose subject is below the fold needs `scrolledTo`, which is `foot` where the design system puts that subject last and `{ headOf: '...' }` naming the sentence the picture starts at where it puts it anywhere else.
 
 A surface that names one of the quiet strip's five states needs `noticeAt` instead: the surface's own name, which `apps/app/src/notice.harness.ts` reads.
 A surface whose whole subject is a geometry rather than a sentence also needs a claim in `src/proof.ts`, which is read off the page between the title check and the shutter; the README says what that proves and what it does not.

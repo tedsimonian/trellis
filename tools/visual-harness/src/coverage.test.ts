@@ -93,4 +93,32 @@ describe('the pairing', () => {
   it('pairs nothing the prototype does not draw', () => {
     expect(counterpartOf('account')).toBeNull();
   });
+
+  /**
+   * The one case the same-name fallback gets wrong, and the reason it is stated
+   * rather than left to the fallback.
+   *
+   * The prototype has a surface of this name and it is still not the thing to
+   * judge the app's picture against: the app's is scrolled to the disclosed
+   * quiet panel, because the app draws that panel several hundred rows below the
+   * fold, and the prototype is never scrolled. Judged at the head instead, the
+   * app's two pictures of the allotment were byte for byte identical, so the
+   * comparison counted one surface's drift twice and neither measurement said
+   * anything about the panel.
+   */
+  it('pairs nothing with a picture the prototype cannot be scrolled to match', () => {
+    expect(counterpartOf('garden-allotment-quiets')).toBeNull();
+  });
+
+  it('says so on both sides, so neither picture is silently skipped', () => {
+    const stated = WITHOUT_COUNTERPART.filter(
+      (entry) => entry.surface === 'garden-allotment-quiets',
+    );
+
+    expect(stated.map((entry) => entry.side)).toEqual(['proto', 'app']);
+  });
+
+  it('goes on judging the head of that space, which is the picture beside it', () => {
+    expect(counterpartOf('garden-allotment')).toBe('garden-allotment');
+  });
 });

@@ -35,8 +35,13 @@ export interface Pairing {
  * has stated all of them since the harness was built. A prototype surface may be
  * named twice: the prototype asks what a bed is for both at onboarding and from
  * the garden, and the app draws each of those as a screen of its own.
+ *
+ * `null` is the third answer, and it is for the case the fallback below would
+ * otherwise get wrong: a prototype surface of the same name exists and is still
+ * not the thing to judge this picture against. One surface takes it, and
+ * `WITHOUT_COUNTERPART` carries the reason.
  */
-const NAMED_COUNTERPARTS: Readonly<Record<string, string>> = {
+const NAMED_COUNTERPARTS: Readonly<Record<string, string | null>> = {
   // `repo` is what this repository drew when the prototype was made. The pairing
   // is the one SURFACES.md states, and it states it as a loose one.
   signin: 'repo',
@@ -44,6 +49,9 @@ const NAMED_COUNTERPARTS: Readonly<Record<string, string>> = {
   // on its bottom rung, which is one space drawn.
   garden: 'garden-space',
   'diary-filed': 'diary',
+  // Photographed scrolled to the panel it is named after, which the prototype
+  // of the same name never scrolls to. See `WITHOUT_COUNTERPART`.
+  'garden-allotment-quiets': null,
   'garden-purpose': 'onboarding-5',
   'onboarding-live': 'onboarding-1',
   'onboarding-found': 'onboarding-1-allow',
@@ -102,6 +110,11 @@ export const WITHOUT_COUNTERPART: readonly Uncounterparted[] = [
     side: 'proto',
     surface: 'onboarding-1-ask',
     why: "The operating system's own permission sheet, drawn over a dimmed step one. The app raises that sheet through the platform and draws neither it nor an ask of its own, so there is nothing of the app's in that picture.",
+  },
+  {
+    side: 'proto',
+    surface: 'garden-allotment-quiets',
+    why: 'The other half of the same gap. The drawing of this state differs from the drawing of the folded one by a single row at the foot of the frame, and the app picture it used to be judged against is now scrolled to the panel itself.',
   },
   {
     side: 'proto',
@@ -210,6 +223,11 @@ export const WITHOUT_COUNTERPART: readonly Uncounterparted[] = [
   },
   {
     side: 'app',
+    surface: 'garden-allotment-quiets',
+    why: "The disclosed quiet panel, which the app draws several hundred rows below the fold and the picture is therefore scrolled to. The prototype does not scroll: it draws the panel's heading at the fold and one of its eleven rows under that, clipped, so there is no picture of the disclosed panel to lay this one over. The head of that space is judged whole by `garden-allotment` beside it.",
+  },
+  {
+    side: 'app',
     surface: 'garden-name',
     why: '`component-naming.html` draws the screen and the field on it, and the prototype was made before a name could be changed at all.',
   },
@@ -297,8 +315,7 @@ export const WITHOUT_COUNTERPART: readonly Uncounterparted[] = [
  * @returns The prototype surface's name, or null when it has no counterpart.
  */
 export function counterpartOf(app: string): string | null {
-  const named = NAMED_COUNTERPARTS[app];
-  if (named !== undefined) return named;
+  if (app in NAMED_COUNTERPARTS) return NAMED_COUNTERPARTS[app] ?? null;
   return PROTOTYPE_SURFACES.some((surface) => surface.name === app) ? app : null;
 }
 

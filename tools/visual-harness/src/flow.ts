@@ -1,7 +1,7 @@
 import { tokens } from '@trellis/design-tokens';
 
 import { type Theme } from './device.js';
-import { type AppSurface } from './surfaces.js';
+import { type AppSurface, type ScrolledTo } from './surfaces.js';
 
 /**
  * The script that walks a real phone to one surface, written out of the same
@@ -484,25 +484,46 @@ function recognisedBy(surface: AppSurface): string {
 }
 
 /**
+ * The words a surface below the fold scrolls down to.
+ *
+ * A surface that names the sentence its picture starts at is scrolled to that,
+ * and one that names an end of the box is scrolled to the sentence it is
+ * recognised by, which is the subject that put it below the fold in the first
+ * place.
+ *
+ * @param scrolledTo - Where the surface says its picture is taken from.
+ * @param surface - The surface being reached.
+ * @returns The sentence to scroll until.
+ */
+function scrolledUntil(scrolledTo: ScrolledTo, surface: AppSurface): string {
+  return scrolledTo === 'foot' ? recognisedBy(surface) : scrolledTo.headOf;
+}
+
+/**
  * The scroll a surface below the fold needs.
  *
- * `scrollUntilVisible` rather than a blind scroll to the foot, because the
- * subject is known: it is the sentence the surface is recognised by, and
- * scrolling until that is on screen both reaches it and proves it is there.
- * `garden-plot.html` argues for the purpose row being below the fold rather
- * than apologising for it, so a route that could not scroll could never review
- * it.
+ * `scrollUntilVisible` rather than a blind scroll to an end of the box, because
+ * the subject is known and scrolling until it is on screen both reaches it and
+ * proves it is there. `garden-plot.html` argues for the purpose row being below
+ * the fold rather than apologising for it, so a route that could not scroll
+ * could never review it.
+ *
+ * A phone stops as soon as the words are on the screen where the browser route
+ * puts them at the head of the box, and that difference is the same one the
+ * whole device route carries: it drives a real handset to a screen rather than
+ * reproducing a rectangle.
  *
  * @param surface - The surface being reached.
  * @returns The YAML, or null when the surface is photographed as it lands.
  */
 function scroll(surface: AppSurface): string | null {
-  if (surface.scrolledToFoot !== true) return null;
+  const scrolledTo = surface.scrolledTo;
+  if (scrolledTo === undefined) return null;
   return [
     '# Below the fold on purpose, so the run scrolls to the words it is named after.',
     '- scrollUntilVisible:',
     '    element:',
-    indented(selector(anywhere(recognisedBy(surface))), 6),
+    indented(selector(anywhere(scrolledUntil(scrolledTo, surface))), 6),
     '    direction: DOWN',
   ].join('\n');
 }
