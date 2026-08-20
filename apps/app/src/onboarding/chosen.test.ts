@@ -121,7 +121,7 @@ describe('late in the season, when every crop has run out of year', () => {
 });
 
 describe('the three groups the plant list draws', () => {
-  it('holds every curated crop exactly once, whatever is ticked', () => {
+  it('holds every crop the shortlist drew exactly once, whatever is ticked', () => {
     const shortlist = narrowingOn(IN_SEASON);
     const ticked = [shortlist.offered[0]?.crop.slug ?? '', shortlist.struggles[0]?.crop.slug ?? ''];
     const groups = plantListGroups(shortlist, ticked);
@@ -133,9 +133,20 @@ describe('the three groups the plant list draws', () => {
 
     // `scenario-plant-list.html` states this as arithmetic rather than as a
     // rule: "two ticked, thirty-one fitting and seven struggling comes to
-    // forty". A crop counted in two groups would break the sum.
+    // forty". A crop counted in two groups would break the sum, and so would a
+    // crop that fell out of the grouping between the two lists it came from.
+    //
+    // The sum is over what the shortlist drew rather than over the whole
+    // catalogue, because `speakableIn` leaves out a crop the product could
+    // build no sowing job for and such a crop is on none of the three lists it
+    // hands over. See `silenced-sowing.test.ts` for what that leaves out and
+    // why it gets no row rather than a refusal.
+    const shown = new Set(
+      [...shortlist.offered, ...shortlist.fits, ...shortlist.struggles].map((row) => row.crop.slug),
+    );
+
     expect(new Set(drawn).size).toBe(drawn.length);
-    expect(drawn).toHaveLength(CATALOGUE.length);
+    expect(new Set(drawn)).toStrictEqual(shown);
   });
 
   it('carries the sentence the shortlist gave a crop it offered', () => {

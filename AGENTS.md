@@ -1050,6 +1050,7 @@ The schema will not accept a greenhouse space without a profile, and the other f
 **The shortlist reads two answers and they do different jobs.**
 Purpose decides what is offered and the weekly time budget decides how many, and `shortlist.test.ts` changes one while holding the other.
 A crop the place cannot grow is never on either list: `struggleFor` checks season, then cover, then container, then depth, then sun.
+A crop the product could build no sowing job for is on no list at all, and that check runs before every one of those; see the confidence entry under "Things that are load bearing".
 
 **The photo route is not built.**
 The prototype draws a camera and a screen that reads three facts off the picture, and the app has no image understanding, so those read-outs could only be synthesised.
@@ -1250,6 +1251,16 @@ Where no source names the crop, say so in a `conflicts` note and mark the field 
 **A field marked low confidence blocks every task built from it.**
 `validateCandidates` in `packages/task-engine` refuses a candidate that cites a path the record marked `field_confidence: low`, so marking a figure low is a decision to stay silent about it rather than a note in the margin.
 Bush bean and sweet corn have no sowing task for that reason: both sources close the sowing window with a calendar date, which does not transfer to another latitude.
+
+**So anything that offers a crop has to ask the same question before it does, and ask it of the engine.**
+`silencingField` in `packages/task-engine/src/confidence.ts` is the judgement itself, and `validateCandidates` is one of its two readers.
+`sowing-confidence.ts` is the other: it holds the fields each sowing rule cites, so the generator and the check cannot drift, and `sowingIsSilencedFor(crop, climate, at)` answers whether a sowing job could be built for a crop on a day.
+`speakableIn` in `apps/app/src/onboarding/shortlist.ts` calls it, and a crop it answers yes about is on none of the three lists onboarding draws: not offered, not on what fits, not on what struggles.
+Three things follow and each is load bearing.
+**Every way and not any way**, because sunflower marks its outdoor offset low and the same record raises it under cover on figures nothing objects to.
+**A day and not a year**, because only a sowing counted back from the frost cites `late_sowing_habit` and `days_to_maturity`, so a record marking either low is real in spring and silent in August.
+**No refusal sentence**, because every sentence the plant list can write is about the place or the year and this is about neither.
+Before 20 August 2026 the shortlist made its own judgement from `sowing.late_sowing_habit` and the sowing window, and offered crops the validator then refused to build a single job from; the fourth MVP walkthrough measured three crops chosen and one plant growing.
 
 **A crop record states two spacings and they are not interchangeable.**
 `sowing.sow_spacing_cm` is the gap between one seed and the next at sowing time, which the design system's task detail card labels "How far apart".

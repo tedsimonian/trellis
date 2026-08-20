@@ -97,9 +97,16 @@ const ANSWERED: OnboardingAnswers = {
  * The first of the struggling ones on this date, so the fixture cannot go stale
  * against a catalogue that gains or loses a record.
  */
-function grownAnyway(): CropRecord {
+function struggling(): readonly CropRecord[] {
   const shortlist = shortlistFrom(ANSWERED, UNITS, CATALOGUE, OUT_OF_SEASON);
-  const crop = shortlist?.struggles[0]?.crop;
+  const crops = shortlist?.struggles.map((row) => row.crop) ?? [];
+  if (crops.length === 0) throw new Error('Nothing struggles in Minneapolis in November.');
+  return crops;
+}
+
+/** The crop this file grows anyway, which is the first one that struggles. */
+function grownAnyway(): CropRecord {
+  const [crop] = struggling();
   if (crop === undefined) throw new Error('Nothing struggles in Minneapolis in November.');
   return crop;
 }
@@ -186,7 +193,11 @@ describe('a crop the gardener grew anyway, late in the season', () => {
     // control that had just been pressed.
     expect(screen.getByText(groupHeading(ALREADY_TICKED, 1))).toBeTruthy();
     expect(screen.getAllByText(crop.common_name)).toHaveLength(1);
+    // Counted off the struggles list rather than off the catalogue, because
+    // `speakableIn` leaves out a crop the product could build no sowing job for
+    // and such a crop is drawn on no list at all, so it never had a control to
+    // offer. See `onboarding/silenced-sowing.test.ts`.
     const anyway = screen.getAllByText(GROW_IT_ANYWAY).length;
-    expect(anyway).toBe(CATALOGUE.length - 1);
+    expect(anyway).toBe(struggling().length - 1);
   });
 });

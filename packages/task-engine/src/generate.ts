@@ -77,6 +77,7 @@ import {
   type VentCeiling,
 } from './greenhouse.js';
 import { firstHeatRun, type HeatRun } from './heat-run.js';
+import { SOW_INDOOR_FIELDS, sowDirectFields } from './sowing-confidence.js';
 import {
   DEFAULT_HARVEST_TEMPLATE,
   HARVEST_TEMPLATE_BY_CATEGORY,
@@ -433,37 +434,6 @@ function pushSowDirect(builder: Builder, item: ResolvedPlanting, facts: SowDirec
       precondition: sowDirectPrecondition(context, window, minimum),
     },
   });
-}
-
-/**
- * The curated fields a direct sowing rests on, which depends on which window it is in.
- *
- * Both spacings on every sowing, because a direct sowing rests on both and the
- * task detail view states both: the gap between one seed and the next along the
- * line, and the gap the seedlings are thinned to afterwards. The crop schema is
- * explicit that they are different figures and that publishing the second at
- * sowing time would have a gardener sow a radish row four times too thinly.
- *
- * A sowing in the late window rests on two fields more, and citing them is what
- * makes the confidence rule reach it. `late_sowing_habit` is the record's claim
- * that there is a sowing left at all, and `days_to_maturity` is the figure its
- * closing date is counted back from, so a record that marks either one low is a
- * record that has asked the product to stay silent about a late sowing. The
- * curated band cites neither, because neither has anything to do with it.
- *
- * @param window - The window the sowing falls in.
- * @returns The dotted paths, which the validator reads confidence off.
- */
-function sowDirectFields(window: SowWindow): readonly string[] {
-  const fields = [
-    'sowing.sow_outdoor_weeks_relative_to_last_frost',
-    'sowing.sow_depth_mm',
-    'sowing.sow_spacing_cm',
-    'sowing.spacing_in_row_cm',
-    'sowing.soil_temp_germination_min_c',
-  ];
-  if (!window.countedBackFromFrost) return fields;
-  return [...fields, 'sowing.late_sowing_habit', 'sowing.days_to_maturity'];
 }
 
 /**
@@ -858,11 +828,7 @@ function ruleSowIndoor(builder: Builder, item: ResolvedPlanting): void {
     window_start: bounds.start,
     window_end: bounds.end,
     justification: {
-      crop_fields: [
-        'sowing.sow_indoor_weeks_before_transplant',
-        'sowing.transplant_weeks_relative_to_last_frost',
-        'sowing.sow_depth_mm',
-      ],
+      crop_fields: SOW_INDOOR_FIELDS,
       crop_version: crop.version,
       weather_rows: [],
       observations: [],

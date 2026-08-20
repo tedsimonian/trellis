@@ -188,10 +188,18 @@ describe('purpose changes what, and only what', () => {
 
 describe('what the bed itself rules out, which neither answer can change', () => {
   it('keeps a crop that needs more season than the place has off every list', () => {
+    // A count of what is left rather than of the catalogue. `speakableIn` drops
+    // a crop the product could build no sowing job for before the season is ever
+    // read, so a claim pinned to `CATALOGUE.length` would be a claim about how
+    // many records are curated. What matters is that nothing survives the season
+    // check: every crop still drawn is on the struggles list and none of them is
+    // offered. See `silenced-sowing.test.ts` for what is left out and why.
     const short = { ...GENEROUS, climate: seasonOf(30) };
     const list = listFor('trying_it', 'hour_plus', short);
+
     expect(list.offered).toStrictEqual([]);
-    expect(list.struggles.length).toBe(CATALOGUE.length);
+    expect(list.fits).toStrictEqual([]);
+    expect(list.struggles.length).toBeGreaterThan(0);
   });
 
   it('names the constraint and both numbers', () => {
