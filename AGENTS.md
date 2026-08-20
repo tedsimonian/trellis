@@ -1288,7 +1288,7 @@ Five things follow and each is load bearing.
 **Every way includes the one under cover**, which the shortlist modelled not at all until 20 August 2026: kale is only ever raised under cover, so a check that read the outdoor window alone offered it on every day of the Minneapolis year and it can never be sown there after 17 February.
 **Only the ways this space could take**, because `ruleSowDirect` refuses a direct sowing where the seed would not be going into its final position.
 Fourteen of the thirty-five curated records state no other way of starting, so a windowsill can be offered nothing for any of them.
-**A day and not a year**, because only a sowing counted back from the frost cites `late_sowing_habit` and `days_to_maturity`, so a record marking either low is real in spring and silent in August.
+**A day and not a year**, because only a sowing counted back from the frost cites `late_sowing_habit`, `succession_habit` and `days_to_maturity`, so a record marking any of them low is real in spring and silent in August.
 **Silence and the calendar are two different answers**, because "no second sowing" said of a crop whose record claims one would be the product contradicting the data it is built from.
 In a space that can hold no final position neither calendar sentence is true, so `underCoverWindowShutLine` is the third and it is the only one that branch may return.
 All three faults were the same gap and all three looked identical to the gardener: the crop is picked, no sowing job is ever offered for it, and there is no Done to press.
@@ -1371,9 +1371,14 @@ Adding an interval unit is the alternative, and it is a change to `packages/doma
 
 **A crop has two outdoor sowing windows, and only the first of them is curated.**
 `outdoorSowWindows` in `packages/task-engine/src/dates.ts` is the whole rule, and `nextSowWindow` is what every caller asks.
-The spring band is `sow_outdoor_weeks_relative_to_last_frost` exactly as curated, and the late window is derived: it ends on the last day a sowing still reaches picking before the cell's own first autumn frost, and runs back `WINDOW_BOUNDS_BY_FAMILY['sow.direct']`, which is the longest window the product ever gives a sowing.
-The two never join up, so nothing tells a Minneapolis gardener to sow radish in high summer.
-The reason the curated close does not refuse a late sowing is written on the records themselves: ten of the thirteen conflict notes on that field say the closing is the curator's own bound and that the soil temperature gate is the check that actually protects the sowing.
+The spring band is `sow_outdoor_weeks_relative_to_last_frost` exactly as curated, and the late window always ends on the last day a sowing still reaches picking before the cell's own first autumn frost.
+**Where it opens is `sowing.succession_habit`, and that is the one thing about a sowing window this repository derives from a second curated field.**
+`interval` opens it on the day the curated band shuts, so the season runs unbroken from the first sowing to the frost cutoff; `single_sowing` runs it back `WINDOW_BOUNDS_BY_FAMILY['sow.direct']` from that last day, which is the longest run the product ever offers one sowing over.
+Until 20 August 2026 every crop took the second shape, and it left a dead stretch on every direct-sown crop between the two windows: 67 days for radish in Minneapolis and 54 for bush bean, on days the bean's own sources say to keep sowing.
+The category error was reading a task-window bound as a season bound; `pushSowDirect` already clamps every sowing card to that same ceiling, so it was being applied twice and the second time it decided which days of the year a crop could be sown.
+Neither shape may open before the curated band shuts, because that opening is the end of the field the sources do publish, and `late-sowing.test.ts` asserts the floor over the whole catalogue.
+The reason the curated close does not refuse a late sowing is written on the records themselves: of the thirteen conflict notes on that field, eight call the closing the curator's own bound or a derivation, and the two that are published figures after #196, bush bean and sweet corn, both end by saying that what this field never states is when the season closes.
+Radish adds that the soil temperature gate in the same group is the check that actually protects a summer sowing.
 Read as a refusal it left a garden started in August with nothing to sow at all, which the captain settled on 13 August 2026.
 `packages/task-engine/src/late-sowing.test.ts` pins every date in it.
 
@@ -1389,7 +1394,7 @@ Those later days are estimates and they move; the design system has not drawn a 
 A shortlist emptied by the calendar says a different sentence from one emptied by the catalogue: `offeredNothingBecause` is what tells them apart, and both sentences are extensions staged in the design request above.
 
 **A crop has two sowing windows and the catalogue decides whether it has the second.**
-The curated band opens on the offset every extension service publishes and closes on a bound ten of the thirteen conflict notes on that field call the curator's own, so a garden set up in August had nothing to sow.
+The curated band opens on the offset every extension service publishes and closes on a bound eight of the thirteen conflict notes on that field call the curator's own or a derivation, so a garden set up in August had nothing to sow.
 `sowing.late_sowing_habit` is the answer to that, on every record: `counted_back_from_frost` on the twenty crops a source dates against the autumn frost, `none` on the nine that either are never sown outdoors or were left out of all three fall gardening publications, and `not_curated` on six ornamental annuals, where `outdoorSowWindows` in `packages/task-engine/src/dates.ts` still derives one and says so.
 The derivation goes the day the last of those six is curated.
 
@@ -1399,14 +1404,15 @@ So calendula, nasturtium and sweet pea are named by those lists and still cannot
 Sunflower is the one that came out, on Missouri's staggered sowings and Mississippi State's "Count backward 60 days from the first frost date".
 Each of the six records carries the full reading in its own `late_sowing_habit` conflict note; do not re-run that search without reading them first.
 The late window's own dating is the rule Iowa State publishes, which is the record's `days_to_maturity` counted back from the first autumn frost the crop's frost tolerance selects, so no figure is restated that can be read.
-Its opening is floored at the day the curated band shut, which is what stops the two ever joining, and `late-sowing.test.ts` asserts that over the whole catalogue.
-A late sowing cites `sowing.late_sowing_habit` and `sowing.days_to_maturity` in its justification and the curated band cites neither, so a record that marks either one low is silent about a late sowing and keeps its spring one.
+Its opening is floored at the day the curated band shut, and `late-sowing.test.ts` asserts that over the whole catalogue.
+A late sowing cites `sowing.late_sowing_habit`, `sowing.succession_habit` and `sowing.days_to_maturity` in its justification and the curated band cites none of them, so a record that marks any one of them low is silent about a late sowing and keeps its spring one.
 `apps/app/src/onboarding/shortlist.ts` reads the same windows through `sowingOutlookFor`, because a crop the shortlist offers has to be a crop a sowing task would be built for.
 
 **Succession follows the confirmations, and stops before the frost.**
 Every crop record answers `sowing.succession_habit`, and `single_sowing` is a curated claim rather than a field left blank.
 The chain is counted from the day the gardener actually sowed, read off the plantings, so a late sowing moves every sowing after it and an unconfirmed one is never followed.
-It stops at the earlier of the crop's own sowing window closing and the last sowing that still matures before the first autumn frost, taken from `context.climate`, which is the cell the terrain guard has already moved.
+It stops at the earlier of the last day the record lets the crop be sown outdoors at all and the last sowing that still matures before the first autumn frost, taken from `context.climate`, which is the cell the terrain guard has already moved.
+The first of those two is `lastOutdoorSowingDay`, so a chain reads the same windows a first sowing does; bounding it on the curated band instead stopped every chain in the catalogue months early, which is the other half of what 20 August 2026 fixed.
 `sow.succession` sits at urgency 2 and runs last in the rule list, so the volume cap drops it before anything with a deadline.
 
 **A crop can begin at a seed or at a bought plant, and the beginning is a property of the planting.**

@@ -55,7 +55,6 @@ import {
   lastSowingThatMatures,
   nextSowWindow,
   plantOutDate,
-  sowDirectWindow,
   type SowWindow,
 } from './dates.js';
 import { dateOfFirstAutumnFrost } from './frost-anchor.js';
@@ -704,12 +703,15 @@ function successionFacts(
   const maturesInTime = lastSowingThatMatures(crop, context.climate, year);
   if (weeks === undefined || interval === undefined || maturesInTime === null) return null;
 
-  // The curated band, deliberately, and not the window a first sowing would now
-  // fall in. A chain is a run of sowings at one crop's own interval through one
-  // stretch of season, so bounding it by a window it is not running inside would
-  // let it carry straight over a gap the sources put there. A late sowing is a
-  // sowing rather than a chain, and `sow.direct` is what offers it.
-  const windowCloses = sowDirectWindow(context, crop, weeks).closes;
+  // The last day the record lets this crop be sown outdoors at all, which for a
+  // crop sown at intervals is the close of its late window rather than of its
+  // curated band. It used to be the band, on the reading that a chain bounded by
+  // a window it was not running inside would carry over a gap the sources put
+  // there. That gap turned out to be the product's own: `lateWindowOpens` in
+  // `dates.ts` says why the band's far end is not where sowing stops, and the
+  // same record field decides both, so the chain and the first sowing cannot
+  // now disagree about which days of the year this crop may go in on.
+  const windowCloses = lastOutdoorSowingDay(crop, context.climate, year, weeks);
   const frost = dateOfFirstAutumnFrost(context.climate, year, crop.suitability.frost_tolerance);
   return {
     sownOn,

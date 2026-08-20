@@ -2456,6 +2456,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
               'sowing.spacing_in_row_cm',
               'sowing.soil_temp_germination_min_c',
               'sowing.late_sowing_habit',
+              'sowing.succession_habit',
               'sowing.days_to_maturity',
             ],
             crop_version: 2,
