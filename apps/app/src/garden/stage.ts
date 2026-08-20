@@ -125,25 +125,28 @@ export function isInTheGround(state: DrawnState): boolean {
 }
 
 /**
- * The share a plant that is not on the ladder at all is given.
+ * The share a plant at its full size is given.
  *
- * One, which is the size the drawing has always given it. A planting site is a
- * mark on empty soil rather than a plant, and a plant at its full size takes the
- * mature overflow instead, so neither has a rung and both say so with the value
- * that changes nothing.
+ * One, which is the top of the ladder and the size the drawing has always given
+ * it, because the mature overflow is applied on top of it and this must not move
+ * that figure.
  */
 const NOT_CLIMBING = 1;
 
 /**
- * The share a plant that has finished is given: the bottom of the ladder.
+ * The share the two states that are not a growing plant are given: the bottom.
  *
- * A spent plant is the gap it left behind, which is the fact the drawing is
- * there to show, and taking the least room in its own cell is how a picture says
- * gap. It was drawn at exactly the size an established growing plant is until
- * 2026-08-21, which is why a bed holding eleven finished batches of radish and
- * one still growing was drawn as twelve identical plants.
+ * A spent plant is the gap it left behind and a planting site is a mark on soil
+ * with nothing in it, and taking the least room in its own cell is how a picture
+ * says both. A spent plant was drawn at exactly the size of an established
+ * growing plant until 2026-08-21, which is why a bed holding eleven picked
+ * batches of radish and one still growing was drawn as twelve identical plants.
+ *
+ * The site takes it too, and takes it for a second reason: it stands where the
+ * sown seed that replaces it will stand, and the bottom rung is where a sown
+ * planting sits, so the picture does not jump on the morning it is sown.
  */
-const SPENT_SHARE = 0;
+const NOT_A_GROWING_PLANT = 0;
 
 /**
  * Whether a drawn state is a plant still on its way up.
@@ -204,11 +207,11 @@ function isClimbingKey(key: StageKey): boolean {
  *
  * @param planting - The planting.
  * @param spine - The stage keys of its crop's own spine, in spine order.
- * @returns The share, one where the planting is not climbing at all.
+ * @returns The share, one at the top of the ladder and nought at the bottom.
  */
 export function growthShareOf(planting: Planting, spine: readonly StageKey[]): number {
   const drawn = drawnStateOf(planting);
-  if (drawn === 'spent') return SPENT_SHARE;
-  if (!isClimbing(drawn)) return NOT_CLIMBING;
+  if (drawn === 'ready') return NOT_CLIMBING;
+  if (!isClimbing(drawn)) return NOT_A_GROWING_PLANT;
   return shareAlong(spine.filter(isClimbingKey), planting.current_stage_key);
 }

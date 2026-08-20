@@ -133,9 +133,7 @@ describe('a container holding several batches of one crop', () => {
       ],
     });
 
-    const ids = (plantsByContainer(space, CROPS).get('bed') ?? []).map(
-      (plant) => plant.plantingId,
-    );
+    const ids = (plantsByContainer(space, CROPS).get('bed') ?? []).map((plant) => plant.plantingId);
 
     expect(ids).toStrictEqual([
       ...Array.from({ length: 4 }, () => 'leaves'),

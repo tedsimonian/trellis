@@ -1,13 +1,7 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { GardenSpace, LeafTone, PlantArchetype, Planting } from '@trellis/domain';
 
-import {
-  drawnStateOf,
-  growthShareOf,
-  isFullGrown,
-  isInTheGround,
-  type DrawnState,
-} from './stage';
+import { drawnStateOf, growthShareOf, isFullGrown, isInTheGround, type DrawnState } from './stage';
 
 /**
  * The plants in a garden, as the drawing needs them.

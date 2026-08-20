@@ -225,7 +225,9 @@ export function gardenSpaceOf(spec: SpaceFixture): GardenSpace {
       // planting the product cannot produce, and it would hide the reader that
       // asks whether a seed has gone in.
       started_on:
-        (planting.status ?? 'active') === 'planned' ? undefined : (planting.startedOn ?? '2027-03-19'),
+        (planting.status ?? 'active') === 'planned'
+          ? undefined
+          : (planting.startedOn ?? '2027-03-19'),
       planting_year_index: 1,
     })),
   });

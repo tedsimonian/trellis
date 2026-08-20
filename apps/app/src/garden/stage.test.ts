@@ -119,8 +119,14 @@ describe('growthShareOf', () => {
     }
   });
 
-  it('has nothing to say about a planting site or a plant at its full size', () => {
-    expect(growthShareOf(plantingOf('planned', 'sown'), RADISH_SPINE)).toBe(1);
+  it('stands a planting site on the rung the seed that replaces it will take', () => {
+    // So the picture does not jump on the morning the gardener sows it.
+    expect(growthShareOf(plantingOf('planned', 'sown'), RADISH_SPINE)).toBe(
+      growthShareOf(plantingOf('active', 'sown'), RADISH_SPINE),
+    );
+  });
+
+  it('puts a plant at its full size at the top, whichever stage got it there', () => {
     expect(growthShareOf(plantingOf('active', 'harvest'), RADISH_SPINE)).toBe(1);
     expect(growthShareOf(plantingOf('active', 'fruiting'), TOMATO_SPINE)).toBe(1);
   });

@@ -786,20 +786,27 @@ describe('a bed carrying several batches of one crop', () => {
   });
 
   it('never draws a rung under the size growth stages stop being legible at', () => {
-    const scene = successionBedOf(Array.from({ length: 12 }, () => 'sown' as StageKey));
+    const scene = successionBedOf(Array.from({ length: 12 }, () => 'sown'));
 
     for (const size of sizesDrawn(scene)) {
       expect(size).toBeGreaterThanOrEqual(tokens.renderRule.plotGlyphMinSize);
     }
   });
 
-  it('leaves the last rung and a planting site where they have always been', () => {
-    // The anchor the whole ladder hangs off: the last stage before a plant
-    // matures is drawn at exactly what its cell offers, which is the one size
-    // the drawing had for every growing plant before the ladder existed. A
-    // planting site takes the same, because it is a mark on soil and not a rung.
+  it('leaves the last rung before a plant matures where it has always been', () => {
+    // The anchor the whole ladder hangs off: the last climbing stage is drawn at
+    // exactly what its cell offers, which is the one size the drawing had for
+    // every growing plant before the ladder existed. Read off the mature glyph,
+    // which is the other figure the design system already fixes.
+    const ready = successionBedOf(['harvest']).containers[0]?.glyphs[0]?.size ?? 0;
+    const grown = successionBedOf(['vegetative']).containers[0]?.glyphs[0]?.size ?? 0;
+
+    expect(ready).toBeCloseTo(grown * tokens.renderRule.plotMatureScale);
+  });
+
+  it('stands a planting site on the rung the seed that replaces it will take', () => {
     const site = successionBedOf(['sown'], 'planned').containers[0]?.glyphs[0]?.size ?? 0;
 
-    expect(successionBedOf(['vegetative']).containers[0]?.glyphs[0]?.size).toBeCloseTo(site);
+    expect(successionBedOf(['sown']).containers[0]?.glyphs[0]?.size).toBeCloseTo(site);
   });
 });
