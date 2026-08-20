@@ -28,7 +28,10 @@ import { contextAt, forecastFrom, planting } from './fixtures.test-helper.js';
  *
  * - radish is hardy and sows outdoors 4 weeks before the average to 6 weeks
  *   after it, so its curated spring band runs 24 March to 2 June, and it has a
- *   second window at the other end of the year, counted back from the frost
+ *   second window ending on the last day a sowing still reaches picking; radish
+ *   is sown at intervals, so that second window opens the day the first shuts
+ * - lettuce is sown once a season, so its two windows do not meet, and it is
+ *   the crop the handover between them is read off here
  * - radish seed therefore has to be in hand by 10 March, a fortnight before the
  *   sowing task is first offered
  * - radish sows again every 10 days at the top of its record's range
@@ -63,8 +66,21 @@ const RADISH_LATE_BAND_CLOSES = '2027-08-30';
 /** The instant that day ends. */
 const RADISH_LATE_BAND_ENDS = '2027-08-31';
 
-/** The day the late window opens: three weeks back from the day it shuts. */
-const RADISH_LATE_BAND_OPENS = '2027-08-09';
+/**
+ * The day radish's late window opens, which is the day its curated band shuts.
+ *
+ * Radish's record says `interval`, so the season runs unbroken from the first
+ * sowing to the frost cutoff rather than stopping for the summer. A crop sown
+ * once a season still counts a run back from the day its late window shuts; see
+ * `lateWindowOpens` in `dates.ts`.
+ */
+const RADISH_LATE_BAND_OPENS = '2027-06-02';
+
+/** The last day lettuce may be sown in its curated spring band here. */
+const LETTUCE_SPRING_BAND_CLOSES = '2027-04-07';
+
+/** The day lettuce's late window opens, three weeks back from 26 July. */
+const LETTUCE_LATE_BAND_OPENS = '2027-07-05';
 
 /** Hours in one day, for reading a window bound stated in hours back as days. */
 const HOURS_PER_DAY = 24;
@@ -131,16 +147,33 @@ describe('a sowing window at the exact edge of its band', () => {
     expect(sow?.window_clamped_to_band).toBe(true);
   });
 
-  it('is the last day the spring band offers the job at all', async () => {
-    // The day after, the crop's second window is the one being read, and it does
-    // not open for another two months. Nothing about the clamp put this hold
-    // here: it is the handover between the two windows a crop has.
+  it('hands straight over to the second window, on a crop sown at intervals', async () => {
+    // The day after, and the job is still offered because radish's two windows
+    // abut. It is the second one being read rather than the first, which the
+    // justification says: only a sowing counted back from the frost cites the
+    // record's own claim that it has one.
     const context = await dayIn('2027-06-03', [planting({ id: 'p1', crop_slug: 'radish' })]);
+    const sow = candidateOf(context, 'sow.direct');
+
+    expect(sow).toBeDefined();
+    expect(sow?.justification.crop_fields).toContain('sowing.late_sowing_habit');
+    expect(sow!.window_end.getTime()).toBeLessThanOrEqual(
+      parseIsoDate(RADISH_LATE_BAND_ENDS).getTime(),
+    );
+  });
+
+  it('holds instead where the crop is sown once and its windows do not meet', async () => {
+    // Lettuce, whose record says `single_sowing`, on the day after its own band
+    // shuts. Nothing about the clamp put this hold here: it is the handover
+    // between the two windows a crop has, and this is a crop that has a stretch
+    // in between.
+    const dayAfter = formatIsoDate(addDays(parseIsoDate(LETTUCE_SPRING_BAND_CLOSES), 1));
+    const context = await dayIn(dayAfter, [planting({ id: 'p1', crop_slug: 'lettuce' })]);
     const result = generateCandidates(context);
 
     expect(result.candidates.some((row) => row.family === 'sow.direct')).toBe(false);
     expect(result.held.find((item) => item.family === 'sow.direct')?.reason).toContain(
-      `opens on ${RADISH_LATE_BAND_OPENS}`,
+      `opens on ${LETTUCE_LATE_BAND_OPENS}`,
     );
   });
 });
@@ -271,13 +304,15 @@ describe('the other three families whose window comes from a band', () => {
   });
 
   it('clamps the next succession sowing to the day the chain has to stop', async () => {
-    // Sown 23 May, so the next batch falls due on 2 June, which is the last day
-    // radish may be sown here at all. The interval would ask for ten days.
-    const context = await dayIn('2027-06-02', [sownOn('2027-05-23')]);
+    // Sown 20 August, so the next batch falls due on the 30th, which is the last
+    // day radish may be sown here at all. The interval would ask for ten days.
+    // The chain runs that far because the crop's late window does: bounded on
+    // the curated band instead, it stopped on 2 June.
+    const context = await dayIn(RADISH_LATE_BAND_CLOSES, [sownOn('2027-08-20')]);
     const sow = candidateOf(context, 'sow.succession');
 
     expect(sow).toBeDefined();
-    expect(formatIsoDate(sow!.window_end)).toBe(RADISH_SPRING_BAND_ENDS);
+    expect(formatIsoDate(sow!.window_end)).toBe(RADISH_LATE_BAND_ENDS);
     expect(windowHours(sow!)).toBe(HOURS_PER_DAY);
     expect(sow?.window_clamped_to_band).toBe(true);
   });
