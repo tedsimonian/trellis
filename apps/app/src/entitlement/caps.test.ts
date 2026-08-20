@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 
 import { drawsSpaceRow } from '../garden/add-entry';
 import { cropOf, cropsOf, gardenSpaceOf } from '../garden/garden.test-helper';
-import { plantCount } from '../garden/planting';
+import { plantTally } from '../garden/planting';
 import { containerRung, spaceRung } from '../garden/scale';
 import {
   gardenCaps,
@@ -70,7 +70,7 @@ describe('the two counts, on a real garden', () => {
 
   it('counts one planting where the drawing counts thirty plants', () => {
     expect(gardenCaps([THIRTY_IN_A_ROW], FREE).plantings.held).toBe(1);
-    expect(plantCount(THIRTY_IN_A_ROW, CROPS)).toBe(30);
+    expect(plantTally(THIRTY_IN_A_ROW, CROPS).planted).toBe(30);
   });
 
   it('leaves a gardener with thirty radishes nine plantings of room', () => {

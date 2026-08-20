@@ -57,17 +57,28 @@ const QUIET_SENTENCE = 'The soonest wants something on 20 Aug.';
 /**
  * Three groups, one per glyph the system distinguishes.
  *
- * A crop still under the ground, a crop in a bed and a crop in a pot: the same
- * three the plot card draws, and the whole of what `glyphFor` decides between.
+ * A crop the gardener has chosen and not yet put in, a crop still under the
+ * ground, a crop in a bed and a crop in a pot: the three the plot card draws
+ * plus the planting site the design system has no glyph for, and the whole of
+ * what `GroupGlyph` decides between.
  */
 const GROUPS: readonly PlantGroup[] = [
+  {
+    plantingId: 'planned',
+    containerId: 'bed-one',
+    cropName: 'Beetroot',
+    count: 1,
+    label: 'Beetroot to plant',
+    state: 'planned',
+    form: 'bed',
+  },
   {
     plantingId: 'sown',
     containerId: 'bed-one',
     cropName: 'Carrot',
     count: 6,
     label: '6 carrots',
-    sown: true,
+    state: 'sown',
     form: 'bed',
   },
   {
@@ -76,7 +87,7 @@ const GROUPS: readonly PlantGroup[] = [
     cropName: 'Lettuce',
     count: 4,
     label: '4 lettuce',
-    sown: false,
+    state: 'growing',
     form: 'bed',
   },
   {
@@ -85,7 +96,7 @@ const GROUPS: readonly PlantGroup[] = [
     cropName: 'Tomato',
     count: 2,
     label: '2 tomatoes',
-    sown: false,
+    state: 'growing',
     form: 'pot',
   },
 ];
@@ -223,25 +234,42 @@ function chipElementOf(group: PlantGroup): Drawn {
  * @param element - The element to read, and everything under it.
  * @returns The path data, in the order it was drawn.
  */
-function pathsUnder(element: Drawn): readonly string[] {
-  const here = typeof element.props['d'] === 'string' ? [element.props['d']] : [];
+function shapeOf(element: Drawn): readonly string[] {
+  const props: Record<string, unknown> = element.props;
+  if (typeof props['d'] === 'string') return [props['d']];
+  if (typeof props['width'] !== 'number') return [];
+  const box = `${String(props['width'])} ${String(props['height'])}`;
+  return [`rect ${box} ${String(props['strokeDasharray'])}`];
+}
+
+/**
+ * Every shape in one drawing, which is the whole of what a glyph is.
+ *
+ * A path states itself as its own data and a rectangle as its box and its dash:
+ * the planting site is a rectangle rather than a path, and reading only paths
+ * would have found its chip empty and called two different chips one drawing.
+ *
+ * @param element - The element to read, and everything under it.
+ * @returns The geometry, in the order it was drawn.
+ */
+function shapesUnder(element: Drawn): readonly string[] {
   const below = element.children.flatMap((child) =>
-    typeof child === 'string' ? [] : pathsUnder(child),
+    typeof child === 'string' ? [] : shapesUnder(child),
   );
-  return [...here, ...below];
+  return [...shapeOf(element), ...below];
 }
 
 /**
  * The glyph one chip carries.
  *
- * @param chip - The chip to read.
- * @returns Its paths, which is what separates one glyph from another.
+ * @param group - The chip to read.
+ * @returns Its shapes, which is what separates one glyph from another.
  * @throws {Error} When the chip carries no glyph, which the system's chip always does.
  */
 function glyphOf(group: PlantGroup): readonly string[] {
-  const paths = pathsUnder(chipElementOf(group));
-  if (paths.length === 0) throw new Error(`The ${group.label} chip carries no glyph.`);
-  return paths;
+  const shapes = shapesUnder(chipElementOf(group));
+  if (shapes.length === 0) throw new Error(`The ${group.label} chip carries no glyph.`);
+  return shapes;
 }
 
 /**
@@ -288,11 +316,16 @@ describe.each(SCHEMES)('the opened space as it draws itself in %s', (scheme) => 
     }
   });
 
-  it('separates the three chips by their glyph and not by their outline', async () => {
+  it('separates every chip by its glyph and not by its outline', async () => {
     // The defect of 2026-08-10 in one assertion. A dashed chip said "still under
     // the ground" with the mark this system reserves for a folded thing, and it
     // said nothing at all about what the plant is standing in. The glyph carries
-    // both, so all three chips can stay the same shape.
+    // both, so all four chips can stay the same shape.
+    //
+    // The fourth is the crop the gardener has chosen and not yet put in, and it
+    // is here for the same reason: a gardener has to be able to tell at a glance
+    // which of their crops are in the ground, and a chip that borrowed the seed
+    // would say seed is in soil nobody has touched.
     await drawTheSpace(scheme);
 
     const glyphs = GROUPS.map((group) => JSON.stringify(glyphOf(group)));

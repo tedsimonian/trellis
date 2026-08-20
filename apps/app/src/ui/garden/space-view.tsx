@@ -19,7 +19,7 @@ import type { NameRow, NameTarget } from '../../garden/naming';
 import type { SpaceView } from '../../garden/screen';
 import { textStyle, useScheme, useThemed } from '../../theme';
 import { OutlineButton } from '../controls';
-import { LeafIcon, PotIcon, SeedIcon } from '../icons';
+import { LeafIcon, PlantingSiteIcon, PotIcon, SeedIcon } from '../icons';
 import { PickRow } from '../pick-row';
 import { Pressable } from '../pressable';
 import { TaskCard } from '../task-card';
@@ -117,11 +117,10 @@ const CHIP_HIT_SLOP = { bottom: CHIP_REACH, top: CHIP_REACH } as const;
  *
  * A seed for a crop with nothing above ground yet, and otherwise the shape of
  * the thing it is standing in: `garden-plot.html` draws lettuce in the raised
- * beds with the leaf and the two potted tomatoes with the pot. The dashed
- * outline the app used instead is the system's mark for a thing that is folded
- * or does not exist yet, which is the horizon, the add card and the panel of
- * quiet containers, and spending it here left that meaning shared between two
- * different things.
+ * beds with the leaf and the two potted tomatoes with the pot. A crop that is
+ * not in the ground at all carries neither, because both would claim something
+ * is there; it carries the same planting site the picture above it draws, so one
+ * mark says one thing on both surfaces. See `planting-site.tsx`.
  *
  * It draws the glyph rather than answering which component draws it, because a
  * component chosen inside a render is a component built inside a render, and its
@@ -137,7 +136,8 @@ function GroupGlyph({
   readonly group: PlantGroup;
   readonly ink: string;
 }): React.JSX.Element {
-  if (group.sown) return <SeedIcon color={ink} size={CHIP_ICON_SIZE} />;
+  if (group.state === 'planned') return <PlantingSiteIcon color={ink} size={CHIP_ICON_SIZE} />;
+  if (group.state === 'sown') return <SeedIcon color={ink} size={CHIP_ICON_SIZE} />;
   if (group.form === 'pot') return <PotIcon color={ink} size={CHIP_ICON_SIZE} />;
   return <LeafIcon color={ink} size={CHIP_ICON_SIZE} />;
 }

@@ -680,6 +680,14 @@ The one thing a thumbnail drops is the asking ring, because the word on the righ
 `garden-plot.html` and `garden-scale.html` both wrap the scene in `padding:0 12px`, which is `space.sm`, while the cards and chips under it stay at `layout.screenGutter`.
 A drawing that has become a shortlist of what is asking is the exception and stays in the gutter, because it sits under a heading naming what it is a shortlist of and both cards keep the two inside one group.
 
+**A planting the gardener has chosen and not yet put in is drawn, and never as a plant.**
+`apps/app/src/garden/stage.ts` answers `planned` beside the five growth stages, and `isInTheGround` is the one question every count on the tab turns on: `plantTally` answers what is in the soil and what is waiting as two numbers, and the container's tally caption counts a chosen crop apart from the same crop standing in it.
+The mark is `apps/app/src/ui/garden/planting-site.tsx`, and `PlantingSiteIcon` in `ui/icons.tsx` is the same mark at chip size: the dashed outline this system already spends on a thing that is here and not yet, standing in the cell and at the size the plant itself will take, so the picture does not move when the gardener sows.
+**The design system has no glyph for this state and no card draws it**, so both go the moment it publishes one.
+A chip reads `Radish to plant` and never a count, because a count is a claim about a bed nobody has touched yet.
+`empty` on a space means the gardener has chosen nothing for it, never that nothing is growing: calling an all-`planned` garden empty is what told a gardener their bed was empty on the day they filled it, above a chip for every crop in it, which is finding 3 of the fourth walkthrough.
+`ui/garden/planting-site.test.tsx` is the drawn half, and it earns its place the way `mark-appearance.test.ts` does: no pure module can prove that a chosen crop and a sown one are two drawings.
+
 **The garden ladder is a set of counts, and each one is a named constant with its reason.**
 `apps/app/src/garden/scale.ts` holds all four: 1 space has no switcher, 2 to 3 get the drawn carousel, 4 to 11 open on the garden index, and 12 upward would need search, which is undrawn.
 Containers run 1 to 6 at full size, 7 to 12 scaled, and 13 upward become a shortlist of what is asking, because that is where a plant glyph falls under the size its growth stages can be told apart at.

@@ -3,7 +3,7 @@ import type { GardenSpace, Planting } from '@trellis/domain';
 
 import { FORM_BY_KIND, type ContainerForm } from './container-form';
 import { plantChip } from './copy';
-import { growthStageOf } from './stage';
+import { drawnStateOf, isInTheGround, PLANNED, type DrawnState } from './stage';
 
 /**
  * The group, which is what a tap on the garden acts on.
@@ -35,6 +35,9 @@ import { growthStageOf } from './stage';
  * sowings is how far along they are, and the drawing already shows that.
  */
 
+/** Which of the three things a group's chip is saying about its crop. */
+export type GroupState = 'planned' | 'sown' | 'growing';
+
 /** One crop's plants in one container: the unit a tap acts on. */
 export interface PlantGroup {
   /** The planting it is, which is the record the count lives on. */
@@ -45,11 +48,17 @@ export interface PlantGroup {
   readonly cropName: string;
   /** How many plants of it there are. */
   readonly count: number;
-  /** True while nothing of it is above ground, which the chip draws differently. */
-  readonly sown: boolean;
-  /** What it is standing in, which is the glyph the chip carries. */
+  /**
+   * Chosen and not in yet, seed in the ground, or up.
+   *
+   * The chip draws all three differently, and `planned` is the one this whole
+   * row exists to stop being silent about: a bed whose crops are all chosen used
+   * to state nothing under its picture at all.
+   */
+  readonly state: GroupState;
+  /** What it is standing in, which is the glyph the chip carries once it is in. */
   readonly form: ContainerForm;
-  /** What the chip says: a crop and a count, or a crop and the fact it is sown. */
+  /** What the chip says: a crop and a count, or a crop and where it has got to. */
   readonly label: string;
 }
 
@@ -104,29 +113,48 @@ export function stepIsSpent(count: number, step: number): boolean {
 }
 
 /**
+ * Which of the three things a group's chip says, from what the drawing draws.
+ *
+ * The drawing tells five growth stages apart because a picture can; a chip has
+ * one line of words and three things worth saying with it, so the four states
+ * that are really in the ground fold onto two.
+ *
+ * @param drawn - What the picture draws that planting as.
+ * @returns The chip's state.
+ */
+function groupStateOf(drawn: DrawnState): GroupState {
+  if (!isInTheGround(drawn)) return PLANNED;
+  return drawn === 'sown' ? 'sown' : 'growing';
+}
+
+/**
  * One planting as a group, or null where there is nothing to draw.
  *
- * The same two refusals `plantsOf` makes, and for the same reasons: a planting
- * the gardener has chosen and not yet started stands nowhere, and a crop with no
- * curated record has no name to put on a chip. Neither is a reason to fail to
- * draw the rest of a bed.
+ * The same refusal `plantsOf` makes, and for the same reason: a crop with no
+ * curated record has no name to put on a chip, and that is not a reason to fail
+ * to draw the rest of a bed.
+ *
+ * A planting the gardener has chosen and not yet put in is a group like any
+ * other. It stands nowhere yet, and it is still a crop in a container with a
+ * count on it, which is exactly what a group is; refusing it left a bed whose
+ * crops were all chosen with no chip row under its picture and the empty-space
+ * sentence over it.
  */
 function groupOf(
   planting: Planting,
   crop: CropRecord | undefined,
   form: ContainerForm | undefined,
 ): PlantGroup | null {
-  const stage = growthStageOf(planting);
-  if (stage === null || crop === undefined || form === undefined) return null;
-  const sown = stage === 'sown';
+  if (crop === undefined || form === undefined) return null;
+  const state = groupStateOf(drawnStateOf(planting));
   return {
     plantingId: planting.id,
     containerId: planting.container_id,
     cropName: crop.common_name,
     count: planting.quantity,
-    sown,
+    state,
     form,
-    label: plantChip(crop.common_name, planting.quantity, sown),
+    label: plantChip(crop.common_name, planting.quantity, state),
   };
 }
 
@@ -150,7 +178,7 @@ function formsByContainer(space: GardenSpace): ReadonlyMap<string, ContainerForm
  *
  * @param space - The space.
  * @param crops - The curated records, keyed by slug.
- * @returns One group per planting that has something in the ground.
+ * @returns One group per planting the gardener has a curated crop for.
  */
 export function plantGroups(
   space: GardenSpace,

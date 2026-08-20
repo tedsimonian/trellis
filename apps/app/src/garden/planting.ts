@@ -1,7 +1,7 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { GardenSpace, LeafTone, PlantArchetype, Planting } from '@trellis/domain';
 
-import { growthStageOf, isFullGrown, type GrowthStage } from './stage';
+import { drawnStateOf, isFullGrown, isInTheGround, type DrawnState } from './stage';
 
 /**
  * The plants in a garden, as the drawing needs them.
@@ -29,7 +29,7 @@ export interface GlyphPlant {
   readonly leaf: LeafTone;
   /** The colour of the part that is harvested, as the record's own hex. */
   readonly cropPart: string;
-  readonly stage: GrowthStage;
+  readonly state: DrawnState;
   /** True where the glyph is drawn past its cell, which is what closes a canopy. */
   readonly fullGrown: boolean;
 }
@@ -37,27 +37,28 @@ export interface GlyphPlant {
 /**
  * One planting as the plants it stands for.
  *
- * Empty where there is nothing to draw, which is a planting the gardener has
- * chosen and not yet started, or a crop with no curated record. The second
- * cannot happen for a seeded garden, because the generator refuses to write one,
- * and it is answered here anyway rather than by an assertion, because a missing
- * record is not a reason to fail to draw the rest of a bed.
+ * A planting the gardener has chosen and not yet put in is here too, as a site
+ * rather than as a plant: it is a real fact about the garden and the drawing
+ * says so. Empty only where the crop has no curated record, which cannot happen
+ * for a seeded garden because the generator refuses to write one, and is
+ * answered here rather than by an assertion because a missing record is not a
+ * reason to fail to draw the rest of a bed.
  *
  * @param planting - The planting.
  * @param crop - The curated record behind it, or undefined.
  * @returns One entry per plant.
  */
 function plantsOf(planting: Planting, crop: CropRecord | undefined): readonly GlyphPlant[] {
-  const stage = growthStageOf(planting);
-  if (stage === null || crop === undefined) return [];
+  if (crop === undefined) return [];
+  const state = drawnStateOf(planting);
   const plant: GlyphPlant = {
     plantingId: planting.id,
     cropName: crop.common_name,
     archetype: crop.appearance.archetype,
     leaf: crop.appearance.leaf,
     cropPart: crop.appearance.crop_part,
-    stage,
-    fullGrown: isFullGrown(stage),
+    state,
+    fullGrown: isFullGrown(state),
   };
   return Array.from({ length: planting.quantity }, () => plant);
 }
@@ -84,15 +85,32 @@ export function plantsByContainer(
   return byContainer;
 }
 
+/** How many plants a space holds, split by whether they are really there. */
+export interface PlantTally {
+  /** Plants in the ground, at whatever stage. */
+  readonly planted: number;
+  /** Spots the gardener has chosen a crop for and not yet filled. */
+  readonly planned: number;
+}
+
 /**
- * How many plants a space has in the ground.
+ * How many plants a space has, and how many of them are still to go in.
+ *
+ * Both halves in one answer, because every count the tab states about a space
+ * needs both and two functions would let two surfaces disagree.
  *
  * @param space - The space.
  * @param crops - The curated records, keyed by slug.
- * @returns The count.
+ * @returns The two counts.
  */
-export function plantCount(space: GardenSpace, crops: ReadonlyMap<string, CropRecord>): number {
-  let total = 0;
-  for (const plants of plantsByContainer(space, crops).values()) total += plants.length;
-  return total;
+export function plantTally(space: GardenSpace, crops: ReadonlyMap<string, CropRecord>): PlantTally {
+  let planted = 0;
+  let planned = 0;
+  for (const plants of plantsByContainer(space, crops).values()) {
+    for (const plant of plants) {
+      if (isInTheGround(plant.state)) planted += 1;
+      else planned += 1;
+    }
+  }
+  return { planted, planned };
 }

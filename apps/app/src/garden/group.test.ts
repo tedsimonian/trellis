@@ -51,7 +51,7 @@ describe('plantGroups', () => {
     });
     const group = plantGroups(space, CROPS)[0];
     expect(group?.label).toBe('Basil sown');
-    expect(group?.sown).toBe(true);
+    expect(group?.state).toBe('sown');
     // The count is still the group's own, because the stepper is where the
     // gardener states what they actually sowed.
     expect(group?.count).toBe(3);
@@ -84,13 +84,44 @@ describe('plantGroups', () => {
     expect(plantGroups(space, CROPS).map((group) => group.plantingId)).toStrictEqual(['known']);
   });
 
-  it('draws no group for a planting the gardener has only chosen', () => {
+  it('says a crop the gardener has only chosen is still to plant', () => {
+    // It drew no group at all until 2026-08-20, so a bed whose crops were all
+    // chosen had no chip row under its picture and the empty-space sentence over
+    // it. See finding 3 of the fourth walkthrough.
     const space = gardenSpaceOf({
       id: 'space',
       containers: [{ id: 'bed' }],
       plantings: [{ id: 'p', container: 'bed', crop: 'radish', status: 'planned' }],
     });
-    expect(plantGroups(space, CROPS)).toStrictEqual([]);
+    const group = plantGroups(space, CROPS)[0];
+    expect(group?.label).toBe('Radish to plant');
+    expect(group?.state).toBe('planned');
+  });
+
+  it('never calls a chosen planting sown, whatever stage its record carries', () => {
+    const space = gardenSpaceOf({
+      id: 'space',
+      containers: [{ id: 'bed' }],
+      plantings: [
+        { id: 'p', container: 'bed', crop: 'radish', status: 'planned', stage: 'vegetative' },
+      ],
+    });
+    expect(plantGroups(space, CROPS)[0]?.state).toBe('planned');
+  });
+
+  it('counts only what is in the ground on a chip that states a count', () => {
+    const space = gardenSpaceOf({
+      id: 'space',
+      containers: [{ id: 'bed' }],
+      plantings: [
+        { id: 'in', container: 'bed', crop: 'radish', quantity: 6 },
+        { id: 'next', container: 'bed', crop: 'radish', quantity: 40, status: 'planned' },
+      ],
+    });
+    expect(plantGroups(space, CROPS).map((group) => group.label)).toStrictEqual([
+      'Radish 6',
+      'Radish to plant',
+    ]);
   });
 });
 

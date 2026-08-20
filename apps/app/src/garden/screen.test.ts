@@ -28,6 +28,9 @@ const METRIC = defaultUnitPreferences('DE');
 
 const CROPS = cropsOf([cropOf('radish', 'Radish', 'root')]);
 
+/** The two curated records the all-chosen garden at the foot of this file plants. */
+const TWO_CROPS = cropsOf([cropOf('radish', 'Radish', 'root'), cropOf('basil', 'Basil', 'herb')]);
+
 const NOTHING_SAID: SupplyMarks = {};
 
 /** A space with one bed and one thing growing in it. */
@@ -135,7 +138,7 @@ describe('gardenScreen', () => {
     expect(back.index).not.toBeNull();
   });
 
-  it('says a space with nothing in it is empty', () => {
+  it('says a space the gardener has chosen nothing for is empty', () => {
     const bare = gardenSpaceOf({ id: 'bare', containers: [{ id: 'bed' }] });
     const screen = screenOf([bare], CROPS);
     expect(screen.space?.empty).toBe(true);
@@ -189,5 +192,92 @@ describe('gardenScreen', () => {
 
     expect(screen.space?.shortlist).not.toBeNull();
     expect(screen.space?.groups).toStrictEqual([]);
+  });
+});
+
+/**
+ * The garden a gardener has the moment they finish setting up.
+ *
+ * Finding 3 of the fourth walkthrough, measured on three live gardens on
+ * 2026-08-19: a bed described, crops chosen, nothing sown. The screen captioned
+ * the bed "Nothing is in it yet", drew no plant at all and no chip at all, and
+ * listed a container spec card for every crop underneath, so it said the bed was
+ * empty and listed what was in it on one screen.
+ *
+ * Every assertion here is one half of that contradiction. `onboarding/space.ts`
+ * is what writes these plantings, and it writes exactly one plant of each crop
+ * the gardener ticked.
+ */
+describe('a space whose crops are all chosen and none of them in the ground', () => {
+  /** A bed described and crops ticked, which is what onboarding leaves behind. */
+  function chosen(crops: readonly string[]): GardenSpace {
+    return gardenSpaceOf({
+      id: 'new-bed',
+      name: 'Back bed',
+      containers: [{ id: 'bed' }],
+      plantings: crops.map((crop) => ({
+        id: `new-bed-${crop}`,
+        container: 'bed',
+        crop,
+        quantity: 1,
+        status: 'planned' as const,
+        stage: 'sown' as const,
+      })),
+    });
+  }
+
+  it('is not empty, because the gardener has told the app what is in it', () => {
+    expect(screenOf([chosen(['radish', 'basil'])], TWO_CROPS).space?.empty).toBe(false);
+  });
+
+  it('draws a planting site for each crop, and no plant', () => {
+    const screen = screenOf([chosen(['radish', 'basil'])], TWO_CROPS);
+    const glyphs = (screen.space?.scene.containers ?? []).flatMap((container) => container.glyphs);
+
+    expect(glyphs).toHaveLength(2);
+    expect(glyphs.every((glyph) => glyph.plant.state === 'planned')).toBe(true);
+  });
+
+  it('states a chip per crop, saying each one is still to plant', () => {
+    const screen = screenOf([chosen(['radish', 'basil'])], TWO_CROPS);
+
+    expect(screen.space?.groups.map((group) => group.label)).toStrictEqual([
+      'Radish to plant',
+      'Basil to plant',
+    ]);
+  });
+
+  it('lists a spec card per crop, which is the half that was already right', () => {
+    expect(screenOf([chosen(['radish', 'basil'])], TWO_CROPS).space?.specs).toHaveLength(2);
+  });
+
+  it('never tells a card in the switcher that a chosen garden holds nothing', () => {
+    const screen = screenOf([chosen(['radish', 'basil']), planted('other')], TWO_CROPS);
+
+    expect(screen.carousel?.[0]?.meta).toBe('Two plants to plant.');
+    expect(screen.carousel?.[1]?.meta).toBe('Four plants in one container.');
+  });
+
+  it('states both counts on that card once one of them is sown', () => {
+    const space = gardenSpaceOf({
+      id: 'new-bed',
+      name: 'Back bed',
+      containers: [{ id: 'bed' }],
+      plantings: [
+        { id: 'sown', container: 'bed', crop: 'radish', quantity: 1, stage: 'sown' },
+        {
+          id: 'waiting',
+          container: 'bed',
+          crop: 'basil',
+          quantity: 1,
+          status: 'planned' as const,
+          stage: 'sown' as const,
+        },
+      ],
+    });
+    const screen = screenOf([space, planted('other')], TWO_CROPS);
+
+    expect(screen.space?.empty).toBe(false);
+    expect(screen.carousel?.[0]?.meta).toBe('One plant in one container, and one more to plant.');
   });
 });

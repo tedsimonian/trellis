@@ -11,12 +11,15 @@ import {
   sunPathOf,
   type GroundLayer,
   type PlacedContainer,
+  type PlacedGlyph,
   type PlotScene,
 } from '../../garden/plot';
+import { PLANNED } from '../../garden/stage';
 import type { StatusRole } from '../../day/card';
 import { useContainerWidth, useSceneWidth } from '../../layout/use-width';
 import { textStyle, useScheme, useThemed } from '../../theme';
 import { PlantGlyph } from './plant-glyph';
+import { PlantingSite } from './planting-site';
 
 /**
  * The garden plot, drawn.
@@ -302,6 +305,36 @@ function AskingRing({
   );
 }
 
+/**
+ * One plant, or the spot a plant is going into.
+ *
+ * The one branch in this file, and it is here rather than inside `PlantGlyph`
+ * because a site is not a growth stage: it is what the drawing says while there
+ * is nothing to draw a stage of. See `planting-site.tsx`.
+ */
+function GlyphView({
+  glyph,
+  scheme,
+}: {
+  readonly glyph: PlacedGlyph;
+  readonly scheme: ColorScheme;
+}): React.JSX.Element {
+  if (glyph.plant.state === PLANNED) {
+    return <PlantingSite scheme={scheme} size={glyph.size} x={glyph.x} y={glyph.y} />;
+  }
+  return (
+    <PlantGlyph
+      archetype={glyph.plant.archetype}
+      cropPart={glyph.plant.cropPart}
+      leaf={glyph.plant.leaf}
+      size={glyph.size}
+      stage={glyph.plant.state}
+      x={glyph.x}
+      y={glyph.y}
+    />
+  );
+}
+
 /** One container, its soil, and everything standing in it. */
 function ContainerView({
   container,
@@ -316,16 +349,7 @@ function ContainerView({
     <G>
       <ContainerShape container={container} />
       {container.glyphs.map((glyph) => (
-        <PlantGlyph
-          archetype={glyph.plant.archetype}
-          cropPart={glyph.plant.cropPart}
-          key={glyph.key}
-          leaf={glyph.plant.leaf}
-          size={glyph.size}
-          stage={glyph.plant.stage}
-          x={glyph.x}
-          y={glyph.y}
-        />
+        <GlyphView glyph={glyph} key={glyph.key} scheme={scheme} />
       ))}
       <AskingRing container={container} need={need} scheme={scheme} />
     </G>

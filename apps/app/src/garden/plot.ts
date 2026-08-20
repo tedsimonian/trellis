@@ -3,7 +3,9 @@ import { assertNever, type Container, type ContainerKind, type GardenSpace } fro
 
 import { FORM_BY_KIND, type ContainerForm } from './container-form';
 import { containerRung, type ContainerRung } from './scale';
+import { tallyPlanned } from './copy';
 import type { GlyphPlant } from './planting';
+import { isInTheGround } from './stage';
 
 /**
  * The garden plot, worked out as geometry before anything is drawn.
@@ -662,7 +664,13 @@ type PlacedContainerFrame = Omit<PlacedContainer, 'glyphs' | 'tally'>;
 function tallyOf(plants: readonly GlyphPlant[]): string | null {
   if (densityOf(plants.length) !== 'field') return null;
   const counts = new Map<string, number>();
-  for (const plant of plants) counts.set(plant.cropName, (counts.get(plant.cropName) ?? 0) + 1);
+  for (const plant of plants) {
+    // A crop that is chosen and not yet in is counted apart from the same crop
+    // standing in the soil: one caption reading "12 radish" over six plants and
+    // six outlines would be the drawing and its own caption disagreeing.
+    const name = isInTheGround(plant.state) ? plant.cropName : tallyPlanned(plant.cropName);
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
   return [...counts].map(([name, count]) => `${String(count)} ${name}`).join('  ·  ');
 }
 
