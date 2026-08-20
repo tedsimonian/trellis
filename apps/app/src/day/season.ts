@@ -1,12 +1,16 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type {
-  ClimateCell,
-  Forecast,
-  ForecastDay,
-  GardenSpace,
-  SpacePurpose,
-  TaskCandidate,
-  WeeklyTimeBudget,
+import {
+  withSupplyMark,
+  type ClimateCell,
+  type Forecast,
+  type ForecastDay,
+  type GardenSpace,
+  type Planting,
+  type ReadinessMark,
+  type SpacePurpose,
+  type SupplyKind,
+  type TaskCandidate,
+  type WeeklyTimeBudget,
 } from '@trellis/domain';
 
 import {
@@ -424,6 +428,47 @@ export function withPlantingCount(
         : held,
     ),
   };
+}
+
+/**
+ * The season with what the gardener said about owning one thing for one plant.
+ *
+ * The mark lives on the planting, keyed on the supply, because that is where the
+ * engine reads it and it is the row a table will hold. It was kept in a store of
+ * its own on the device until 20 August 2026, keyed on the plant alone, which
+ * made it a second answer to a question the garden was already holding in a shape
+ * no rule could read.
+ *
+ * The plan is left exactly as it stands, which is the stated limit
+ * `withPlantingCount` above states for the same reason: rebuilding it is what
+ * `stock` does, and the one mark this write carries today is the container,
+ * which no rule in the engine reads at all.
+ *
+ * A space or a plant the identifier does not name leaves the season untouched.
+ *
+ * @param wire - The season as it is stored.
+ * @param spaceId - The space the plant stands in.
+ * @param plantingId - The plant the mark is about.
+ * @param supply - The kind of supply being answered about.
+ * @param mark - What the gardener said.
+ * @returns The season, with that mark on that planting.
+ */
+export function withSupplyMarked(
+  wire: WireSeededSeason,
+  spaceId: string,
+  plantingId: string,
+  supply: SupplyKind,
+  mark: ReadinessMark,
+): WireSeededSeason {
+  const spaces = wire.spaces.map((held) =>
+    held.id === spaceId ? { ...held, plantings: held.plantings.map(marked) } : held,
+  );
+  return spaces.every((space, at) => space === wire.spaces[at]) ? wire : { ...wire, spaces };
+
+  /** The plant this answer is about, marked, and every other one untouched. */
+  function marked(planting: Planting): Planting {
+    return planting.id === plantingId ? withSupplyMark(planting, supply, mark) : planting;
+  }
 }
 
 /**

@@ -56,6 +56,8 @@ function resolution(
   return {
     task: task(id, releasedOn),
     family,
+    // The report counts families and never rules, so nothing here reads it.
+    ruleId: null,
     releasedOn,
     outcome,
     actor: outcome === null ? null : actor,

@@ -5,11 +5,13 @@ import {
   differenceInDays,
   formatIsoDate,
   parseIsoDate,
+  withSupplyMark,
   type ClimateCell,
   type Forecast,
   type GardenSpace,
   type JudgedCandidate,
   type StageKey,
+  type SupplyKind,
   type Task,
   type TaskFamily,
   type UnitPreferences,
@@ -19,8 +21,10 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   confirmationOpportunityDays,
   plantingAfterObservation,
+  plantingsCoveredBy,
   runDay,
   stageObservedBy,
+  supplyAcquiredBy,
   type DayOutcome,
   type HeldCandidate,
 } from '@trellis/task-engine';
@@ -47,6 +51,16 @@ export type Outcome = 'completed' | 'expired';
 export interface Resolution {
   readonly task: Task;
   readonly family: TaskFamily;
+  /**
+   * The rule that produced it, or null for a confirmation.
+   *
+   * A released task carries the template it was written from and not the rule
+   * that raised it, and the acquisition family is the one place the difference
+   * matters: which supply a job is about is on the rule identifier. So it is
+   * kept here beside the family, from the candidate the day released, rather
+   * than read back off a sentence.
+   */
+  readonly ruleId: string | null;
   /** The day it was released. */
   readonly releasedOn: string;
   /** What became of it, or null while its window is still open at the end of the run. */
@@ -211,8 +225,54 @@ function applyAnswers(
     resolutions[index] = { ...entry, outcome: 'completed', actor: 'user', on: when.date };
     settleSubject(resolutions, entry.task, when.date);
     grown = afterALook(run, grown, entry.task, when.date);
+    grown = afterGettingIt(grown, entry);
   });
   return grown;
+}
+
+/**
+ * The garden after the gardener said they now have what a job asked them to get.
+ *
+ * The second of the two answers that change the garden rather than the ledger,
+ * and it arrived on 20 August 2026 with the mark that closes an acquisition job.
+ * The engine reads `supply_marks` off the planting and refuses to raise a job for
+ * a supply already marked; nothing wrote one, so a run measured a season in which
+ * every seed job was re-offered every morning of its window whatever the gardener
+ * did about it.
+ *
+ * The grouping is the engine's own `plantingsCoveredBy`, so the simulated
+ * gardener and the real one mean the same thing by marking one job off: a crop's
+ * seed is bought once, however many sowings of it are planned.
+ *
+ * @param spaces - The garden as it stands.
+ * @param entry - The ledger row of the job that was just answered.
+ * @returns The garden, with what the gardener now has written on it.
+ */
+function afterGettingIt(spaces: readonly GardenSpace[], entry: Resolution): readonly GardenSpace[] {
+  const supply = supplyAcquiredBy({ rule_id: entry.ruleId ?? '' });
+  const plantingId = entry.task.planting_id;
+  if (supply === null || plantingId === null) return spaces;
+  return spaces.map((space) =>
+    space.id === entry.task.garden_space_id ? stocked(space, plantingId, supply) : space,
+  );
+}
+
+/**
+ * One space, with the mark on every plant that one job spoke for.
+ *
+ * @param space - The space as it stands.
+ * @param plantingId - The plant the job names.
+ * @param supply - The kind of thing the gardener now has.
+ * @returns The space.
+ */
+function stocked(space: GardenSpace, plantingId: string, supply: SupplyKind): GardenSpace {
+  const covered = new Set(plantingsCoveredBy(space, plantingId, supply).map((one) => one.id));
+  return {
+    ...space,
+    plantings: space.plantings.map((planting) =>
+      covered.has(planting.id) ? withSupplyMark(planting, supply, 'have_it') : planting,
+    ),
+  };
 }
 
 /**
@@ -358,6 +418,7 @@ function recordReleases(into: Resolution[], outcome: DayOutcome, date: string): 
     into.push({
       task,
       family: outcome.released[index]?.family ?? 'observe.confirm',
+      ruleId: outcome.released[index]?.rule_id ?? null,
       releasedOn: date,
       outcome: null,
       actor: null,

@@ -1642,7 +1642,7 @@ export const ENUM_OPTIONS: Readonly<Record<string, EnumOptionGroup>> = {
   },
   readiness_mark: {
     summary:
-      'What the gardener has said about already owning one kind of supply. The have-or-need mark the design system puts on the container spec card, in the vocabulary the engine reads: a specification nobody has confirmed is a document, and the mark is what turns it into a job. Three states, because unknown is not the same as fine. Its database column arrives with the slice that first writes a planting at run time.',
+      'What the gardener has said about already owning one kind of supply. The have-or-need mark the design system puts on the container spec card, in the vocabulary the engine reads: a specification nobody has confirmed is a document, and the mark is what turns it into a job. Three states, because unknown is not the same as fine. Stored a row at a time in `planting_supply_marks`, keyed on the plant and the supply together.',
     options: [
       {
         value: 'have_it',

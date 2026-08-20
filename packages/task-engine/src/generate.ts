@@ -59,6 +59,7 @@ import {
   type SowWindow,
 } from './dates.js';
 import { dateOfFirstAutumnFrost } from './frost-anchor.js';
+import { acquireRuleId } from './supply.js';
 import {
   hardeningChain,
   hardeningSchedule,
@@ -2254,7 +2255,7 @@ function pushAcquire(builder: Builder, need: SupplyNeed): void {
     {
       planting_id: need.item.planting.id,
       family: 'acquire',
-      rule_id: `acquire.${need.supply}`,
+      rule_id: acquireRuleId(need.supply),
       template_id: copy.templateId,
       slot_values: copy.slots,
       weather_dependent: false,

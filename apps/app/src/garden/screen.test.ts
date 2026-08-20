@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 import { loadSeason } from '../day/season';
 import type { Garden } from './garden';
 import { SEEDED_CROPS, SEEDED_SPACE, cropOf, cropsOf, gardenSpaceOf } from './garden.test-helper';
-import type { SupplyMarks } from './marks';
 import { gardenScreen, type GardenInput } from './screen';
 
 /**
@@ -30,8 +29,6 @@ const CROPS = cropsOf([cropOf('radish', 'Radish', 'root')]);
 
 /** The two curated records the all-chosen garden at the foot of this file plants. */
 const TWO_CROPS = cropsOf([cropOf('radish', 'Radish', 'root'), cropOf('basil', 'Basil', 'herb')]);
-
-const NOTHING_SAID: SupplyMarks = {};
 
 /** A space with one bed and one thing growing in it. */
 function planted(id: string): GardenSpace {
@@ -80,7 +77,6 @@ function screenOf(
     units: METRIC,
     openSpaceId: open.openSpaceId ?? null,
     atIndex: open.atIndex ?? false,
-    marks: NOTHING_SAID,
     // Nothing answered, so every job the season released is still asking. What
     // an answer takes off the list is held in `day/day.test.ts`, which is where
     // the stack itself is decided.

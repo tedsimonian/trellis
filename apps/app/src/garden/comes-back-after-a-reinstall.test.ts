@@ -1,6 +1,14 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { createProbeDatabase } from '@trellis/db';
-import type { ClimateCell, Forecast, GardenSpace, Planting, SpacePurpose } from '@trellis/domain';
+import {
+  readinessMarkFor,
+  withSupplyMark,
+  type ClimateCell,
+  type Forecast,
+  type GardenSpace,
+  type Planting,
+  type SpacePurpose,
+} from '@trellis/domain';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { loadSeason } from '../day/season';
@@ -35,6 +43,7 @@ import {
   type SetContainerLabelCall,
   type SetPlantingCountCall,
   type SetPlantingCoverCall,
+  type SetSupplyMarkCall,
   type SetPlantingSownCall,
   type SetSpaceNameCall,
   type SetSpacePurposeCall,
@@ -235,6 +244,18 @@ function advanceStageOver(db: ProbeDatabase): AdvancePlantingStageCall {
 }
 
 /** `set_planting_raised_under_cover`, called the way the phone calls it. */
+function setMarkOver(db: ProbeDatabase): SetSupplyMarkCall {
+  return async (plantingId, supply, mark) => {
+    await db.query(`SELECT set_supply_mark($1::uuid, $2::supply_kind, $3::readiness_mark);`, [
+      plantingId,
+      supply,
+      mark,
+    ]);
+    return { error: null };
+  };
+}
+
+/** What the account is told about where one plant was started, as real SQL. */
 function setCoverOver(db: ProbeDatabase): SetPlantingCoverCall {
   return async (plantingId, raisedUnderCover) => {
     // The flag is cast from text rather than bound as a boolean, because the
@@ -298,7 +319,12 @@ const SPACES_SQL = `
                      'started_at', p.started_at,
                      'planting_year_index', p.planting_year_index,
                      'raised_under_cover', p.raised_under_cover,
-                     'crops', jsonb_build_object('slug', k.slug)))
+                     'crops', jsonb_build_object('slug', k.slug),
+                     'planting_supply_marks',
+                       coalesce((SELECT jsonb_agg(jsonb_build_object(
+                                   'supply', m.supply::text, 'mark', m.mark::text))
+                                 FROM planting_supply_marks m
+                                WHERE m.planting_id = p.id), '[]'::jsonb)))
                    FROM plantings p JOIN crops k ON k.id = p.crop_id
                   WHERE p.garden_space_id = s.id), '[]'::jsonb) AS plantings
     FROM garden_spaces s
@@ -650,6 +676,7 @@ function unreachable(device: Device): EditWriteSteps {
     setSown: refused,
     setStage: refused,
     setCover: refused,
+    setMark: refused,
   };
 }
 
@@ -705,6 +732,7 @@ function editStepsOver(db: ProbeDatabase, device: Device): EditWriteSteps {
     setSown: setSownOver(db),
     setStage: advanceStageOver(db),
     setCover: setCoverOver(db),
+    setMark: setMarkOver(db),
   };
 }
 
@@ -1404,6 +1432,129 @@ describe('where a plant was raised', () => {
     const restored = outcome.wire.spaces.find((held) => held.name === space.name);
     if (restored === undefined) throw new Error('The read came back without that bed.');
     expect(restored.plantings.map((held) => held.raised_under_cover)).toStrictEqual([undefined]);
+  });
+});
+
+describe('what the gardener already has', () => {
+  beforeAll(async () => {
+    // Every garden the cases above wrote is put behind its gardener, for the
+    // reason the seeded ones were: none of it is this case's, and a
+    // whole-garden read finds every space a gardener owns.
+    await db.exec(`RESET ROLE;`);
+    await db.exec(`UPDATE garden_spaces SET archived_at = now() WHERE archived_at IS NULL;`);
+  });
+
+  it('does not ask for the seed again after a reinstall', async () => {
+    // The gap `0028_what_the_gardener_already_has.sql` closes, and it is the
+    // whole reason the mark needed an account at all. The acquisition family
+    // refuses to raise a job for a supply marked `have_it`, so a mark kept only
+    // on the handset would put every seed job the gardener had already dealt
+    // with back on their list the moment they signed in on another one.
+    await signIn(db, gardenerA);
+    const space = spaceOf('space-has-the-seed', 'The bed whose seed is in the shed');
+    const [chosen] = space.plantings;
+    if (chosen === undefined) throw new Error('The bed was set up holding no plant.');
+    expect(chosen.supply_marks).toStrictEqual([]);
+
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, space);
+    const known = knownAfter([space], NOTHING_PUBLISHED, []);
+
+    // What answering the seed job Done leaves on the planting.
+    const answered: GardenSpace = {
+      ...space,
+      plantings: [withSupplyMark(chosen, 'seed', 'have_it')],
+    };
+    const owed = editsOwed([answered], known);
+    expect(owed).toStrictEqual([
+      {
+        kind: 'mark',
+        spaceId: space.id,
+        plantingId: chosen.id,
+        supply: 'seed',
+        mark: 'have_it',
+      },
+    ]);
+
+    const sent = await publishEdits(editStepsOver(db, phone), {
+      spaces: [answered],
+      cellKey: CELL.cell_key,
+      edits: owed,
+    });
+    expect(sent).toStrictEqual(owed);
+
+    phone.reinstall();
+    expect(await settleHandset(phone.claim, gardenerA)).toBe('kept');
+    const outcome = restoredBy(
+      await restoreGarden(readStepsOver(db), { now: NOW, catalogue: CROP_CATALOGUE }),
+    );
+    const restored = outcome.wire.spaces.find((held) => held.name === space.name);
+    if (restored === undefined) throw new Error('The read came back without that bed.');
+    expect(restored.plantings.map((held) => readinessMarkFor(held, 'seed'))).toStrictEqual([
+      'have_it',
+    ]);
+  });
+
+  it('carries the gardener changing their mind, which is what need it means', async () => {
+    // The other half. A mark is what the gardener has rather than a record of
+    // them having pressed something, so taking it back has to reach the account
+    // too, and the job it closed has to become real again.
+    await signIn(db, gardenerA);
+    const space = spaceOf('space-packet-was-empty', 'The bed whose packet was empty');
+    const [chosen] = space.plantings;
+    if (chosen === undefined) throw new Error('The bed was set up holding no plant.');
+
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, space);
+    const steps = editStepsOver(db, phone);
+    const had: GardenSpace = {
+      ...space,
+      plantings: [withSupplyMark(chosen, 'seed', 'have_it')],
+    };
+    const first = editsOwed([had], knownAfter([space], NOTHING_PUBLISHED, []));
+    await publishEdits(steps, { spaces: [had], cellKey: CELL.cell_key, edits: first });
+
+    const wants: GardenSpace = {
+      ...space,
+      plantings: [withSupplyMark(chosen, 'seed', 'need_it')],
+    };
+    const second = editsOwed([wants], knownAfter([had], NOTHING_PUBLISHED, first));
+    expect(second.map((edit) => edit.kind)).toStrictEqual(['mark']);
+    await publishEdits(steps, { spaces: [wants], cellKey: CELL.cell_key, edits: second });
+
+    phone.reinstall();
+    expect(await settleHandset(phone.claim, gardenerA)).toBe('kept');
+    const outcome = restoredBy(
+      await restoreGarden(readStepsOver(db), { now: NOW, catalogue: CROP_CATALOGUE }),
+    );
+    const restored = outcome.wire.spaces.find((held) => held.name === space.name);
+    if (restored === undefined) throw new Error('The read came back without that bed.');
+    expect(restored.plantings.map((held) => readinessMarkFor(held, 'seed'))).toStrictEqual([
+      'need_it',
+    ]);
+  });
+
+  it('leaves a plant nobody has said anything about saying nothing', async () => {
+    // The reading that keeps every garden written before this table safe: no
+    // rows is `not_said` on every supply, which counts as outstanding rather
+    // than as fine, so the job the gardener has never dealt with still stands.
+    await signIn(db, gardenerA);
+    const space = spaceOf('space-nothing-said', 'The bed nobody has stocked');
+
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, space);
+
+    phone.reinstall();
+    expect(await settleHandset(phone.claim, gardenerA)).toBe('kept');
+    const outcome = restoredBy(
+      await restoreGarden(readStepsOver(db), { now: NOW, catalogue: CROP_CATALOGUE }),
+    );
+    const restored = outcome.wire.spaces.find((held) => held.name === space.name);
+    if (restored === undefined) throw new Error('The read came back without that bed.');
+    expect(restored.plantings.map((held) => held.supply_marks)).toStrictEqual([[]]);
+    expect(restored.plantings.map((held) => readinessMarkFor(held, 'seed'))).toStrictEqual([
+      'not_said',
+    ]);
   });
 });
 

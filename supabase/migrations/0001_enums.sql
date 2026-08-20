@@ -459,6 +459,17 @@ CREATE TYPE propagation_method AS ENUM (
   'grafted'
 );
 
+-- What the gardener has said about already owning one kind of supply. The have-or-need mark the
+-- design system puts on the container spec card, in the vocabulary the engine reads: a
+-- specification nobody has confirmed is a document, and the mark is what turns it into a job. Three
+-- states, because unknown is not the same as fine. Stored a row at a time in
+-- `planting_supply_marks`, keyed on the plant and the supply together.
+CREATE TYPE readiness_mark AS ENUM (
+  'have_it',
+  'need_it',
+  'not_said'
+);
+
 -- What a regional override is keyed on. Every override list is empty at launch and the shape exists
 -- so adding one later touches no record.
 CREATE TYPE region_scope AS ENUM (
@@ -598,6 +609,18 @@ CREATE TYPE sun_requirement AS ENUM (
   'partial_sun',
   'partial_shade',
   'full_shade'
+);
+
+-- The kinds of thing a gardener has to get hold of before a coming job can happen. Closed because
+-- the acquisition rule switches exhaustively on it: a value with no rule and no template would be a
+-- need the product knows about and never states. It is deliberately about supplies and never about
+-- where they come from, per design system amendment A10.
+CREATE TYPE supply_kind AS ENUM (
+  'seed',
+  'plant',
+  'growing_medium',
+  'support',
+  'container'
 );
 
 -- What physical support the crop needs, which is also a space-planning input at recommendation

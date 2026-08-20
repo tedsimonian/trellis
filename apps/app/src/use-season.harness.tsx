@@ -102,6 +102,16 @@ const HARNESS_HANDLE: SeasonHandle = {
     // The same again. A harness run answers nothing, so no sowing job is ever
     // completed and no planting ever goes into the ground mid-run.
   },
+  stock: () => {
+    // The same again, for a job asking the gardener to get something. A run
+    // answers nothing, so no supply is ever marked off and no acquisition card
+    // leaves a picture part way through a capture.
+  },
+  setSupplyMark: () => {
+    // The same again. The have-or-need mark is photographed in each of its
+    // states by the garden a surface names, so a tap must not move one under the
+    // shutter.
+  },
   observe: () => {
     // The same again, for a question about a plant. A run answers nothing, so
     // nothing is ever said about what a plant looks like and no plant moves on.

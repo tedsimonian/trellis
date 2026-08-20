@@ -1,7 +1,7 @@
 name: supply_kind
-scope: engine
+scope: shared
 value_type: string
-postgres_type: null
+postgres_type: supply_kind
 ordered: false
 summary: >-
   The kinds of thing a gardener has to get hold of before a coming job can

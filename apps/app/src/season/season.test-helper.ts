@@ -1,5 +1,6 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { GardenSpace } from '@trellis/domain';
+import type { GardenSpace, SupplyKind } from '@trellis/domain';
+import { acquireRuleId } from '@trellis/task-engine';
 
 import { SEEDED_SPACE } from '../garden/garden.test-helper';
 import {
@@ -142,4 +143,48 @@ export function firstSowingJob(wire: WireSeededSeason): WireCandidate {
     .find((candidate) => candidate.family === 'sow.direct');
   if (job === undefined) throw new Error('This plan offers no sowing job.');
   return job;
+}
+
+/**
+ * The first job a plan offers asking the gardener to get hold of something.
+ *
+ * Read off the plan rather than typed, for the reason the sowing job above is:
+ * the three files behind the committed season move together.
+ *
+ * @param wire - The plan.
+ * @param supply - Which kind of thing, as its rule identifier names it.
+ * @returns The job.
+ * @throws {Error} When the plan offers none, which would make every claim about
+ *         marking one off vacuous rather than false.
+ */
+export function firstAcquireJob(wire: WireSeededSeason, supply: SupplyKind): WireCandidate {
+  const job = wire.days
+    .flatMap((day) => day.released)
+    .find((candidate) => candidate.rule_id === acquireRuleId(supply));
+  if (job === undefined) throw new Error(`This plan offers no ${supply} job.`);
+  return job;
+}
+
+/**
+ * Every day a plan offers one job, which is what a re-raising job is counted by.
+ *
+ * The same piece of work released on many mornings is many candidates, because
+ * the engine keys one on the day it was generated. That is exactly the shape of
+ * the defect a mark closes, so it is counted here rather than restated in each
+ * test.
+ *
+ * @param wire - The plan.
+ * @param jobId - Any one candidate of that job, which names the work.
+ * @returns The dates it is offered on.
+ */
+export function daysOffering(wire: WireSeededSeason, jobId: string): readonly string[] {
+  const named = wire.days.flatMap((day) => day.released).find((one) => one.id === jobId);
+  if (named === undefined) return [];
+  return wire.days
+    .filter((day) =>
+      day.released.some(
+        (one) => one.rule_id === named.rule_id && one.planting_id === named.planting_id,
+      ),
+    )
+    .map((day) => day.date);
 }

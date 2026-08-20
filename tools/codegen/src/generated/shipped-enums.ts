@@ -155,6 +155,7 @@ export const SHIPPED_ENUMS: ShippedEnums = {
     'runner',
     'grafted',
   ],
+  readiness_mark: ['have_it', 'need_it', 'not_said'],
   region_scope: ['country', 'admin1', 'hardiness_zone', 'climate_cell'],
   shade_level: ['none', 'light', 'partial', 'heavy'],
   space_placement: [
@@ -225,6 +226,7 @@ export const SHIPPED_ENUMS: ShippedEnums = {
   ],
   succession_habit: ['interval', 'single_sowing'],
   sun_requirement: ['full_sun', 'partial_sun', 'partial_shade', 'full_shade'],
+  supply_kind: ['seed', 'plant', 'growing_medium', 'support', 'container'],
   support_required: ['none', 'stake', 'cane', 'cage', 'trellis', 'netting', 'wires'],
   task_candidate_status: ['proposed', 'rejected', 'validated', 'approved', 'vetoed'],
   task_status: ['pending', 'released', 'completed', 'cancelled', 'expired'],

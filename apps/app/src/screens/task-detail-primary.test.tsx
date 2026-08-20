@@ -167,6 +167,8 @@ function handleFor(season: Season): SeasonHandle {
     addSpace: refuse,
     addPlanting: refuse,
     sow: refuse,
+    stock: refuse,
+    setSupplyMark: refuse,
     observe: refuse,
     grow: refuse,
     refreshForecast: refuse,

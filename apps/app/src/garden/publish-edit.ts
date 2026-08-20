@@ -1,5 +1,11 @@
 import { instantFor, type MintedGarden } from '@trellis/db/garden';
-import type { GardenSpace, SpacePurpose, StageKey } from '@trellis/domain';
+import type {
+  GardenSpace,
+  ReadinessMark,
+  SpacePurpose,
+  StageKey,
+  SupplyKind,
+} from '@trellis/domain';
 
 import { logFailure } from '../log';
 
@@ -91,6 +97,21 @@ export type SetPlantingCoverCall = (
   raisedUnderCover: boolean,
 ) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
 
+/**
+ * Tells `set_supply_mark` what the caller already has for one of their plants.
+ *
+ * The settled answer travels rather than the press, which is the rule the whole
+ * of this file keeps. The function writes one row per plant per supply, so a
+ * request that timed out and landed anyway costs nothing and a later run
+ * carrying the same answer costs nothing either; see
+ * `0028_what_the_gardener_already_has.sql`.
+ */
+export type SetSupplyMarkCall = (
+  plantingId: string,
+  supply: SupplyKind,
+  mark: ReadinessMark,
+) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
+
 /** Everything this needs from outside the app, and from the device. */
 export interface EditWriteSteps extends SpaceIdentitySteps {
   readonly setName: SetSpaceNameCall;
@@ -100,6 +121,7 @@ export interface EditWriteSteps extends SpaceIdentitySteps {
   readonly setSown: SetPlantingSownCall;
   readonly setStage: AdvancePlantingStageCall;
   readonly setCover: SetPlantingCoverCall;
+  readonly setMark: SetSupplyMarkCall;
   /**
    * Writes down that the account has caught up with what one thing is called.
    *
@@ -231,8 +253,8 @@ async function sendPurpose(
   return landed(await steps.setPurpose(minted.space, purpose));
 }
 
-/** The four answers that are about one plant rather than about the bed. */
-type PlantEdit = Extract<GardenEdit, { kind: 'count' | 'sown' | 'cover' | 'stage' }>;
+/** The five answers that are about one plant rather than about the bed. */
+type PlantEdit = Extract<GardenEdit, { kind: 'count' | 'sown' | 'cover' | 'stage' | 'mark' }>;
 
 /** Whichever call one plant's answer is carried by. */
 function callFor(
@@ -249,13 +271,15 @@ function callFor(
       return steps.setCover(planting, edit.raisedUnderCover);
     case 'stage':
       return steps.setStage(planting, edit.stageKey, instantFor(edit.on));
+    case 'mark':
+      return steps.setMark(planting, edit.supply, edit.mark);
   }
 }
 
 /**
  * Sends whichever answer one plant owes, once the account can name the plant.
  *
- * The identity is looked up once for all four, because a plant that nothing on
+ * The identity is looked up once for all five, because a plant that nothing on
  * this handset can name owes none of them for the same reason.
  *
  * @param steps - The calls.
@@ -321,7 +345,7 @@ async function sendOne(
 }
 
 /**
- * Whichever of the six one answer is, once the bed it is about has a name.
+ * Whichever of the eight one answer is, once the bed it is about has a name.
  *
  * Split from `sendOne` so that neither carries the whole ladder: the one above
  * is what names the bed, and this is what one answer does with it.

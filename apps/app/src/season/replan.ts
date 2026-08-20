@@ -324,6 +324,31 @@ export function resownSeason(input: ReplanInput): WireSeededSeason {
 }
 
 /**
+ * The plan rebuilt around something the gardener now has.
+ *
+ * The acquisition rule is the one rule in the engine that reads a supply mark,
+ * and it reads it as a gate: a supply the gardener says they have raises no job
+ * at all. So a mark that reached the garden and not the plan would leave the
+ * card the gardener has just dealt with standing on every morning left in its
+ * window, which is what the mark exists to stop.
+ *
+ * The whole garden, for the reason `resownSeason` is the whole garden: the hour
+ * a week is the gardener's rather than the bed's, so a job dropping out of the
+ * week has to be able to let work in another bed through.
+ *
+ * The stored forecast rather than a fresh one, and for the same reason again: a
+ * seed job is answered standing in a shed or a shop, which is the worst signal
+ * a gardener has all week. `forecastStillReaches` in `season/sown.ts` is the
+ * guard on that, and it is the caller's to make.
+ *
+ * @param input - The stored season, every space, the crops, its own weather and today.
+ * @returns The season to store.
+ */
+export function restockedSeason(input: ReplanInput): WireSeededSeason {
+  return quietlyRebuilt(input);
+}
+
+/**
  * The plan rebuilt against a fresher forecast, saying nothing about what moved.
  *
  * The same rebuild as above and a different thing to have happened. Adding a

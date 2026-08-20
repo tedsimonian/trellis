@@ -123,6 +123,8 @@ interface Run {
   readonly covers: [string, boolean][];
   /** Every plant the account was told how far it has got, in the order it was told. */
   readonly stages: [string, string, string][];
+  /** Every answer the account was told about what the gardener already has. */
+  readonly marks: [string, string, string][];
   /** How many times the gardener's own spaces were asked for. */
   reads: () => number;
 }
@@ -149,6 +151,7 @@ function runOver(answers: Answers): Run {
   const sowings: [string, string][] = [];
   const covers: [string, boolean][] = [];
   const stages: [string, string, string][] = [];
+  const marks: [string, string, string][] = [];
   let ledger = answers.identities ?? NO_LEDGER;
   let reads = 0;
   const made = (): number =>
@@ -158,7 +161,8 @@ function runOver(answers: Answers): Run {
     counts.length +
     sowings.length +
     covers.length +
-    stages.length;
+    stages.length +
+    marks.length;
   const refuse = (): boolean => made() === answers.refuseAfter;
   return {
     names,
@@ -169,6 +173,7 @@ function runOver(answers: Answers): Run {
     sowings,
     covers,
     stages,
+    marks,
     reads: () => reads,
     steps: {
       readIdentities: () => Promise.resolve(ledger.spaces),
@@ -220,6 +225,11 @@ function runOver(answers: Answers): Run {
       setStage: (plantingId, stageKey, enteredAt) => {
         if (refuse()) return Promise.resolve({ error: { message: REFUSAL } });
         stages.push([plantingId, stageKey, enteredAt]);
+        return Promise.resolve({ error: null });
+      },
+      setMark: (plantingId, supply, mark) => {
+        if (refuse()) return Promise.resolve({ error: { message: REFUSAL } });
+        marks.push([plantingId, supply, mark]);
         return Promise.resolve({ error: null });
       },
     },

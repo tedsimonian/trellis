@@ -138,9 +138,10 @@ function whatIsNotMeasuredYet(): readonly string[] {
     'not measured by this run:',
     '  notifications        the sweep, the budget and the digest are not built, so a count here would be invented.',
     '  engine cancellations revalidation is what cancels a released task when the forecast turns, and it needs the scheduler.',
-    '  the garden itself    every planting holds the stage and the status the fixture gave it, for the whole run.',
-    '                       completing a sowing task does not put a plant in the ground, and no plant ever grows up,',
-    '                       so any family that only speaks to a stage this garden never reaches cannot fire here.',
+    "  the garden itself    two of the gardener's answers reach it and one does not. A question answered about a",
+    '                       plant moves that plant on, and a job asking them to get something marks the supply off,',
+    '                       so both are measured. A sowing answered Done leaves the planting exactly as the fixture',
+    '                       gave it, so a family that only speaks to a stage this garden never reaches cannot fire.',
     '                       That is the first thing to check about the silent list below.',
   ];
 }

@@ -74,14 +74,6 @@ export const SEASON_KEY = 'trellis.season.v2';
 export const ANSWER_LOG_KEY = 'trellis.answers.v2';
 
 /**
- * Where the have-or-need marks are kept.
- *
- * Not keyed by day, unlike the day's answers: owning a pot is a fact about the
- * gardener's shed rather than about today, so it carries across the season.
- */
-export const MARKS_KEY = 'trellis.garden-marks.v1';
-
-/**
  * Where the identity ledger is kept.
  *
  * What the database calls each space of this gardener's garden, each container
@@ -151,7 +143,6 @@ export const THEME_CHOICE_KEY = 'trellis.theme-choice.v1';
 export const DEVICE_KEYS: readonly DeviceKey[] = [
   { key: SEASON_KEY, owner: 'gardener' },
   { key: ANSWER_LOG_KEY, owner: 'gardener' },
-  { key: MARKS_KEY, owner: 'gardener' },
   { key: GARDEN_IDENTITIES_KEY, owner: 'gardener' },
   { key: OUTBOX_KEY, owner: 'gardener' },
   { key: MEASURED_CELLS_KEY, owner: 'gardener' },

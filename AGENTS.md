@@ -267,6 +267,12 @@ The app calls it once per sign-in and it writes `auth.uid()` itself, so a client
 Every client write goes through a `SECURITY DEFINER` function that re-checks ownership by hand and pins its `search_path`, because `SECURITY DEFINER` bypasses row level security.
 A new client-writable thing is a new function of that shape, not a new grant.
 
+**What the gardener already has is a table of its own, `planting_supply_marks`.**
+`0028_what_the_gardener_already_has.sql`, keyed on the plant and the supply together, written only through `set_supply_mark`.
+A table rather than five columns on `plantings`, because the supplies are a vocabulary that grows and a row per answer is what lets a sixth arrive without a migration to every plant.
+It is the reason an acquisition job closes at all across a sign-out, a reinstall and a second phone: the season on the device is a gardener key that sign-out clears, and the garden is read back from the account.
+`not_said` is storable and never written, because it is the absence of a row.
+
 **`push_devices` is the one per-person table the phone cannot read.**
 A push token is an address rather than an identity: it belongs to an installation and not to a person, it rotates without warning, and anyone holding it can post a notification to that handset.
 So it is a table keyed on the token rather than a column on `profiles`, it is written only through `register_push_device`, which takes the profile from the session, and `authenticated` is granted nothing on it at all.
@@ -299,8 +305,8 @@ A planting that carries no key is written and simply not named, unlike a contain
 `garden/publish-planting.ts` writes down what each plant it sent turned out to be called, because that is the only moment it is ever said.
 `link-space.ts` deliberately guesses at none of them: it recognises a space by four columns nothing in the app can change, and a planting has no such set, since the count and the stage are both columns the gardener's own answers change.
 
-**Seven answers about a garden can be changed after it is written, and every one of them reaches the account.**
-`apps/app/src/garden/edits.ts` holds the union and `garden/post-edit.ts` names the seven calls; the four below are the first of them, `0025_what_a_gardener_calls_a_bed.sql` adds the two naming setters, and `0026_what_a_plant_looks_like.sql` adds `advance_planting_stage`.
+**Eight answers about a garden can be changed after it is written, and every one of them reaches the account.**
+`apps/app/src/garden/edits.ts` holds the union and `garden/post-edit.ts` names the eight calls; the four below are the first of them, `0025_what_a_gardener_calls_a_bed.sql` adds the two naming setters, `0026_what_a_plant_looks_like.sql` adds `advance_planting_stage`, and `0028_what_the_gardener_already_has.sql` adds `set_supply_mark`.
 `0022_changing_a_bed_and_its_plants.sql` holds `set_space_purpose` and `set_planting_quantity`: what a bed is for, and how many plants stand in one group.
 `0023_a_seed_in_the_ground.sql` holds `set_planting_sown`, which is the seed going in: the status and the two dates, and no stage, because the row is already parked on the first stage of its own spine and a stage parameter would let a caller claim a plant is fruiting.
 It is the first of two that had to be made idempotent rather than being so by nature: only a `planned` planting moves, so a phone that was out of signal can send again and a plant that has grown past `sown` is never pulled back to it.
@@ -308,7 +314,7 @@ It is the first of two that had to be made idempotent rather than being so by na
 That is why `plantOwes` orders the two sown before stage: a refusal stops the whole run, so the account never sees a stage for a plant it still holds as `planned`.
 `0024_how_a_planting_was_started.sql` holds `set_planting_raised_under_cover`, which is where that seed went, and it refuses a null for the reason `set_space_purpose` refuses one: null is what the column already holds for a plant nobody has told, so a request carrying one would be the app un-answering a question on the gardener's behalf.
 Each takes parameters rather than a `jsonb` document, because none of them maps a shape `@trellis/db/garden` already builds and there is nothing that could drift; that is the form `set_digest_preference` already takes.
-Ownership is checked the way `add_planting` checks it, in one predicate, and a planting is reached through the space that holds it because it carries no profile of its own; every one of the seven refuses a bed the gardener has put behind them, and every one refuses a row that is not theirs in the same words a row that does not exist gets.
+Ownership is checked the way `add_planting` checks it, in one predicate, and a planting is reached through the space that holds it because it carries no profile of its own; every one of the eight refuses a bed the gardener has put behind them, and every one refuses a row that is not theirs in the same words a row that does not exist gets.
 `apps/app/src/garden/edits.ts` decides what the account has not heard, `garden/publish-edit.ts` is the write and `garden/use-edits.ts` is the wiring, mounted once in `app.tsx` beside the catch-up.
 The season is the trigger for all four, so the seed needs no wiring of its own: `season/use-sown.ts` puts it in the ground on the Tasks screen and this reads the season it left behind.
 The settled answer travels rather than the press, so a stepper pressed five times is one send; runs are queued one at a time, because two changes to one garden have to land in the order they were made.
@@ -749,10 +755,12 @@ The captain moved frost above late on 18 August 2026, because weather you cannot
 That one pair is an open difference from two cards, `garden-plot.html`'s ring and `timeline-task-card.html`'s hue ladder, which both still open with late; `garden-scale.html`'s own drawn index already walks Frost above Late, so the system disagrees with itself and the app now matches the picture.
 Four tests in `attention.test.ts` and `rows.test.ts` hold every rung rather than that one pair, walking a container down all five as each one above is taken away.
 
-**What the gardener has said about owning a pot lives on the device, like the day's answers.**
-`apps/app/src/garden/marks.ts` is the pure half and `use-garden.ts` is the storage, under one key for the whole season rather than one per day: owning a pot is a fact about a shed, not about today.
+**What the gardener has said about having a thing lives on the planting, and nowhere else.**
+`planting.supply_marks` is the one home, keyed on the plant and the supply together, read by `readinessMarkFor` and written by `withSupplyMark`, both in `packages/domain/src/garden.ts`.
 Three states, and `not_said` counts as outstanding rather than as fine, because assuming otherwise would be the product inventing what it was told.
-When a planting is first written at run time this becomes a write to `supply_marks`, and the shape stored here is the shape it will send.
+It stopped being a second device-local store on 20 August 2026: the Garden tab kept its own map keyed per planting under its own device key, which no engine rule could read, so the acquisition job it was meant to close went on asking every morning.
+`apps/app/src/garden/marks.ts` is now only the tap's own cycle, and the tab writes `container` onto the planting through the season store.
+Its database home is `planting_supply_marks`, written through `set_supply_mark`; see "The database".
 
 **The diary is one book for the whole garden, filed by date and never by bed or pot.**
 A plant that moves from a sill to a porch to a bed over one season would break a per-place diary into three, so the place is a line under each note and there is no per-plant view, no per-bed filter and nothing else that would turn one book into several.
@@ -1607,7 +1615,19 @@ The mark is `icon.size.sm`, which the card says this line is the case that step 
 The lead time is derived and never picked: the item has to be here by the day the sowing task is first offered, which is `SOWING_LOOKAHEAD_DAYS`, and the task opens one acquisition window before that, so it appears four weeks ahead of the job.
 It groups the way the design system's container readiness card does, one job per crop's seed and one per container's fill, and never one card per plant.
 **No price, no shop and no link, ever.** Design system amendment A10, gated by a test over the whole template catalogue.
-The have-or-need mark lives on the planting in `packages/domain/src/garden.ts`, and `readinessMarkFor` is its only reader.
+The have-or-need mark lives on the planting in `packages/domain/src/garden.ts`; see "What the gardener has said about having a thing".
+
+**What one acquisition job covers is stated once, in `packages/task-engine/src/supply.ts`, and read from both ends.**
+The rule raises one job per crop for a seed, a plant or a support, and one per container for a fill, so the answer to it has to reach every plant that job spoke for: two radishes in one bed share one packet, and marking the named one alone would leave the plant beside it keeping the job alive.
+`supplyGroupKey`, `wantsSupply` and `plantingsCoveredBy` are that statement, and `acquire.ts` builds the jobs from them while the app closes them with them.
+Which supply a released job asked for is read back through `supplyAcquiredBy`, off a lookup table built from `acquireRuleId` rather than by parsing the rule identifier, because a string that is parsed is a string that stops parsing the day it changes shape.
+
+**Answering an acquisition job Done writes the mark the engine reads, through the third bridge.**
+`apps/app/src/season/stocked.ts` is the rule and `use-stocked.ts` is the wiring, beside `sown.ts` and `observed.ts` and running off the same `useNewAnswers`.
+It is what makes the job close: a candidate is keyed on the day it was generated, so an answer settles that morning's card and the plan goes on releasing a fresh one until the garden itself says the thing is here.
+Idempotence is derived from the garden rather than from a record of what has been acted on: only plants the season still holds without the mark are folded, so a log replayed from the beginning reaches the same garden.
+The fold rebuilds the plan, because the acquisition rule reads the mark and a mark that reached the garden but not the plan would leave the card standing; `restockedSeason` in `season/replan.ts` is that rebuild, and it is quiet because the plan-moved sentence has no noun for it.
+The Garden tab's own tap does not rebuild, because the only supply it marks is `container` and no rule reads that one.
 
 **A sowing window has two ends, and an acquisition reads both.**
 `sowingOpensFor` matched on the day a window opens until 20 August 2026, so a chance already under way counted as gone.

@@ -151,7 +151,12 @@ function OpenSpace({
             onAddPlanting={() => {
               onAddPlanting(space.spaceId);
             }}
-            onMark={garden.mark}
+            // The card names the plant and this names the bed it stands in,
+            // because the mark is written onto the planting in the gardener's
+            // own garden rather than into a store of this tab's own.
+            onMark={(plantingId, current) => {
+              garden.mark(space.spaceId, plantingId, current);
+            }}
             onOpenGroup={garden.openCount}
             onOpenName={onOpenName}
             onOpenPurpose={() => {
