@@ -796,6 +796,12 @@ export const DISTINGUISHING_CLAUSE = {
  * Both are statements about when the product will take a sowing at all, and the
  * far end is the harder of the two, because after it there is nothing.
  *
+ * **Every row that draws it is a row a choice is made on.** The shortlist is one,
+ * and the ticked group of the plant list is the other, because that group carries
+ * the shortlist's own row across word for word. The fitting group of the plant
+ * list is neither, and `plantListReason` says why it therefore says nothing about
+ * the calendar.
+ *
  * @param opensOn - The day the sowing opens, already written as the day and month.
  * @param lastDay - The last day a sowing of it is taken this year, written the same way.
  * @returns The second sentence of the row's reason.
@@ -851,27 +857,27 @@ export function crowdedOutLine(taken: string): string {
  * crop, so a gardener reading the long list gets what the plant is before they
  * get why it is not on the short one.
  *
- * **The long list says when as well, as of 21 August 2026.** A row that reached
- * the shortlist already carried the sentence, because the escape route copies
- * the shortlist's own reason onto it word for word; a row that never reached the
- * shortlist was given this reason instead and it said nothing about the
- * calendar. That is the half of the plant list a gardener hunting for one
- * particular crop reads, and it is where cantaloupe and watermelon sit in a bed
- * the courgette already covers. Finding 3 of MVP walkthrough 8 is what that
- * silence cost.
+ * **It said when the crop would be sown, for one day.** The sentence was added
+ * here on 21 August 2026 against finding 3 of MVP walkthrough 8, so that a
+ * gardener hunting for one particular crop read the product's own judgement
+ * about the calendar; finding 2 of the ninth walkthrough took it back off again
+ * the next day. What the ninth measured is that this row is not a way to choose
+ * the crop: the fitting group of the plant list carries no tick, `PlantsBody`
+ * hands it no control at all, and cantaloupe and watermelon, which are the two
+ * crops the date was added for, are on no shortlist in any of the eight
+ * situations that walkthrough probed.
+ * So the date named a plan neither party could take up. A sowing sentence exists
+ * to inform a choice, and there is no choice on this row to inform.
+ *
+ * What the row still says is the answer to the question a gardener opened this
+ * list to ask: the crop grows here, and here is why it is not on the short list.
  *
  * @param maturity - What `maturityClause` returned.
  * @param leftOff - Why the crop is not on the shortlist.
- * @param sownWhen - What `notSownUntilLine` returned, or null where a sowing is open today.
- * @returns The row's reason, in two sentences, or three where a sowing is still ahead.
+ * @returns The row's reason, in two sentences.
  */
-export function plantListReason(
-  maturity: string,
-  leftOff: string,
-  sownWhen: string | null,
-): string {
-  const reason = `${maturity}. ${leftOff}`;
-  return sownWhen === null ? reason : `${reason} ${sownWhen}`;
+export function plantListReason(maturity: string, leftOff: string): string {
+  return `${maturity}. ${leftOff}`;
 }
 
 /** What each purpose says the bed is for, in the middle of a sentence. */
