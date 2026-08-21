@@ -15217,7 +15217,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   'sweet-pea': {
     slug: 'sweet-pea',
-    version: 2,
+    version: 3,
     common_name: 'Sweet pea',
     scientific_name: 'Lathyrus odoratus',
     crop_family: 'fabaceae',
@@ -15368,7 +15368,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: -4,
         max: -3,
       },
-      late_sowing_habit: 'not_curated',
+      late_sowing_habit: 'overwinters_from_autumn_sowing',
       soil_temp_germination_optimal_c: {
         min: 15.6,
         max: 23.9,
@@ -15492,11 +15492,6 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'spacing_in_row_cm',
           resolution: 'widened_range',
           note: "Oregon State thins to five to six inches and Georgia's quick reference gives twelve. Both are tier 1 and they are describing different things: Oregon State is growing a row of stems up a trellis for cutting and Georgia is placing a plant in a bed. The record covers both rather than picking one, and states no midpoint because no source states one.",
-        },
-        {
-          field: 'late_sowing_habit',
-          resolution: 'unresolved',
-          note: 'Three publications that enumerate a fall sowing for annual flowers were read for this field, all three name this crop, and none of them settles it. Iowa State puts it among the cool season annuals a fall planting takes, set out mid to late September from seed sown six to eight weeks before that; Clemson marks it as one that can be sown as seed in the fall; Georgia lists it under Annuals to Sow in Fall. All three describe a sowing that overwinters or holds the shoulder season, which Iowa State says outright: what is planted in fall "can be left in the ground through the winter months". Two of the three are written for South Carolina and Georgia, where that sowing flowers the following spring. That is the opposite of what counted_back_from_frost claims, which is a sowing dated so the crop reaches picking before the frost, and none would refuse a sowing all three publish. So the answer for this crop is a third habit the vocabulary cannot hold, and the field stays not_curated rather than taking the nearer of two wrong values. The engine\'s own derivation still dates a late window here in the meantime.',
         },
       ],
     },

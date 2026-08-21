@@ -536,7 +536,12 @@ function ruleSowDirect(builder: Builder, item: ResolvedPlanting): void {
  * was false.** Cantaloupe and watermelon shut on 5 May in Minneapolis, which is
  * the far end of their curated band; their own countback from the frost allows a
  * sowing until 2 July, so the held reason blamed a frost eight weeks after the
- * real deadline. `SowWindow.countedBackFromFrost` is which of the two shut it.
+ * real deadline. `SowWindow.dating` is which of them shut it.
+ *
+ * **An overwintering autumn sowing is the third sentence and it names a
+ * different race.** That window ends where the seed could no longer come up
+ * before the cold, not where the crop could no longer be picked, so saying
+ * picking would be false about a crop that is picked the following year.
  *
  * The band's own sentence claims nothing beyond the record, because there are
  * three ways to reach it and only one of them is the record stating no late
@@ -557,10 +562,13 @@ function sowingIsOverReason(
   const year = context.at.getUTCFullYear();
   const last = lastOutdoorSowingWindow(crop, context.climate, year, weeks);
   const closed = formatIsoDate(last.closes);
-  if (!last.countedBackFromFrost) {
+  if (last.dating === 'curated_band') {
     return `the last outdoor sowing window this crop's record states shut on ${closed}`;
   }
   const frost = dateOfFirstAutumnFrost(context.climate, year, crop.suitability.frost_tolerance);
+  if (last.dating === 'overwinters') {
+    return `the last outdoor sowing of this crop that could still come up before the frost on ${formatIsoDate(frost)} had to go in by ${closed}`;
+  }
   return `the last outdoor sowing of this crop that could still be picked before the frost on ${formatIsoDate(frost)} had to go in by ${closed}`;
 }
 

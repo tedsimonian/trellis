@@ -28,12 +28,18 @@ import {
  * shut.
  *
  * Three of the four now rest on a published figure with a citation beside it.
- * The fourth, sweet pea, does not, and the last claim here is what holds that
+ * The fourth, sweet pea, does not, and the last claims here are what hold that
  * honest: one source publishes a days-to-bloom figure for the crop and it is
  * written for the Arizona low desert, where the seed goes in in autumn and
  * carries a whole cool season a temperate spring sowing does not have. An
  * invented figure marked confident would be worse than the silence, so the
- * record still asks for the silence and this file says so out loud.
+ * figure stays low and no job is dated from it.
+ *
+ * The silence went on 22 August 2026 without that figure moving an inch. The
+ * crop's real late sowing is an autumn one that overwinters, which the
+ * enumeration could not hold, so the engine had been dating a window off the
+ * uncertain figure and then refusing every job built from it. `late-sowing.test.ts`
+ * holds the habit and its dates; this file holds the pin on the figure.
  *
  * **Every claim is made against what the engine really releases**, meaning a
  * candidate the generator built and the validator kept, rather than against what
@@ -193,13 +199,31 @@ describe('a crop whose days to maturity was the figure marked low', () => {
 });
 
 describe('the crop this curation left uncertain', () => {
-  it('keeps its silence, and keeps saying why', async () => {
-    // Sweet pea. Its late window runs 26 May to 16 June here and rests on a
-    // days-to-bloom figure only Arizona publishes, for a low-desert autumn
-    // sowing. Nothing found on 20 August 2026 would settle it, so the record
-    // still marks the field low and the product still says nothing rather than
-    // dating a sowing off a figure from another season.
+  it('keeps the figure marked low, and still dates no sowing off it', async () => {
+    // Sweet pea. One source publishes a days-to-bloom figure for this crop and
+    // it is written for the Arizona low desert, where the seed goes in in
+    // autumn and carries a whole cool season a temperate spring sowing does not
+    // have. Nothing found since would settle it, so the record still marks the
+    // field low and no job the product releases is dated from it.
+    //
+    // That is the half this record's own answer never depended on. The crop was
+    // silent from the day its band shut because the engine was dating a late
+    // window from the uncertain figure, and the record now says the late sowing
+    // it really has: an autumn one that overwinters, dated from the germination
+    // period instead. The uncertainty is unchanged and the silence is gone.
+    const sowing = await sowingReleased('sweet-pea', '2027-09-10');
+
     expect(marksLow('sweet-pea', 'days_to_maturity')).toBe(true);
+    expect(sowing?.justification.crop_fields).not.toContain('sowing.days_to_maturity');
+    expect(sowing?.template_id).toBe('sow.direct.open_window');
+  });
+
+  it('has an autumn sowing on a day the countback had nothing to say', () => {
+    // 1 June 2027, which is the day this claim was made on when the answer was
+    // silence: the curated band shut on 31 March and the only window ahead was
+    // the countback's own, 26 May to 16 June, which the low figure silenced. The
+    // outlook now names the day the autumn sowing opens, which is what the
+    // shortlist puts on the crop's row.
     expect(
       sowingOutlookFor(
         record('sweet-pea'),
@@ -207,7 +231,10 @@ describe('the crop this curation left uncertain', () => {
         new Date('2027-06-01T00:00:00.000Z'),
         OUTDOORS,
       ),
-    ).toStrictEqual({ kind: 'silenced' });
-    expect(await sowingReleased('sweet-pea', '2027-06-01')).toBeUndefined();
+    ).toStrictEqual({
+      kind: 'available',
+      opens: new Date('2027-09-02T00:00:00.000Z'),
+      closes: new Date('2027-09-23T00:00:00.000Z'),
+    });
   });
 });

@@ -330,6 +330,7 @@ CREATE TYPE indoor_viable AS ENUM (
 -- wrong one loses their first crop.
 CREATE TYPE late_sowing_habit AS ENUM (
   'counted_back_from_frost',
+  'overwinters_from_autumn_sowing',
   'none',
   'not_curated'
 );

@@ -60,7 +60,7 @@ describe('the fields a sowing rests on', () => {
     // the sowing card has always drawn how long the crop takes.
     const spring = windowOn('spring-onion', '2027-03-25');
 
-    expect(spring.countedBackFromFrost).toBe(false);
+    expect(spring.dating).toBe('curated_band');
     expect(fieldsOn('spring-onion', '2027-03-25')).toContain(SPAN);
   });
 
@@ -80,7 +80,7 @@ describe('the fields a sowing rests on', () => {
     const late = windowOn('spring-onion', '2027-08-01');
     const fields = fieldsOn('spring-onion', '2027-08-01');
 
-    expect(late.countedBackFromFrost).toBe(true);
+    expect(late.dating).toBe('matures_before_frost');
     expect(fields).toContain('sowing.late_sowing_habit');
     expect(fields.filter((field) => field === SPAN)).toStrictEqual([SPAN]);
   });
@@ -95,7 +95,7 @@ describe('the fields a sowing rests on', () => {
     // figures instead of four.
     const band = windowOn('sweet-pea', '2027-03-25');
 
-    expect(band.countedBackFromFrost).toBe(false);
+    expect(band.dating).toBe('curated_band');
     expect(fieldsOn('sweet-pea', '2027-03-25')).not.toContain(SPAN);
   });
 
@@ -106,7 +106,7 @@ describe('the fields a sowing rests on', () => {
     // claim, which is the difference this module exists to keep.
     const band = windowOn('cabbage', '2027-03-25');
 
-    expect(band.countedBackFromFrost).toBe(false);
+    expect(band.dating).toBe('curated_band');
     expect(record('cabbage').sowing.days_to_maturity_basis).toBe('transplant');
     expect(fieldsOn('cabbage', '2027-03-25')).not.toContain(SPAN);
   });

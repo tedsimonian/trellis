@@ -1247,15 +1247,21 @@ function checkLateSowingCanBeDated(sowing: CropRecord['sowing'], push: Push): vo
  * A crop that claims a late sowing has to be able to take one.
  *
  * `late_sowing_habit` is where the product's claim about sowing late in the
- * year lives, and the two values that are not `not_curated` are both claims
- * rather than gaps. This is the gate on the one that offers a sowing: a record
- * may not say a late sowing exists unless the rest of the record can date it,
- * because a claim nothing can act on reads as curated and behaves as absent.
+ * year lives, and only `none` and `not_curated` are not claims. This is the gate
+ * on the two that offer a sowing: a record may not say a late sowing exists
+ * unless the rest of the record can date it, because a claim nothing can act on
+ * reads as curated and behaves as absent.
+ *
+ * Both habits need a direct sowing and a curated band to sit behind, and only
+ * one of them needs a span from sowing to harvest. An overwintering autumn
+ * sowing is dated from `sowing.germination_days`, which the schema requires of
+ * every record, so there is nothing left for a gate to check on that side.
  */
 function checkLateSowingPath(record: CropRecord, push: Push): void {
-  if (record.sowing.late_sowing_habit !== 'counted_back_from_frost') return;
+  const habit = record.sowing.late_sowing_habit;
+  if (habit === 'none' || habit === 'not_curated') return;
   checkLateSowingIsSowable(record.sowing, push);
-  checkLateSowingCanBeDated(record.sowing, push);
+  if (habit === 'counted_back_from_frost') checkLateSowingCanBeDated(record.sowing, push);
 }
 
 /**

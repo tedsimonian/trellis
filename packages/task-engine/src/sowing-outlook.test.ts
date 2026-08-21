@@ -51,6 +51,26 @@ function outlookIn(exposure: Exposure, slug: string, day: string): SowingOutlook
   return sowingOutlookFor(record(slug), MINNEAPOLIS, new Date(`${day}T00:00:00.000Z`), exposure);
 }
 
+/**
+ * One curated record with its late sowing left uncurated, which is a real state.
+ *
+ * `not_curated` is the value the enumeration keeps so the engine's own
+ * derivation stays visible, and seven ornamental annuals still answer it. A
+ * record in that state whose days to maturity is marked low is silent from the
+ * day its curated band shuts, because the derived window is the only one left
+ * and it is dated from the figure the record will not stand behind. Sweet pea
+ * was that record until 22 August 2026 and is the only one the catalogue has
+ * ever had that is also direct-sown and nothing else, which is the pair the
+ * ordering claim below needs.
+ *
+ * @param slug - The crop being asked about.
+ * @returns The same record, answering `not_curated` for its late sowing.
+ */
+function withNoCuratedLateSowing(slug: string): CropRecord {
+  const crop = record(slug);
+  return { ...crop, sowing: { ...crop.sowing, late_sowing_habit: 'not_curated' } };
+}
+
 /** What the product could do about this crop in an outdoor Minneapolis bed on this day. */
 function outlookOn(slug: string, day: string): SowingOutlook {
   return outlookIn('outdoor', slug, day);
@@ -236,12 +256,18 @@ describe('a record that marks its outdoor offset low', () => {
 
 describe('a record that marks only a late-window field low', () => {
   it('is silent in the late window and not in its curated band', () => {
-    // Sweet pea marks `days_to_maturity` low, and only a sowing counted back
+    // Nasturtium marks `days_to_maturity` low, and only a sowing counted back
     // from the frost rests on it. Judging the crop once for the year would
-    // either hide it in March, when it is real, or offer it in June, when the
-    // late window is the only one there is and the validator refuses it.
-    expect(kindOn('sweet-pea', '2027-03-25')).toBe('available');
-    expect(kindOn('sweet-pea', '2027-04-15')).toBe('silenced');
+    // either hide it in March, when it is real, or offer it in late May, when
+    // the derived window is the only one there is and the validator refuses it.
+    //
+    // Sweet pea stood here until 22 August 2026, when the catalogue gained a
+    // value for the autumn sowing it really has and stopped dating a window off
+    // the uncertain figure. Nasturtium is the record left in the shape this
+    // claim is about: its late window is still the derivation, because no fall
+    // gardening publication read for that field names an ornamental annual.
+    expect(kindOn('nasturtium', '2027-03-25')).toBe('available');
+    expect(kindOn('nasturtium', '2027-05-20')).toBe('silenced');
   });
 
   it('no longer says it of spring onion, whose figure is now published', () => {
@@ -305,18 +331,24 @@ describe('a record that states nothing but a direct sowing', () => {
   });
 
   it('is answered before the confidence gate is, and hides nothing it silenced', () => {
-    // Sweet pea marks its days to maturity low and only a sowing counted back
-    // from the frost cites that figure, so outdoors the product stays silent
-    // about it from the day its curated band shuts. On a windowsill the refusal
-    // rests on the propagation method instead, which no record marks low, so
-    // the plant list has something true to say and says it.
+    // A record that is direct-sown and nothing else, whose late sowing nobody
+    // has curated, and whose days to maturity is marked low. Outdoors the
+    // product stays silent about it from the day its curated band shuts,
+    // because the derived window is dated off the figure the record will not
+    // stand behind. On a windowsill the refusal rests on the propagation method
+    // instead, which no record marks low, so the plant list has something true
+    // to say and says it. The space is asked first, and that is the claim.
     //
-    // Bush bean stood here until 20 August 2026, when #196 curated the outdoor
-    // offset it had marked low and gave the crop its sowing back. Sweet pea is
-    // the one record #196 left uncertain on purpose, which is why the claim
-    // moved onto it rather than being dropped.
-    expect(kindOn('sweet-pea', '2027-06-01')).toBe('silenced');
-    expect(kindIn('indoor', 'sweet-pea', '2027-06-01')).toBe('needs_outdoors');
+    // The catalogue no longer holds a record in both halves of that shape at
+    // once, so the second half is stated here rather than found: sweet pea is
+    // direct-sown and nothing else and marks the figure low, and this is the
+    // late sowing it answered until 22 August 2026. Bush bean stood here until
+    // 20 August 2026, when #196 curated the outdoor offset it had marked low.
+    const day = new Date('2027-06-01T00:00:00.000Z');
+    const uncurated = withNoCuratedLateSowing('sweet-pea');
+
+    expect(sowingOutlookFor(uncurated, MINNEAPOLIS, day, 'outdoor').kind).toBe('silenced');
+    expect(sowingOutlookFor(uncurated, MINNEAPOLIS, day, 'indoor').kind).toBe('needs_outdoors');
   });
 
   it('leaves an outdoor space exactly as it was', () => {
@@ -343,7 +375,10 @@ describe('a bed under glass', () => {
     // frost-anchored band, because the climate cell is the only dated evidence
     // there is and plan section 6.1 forbids guessing an interior offset.
     expect(shutIn('greenhouse', 'radish', '2026-11-20')).toBe(shutOn('radish', '2026-11-20'));
-    expect(kindIn('greenhouse', 'sweet-pea', '2027-06-01')).toBe('silenced');
+    expect(kindIn('greenhouse', 'nasturtium', '2027-05-20')).toBe(
+      kindOn('nasturtium', '2027-05-20'),
+    );
+    expect(kindIn('greenhouse', 'nasturtium', '2027-05-20')).toBe('silenced');
   });
 });
 

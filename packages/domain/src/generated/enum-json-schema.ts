@@ -258,7 +258,7 @@ export const ENUM_JSON_SCHEMA_DEFS = {
     description:
       "Whether the crop has a second sowing late in the year, after its curated spring band has shut, and how that sowing is dated. The curated band opens on an offset every extension service publishes and closes on a bound ten of the thirteen conflict notes on that field call the curator's own, so a gardener who set a garden up in August was offered nothing at all. The engine answered that by deriving a late window for every crop alike. This field is where the answer belongs instead, because when a crop may be sown is agronomic advice and a beginner given the wrong one loses their first crop.",
     type: 'string',
-    enum: ['counted_back_from_frost', 'none', 'not_curated'],
+    enum: ['counted_back_from_frost', 'overwinters_from_autumn_sowing', 'none', 'not_curated'],
   },
   leaf_tone: {
     description:

@@ -18,7 +18,7 @@
 # for it is worth adding and is not this record's to invent.
 
 slug: sweet-pea
-version: 2
+version: 3
 common_name: Sweet pea
 scientific_name: Lathyrus odoratus
 crop_family: fabaceae
@@ -190,11 +190,22 @@ sowing:
   # See the conflict note. Iowa State's rule for cool-season annuals, applied to
   # a crop Iowa State's own cool-season annual list names.
   sow_outdoor_weeks_relative_to_last_frost: { min: -4, max: -3 }
-  # Three publications that enumerate a fall sowing for annual flowers do name
-  # this crop, and every one of them means a sowing that overwinters or holds
-  # the shoulder season rather than one dated to flower before the frost. See
-  # the conflict note below.
-  late_sowing_habit: not_curated
+  # An autumn sowing that overwinters, which is what all three publications that
+  # enumerate a fall sowing for annual flowers describe of this crop. Iowa State
+  # puts it among the cool season annuals a fall planting takes and says what is
+  # planted in fall "can be left in the ground through the winter months";
+  # Clemson marks it as one that "can be sown as seed in the fall"; Georgia
+  # lists it under Annuals to Sow in Fall. Two of the three are written for
+  # South Carolina and Georgia, where that sowing flowers the following spring.
+  #
+  # That is the opposite of counted_back_from_frost, which dates a sowing so the
+  # crop reaches picking before the frost, and the vocabulary could not hold it
+  # until 22 August 2026: the record read not_curated and the engine's own
+  # countback dated a window in late May off a days-to-bloom figure written for
+  # the Arizona low desert, which the record marks low, so the product said
+  # nothing about this crop from the day its spring band shut. The enumeration
+  # now carries the third habit and this record is the first to use it.
+  late_sowing_habit: overwinters_from_autumn_sowing
   # Oregon State: "Sow seeds 3/4-1 inch deep and 2 inches apart." Three quarters
   # of an inch is 19.1 mm and an inch is 25.4 mm. The deepest sowing in the
   # catalogue, which is what a seed this size wants.
@@ -315,25 +326,6 @@ sowing:
         Oregon State is growing a row of stems up a trellis for cutting and
         Georgia is placing a plant in a bed. The record covers both rather than
         picking one, and states no midpoint because no source states one.
-    - field: late_sowing_habit
-      resolution: unresolved
-      note: >-
-        Three publications that enumerate a fall sowing for annual flowers were
-        read for this field, all three name this crop, and none of them settles
-        it. Iowa State puts it among the cool season annuals a fall planting
-        takes, set out mid to late September from seed sown six to eight weeks
-        before that; Clemson marks it as one that can be sown as seed in the
-        fall; Georgia lists it under Annuals to Sow in Fall. All three describe
-        a sowing that overwinters or holds the shoulder season, which Iowa
-        State says outright: what is planted in fall "can be left in the ground
-        through the winter months". Two of the three are written for South
-        Carolina and Georgia, where that sowing flowers the following spring.
-        That is the opposite of what counted_back_from_frost claims, which is a
-        sowing dated so the crop reaches picking before the frost, and none
-        would refuse a sowing all three publish. So the answer for this crop is
-        a third habit the vocabulary cannot hold, and the field stays
-        not_curated rather than taking the nearer of two wrong values. The
-        engine's own derivation still dates a late window here in the meantime.
 
 water:
   # NC State asks for soil kept evenly moist, Missouri says to water regularly
