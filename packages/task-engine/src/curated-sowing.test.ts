@@ -177,13 +177,18 @@ describe('a crop whose days to maturity was the figure marked low', () => {
     expect(marksLow('spring-onion', 'days_to_maturity')).toBe(false);
   });
 
-  it('is still sown in its curated band, which never rested on that figure', async () => {
+  it('is still sown in its curated band, which states that figure without dating from it', async () => {
     // The other end of the same year, and the half that always worked. A
     // curation that fixed August by moving March would not be a fix.
+    //
+    // The band cites the span as of 21 August 2026 and is still dated by the
+    // record's own offset from the last frost, because the two are different
+    // claims: the detail view draws a row for every figure the job cites, and
+    // how long the crop takes is the fourth figure the sowing card draws.
     const sowing = await sowingReleased('spring-onion', '2027-03-25');
 
     expect(sowing?.template_id).toBe('sow.direct.open_window');
-    expect(sowing?.justification.crop_fields).not.toContain('sowing.days_to_maturity');
+    expect(sowing?.justification.crop_fields).toContain('sowing.days_to_maturity');
   });
 });
 

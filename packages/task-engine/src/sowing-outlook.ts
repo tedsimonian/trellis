@@ -230,7 +230,7 @@ function outdoorWays(crop: CropRecord, climate: ClimateCell, year: number): read
   return outdoorSowWindows(crop, climate, year, weeks).map((window) => ({
     opens: window.opens,
     closes: window.closes,
-    silenced: silencingField(crop, sowDirectFields(window)) !== null,
+    silenced: silencingField(crop, sowDirectFields(crop, window)) !== null,
     underCover: false,
   }));
 }
