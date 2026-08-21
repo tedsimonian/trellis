@@ -36,8 +36,8 @@ import { isComplete, spaceFrom } from './space';
  * seed and raised-bed mix, and then nothing at all for the remaining two hundred
  * days, because no sowing task can be built for a crop with no curated route out
  * of the tray. The second test below is that season, still measurable because
- * the picks are assembled here rather than pressed; `grow-anyway.test.tsx` is
- * where the press itself is refused.
+ * the picks are assembled here rather than pressed;
+ * `screens/onboarding/plant-list.test.tsx` is where the press itself is refused.
  */
 
 /** The real derived Minneapolis cell, which is what the seeded season carries. */

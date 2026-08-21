@@ -19,6 +19,7 @@ import {
   CANNOT_PLAN_THIS_ONE,
   EVERYTHING_THAT_GROWS_HERE,
   FITS_YOUR_SEASON,
+  GROW_IT,
   GROW_IT_ANYWAY,
   INCLUDING_THE_ONES_I_LEFT_OFF,
   NOTHING_LEFT_TO_SOW,
@@ -41,7 +42,7 @@ import {
 } from '../../onboarding/copy';
 import type { AspectAnswer } from '../../onboarding/answers';
 import { carriedTicks, plantListGroups } from '../../onboarding/chosen';
-import type { GrowAnyway } from '../../onboarding/grow-anyway';
+import type { GrowOutcome } from '../../onboarding/grow-anyway';
 import { shortlistFrom } from '../../onboarding/facts';
 import type { Shortlist, ShortlistRow } from '../../onboarding/shortlist';
 import { seasonSpanFor, shortlistOpensOn } from '../../onboarding/span';
@@ -93,8 +94,8 @@ function createStyles(scheme: ColorScheme) {
     list: {
       marginTop: tokens.space.md,
     },
-    // The one control a struggling crop offers, held off the line above it.
-    anyway: {
+    // The control a row on the plant list carries, held off the line above it.
+    control: {
       marginTop: tokens.space.sm,
     },
     // Each crop on the long list, spaced the way the card spaces them.
@@ -176,12 +177,14 @@ export interface NarrowingProps {
   /** What the escape route opens. */
   readonly onOpenPlants: () => void;
   /**
-   * What choosing a crop that will struggle does, and what that press did.
+   * What taking a crop off the plant list does, and what that press did.
    *
-   * The row rather than the slug, because one of the nine struggles is refused;
-   * see `onboarding/grow-anyway.ts`. The card draws the refusal off the answer.
+   * One handler for both of the list's groups, because both draw one act; the
+   * words on the control are the group's and the act is not. The row rather than
+   * the slug, because one of the nine struggles is refused; see
+   * `onboarding/grow-anyway.ts`. The card draws the refusal off the answer.
    */
-  readonly onGrowAnyway: (row: ShortlistRow) => GrowAnyway;
+  readonly onGrow: (row: ShortlistRow) => GrowOutcome;
   /**
    * What is already growing here, drawn under the line, or nothing.
    *
@@ -277,7 +280,7 @@ function useNarrowing(flow: OnboardingHandle, units: UnitPreferences): Narrowing
     onOpenPlants: () => {
       flow.openPlants(true);
     },
-    onGrowAnyway: flow.growAnyway,
+    onGrow: flow.grow,
   };
 }
 
@@ -528,50 +531,76 @@ function Pick({
   );
 }
 
+/** The control one group's rows carry, and what a press of it does. */
+interface PlantChoice {
+  /** What the control says, which is the group's own word and never the row's. */
+  readonly label: string;
+  /** What the press does, and what it did. */
+  readonly onChoose: (row: ShortlistRow) => GrowOutcome;
+}
+
 /**
  * One crop on the plant list, which is a card and never a tick box.
  *
- * The list is the product showing its working rather than asking anything: the
- * shortlist is where a crop is chosen, and drawing a tick box on all forty
- * would make the shortlist's narrowing look like a suggestion. A crop that will
- * struggle carries the one control the system gives it, and `growAnyway` is why
- * this is a card with something under the line rather than a row of text.
+ * The list is the product showing its working rather than asking anything, and
+ * a tick box drawn on all forty rows would make the shortlist's narrowing look
+ * like a suggestion. That risk is real and it is why this is still not a tick
+ * box: a crop is taken one row at a time, by pressing a named control under the
+ * line, and the shortlist is a screen in front of this one and stays the
+ * recommendation.
+ *
+ * **What the captain settled on 21 August 2026 is which rows carry that
+ * control.** Until then only the struggling group had one, so a gardener could
+ * press "Grow it anyway" through to a crop this app says will fail and could not
+ * reach a cucumber it says will thrive: the tenth walkthrough pressed both
+ * melons on the long list of a deep bed and the ticks did not move. The harder
+ * the app judged a crop, the easier it was to insist on it, which is backwards.
+ * The decision is that this is a question about how the control is drawn and not
+ * about whether the crop can be reached, and that making the good crops
+ * unreachable to protect the shortlist's authority costs more than it buys while
+ * the failing ones stay reachable.
+ *
+ * So both groups carry a control and the words are the only difference between
+ * them: `GROW_IT` where there is nothing to overrule, `GROW_IT_ANYWAY` where
+ * there is. A design audit running beside this owns the presentation, so what is
+ * drawn here is the plainest true thing rather than a shape argued for locally.
  *
  * A press the app cannot honour replaces that control rather than sitting above
  * it. A failure the app has to say normally goes over the control that failed,
  * because that control is the retry the message offers; this one offers no
  * retry, so leaving the button under it would be a second press asking the same
  * question and getting the same answer. `NoticeStrip` draws the day's own
- * refusal the same way, with nothing under it.
+ * refusal the same way, with nothing under it. Only a struggling row can reach
+ * it, because only a struggling row has a struggle to refuse.
  *
  * @param props.row - The crop and its reason.
  * @param props.rule - What the rule down the card's edge says about the group.
- * @param props.onGrowAnyway - What the control does, or null where there is none.
+ * @param props.choice - The group's control, or null where the group offers none.
  */
 function PlantCard({
   row,
   rule,
-  onGrowAnyway = null,
+  choice = null,
 }: {
   readonly row: ShortlistRow;
   readonly rule: CardRule | null;
-  readonly onGrowAnyway?: ((row: ShortlistRow) => GrowAnyway) | null;
+  readonly choice?: PlantChoice | null;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const [refused, setRefused] = useState(false);
   return (
     <View style={styles.plant}>
       <Card body={row.reason} heading={row.crop.common_name} rule={rule}>
-        {onGrowAnyway === null ? null : (
-          <View style={styles.anyway}>
+        {choice === null ? null : (
+          <View style={styles.control}>
             {refused ? (
               // The row's own sentence, not a second one written for this card.
               <FailureCard heading={CANNOT_PLAN_THIS_ONE} sentence={row.reason} />
             ) : (
               <ChoiceButton
-                label={GROW_IT_ANYWAY}
+                label={choice.label}
                 onPress={() => {
-                  setRefused(onGrowAnyway(row) === 'no_route');
+                  setRefused(choice.onChoose(row) === 'no_route');
                 }}
               />
             )}
@@ -617,16 +646,30 @@ export function PlantsBody(props: NarrowingProps): React.JSX.Element {
     readonly label: string;
     readonly rows: readonly ShortlistRow[];
     readonly rule: CardRule | null;
-    readonly offersGrowing: boolean;
+    readonly choice: PlantChoice | null;
   }[] = [
     // A crop leaves the group it came from when it is ticked, whichever group
     // that was. `chosen.ts` holds the rule and the card's own arithmetic behind
     // it; before 2026-08-14 this group was built out of the fitting crops alone,
     // so a crop grown anyway stayed where it was and still offered the control
-    // that had just been pressed.
-    { label: ALREADY_TICKED, rows: sorted.ticked, rule: 'growth', offersGrowing: false },
-    { label: FITS_YOUR_SEASON, rows: sorted.fits, rule: null, offersGrowing: false },
-    { label: WILL_STRUGGLE_HERE, rows: sorted.struggles, rule: 'late', offersGrowing: true },
+    // that had just been pressed. It is also why this group carries no control
+    // of its own: the press it would offer has already been made.
+    { label: ALREADY_TICKED, rows: sorted.ticked, rule: 'growth', choice: null },
+    // Two groups and one act. See `PlantCard` for the decision of 21 August 2026
+    // that gave the fitting group a control at all, and for why the word on it
+    // is the only thing that separates the two presses.
+    {
+      label: FITS_YOUR_SEASON,
+      rows: sorted.fits,
+      rule: null,
+      choice: { label: GROW_IT, onChoose: props.onGrow },
+    },
+    {
+      label: WILL_STRUGGLE_HERE,
+      rows: sorted.struggles,
+      rule: 'late',
+      choice: { label: GROW_IT_ANYWAY, onChoose: props.onGrow },
+    },
   ];
   return (
     <>
@@ -645,12 +688,7 @@ export function PlantsBody(props: NarrowingProps): React.JSX.Element {
           <View key={group.label}>
             <Text style={styles.group}>{groupHeading(group.label, group.rows.length)}</Text>
             {group.rows.map((row) => (
-              <PlantCard
-                key={row.crop.slug}
-                onGrowAnyway={group.offersGrowing ? props.onGrowAnyway : null}
-                row={row}
-                rule={group.rule}
-              />
+              <PlantCard choice={group.choice} key={row.crop.slug} row={row} rule={group.rule} />
             ))}
           </View>
         ),

@@ -149,7 +149,7 @@ function flowWith(picks: readonly string[]): OnboardingHandle {
     takeMatch: vi.fn(),
     toggle: vi.fn(),
     openPlants: vi.fn(),
-    growAnyway: vi.fn(),
+    grow: vi.fn(),
     finish: vi.fn(),
   };
 }

@@ -671,6 +671,19 @@ export function groupHeading(label: string, count: number): string {
 export const GROW_IT_ANYWAY = 'Grow it anyway';
 
 /**
+ * The control on a crop that fits, which says the same thing without the excuse.
+ *
+ * The word the struggling control carries is the word this one must not: there
+ * is nothing here to overrule. The app has already said the crop suits the
+ * place, so all that is left is the gardener saying they want it, and "anyway"
+ * would put an argument in front of a press that has none.
+ *
+ * The captain settled the control itself on 21 August 2026; `PlantCard` in
+ * `screens/onboarding/crops.tsx` records what was decided and why.
+ */
+export const GROW_IT = 'Grow it';
+
+/**
  * The heading over a press of that control the app cannot honour.
  *
  * Eight of the nine struggles are the app's opinion about a garden it has never
