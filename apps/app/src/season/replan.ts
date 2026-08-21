@@ -253,6 +253,7 @@ function rebuiltSeason(input: ReplanInput): Rebuilt {
     ...replayed.days.map((day) => ({
       date: day.date,
       released: day.released.map(toWire),
+      held: day.held,
     })),
   ];
 

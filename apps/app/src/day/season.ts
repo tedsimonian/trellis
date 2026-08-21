@@ -5,6 +5,7 @@ import {
   type Forecast,
   type ForecastDay,
   type GardenSpace,
+  type HeldNote,
   type Planting,
   type ReadinessMark,
   type SpacePurpose,
@@ -41,6 +42,15 @@ export interface SeededDay {
   readonly date: string;
   /** What the engine released into this day, in generation order. */
   readonly released: readonly TaskCandidate[];
+  /**
+   * Why the day did not ask for the rest, in the closed vocabulary and never in
+   * the engine's own words.
+   *
+   * The one field on this shape that needs no reviving, because every date in it
+   * is already a calendar day rather than an instant. `day/held.ts` is what reads
+   * it, and `@trellis/domain`'s `held.ts` says why the set is closed.
+   */
+  readonly held: readonly HeldNote[];
 }
 
 /**
@@ -131,7 +141,7 @@ function reviveCandidate(wire: WireCandidate): TaskCandidate {
 }
 
 function reviveDay(wire: WireSeededDay): SeededDay {
-  return { date: wire.date, released: wire.released.map(reviveCandidate) };
+  return { date: wire.date, released: wire.released.map(reviveCandidate), held: wire.held };
 }
 
 /**

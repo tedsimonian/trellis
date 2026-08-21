@@ -4,8 +4,14 @@ import { describe, expect, it } from 'vitest';
 import type { AnswerLog } from '../record/answers';
 import { REST_REASON_NOTHING_CLOSING, THIS_MONTH, countedLine } from './copy';
 import { buildDay, jobsOn } from './day';
-import type { Season, SeededDay } from './season';
-import { METRIC, candidateOf, seasonOf, type CandidateSpec } from './season.test-helper';
+import type { Season } from './season';
+import {
+  METRIC,
+  candidateOf,
+  seasonOf,
+  type CandidateSpec,
+  type DaySpec,
+} from './season.test-helper';
 
 /** A gardener who has answered nothing yet, which is where most of these start. */
 const NOTHING_ANSWERED: AnswerLog = [];
@@ -551,7 +557,7 @@ function horizonEnd(phrase: string, shownDate: string): string {
 }
 
 /** A season that runs on into two later months, which is where a week-long claim breaks. */
-const LATER_MONTHS: readonly SeededDay[] = [
+const LATER_MONTHS: readonly DaySpec[] = [
   {
     date: '2026-08-09',
     released: [candidateOf({ id: 'job-today', from: '2026-08-09', to: '2026-08-20' })],

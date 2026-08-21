@@ -29,6 +29,9 @@ describe('revalidate', () => {
         crop_slug: 'cherry-tomato',
         planting_id: 'planting-1',
         reason: 'rain is forecast inside the window',
+        // Revalidation reads the generator's own sentence and never the closed
+        // vocabulary, which is a fact for a phone rather than for a cancellation.
+        note: null,
       },
     ];
     const cancelled = revalidate([task()], [], held, DURING_THE_WINDOW);

@@ -71,6 +71,7 @@ import type {
   ClimateCell,
   Forecast,
   GardenSpace,
+  HeldNote,
   TaskCandidate,
   WeeklyTimeBudget,
 } from '@trellis/domain';
@@ -140,6 +141,16 @@ export interface WireReplanAdded {
 export interface WireSeededDay {
   readonly date: string;
   readonly released: readonly WireCandidate[];
+  /**
+   * What the day decided not to ask for, filtered to the closed vocabulary.
+   *
+   * Never the engine's own sentence. A rule that declines writes a reason for a
+   * log, and those are uncapped, ungated, and in one family are the product
+   * admitting a curation hole. Only a value from the set \`@trellis/domain\`'s
+   * \`held.ts\` closes reaches a phone, and a hold with no such value is dropped
+   * rather than carried. See \`SeededDay\` in \`packages/task-engine\`.
+   */
+  readonly held: readonly HeldNote[];
 }
 
 /** The whole seeded season, as the generator wrote it down. */

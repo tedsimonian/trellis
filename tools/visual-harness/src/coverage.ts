@@ -208,6 +208,11 @@ export const WITHOUT_COUNTERPART: readonly Uncounterparted[] = [
   },
   {
     side: 'app',
+    surface: 'garden-waiting',
+    why: 'A crop chosen and waiting on its sowing window, with the two dates under its chip. Every garden the prototype draws is drawn in a season that is already under way, so no card in it holds a bed whose crop the calendar has not reached yet.',
+  },
+  {
+    side: 'app',
     surface: 'garden-crowded',
     why: 'The prototype draws no space that fills the picture. This is twelve beds in one box, which is the only way to see the drawing re-pack into more, smaller columns rather than grow taller.',
   },

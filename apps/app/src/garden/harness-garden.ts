@@ -1,11 +1,13 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   BASE_URGENCY_BY_FAMILY,
+  formatIsoDate,
   type ForecastDay,
+  type HeldNote,
   type StageKey,
   type TaskCandidate,
 } from '@trellis/domain';
-import { SOW_DIRECT_FIELDS } from '@trellis/task-engine';
+import { SOW_DIRECT_FIELDS, sowingOutlookFor } from '@trellis/task-engine';
 import { frostBandFor } from '@trellis/weather/pure';
 
 import { FROST_LOW_C, candidateOf, type CandidateSpec } from '../day/season.test-helper';
@@ -506,6 +508,8 @@ const SPACE_BY_PLANTING: ReadonlyMap<string, string> = new Map(
 function dayAhead(date: string, plantings: readonly string[]): SeededDay {
   return {
     date,
+    // Nothing declined here: this day is written to hold exactly what it names.
+    held: [],
     released: plantings.map((planting) =>
       candidateOf({
         id: `${planting}-${date}`,
@@ -593,7 +597,7 @@ export const HARNESS_SEASON: Season = {
   spaces: GARDEN_SPACES,
   crops: GARDEN_CROPS,
   days: [
-    { date: HARNESS_TODAY, released: OPEN_TODAY.map((spec) => candidateOf(spec)) },
+    { date: HARNESS_TODAY, released: OPEN_TODAY.map((spec) => candidateOf(spec)), held: [] },
     ...Object.entries(AHEAD).map(([date, plantings]) => dayAhead(date, plantings)),
   ],
 };
@@ -883,6 +887,7 @@ export function statusSeason(status: StatusFixture): Season {
             planting: `status-${status}-planting`,
           }),
         ],
+        held: [],
       },
     ],
   };
@@ -1121,5 +1126,96 @@ export const HARNESS_SOWING_SEASON: Season = {
   forecast: { ...loadSeason().forecast, days: [sowingWeather()] },
   spaces: SOWING_SPACES,
   crops: SOWING_CROPS,
-  days: [{ date: HARNESS_TODAY, released: [SOWING_JOB] }],
+  days: [{ date: HARNESS_TODAY, released: [SOWING_JOB], held: [] }],
+};
+
+/**
+ * The crop the waiting garden holds.
+ *
+ * Cantaloupe, because its whole window in this cell is three days: it opens on
+ * 3 May and the last sowing of the year is on 5 May. That is the case
+ * `notSownUntilLine` was widened for on 22 August 2026, so it is the case worth
+ * photographing rather than one where the far date is a formality.
+ */
+const CANTALOUPE = 'cantaloupe';
+
+/** The one bed the waiting garden holds. */
+const WAITING_BED = { id: 'waiting-bed', kind: 'raised_bed', label: 'the melon bed' } as const;
+
+/**
+ * The one space, holding one crop the gardener has chosen and cannot sow yet.
+ *
+ * `planned`, which is what a chosen plant is until it goes in, and it is what
+ * makes the chip read `Cantaloupe to plant`. The sentence under that chip is
+ * what this fixture exists to photograph.
+ */
+const WAITING_SPACE: SpaceFixture = {
+  id: 'waiting-space',
+  name: 'The melon bed',
+  containers: [WAITING_BED],
+  plantings: [
+    {
+      id: 'waiting-planting',
+      container: WAITING_BED.id,
+      crop: CANTALOUPE,
+      status: 'planned',
+    },
+  ],
+};
+
+/** That space, as the non-empty list a season and a garden both take. */
+const WAITING_SPACES: Spaces = [gardenSpaceOf(WAITING_SPACE)];
+
+/** The curated record behind the one crop it plants. */
+const WAITING_CROPS = curatedCropsIn(WAITING_SPACES);
+
+/**
+ * What the engine holds back on this day, derived rather than stated.
+ *
+ * `sowingOutlookFor` is the judgement `sowDirectHold` writes the two dates out
+ * of, so reading it here produces exactly the note a real run would produce and
+ * the picture cannot claim a window the data does not have. A refusal rather
+ * than a fallback, for the reason `curatedFigure` above is one: a fixture that
+ * quietly substituted a date would photograph a sentence no gardener could see.
+ *
+ * @returns The one held reason the day carries.
+ * @throws {Error} When the crop's sowing is not still ahead on the fixture's day.
+ */
+function waitingHold(): HeldNote {
+  const crop = curatedCrop(CANTALOUPE);
+  const outlook = sowingOutlookFor(crop, HARNESS_CLIMATE, HARNESS_CLOCK, 'outdoor');
+  if (outlook.kind !== 'available' || outlook.opens === null || outlook.closes === null) {
+    throw new Error(
+      `The ${CANTALOUPE} record no longer leaves a sowing ahead of ${HARNESS_TODAY}, so the waiting garden has nothing to say. Point the fixture at a crop that does.`,
+    );
+  }
+  return {
+    planting_id: 'waiting-planting',
+    reason: {
+      kind: 'sowing_opens',
+      opens_on: formatIsoDate(outlook.opens),
+      last_sowing_on: formatIsoDate(outlook.closes),
+    },
+  };
+}
+
+/** That garden, with the curated record behind the one crop it plants. */
+export const HARNESS_WAITING_GARDEN: Garden = {
+  spaces: WAITING_SPACES,
+  crops: WAITING_CROPS,
+  climate: HARNESS_CLIMATE,
+};
+
+/**
+ * The season behind it: one day, releasing nothing and holding one sowing back.
+ *
+ * Nothing is released, because the surface is about what the screen says when
+ * there is no job to show: a chip that reads `to plant` and, under it, the two
+ * dates the engine is waiting on.
+ */
+export const HARNESS_WAITING_SEASON: Season = {
+  ...loadSeason(),
+  spaces: WAITING_SPACES,
+  crops: WAITING_CROPS,
+  days: [{ date: HARNESS_TODAY, released: [], held: [waitingHold()] }],
 };

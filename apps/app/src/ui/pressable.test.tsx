@@ -367,6 +367,8 @@ const VIEW: SpaceView = {
   quiet: [],
   quietHeading: QUIET_HEADING,
   quietSentence: 'The soonest wants something on 20 Aug.',
+  // Nothing here is waiting on a sowing: every plant in this fixture is already in.
+  waiting: [],
   specs: [],
   outstanding: 0,
   empty: false,

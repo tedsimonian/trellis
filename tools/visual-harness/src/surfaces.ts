@@ -46,6 +46,12 @@ export type HarnessGarden =
    */
   | 'sowing'
   /**
+   * One bed holding one crop the calendar has not reached yet, so the Garden
+   * tab draws the sentence that says when it will be sown. Nothing in the app's
+   * own garden waits on a sowing. `harness-garden.ts` says why.
+   */
+  | 'waiting'
+  /**
    * One garden per status, each holding one job, so the day puts that job on
    * the stage on its own. `apps/app/src/garden/harness-garden.ts` says why
    * there are six of them rather than one garden of six jobs.
@@ -955,6 +961,20 @@ export const APP_SURFACES: readonly AppSurface[] = [
     drawnWhen: GARDEN_ROW.backBeds,
     steps: ['Garden', GARDEN_ROW.backBeds],
     fixtureGarden: 'prototype',
+  },
+  {
+    name: 'garden-waiting',
+    summary: 'Garden, one crop chosen and waiting: the two dates its sowing is between.',
+    signedIn: true,
+    titledWhen: 'Garden',
+    // The sentence itself, which is the whole of what this surface is for. It
+    // is the crop shortlist's own line, said on the Garden tab about a crop
+    // already chosen, and `held/spoken.ts` is the one place either surface takes
+    // it from. The dates are the fixture's own, so the claim stops at the part
+    // `onboarding/copy.ts` holds as a literal.
+    drawnWhen: 'I will not sow it until',
+    steps: ['Garden'],
+    fixtureGarden: 'waiting',
   },
   {
     name: 'garden-count',

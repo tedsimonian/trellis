@@ -506,16 +506,20 @@ export const REST_SENTENCE = 'Nothing needs you today.';
  * the engine holds and that neither is generated, so the app states the half it
  * holds and says nothing where it holds nothing.
  *
- * **The rain half is not reachable today and must not be approximated.** It is a
- * measured rainfall behind a job the engine decided not to raise, and neither of
- * those survives into the app: `replaySeason` in `packages/task-engine` drops
- * `DayOutcome.held`, so the season the phone carries holds released candidates
- * and nothing about what was withheld or why, and the forecast it carries starts
- * on the day the season was built and so holds no weather that has already
- * happened. Inferring the sentence from the crop records instead would be a
- * second copy of the watering rule on the device, drifting away from the first.
- * Carrying the holds onto the wire is what would answer it, and that is a slice
- * rather than a line.
+ * **The rain half is still not reachable, and the reason changed on 21 August
+ * 2026.** The hold itself now arrives: `replaySeason` keeps the day's held
+ * reasons, the wire carries them, and `held/spoken.ts` is the one table that
+ * turns one into a sentence. What does not arrive is the fact the design system
+ * wrote the sentence about. The card says both halves are facts the engine
+ * holds and names this one "a measured rainfall", and the engine holds no such
+ * thing: `waterFacts` counts the rain over `forecast.days.slice(0, cadence)`
+ * from the day being planned, so what stopped the watering is rain that is
+ * forecast and still ahead of the gardener rather than rain that fell on
+ * Monday. Saying the published sentence off that fact would tell somebody it had
+ * already rained on a day it had not, and writing a different one here would be
+ * coining product copy on the most common day in the product. So the app carries
+ * `rain_covers_watering` and stays silent about it until the design system
+ * publishes the sentence for the fact the engine actually holds.
  */
 export const REST_REASON_NOTHING_CLOSING = 'Nothing has a window closing this week.';
 
