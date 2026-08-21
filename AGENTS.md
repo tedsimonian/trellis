@@ -2,10 +2,12 @@
 
 A gardening assistant that tells one gardener what to do in their own garden this week, from curated crop data and real local weather.
 
-At this point the repository holds slices 1 to 4 of the build plan: the monorepo and migrations, the enumeration catalogue and crop schema, climate and weather, and a command line season simulator.
-`apps/app` is pulled forward out of that order: it is the phone app shell, Google sign-in, onboarding, four tabs, a Tasks screen drawn on real engine output, and a Garden tab that draws the gardener's own spaces.
+The repository holds the whole chain the product runs on: the monorepo and its migrations, the enumeration catalogue and crop schema, climate and weather, a command line season simulator, the phone app, the model layer and the scheduled engine.
+`apps/app` is the phone app shell, Google sign-in, onboarding, four tabs, a Tasks screen drawn on real engine output, and a Garden tab that draws the gardener's own spaces.
 A garden holds as many spaces as the gardener describes, and adding one re-plans the whole garden against the one week they said they have.
-There is no AI model and no job scheduler yet, so a gardener's first season is replayed on the device the moment they finish onboarding; see "Onboarding" and "The season the app opens on".
+`packages/agent` is the model layer: a provider registry and router, the review pass over a batch of candidates, and the usage accounting that fills `agent_runs`, which is the whole cost model; see "The model layer" and "Things that are load bearing".
+`apps/engine` is the service that runs a pass on a schedule: three Inngest functions, two of them hourly crons and one on the `trellis/forecast.changed` event, and it is the only thing that writes a row into `tasks`; both crons are stood down in production and run in every other environment, which "The engine" explains.
+The phone still replays a gardener's first season on the device the moment they finish onboarding, because the app does not read a server-planned season yet; see "Onboarding" and "The season the app opens on".
 
 ## Before you branch
 
@@ -923,11 +925,13 @@ It never asks inside the window, because asking would make being on time cost mo
 Nothing draws anything: the platform raises its own dialog, the reason in front of it is the completed job, and a gardener who declines has simply declined.
 A phone with no permission, no network or no project id all end the same way, which is no address on file and nothing sent, and there is no screen anywhere that reports it.
 
-**The screen that switches the daily message off is built and held back by one constant.**
-`DAILY_MESSAGE_SCREEN` in `apps/app/src/you/message-entry.ts` is false, because `component-surfaces.html` draws that row as a statement and no card draws either control behind it.
-The chevron follows the same constant, since a mark promising a destination the app will not open is a control that does not behave.
-The visual harness opens it through a stand-in so both of its states can be photographed; a picture of the You tab still shows the row as a gardener sees it.
-This is the same shape as `garden/add-entry.ts`, and both are staged in `docs/design-requests/`.
+**The screen that switches the daily message off is open, and one constant is what is left of the question.**
+`DAILY_MESSAGE_SCREEN` in `apps/app/src/you/message-entry.ts` has been true since 2026-08-18, which is when `screens-daily-message.html` landed and the screen was rebuilt to it.
+The chevron follows the same answer, because `ui/pick-row.tsx` draws the mark from the handler rather than from a prop, so the row and the screen can never disagree about whether the destination exists.
+It stays a named constant rather than being deleted, so that the day a surface has to be held back again there is a shape that does it.
+`garden/add-entry.ts` is the same shape and is likewise open: `ADD_CARD_AT_ONE_SPACE` is true, per the captain's decision of 13 August 2026.
+**The comment on that constant is the lesson worth carrying**: it described the design system as it stood for five days after the card had already landed, a walkthrough read it as current, and a captain's decision was spent on a question that was already answered.
+A comment or a line here that stands in for the design system is a claim about somebody else's work, and it goes stale without anything failing.
 
 **The Account screen names the build drawing it, and neither figure is written down.**
 The app drew no version anywhere until 2026-08-18, so nothing a gardener or the captain reported from a handset said which code produced it, and a phone sat four days and six builds behind `develop` for a week with nothing on any screen to say so.
@@ -950,6 +954,11 @@ Install it once, then `pnpm app:start` and the phone attaches to this machine ov
 From then on JavaScript changes reload instantly; a change to the native inputs needs another build.
 A new native module is the obvious case, and React Native Skia arrives in build stretch 9b; a bundled font file is the quiet one, because it moves the fingerprint the same way.
 `expo-secure-store` landed as one of these, so the first phone build after it is a rebuild rather than an update, and a development client older than it cannot read a session at all.
+
+**A phone's wireless-debugging address is never written down, because it is wrong the moment it is stored.**
+Android picks a new port every time Wireless debugging is toggled and a new one again for each pairing dialog, so a remembered `host:port` is a stale value that reads as a real one; `.env` carried `ANDROID_DEVICE_ADDR` at a port that had not been the phone's for weeks.
+Find the current one rather than keeping one: `adb devices` for a phone that is already attached, and `dns-sd -B _adb-tls-connect._tcp` or `avahi-browse -rt _adb-tls-connect._tcp` for one announcing itself on the network.
+`scripts/dev-setup.sh` does exactly that and connects to what it finds, which is why it asks nobody to type an address.
 
 **Building the native project here instead writes `apps/app/android`, and the gate ignores that directory on purpose.**
 `npx expo prebuild --platform android` writes it and continuous native generation rebuilds it from `app.config.ts`, so `apps/app/.gitignore` keeps it out of git.
@@ -1078,7 +1087,7 @@ See `docs/licensing.md`.
 
 ## The season the app opens on
 
-There is no scheduler and no task table yet, so `tools/season-seed` stands in for both.
+The engine plans a real season into `tasks` on a schedule, but the app has no reader for one yet, so `tools/season-seed` stands in on the device.
 It runs the real engine over the committed data one day at a time and writes what the validator released into `apps/app/src/generated/seeded-season.ts`.
 Nothing is invented: the same `generateCandidates` and `validateCandidates` the simulator runs produce it, and `pnpm seed:check` refuses an artefact the curated data would not produce today.
 
@@ -1093,7 +1102,9 @@ The retake recipe is on `SEED`, and the planting dates move by the same number o
 
 **The artefact also carries the crop records the garden plants.**
 The Garden tab states what each plant needs to grow in, and every figure on that card is read from a curated record rather than chosen, so the records have to be on the device.
-Only the crops the seeded space actually plants are written, keyed by slug and sorted, because the app has no crop browser and bundling the catalogue would put forty records in the binary to draw four.
+Every curated record is written, keyed by slug and sorted, into `apps/app/src/generated/crop-catalogue.ts`, which is around 700 KB of the bundle for the 35 records `data/crops` holds.
+The seeded space plants four of them, and the other thirty-one are there for onboarding: the shortlist narrows the whole set for one place, and the escape route behind it has to be able to name what was left off, so a subset of the catalogue would be a subset of what a gardener may choose.
+`garden/use-add-planting.ts` and `garden/use-restore.ts` are the other two readers, and both need any crop a gardener has ever planted rather than the seeded four.
 
 **The artefact holds candidates, not tasks.**
 A candidate carries no language, so the app calls `synthesise(candidate, at, units)` on the device and a change to a unit setting re-renders every sentence from the source figures rather than from a stored one.
