@@ -2,7 +2,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { textStyle, useScheme, useThemed } from '../theme';
-import { CloseIcon, PlusIcon } from './icons';
+import { MinusIcon, PlusIcon } from './icons';
 import { Pressable } from './pressable';
 
 /**
@@ -18,11 +18,12 @@ import { Pressable } from './pressable';
  * a control and never a drawn number: a number a gardener cannot change is the
  * product telling them what they have.
  *
- * **The decrement draws the set's own `close` glyph, because the set publishes
- * no minus.** That is exactly what the card draws, and it is the card the
- * screenshot is judged against. The gap is raised in
- * `docs/design-requests/2026-08-13-counted-groups.md` rather than closed here by
- * inventing a glyph.
+ * **The two targets are a pair, `minus` and `plus`.** The set published no
+ * minus until 21 August 2026 and the panel was drawn with `close` on its left
+ * target, which the app followed rather than inventing a glyph; a cross beside a
+ * plus reads as "delete this" beside "add one", so the gap was raised in
+ * `docs/design-requests/2026-08-13-counted-groups.md` and the captain answered
+ * it by giving the set the glyph.
  */
 
 /**
@@ -172,7 +173,7 @@ export function CountedField({
   const styles = useThemed(THEMES);
   return (
     <View style={styles.field}>
-      <StepTarget disabled={fewerDisabled} glyph={CloseIcon} label={fewerLabel} onPress={onFewer} />
+      <StepTarget disabled={fewerDisabled} glyph={MinusIcon} label={fewerLabel} onPress={onFewer} />
       <View
         accessibilityLabel={`${String(value)} ${noun}`}
         accessibilityLiveRegion="polite"
