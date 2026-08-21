@@ -1,5 +1,6 @@
 import { formatMeasurement, type Measurement, type UnitPreferences } from '@trellis/domain';
 
+import { dayAndShortMonth } from '../day/calendar';
 import { countWord, countWordCapitalised } from '../day/copy';
 import { bearingFromDegrees } from '../onboarding/answers';
 import { BEARING_WORD } from '../onboarding/copy';
@@ -658,6 +659,35 @@ export function tallyPlanned(cropName: string): string {
 export function plantChip(cropName: string, count: number, state: GroupState): string {
   if (state === 'planned') return tallyPlanned(cropName);
   return state === 'sown' ? `${cropName} sown` : `${cropName} ${String(count)}`;
+}
+
+/**
+ * What one batch of a crop is called where a bed is carrying several of them.
+ *
+ * The chip's own three forms say what a crop is and how far it has got, which
+ * is all a bed with one sowing of each crop needs. A bed carrying nine
+ * successions of radish got nine rows all reading `Radish 40`, which is the list
+ * refusing to answer the only question it is there to answer.
+ *
+ * **The day it went in is what a batch is called**, because it is the fact the
+ * gardener themselves supplied and the one the succession card already speaks
+ * in: the card that put the batch there says "The last one went in 10 days ago",
+ * and the diary files it against that same day. A number would name the batch by
+ * a position in a list nobody can see, and a word like "second" would be wrong
+ * the moment an earlier batch is pulled.
+ *
+ * The ordinal is the fallback and nothing more. A batch the gardener has chosen
+ * and not yet sown has no day to be named by, and two of those in one bed would
+ * otherwise read identically.
+ *
+ * @param chip - What the chip says about the crop on its own.
+ * @param sownOn - The day the batch went in, absent where it has not.
+ * @param ordinal - Which batch of its crop in that container this is, from one.
+ * @returns The chip, with the batch named.
+ */
+export function batchChip(chip: string, sownOn: string | undefined, ordinal: number): string {
+  if (sownOn === undefined) return `${chip}, batch ${String(ordinal)}`;
+  return `${chip}, sown ${dayAndShortMonth(sownOn)}`;
 }
 
 /**

@@ -1,5 +1,5 @@
 import { tokens } from '@trellis/design-tokens';
-import type { ContainerKind } from '@trellis/domain';
+import type { ContainerKind, PlantingStatus, StageKey } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { containerCaption } from './copy';
@@ -40,7 +40,7 @@ const CARD_HEIGHT = 230;
 const CROPS = cropsOf([cropOf('radish', 'Radish', 'root'), cropOf('tomato', 'Tomato', 'fruiting')]);
 
 /** A bed with a given number of one crop standing in it, at a given stage. */
-function bedOf(plants: number, stage: 'seedling' | 'harvest' = 'seedling'): PlotScene {
+function bedOf(plants: number, stage: StageKey = 'seedling'): PlotScene {
   const space = gardenSpaceOf({
     id: 'space',
     containers: [{ id: 'bed' }],
@@ -212,9 +212,13 @@ describe('plotScene', () => {
   });
 
   it('overflows a full-grown glyph past its cell, which is what closes a canopy', () => {
-    const growing = bedOf(6, 'seedling').containers[0]?.glyphs[0]?.size ?? 0;
+    // Against `vegetative` and not against `seedling`, because the mature scale
+    // is measured from the size a plant is drawn at on the last rung before it
+    // matures. Radish's own climbing spine is sown, germinated, seedling then
+    // vegetative, and every rung below the last is drawn smaller.
+    const grown = bedOf(6, 'vegetative').containers[0]?.glyphs[0]?.size ?? 0;
     const ready = bedOf(6, 'harvest').containers[0]?.glyphs[0]?.size ?? 0;
-    expect(ready).toBeCloseTo(growing * tokens.renderRule.plotMatureScale);
+    expect(ready).toBeCloseTo(grown * tokens.renderRule.plotMatureScale);
   });
 
   it('emits rows back to front, so an overlap reads as depth', () => {
@@ -714,5 +718,95 @@ describe('a tray, which is the container the cards and the vocabulary disagree a
       sill.containers[0]?.y ?? 0,
       sill.containers[0]?.y ?? 0,
     ]);
+  });
+});
+
+/**
+ * A bed carrying several batches of one crop, each at its own stage.
+ *
+ * Walkthrough 7's finding 5: a succession bed on 15 September drew nine batches
+ * of radish at one size, so the succession card's own success criterion, "the
+ * bed is carrying two batches at different sizes", was true of the garden and
+ * invisible on the screen that draws it.
+ *
+ * @param stages - Where each batch stands on its own spine, oldest first.
+ * @param status - What has become of them all, where a test is about a picked bed.
+ * @returns The scene.
+ */
+function successionBedOf(
+  stages: readonly StageKey[],
+  status: PlantingStatus = 'active',
+): PlotScene {
+  const space = gardenSpaceOf({
+    id: 'space',
+    containers: [{ id: 'bed' }],
+    plantings: stages.map((stage, index) => ({
+      id: `batch-${String(index)}`,
+      container: 'bed',
+      crop: 'radish',
+      quantity: 1,
+      stage,
+      status,
+    })),
+  });
+  return plotScene({ space, plants: plantsByContainer(space, CROPS), asking: QUIET });
+}
+
+/** Every size one scene draws a plant at, without repeats. */
+function sizesDrawn(scene: PlotScene): readonly number[] {
+  return [...new Set(scene.containers.flatMap((one) => one.glyphs.map((glyph) => glyph.size)))];
+}
+
+describe('a bed carrying several batches of one crop', () => {
+  it('draws each batch at the size its own stage has earned', () => {
+    // The measured fault: with two sizes to choose from, every one of these
+    // landed on the same side of the same question and the bed drew flat.
+    const scene = successionBedOf(['harvest', 'vegetative', 'seedling', 'germinated', 'sown']);
+
+    expect(sizesDrawn(scene)).toHaveLength(5);
+  });
+
+  it('draws them in the order the batches were sown, largest first', () => {
+    const sizes =
+      successionBedOf(['vegetative', 'seedling', 'germinated', 'sown']).containers[0]?.glyphs.map(
+        (glyph) => glyph.size,
+      ) ?? [];
+
+    expect(sizes).toStrictEqual([...sizes].sort((left, right) => right - left));
+  });
+
+  it('tells a batch that has finished from one still growing', () => {
+    // 15 September in the committed succession bed: everything picked but the
+    // last sowing. Two sizes is exactly what the card's own criterion asks for.
+    const picked = successionBedOf(['harvest', 'harvest', 'harvest'], 'harvested');
+    const growing = successionBedOf(['vegetative']);
+
+    expect(sizesDrawn(picked)).toHaveLength(1);
+    expect(sizesDrawn(growing)[0]).toBeGreaterThan(sizesDrawn(picked)[0] ?? 0);
+  });
+
+  it('never draws a rung under the size growth stages stop being legible at', () => {
+    const scene = successionBedOf(Array.from({ length: 12 }, () => 'sown'));
+
+    for (const size of sizesDrawn(scene)) {
+      expect(size).toBeGreaterThanOrEqual(tokens.renderRule.plotGlyphMinSize);
+    }
+  });
+
+  it('leaves the last rung before a plant matures where it has always been', () => {
+    // The anchor the whole ladder hangs off: the last climbing stage is drawn at
+    // exactly what its cell offers, which is the one size the drawing had for
+    // every growing plant before the ladder existed. Read off the mature glyph,
+    // which is the other figure the design system already fixes.
+    const ready = successionBedOf(['harvest']).containers[0]?.glyphs[0]?.size ?? 0;
+    const grown = successionBedOf(['vegetative']).containers[0]?.glyphs[0]?.size ?? 0;
+
+    expect(ready).toBeCloseTo(grown * tokens.renderRule.plotMatureScale);
+  });
+
+  it('stands a planting site on the rung the seed that replaces it will take', () => {
+    const site = successionBedOf(['sown'], 'planned').containers[0]?.glyphs[0]?.size ?? 0;
+
+    expect(successionBedOf(['sown']).containers[0]?.glyphs[0]?.size).toBeCloseTo(site);
   });
 });

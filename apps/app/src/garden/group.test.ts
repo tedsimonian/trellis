@@ -118,9 +118,11 @@ describe('plantGroups', () => {
         { id: 'next', container: 'bed', crop: 'radish', quantity: 40, status: 'planned' },
       ],
     });
+    // Two sowings of one crop in one bed, so each chip names its own batch: the
+    // day the first went in, and the ordinal for the one that has no day yet.
     expect(plantGroups(space, CROPS).map((group) => group.label)).toStrictEqual([
-      'Radish 6',
-      'Radish to plant',
+      'Radish 6, sown 19 Mar',
+      'Radish to plant, batch 2',
     ]);
   });
 });
@@ -177,5 +179,50 @@ describe('the three counts stay three counts', () => {
     expect(gardenCaps([after], free).plantings).toStrictEqual(gardenCaps([before], free).plantings);
     // And the drawing does move, because that count asks a different question.
     expect(plantGroups(after, CROPS)[0]?.count).toBe(40);
+  });
+});
+
+describe('a bed carrying several batches of one crop', () => {
+  it('names every batch by the day it went in', () => {
+    // Walkthrough 7's finding 5: nine sowings of radish in one bed, and nine
+    // rows all reading `Radish 1`, which is the list refusing to answer what is
+    // in the bed.
+    const sownOn = ['2027-04-15', '2027-05-15', '2027-06-10', '2027-07-03'];
+    const space = gardenSpaceOf({
+      id: 'space',
+      containers: [{ id: 'bed' }],
+      plantings: sownOn.map((day, index) => ({
+        id: `batch-${String(index)}`,
+        container: 'bed',
+        crop: 'radish',
+        quantity: 6,
+        startedOn: day,
+      })),
+    });
+
+    expect(plantGroups(space, CROPS).map((group) => group.label)).toStrictEqual([
+      'Radish 6, sown 15 Apr',
+      'Radish 6, sown 15 May',
+      'Radish 6, sown 10 Jun',
+      'Radish 6, sown 3 Jul',
+    ]);
+  });
+
+  it('says nothing about batches where a crop stands alone in its container', () => {
+    const space = gardenSpaceOf({
+      id: 'space',
+      containers: [{ id: 'bed' }, { id: 'pot' }],
+      plantings: [
+        { id: 'in-bed', container: 'bed', crop: 'radish', quantity: 6 },
+        { id: 'in-pot', container: 'pot', crop: 'radish', quantity: 2 },
+      ],
+    });
+
+    // One radish in the bed and one in the pot are two places rather than two
+    // batches, so neither chip is qualified.
+    expect(plantGroups(space, CROPS).map((group) => group.label)).toStrictEqual([
+      'Radish 6',
+      'Radish 2',
+    ]);
   });
 });

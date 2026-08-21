@@ -114,6 +114,8 @@ export interface PlantingFixture {
   readonly quantity?: number;
   readonly status?: PlantingStatus;
   readonly stage?: StageKey;
+  /** The day it went in, where a test is about telling two batches apart. */
+  readonly startedOn?: string;
 }
 
 /** What a test says about one space. */
@@ -222,7 +224,10 @@ export function gardenSpaceOf(spec: SpaceFixture): GardenSpace {
       // `plantingSchema`. A fixture that gave one a start date would be a
       // planting the product cannot produce, and it would hide the reader that
       // asks whether a seed has gone in.
-      started_on: (planting.status ?? 'active') === 'planned' ? undefined : '2027-03-19',
+      started_on:
+        (planting.status ?? 'active') === 'planned'
+          ? undefined
+          : (planting.startedOn ?? '2027-03-19'),
       planting_year_index: 1,
     })),
   });

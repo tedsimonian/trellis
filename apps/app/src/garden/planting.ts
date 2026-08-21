@@ -1,7 +1,7 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { GardenSpace, LeafTone, PlantArchetype, Planting } from '@trellis/domain';
 
-import { drawnStateOf, isFullGrown, isInTheGround, type DrawnState } from './stage';
+import { drawnStateOf, growthShareOf, isFullGrown, isInTheGround, type DrawnState } from './stage';
 
 /**
  * The plants in a garden, as the drawing needs them.
@@ -32,6 +32,15 @@ export interface GlyphPlant {
   readonly state: DrawnState;
   /** True where the glyph is drawn past its cell, which is what closes a canopy. */
   readonly fullGrown: boolean;
+  /**
+   * How far along its crop's own spine this planting has climbed, as a share.
+   *
+   * What lets a bed carrying nine batches of one crop draw them at nine
+   * different sizes rather than at one. It travels here beside the two colours
+   * for the same reason they do: it is read off the curated record and the
+   * planting together, and the scene must not have to join them again.
+   */
+  readonly growth: number;
 }
 
 /**
@@ -59,6 +68,10 @@ function plantsOf(planting: Planting, crop: CropRecord | undefined): readonly Gl
     cropPart: crop.appearance.crop_part,
     state,
     fullGrown: isFullGrown(state),
+    growth: growthShareOf(
+      planting,
+      crop.stages.map((stage) => stage.stage_key),
+    ),
   };
   return Array.from({ length: planting.quantity }, () => plant);
 }
@@ -74,15 +87,61 @@ export function plantsByContainer(
   space: GardenSpace,
   crops: ReadonlyMap<string, CropRecord>,
 ): ReadonlyMap<string, readonly GlyphPlant[]> {
-  const byContainer = new Map<string, GlyphPlant[]>();
+  const byContainer = new Map<string, GlyphPlant[][]>();
   for (const planting of space.plantings) {
     const plants = plantsOf(planting, crops.get(planting.crop_slug));
     if (plants.length === 0) continue;
     const held = byContainer.get(planting.container_id) ?? [];
-    held.push(...plants);
+    held.push([...plants]);
     byContainer.set(planting.container_id, held);
   }
-  return byContainer;
+  return new Map([...byContainer].map(([id, plantings]) => [id, batchesTakeTurns(plantings)]));
+}
+
+/**
+ * The plants of one container, with the batches of a crop taking turns.
+ *
+ * The scene draws at most `plotMaxGlyphsPerContainer` plants and takes them off
+ * the front of this list, so the order decides which plantings the picture is
+ * of. Laid out one planting after another, a bed carrying nine sowings of forty
+ * radish drew twelve plants and every one of them belonged to the first sowing:
+ * the eight batches behind it were in the data, in the chips and in the diary,
+ * and nowhere in the drawing of the bed they were standing in.
+ *
+ * Turns are taken **within a crop and never across one**, so the picture still
+ * holds exactly as many of each crop as it always did and a bed with one sowing
+ * of each is laid out exactly as it was. What changes is only which sowings of
+ * one crop the cap spends its places on, which is the difference between a
+ * picture of a bed and a picture of its first row.
+ *
+ * @param plantings - The plants of each planting, in the order they were made.
+ * @returns All of them, with each crop's batches interleaved.
+ */
+function batchesTakeTurns(plantings: readonly (readonly GlyphPlant[])[]): readonly GlyphPlant[] {
+  const byCrop = new Map<string, (readonly GlyphPlant[])[]>();
+  for (const plants of plantings) {
+    const crop = plants[0]?.cropName ?? '';
+    byCrop.set(crop, [...(byCrop.get(crop) ?? []), plants]);
+  }
+  return [...byCrop.values()].flatMap(inTurn);
+}
+
+/**
+ * One crop's batches, dealt round by round rather than one after another.
+ *
+ * @param batches - The plants of each batch of one crop, oldest first.
+ * @returns All of them, one from each batch in turn.
+ */
+function inTurn(batches: readonly (readonly GlyphPlant[])[]): readonly GlyphPlant[] {
+  const deepest = Math.max(...batches.map((batch) => batch.length));
+  const dealt: GlyphPlant[] = [];
+  for (let round = 0; round < deepest; round += 1) {
+    for (const batch of batches) {
+      const plant = batch[round];
+      if (plant !== undefined) dealt.push(plant);
+    }
+  }
+  return dealt;
 }
 
 /** How many plants a space holds, split by whether they are really there. */
