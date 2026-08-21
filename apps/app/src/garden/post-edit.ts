@@ -15,15 +15,16 @@ import type {
   SetPlantingCountCall,
   SetPlantingCoverCall,
   SetPlantingSownCall,
+  SetJobDoneCall,
   SetSpaceNameCall,
   SetSpacePurposeCall,
   SetSupplyMarkCall,
 } from './publish-edit';
 
 /**
- * The nine calls a change to a garden makes, against the real database.
+ * The ten calls a change to a garden makes, against the real database.
  *
- * All nine are `SECURITY DEFINER` functions that take the profile from the
+ * All ten are `SECURITY DEFINER` functions that take the profile from the
  * session, because the signed-in role holds no UPDATE privilege on
  * `garden_spaces`, `containers` or `plantings` at all. The phone therefore does not write a
  * row; it names one and the function decides, checking in the same statement
@@ -35,12 +36,13 @@ import type {
  * nothing here that a builder in `@trellis/db/garden` already describes and
  * nothing that could drift from it; see
  * `0022_changing_a_bed_and_its_plants.sql`, `0023_a_seed_in_the_ground.sql`,
- * `0024_how_a_planting_was_started.sql`, `0025_what_a_gardener_calls_a_bed.sql`
- * and `0026_what_a_plant_looks_like.sql`.
+ * `0024_how_a_planting_was_started.sql`, `0025_what_a_gardener_calls_a_bed.sql`,
+ * `0026_what_a_plant_looks_like.sql` and
+ * `0030_a_job_done_once_stays_done.sql`.
  */
 
 /**
- * How long any of the seven may take before it is abandoned.
+ * How long any of the ten may take before it is abandoned.
  *
  * The same ten seconds the garden write, the plant write and the town lookup are
  * given, because all of them are one round trip to the same hosted service over
@@ -250,6 +252,36 @@ export const postPlantingEnded: EndPlantingCall = async (
       p_planting: plantingId,
       p_status: status,
       p_on: endedAt,
+    })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+/**
+ * Tells the account that one job that only ever happens once is finished.
+ *
+ * The answer that stops a staking or a thinning card being written again. Driving
+ * a stake in changes nothing any rule reads, so `rejectForSettled` consults this
+ * record and nothing else; a record that stayed on the handset let a sign-out or
+ * a reinstall put the same card back on the list every seven days until the
+ * season ended. The day the gardener says the work happened, as the calendar day
+ * the column holds; see `0030_a_job_done_once_stays_done.sql`.
+ *
+ * @param plantingId - The `plantings` row, by the identity the database minted.
+ * @param templateId - The template the answered card was written from.
+ * @param doneOn - The day the work happened, as `YYYY-MM-DD`.
+ * @returns Whatever Supabase said about it.
+ */
+export const postJobDone: SetJobDoneCall = async (
+  plantingId: string,
+  templateId: string,
+  doneOn: string,
+) => {
+  const { error } = await supabase
+    .rpc('set_job_done', {
+      p_planting: plantingId,
+      p_template: templateId,
+      p_done_on: doneOn,
     })
     .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
   return { error };

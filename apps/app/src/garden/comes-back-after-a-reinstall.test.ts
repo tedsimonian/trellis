@@ -3,6 +3,7 @@ import { createProbeDatabase } from '@trellis/db';
 import {
   jobDoneOn,
   readinessMarkFor,
+  withJobDone,
   withSupplyMark,
   type ClimateCell,
   type Forecast,
@@ -25,14 +26,12 @@ import {
 } from '../onboarding/publish';
 import { plantingFor } from './add-planting';
 import { settleHandset, type ClaimSteps } from './claim';
-import { editsOwed, knownAfter, NOTHING_PUBLISHED } from './edits';
+import { editsOwed, knownAfter, NOTHING_PUBLISHED, type GardenEdit } from './edits';
 import { curatedCrop, gardenSpaceOf } from './garden.test-helper';
 import {
   accountNamesIn,
   claimedBy,
-  mintedFor,
   placeFor,
-  plantingIdentityFor,
   withAccountName,
   withoutAccountName,
   withSpaceIdentity,
@@ -48,6 +47,7 @@ import {
   type SetContainerLabelCall,
   type SetPlantingCountCall,
   type SetPlantingCoverCall,
+  type SetJobDoneCall,
   type SetSupplyMarkCall,
   type SetPlantingSownCall,
   type SetSpaceNameCall,
@@ -83,7 +83,7 @@ import {
  * the garden which came back can be added to. Nothing here restates a rule any
  * of them holds.
  *
- * **Ten cases.** A phone that has never seen the garden. A gardener who has
+ * **Twelve blocks.** A phone that has never seen the garden. A gardener who has
  * none. A phone that already holds it. A phone holding somebody else's. A read
  * that did not happen, which must never look like a gardener with no garden.
  * A whole bed described after setting up, which is the one a gardener adds
@@ -92,9 +92,12 @@ import {
  * row rather than add one. The seed the gardener put in the ground, which
  * moves a row nothing else in the product has ever moved. Where that seed
  * went, which is the one answer that appears on a row rather than moving on
- * it, because nothing knew it when the row was written. And what the gardener
+ * it, because nothing knew it when the row was written. What the gardener
  * calls a bed, which is the one answer that moves a column the phone recognises
- * the bed by, so the older name has to travel with it.
+ * the bed by, so the older name has to travel with it. What they already have
+ * for a plant. And a job that only ever happens once being finished, which
+ * nothing but a send can establish either and which is what stops a stake
+ * settled on one handset being asked for again on the next.
  *
  * The garden set up with no network at all is deliberately not here. That
  * garden never reached the database, so no read can find it, and catching it up
@@ -257,13 +260,31 @@ function advanceStageOver(db: ProbeDatabase): AdvancePlantingStageCall {
   };
 }
 
-/** `set_planting_raised_under_cover`, called the way the phone calls it. */
+/** `set_supply_mark`, called the way the phone calls it. */
 function setMarkOver(db: ProbeDatabase): SetSupplyMarkCall {
   return async (plantingId, supply, mark) => {
     await db.query(`SELECT set_supply_mark($1::uuid, $2::supply_kind, $3::readiness_mark);`, [
       plantingId,
       supply,
       mark,
+    ]);
+    return { error: null };
+  };
+}
+
+/**
+ * `set_job_done`, called the way the phone calls it.
+ *
+ * A `date` and not a `timestamptz`, which is the one thing that tells this call
+ * apart from the three around it: the day the gardener says the work happened
+ * travels as itself.
+ */
+function setJobDoneOver(db: ProbeDatabase): SetJobDoneCall {
+  return async (plantingId, templateId, doneOn) => {
+    await db.query(`SELECT set_job_done($1::uuid, $2::text, $3::date);`, [
+      plantingId,
+      templateId,
+      doneOn,
     ]);
     return { error: null };
   };
@@ -708,6 +729,7 @@ function unreachable(device: Device): EditWriteSteps {
     setStage: refused,
     setCover: refused,
     setMark: refused,
+    setJobDone: refused,
     setEnded: refused,
   };
 }
@@ -765,6 +787,7 @@ function editStepsOver(db: ProbeDatabase, device: Device): EditWriteSteps {
     setStage: advanceStageOver(db),
     setCover: setCoverOver(db),
     setMark: setMarkOver(db),
+    setJobDone: setJobDoneOver(db),
     setEnded: setEndedOver(db),
   };
 }
@@ -848,34 +871,43 @@ async function restoredSpace(name: string): Promise<GardenSpace> {
 }
 
 /**
- * `set_job_done`, called on the plant the database knows rather than the one the
- * device named.
+ * The gardener answering a card that only ever happens once, all the way to the
+ * account.
  *
- * The function directly, and it is the one call in this file that is not made
- * through a module of the app's own. Nothing in `apps/app` publishes a finished
- * one-time job yet: `season/once.ts` folds the answer into the season the device
- * holds and `garden/edits.ts` states no edit of that kind, so there is no phone
- * write path to drive. What is being proved here is the read, and the read has
- * to be given a row that a real write would have left.
+ * Through the app's own modules and nothing else. `withJobDone` is the fold
+ * `season/once.ts` makes into the season the device holds, `editsOwed` is what
+ * notices the account has not heard it, and `publishEdits` is the send. Until
+ * 21 August 2026 there was no such road: `garden/edits.ts` stated no edit of
+ * that kind, so this helper called `set_job_done` directly and what it proved
+ * was only that the read worked.
  *
- * @param device - The handset, for what the database calls the plant.
- * @param spaceId - The device's own name for the bed the plant stands in.
- * @param plantingId - The device's own name for the plant.
+ * @param device - The handset the answer is given on.
+ * @param space - The bed as the account already holds it.
+ * @param planting - The one plant the work was done to.
  * @param templateId - The template the answered card was written from.
  * @param on - The day the work happened.
- * @throws {Error} When this handset cannot name the plant to the database.
+ * @returns The garden the device now holds, and what reached the account.
  */
 async function settleJob(
   device: Device,
-  spaceId: string,
-  plantingId: string,
+  space: GardenSpace,
+  planting: Planting,
   templateId: string,
   on: string,
-): Promise<void> {
-  const minted = mintedFor(device.held().spaces, spaceId);
-  const planted = minted === null ? null : plantingIdentityFor(minted, plantingId);
-  if (planted === null) throw new Error('This handset cannot name that plant to the database.');
-  await db.query(`SELECT set_job_done($1::uuid, $2::text, $3::date);`, [planted, templateId, on]);
+): Promise<{ readonly held: GardenSpace; readonly sent: readonly GardenEdit[] }> {
+  const held: GardenSpace = {
+    ...space,
+    plantings: space.plantings.map((one) =>
+      one.id === planting.id ? withJobDone(one, templateId, on) : one,
+    ),
+  };
+  const owed = editsOwed([held], knownAfter([space], NOTHING_PUBLISHED, []));
+  const sent = await publishEdits(editStepsOver(db, device), {
+    spaces: [held],
+    cellKey: CELL.cell_key,
+    edits: owed,
+  });
+  return { held, sent };
 }
 
 beforeAll(async () => {
@@ -1665,7 +1697,11 @@ describe('a job that only ever happens once', () => {
 
     const phone = deviceOver(db);
     await setUpGarden(db, phone, space);
-    await settleJob(phone, space.id, chosen.id, STAKE_TEMPLATE, THE_DAY_IT_WENT_IN);
+    const answered = await settleJob(phone, space, chosen, STAKE_TEMPLATE, THE_DAY_IT_WENT_IN);
+    // One answer and one send. The fold puts a row on the plant and nothing
+    // else about the garden moved, so this is the whole of what the account
+    // had not heard.
+    expect(answered.sent.map((edit) => edit.kind)).toStrictEqual(['jobDone']);
 
     phone.reinstall();
     expect(await settleHandset(phone.claim, gardenerA)).toBe('kept');
@@ -1693,13 +1729,54 @@ describe('a job that only ever happens once', () => {
 
     const phone = deviceOver(db);
     await setUpGarden(db, phone, space);
-    await settleJob(phone, space.id, chosen.id, STAKE_TEMPLATE, A_FORTNIGHT_BEFORE);
+    await settleJob(phone, space, chosen, STAKE_TEMPLATE, A_FORTNIGHT_BEFORE);
 
     phone.reinstall();
     expect(await settleHandset(phone.claim, gardenerA)).toBe('kept');
     const restored = await restoredSpace(space.name);
     expect(restored.plantings.map((held) => held.jobs_done)).toStrictEqual([
       [{ template_id: STAKE_TEMPLATE, on: A_FORTNIGHT_BEFORE }],
+    ]);
+  });
+
+  it('asks for the stake again when the answer never left the handset', async () => {
+    // The failure the send exists to stop, proved rather than described. The
+    // gardener answers the card on a phone with no signal at all: the fold
+    // stands on their own garden, so this handset never asks again, and the
+    // account hears nothing. A second handset then loads the garden fresh, with
+    // no fold of its own anywhere in it, and is handed the same card back.
+    await signIn(db, gardenerA);
+    const space = spaceOf('space-staked-offline', 'The bed staked with no signal');
+    const [chosen] = space.plantings;
+    if (chosen === undefined) throw new Error('The bed was set up holding no plant.');
+
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, space);
+    const held: GardenSpace = {
+      ...space,
+      plantings: [withJobDone(chosen, STAKE_TEMPLATE, THE_DAY_IT_WENT_IN)],
+    };
+    const owed = editsOwed([held], knownAfter([space], NOTHING_PUBLISHED, []));
+    expect(owed.map((edit) => edit.kind)).toStrictEqual(['jobDone']);
+    const sent = await publishEdits(unreachable(phone), {
+      spaces: [held],
+      cellKey: CELL.cell_key,
+      edits: owed,
+    });
+    expect(sent).toStrictEqual([]);
+
+    // The gardener's own garden keeps the answer whatever the network did, which
+    // is the decision this file holds: a send that did not land leaves the fold
+    // standing and the answer owed, so nobody is asked twice on the handset they
+    // answered on merely because they were out of signal.
+    expect(held.plantings.map((one) => oneTimeJobIsDone(one, 'support'))).toStrictEqual([true]);
+
+    phone.reinstall();
+    expect(await settleHandset(phone.claim, gardenerA)).toBe('kept');
+    const restored = await restoredSpace(space.name);
+    expect(restored.plantings.map((one) => one.jobs_done)).toStrictEqual([[]]);
+    expect(restored.plantings.map((one) => oneTimeJobIsDone(one, 'support'))).toStrictEqual([
+      false,
     ]);
   });
 

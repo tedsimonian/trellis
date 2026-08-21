@@ -1,4 +1,4 @@
-import type { GardenSpace, SpacePurpose, StageKey } from '@trellis/domain';
+import { withJobDone, type GardenSpace, type SpacePurpose, type StageKey } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -113,6 +113,20 @@ function grown(
       planting.id === plantingId
         ? { ...planting, current_stage_key: stageKey, stage_entered_on: on }
         : planting,
+    ),
+  });
+}
+
+/** The same bed with one job settled on one plant, as `season/once.ts` leaves it. */
+function settled(
+  space: GardenSpace,
+  plantingId: string,
+  templateId: string,
+  on: string,
+): GardenSpace {
+  return moved(space, {
+    plantings: space.plantings.map((planting) =>
+      planting.id === plantingId ? withJobDone(planting, templateId, on) : planting,
     ),
   });
 }
@@ -527,6 +541,100 @@ describe('the stage a plant is standing on', () => {
   });
 });
 
+describe('a job that only ever happens once', () => {
+  /** The template a staking card is written from, which is what the record is keyed on. */
+  const STAKE = 'support.stake';
+
+  /** The template a thinning card is written from, which is the other of the two. */
+  const THIN = 'thin.seedlings';
+
+  /** The day the gardener says the stake went in, which is not the day they said so. */
+  const THE_DAY_IT_WENT_IN = '2027-05-11';
+
+  it('is owed the moment the gardener answers the card', () => {
+    const changed = settled(BED, 'space-1-radish', STAKE, THE_DAY_IT_WENT_IN);
+
+    expect(editsOwed([changed], told([BED]))).toStrictEqual([
+      {
+        kind: 'jobDone',
+        spaceId: 'space-1',
+        plantingId: 'space-1-radish',
+        templateId: STAKE,
+        on: THE_DAY_IT_WENT_IN,
+      },
+    ]);
+  });
+
+  it('carries the day the work happened, not the day the send ran', () => {
+    // A job answered after its window has closed is asked which day it happened
+    // on, so the day on the record is the gardener's own answer.
+    const changed = settled(BED, 'space-1-radish', STAKE, '2027-04-28');
+
+    expect(
+      editsOwed([changed], told([BED]))
+        .filter((edit) => edit.kind === 'jobDone')
+        .map((edit) => edit.on),
+    ).toStrictEqual(['2027-04-28']);
+  });
+
+  it('says nothing about a plant nothing has been done to', () => {
+    expect(
+      editsOwed([BED], NOTHING_PUBLISHED).filter((edit) => edit.kind === 'jobDone'),
+    ).toStrictEqual([]);
+  });
+
+  it('is owed no longer once the send has landed', () => {
+    const changed = settled(BED, 'space-1-radish', STAKE, THE_DAY_IT_WENT_IN);
+    const owed = editsOwed([changed], told([BED]));
+
+    expect(editsOwed([changed], knownAfter([changed], told([BED]), owed))).toStrictEqual([]);
+  });
+
+  it('is still owed where the send did not land', () => {
+    // The whole of why this record is never seeded from the garden: a plant is
+    // written into the account with nothing said about any job, so a phone with
+    // no signal keeps the answer owed and the next launch carries it.
+    const changed = settled(BED, 'space-1-radish', STAKE, THE_DAY_IT_WENT_IN);
+    const known = knownAfter([changed], told([BED]), []);
+
+    expect(editsOwed([changed], known).map((edit) => edit.kind)).toStrictEqual(['jobDone']);
+  });
+
+  it('tells two jobs on one plant apart', () => {
+    // A key of the plant alone would let a stake going in be read as a thinning
+    // already done, which is the shape of the store the supply marks replaced.
+    const both = settled(
+      settled(BED, 'space-1-radish', STAKE, THE_DAY_IT_WENT_IN),
+      'space-1-radish',
+      THIN,
+      '2027-05-18',
+    );
+    const first = editsOwed([both], told([BED])).slice(0, 1);
+
+    expect(editsOwed([both], knownAfter([both], told([BED]), first))).toStrictEqual([
+      {
+        kind: 'jobDone',
+        spaceId: 'space-1',
+        plantingId: 'space-1-radish',
+        templateId: THIN,
+        on: '2027-05-18',
+      },
+    ]);
+  });
+
+  it('settles the one plant the work was done to and never the one beside it', () => {
+    // A stake driven in next to one tomato says nothing whatever about the
+    // tomato beside it, which is why there is no grouping on this road.
+    const changed = settled(BED, 'space-1-radish', STAKE, THE_DAY_IT_WENT_IN);
+
+    expect(
+      editsOwed([changed], told([BED]))
+        .filter((edit) => edit.kind === 'jobDone')
+        .map((edit) => edit.plantingId),
+    ).toStrictEqual(['space-1-radish']);
+  });
+});
+
 describe('knownAfter', () => {
   it('takes the answers of a garden it has never seen without sending them', () => {
     const known = knownAfter([BED], NOTHING_PUBLISHED, []);
@@ -536,6 +644,7 @@ describe('knownAfter', () => {
       sown: {},
       stages: {},
       marks: {},
+      jobsDone: {},
       endings: {},
     });
     expect(editsOwed([BED], known)).toStrictEqual([]);
@@ -551,6 +660,12 @@ describe('knownAfter', () => {
     const changed = sown(BED, 'space-1-radish', SOWN_ON);
 
     expect(knownAfter([changed], NOTHING_PUBLISHED, []).stages).toStrictEqual({});
+  });
+
+  it('never takes a finished one-time job that way either', () => {
+    const changed = settled(BED, 'space-1-radish', 'support.stake', '2027-05-11');
+
+    expect(knownAfter([changed], NOTHING_PUBLISHED, []).jobsDone).toStrictEqual({});
   });
 
   it('leaves an answer that could not be sent still owed', () => {

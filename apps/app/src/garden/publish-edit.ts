@@ -30,12 +30,15 @@ import { mintedForSpace, type SpaceIdentitySteps } from './space-identity';
  * would take a plant out of the account for good.
  *
  * **Nothing here is idempotent and nothing needs to be.** Unlike the writes that
- * add a row, all six of these state what a row now says, so a request that
+ * add a row, every one of these states what a row now says, so a request that
  * timed out and landed anyway costs nothing and a later run carrying the same
  * answer costs nothing either. `set_planting_sown` is the one that had to be
  * built that way rather than being so by nature, and it says why in
- * `0023_a_seed_in_the_ground.sql`. That is why an edit that could not be sent
- * stays owed rather than being abandoned.
+ * `0023_a_seed_in_the_ground.sql`. A finished one-time job is the one that
+ * refuses a second answer outright rather than restating it, because it is a
+ * fact about a day that has already happened; see
+ * `0030_a_job_done_once_stays_done.sql`. That is why an edit that could not be
+ * sent stays owed rather than being abandoned.
  *
  * The rules are here and the calls are passed in, which is the split
  * `publish-planting.ts`, `catch-up.ts` and `restore.ts` all keep.
@@ -130,6 +133,26 @@ export type EndPlantingCall = (
   endedAt: string,
 ) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
 
+/**
+ * Tells `set_job_done` that one job that only ever happens once is finished.
+ *
+ * The day and not the instant, which is where this parts from the three calls
+ * above it. `planting_jobs_done.done_on` is a `date` column, because a garden
+ * day is what the diary files against and what every `elapsed_days` gate counts
+ * from, so the calendar day the gardener answered for travels as itself and
+ * needs none of the timezone reasoning a `timestamptz` column asks for.
+ *
+ * Idempotent by nature rather than by construction: the first answer about a day
+ * that has already happened is the true one, so the function writes
+ * `ON CONFLICT DO NOTHING` and a request that timed out and landed anyway costs
+ * nothing; see `0030_a_job_done_once_stays_done.sql`.
+ */
+export type SetJobDoneCall = (
+  plantingId: string,
+  templateId: string,
+  doneOn: string,
+) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
+
 /** Everything this needs from outside the app, and from the device. */
 export interface EditWriteSteps extends SpaceIdentitySteps {
   readonly setName: SetSpaceNameCall;
@@ -140,6 +163,7 @@ export interface EditWriteSteps extends SpaceIdentitySteps {
   readonly setStage: AdvancePlantingStageCall;
   readonly setCover: SetPlantingCoverCall;
   readonly setMark: SetSupplyMarkCall;
+  readonly setJobDone: SetJobDoneCall;
   readonly setEnded: EndPlantingCall;
   /**
    * Writes down that the account has caught up with what one thing is called.
@@ -272,10 +296,10 @@ async function sendPurpose(
   return landed(await steps.setPurpose(minted.space, purpose));
 }
 
-/** The six answers that are about one plant rather than about the bed. */
+/** The seven answers that are about one plant rather than about the bed. */
 type PlantEdit = Extract<
   GardenEdit,
-  { kind: 'count' | 'sown' | 'cover' | 'stage' | 'mark' | 'ended' }
+  { kind: 'count' | 'sown' | 'cover' | 'stage' | 'mark' | 'jobDone' | 'ended' }
 >;
 
 /** Whichever call one plant's answer is carried by. */
@@ -295,6 +319,12 @@ function callFor(
       return steps.setStage(planting, edit.stageKey, instantFor(edit.on));
     case 'mark':
       return steps.setMark(planting, edit.supply, edit.mark);
+    case 'jobDone':
+      // The day itself, unlike the three around it: the column is a `date`, so
+      // the gardener's own answer about which day the work happened travels as
+      // the day they gave rather than as an instant something has to read a day
+      // back out of.
+      return steps.setJobDone(planting, edit.templateId, edit.on);
     case 'ended':
       return steps.setEnded(planting, edit.status, instantFor(edit.on));
   }
@@ -303,7 +333,7 @@ function callFor(
 /**
  * Sends whichever answer one plant owes, once the account can name the plant.
  *
- * The identity is looked up once for all six, because a plant that nothing on
+ * The identity is looked up once for all seven, because a plant that nothing on
  * this handset can name owes none of them for the same reason.
  *
  * @param steps - The calls.
@@ -369,7 +399,7 @@ async function sendOne(
 }
 
 /**
- * Whichever of the eight one answer is, once the bed it is about has a name.
+ * Whichever of the ten one answer is, once the bed it is about has a name.
  *
  * Split from `sendOne` so that neither carries the whole ladder: the one above
  * is what names the bed, and this is what one answer does with it.
