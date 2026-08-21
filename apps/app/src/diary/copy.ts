@@ -1,10 +1,20 @@
+import { dayAndShortMonth } from '../day/calendar';
+
 /**
  * Every sentence the diary writes, in one file.
  *
- * The entries themselves come from the template catalogue, in the gardener's own
- * units, which is why nothing here writes about a plant. These are the words
- * around them: the title, the chapter headings and what the book says on a day
- * nothing has been filed.
+ * The entries a gardener's own answers release come from the template
+ * catalogue, in the gardener's own units. These are the words around them: the
+ * title, the chapter headings and what the book says on a day nothing has been
+ * filed.
+ *
+ * **One entry is written here rather than by a template, and it is the second
+ * voice.** A plant the season ended without a harvest is not a job anybody did,
+ * so no task was ever written for it and no template can speak for it. The
+ * catalogue that declares the status says the diary is where it has to be
+ * carried: `data/enums/planting_status.yaml` calls `failed` "died or never
+ * produced. Terminal, and the diary must carry why". So the three lines the
+ * design system's failure entry is made of are below, and nowhere else.
  *
  * The register is the design system's diary voice and it is the one place in the
  * product that writes in the past tense and says we. Short sentences, a number
@@ -79,3 +89,54 @@ export const CHANGED_LABEL = 'What we changed';
  * about it, which is the same rule every other line in this file follows.
  */
 export const FIRST_OF_THE_YEAR = 'First of the year';
+
+/**
+ * The headline of the entry that says a plant came to nothing.
+ *
+ * **It states the outcome and never names the plant a failure.**
+ * `voice-rules.html` bans that word by name, and the status behind this line is
+ * a fact about a season rather than a verdict on a gardener: the plants that
+ * reach it are the ones the first autumn frost caught before they came to a
+ * picking, which nobody could have hurried.
+ *
+ * Past tense and no article at the front, which is the register every other
+ * headline in the lane is written in.
+ *
+ * @param cropName - The crop's own name, as a gardener would say it.
+ * @returns The headline.
+ */
+export function nothingCameOf(cropName: string): string {
+  return `Nothing came of the ${cropName}`;
+}
+
+/** What that entry says where the day the plant went in is not on the record. */
+const SEASON_ENDED_FIRST = 'The season ended before there was anything to pick.';
+
+/**
+ * The note under that headline, which is the why the catalogue asks for.
+ *
+ * Two facts and both of them are read off the record: the day the gardener put
+ * it in, and that the season reached its end with the plant short of the stage
+ * its own crop record carries a picking on. Nothing here is estimated and there
+ * is no figure in it, so there is no measurement to render.
+ *
+ * @param sownOn - The day it went in, as `YYYY-MM-DD`, or null where the record
+ *        does not carry one.
+ * @returns The note.
+ */
+export function nothingCameOfNote(sownOn: string | null): string {
+  if (sownOn === null) return SEASON_ENDED_FIRST;
+  return `It went in on ${dayAndShortMonth(sownOn)} and the season ended before there was anything to pick.`;
+}
+
+/**
+ * The rule that changed, which is the third line of the failure entry.
+ *
+ * The design system's card is explicit that this line is what earns the surface
+ * its name, and it has to be a rule the product really changed. This one is:
+ * every generator rule in `packages/task-engine` is gated on a planting still
+ * being active, so the day the season ends a plant is the day the product stops
+ * asking anything of it. Saying so is the difference between a diary and a plant
+ * quietly dropping out of the plan.
+ */
+export const STOPPED_PLANNING_WORK = 'We stopped planning work for it.';

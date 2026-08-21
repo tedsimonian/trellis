@@ -1,5 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { GardenSpace, Planting } from '@trellis/domain';
+import type { GardenSpace, Planting, PlantingStatus } from '@trellis/domain';
 
 import { FORM_BY_KIND, type ContainerForm } from './container-form';
 import { batchChip, plantChip } from './copy';
@@ -35,8 +35,8 @@ import { drawnStateOf, isInTheGround, PLANNED, type DrawnState } from './stage';
  * sowings is how far along they are, and the drawing already shows that.
  */
 
-/** Which of the three things a group's chip is saying about its crop. */
-export type GroupState = 'planned' | 'sown' | 'growing';
+/** Which of the five things a group's chip is saying about its crop. */
+export type GroupState = 'planned' | 'sown' | 'growing' | 'finished' | 'failed';
 
 /** One crop's plants in one container: the unit a tap acts on. */
 export interface PlantGroup {
@@ -49,11 +49,13 @@ export interface PlantGroup {
   /** How many plants of it there are. */
   readonly count: number;
   /**
-   * Chosen and not in yet, seed in the ground, or up.
+   * Chosen and not in yet, seed in the ground, up, or over.
    *
-   * The chip draws all three differently, and `planned` is the one this whole
-   * row exists to stop being silent about: a bed whose crops are all chosen used
-   * to state nothing under its picture at all.
+   * The chip draws all five differently, and two of them are what this row
+   * exists to stop being silent about. `planned` was the first: a bed whose
+   * crops are all chosen used to state nothing under its picture at all.
+   * `failed` is the second: a plant the season ended without a harvest read
+   * exactly like a plant that is thriving until 2026-08-21.
    */
   readonly state: GroupState;
   /** What it is standing in, which is the glyph the chip carries once it is in. */
@@ -113,18 +115,54 @@ export function stepIsSpent(count: number, step: number): boolean {
 }
 
 /**
- * Which of the three things a group's chip says, from what the drawing draws.
+ * What the chip says about a plant whose season is over, by the status that
+ * ended it.
+ *
+ * **The one fact the drawing throws away and the chip has to keep.**
+ * `drawnStateOf` draws all three terminal statuses as `spent` and says why: a
+ * dedicated dead-plant glyph would be the interface passing judgement, so the
+ * difference is left to words. It was then left to no words at all. A chip has
+ * words, and `data/enums/planting_status.yaml` gives it two to tell apart:
+ * `harvested` is "finished and taken" and `failed` is "died or never produced".
+ *
+ * Exhaustive over `PlantingStatus`, so a status added to that catalogue has to
+ * be answered here rather than quietly being called growing. The four that are
+ * not an ending answer null, because `drawnStateOf` decides those and a second
+ * opinion about them here is how one row starts contradicting the picture
+ * beside it. The two halves cannot drift: `drawnStateOf` returns `spent` for
+ * exactly the three statuses that answer a state below.
+ */
+const ENDING_BY_STATUS: Readonly<Record<PlantingStatus, GroupState | null>> = {
+  planned: null,
+  active: null,
+  overwintering: null,
+  dormant: null,
+  harvested: 'finished',
+  failed: 'failed',
+  // "Pulled out deliberately. Distinct from `failed` because one is an outcome
+  // and the other is a decision." A plant somebody pulled is finished and was
+  // not lost, so it takes the same word a picked one takes. Nothing in the
+  // product writes this status yet.
+  removed: 'finished',
+};
+
+/**
+ * Which of the five things a group's chip says.
  *
  * The drawing tells five growth stages apart because a picture can; a chip has
- * one line of words and three things worth saying with it, so the four states
- * that are really in the ground fold onto two.
+ * one line of words, so the three states that are really a growing plant fold
+ * onto two. What it does not fold is the ending: a plant that gave a harvest
+ * and a plant that never came to one are the same shape and are not the same
+ * fact, and folding them into `growing` had the Garden tab describing a dead
+ * bush bean as one bush bean growing in the bed.
  *
- * @param drawn - What the picture draws that planting as.
+ * @param planting - The planting the chip is about.
  * @returns The chip's state.
  */
-function groupStateOf(drawn: DrawnState): GroupState {
+function groupStateOf(planting: Planting): GroupState {
+  const drawn: DrawnState = drawnStateOf(planting);
   if (!isInTheGround(drawn)) return PLANNED;
-  return drawn === 'sown' ? 'sown' : 'growing';
+  return ENDING_BY_STATUS[planting.status] ?? (drawn === 'sown' ? 'sown' : 'growing');
 }
 
 /**
@@ -147,7 +185,7 @@ function groupOf(
   ordinal: number,
 ): PlantGroup | null {
   if (crop === undefined || form === undefined) return null;
-  const state = groupStateOf(drawnStateOf(planting));
+  const state = groupStateOf(planting);
   const chip = plantChip(crop.common_name, planting.quantity, state);
   return {
     plantingId: planting.id,

@@ -57,6 +57,49 @@ describe('plantGroups', () => {
     expect(group?.count).toBe(3);
   });
 
+  it('says a plant whose season is over is over, rather than counting one that is gone', () => {
+    const space = gardenSpaceOf({
+      id: 'space',
+      containers: [{ id: 'bed' }],
+      plantings: [
+        { id: 'picked', container: 'bed', crop: 'radish', quantity: 40, status: 'harvested' },
+      ],
+    });
+    const group = plantGroups(space, CROPS)[0];
+    // A count is a claim about a bed. The drawing already draws bare soil here,
+    // and the chip read `Radish 40` beside it until 2026-08-21.
+    expect(group?.label).toBe('Radish, finished');
+    expect(group?.state).toBe('finished');
+  });
+
+  it('tells a plant that came to nothing apart from one that was picked', () => {
+    const space = gardenSpaceOf({
+      id: 'space',
+      containers: [{ id: 'bed' }],
+      plantings: [
+        { id: 'picked', container: 'bed', crop: 'radish', status: 'harvested' },
+        { id: 'lost', container: 'bed', crop: 'radish', status: 'failed', stage: 'seedling' },
+      ],
+    });
+    const groups = plantGroups(space, CROPS);
+    // `drawnStateOf` draws both spent on purpose, so the words are the only
+    // place the difference can be said. `voice-rules.html` bans the status's
+    // own word, so the chip states the outcome instead.
+    expect(groups.map((group) => group.state)).toStrictEqual(['finished', 'failed']);
+    expect(groups[1]?.label).toContain('no harvest');
+  });
+
+  it('still counts a plant that is really growing', () => {
+    const space = gardenSpaceOf({
+      id: 'space',
+      containers: [{ id: 'bed' }],
+      plantings: [{ id: 'up', container: 'bed', crop: 'radish', quantity: 40 }],
+    });
+    const group = plantGroups(space, CROPS)[0];
+    expect(group?.label).toBe('Radish 40');
+    expect(group?.state).toBe('growing');
+  });
+
   it('carries the form of what the crop is standing in, which is the glyph it draws', () => {
     const space = gardenSpaceOf({
       id: 'space',
