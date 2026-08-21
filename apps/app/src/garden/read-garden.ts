@@ -42,14 +42,17 @@ const READ_TIMEOUT_MS = 10_000;
  * identity back into the slug a curated record is keyed on. What the gardener
  * already has comes back the same way, embedded on the plant it is about,
  * because the acquisition family reads it and a garden restored without it
- * would ask for every packet of seed again. Nothing here is a column the read
- * policies do not already allow.
+ * would ask for every packet of seed again. What has already been done to the
+ * plant once and for all is the second of that pair, for the same reason: the
+ * validator refuses a `once_per_planting` job the plant records, so a stake left
+ * behind would be asked for again on the next handset. Nothing here is a column
+ * the read policies do not already allow.
  */
 const GARDEN_COLUMNS = [
   'id,name,exposure,placement,purpose,aspect_degrees,sun_hours_estimate,shade_level,grow_light,created_at',
   'locations!inner(id,label,latitude,longitude,timezone,country,admin1,source,climate_cell_key)',
   'containers(id,kind,label,depth_cm,volume_l,growing_medium,quantity)',
-  'plantings(id,container_id,cultivar,quantity,source,status,current_stage_key,stage_entered_at,started_at,planting_year_index,raised_under_cover,crops!inner(slug),planting_supply_marks(supply,mark))',
+  'plantings(id,container_id,cultivar,quantity,source,status,current_stage_key,stage_entered_at,started_at,planting_year_index,raised_under_cover,crops!inner(slug),planting_supply_marks(supply,mark),planting_jobs_done(template_id,done_on))',
 ].join(',');
 
 /** The greenhouse columns, which are the ones the domain's own profile carries. */

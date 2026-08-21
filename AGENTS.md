@@ -787,7 +787,8 @@ On the phone the write is `apps/app/src/season/once.ts`, with `use-once.ts` as t
 It settles the one plant the work was done to and never a group, which is where it parts from `stocked.ts`: a crop's seed is bought once for every sowing of it, and a stake is driven in next to one plant.
 The first answer is the one that stands, in the fold and in `set_job_done` alike, because it is a fact about a day that has already happened.
 Its database home is `planting_jobs_done`, written through `set_job_done`; see "The database".
-Nothing reads that table back yet: `packages/db/src/garden.ts` and `apps/engine/src/read/space.ts` both leave `jobs_done` at its default, so a job recorded on one handset is offered again on another.
+Both readers select it as an embedded array, `packages/db/src/garden.ts` for the phone and `apps/engine/src/read/space.ts` for a scheduled pass, so a garden loaded fresh carries what was recorded and `rejectForSettled` declines to raise the job again.
+Nothing in `apps/app` publishes one yet: `season/once.ts` folds the answer into the season the device holds and `garden/edits.ts` states no edit of that kind, so today the row can only arrive from a caller of `set_job_done`.
 Before it, `ruleSupport` handed a cherry tomato walked alone twenty-six staking cards over one recorded season and every one was answered Done; on the app's own path over the same recording the count was twenty-two, and it is one.
 `once_and_already_settled` is the honest answer for a one-time act whose rule already reads a fact of its own: a sowing reads the status, an acquisition reads the supply mark, and planting out reads the stage.
 Planting out is there rather than in the first group because the card is offered from the frost-anchored date, which can fall before the plant's own stage gate opens, so an answer given then settles nothing.
@@ -2123,7 +2124,8 @@ Five things a drawn test needs to know:
 **The engine's readers are proved against the real migrations, not against a query written for the occasion.**
 `apps/engine/src/read/postgrest-over-pglite.test-helper.ts` is enough of PostgREST for `readSpaceState` and its neighbours to run unchanged over an in-process PostgreSQL, with their own select lists and their own Zod schemas at the boundary.
 `garden-round-trip.test.ts` is what it exists for: a garden written by `create_garden` as the signed-in role, read back as `trellis_app`, and compared with the garden that went in.
-Three fields of a planting cannot survive that trip and the test says so rather than comparing them away, because `supply_marks`, `hardening_off_days_done` and `last_watered_on` still have no columns.
+Four fields of a planting cannot survive that trip and the test says so rather than comparing them away: `hardening_off_days_done`, `last_hardened_off_on` and `last_watered_on` have no columns at all, and `supply_marks` has `planting_supply_marks` since `0028` and is the one field this reader has not caught up with, so a scheduled pass still asks for seed the gardener has marked `have_it`.
+`jobs_done` was the fifth until 21 August 2026 and is read back now, which the last case in the file proves end to end: the gardener answers through `set_job_done`, the engine reads with its own role, and `oneTimeJobIsDone` declines the job over the garden the read produced.
 
 ## The visual harness
 

@@ -666,6 +666,22 @@ export const heldPlantingSchema = z.object({
     .array(z.object({ supply: z.string().min(1), mark: z.string().min(1) }))
     .default([]),
   /**
+   * The embedded `planting_jobs_done` rows, which PostgREST hands over as an
+   * array.
+   *
+   * The jobs that only ever happen once to this plant and are finished. Absent
+   * on a plant nothing has been done to, which is every plant until the gardener
+   * answers one of them, so the array is empty rather than the field being
+   * missing.
+   *
+   * `done_on` is a `date` column and comes back as `YYYY-MM-DD`, which is the
+   * shape the domain's own `on` already is, so nothing here converts it. The two
+   * planting timestamps beside it are `timestamptz` and do need `dayOf`.
+   */
+  planting_jobs_done: z
+    .array(z.object({ template_id: z.string().min(1), done_on: z.string().min(1) }))
+    .default([]),
+  /**
    * The embedded `crops` row, which PostgREST hands over as an object.
    *
    * The slug and nothing else. A planting names its crop by identity in the
@@ -835,11 +851,11 @@ function containerFrom(row: z.infer<typeof heldContainerSchema>): unknown {
  * the gardener had already dealt with back on their list the day they signed in
  * on another handset.
  *
- * `jobs_done` is the one still missing, and it has exactly that shape.
- * `planting_jobs_done` holds it and nothing selects it here, so the field takes
- * the domain's own empty default and a stake recorded on one handset is asked
- * for again on the next. It needs the same embedded select `supply_marks` gets,
- * and it is not this change.
+ * `jobs_done` was the fifth until 21 August 2026, and it came back for the same
+ * reason: the validator refuses a candidate of a `once_per_planting` family the
+ * plant already records, so a stake that did not come back would be asked for
+ * again on the next handset and again after a reinstall. It gets the embedded
+ * select `supply_marks` gets, and `done_on` is the day the work happened.
  */
 function plantingFrom(row: z.infer<typeof heldPlantingSchema>): unknown {
   return {
@@ -858,6 +874,10 @@ function plantingFrom(row: z.infer<typeof heldPlantingSchema>): unknown {
     supply_marks: row.planting_supply_marks.map((held) => ({
       supply: held.supply,
       mark: held.mark,
+    })),
+    jobs_done: row.planting_jobs_done.map((held) => ({
+      template_id: held.template_id,
+      on: held.done_on,
     })),
   };
 }
