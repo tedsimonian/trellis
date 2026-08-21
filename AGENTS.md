@@ -807,6 +807,12 @@ The chips under the picture used to merge by crop and stop at two; a merge canno
 `drawnStateOf` draws all three terminal statuses as `spent` on purpose and says the difference belongs in words rather than in a glyph, so `groupStateOf` reads the planting's own status and the chip says `finished` or `no harvest`; `voice-rules.html` bans the status's own word from anything a gardener reads.
 Folding `spent` into `growing` had a bed of ten plants the season was over for reading as ten plants growing, beside a picture of bare soil.
 `ENDING_BY_STATUS` in `group.ts` is exhaustive over `PlantingStatus`, so a status added to the catalogue fails to compile rather than quietly becoming growing.
+
+**A status ending and a drawn ending are two readings and neither implies the other, so the chip reads both.**
+`harvested` draws spent from any stage; `senescence` and `dormant` draw spent under any status, which `STAGE_BY_KEY` answers on purpose because a stage with no drawing would be bare soil where a plant is.
+Reading the status alone left six pairs of status and stage drawing a drained plant beside a chip counting it as one that was up, and `STATE_BY_GROWTH` in `group.ts` is the second half: it is exhaustive over `GrowthStage`, which is what `isInTheGround` now narrows to.
+The chip says `Spent`, which is `garden-plant-glyphs.html`'s own word for the shape, glossed there as "finished or lost"; it is never `finished`, because drained withholds which of the two happened and the status is the only thing that can say.
+No curated record reaches either stage yet, so none of it is on a phone: `data/enums/stage_key.yaml` reserves both for the `end_of_life` family, and `group.test.ts` holds the six pairs so the day a record carries one the answer is already there.
 `plantTally` still counts a spent plant as planted, so the space summary and the container captions say nothing about an ending; that needs a third count and words the design system has not written.
 
 **A plant is over at both ends of its life, and the second ending never reaches `failed`.**
@@ -817,7 +823,7 @@ The chip says `Past its sowing window`, which is `scenario-plant-list.html`'s ow
 The whole chip is not held to that cap and never was: a batch suffix already takes `Cantaloupe, no harvest, sown 15 Apr` past it.
 
 **Two tables in `group.ts` and `copy.ts` are keyed on `GroupState`, and `GROUP_STATES` is the list behind the type.**
-`Record<GroupState, ...>` is what makes a seventh state fail to compile; the run-time list is what makes it fail a test even if somebody widens one of those annotations to get past the compiler.
+`Record<GroupState, ...>` is what makes an eighth state fail to compile; the run-time list is what makes it fail a test even if somebody widens one of those annotations to get past the compiler.
 `MARK_BY_STATE` is the second of them and it moved a decision out of the drawing: `GroupGlyph` chose its icon with a run of `if`s on the state, so a new state took the container's leaf by falling through.
 **A shortlisted space draws no chip row at all**, per the captain's decision of 18 August 2026 and the rung `garden-scale.html` draws with nothing under the picture but the jobs and the panel of quiet containers: fifteen chips over five rows was most of a screen of scrolling on a fourteen container garden, and the picture above them had already stopped claiming to be the whole space.
 `garden/screen.ts` is where that is decided, so it is all of them or none of them and never a cap.

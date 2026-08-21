@@ -1,4 +1,11 @@
-import { PLAN_ALLOWANCES } from '@trellis/domain';
+import {
+  PLANTING_STATUS_VALUES,
+  PLAN_ALLOWANCES,
+  STAGE_KEY_VALUES,
+  type GardenSpace,
+  type PlantingStatus,
+  type StageKey,
+} from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { gardenCaps } from '../entitlement/caps';
@@ -12,6 +19,7 @@ import {
   plantGroups,
   stepIsSpent,
 } from './group';
+import { drawnStateOf } from './stage';
 
 /**
  * The group is what a tap acts on: one crop, in one container, sown on one day.
@@ -234,11 +242,83 @@ describe('a chip for a plant the calendar has shut the door on', () => {
   });
 });
 
+describe('a chip for a plant the drawing has drained', () => {
+  /**
+   * Every pair of status and stage the drawing draws spent for.
+   *
+   * Two readings end a plant and neither implies the other. A terminal status
+   * draws spent from any stage, and `senescence` or `dormant` draws spent under
+   * any status. The chip read the first and not the second until 2026-08-22, so
+   * these six pairs drew a drained plant and counted it as one that was up.
+   *
+   * `data/enums/stage_key.yaml` reserves both stages for work that is queued
+   * rather than shipped, so no curated record reaches one today and none of this
+   * is on a phone yet. That is exactly why it is held here: `STAGE_BY_KEY`
+   * already answers both, and the day a record carries one the chip must not
+   * have to be found out again.
+   */
+  const DRAWN_SPENT_AND_STILL_STANDING: readonly (readonly [PlantingStatus, StageKey])[] = [
+    ['active', 'senescence'],
+    ['active', 'dormant'],
+    ['overwintering', 'senescence'],
+    ['overwintering', 'dormant'],
+    ['dormant', 'senescence'],
+    ['dormant', 'dormant'],
+  ];
+
+  /** One bed holding one planting, at the status and stage being asked about. */
+  function bedHolding(status: PlantingStatus, stage: StageKey): GardenSpace {
+    return gardenSpaceOf({
+      id: 'space',
+      containers: [{ id: 'bed' }],
+      plantings: [{ id: 'p', container: 'bed', crop: 'radish', quantity: 40, stage, status }],
+    });
+  }
+
+  it('never counts a plant the picture beside it has drained', () => {
+    for (const [status, stage] of DRAWN_SPENT_AND_STILL_STANDING) {
+      const space = bedHolding(status, stage);
+      const planting = space.plantings[0];
+      const group = plantGroups(space, CROPS, SEEDED_CLIMATE, TODAY)[0];
+      expect(planting === undefined ? null : drawnStateOf(planting)).toBe('spent');
+      expect(group?.state).toBe('spent');
+      expect(group?.label).toBe('Radish, spent');
+    }
+  });
+
+  it('leaves every other pair of status and stage exactly where it was', () => {
+    // The other half of the claim, and the one that says nothing else moved: a
+    // plant the drawing has not drained still reads whatever it read before.
+    const drained = new Set(
+      DRAWN_SPENT_AND_STILL_STANDING.map(([status, stage]) => `${status}/${stage}`),
+    );
+    for (const status of PLANTING_STATUS_VALUES) {
+      for (const stage of STAGE_KEY_VALUES) {
+        if (drained.has(`${status}/${stage}`)) continue;
+        expect(
+          plantGroups(bedHolding(status, stage), CROPS, SEEDED_CLIMATE, TODAY)[0]?.state,
+        ).not.toBe('spent');
+      }
+    }
+  });
+
+  it('still says which ending it was wherever the status names one', () => {
+    // A status ending is the fact the drawing throws away on purpose, so it wins
+    // over the shape: `harvested` at a senescent stage is finished and not spent.
+    expect(
+      plantGroups(bedHolding('harvested', 'senescence'), CROPS, SEEDED_CLIMATE, TODAY)[0]?.state,
+    ).toBe('finished');
+    expect(
+      plantGroups(bedHolding('failed', 'dormant'), CROPS, SEEDED_CLIMATE, TODAY)[0]?.state,
+    ).toBe('failed');
+  });
+});
+
 describe('the states a chip can be in', () => {
-  it('holds the six the chip draws, so a seventh has to be answered rather than added', () => {
+  it('holds the seven the chip draws, so an eighth has to be answered rather than added', () => {
     // The type is derived from this list, and both tables that decide what a
     // state says and what mark it carries are keyed on the type. Widening one of
-    // those annotations to get a seventh state past the compiler still fails
+    // those annotations to get an eighth state past the compiler still fails
     // here, which is the point of stating the list at run time as well.
     expect([...GROUP_STATES]).toStrictEqual([
       'planned',
@@ -247,6 +327,7 @@ describe('the states a chip can be in', () => {
       'finished',
       'failed',
       'shut',
+      'spent',
     ]);
   });
 
@@ -261,6 +342,7 @@ describe('the states a chip can be in', () => {
       'container',
       'container',
       'site',
+      'container',
     ]);
   });
 });
