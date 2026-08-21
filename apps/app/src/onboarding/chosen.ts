@@ -41,9 +41,15 @@ export interface PlantListGroups {
  *
  * The shortlist's own order first, because those are the rows step 7 put in
  * front of them, then the rest of the fitting crops and the struggling ones in
- * the plant list's own order, which is by name. A crop the shortlist offered is
- * carried by its offered row: `shortlistFor` gives it the same sentence in both
- * lists, so this settles the order rather than the words.
+ * the plant list's own order, which is by name.
+ *
+ * **Taking the offered row first settles the words as well as the order.** The
+ * plant-list card asks that a ticked crop keep "the same sentence the shortlist
+ * gave. Never reworded, or it reads as a different crop", and since 22 August
+ * 2026 the two rows differ: `shortlistFor` drops the sowing sentence from the
+ * fitting group, where nothing can be ticked, and keeps it on the offered row.
+ * A ticked crop is one the product will sow, so the wait is real and the row
+ * that states it is the one to carry across.
  *
  * @param shortlist - The narrowing.
  * @returns Every row, each crop once.
