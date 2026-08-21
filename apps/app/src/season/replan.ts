@@ -342,6 +342,12 @@ export function resownSeason(input: ReplanInput): WireSeededSeason {
  * card the gardener has just dealt with standing on every morning left in its
  * window, which is what the mark exists to stop.
  *
+ * Where the thing was the plant itself, the answer also put a plant in the
+ * garden, so this rebuild does the job `resownSeason` does as well: a bought
+ * plant that has just crossed to `active` is a plant fourteen further rules can
+ * speak about and the plan in the gardener's hand was built for a garden without
+ * it. See `plantingAfterAcquiring` and `season/stocked.ts`.
+ *
  * The whole garden, for the reason `resownSeason` is the whole garden: the hour
  * a week is the gardener's rather than the bed's, so a job dropping out of the
  * week has to be able to let work in another bed through.

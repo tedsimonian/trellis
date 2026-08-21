@@ -28,6 +28,14 @@
 # chosen and never collected, and its own run opened on 19 April, so the day it
 # had to be in the garden went past three weeks ago and the product says so
 # rather than pretending the season is still there.
+#
+# What puts a bought plant in the garden is the gardener answering the job that
+# fetched it, which is `plantingAfterAcquiring` in the task engine. Both trays
+# therefore carry the mark that answer writes, because a bought plant standing
+# `active` got there that way and no other: no sowing job is ever offered for one,
+# so nothing else in a whole season can carry it out of `planned`. Until 22 August
+# 2026 nothing could, and this garden's courgette sat chosen for 223 days with no
+# card, no held reason and no rejection anywhere to say why.
 
 id: space-minneapolis-bought-plants
 name: Back yard, bought in
@@ -77,6 +85,9 @@ plantings:
     hardening_off_days_done: 6
     last_hardened_off_on: '2027-04-26'
     planting_year_index: 1
+    supply_marks:
+      - supply: plant
+        mark: have_it
 
   # Bought the same day, and then a long weekend happened.
   - id: planting-tomato-by-the-door
@@ -92,6 +103,9 @@ plantings:
     hardening_off_days_done: 3
     last_hardened_off_on: '2027-04-23'
     planting_year_index: 1
+    supply_marks:
+      - supply: plant
+        mark: have_it
 
   # Chosen and not yet collected, so the product's job is to say by when.
   - id: planting-courgette-bought

@@ -1651,13 +1651,21 @@ The first of those two is `lastOutdoorSowingDay`, so a chain reads the same wind
 `wasRaisedUnderCover` is the half without the spine in it, and it lives in `stage.ts` because three rules ask it: `isUnderCover` asks it second, `ruleHardenOff` asks it alone, because a run of daily cards is for a plant that has been raised somewhere sheltered whatever its record says about planting out, and `standingOn` asks it to choose which of a stage's two entry conditions this plant is waiting on.
 `transplant` is what moves a planting into the ground, and it waits for the hardening-off run as well as for the frost date.
 
-**Answering a sowing job Done is the only thing that makes a planting `active`, and it happens on the device.**
+**Two answers make a planting `active`, one per beginning, and both happen on the device.**
 `planting_status` has two halves: `planned` is a crop chosen with nothing in the ground, which is the state a `sow.direct` or `sow.indoor` job is generated for, and `active` is growing, which is the state the other fourteen rules are generated for.
 `apps/app/src/season/sown.ts` is the join, `season/use-sown.ts` is the wiring, and `SownPlantings` in `app.tsx` is where it is mounted, inside the season and below the answer log because it reads both.
 It is derived from the answer log rather than accumulated, so replaying the log reaches the same garden and nothing has to remember that it ran.
 The stage a sowing enters is read off the crop record's own `entry_condition` and never moved by arithmetic; `stageEnteredByCompleting` in the engine's stage machine is the shared reader for that, so the bridge and the walk cannot disagree about what a completed job means.
 The move itself is `plantingAfterSowing` in that same file, because the season simulator folds the same answer into the same garden and two folds would be two answers to what sowing means.
 It reaches the account through `set_planting_sown` in `0023_a_seed_in_the_ground.sql`, carried by the garden edits publisher rather than by the answer outbox; see "A completion cannot travel as a task status" above.
+
+**Getting the plants is the other one, because a bought plant is offered no sowing job at all.**
+Both sowing rules are gated on `planting.source === 'seed'`, so nothing the sowing bridge does can reach a plant somebody else raised: before 22 August 2026 a bought courgette was handed its acquisition card, the gardener answered it, and the plant sat `planned` for 223 days with no card, no held reason and no rejection anywhere to say why.
+The family's own dates already said the answer: `plantNeeds` in `acquire.ts` dates the job so the plants are home by the day the hardening-off run opens, and `FAMILIES_FUNDED_BY_SUPPLY` says a bought plant pays for `harden_off` and `transplant`, both of which are gated on `active`.
+So `plantingAfterAcquiring` in `packages/task-engine/src/supply.ts` is the move and `season/stocked.ts` is the device's fold, in the same pass that writes the supply mark, because one answer is one fold and one rebuild.
+The stage is left exactly where `startingStageFor` parked it and only the status and the two dates cross, because sowing and germination have already happened to a bought plant.
+`stillToSay` in that fold is why a mark that already stands does not shut the route: a garden carrying the mark with the plant still chosen is one an older build wrote, and refusing it would leave that gardener holding plants the product never mentions again.
+`tools/simulate-season/src/a-bought-plant.test.ts` and `apps/app/src/season/bought.test.ts` are the two walks, one per fold.
 
 **A planting can end, and three different authors write the ending.**
 `packages/task-engine/src/end.ts` holds all three and `settledSpace` is the one seam every day-walker goes through: the plan in `replaySeason`, the season simulator, and the phone's own `season/grown.ts`.
