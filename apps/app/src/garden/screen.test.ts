@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 
 import { loadSeason } from '../day/season';
 import { dayScreen } from '../day/state';
+import { REFERENCE_TRACK } from '../layout/widths.test-helper';
 import type { AnswerLog } from '../record/answers';
 import type { Garden } from './garden';
 import { SEEDED_CROPS, SEEDED_SPACE, cropOf, cropsOf, gardenSpaceOf } from './garden.test-helper';
@@ -90,6 +91,7 @@ function screenOf(
     // which is where the stack itself is decided, and the block at the foot of
     // this file walks a whole day of it through this tab.
     log: open.log ?? [],
+    trackWidth: REFERENCE_TRACK,
   });
 }
 

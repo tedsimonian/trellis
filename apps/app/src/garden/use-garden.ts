@@ -2,6 +2,7 @@ import type { ReadinessMark, UnitPreferences } from '@trellis/domain';
 import { useState } from 'react';
 
 import { deviceDateOf } from '../day/calendar';
+import { useContainerWidth } from '../layout/use-width';
 
 import { useRecord } from '../record/provider';
 import { useClock } from '../use-clock';
@@ -75,6 +76,9 @@ export function useGarden(units: UnitPreferences): GardenHandle {
   const PLANTINGS = GARDEN.spaces.reduce((total, space) => total + space.plantings.length, 0);
   const clock = useClock();
   const today = deviceDateOf(clock);
+  // What the index has to say a space holds in. It is read here rather than in
+  // the drawing, because how much a row can name is a rule and not a style.
+  const trackWidth = useContainerWidth();
 
   const store = useSeasonStore();
   // The answer log, so a job the gardener has already dealt with stops lighting
@@ -102,6 +106,7 @@ export function useGarden(units: UnitPreferences): GardenHandle {
           openSpaceId,
           atIndex,
           log,
+          trackWidth,
         });
 
   return {

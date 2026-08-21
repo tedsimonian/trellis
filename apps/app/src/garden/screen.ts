@@ -204,6 +204,19 @@ export interface GardenInput {
    * are taken; the day answered today is the half this tab used to miss.
    */
   readonly log: AnswerLog;
+  /**
+   * The container the tab is drawn in, in dp.
+   *
+   * Read at the edge with `useContainerWidth`, like every other width in the
+   * app, and handed down rather than reached for: `layout/width.ts` states that
+   * every reading comes from `useWindowDimensions`, and a rule that reads the
+   * window for itself is a rule that cannot be tested without a device.
+   *
+   * The index is the one thing on this tab that spends it: a row names as many
+   * of a space's crops as fit on the line it has, so what a row says depends on
+   * how wide the row is.
+   */
+  readonly trackWidth: number;
 }
 
 /** The day the season can actually speak about, which is today wherever it reaches. */
@@ -371,6 +384,7 @@ export function gardenScreen(input: GardenInput): GardenScreen {
       input.garden.crops,
       at,
       nextDayBySpace(input.season, shown),
+      input.trackWidth,
     );
     return { at, rung, index, space: null, carousel: null };
   }

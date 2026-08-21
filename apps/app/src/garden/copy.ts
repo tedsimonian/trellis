@@ -287,6 +287,27 @@ export function plantingsCounted(plantings: number): string {
 }
 
 /**
+ * How many crops an index row could not name, as the last item of its own list.
+ *
+ * The captain settled the rule on 21 August 2026: a row names what fits whole
+ * and counts the rest, and no crop name is ever cut in half. This is the
+ * counted end of it, and it goes through `andList` like any other last item, so
+ * the row reads `lettuce, radish and 1 more`.
+ *
+ * It counts crops rather than plantings, because it is the tail of a list of
+ * crops and a gardener reading `and 1 more` after two crop names is being told
+ * how many more crops there are. `plantingsCounted` is the other count on this
+ * line and it answers a different question; see `heldIn` in `./rows`, which is
+ * the only place both are reached from.
+ *
+ * @param crops - How many were left off the list.
+ * @returns The last item of the list.
+ */
+export function cropsNotNamed(crops: number): string {
+  return `${String(crops)} more`;
+}
+
+/**
  * Which way a space faces, in the one word its meta line carries.
  *
  * The compass's own vocabulary rather than a second one, read back off the
