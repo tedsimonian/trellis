@@ -158,7 +158,7 @@ function Figures({ rows }: { readonly rows: TaskDetail['figures'] }): React.JSX.
   return (
     <>
       <Text style={styles.panelTitle}>{THE_FIGURES}</Text>
-      <FiguresTable columns="figureLed" rows={rows} />
+      <FiguresTable columns="answerLed" rows={rows} />
     </>
   );
 }

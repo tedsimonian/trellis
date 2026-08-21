@@ -1,6 +1,7 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { formatArea, formatMeasurement, type UnitPreferences } from '@trellis/domain';
 
+import { measured, words, type AnswerRun, type TableFigure } from '../figures';
 import {
   AREA_EACH,
   CONTAINER_PLURAL,
@@ -52,38 +53,6 @@ import { isBed } from './questions';
 const CENTIMETRES = 'cm' as const;
 
 /**
- * One run of a row's answer: a figure, or the words standing around it.
- *
- * The answer is runs and not one string because the card marks the measurements
- * out of the words beside them: `1.5 m` **by** `0.6 m` sets both lengths apart
- * and leaves the joiner alone, `0.9 m²` **each** sets the area apart and leaves
- * the word after it, and `one side` and `open sky` are not measurements at all
- * and are set apart from nothing. A value assembled into one string before it
- * reaches a `Text` cannot say any of that, which is what it used to do.
- */
-export interface AnswerRun {
-  readonly text: string;
-  /** True where the run is a measurement, which is what the row marks out. */
-  readonly measured: boolean;
-}
-
-/** One row of the read-back: what it is, and the answer in its runs. */
-export interface ReadBackRow {
-  readonly name: string;
-  readonly answer: readonly AnswerRun[];
-}
-
-/** A measurement, which the row marks out. */
-function measured(text: string): AnswerRun {
-  return { text, measured: true };
-}
-
-/** The words around one, which it does not. */
-function words(text: string): AnswerRun {
-  return { text, measured: false };
-}
-
-/**
  * How deep the soil is, in the words the gardener answered in.
  *
  * A closed band is its middle figure and nothing else, which is the card's own
@@ -119,7 +88,7 @@ function depthAnswer(band: Band, units: UnitPreferences): readonly AnswerRun[] {
  * screen's to write rather than this module's to return.
  */
 export interface ReadBack {
-  readonly rows: readonly ReadBackRow[];
+  readonly rows: readonly TableFigure[];
   /** Whether the deepest curated crop fits, with both figures in it. */
   readonly depthLine: string;
 }
@@ -187,7 +156,7 @@ export function readBackRows(
 
   // The space itself is the first pair, and its answer is empty on a container:
   // the card asks a container only for its depth, so there is no size to state.
-  const rows: ReadBackRow[] = [
+  const rows: TableFigure[] = [
     {
       name: containerPhrase(count, containerNoun(containerKind, count)),
       answer:

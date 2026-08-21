@@ -134,7 +134,7 @@ function PlaceBody({ detail }: { readonly detail: PlaceDetail }): React.JSX.Elem
       </View>
       <View>
         <Text style={styles.panelTitle}>{WHAT_THE_RECORD_SAYS}</Text>
-        <FiguresTable columns="questionLed" rows={detail.figures} />
+        <FiguresTable columns="nameLed" rows={detail.figures} />
       </View>
       {/* Due and the alert, which is the hue and the mark `component-states.html`
           gives a caution about how certain a figure the product is already showing

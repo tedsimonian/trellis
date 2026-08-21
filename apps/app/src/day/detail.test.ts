@@ -3,6 +3,7 @@ import type { Justification, TaskCandidate, UnitPreferences } from '@trellis/dom
 import { nextSowWindow, sowDirectFields, sowingOutlookFor, synthesise } from '@trellis/task-engine';
 import { describe, expect, it } from 'vitest';
 
+import type { TableFigure } from '../figures';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { figuresFrom, taskDetail } from './detail';
 import { loadSeason, type Season } from './season';
@@ -126,6 +127,27 @@ const DIRECT_SOWING: DetailSpec = {
   ],
 };
 
+/**
+ * The figure a row states, which is its measured run.
+ *
+ * @param row - The row, or nothing where the table drew none.
+ * @returns The figure, or the empty string where the row states none.
+ */
+function figureOf(row: TableFigure | undefined): string {
+  return (row?.answer ?? []).find((run) => run.measured)?.text ?? '';
+}
+
+/**
+ * What follows that figure, with the comma joining it taken back off.
+ *
+ * @param row - The row, or nothing where the table drew none.
+ * @returns The qualifier, or null where nothing qualifies the figure.
+ */
+function qualifierOf(row: TableFigure | undefined): string | null {
+  const run = (row?.answer ?? []).find((each) => !each.measured);
+  return run === undefined ? null : run.text.replace(/^, /u, '');
+}
+
 describe('the figures table', () => {
   it('draws a row for every dimension the justification cites', () => {
     const rows = figuresFrom(
@@ -135,7 +157,7 @@ describe('the figures table', () => {
       METRIC,
     );
 
-    expect(rows.map((row) => row.question)).toStrictEqual(['How deep', 'How far apart']);
+    expect(rows.map((row) => row.name)).toStrictEqual(['How deep', 'How far apart']);
   });
 
   it('draws nothing for a path the justification does not cite', () => {
@@ -155,7 +177,7 @@ describe('the figures table', () => {
       METRIC,
     );
 
-    expect(rows.map((row) => row.question)).toStrictEqual(['How deep', 'Ready in']);
+    expect(rows.map((row) => row.name)).toStrictEqual(['How deep', 'Ready in']);
   });
 
   it('states both ends of a published range and never a midpoint', () => {
@@ -164,7 +186,7 @@ describe('the figures table', () => {
     // way a person would say it rather than the way the source stored it.
     const rows = figuresFrom(['sowing.sow_spacing_cm'], cropRecord('radish'), 'sow.direct', METRIC);
 
-    expect(rows[0]?.figure).toBe('2.5 cm to 5 cm');
+    expect(figureOf(rows[0])).toBe('2.5 cm to 5 cm');
   });
 
   it('collapses a range whose ends meet, because that is one figure', () => {
@@ -175,7 +197,7 @@ describe('the figures table', () => {
       METRIC,
     );
 
-    expect(rows[0]?.figure).toBe('13 mm');
+    expect(figureOf(rows[0])).toBe('13 mm');
   });
 
   it('writes every figure in the gardener own units', () => {
@@ -186,7 +208,7 @@ describe('the figures table', () => {
       IMPERIAL,
     );
 
-    expect(rows[0]?.figure).toBe('1 in to 2 in');
+    expect(figureOf(rows[0])).toBe('1 in to 2 in');
   });
 
   it('counts days in days, because a day is the same word in both unit systems', () => {
@@ -197,17 +219,15 @@ describe('the figures table', () => {
       IMPERIAL,
     );
 
-    expect(rows[0]?.figure).toBe('25 to 45 days');
+    expect(figureOf(rows[0])).toBe('25 to 45 days');
   });
 
   it('calls the standing spacing a thinning distance on a job that thins to it', () => {
     const rows = figuresFrom(['sowing.spacing_in_row_cm'], cropRecord('radish'), 'thin', METRIC);
 
-    expect(rows[0]).toStrictEqual({
-      question: 'Thin to',
-      figure: '2.5 cm to 10 cm',
-      qualifier: 'once the first true leaves open',
-    });
+    expect(rows[0]?.name).toBe('Thin to');
+    expect(figureOf(rows[0])).toBe('2.5 cm to 10 cm');
+    expect(qualifierOf(rows[0])).toBe('once the first true leaves open');
   });
 
   it('calls the same field a distance apart on a job that sets plants out at it', () => {
@@ -220,8 +240,8 @@ describe('the figures table', () => {
       METRIC,
     );
 
-    expect(rows[0]?.question).toBe('How far apart');
-    expect(rows[0]?.qualifier).toBeNull();
+    expect(rows[0]?.name).toBe('How far apart');
+    expect(qualifierOf(rows[0])).toBeNull();
   });
 
   it('leaves out a figure the record does not publish rather than filling it in', () => {
@@ -234,7 +254,7 @@ describe('the figures table', () => {
       METRIC,
     );
 
-    expect(rows.map((row) => row.question)).toStrictEqual(['How far apart']);
+    expect(rows.map((row) => row.name)).toStrictEqual(['How far apart']);
   });
 
   it('leaves out how long it takes when the record counts it from somewhere else', () => {
@@ -258,7 +278,7 @@ describe('the figures table', () => {
       METRIC,
     );
 
-    expect(rows[0]?.figure).toBe('55 to 70 days');
+    expect(figureOf(rows[0])).toBe('55 to 70 days');
   });
 });
 
@@ -293,7 +313,7 @@ function questionsOnTheSowingCard(slug: string): readonly string[] {
   const window = nextSowWindow(crop, CELL, IN_THE_BAND, weeks);
   if (window === null) throw new Error(`${slug} has no sowing window left.`);
   return figuresFrom(sowDirectFields(crop, window), crop, 'sow.direct', METRIC).map(
-    (row) => row.question,
+    (row) => row.name,
   );
 }
 
@@ -369,7 +389,7 @@ describe('the whole screen for one job', () => {
   it('draws all four questions for a direct sowing of a crop that answers them', () => {
     const detail = detailOf(DIRECT_SOWING);
 
-    expect(detail.figures.map((row) => row.question)).toStrictEqual([
+    expect(detail.figures.map((row) => row.name)).toStrictEqual([
       'How deep',
       'How far apart',
       'Thin to',

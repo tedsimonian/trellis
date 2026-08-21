@@ -8,6 +8,7 @@ import {
 
 import { dateOfDayOfYear, dayAndMonth } from '../day/calendar';
 import type { Season } from '../day/season';
+import { measured, type TableFigure } from '../figures';
 import {
   COLDEST_NIGHT,
   EARLIER_THAN_THAT,
@@ -38,14 +39,6 @@ import {
  * was resolved rather than from a day number that might not resolve.
  */
 
-/** One line of the table: the question a gardener asks, and the answer. */
-export interface PlaceFigure {
-  /** What is being stated, in the words a gardener would ask it in. */
-  readonly question: string;
-  /** The answer, as a date or as a number with a unit. */
-  readonly figure: string;
-}
-
 /** Everything the place screen draws. */
 export interface PlaceDetail {
   /** Where the garden is, as the space's own location names it. */
@@ -55,7 +48,7 @@ export interface PlaceDetail {
   /** Which map or record named that zone. */
   readonly zoneFrom: string;
   /** The frost dates, the season and the soil gate, in the order they are drawn. */
-  readonly figures: readonly PlaceFigure[];
+  readonly figures: readonly TableFigure[];
   /** What the terrain guard said about this place, or null where it said nothing. */
   readonly warning: string | null;
   /** Where every figure above came from, which is what the disclosure opens. */
@@ -81,8 +74,8 @@ function frostDay(today: string, dayOfYear: number): string | null {
  * @param day - The day and month, or null.
  * @returns The row, or null.
  */
-function dateRow(question: string, day: string | null): PlaceFigure | null {
-  return day === null ? null : { question, figure: day };
+function dateRow(name: string, day: string | null): TableFigure | null {
+  return day === null ? null : { name, answer: [measured(day)] };
 }
 
 /**
@@ -103,30 +96,32 @@ function figuresOf(
   cell: ClimateCell,
   today: string,
   units: UnitPreferences,
-): readonly PlaceFigure[] {
+): readonly TableFigure[] {
   const spring = cell.last_spring_frost;
   const autumn = cell.first_autumn_frost;
   const soilDay = cell.soil_temp_10c_day_of_year;
-  const rows: readonly (PlaceFigure | null)[] = [
+  const rows: readonly (TableFigure | null)[] = [
     {
-      question: COLDEST_NIGHT,
-      figure: formatMeasurement({ value: cell.mean_annual_extreme_min_c, unit: 'C' }, units),
+      name: COLDEST_NIGHT,
+      answer: [
+        measured(formatMeasurement({ value: cell.mean_annual_extreme_min_c, unit: 'C' }, units)),
+      ],
     },
     dateRow(LAST_FROST, frostDay(today, spring.p50_day_of_year)),
     dateRow(LATER_THAN_THAT, frostDay(today, spring.p90_day_of_year)),
     dateRow(FIRST_FROST, frostDay(today, autumn.p50_day_of_year)),
     dateRow(EARLIER_THAN_THAT, frostDay(today, autumn.p10_day_of_year)),
-    { question: GROWING_SEASON, figure: seasonDaysFigure(cell.growing_season_days) },
+    { name: GROWING_SEASON, answer: [measured(seasonDaysFigure(cell.growing_season_days))] },
     soilDay === null
       ? null
-      : {
-          question: soilWarmEnoughLine(
+      : dateRow(
+          soilWarmEnoughLine(
             formatMeasurement({ value: SOIL_TEMPERATURE_GATE_C, unit: 'C' }, units),
           ),
-          figure: frostDay(today, soilDay) ?? '',
-        },
+          frostDay(today, soilDay),
+        ),
   ];
-  return rows.filter((row): row is PlaceFigure => row !== null && row.figure.length > 0);
+  return rows.filter((row): row is TableFigure => row !== null);
 }
 
 /**
