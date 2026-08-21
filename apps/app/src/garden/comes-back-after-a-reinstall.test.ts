@@ -1,6 +1,7 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { createProbeDatabase } from '@trellis/db';
 import {
+  jobDoneOn,
   readinessMarkFor,
   withSupplyMark,
   type ClimateCell,
@@ -9,6 +10,7 @@ import {
   type Planting,
   type SpacePurpose,
 } from '@trellis/domain';
+import { oneTimeJobIsDone } from '@trellis/task-engine';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { loadSeason } from '../day/season';
@@ -28,7 +30,9 @@ import { curatedCrop, gardenSpaceOf } from './garden.test-helper';
 import {
   accountNamesIn,
   claimedBy,
+  mintedFor,
   placeFor,
+  plantingIdentityFor,
   withAccountName,
   withoutAccountName,
   withSpaceIdentity,
@@ -117,6 +121,15 @@ const CROPS: ReadonlyMap<string, CropRecord> = new Map([[RADISH.slug, RADISH]]);
 
 /** The week the gardener said they have, which is not the column's own default. */
 const TIME_BUDGET = 'thirty_minutes';
+
+/** The template a staking card is written from, which is what the record is keyed on. */
+const STAKE_TEMPLATE = 'support.stake';
+
+/** The day the stake went in, which is the day the gardener answered for. */
+const THE_DAY_IT_WENT_IN = '2026-08-16';
+
+/** A day well before that, for the answer given about work already behind them. */
+const A_FORTNIGHT_BEFORE = '2026-08-02';
 
 /** A real derived cell and a real recorded forecast, taken off the seeded season. */
 const CELL: ClimateCell = loadSeason().climate;
@@ -337,7 +350,12 @@ const SPACES_SQL = `
                        coalesce((SELECT jsonb_agg(jsonb_build_object(
                                    'supply', m.supply::text, 'mark', m.mark::text))
                                  FROM planting_supply_marks m
-                                WHERE m.planting_id = p.id), '[]'::jsonb)))
+                                WHERE m.planting_id = p.id), '[]'::jsonb),
+                     'planting_jobs_done',
+                       coalesce((SELECT jsonb_agg(jsonb_build_object(
+                                   'template_id', j.template_id, 'done_on', j.done_on))
+                                 FROM planting_jobs_done j
+                                WHERE j.planting_id = p.id), '[]'::jsonb)))
                    FROM plantings p JOIN crops k ON k.id = p.crop_id
                   WHERE p.garden_space_id = s.id), '[]'::jsonb) AS plantings
     FROM garden_spaces s
@@ -808,6 +826,57 @@ function restoredBy(outcome: GardenRestoreOutcome): RestoredGarden {
 let db: ProbeDatabase;
 let gardenerA: string;
 let gardenerB: string;
+
+/**
+ * The bed one read came back with, by the name the gardener gave it.
+ *
+ * The whole read every time, because that is the only thing a reinstalled phone
+ * can do: it holds nothing, so it asks for everything and picks its own bed out
+ * of what arrives.
+ *
+ * @param name - What the gardener called the bed.
+ * @returns The space, as the restore produced it.
+ * @throws {Error} When the read came back without it.
+ */
+async function restoredSpace(name: string): Promise<GardenSpace> {
+  const outcome = restoredBy(
+    await restoreGarden(readStepsOver(db), { now: NOW, catalogue: CROP_CATALOGUE }),
+  );
+  const found = outcome.wire.spaces.find((held) => held.name === name);
+  if (found === undefined) throw new Error('The read came back without that bed.');
+  return found;
+}
+
+/**
+ * `set_job_done`, called on the plant the database knows rather than the one the
+ * device named.
+ *
+ * The function directly, and it is the one call in this file that is not made
+ * through a module of the app's own. Nothing in `apps/app` publishes a finished
+ * one-time job yet: `season/once.ts` folds the answer into the season the device
+ * holds and `garden/edits.ts` states no edit of that kind, so there is no phone
+ * write path to drive. What is being proved here is the read, and the read has
+ * to be given a row that a real write would have left.
+ *
+ * @param device - The handset, for what the database calls the plant.
+ * @param spaceId - The device's own name for the bed the plant stands in.
+ * @param plantingId - The device's own name for the plant.
+ * @param templateId - The template the answered card was written from.
+ * @param on - The day the work happened.
+ * @throws {Error} When this handset cannot name the plant to the database.
+ */
+async function settleJob(
+  device: Device,
+  spaceId: string,
+  plantingId: string,
+  templateId: string,
+  on: string,
+): Promise<void> {
+  const minted = mintedFor(device.held().spaces, spaceId);
+  const planted = minted === null ? null : plantingIdentityFor(minted, plantingId);
+  if (planted === null) throw new Error('This handset cannot name that plant to the database.');
+  await db.query(`SELECT set_job_done($1::uuid, $2::text, $3::date);`, [planted, templateId, on]);
+}
 
 beforeAll(async () => {
   db = await createProbeDatabase();
@@ -1569,6 +1638,87 @@ describe('what the gardener already has', () => {
     expect(restored.plantings.map((held) => held.supply_marks)).toStrictEqual([[]]);
     expect(restored.plantings.map((held) => readinessMarkFor(held, 'seed'))).toStrictEqual([
       'not_said',
+    ]);
+  });
+});
+
+describe('a job that only ever happens once', () => {
+  beforeAll(async () => {
+    // Every garden the cases above wrote is put behind its gardener, for the
+    // reason the seeded ones were: none of it is this case's, and a
+    // whole-garden read finds every space a gardener owns.
+    await db.exec(`RESET ROLE;`);
+    await db.exec(`UPDATE garden_spaces SET archived_at = now() WHERE archived_at IS NULL;`);
+  });
+
+  it('does not ask for the stake again on the next handset', async () => {
+    // The gap `0030_a_job_done_once_stays_done.sql` closes, and it is the same
+    // gap `planting_supply_marks` closed above. `rejectForSettled` refuses a
+    // `once_per_planting` candidate the plant already records, so a record kept
+    // only on the handset put the staking card back on the list every seven days
+    // the moment the gardener signed in on another one.
+    await signIn(db, gardenerA);
+    const space = spaceOf('space-staked', 'The bed whose tomato is tied up');
+    const [chosen] = space.plantings;
+    if (chosen === undefined) throw new Error('The bed was set up holding no plant.');
+    expect(chosen.jobs_done).toStrictEqual([]);
+
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, space);
+    await settleJob(phone, space.id, chosen.id, STAKE_TEMPLATE, THE_DAY_IT_WENT_IN);
+
+    phone.reinstall();
+    expect(await settleHandset(phone.claim, gardenerA)).toBe('kept');
+    const restored = await restoredSpace(space.name);
+    expect(restored.plantings.map((held) => jobDoneOn(held, STAKE_TEMPLATE))).toStrictEqual([
+      THE_DAY_IT_WENT_IN,
+    ]);
+
+    // The rule itself, over the garden the read produced rather than over the
+    // one the answer was folded into. That is the whole defect: the fold is on
+    // the device and this garden has never been on one.
+    expect(restored.plantings.map((held) => oneTimeJobIsDone(held, 'support'))).toStrictEqual([
+      true,
+    ]);
+  });
+
+  it('keeps the day the work happened, not the day the read ran', async () => {
+    // A one-time job carries a date the gardener chose, because a job answered
+    // after its window has closed is asked which day it happened on. A read that
+    // handed back the day it heard would file the diary entry on the wrong day.
+    await signIn(db, gardenerA);
+    const space = spaceOf('space-staked-late', 'The bed staked a fortnight ago');
+    const [chosen] = space.plantings;
+    if (chosen === undefined) throw new Error('The bed was set up holding no plant.');
+
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, space);
+    await settleJob(phone, space.id, chosen.id, STAKE_TEMPLATE, A_FORTNIGHT_BEFORE);
+
+    phone.reinstall();
+    expect(await settleHandset(phone.claim, gardenerA)).toBe('kept');
+    const restored = await restoredSpace(space.name);
+    expect(restored.plantings.map((held) => held.jobs_done)).toStrictEqual([
+      [{ template_id: STAKE_TEMPLATE, on: A_FORTNIGHT_BEFORE }],
+    ]);
+  });
+
+  it('leaves a plant nothing has been done to saying nothing', async () => {
+    // The other half, and it is what keeps every garden written before this
+    // table safe: no rows is an empty list, which is a plant with none of its
+    // one-time jobs finished, so the card the gardener has never answered stands.
+    await signIn(db, gardenerA);
+    const space = spaceOf('space-unstaked', 'The bed whose tomato leans');
+
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, space);
+
+    phone.reinstall();
+    expect(await settleHandset(phone.claim, gardenerA)).toBe('kept');
+    const restored = await restoredSpace(space.name);
+    expect(restored.plantings.map((held) => held.jobs_done)).toStrictEqual([[]]);
+    expect(restored.plantings.map((held) => oneTimeJobIsDone(held, 'support'))).toStrictEqual([
+      false,
     ]);
   });
 });

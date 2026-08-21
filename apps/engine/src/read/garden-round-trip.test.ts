@@ -6,6 +6,7 @@ import { loadAuthShim, loadMigrations } from '@trellis/db';
 import { newGarden } from '@trellis/db/garden';
 import type { ClimateCell, GardenSpace, Planting } from '@trellis/domain';
 import { loadSpaceFile, loadValidatedCrops } from '@trellis/garden-loader';
+import { oneTimeJobIsDone } from '@trellis/task-engine';
 import { describe, expect, it } from 'vitest';
 
 import { clientOver } from './postgrest-over-pglite.test-helper.js';
@@ -31,6 +32,12 @@ import { readOwnedSpaceIds, readSpaceState } from './space.js';
 
 /** The gardener who owns everything below. Their profile id is their auth user. */
 const GARDENER = '009c1fce-65f9-4a36-8ff5-ef270bf9fe2c';
+
+/** The template a staking card is written from, which is what the record is keyed on. */
+const STAKE_TEMPLATE = 'support.stake';
+
+/** The day the stake went in, which is the day the gardener answered for. */
+const THE_DAY_IT_WENT_IN = '2027-07-15';
 
 /** A second gardener, so a garden can be shown not to reach the wrong account. */
 const STRANGER = '11111111-2222-3333-4444-555555555555';
@@ -159,14 +166,22 @@ function plantingKey(planting: Planting): string {
 }
 
 /**
- * The fields of a planting that no column holds yet.
+ * The fields of a planting this reader does not read off the plantings row.
  *
- * `supply_marks`, `hardening_off_days_done` and the two dates beside it arrive
- * with the slice that first writes a planting at run time. Until then the
- * engine derives them from the task history rather than reading them, so a new
- * garden comes back saying nothing has been done to it yet, whatever a
- * committed fixture happens to state. That is the read path being honest, and
- * it is asserted on its own below rather than compared away silently.
+ * `hardening_off_days_done` and the two dates beside it have no column at all
+ * and are derived from the task history. `supply_marks` does have one, in
+ * `planting_supply_marks` since `0028_what_the_gardener_already_has.sql`, and
+ * this reader does not select it yet; the phone's own reader in
+ * `@trellis/db/garden` does.
+ *
+ * Either way a new garden comes back saying nothing has been done to it,
+ * whatever a committed fixture happens to state. That is the read path being
+ * honest, and it is asserted on its own below rather than compared away
+ * silently.
+ *
+ * `jobs_done` is deliberately not on this list. It is read back off
+ * `planting_jobs_done` as of 21 August 2026, and the case at the foot of this
+ * file is what proves it.
  */
 const DERIVED_FROM_HISTORY: readonly string[] = [
   'supply_marks',
@@ -241,6 +256,10 @@ describe('a garden written by create_garden', () => {
         expect(planting.supply_marks).toStrictEqual([]);
         expect(planting.hardening_off_days_done).toBe(0);
         expect(planting.last_watered_on).toBeUndefined();
+        // This one does have a table, and it is empty because nothing has been
+        // answered rather than because nothing is selected. The case below is
+        // the same garden with a row in it.
+        expect(planting.jobs_done).toStrictEqual([]);
       }
     } finally {
       await db.close();
@@ -275,6 +294,52 @@ describe('a garden written by create_garden', () => {
       // read, and it is what `readClimateCell` has just run.
       expect(guarded.cell.cell_key).toBe(fixture.cell.cell_key);
       expect(guarded.cell.growing_season_days).toBe(fixture.cell.growing_season_days);
+    } finally {
+      await db.close();
+    }
+  });
+
+  it('carries a one-time job the gardener has already done, so the pass stops offering it', async () => {
+    // The other half of `0030_a_job_done_once_stays_done.sql`. `rejectForSettled`
+    // refuses a `once_per_planting` candidate the plant already records, and a
+    // scheduled pass is by definition a garden loaded fresh: nothing it plans
+    // against was ever folded in memory. So a record the reader did not select
+    // would hand the gardener the staking card again every seven days for the
+    // rest of the season, which is exactly what PR 221 set out to stop.
+    const db = await freshDatabase();
+    try {
+      const fixture = await fixtureFor('fixtures/minneapolis-app-seed.yaml');
+      const read = await roundTrip(db, fixture);
+      const [planting] = read.plantings;
+      if (planting === undefined) throw new Error('The seeded garden holds no plant.');
+      expect(oneTimeJobIsDone(planting, 'support')).toBe(false);
+
+      // The gardener answering the card, through the one function that may write
+      // this table. Their own role and their own row level security, so a record
+      // that could not be written would fail here rather than later.
+      await asGardener(db, GARDENER);
+      await db.query(`SELECT set_job_done($1::uuid, $2::text, $3::date);`, [
+        planting.id,
+        STAKE_TEMPLATE,
+        THE_DAY_IT_WENT_IN,
+      ]);
+
+      await asEngine(db);
+      const again = await readSpaceState(clientOver(db), read.id);
+      if (again === null) throw new Error('The engine lost the garden it had just read.');
+      const settled = again.space.plantings.find((row) => row.id === planting.id);
+      if (settled === undefined) throw new Error('The garden came back without that plant.');
+
+      expect(settled.jobs_done).toStrictEqual([
+        { template_id: STAKE_TEMPLATE, on: THE_DAY_IT_WENT_IN },
+      ]);
+      expect(oneTimeJobIsDone(settled, 'support')).toBe(true);
+
+      // And only that plant. A stake driven in next to one tomato says nothing
+      // whatever about the tomato beside it, which is why the record is per
+      // planting rather than per crop.
+      const others = again.space.plantings.filter((row) => row.id !== planting.id);
+      expect(others.map((row) => row.jobs_done)).toStrictEqual(others.map(() => []));
     } finally {
       await db.close();
     }

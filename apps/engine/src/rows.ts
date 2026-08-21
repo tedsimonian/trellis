@@ -42,6 +42,9 @@ import { z } from 'zod';
 /** A timestamp as PostgREST writes one, which is an ISO 8601 string. */
 const timestampSchema = z.string().min(1);
 
+/** A `date` column as PostgREST writes one, which is already a calendar day. */
+const daySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/u);
+
 /** The garden space itself, without the things that hang off it. */
 export const spaceRowSchema = z.object({
   id: z.uuid(),
@@ -106,6 +109,19 @@ export const plantingRowSchema = z.object({
   planting_year_index: z.number().int(),
   /** Null on every planting written before the column existed, which is an answer. */
   raised_under_cover: z.boolean().nullable(),
+  /**
+   * The embedded `planting_jobs_done` rows, which PostgREST hands over as an
+   * array.
+   *
+   * The jobs that only ever happen once to this plant and are finished. Empty
+   * on a plant nothing has been done to, which is every plant until the gardener
+   * answers one of them. `done_on` is a `date` column, so it arrives as the same
+   * `YYYY-MM-DD` the domain states and needs none of the timezone reasoning the
+   * two `timestamptz` columns above it do.
+   */
+  planting_jobs_done: z
+    .array(z.object({ template_id: z.string().min(1), done_on: daySchema }))
+    .default([]),
 });
 export type PlantingRow = z.infer<typeof plantingRowSchema>;
 
