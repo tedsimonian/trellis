@@ -220,6 +220,33 @@ export function candidateOf(spec: CandidateSpec): TaskCandidate {
   };
 }
 
+/** How many characters of an ISO instant are the calendar date. */
+const ISO_DATE_LENGTH = 10;
+
+/** The hour a test stands at when it wants a morning with the day still ahead of it. */
+const MORNING_HOUR = 9;
+
+/** The minute with it, so the instant is a time rather than an o'clock. */
+const MORNING_MINUTE = 30;
+
+/**
+ * A morning on a given day, as the phone would read one.
+ *
+ * Built from local parts rather than from an ISO instant, and that is the whole
+ * point of it. The app reads the wall clock as the gardener's own time of day,
+ * so a fixture written as `2026-08-22T09:30:00.000Z` is not half past nine in
+ * the garden, it is half past nine in Greenwich and half past six in the
+ * evening in Seoul. A suite built that way answers a different question on
+ * every machine it runs on, which is what happened here until 21 August 2026.
+ *
+ * @param date - The day, in `YYYY-MM-DD` form.
+ * @returns Half past nine that morning, wherever the machine is standing.
+ */
+export function localMorningOf(date: string): Date {
+  const [year = '', month = '', day = ''] = date.slice(0, ISO_DATE_LENGTH).split('-');
+  return new Date(Number(year), Number(month) - 1, Number(day), MORNING_HOUR, MORNING_MINUTE, 0, 0);
+}
+
 /** The settings most of these tests read in. A gardener who reads metric and Celsius. */
 export const METRIC: UnitPreferences = defaultUnitPreferences('DE');
 
