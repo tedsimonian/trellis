@@ -1,8 +1,9 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { Justification, TaskCandidate, UnitPreferences } from '@trellis/domain';
-import { synthesise } from '@trellis/task-engine';
+import { nextSowWindow, sowDirectFields, sowingOutlookFor, synthesise } from '@trellis/task-engine';
 import { describe, expect, it } from 'vitest';
 
+import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { figuresFrom, taskDetail } from './detail';
 import { loadSeason, type Season } from './season';
 import { IMPERIAL, METRIC, seasonOf } from './season.test-helper';
@@ -258,6 +259,81 @@ describe('the figures table', () => {
     );
 
     expect(rows[0]?.figure).toBe('55 to 70 days');
+  });
+});
+
+/**
+ * The seam between what a sowing rule cites and what the screen draws.
+ *
+ * Every other test in this file hands `figuresFrom` a list a person typed, which
+ * proves the table and proves nothing about the rule feeding it. This one takes
+ * the list the real rule really produces for a real record and draws it, because
+ * the two halves drifting apart is the defect that put three figures on a card
+ * the design system draws four on.
+ */
+
+/** The garden every window below is worked out for, which is the seeded one. */
+const CELL = loadSeason().climate;
+
+/** A day inside the curated band of all three crops here, in the seeded garden's year. */
+const IN_THE_BAND = new Date('2027-03-25T00:00:00.000Z');
+
+/** One curated record out of the whole catalogue, which is wider than the seeded garden. */
+function catalogued(slug: string): CropRecord {
+  const crop = CROP_CATALOGUE[slug];
+  if (crop === undefined) throw new Error(`The catalogue has no ${slug} record.`);
+  return crop;
+}
+
+/** The questions a direct sowing of this crop really answers on the detail screen. */
+function questionsOnTheSowingCard(slug: string): readonly string[] {
+  const crop = catalogued(slug);
+  const weeks = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
+  if (weeks === undefined) throw new Error(`${slug} states no outdoor sowing.`);
+  const window = nextSowWindow(crop, CELL, IN_THE_BAND, weeks);
+  if (window === null) throw new Error(`${slug} has no sowing window left.`);
+  return figuresFrom(sowDirectFields(crop, window), crop, 'sow.direct', METRIC).map(
+    (row) => row.question,
+  );
+}
+
+describe('the figures a real sowing rule puts on the card', () => {
+  it('draws all four, because how long the crop takes is the fourth', () => {
+    expect(questionsOnTheSowingCard('radish')).toStrictEqual([
+      'How deep',
+      'How far apart',
+      'Thin to',
+      'Ready in',
+    ]);
+  });
+
+  it('draws three for a record that will not stand behind the span, and keeps the crop', () => {
+    // Sweet pea, the one crop in the set that is direct-sown and nothing else
+    // and marks its days to maturity low. `harvestWindow` in the engine set the
+    // shape this follows: a figure the job merely states is dropped when the
+    // record marks it low, rather than cited and taken down with the whole task.
+    // Citing it here would have ended the crop, so both halves are asserted
+    // together: the card is short one figure and the crop is still sowable.
+    expect(questionsOnTheSowingCard('sweet-pea')).toStrictEqual([
+      'How deep',
+      'How far apart',
+      'Thin to',
+    ]);
+    expect(sowingOutlookFor(catalogued('sweet-pea'), CELL, IN_THE_BAND, 'outdoor').kind).toBe(
+      'available',
+    );
+  });
+
+  it('leaves the span off a record that counts it from planting out', () => {
+    // Cabbage is direct-sown and counts its sixty to eighty days from the plant
+    // going out, so the sowing job says nothing about the span. The row is
+    // absent because the rule cites nothing for it, not because the table
+    // second-guessed the rule.
+    //
+    // It is short of the seed spacing too, and for the older reason: no
+    // consulted source publishes a distance between one cabbage seed and the
+    // next, only a rate, so the record states none and the table draws none.
+    expect(questionsOnTheSowingCard('cabbage')).toStrictEqual(['How deep', 'Thin to']);
   });
 });
 

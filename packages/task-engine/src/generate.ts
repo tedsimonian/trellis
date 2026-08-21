@@ -599,7 +599,7 @@ function pushSowDirect(builder: Builder, item: ResolvedPlanting, facts: SowDirec
     window_end: bounds.end,
     window_clamped_to_band: bounds.clamped,
     justification: {
-      crop_fields: sowDirectFields(window),
+      crop_fields: sowDirectFields(crop, window),
       crop_version: crop.version,
       weather_rows: today === undefined ? [] : [weatherRowKey(context, today.date)],
       observations: [],

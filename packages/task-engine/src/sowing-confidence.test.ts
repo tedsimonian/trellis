@@ -20,6 +20,9 @@ import { sowDirectFields } from './sowing-confidence.js';
  * catalogue actually says.
  */
 
+/** The dotted path these tests are about. */
+const SPAN = 'sowing.days_to_maturity';
+
 /** The real curated catalogue, which is what the app carries too. */
 let crops: ReadonlyMap<string, CropRecord>;
 
@@ -44,23 +47,67 @@ function windowOn(slug: string, day: string): SowWindow {
   return window;
 }
 
+/** What a direct sowing of this crop on this day would cite. */
+function fieldsOn(slug: string, day: string): readonly string[] {
+  return sowDirectFields(record(slug), windowOn(slug, day));
+}
+
 describe('the fields a sowing rests on', () => {
-  it('leaves the two late-window fields off the curated band', () => {
-    // 25 March 2027, inside the band spring onion's own offset opens.
+  it('states the span in the curated band, which is the fourth figure the card draws', () => {
+    // 25 March 2027, inside the band spring onion's own offset opens. The band
+    // is dated by the offset and not by the span, and it cites the span all the
+    // same, because the detail view's figures table draws what the job cites and
+    // the sowing card has always drawn how long the crop takes.
     const spring = windowOn('spring-onion', '2027-03-25');
 
     expect(spring.countedBackFromFrost).toBe(false);
-    expect(sowDirectFields(spring)).not.toContain('sowing.days_to_maturity');
-    expect(sowDirectFields(spring)).not.toContain('sowing.late_sowing_habit');
+    expect(fieldsOn('spring-onion', '2027-03-25')).toContain(SPAN);
   });
 
-  it('adds them to a sowing counted back from the frost', () => {
+  it('leaves the two late-window fields off that band', () => {
+    const spring = fieldsOn('spring-onion', '2027-03-25');
+
+    expect(spring).not.toContain('sowing.late_sowing_habit');
+    expect(spring).not.toContain('sowing.succession_habit');
+  });
+
+  it('adds them to a sowing counted back from the frost, and still cites the span once', () => {
     // 1 August 2027, inside the late window spring onion's own days to maturity
-    // dates: 15 July to 5 August, counted back from the first autumn frost.
+    // dates: 15 July to 5 August, counted back from the first autumn frost. The
+    // span reaches this window twice over, once as the figure the closing date
+    // is counted back from and once as the figure the card states, and a
+    // justification that named it twice would be a list with a duplicate in it.
     const late = windowOn('spring-onion', '2027-08-01');
+    const fields = fieldsOn('spring-onion', '2027-08-01');
 
     expect(late.countedBackFromFrost).toBe(true);
-    expect(sowDirectFields(late)).toContain('sowing.days_to_maturity');
-    expect(sowDirectFields(late)).toContain('sowing.late_sowing_habit');
+    expect(fields).toContain('sowing.late_sowing_habit');
+    expect(fields.filter((field) => field === SPAN)).toStrictEqual([SPAN]);
+  });
+
+  it('drops the span from a band whose record marks it low, and keeps the sowing', () => {
+    // Sweet pea, whose only published figure is an Arizona days-to-bloom for a
+    // low-desert autumn sowing, so the record will not stand behind it. This is
+    // `harvestWindow`'s rule: a figure the job merely states is dropped when the
+    // record marks it low, rather than cited and taken down with the whole task.
+    // Sweet pea is direct-sown and nothing else, so citing it here would have
+    // ended the crop; it keeps all ninety of its sowable days and states three
+    // figures instead of four.
+    const band = windowOn('sweet-pea', '2027-03-25');
+
+    expect(band.countedBackFromFrost).toBe(false);
+    expect(fieldsOn('sweet-pea', '2027-03-25')).not.toContain(SPAN);
+  });
+
+  it('drops the span from a band whose record counts it from transplanting', () => {
+    // Cabbage is direct-sown and counts its sixty to eighty days from the plant
+    // going out, so a sowing says nothing about the span and the detail view
+    // draws no row for it. Citing it would be a bibliography rather than a
+    // claim, which is the difference this module exists to keep.
+    const band = windowOn('cabbage', '2027-03-25');
+
+    expect(band.countedBackFromFrost).toBe(false);
+    expect(record('cabbage').sowing.days_to_maturity_basis).toBe('transplant');
+    expect(fieldsOn('cabbage', '2027-03-25')).not.toContain(SPAN);
   });
 });

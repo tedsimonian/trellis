@@ -107,6 +107,20 @@ describe('sow.succession', () => {
     expect(candidate?.justification.precondition).toContain('2027-04-05');
   });
 
+  it('still cites the span it counts the chain back from, unchanged', async () => {
+    // The succession sowing has cited the span since it was written, because the
+    // chain stops at the last sowing that still matures before the frost and
+    // that date is counted back from it. Direct sowing gained the same citation
+    // on 21 August 2026 for the other reason, that the card states the figure.
+    // Two rules reaching one field by two roads is how a citation quietly turns
+    // into a bibliography, so this holds the older road open while the newer one
+    // is built beside it.
+    const context = await contextAt('2027-04-15', [sownOn('p1', '2027-04-05')]);
+    const candidate = successionOf(generateCandidates(context));
+
+    expect(candidate?.justification.crop_fields).toContain('sowing.days_to_maturity');
+  });
+
   it('says nothing at all about a crop that is not sown in succession', async () => {
     // Cherry tomato bears until the frost from one sowing, and its record says
     // so. Silence rather than a held reason, because the habit is a property of

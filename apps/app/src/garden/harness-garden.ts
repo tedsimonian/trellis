@@ -5,6 +5,7 @@ import {
   type StageKey,
   type TaskCandidate,
 } from '@trellis/domain';
+import { SOW_DIRECT_FIELDS } from '@trellis/task-engine';
 import { frostBandFor } from '@trellis/weather/pure';
 
 import { FROST_LOW_C, candidateOf, type CandidateSpec } from '../day/season.test-helper';
@@ -1012,19 +1013,19 @@ const SOWING_WINDOW = { from: '2027-04-14T00:00:00.000Z', to: '2027-04-22T00:00:
  * The curated fields the job rests on, which is what the figures table is built
  * from.
  *
- * The five `sowDirectFields` in `packages/task-engine/src/generate.ts` cites for
- * a sowing inside the crop's own curated band, which is what mid-April is for a
- * radish in Minneapolis. The two more it cites for a late sowing counted back
- * from the first autumn frost are deliberately absent: citing them would be the
- * fixture claiming a season it is not in, to buy one more row in a table.
+ * What `sowDirectFields` cites for a sowing inside the crop's own curated band,
+ * which is what mid-April is for a radish in Minneapolis. The list itself is
+ * imported rather than retyped, because a hand-kept second copy is how the
+ * picture comes to show a card the app no longer draws.
+ *
+ * The days to maturity is added here rather than being in that list, because the
+ * rule decides it per record: radish counts its span from sowing and stands
+ * behind the figure, so its sowing states it. The two fields cited only for a
+ * late sowing counted back from the first autumn frost are deliberately absent,
+ * because citing them would be the fixture claiming a season it is not in to buy
+ * one more row in a table.
  */
-const SOWING_CITED_FIELDS: readonly string[] = [
-  'sowing.sow_outdoor_weeks_relative_to_last_frost',
-  'sowing.sow_depth_mm',
-  'sowing.sow_spacing_cm',
-  'sowing.spacing_in_row_cm',
-  'sowing.soil_temp_germination_min_c',
-];
+const SOWING_CITED_FIELDS: readonly string[] = [...SOW_DIRECT_FIELDS, 'sowing.days_to_maturity'];
 
 /**
  * The one job the day opens on, in the shape the generator produces.
