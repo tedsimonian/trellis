@@ -493,6 +493,38 @@ export const plantingSchema = z.strictObject({
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional(),
+  /**
+   * The last day the shade the gardener put up over this plant is standing for,
+   * as a calendar date. Absent means no shade is up, which is the normal state.
+   *
+   * **An "until" and not an "on", which is what makes it exact.** Every other
+   * date on a planting records a day something happened; this records the day
+   * the thing that happened stops being true. Shade cloth goes over a bed before
+   * a hot run and comes off when the heat breaks, so the useful fact is not when
+   * it went up but how long it is up for, and the heat card already carries that
+   * number: its window runs to the last day the forecast had this crop above its
+   * own onset temperature. So the answer writes the card's own last usable day
+   * here, and `ruleHeatProtect` stays silent while today is inside it rather than
+   * asking a gardener to shade a bed they already shaded.
+   *
+   * Read across the plants of one crop in one container rather than off one
+   * plant, because the cloth is one sheet over a bed; see `JobSubject` in the
+   * constants. So a batch sown under a cloth that is already up is covered by it
+   * without anything having to write to the new planting.
+   *
+   * Frost cover is deliberately not this field. Fleece comes off at dawn so the
+   * plants get light and goes back on at dusk, so a frost card is one card per
+   * night and there is nothing standing between two of them.
+   *
+   * `plantings.shade_up_until` is where it lives, as of
+   * `0032_what_the_shade_is_standing_until.sql`, and it is the one date on a
+   * planting that is deliberately in the future: `set_planting_shade_up` has no
+   * "cannot be after today" guard, because the cloth is standing until then.
+   */
+  shade_up_until: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
   /** Which year of a perennial's life this is. Always 1 for an annual. */
   planting_year_index: z.number().int().positive().default(1),
   /**
@@ -627,6 +659,28 @@ export function withJobDone(planting: Planting, templateId: string, on: string):
 export function withWatering(planting: Planting, on: string): Planting {
   if (on <= (planting.last_watered_on ?? '')) return planting;
   return { ...planting, last_watered_on: on };
+}
+
+/**
+ * The planting with the day the shade over it is standing until written on it.
+ *
+ * The furthest day wins, and forward only, which is the same rule `withWatering`
+ * above keeps and for the same reason: an answer log replayed in any order has
+ * to land on one day, and a spell already covered to Friday is not uncovered by
+ * a later answer about a card that only reached Wednesday.
+ *
+ * It is also the rule the account keeps. `set_planting_shade_up` in
+ * `0032_what_the_shade_is_standing_until.sql` moves `plantings.shade_up_until`
+ * further out and never nearer, so a handset holding a shorter spell cannot
+ * uncover a bed another one has already answered for.
+ *
+ * @param planting - The planting the day sits on.
+ * @param until - The last day the shade is up for, as a calendar date.
+ * @returns The planting, or the same one where it already knew a later day.
+ */
+export function withShadeUp(planting: Planting, until: string): Planting {
+  if (until <= (planting.shade_up_until ?? '')) return planting;
+  return { ...planting, shade_up_until: until };
 }
 
 export function withSupplyMark(

@@ -680,6 +680,15 @@ export const heldPlantingSchema = z.object({
   /** The day the most recent of them was confirmed, or null where none has been. */
   last_hardened_off_on: z.string().nullable(),
   /**
+   * The last day the shade over this plant is standing, or null where none is.
+   *
+   * An until rather than an on, and the one date on a planting that is
+   * deliberately in the future. `ruleHeatProtect` reads it across every plant of
+   * one crop in one container and stays silent while today is inside it; see
+   * `0032_what_the_shade_is_standing_until.sql`.
+   */
+  shade_up_until: z.string().nullable(),
+  /**
    * The embedded `planting_supply_marks` rows, which PostgREST hands over as an
    * array.
    *
@@ -886,6 +895,12 @@ function containerFrom(row: z.infer<typeof heldContainerSchema>): unknown {
  * `0031_what_the_gardener_did_on_the_day.sql` there was no column to come back
  * from: a gardener who reinstalled mid-season was asked to water everything on
  * the first morning back, and a fortnight of hardening off started again.
+ *
+ * `shade_up_until` is the sixth, and it is one column for the same reason: one
+ * fact about the plant. `ruleHeatProtect` reads it across every plant of one
+ * crop in one container and stays silent while today is inside it, so a day that
+ * did not come back would ask a gardener to shade a bed they already shaded
+ * every morning of the spell. See `0032_what_the_shade_is_standing_until.sql`.
  */
 function plantingFrom(row: z.infer<typeof heldPlantingSchema>): unknown {
   return {
@@ -904,6 +919,7 @@ function plantingFrom(row: z.infer<typeof heldPlantingSchema>): unknown {
     ...optional('started_on', row.started_at === null ? null : dayOf(row.started_at)),
     ...optional('last_watered_on', row.last_watered_on),
     ...optional('last_hardened_off_on', row.last_hardened_off_on),
+    ...optional('shade_up_until', row.shade_up_until),
     supply_marks: row.planting_supply_marks.map((held) => ({
       supply: held.supply,
       mark: held.mark,

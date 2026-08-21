@@ -186,6 +186,7 @@ function emptyStore(): SeasonHandle {
     work: () => undefined,
     settle: () => undefined,
     water: () => undefined,
+    shade: () => undefined,
     grow: () => undefined,
     addSpace: () => undefined,
     refreshForecast: () => undefined,

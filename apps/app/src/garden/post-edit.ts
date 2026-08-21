@@ -15,6 +15,7 @@ import type {
   SetHardeningProgressCall,
   SetPlantingCountCall,
   SetPlantingCoverCall,
+  SetPlantingShadeUpCall,
   SetPlantingSownCall,
   SetPlantingWateredCall,
   SetJobDoneCall,
@@ -24,9 +25,9 @@ import type {
 } from './publish-edit';
 
 /**
- * The twelve calls a change to a garden makes, against the real database.
+ * The thirteen calls a change to a garden makes, against the real database.
  *
- * All twelve are `SECURITY DEFINER` functions that take the profile from the
+ * All thirteen are `SECURITY DEFINER` functions that take the profile from the
  * session, because the signed-in role holds no UPDATE privilege on
  * `garden_spaces`, `containers` or `plantings` at all. The phone therefore does not write a
  * row; it names one and the function decides, checking in the same statement
@@ -39,12 +40,13 @@ import type {
  * nothing that could drift from it; see
  * `0022_changing_a_bed_and_its_plants.sql`, `0023_a_seed_in_the_ground.sql`,
  * `0024_how_a_planting_was_started.sql`, `0025_what_a_gardener_calls_a_bed.sql`,
- * `0026_what_a_plant_looks_like.sql`, `0030_a_job_done_once_stays_done.sql` and
- * `0031_what_the_gardener_did_on_the_day.sql`.
+ * `0026_what_a_plant_looks_like.sql`, `0030_a_job_done_once_stays_done.sql`,
+ * `0031_what_the_gardener_did_on_the_day.sql` and
+ * `0032_what_the_shade_is_standing_until.sql`.
  */
 
 /**
- * How long any of the twelve may take before it is abandoned.
+ * How long any of the thirteen may take before it is abandoned.
  *
  * The same ten seconds the garden write, the plant write and the town lookup are
  * given, because all of them are one round trip to the same hosted service over
@@ -340,6 +342,34 @@ export const postHardeningProgress: SetHardeningProgressCall = async (
       p_planting: plantingId,
       p_days: days,
       p_on: on,
+    })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+/**
+ * Tells the account how long the shade over one plant is standing.
+ *
+ * The answer that stops a cover card coming back every morning of a hot spell.
+ * `ruleHeatProtect` stays silent while today is inside the day this holds, read
+ * across every plant of one crop in one container, because the cloth is one
+ * sheet over a bed. A day that stayed on the handset meant a scheduled pass went
+ * straight back to asking, because `readOpenTasks` sees released tasks alone and
+ * an answered card stops suppressing at once. See
+ * `0032_what_the_shade_is_standing_until.sql`.
+ *
+ * @param plantingId - The `plantings` row, by the identity the database minted.
+ * @param until - The last day the shade is standing, as `YYYY-MM-DD`.
+ * @returns Whatever Supabase said about it.
+ */
+export const postPlantingShadeUp: SetPlantingShadeUpCall = async (
+  plantingId: string,
+  until: string,
+) => {
+  const { error } = await supabase
+    .rpc('set_planting_shade_up', {
+      p_planting: plantingId,
+      p_until: until,
     })
     .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
   return { error };

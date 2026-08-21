@@ -106,13 +106,18 @@ function plantingFrom(
     // watering rules hold the next card back on the first, and `hardeningChain`
     // reads the other two to decide the next day of the run and the day the
     // plants can go out. All three were built out of the task history until
-    // `0031_what_the_gardener_did_on_the_day.sql` gave each a column.
+    // `0031_what_the_gardener_did_on_the_day.sql` gave each a column. The
+    // day the shade is standing until is the fourth of them, read for the same
+    // reason: `readOpenTasks` sees released tasks alone, so an answered cover
+    // card stops suppressing at once and the bed would be asked for again every
+    // morning of the spell. See `0032_what_the_shade_is_standing_until.sql`.
     hardening_off_days_done: row.hardening_off_days_done,
     ...optional('cultivar', row.cultivar),
     ...optional('raised_under_cover', row.raised_under_cover),
     ...optional('started_on', startedOn),
     ...optional('last_watered_on', row.last_watered_on),
     ...optional('last_hardened_off_on', row.last_hardened_off_on),
+    ...optional('shade_up_until', row.shade_up_until),
   };
 }
 
@@ -243,7 +248,7 @@ export async function readSpaceState(
       client
         .from('plantings')
         .select(
-          'id,container_id,crop_id,cultivar,quantity,source,status,current_stage_key,stage_entered_at,started_at,planting_year_index,raised_under_cover,last_watered_on,hardening_off_days_done,last_hardened_off_on,planting_supply_marks(supply,mark),planting_jobs_done(template_id,done_on)',
+          'id,container_id,crop_id,cultivar,quantity,source,status,current_stage_key,stage_entered_at,started_at,planting_year_index,raised_under_cover,last_watered_on,hardening_off_days_done,last_hardened_off_on,shade_up_until,planting_supply_marks(supply,mark),planting_jobs_done(template_id,done_on)',
         )
         .eq('garden_space_id', spaceId)
         .order('id'),

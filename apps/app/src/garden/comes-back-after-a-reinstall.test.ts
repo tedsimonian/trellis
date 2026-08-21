@@ -6,6 +6,7 @@ import {
   readinessMarkFor,
   watersThePlant,
   withJobDone,
+  withShadeUp,
   withSupplyMark,
   withWatering,
   type ClimateCell,
@@ -21,6 +22,7 @@ import {
   oneTimeJobIsDone,
   plantingAfterHardeningDay,
   projectedPlantingOut,
+  shadeStandingUntil,
   validateCandidates,
   type GenerationContext,
 } from '@trellis/task-engine';
@@ -64,6 +66,7 @@ import {
   type EndPlantingCall,
   type SetContainerLabelCall,
   type SetHardeningProgressCall,
+  type SetPlantingShadeUpCall,
   type SetPlantingCountCall,
   type SetPlantingCoverCall,
   type SetPlantingWateredCall,
@@ -166,6 +169,16 @@ const GROWING_STAGE: StageKey = 'vegetative';
 
 /** The day before today, which is when the gardener says they watered. */
 const THE_DAY_IT_GOT_WATER = '2026-08-17';
+
+/**
+ * The day the shade over a bed comes off.
+ *
+ * Ahead of `TODAY` rather than behind it, which is what tells this answer apart
+ * from every other on this road: the cloth is standing until then. It is the
+ * last day of the run in the committed recording beside the seeded fixture, so
+ * it is a real spell rather than a day chosen here.
+ */
+const THE_DAY_THE_CLOTH_COMES_OFF = '2026-08-21';
 
 /**
  * How many mornings a card is counted over.
@@ -381,6 +394,19 @@ function setHardenedOver(db: ProbeDatabase): SetHardeningProgressCall {
   };
 }
 
+/**
+ * `set_planting_shade_up`, called the way the phone calls it.
+ *
+ * The one day the phone sends that is in the future: the cloth is standing until
+ * then rather than having gone up then.
+ */
+function setShadedOver(db: ProbeDatabase): SetPlantingShadeUpCall {
+  return async (plantingId, until) => {
+    await db.query(`SELECT set_planting_shade_up($1::uuid, $2::date);`, [plantingId, until]);
+    return { error: null };
+  };
+}
+
 /** `end_planting`, called the way the phone calls it. */
 function setEndedOver(db: ProbeDatabase): EndPlantingCall {
   return async (plantingId, status, endedAt) => {
@@ -460,6 +486,7 @@ const SPACES_SQL = `
                      'last_watered_on', p.last_watered_on,
                      'hardening_off_days_done', p.hardening_off_days_done,
                      'last_hardened_off_on', p.last_hardened_off_on,
+                     'shade_up_until', p.shade_up_until,
                      'crops', jsonb_build_object('slug', k.slug),
                      'planting_supply_marks',
                        coalesce((SELECT jsonb_agg(jsonb_build_object(
@@ -826,6 +853,7 @@ function unreachable(device: Device): EditWriteSteps {
     setJobDone: refused,
     setWatered: refused,
     setHardened: refused,
+    setShaded: refused,
     setEnded: refused,
   };
 }
@@ -886,6 +914,7 @@ function editStepsOver(db: ProbeDatabase, device: Device): EditWriteSteps {
     setJobDone: setJobDoneOver(db),
     setWatered: setWateredOver(db),
     setHardened: setHardenedOver(db),
+    setShaded: setShadedOver(db),
     setEnded: setEndedOver(db),
   };
 }
@@ -2207,6 +2236,58 @@ describe('what the gardener did on the day', () => {
     expect(restored.plantings.map((held) => held.hardening_off_days_done)).toStrictEqual([0]);
     expect(restored.plantings.map((held) => held.last_hardened_off_on)).toStrictEqual([undefined]);
     expect(hardeningChain(restored.plantings).daysDone).toBe(0);
+  });
+
+  it('brings the day the shade comes off back, so the bed is not shaded twice', async () => {
+    // The gap `0032_what_the_shade_is_standing_until.sql` closes. It is the same
+    // shape as the day above and one thing sets it apart: the day is in the
+    // future, because the cloth is standing until then rather than having gone
+    // up then. `ruleHeatProtect` stays silent while today is inside it, and a
+    // day kept only on the handset put the cover card back on the list the first
+    // morning after a reinstall, in the middle of the spell it was answered for.
+    await signIn(db, gardenerA);
+    const chosen = spaceOf('space-shaded', 'The bed under a cloth');
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, chosen);
+
+    const grown = growingIn(chosen);
+    const sown = await publishOwed(phone, [chosen], [grown], NOTHING_PUBLISHED);
+
+    const covered: GardenSpace = {
+      ...grown,
+      plantings: grown.plantings.map((one) => withShadeUp(one, THE_DAY_THE_CLOTH_COMES_OFF)),
+    };
+    const answered = await publishOwed(phone, [grown], [covered], sown.known);
+    expect(answered.sent.map((edit) => edit.kind)).toStrictEqual(['shaded']);
+
+    phone.reinstall();
+    expect(await settleHandset(phone.claim, gardenerA)).toBe('kept');
+    const restored = await restoredSpace(chosen.name);
+    expect(restored.plantings.map((held) => held.shade_up_until)).toStrictEqual([
+      THE_DAY_THE_CLOTH_COMES_OFF,
+    ]);
+
+    // The rule's own reader, over the garden the read produced rather than over
+    // the one the answer was folded into. That is the whole defect: the fold is
+    // on the device and this garden has never been on one.
+    expect(shadeStandingUntil(restored.plantings)).toBe(THE_DAY_THE_CLOTH_COMES_OFF);
+  });
+
+  it('leaves a plant with no cloth over it saying nothing', async () => {
+    // The other half, and it is what keeps every garden written before this
+    // column safe: null is a plant with no shade over it, which is the normal
+    // state and is what `ruleHeatProtect` reads as "nothing is up" rather than
+    // as "a cloth that came off long ago".
+    await signIn(db, gardenerA);
+    const chosen = spaceOf('space-unshaded', 'The bed in the open sun');
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, chosen);
+
+    phone.reinstall();
+    expect(await settleHandset(phone.claim, gardenerA)).toBe('kept');
+    const restored = await restoredSpace(chosen.name);
+    expect(restored.plantings.map((held) => held.shade_up_until)).toStrictEqual([undefined]);
+    expect(shadeStandingUntil(restored.plantings)).toBeNull();
   });
 });
 

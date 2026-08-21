@@ -33,11 +33,13 @@ import {
   resownSeason,
   restagedSeason,
   restockedSeason,
+  reshadedSeason,
   rewateredSeason,
   reworkedSeason,
 } from './season/replan';
 import { withStockings, type Stocking } from './season/stocked';
 import { forecastStillReaches, withSowings, type Sown } from './season/sown';
+import { withShadings, type Shading } from './season/shaded';
 import { withWaterings, type Watering } from './season/watered';
 import { withWorkDone, type WorkDone } from './season/worked';
 
@@ -258,6 +260,22 @@ export interface SeasonHandle {
    * `season/use-watered.ts` is the only caller.
    */
   readonly water: (waterings: readonly Watering[], today: string) => void;
+  /**
+   * Records how long the shade over a bed is up for, and rebuilds the plan
+   * around it.
+   *
+   * The one write behind the heat interrupt. `ruleHeatProtect` holds its card
+   * back while the shade over the crop in that container is still standing and
+   * reads `planting.shade_up_until`; nothing in the app wrote it until 21 August
+   * 2026, so one radish batch was handed eighteen cards asking it to shade a bed
+   * it had already shaded.
+   *
+   * The same two steps `sow` takes, in the same order and for the same reasons.
+   * See `season/shaded.ts` and `reshadedSeason`.
+   *
+   * `season/use-shaded.ts` is the only caller.
+   */
+  readonly shade: (shadings: readonly Shading[], today: string) => void;
   /**
    * Moves every plant to the stage the day has brought it to.
    *
@@ -534,6 +552,16 @@ export function SeasonProvider({
     setWire((current) => (current === null ? current : withWatered(current, waterings, today)));
   };
 
+  // Folded in the same way, and for the reason `water` is: the cover jobs were
+  // read off the season this render was drawn with, so a bed an earlier tick
+  // already recorded has to be left alone here rather than re-recorded and
+  // re-planned. `withShadings` is what hands the same season back, because
+  // `withShadeUp` in the domain only ever moves the day forward. See
+  // `season/shaded.ts`.
+  const shade = (shadings: readonly Shading[], today: string): void => {
+    setWire((current) => (current === null ? current : withShaded(current, shadings, today)));
+  };
+
   // Folded in the same way, so a plant crossing a stage in the same tick a
   // gardener answers something keeps both. A day that moved nothing hands the
   // same season back, which is what stops a write firing every morning.
@@ -577,6 +605,7 @@ export function SeasonProvider({
         work,
         settle,
         water,
+        shade,
         grow,
         refreshForecast,
         sayPlanMoved,
@@ -848,6 +877,40 @@ function withWatered(
     spaces: watered.spaces,
     crops: new Map(Object.entries(watered.crops)),
     forecast: watered.forecast,
+    today,
+  });
+}
+
+/**
+ * The season with the day each bed's shade is up until on it, and the plan
+ * rebuilt around it.
+ *
+ * The same two steps `withWatered` above takes, and the second is allowed to
+ * fail to happen for the same reason: a cloth already over a bed is a fact that
+ * survives whatever else is true, while a rebuild needs weather reaching forward
+ * from today.
+ *
+ * Nothing to do leaves the season exactly as it was, which is every answer
+ * except a cover job, and also a cover job the bed already knew a further day
+ * than.
+ *
+ * @param current - The season as it stands.
+ * @param shadings - What the answer log says the gardener shaded.
+ * @param today - Today, as the phone's own calendar states it.
+ * @returns The season to store.
+ */
+function withShaded(
+  current: WireSeededSeason,
+  shadings: readonly Shading[],
+  today: string,
+): WireSeededSeason {
+  const shaded = withShadings(current, shadings);
+  if (shaded === current || !forecastStillReaches(shaded, today)) return shaded;
+  return reshadedSeason({
+    wire: shaded,
+    spaces: shaded.spaces,
+    crops: new Map(Object.entries(shaded.crops)),
+    forecast: shaded.forecast,
     today,
   });
 }

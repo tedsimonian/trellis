@@ -4,6 +4,7 @@ import {
   addDays,
   differenceInDays,
   formatIsoDate,
+  lastUsableDate,
   parseIsoDate,
   withSupplyMark,
   type ClimateCell,
@@ -26,6 +27,7 @@ import {
   plantingAfterHardeningDay,
   plantingAfterObservation,
   plantingAfterOneTimeJob,
+  plantingAfterShading,
   plantingAfterWatering,
   plantingsCoveredBy,
   plantingsHardeningOff,
@@ -238,6 +240,7 @@ function applyAnswers(
     grown = afterDoingIt(run, grown, entry, when.date);
     grown = afterFinishingItForGood(grown, entry, when.date);
     grown = afterWatering(grown, entry, when.date);
+    grown = afterShading(grown, entry);
   });
   return grown;
 }
@@ -272,6 +275,34 @@ function afterWatering(
   date: string,
 ): readonly GardenSpace[] {
   return onThePlantNamed(spaces, entry, (one) => plantingAfterWatering(one, entry.family, date));
+}
+
+/**
+ * The garden after the gardener shaded a bed.
+ *
+ * The sixth of the answers that change the garden rather than the ledger, and
+ * the twin of the watering above. `ruleHeatProtect` holds its next card back
+ * while the shade over that crop in that container is still standing and reads
+ * `planting.shade_up_until`; nothing here wrote it, so a scripted gardener who
+ * shaded a bed on Monday was asked to shade it again on Tuesday and every
+ * morning the run was still forecast.
+ *
+ * The day written is the card's own last usable day rather than today, because
+ * the card names a spell and its window runs to the end of it. That is what
+ * makes the hold exact rather than a guess at how long a cloth stays out.
+ *
+ * `plantingAfterShading` is the engine's own move, reading
+ * `PUTS_SHADE_UP_BY_FAMILY` in the domain, so a job of any other family folds
+ * through here untouched and the phone's own bridge in
+ * `apps/app/src/season/shaded.ts` means exactly the same thing by shading a bed.
+ *
+ * @param spaces - The garden as it stands.
+ * @param entry - The ledger row of the job that was just answered.
+ * @returns The garden, with the day written on the plant the card named.
+ */
+function afterShading(spaces: readonly GardenSpace[], entry: Resolution): readonly GardenSpace[] {
+  const until = lastUsableDate(entry.task);
+  return onThePlantNamed(spaces, entry, (one) => plantingAfterShading(one, entry.family, until));
 }
 
 /**

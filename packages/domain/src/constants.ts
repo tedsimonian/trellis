@@ -451,12 +451,19 @@ export const WINDOW_BOUNDS_BY_FAMILY: Readonly<Record<TaskFamily, WindowBounds>>
   // The frost event itself. Long enough to act this evening, short enough that
   // it cannot survive the forecast that justified it.
   'frost.protect': { minHours: 6, maxHours: 18 },
-  // The heat run, which is a longer window than the frost one for the same
-  // reason the trigger is a run rather than a night: the job is to be ready
-  // before the run starts, and the run may be up to HEAT_RUN_LOOKAHEAD_DAYS
-  // away. The ceiling is that lookahead, so the window still closes as the
-  // first hot day arrives and cannot outlive the forecast behind it.
-  'heat.protect': { minHours: 12, maxHours: HEAT_RUN_LOOKAHEAD_DAYS * HOURS_PER_DAY },
+  // The heat spell, which is the longest window any weather-dependent family
+  // gets, and for the reason the trigger is a run rather than a night: the job
+  // is one sheet of shade cloth over a bed, put up before the run starts and
+  // left up until the heat breaks. So the window is the spell rather than the
+  // moment, and one card stands for the whole of it.
+  //
+  // The ceiling is the forecast horizon, which is the same guarantee the old
+  // three-day ceiling gave in different words: the window cannot outlive the
+  // forecast behind it, because the forecast is the furthest the spell can be
+  // seen. A window of one day per hot morning is what raised eighteen of the
+  // twenty-three cards one radish batch was ever handed, measured on the 2027
+  // Minneapolis season on 21 August 2026.
+  'heat.protect': { minHours: 12, maxHours: FORECAST_HORIZON_DAYS * HOURS_PER_DAY },
   // Crop water need at stage, and days since the last watering.
   'water.outdoor': { minHours: 24, maxHours: 36 },
   // Rain never lands on the plants, so only interior temperature shortens it.
@@ -639,6 +646,22 @@ export type WithholdingCost =
    * a job about a structure belongs to the space rather than to each plant under
    * it. On the day one frost night is one card, this becomes `the_plant` and
    * nothing else changes.
+   *
+   * Half of that arrived on 21 August 2026. `JOB_SUBJECT_BY_FAMILY` below now
+   * makes both weather interrupts one card per crop per container, so nine
+   * sowings of one crop in one bed are one job. Nine *crops* sharing one
+   * structure are still nine, because the card states the crop's own onset, what
+   * the weather does to it and what to do about it, and no curated record stands
+   * behind a single sentence covering all nine. So one frost night is not yet
+   * one card and this value stays.
+   *
+   * The flip was measured rather than reasoned about. Setting both families to
+   * `the_plant` on `minneapolis-nine-crop-greenhouse` moved frost cards from 86
+   * to 111 in one season and cost no other family a card, and on
+   * `minneapolis-raised-bed` and `minneapolis-nine-crop-bed` it changed nothing
+   * at all. So the cap is no longer what holds the count down; the grouping is.
+   * What is left is a card that speaks for a structure rather than for a crop,
+   * and that is a design question rather than a table.
    */
   | 'the_plant_once_it_is_one_card';
 
@@ -658,7 +681,8 @@ export const WITHHOLDING_COST_BY_FAMILY: Readonly<Record<TaskFamily, Withholding
   harden_off: 'the_plant',
   // One forecast night is what kills a tender plant and there is no second
   // chance the next morning, so the cost really is the plant. See the third
-  // answer above for why the cap still takes it.
+  // answer above for why the cap still takes it, and what was measured on the
+  // day the grouping landed.
   'frost.protect': 'the_plant_once_it_is_one_card',
   // The other end of the same temperature range, grouped the same way and for
   // the same reason: shading a run of hot days is one act over a whole bed.
@@ -706,6 +730,79 @@ export const WITHHOLDING_COST_BY_FAMILY: Readonly<Record<TaskFamily, Withholding
   'observe.confirm': 'a_day',
   // The plant is already finished. Clearing it a day later costs the bed a day.
   end_of_life: 'a_day',
+};
+
+/**
+ * What one job of a family is about, which is what decides how many cards it
+ * raises for one event.
+ *
+ * The third thing a family says about itself, beside what withholding it costs
+ * and how often it may be asked for. Those two are about one job over time; this
+ * is about one job across a garden, and it is the answer to the question
+ * `WITHHOLDING_COST_BY_FAMILY` names below as a grouping defect: a bed under a
+ * hot spell is one act, and the engine raised one card per plant standing in it.
+ *
+ * Keyed on the family so that adding a value to `data/enums/task_family.yaml`
+ * fails to typecheck until somebody has said what a job of it is about. That is
+ * the same argument the two tables around it make.
+ */
+export type JobSubject =
+  /**
+   * One plant, which is most work.
+   *
+   * A plant is watered, thinned, staked, pinched and picked on its own account,
+   * and two plants of one crop in one bed can each want a different one of those
+   * on the same morning. Grouping any of them would be the product deciding for
+   * the gardener that two jobs are one.
+   */
+  | 'the_planting'
+  /**
+   * Every plant of one crop standing in one container.
+   *
+   * The two weather interrupts, because the cover is one sheet. Shade cloth over
+   * a bed shades every radish in it whether the gardener sowed them in one
+   * morning or in five, and fleece thrown over the same bed covers the lot.
+   *
+   * The crop and not the container alone, and that is a fact about the curated
+   * data rather than a compromise. The onset temperature, what the heat does and
+   * what to do about it are all read off the crop's own record: radish bolts at
+   * 26.7 C, a courgette sets no fruit at 32.2 C and a bush bean drops its
+   * flowers at 35 C. One card for a bed holding all three would have to state
+   * one onset, one consequence and one set of relief steps, and no curated
+   * record stands behind any of the three it would have to pick.
+   */
+  | 'the_crop_in_the_container';
+
+export const JOB_SUBJECT_BY_FAMILY: Readonly<Record<TaskFamily, JobSubject>> = {
+  // The two weather interrupts, and the reason the type above gives.
+  'frost.protect': 'the_crop_in_the_container',
+  'heat.protect': 'the_crop_in_the_container',
+  // Everything else is about one plant. A sowing, a move, a thinning, a stake,
+  // a pinch, a picking and a watering all happen to one planting and are asked
+  // for about it; so does every question the product puts to the gardener, and
+  // an acquisition names one plant and speaks for its own group through
+  // `plantingsCoveredBy` rather than through this table.
+  'sow.indoor': 'the_planting',
+  'sow.direct': 'the_planting',
+  'sow.succession': 'the_planting',
+  harden_off: 'the_planting',
+  transplant: 'the_planting',
+  pot_on: 'the_planting',
+  thin: 'the_planting',
+  support: 'the_planting',
+  'prune.pinch': 'the_planting',
+  pollinate: 'the_planting',
+  'light.adjust': 'the_planting',
+  'water.outdoor': 'the_planting',
+  'water.indoor': 'the_planting',
+  'water.greenhouse': 'the_planting',
+  harvest: 'the_planting',
+  acquire: 'the_planting',
+  'greenhouse.condition': 'the_planting',
+  'greenhouse.vent': 'the_planting',
+  'greenhouse.read': 'the_planting',
+  'observe.confirm': 'the_planting',
+  end_of_life: 'the_planting',
 };
 
 /**
@@ -890,6 +987,66 @@ export const WATERS_THE_PLANT_BY_FAMILY: Readonly<Record<TaskFamily, boolean>> =
  */
 export function watersThePlant(family: TaskFamily): boolean {
   return WATERS_THE_PLANT_BY_FAMILY[family];
+}
+
+/**
+ * Whether finishing a job of this family means shade went up over the bed.
+ *
+ * One family, and the table is over the whole vocabulary for the reason
+ * `WATERS_THE_PLANT_BY_FAMILY` above is: a value added to
+ * `data/enums/task_family.yaml` has to say whether it puts shade up before
+ * `pnpm typecheck` passes, and a set would let the next one be forgotten.
+ *
+ * Two readers, and that is what this exists for. `plantingAfterShading` in the
+ * task engine writes `shade_up_until`, which `ruleHeatProtect` reads before it
+ * raises another card, and `season/shaded.ts` in the app reads it to decide
+ * which answered card put a cloth over a bed. It is the same shape
+ * `WATERS_THE_PLANT_BY_FAMILY` above has and for the same reason.
+ *
+ * **`frost.protect` answers false, and that is the interesting row.** Both
+ * families put a sheet over a bed, but fleece comes off at dawn so the plants
+ * get light and goes back on at dusk, so a frost card is one card per night and
+ * nothing stands between two of them. Shade cloth goes up before a hot run and
+ * stays up until the heat breaks, which is why only this one settles anything.
+ */
+export const PUTS_SHADE_UP_BY_FAMILY: Readonly<Record<TaskFamily, boolean>> = {
+  'heat.protect': true,
+  // Everything else. The frost interrupt is the row the comment above is about;
+  // the rest never ask anybody to shade anything.
+  'frost.protect': false,
+  'sow.indoor': false,
+  'sow.direct': false,
+  'sow.succession': false,
+  harden_off: false,
+  transplant: false,
+  pot_on: false,
+  thin: false,
+  support: false,
+  'prune.pinch': false,
+  pollinate: false,
+  'light.adjust': false,
+  'water.outdoor': false,
+  'water.indoor': false,
+  'water.greenhouse': false,
+  'greenhouse.condition': false,
+  'greenhouse.vent': false,
+  'greenhouse.read': false,
+  harvest: false,
+  acquire: false,
+  'observe.confirm': false,
+  end_of_life: false,
+};
+
+/**
+ * Whether finishing a job of this family means shade went up.
+ *
+ * The reader beside the table, so nothing outside this file indexes it by hand.
+ *
+ * @param family - The family of the job that was answered.
+ * @returns True where the answer is a sheet of shade cloth going over the bed.
+ */
+export function putsShadeUp(family: TaskFamily): boolean {
+  return PUTS_SHADE_UP_BY_FAMILY[family];
 }
 
 /**

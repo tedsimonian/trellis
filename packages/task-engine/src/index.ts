@@ -16,6 +16,8 @@ export * from './replay.js';
 export * from './sowing-confidence.js';
 export * from './sowing-outlook.js';
 export * from './stage.js';
+export * from './shade.js';
+export * from './subject.js';
 export * from './supply.js';
 export * from './validate.js';
 export * from './synthesise.js';

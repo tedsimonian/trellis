@@ -125,6 +125,15 @@ export const plantingRowSchema = z.object({
   /** The day the most recent of them was confirmed, or null where none has been. */
   last_hardened_off_on: daySchema.nullable(),
   /**
+   * The last day the shade over this plant is standing, or null where none is.
+   *
+   * An until rather than an on, and the one date on a planting that is
+   * deliberately in the future: `ruleHeatProtect` stays silent while today is
+   * inside it rather than asking a gardener to shade a bed they already shaded.
+   * See `0032_what_the_shade_is_standing_until.sql`.
+   */
+  shade_up_until: daySchema.nullable(),
+  /**
    * The embedded `planting_supply_marks` rows, which PostgREST hands over as an
    * array.
    *

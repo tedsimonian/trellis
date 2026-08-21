@@ -116,6 +116,7 @@ export function planting(
     stage_entered_on: '2027-04-15',
     started_on: undefined,
     last_watered_on: undefined,
+    shade_up_until: undefined,
     planting_year_index: 1,
     hardening_off_days_done: 0,
     last_hardened_off_on: undefined,

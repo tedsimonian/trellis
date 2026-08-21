@@ -127,6 +127,13 @@ const HARDENED: Extract<GardenEdit, { kind: 'hardened' }> = {
   on: '2027-05-12',
 };
 
+const SHADED: Extract<GardenEdit, { kind: 'shaded' }> = {
+  kind: 'shaded',
+  spaceId: SPACE.id,
+  plantingId: 'space-1-radish',
+  until: '2027-07-19',
+};
+
 /** What one run of the write did, so a test can read every part of it. */
 interface Run {
   readonly steps: EditWriteSteps;
@@ -154,6 +161,7 @@ interface Run {
   readonly waterings: [string, string][];
   /** Every run the account was told how far it has come, in that order. */
   readonly hardenings: [string, number, string][];
+  readonly shadings: [string, string][];
   /** Every plant the account was told is over, in the order it was told. */
   readonly endings: [string, string, string][];
   /** How many times the gardener's own spaces were asked for. */
@@ -186,6 +194,7 @@ function runOver(answers: Answers): Run {
   const jobsDone: [string, string, string][] = [];
   const waterings: [string, string][] = [];
   const hardenings: [string, number, string][] = [];
+  const shadings: [string, string][] = [];
   const endings: [string, string, string][] = [];
   let ledger = answers.identities ?? NO_LEDGER;
   let reads = 0;
@@ -215,6 +224,7 @@ function runOver(answers: Answers): Run {
     jobsDone,
     waterings,
     hardenings,
+    shadings,
     endings,
     reads: () => reads,
     steps: {
@@ -287,6 +297,11 @@ function runOver(answers: Answers): Run {
       setHardened: (plantingId, days, on) => {
         if (refuse()) return Promise.resolve({ error: { message: REFUSAL } });
         hardenings.push([plantingId, days, on]);
+        return Promise.resolve({ error: null });
+      },
+      setShaded: (plantingId, until) => {
+        if (refuse()) return Promise.resolve({ error: { message: REFUSAL } });
+        shadings.push([plantingId, until]);
         return Promise.resolve({ error: null });
       },
       setEnded: (plantingId, status, endedAt) => {
@@ -567,6 +582,25 @@ describe('publishEdits', () => {
     const run = runOver({ identities: LEDGER, refuseAfter: 0 });
 
     expect(await publishEdits(run.steps, request([WATERED, FIRST_COUNT]))).toStrictEqual([]);
+    expect(run.counts).toStrictEqual([]);
+  });
+
+  it('tells the account how long the shade over a bed is standing', async () => {
+    // The one day sent from here that is in the future. Every other call on this
+    // road states a day something happened; this states the day the cloth comes
+    // off, which is what `ruleHeatProtect` needs to stay silent until then.
+    const run = runOver({ identities: LEDGER });
+
+    const sent = await publishEdits(run.steps, request([SHADED]));
+
+    expect(sent).toStrictEqual([SHADED]);
+    expect(run.shadings).toStrictEqual([['0f5f4d4a-0000-4000-8000-000000000011', '2027-07-19']]);
+  });
+
+  it('stops at a refused shading, so the count behind it stays owed', async () => {
+    const run = runOver({ identities: LEDGER, refuseAfter: 0 });
+
+    expect(await publishEdits(run.steps, request([SHADED, FIRST_COUNT]))).toStrictEqual([]);
     expect(run.counts).toStrictEqual([]);
   });
 });
