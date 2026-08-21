@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { GROUP_STATES } from './group';
 import {
   PAST_ITS_SOWING_WINDOW,
+  SPENT,
   containerCaption,
   indexSummary,
   notInThePicture,
@@ -235,7 +236,7 @@ describe('the chip for a plant every way of sowing has run out for', () => {
   });
 
   it('gives every state its own words, with none falling through to a count', () => {
-    // The one table that decides this is keyed on `GroupState`, so a seventh
+    // The one table that decides this is keyed on `GroupState`, so an eighth
     // state cannot compile without an answer here. This is the other half of the
     // guard: a table widened past its own annotation would answer a count of
     // plants that are not there, and two states would come out identical.
@@ -248,6 +249,33 @@ describe('the chip for a plant every way of sowing has run out for', () => {
       'Radish, finished',
       'Radish, no harvest',
       'Radish, past its sowing window',
+      'Radish, spent',
     ]);
+  });
+});
+
+describe('the chip for a plant the drawing has drained', () => {
+  it('says the word the design system published, and not one coined here', () => {
+    // `garden-plant-glyphs.html` heads the fifth column of its glyph library
+    // `Spent` and glosses it "Finished or lost. Same shape, drained of colour",
+    // then gives the state a section of its own under the same word.
+    expect(SPENT).toBe('Spent');
+  });
+
+  it('fits the cap the card holds its labels to', () => {
+    // Read off the token rather than restated, so moving the cap moves the gate.
+    expect(SPENT.length).toBeLessThanOrEqual(tokens.renderRule.kickerMaxChars);
+  });
+
+  it('carries it as the clause after the comma, like every other ending', () => {
+    expect(plantChip('Radish', 40, 'spent')).toBe('Radish, spent');
+  });
+
+  it('never claims a harvest was taken, because the drawing withholds which', () => {
+    // The whole reason this is not `finished`. Drained means finished or lost,
+    // and the two are drawn identically on purpose; where the status names which,
+    // the chip names it and this state is never reached.
+    expect(plantChip('Radish', 40, 'spent')).not.toContain('finished');
+    expect(plantChip('Radish', 40, 'spent')).not.toContain('no harvest');
   });
 });

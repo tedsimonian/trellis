@@ -711,6 +711,40 @@ export const PAST_ITS_SOWING_WINDOW = 'Past its sowing window';
 const PAST_ITS_SOWING_WINDOW_CLAUSE = PAST_ITS_SOWING_WINDOW.toLowerCase();
 
 /**
+ * What the chip calls a plant the drawing has drained and the status has not
+ * named an ending for.
+ *
+ * **The design system's own word, not one coined here.**
+ * `garden-plant-glyphs.html` gives this state a column of its own in the glyph
+ * library, headed `Spent` and glossed "Finished or lost. Same shape, drained of
+ * colour", and then a section headed "Spent, which is not a failure state". So
+ * the word names exactly the shape the picture beside the chip is drawing, which
+ * is the whole point: a gardener reading a drained plant and the word under it
+ * is reading one fact twice rather than two facts.
+ *
+ * It is the honest word here and `finished` is not, for the reason that card
+ * gives. Drained means finished **or** lost, and the two are drawn identically
+ * on purpose; where the status says which, the chip says which and this state is
+ * never reached. Where it does not, claiming a harvest was taken would be the
+ * interface inventing the half of the fact the drawing deliberately withholds.
+ *
+ * It measures 5 characters against `renderRule.kickerMaxChars`, which is what
+ * the card holds all of its labels to, and `copy.test.ts` measures it against
+ * the token rather than against that sentence.
+ */
+export const SPENT = 'Spent';
+
+/**
+ * The same label as the clause a chip carries, which is lower case.
+ *
+ * Derived rather than retyped, for the reason `PAST_ITS_SOWING_WINDOW_CLAUSE` is:
+ * two spellings of one published label is how a screen starts disagreeing with
+ * the card it came from. It follows a comma exactly as the other three endings
+ * do.
+ */
+const SPENT_CLAUSE = SPENT.toLowerCase();
+
+/**
  * What the chip says in place of a count, by the state the plant is in.
  *
  * `growing` is the one state that says the number itself, so it is the one null
@@ -725,19 +759,20 @@ const INSTEAD_OF_A_COUNT: Readonly<Record<GroupState, string | null>> = {
   finished: FINISHED,
   failed: NO_HARVEST,
   shut: PAST_ITS_SOWING_WINDOW_CLAUSE,
+  spent: SPENT_CLAUSE,
 };
 
 /**
  * What a plant is, in the chip under the picture.
  *
- * Six forms, and which one is drawn is a fact about the bed rather than a
+ * Seven forms, and which one is drawn is a fact about the bed rather than a
  * choice. A crop and a count once it is up. A crop and the word sown while it is
  * seed in the ground, because a count of seed is a claim about germination
  * nobody can make. A crop and the fact that it is still to plant while nothing
  * of it is in the ground at all, because a count of plants there would be a
  * claim about a bed nobody has touched.
  *
- * The last three are the ending, and they are here because a count is a claim
+ * The last four are the ending, and they are here because a count is a claim
  * about a bed too. A picked radish and a bush bean the season finished before
  * it cropped both read `Radish 40` and `Bush bean 1` until 2026-08-21, beside a
  * picture drawing bare soil where both of them stood.
@@ -748,9 +783,14 @@ const INSTEAD_OF_A_COUNT: Readonly<Record<GroupState, string | null>> = {
  * refusal instead, because a gardener meeting that label at onboarding and again
  * on their own bed is reading one fact twice rather than two facts.
  *
+ * **The fourth is the one the picture was already making.** A plant whose growth
+ * stage has reached senescence or dormancy is drawn drained, and the chip beside
+ * it counted it as one that was up until 2026-08-22. It carries the glyph card's
+ * own word for the shape being drawn.
+ *
  * @param cropName - The crop's own name.
  * @param count - How many plants of it there are.
- * @param state - Which of the six things the chip is saying.
+ * @param state - Which of the seven things the chip is saying.
  * @returns The chip's label.
  */
 export function plantChip(cropName: string, count: number, state: GroupState): string {

@@ -117,10 +117,16 @@ export function isFullGrown(state: DrawnState): boolean {
  * The one question every count on the Garden tab turns on, asked here so that
  * the chips, the captions and the drawing cannot answer it three different ways.
  *
+ * It narrows the type as well as answering the question, because what is left
+ * once the site is out of the way is exactly the five growth stages. That is
+ * what lets `group.ts` fold the drawing onto its chip through a table the
+ * compiler holds complete, rather than through a run of guesses ending in
+ * "growing".
+ *
  * @param state - The drawn state.
  * @returns True where something is really there.
  */
-export function isInTheGround(state: DrawnState): boolean {
+export function isInTheGround(state: DrawnState): state is GrowthStage {
   return state !== PLANNED;
 }
 
