@@ -631,7 +631,8 @@ export type WithholdingCost =
    */
   | 'the_plant'
   /**
-   * The plant, and the cap takes it anyway.
+   * The plant, and the cap takes it anyway, because exempting it costs the rest
+   * of the garden a week.
    *
    * The honest answer for the two weather interrupts, and the reason for it has
    * changed twice. It was written on 20 August 2026 about a family that raised
@@ -668,22 +669,30 @@ export type WithholdingCost =
    * including why the container and not the structure over it.
    *
    * **So one frost night really is one card now, and this value still stays.**
-   * The promise above said the flip would follow and change nothing else. It was
-   * re-measured after the grouping landed, over a whole 2027 Minneapolis season
-   * with a diligent gardener, and it changes plenty. On `minneapolis-direct-sown`
-   * at thirty minutes a week, frost goes 15 to 44 and picking goes 130 down to
-   * 113; on `minneapolis-greenhouse` at the same band, frost goes 19 to 41 and
-   * watering goes 8 to 0. Uncapped it changes nothing anywhere, which is the
-   * point: the whole of the effect is the cap handing a week to one family.
+   * The old note promised the flip would follow the grouping and change nothing
+   * else. It was re-measured on the new grouping rather than carried over on the
+   * older figure, over a whole 2027 Minneapolis season with a diligent gardener
+   * at thirty minutes a week, and it changes plenty:
    *
-   * That is a smaller reason than the old one and it is a better one. The count
-   * is no longer wrong, so what is left is an ordinary question about a week of
-   * a gardener's time, and the answer is that a season of covering with no
-   * watering in it is not a season. `heat.protect` holds this value for the
-   * older reason, unchanged: it is still one card per crop per container, and
-   * `the_crop_in_the_container` says why it has to be.
+   * - `minneapolis-greenhouse`: frost 19 to 41, watering 8 to 0, venting 26 to
+   *   20, condition 37 to 25.
+   * - `minneapolis-nine-crop-greenhouse`: frost 11 to 43, watering 30 to 14.
+   * - `minneapolis-direct-sown`: frost 15 to 44, picking 130 to 113.
+   * - Uncapped: nothing moves anywhere, on any fixture.
+   *
+   * Uncapped moving nothing is the point: the whole of the effect is the cap
+   * handing a week to one family, and a season of covering with no watering in
+   * it is not a season. So the name is not a condition waiting to arrive. The
+   * condition arrived, the flip was measured, and it was declined: what is left
+   * is an ordinary judgement about a week of a gardener's time, which is a
+   * smaller reason than the old one and a better one. Do not re-open it on the
+   * grouping alone; the grouping is already in these figures.
+   *
+   * `heat.protect` holds this value for the older reason too: it is still one
+   * card per crop per container, and `the_crop_in_the_container` says why it has
+   * to be.
    */
-  | 'the_plant_once_it_is_one_card';
+  | 'the_plant_but_the_week_costs_more';
 
 export const WITHHOLDING_COST_BY_FAMILY: Readonly<Record<TaskFamily, WithholdingCost>> = {
   // A seed that goes in three weeks late is a crop that does not finish, and
@@ -703,12 +712,12 @@ export const WITHHOLDING_COST_BY_FAMILY: Readonly<Record<TaskFamily, Withholding
   // chance the next morning, so the cost really is the plant. It is one card a
   // night for the whole container now rather than one per plant, and the cap
   // still takes it: the third answer above holds the measurement that settled
-  // that, taken after the grouping rather than before it.
-  'frost.protect': 'the_plant_once_it_is_one_card',
+  // that, taken on the new grouping rather than before it.
+  'frost.protect': 'the_plant_but_the_week_costs_more',
   // The other end of the same temperature range. Shading a run of hot days is
   // one act over a whole bed too, but the card states that crop's own figures,
   // so it groups one grain finer and keeps this value for the older reason.
-  'heat.protect': 'the_plant_once_it_is_one_card',
+  'heat.protect': 'the_plant_but_the_week_costs_more',
   // Everything below comes back tomorrow as the same job.
   //
   // A watering missed is a dry day; the cadence is a rate and the next card
