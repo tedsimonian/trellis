@@ -519,42 +519,18 @@ export function PlusIcon({ size, color }: IconProps): React.JSX.Element {
  * ends, same weight: a minus drawn to any other length or cap would be a second
  * glyph pretending to be one half of a pair, and the pair is the whole point of
  * the control.
+ *
+ * The decrement drew the set's `close` until that answer, because a cross was
+ * the nearest thing the set published. This file holds the glyphs the app
+ * draws rather than a mirror of the published set, so that component went with
+ * the answer: the set still publishes `close`, and the first surface that shuts
+ * itself with a control brings it back from the card in one line.
  */
 export function MinusIcon({ size, color }: IconProps): React.JSX.Element {
   return (
     <Svg height={size} viewBox={VIEW_BOX} width={size}>
       <Path
         d="M4.6 12h14.8"
-        fill="none"
-        stroke={color}
-        strokeLinecap="round"
-        strokeWidth={tokens.icon.strokeHeavy}
-      />
-    </Svg>
-  );
-}
-
-/**
- * The set's own `close`, which is what shuts a surface.
- *
- * `foundations-iconography.html` publishes it, and it is one of the three the
- * same card lets replace a word outright: back, close and camera.
- *
- * **It is not the decrement of a counted field.** It drew one until 21 August
- * 2026, because the set published no minus and the counting panel on
- * `component-inputs.html` was drawn with this glyph on its left target. A cross
- * beside a plus reads as "delete this" beside "add one", which is not the offer
- * a stepper makes, so the gap was raised in
- * `docs/design-requests/2026-08-13-counted-groups.md` and the captain answered
- * it by giving the set a `minus`. See `MinusIcon`.
- *
- * The heavier stroke, which is the weight the set gives both this and the plus.
- */
-export function CloseIcon({ size, color }: IconProps): React.JSX.Element {
-  return (
-    <Svg height={size} viewBox={VIEW_BOX} width={size}>
-      <Path
-        d="M6 6l12 12M18 6L6 18"
         fill="none"
         stroke={color}
         strokeLinecap="round"

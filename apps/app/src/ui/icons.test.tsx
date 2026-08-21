@@ -4,15 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { ThemeProvider } from '../theme';
 import { drawn, holdDown, styleOf, type Drawn } from './drawn.test-helper';
-import {
-  CheckIcon,
-  CloseIcon,
-  MinusIcon,
-  PlusIcon,
-  RingedCheck,
-  SeasonButton,
-  TasksIcon,
-} from './icons';
+import { CheckIcon, MinusIcon, PlusIcon, RingedCheck, SeasonButton, TasksIcon } from './icons';
 
 /**
  * The ringed season control, proved against the day bar the system draws it in.
@@ -229,6 +221,12 @@ describe('the tick', () => {
  * be one half of a pair, which is the same defect the tick above had and is not
  * something a gardener could name. So the two are stated here as one upright and
  * one bar, and each glyph is held to the parts it is made of.
+ *
+ * `CloseIcon` went with the answer. `icons.tsx` holds the glyphs this app draws
+ * rather than a mirror of the published set, and nothing in the app shuts a
+ * surface with a control: every dismissal is a scrim or a back control. The set
+ * still publishes `close`, so the first surface that needs one brings the
+ * component back from the card.
  */
 describe('the counted field’s pair', () => {
   /** The upright of the plus, in the icon box's own units. */
@@ -237,7 +235,14 @@ describe('the counted field’s pair', () => {
   /** The bar the plus and the minus share, and the whole of the minus. */
   const BAR = 'M4.6 12h14.8';
 
-  /** The cross the set draws for `close`, held here so the decrement never takes it back. */
+  /**
+   * The cross the decrement used to draw, held here so it can never take it back.
+   *
+   * The set still publishes `close`; this app no longer draws it anywhere, so
+   * the glyph went with the answer rather than sitting in `icons.tsx` waiting
+   * for a caller. That is what makes this constant worth keeping: it is the
+   * only remaining record of the path the stepper must never return to.
+   */
   const CROSS = 'M6 6l12 12M18 6L6 18';
 
   /** The ink both targets are stroked in. The pair is about shape, not colour. */
@@ -256,15 +261,9 @@ describe('the counted field’s pair', () => {
     expect(paths).not.toContain(CROSS);
   });
 
-  it('leaves the cross to close, which is the only thing that shuts a surface', async () => {
-    expect(await pathsIn(<CloseIcon color={INK} size={tokens.icon.size.md} />)).toStrictEqual([
-      CROSS,
-    ]);
-  });
-
   it('strokes both halves of the pair at the same weight', async () => {
-    // The set gives the plus, the minus and the close the heavier stroke, so a
-    // pair drawn at two weights would be visible before it was explicable.
+    // The set gives both halves the heavier stroke, so a pair drawn at two
+    // weights would be visible before it was explicable.
     const view = await render(<MinusIcon color={INK} size={tokens.icon.size.md} />);
     const bar = drawn(drawn(view.root, 'the minus').children[0], 'the bar');
 
