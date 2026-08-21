@@ -1308,10 +1308,11 @@ The captain settled it on 20 August 2026, after nine crops in one bed took eight
 `BASE_URGENCY_BY_FAMILY` decides which job a gardener is handed first; `WITHHOLDING_COST_BY_FAMILY` decides which jobs may be dropped at all.
 A hardening-off day is low urgency and unwithholdable at the same time, and both are true for the same reason: it is a small job that has to happen today.
 
-**`frost.protect` and `heat.protect` cost the plant and are capped anyway, because the engine raises one card per plant for a single act.**
-Nine plants under one sheet of polythene produce nine frost cards for one job.
-Exempting them was measured on 20 August 2026: frost cards went from 58 to 281 over one season, the questions that move a plant along its spine fell from 11 to 1, and a nine-plant polytunnel that had picked from six plants picked from none and lost two.
-They carry `the_plant_once_it_is_one_card`, which names the blocker; the fix is upstream, where a job about a structure belongs to the space rather than to each plant under it.
+**`frost.protect` and `heat.protect` cost the plant and are capped anyway, and that is now a judgement rather than a blocker.**
+It was written on 20 August 2026 about a grouping defect: nine plants under one sheet of polythene produced nine frost cards for one job, and exempting that took frost cards from 58 to 281 over a season while a nine-plant polytunnel that had picked from six plants picked from none.
+`JOB_SUBJECT_BY_FAMILY` fixed the grouping on 21 August 2026, so one frosty night under one cover really is one card.
+The flip was then re-measured on the new grouping and declined: at thirty minutes a week `minneapolis-greenhouse` goes frost 19 to 41 and watering 8 to 0, and `minneapolis-direct-sown` goes frost 15 to 44 and picking 130 to 113, while uncapped nothing moves anywhere.
+They carry `the_plant_but_the_week_costs_more`, and its own note in `packages/domain/src/constants.ts` holds every figure.
 
 **No feature is locked behind a plan while the MVP is being tested.**
 The captain's direction of 18 August 2026: everything is on `develop`, every feature has to be reachable to be tested, and paid plans arrive after the MVP settles.
@@ -1534,7 +1535,7 @@ So the card goes to the least frost-tolerant plant in the container that needs c
 **The container and not the structure over it**, because a greenhouse is not a cover: plan section 6.6 says a greenhouse never suppresses a frost warning and `frost.protect.cover_greenhouse` tells the gardener the glass counts for very little on the night it matters.
 A polytunnel over three beds is three sheets and three cards, and it is also the only boundary `container_label` can be filled from honestly.
 Measured over the 2027 Minneapolis season with a diligent gardener on 21 August 2026: `minneapolis-greenhouse` went from 82 frost cards to 41, `minneapolis-nine-crop-greenhouse` from 120 to 40 and `minneapolis-direct-sown` from 108 to 41, all uncapped, and `minneapolis-raised-bed` did not move at all.
-`WITHHOLDING_COST_BY_FAMILY` still says `the_plant_once_it_is_one_card` for both interrupts, and the third answer in that type holds the re-measurement that kept it there.
+`WITHHOLDING_COST_BY_FAMILY` still says `the_plant_but_the_week_costs_more` for both interrupts, and the third answer in that type holds the re-measurement that kept it there.
 
 **Frost needs no durable fact, and that is a property of its window rather than an oversight.**
 `shade_up_until` exists because a heat card stands for a whole spell and the rule fires again inside it, so something has to outlive the answer on the two replay paths where an answered card stops suppressing at once.
