@@ -2124,8 +2124,8 @@ Five things a drawn test needs to know:
 **The engine's readers are proved against the real migrations, not against a query written for the occasion.**
 `apps/engine/src/read/postgrest-over-pglite.test-helper.ts` is enough of PostgREST for `readSpaceState` and its neighbours to run unchanged over an in-process PostgreSQL, with their own select lists and their own Zod schemas at the boundary.
 `garden-round-trip.test.ts` is what it exists for: a garden written by `create_garden` as the signed-in role, read back as `trellis_app`, and compared with the garden that went in.
-Four fields of a planting cannot survive that trip and the test says so rather than comparing them away: `hardening_off_days_done`, `last_hardened_off_on` and `last_watered_on` have no columns at all, and `supply_marks` has `planting_supply_marks` since `0028` and is the one field this reader has not caught up with, so a scheduled pass still asks for seed the gardener has marked `have_it`.
-`jobs_done` was the fifth until 21 August 2026 and is read back now, which the last case in the file proves end to end: the gardener answers through `set_job_done`, the engine reads with its own role, and `oneTimeJobIsDone` declines the job over the garden the read produced.
+Three fields of a planting cannot survive that trip and the test says so rather than comparing them away: `hardening_off_days_done`, `last_hardened_off_on` and `last_watered_on` have no columns at all, and the engine derives them from the task history.
+`jobs_done` and `supply_marks` were on that list until 21 August 2026 and are read back now, off `planting_jobs_done` and `planting_supply_marks`, which the last two cases in the file prove end to end: the gardener answers through `set_job_done` and `set_supply_mark` under their own row level security, the engine reads with its own role, and over the garden that read produced `oneTimeJobIsDone` declines the staking job and the real generator raises no acquisition job for the seed.
 
 ## The visual harness
 
