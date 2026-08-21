@@ -385,9 +385,10 @@ function outlookFor(crop: CropRecord, facts: SpaceFacts): SowingOutlook {
  * **The engine's own dates, never a second reading of them.** `sowingOutlookFor`
  * gives both: the day the next sowing opens and the last day one is taken here
  * at all this year. They are `SowWindow`'s own, which is what `sowDirectHold`
- * and `sowingIsOverReason` write into the held reasons the same gardener reads
- * on the Tasks screen weeks later. Working either one out here from the record's
- * own offset would be the second answer this whole seam exists to prevent.
+ * and `sowingIsOverReason` write into the held reasons. Nothing on the phone
+ * draws a held reason yet, so the only reader of those dates today is this row.
+ * Working either one out here from the record's own offset would be the second
+ * answer this whole seam exists to prevent.
  *
  * **Nothing is said where a sowing is open today**, which the fifth walkthrough
  * settled and this change leaves alone: the product is not holding the seed
