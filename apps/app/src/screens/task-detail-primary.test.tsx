@@ -171,6 +171,7 @@ function handleFor(season: Season): SeasonHandle {
     setSupplyMark: refuse,
     observe: refuse,
     work: refuse,
+    settle: refuse,
     grow: refuse,
     refreshForecast: refuse,
     // Not refused: the day this test draws has no rebuilt plan behind it, so

@@ -40,6 +40,7 @@ function planting(overrides: Partial<Planting> = {}): Planting {
     started_on: '2026-07-26',
     planting_year_index: 1,
     supply_marks: [],
+    jobs_done: [],
     hardening_off_days_done: 0,
     ...overrides,
   };

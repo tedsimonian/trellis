@@ -252,6 +252,7 @@ function storeOf(season: Season): SeasonHandle {
     setSupplyMark: () => undefined,
     observe: () => undefined,
     work: () => undefined,
+    settle: () => undefined,
     grow: () => undefined,
     addSpace: () => undefined,
     refreshForecast: () => undefined,

@@ -17,6 +17,7 @@ function plantingOf(status: PlantingStatus, stage: StageKey): Planting {
     hardening_off_days_done: 0,
     planting_year_index: 1,
     supply_marks: [],
+    jobs_done: [],
   };
 }
 

@@ -121,6 +121,11 @@ const HARNESS_HANDLE: SeasonHandle = {
     // nothing, so no plant is ever planted out and no day of a hardening-off
     // run is ever counted.
   },
+  settle: () => {
+    // The same again, for a job that only ever happens once. A run answers
+    // nothing, so no stake is ever recorded as driven in and no card is retired
+    // part way through a capture.
+  },
   grow: () => {
     // Nothing, and this one matters most of the four: a stand-in season is
     // photographed at one fixed moment, so a plant crossing a stage part way

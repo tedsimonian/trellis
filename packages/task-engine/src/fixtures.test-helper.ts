@@ -120,6 +120,7 @@ export function planting(
     hardening_off_days_done: 0,
     last_hardened_off_on: undefined,
     supply_marks: [],
+    jobs_done: [],
     ...overrides,
   };
 }

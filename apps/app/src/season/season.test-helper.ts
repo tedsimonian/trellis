@@ -1,5 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { GardenSpace, Planting, SupplyKind } from '@trellis/domain';
+import type { GardenSpace, Planting, SupplyKind, TaskFamily } from '@trellis/domain';
 import { acquireRuleId } from '@trellis/task-engine';
 
 import { SEEDED_SPACE } from '../garden/garden.test-helper';
@@ -244,10 +244,24 @@ export function gardenStandingAtHarvest(cropSlug: string): WireSeededSeason {
  *         a seed going in vacuous rather than false.
  */
 export function firstSowingJob(wire: WireSeededSeason): WireCandidate {
-  const job = wire.days
-    .flatMap((day) => day.released)
-    .find((candidate) => candidate.family === 'sow.direct');
-  if (job === undefined) throw new Error('This plan offers no sowing job.');
+  return firstJobOf(wire, 'sow.direct');
+}
+
+/**
+ * The first job of one family a plan offers.
+ *
+ * Read off the plan rather than typed, for the reason the sowing job above is:
+ * the three files behind the committed season move together.
+ *
+ * @param wire - The plan.
+ * @param family - Which family of work.
+ * @returns The job.
+ * @throws {Error} When the plan offers none, which would make every claim about
+ *         that family vacuous rather than false.
+ */
+export function firstJobOf(wire: WireSeededSeason, family: TaskFamily): WireCandidate {
+  const job = wire.days.flatMap((day) => day.released).find((one) => one.family === family);
+  if (job === undefined) throw new Error(`This plan offers no ${family} job.`);
   return job;
 }
 

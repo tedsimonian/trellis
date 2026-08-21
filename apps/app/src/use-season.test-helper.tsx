@@ -31,6 +31,7 @@ export function SeededSeasonProvider({
         setSupplyMark: () => undefined,
         observe: () => undefined,
         work: () => undefined,
+        settle: () => undefined,
         grow: () => undefined,
         addSpace: () => undefined,
         refreshForecast: () => undefined,

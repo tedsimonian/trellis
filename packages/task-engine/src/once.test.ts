@@ -72,12 +72,13 @@ describe('the table a new task family has to answer', () => {
 
 describe('what the plant records about a finished job', () => {
   it('records nothing at all for a job that repeats', () => {
-    const watered = plantingAfterOneTimeJob(
-      stakeableTomato(),
-      'water.outdoor.dry_spell',
-      THE_DAY_IT_WENT_IN,
-    );
-    expect(watered.jobs_done).toBeUndefined();
+    const plant = stakeableTomato();
+    const watered = plantingAfterOneTimeJob(plant, 'water.outdoor.dry_spell', THE_DAY_IT_WENT_IN);
+    // The same plant back rather than a copy carrying an empty list, because a
+    // repeating job settles nothing and a caller folds every answer through here
+    // without asking first.
+    expect(watered).toBe(plant);
+    expect(watered.jobs_done).toStrictEqual([]);
   });
 
   it('records the day a one-time job happened', () => {
@@ -181,7 +182,7 @@ describe('the day the record carries', () => {
     // A job answered after its window closed carries the day the gardener says
     // they did it, which is the same rule every other completion keeps.
     const late = plantingAfterOneTimeJob(stakeableTomato(), 'support.stake', '2027-07-02');
-    expect(late.jobs_done?.[0]?.on).toBe('2027-07-02');
+    expect(late.jobs_done[0]?.on).toBe('2027-07-02');
     expect(parseIsoDate('2027-07-02').getTime()).toBeLessThan(parseIsoDate(MIDSUMMER).getTime());
   });
 });

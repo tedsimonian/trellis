@@ -193,6 +193,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           last_watered_on: '2026-08-15',
           planting_year_index: 1,
           supply_marks: [],
+          jobs_done: [],
         },
         {
           id: 'planting-basil',
@@ -209,6 +210,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           last_watered_on: '2026-08-15',
           planting_year_index: 1,
           supply_marks: [],
+          jobs_done: [],
         },
         {
           id: 'planting-radish-first',
@@ -225,6 +227,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           last_watered_on: '2026-08-16',
           planting_year_index: 1,
           supply_marks: [],
+          jobs_done: [],
         },
         {
           id: 'planting-radish-second',
@@ -239,6 +242,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           hardening_off_days_done: 0,
           planting_year_index: 1,
           supply_marks: [],
+          jobs_done: [],
         },
       ],
     },
