@@ -10,6 +10,7 @@ import {
 } from '@trellis/domain';
 import { familyOf, techniqueFor, type TaskTechnique } from '@trellis/task-engine';
 
+import { measured, words, type TableFigure } from '../figures';
 import {
   HOW_DEEP,
   HOW_FAR_APART,
@@ -51,15 +52,14 @@ interface Range {
   readonly max: number;
 }
 
-/** One row of the figures table. */
-export interface FigureRow {
-  /** The question, in the gardener's own words. */
-  readonly question: string;
-  /** The figure, in the gardener's own units, with its unit on it. */
-  readonly figure: string;
-  /** What follows the figure in plain weight, or null where nothing qualifies it. */
-  readonly qualifier: string | null;
-}
+/**
+ * What joins a qualifier to the figure it follows.
+ *
+ * The card writes the two as one phrase, so the comma belongs to the answer
+ * rather than to the component drawing it: `ui/figures-table.tsx` states runs
+ * and never punctuates between them.
+ */
+const QUALIFIER_JOINER = ', ';
 
 /**
  * One figure the detail view knows how to draw, keyed by the path that cites it.
@@ -188,16 +188,17 @@ export function figuresFrom(
   crop: CropRecord,
   family: TaskFamily,
   units: UnitPreferences,
-): readonly FigureRow[] {
-  const rows: FigureRow[] = [];
+): readonly TableFigure[] {
+  const rows: TableFigure[] = [];
   for (const [path, spec] of FIGURES) {
     if (!cited.includes(path)) continue;
     const range = spec.read(crop, family);
     if (range === null) continue;
+    const figure = measured(writeFigure(range, spec.unit, units));
+    const qualifier = spec.qualifier(family);
     rows.push({
-      question: spec.question(family),
-      figure: writeFigure(range, spec.unit, units),
-      qualifier: spec.qualifier(family),
+      name: spec.question(family),
+      answer: qualifier === null ? [figure] : [figure, words(`${QUALIFIER_JOINER}${qualifier}`)],
     });
   }
   return rows;
@@ -249,7 +250,7 @@ export interface TaskDetail {
   /** The whole instruction, with the timing sentence lifted out of it. */
   readonly instruction: string;
   /** Every figure the record holds for this job, in the fixed order. */
-  readonly figures: readonly FigureRow[];
+  readonly figures: readonly TableFigure[];
   /** The named action behind the figures, or null where the job has no technique. */
   readonly technique: TaskTechnique | null;
   /** The timing, in the words the task was written with, or null. */

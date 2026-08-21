@@ -1,59 +1,51 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
+import type { TableFigure } from '../figures';
 import { textStyle, useThemed } from '../theme';
 
 /**
- * The figures table: a column of questions and a column of answers.
+ * The figures table: a column of names and a column of answers.
  *
- * Two columns and no header row. The left one is the question a gardener asks,
- * in the words they ask it in, and the right one is the answer as a number with
- * a unit. The design system's own `table.data`, which is the one place in this
- * product a figure is stated on its own rather than inside a sentence.
+ * Two columns and no header row. The left one is what is being stated, in the
+ * words a gardener would put it in, and the right one is the answer as a number
+ * with a unit. The design system's own `table.data`, which is the one place in
+ * this product a figure is stated on its own rather than inside a sentence.
  *
  * Nothing here decides anything, and it belongs to no one screen. `day/detail.ts`
  * reads the rows out of a task's justification and the curated record behind it,
- * and `you/place.ts` reads them off the climate cell; a figure neither source
- * carries never reaches this component at all.
+ * `you/place.ts` reads them off the climate cell, and `onboarding/read-back.ts`
+ * reads them off what the gardener just answered; a figure no source carries
+ * never reaches this component at all. The row itself is `figures.ts`.
  */
-
-/**
- * One line of the table.
- *
- * The qualifier is optional rather than required, because only one of the two
- * callers has anything to qualify a figure with. A row that states a date has
- * nothing to add after it.
- */
-export interface TableFigure {
-  /** The question, in the gardener's own words. */
-  readonly question: string;
-  /** The figure, in the gardener's own units, with its unit on it. */
-  readonly figure: string;
-  /** What follows the figure in plain weight, or nothing where nothing does. */
-  readonly qualifier?: string | null;
-}
 
 /**
  * How the two columns share the row.
  *
- * `table.data` lets a browser size the first column to its widest question and
- * gives the rest to the figure. React Native has no table layout, so the split
- * is stated rather than measured, and which way it leans depends on which
- * column carries the longer half. It is the caller's to say, because only the
- * caller knows: the component sees one row at a time and the browser sees the
- * whole table at once.
+ * `table.data` lets a browser size the first column to its widest cell and gives
+ * the rest to the other. React Native has no table layout, so the split is
+ * stated rather than measured, and which way it leans depends on which column
+ * carries the longer half. It is the caller's to say, because only the caller
+ * knows: the component sees one row at a time and the browser sees the whole
+ * table at once.
  *
- * **`figureLed`** gives three parts to the figure against two to the question,
+ * **`answerLed`** gives three parts to the answer against two to the name,
  * which is what holds the longest of the task detail's four questions on one
- * line while leaving the qualifier after a figure room to wrap.
+ * line while leaving the words after a figure room to wrap.
  *
- * **`questionLed`** turns that around for a table whose answers are a date and
- * whose questions carry the odds behind it. Three parts to the question is what
- * holds the longest of the place screen's seven on one line.
+ * **`nameLed`** turns that around for a table whose answers are a date and whose
+ * names carry the odds behind it. Three parts to the name is what holds the
+ * longest of the place screen's seven on one line.
+ *
+ * **`even`** is one share each, which is what the read-back's card draws: its
+ * two widest cells are near enough equal ("Two raised beds" against
+ * "1.5 m by 0.6 m"), so a browser gives them a share apiece and every answer
+ * starts at the same place.
  */
 const COLUMNS = {
-  figureLed: { question: 2, figure: 3 },
-  questionLed: { question: 3, figure: 2 },
+  answerLed: { name: 2, answer: 3 },
+  even: { name: 1, answer: 1 },
+  nameLed: { name: 3, answer: 2 },
 } as const;
 
 /** Which way a table's split leans. */
@@ -61,41 +53,48 @@ export type FigureColumns = keyof typeof COLUMNS;
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
-    // The figure itself. Primary ink is what marks it out of the row, which is
-    // the treatment the shared stylesheet gives `b` inside its own prose: the
-    // ink comes up and the step stays where it is. A weight nobody declared
-    // would be a step this system does not carry.
-    figure: {
+    // The answer's own column, in the row's ink. What is a measurement comes up
+    // out of it; what stands around one does not, so a condition on a number
+    // never reads as part of the number.
+    answer: {
       ...textStyle('bodyMedium'),
+      color: color('text.secondary', scheme),
+      flexBasis: 0,
+    },
+    answerAnswerLed: {
+      flexGrow: COLUMNS.answerLed.answer,
+    },
+    answerEven: {
+      flexGrow: COLUMNS.even.answer,
+    },
+    answerNameLed: {
+      flexGrow: COLUMNS.nameLed.answer,
+    },
+    // A measurement. Primary ink is what marks it out of the row, which is the
+    // treatment the shared stylesheet gives `b` inside its own prose: the ink
+    // comes up and the step stays where it is. A weight nobody declared would be
+    // a step this system does not carry.
+    measured: {
       color: color('text.primary', scheme),
     },
-    figureCellFigureLed: {
-      flexBasis: 0,
-      flexGrow: COLUMNS.figureLed.figure,
-    },
-    figureCellQuestionLed: {
-      flexBasis: 0,
-      flexGrow: COLUMNS.questionLed.figure,
-    },
-    // What follows the figure, in the row's own ink rather than the figure's, so
-    // that a condition on a number never reads as part of the number.
-    qualifier: {
-      ...textStyle('bodyMedium'),
-      color: color('text.secondary', scheme),
-    },
-    question: {
+    name: {
       ...textStyle('bodyMedium'),
       color: color('text.secondary', scheme),
       flexBasis: 0,
     },
-    questionFigureLed: {
-      flexGrow: COLUMNS.figureLed.question,
+    nameAnswerLed: {
+      flexGrow: COLUMNS.answerLed.name,
     },
-    questionQuestionLed: {
-      flexGrow: COLUMNS.questionLed.question,
+    nameEven: {
+      flexGrow: COLUMNS.even.name,
+    },
+    nameNameLed: {
+      flexGrow: COLUMNS.nameLed.name,
     },
     // A hairline under every row, which is the whole of the table's furniture.
-    // `table.data td` draws it under each cell and nothing draws a vertical.
+    // `table.data td` draws it under each cell and nothing draws a vertical, and
+    // the cell's own `padding: 8px 12px` is the vertical step below with the 12
+    // read as the gap between the two columns.
     row: {
       borderBottomColor: color('border.hairline', scheme),
       borderBottomWidth: tokens.border.hairline,
@@ -111,9 +110,10 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
 
 /** Which pair of styles each split draws, so the lookup is a table and not a chain. */
 const COLUMN_STYLE = {
-  figureLed: { question: 'questionFigureLed', figure: 'figureCellFigureLed' },
-  questionLed: { question: 'questionQuestionLed', figure: 'figureCellQuestionLed' },
-} as const satisfies Readonly<Record<FigureColumns, { question: string; figure: string }>>;
+  answerLed: { name: 'nameAnswerLed', answer: 'answerAnswerLed' },
+  even: { name: 'nameEven', answer: 'answerEven' },
+  nameLed: { name: 'nameNameLed', answer: 'answerNameLed' },
+} as const satisfies Readonly<Record<FigureColumns, { name: string; answer: string }>>;
 
 /**
  * Draws the table.
@@ -133,19 +133,24 @@ export function FiguresTable({
   return (
     <View>
       {rows.map((row) => (
-        <View key={row.question} style={styles.row}>
-          <Text style={[styles.question, styles[split.question]]}>{row.question}</Text>
-          <View style={styles[split.figure]}>
-            {/* One `Text` with the qualifier nested in it, so the figure and
-                what qualifies it wrap as one phrase. Two of them side by side
-                would let a comma end up on a line of its own. */}
-            <Text style={styles.figure}>
-              {row.figure}
-              {row.qualifier === null || row.qualifier === undefined ? null : (
-                <Text style={styles.qualifier}>{`, ${row.qualifier}`}</Text>
-              )}
-            </Text>
-          </View>
+        <View key={row.name} style={styles.row}>
+          <Text style={[styles.name, styles[split.name]]}>{row.name}</Text>
+          {/* One `Text` with the runs nested inside it, so an answer that runs
+              past its column wraps as one phrase rather than breaking between a
+              figure and the word holding it. Two of them side by side would let
+              a comma end up on a line of its own. */}
+          <Text style={[styles.answer, styles[split.answer]]}>
+            {row.answer.map((run, index) => (
+              // The place in the answer, because a square bed states the same
+              // figure twice and the text alone would not tell them apart.
+              <Text
+                key={`${row.name}:${String(index)}`}
+                style={run.measured ? styles.measured : undefined}
+              >
+                {run.text}
+              </Text>
+            ))}
+          </Text>
         </View>
       ))}
     </View>

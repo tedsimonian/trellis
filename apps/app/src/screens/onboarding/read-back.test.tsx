@@ -1,17 +1,18 @@
 import { render, screen } from '@testing-library/react-native';
-import { color, type ColorScheme } from '@trellis/design-tokens';
+import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { defaultUnitPreferences, type UnitPreferences } from '@trellis/domain';
 import { describe, expect, it, vi } from 'vitest';
 
+import type { TableFigure } from '../../figures';
 import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
 import { NO_ANSWERS, type OnboardingAnswers } from '../../onboarding/answers';
 import { depthBands, lengthBands } from '../../onboarding/bands';
 import { GROWING_AREA, SHADED_FROM, SOIL_DEPTH } from '../../onboarding/copy';
 import { firstCursor } from '../../onboarding/flow';
-import { readBackRows, type ReadBackRow } from '../../onboarding/read-back';
+import { readBackRows } from '../../onboarding/read-back';
 import type { OnboardingHandle } from '../../onboarding/use-onboarding';
 import { ThemeProvider } from '../../theme';
-import { styleOf, type Drawn } from '../../ui/drawn.test-helper';
+import { drawn, styleOf, type Drawn } from '../../ui/drawn.test-helper';
 import { ReadBackScreen } from './space';
 
 /**
@@ -114,7 +115,7 @@ async function drawTheReadBack(scheme: ColorScheme): Promise<void> {
 }
 
 /** What the module the screen draws from decided, so nothing here restates it. */
-function decided(): readonly ReadBackRow[] {
+function decided(): readonly TableFigure[] {
   return readBackRows(TWO_BEDS, UNITS, Object.values(CROP_CATALOGUE))?.rows ?? [];
 }
 
@@ -157,6 +158,37 @@ function cellsOf(name: string): { readonly name: Drawn; readonly answer: Drawn }
 }
 
 describe.each(SCHEMES)('the read-back as it draws itself in %s', (scheme) => {
+  it('rules a hairline under every row, which is the whole of the table’s furniture', async () => {
+    // The screen drew none at all until 2026-08-22, because it had hand-rolled a
+    // second copy of `ui/figures-table.tsx` and lost the furniture doing it.
+    // `table.data td` rules under each cell, the card draws all five, and a rule
+    // is drawn in ink, so it is a rule that can go missing in one palette alone.
+    await drawTheReadBack(scheme);
+
+    const names = rowNames();
+    expect(names.length).toBeGreaterThan(0);
+    for (const name of names) {
+      const row = drawn(cellsOf(name).name.parent, `the ${name} row`);
+      expect(styleOf(row)).toMatchObject({
+        borderBottomColor: color('border.hairline', scheme),
+        borderBottomWidth: tokens.border.hairline,
+      });
+    }
+  });
+
+  it('gives every cell the step of padding the class states, and holds no margin above', async () => {
+    // `table.data td` is `padding: 8px 12px`, and the 8 is `space.xs`. Half of
+    // it drew a card 55dp shorter than the drawing of it, and the block above
+    // the rows carried a margin standing in for the padding the row did not
+    // have. Both were the same defect and both are gone.
+    await drawTheReadBack(scheme);
+
+    for (const name of rowNames()) {
+      const row = drawn(cellsOf(name).name.parent, `the ${name} row`);
+      expect(styleOf(row)['paddingVertical']).toBe(tokens.space.xs);
+    }
+  });
+
   it('gives the name and the answer one share of the row each, so the answers share a column', async () => {
     // `table.data` gives each column a share of the row in proportion to its own
     // widest cell, and on this card those two are near enough equal. Equal

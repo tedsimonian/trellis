@@ -4,8 +4,8 @@ import { formatMeasurement } from '@trellis/domain';
 import { describe, expect, it, vi } from 'vitest';
 
 import { figureRange } from '../day/copy';
-import type { FigureRow } from '../day/detail';
 import { METRIC } from '../day/season.test-helper';
+import { measured, words, type TableFigure } from '../figures';
 import { ThemeProvider } from '../theme';
 import { drawn, styleOf } from './drawn.test-helper';
 import { FiguresTable, type FigureColumns } from './figures-table';
@@ -14,9 +14,12 @@ import { FiguresTable, type FigureColumns } from './figures-table';
  * The figures table, proved to state a figure the way the design system does.
  *
  * Two columns, a hairline under each row, and nothing else. The one part worth a
- * test beyond that is the qualifier: it belongs to the figure it follows, so it
- * has to be inside the same run of text rather than beside it, or a comma ends
- * up alone on a line.
+ * test beyond that is the words after a figure: they belong to the figure they
+ * follow, so they have to be inside the same run of text rather than beside it,
+ * or a comma ends up alone on a line.
+ *
+ * The read-back draws this same component, and `screens/onboarding/read-back.test.tsx`
+ * holds the furniture in both palettes there.
  */
 
 /** The palette every case below is drawn in. */
@@ -48,10 +51,13 @@ const SPACING = figureRange(
 /** What follows the thinning distance, which is a cue rather than a date. */
 const WHEN_TO_THIN = 'once the first true leaves open';
 
+/** What joins a qualifier onto the figure it follows, as `day/detail.ts` writes it. */
+const QUALIFIER = `, ${WHEN_TO_THIN}`;
+
 /** The rows a direct sowing of a real crop produces, as `day/detail.ts` writes them. */
-const ROWS: readonly FigureRow[] = [
-  { question: 'How deep', figure: DEPTH, qualifier: null },
-  { question: 'Thin to', figure: SPACING, qualifier: WHEN_TO_THIN },
+const ROWS: readonly TableFigure[] = [
+  { name: 'How deep', answer: [measured(DEPTH)] },
+  { name: 'Thin to', answer: [measured(SPACING), words(QUALIFIER)] },
 ];
 
 /**
@@ -61,8 +67,8 @@ const ROWS: readonly FigureRow[] = [
  * @param columns - Which way the split leans, or the way the task detail leans.
  */
 async function drawTable(
-  rows: readonly FigureRow[] = ROWS,
-  columns: FigureColumns = 'figureLed',
+  rows: readonly TableFigure[] = ROWS,
+  columns: FigureColumns = 'answerLed',
 ): Promise<void> {
   await render(
     <ThemeProvider>
@@ -72,7 +78,7 @@ async function drawTable(
 }
 
 describe('the figures table', () => {
-  it('asks each question and answers it', async () => {
+  it('names each figure and answers it', async () => {
     await drawTable();
 
     expect(screen.getByText('How deep')).toBeTruthy();
@@ -90,7 +96,7 @@ describe('the figures table', () => {
     expect(styleOf(row)['borderRightWidth']).toBeUndefined();
   });
 
-  it('brings the figure up the ink ramp and leaves the question below it', async () => {
+  it('brings the figure up the ink ramp and leaves the name below it', async () => {
     // The treatment the shared stylesheet gives a bold figure inside its own
     // prose: the ink comes up and the step stays where it is.
     await drawTable();
@@ -99,20 +105,25 @@ describe('the figures table', () => {
     expect(styleOf(screen.getByText('How deep'))['color']).toBe(color('text.secondary', 'light'));
   });
 
-  it('keeps the qualifier inside the figure, so the two wrap as one phrase', async () => {
+  it('keeps the qualifier inside the answer, so the two wrap as one phrase', async () => {
+    // One `Text` holding both runs, rather than two beside each other, which is
+    // what stops the comma ending up alone on a line of its own.
     await drawTable();
 
-    const qualifier = screen.getByText(`, ${WHEN_TO_THIN}`);
+    const cell = drawn(screen.getByText(QUALIFIER).parent, 'answer cell');
 
-    expect(drawn(qualifier.parent, 'figure').props['children']).toContain(SPACING);
+    expect(cell).toBe(drawn(screen.getByText(SPACING).parent, 'answer cell'));
   });
 
   it('writes the qualifier in the row ink, so a condition never reads as the number', async () => {
+    // The run itself carries no colour: it takes the answer cell's own ink, and
+    // the measurement beside it is the only thing that steps up out of it.
     await drawTable();
 
-    expect(styleOf(screen.getByText(`, ${WHEN_TO_THIN}`))['color']).toBe(
-      color('text.secondary', 'light'),
-    );
+    const cell = drawn(screen.getByText(QUALIFIER).parent, 'answer cell');
+
+    expect(styleOf(screen.getByText(QUALIFIER))['color']).toBeUndefined();
+    expect(styleOf(cell)['color']).toBe(color('text.secondary', 'light'));
   });
 
   it('draws nothing at all when the record answered none of the questions', async () => {
@@ -124,20 +135,30 @@ describe('the figures table', () => {
 
 describe('how the two columns share a row', () => {
   it('gives the figure the larger share where the answers are the long half', async () => {
-    await drawTable(ROWS, 'figureLed');
+    await drawTable(ROWS, 'answerLed');
 
-    const question = styleOf(screen.getByText('How deep'));
-    const figure = styleOf(drawn(screen.getByText(DEPTH).parent, 'figure cell'));
+    const name = styleOf(screen.getByText('How deep'));
+    const answer = styleOf(drawn(screen.getByText(DEPTH).parent, 'answer cell'));
 
-    expect(Number(figure['flexGrow'])).toBeGreaterThan(Number(question['flexGrow']));
+    expect(Number(answer['flexGrow'])).toBeGreaterThan(Number(name['flexGrow']));
   });
 
-  it('turns that around where the questions are', async () => {
-    await drawTable(ROWS, 'questionLed');
+  it('turns that around where the names are', async () => {
+    await drawTable(ROWS, 'nameLed');
 
-    const question = styleOf(screen.getByText('How deep'));
-    const figure = styleOf(drawn(screen.getByText(DEPTH).parent, 'figure cell'));
+    const name = styleOf(screen.getByText('How deep'));
+    const answer = styleOf(drawn(screen.getByText(DEPTH).parent, 'answer cell'));
 
-    expect(Number(question['flexGrow'])).toBeGreaterThan(Number(figure['flexGrow']));
+    expect(Number(name['flexGrow'])).toBeGreaterThan(Number(answer['flexGrow']));
+  });
+
+  it('gives them a share each where the card draws two columns of one width', async () => {
+    // The read-back's own card. See `COLUMNS`.
+    await drawTable(ROWS, 'even');
+
+    const name = styleOf(screen.getByText('How deep'));
+    const answer = styleOf(drawn(screen.getByText(DEPTH).parent, 'answer cell'));
+
+    expect(answer['flexGrow']).toBe(name['flexGrow']);
   });
 });

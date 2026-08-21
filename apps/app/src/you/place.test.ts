@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { loadSeason, type Season } from '../day/season';
 import { IMPERIAL, METRIC } from '../day/season.test-helper';
+import { measured, type TableFigure } from '../figures';
 import {
   COLDEST_NIGHT,
   EARLIER_THAN_THAT,
@@ -66,17 +67,27 @@ describe('the place a garden is in', () => {
   );
 });
 
+/**
+ * What one row answers, which on this screen is one measured run and no words.
+ *
+ * @param row - The row, or nothing where the screen drew none.
+ * @returns The answer, or the empty string where the row states none.
+ */
+function answerOf(row: TableFigure | undefined): string {
+  return row?.answer.map((run) => run.text).join('') ?? '';
+}
+
 describe('the figures', () => {
   it('opens on the temperature the zone is read off, in the gardener’s own scale', () => {
     const cell = { mean_annual_extreme_min_c: -28.8 };
 
     expect(placeDetail(seasonWith(cell), TODAY, METRIC).figures[0]).toEqual({
-      question: COLDEST_NIGHT,
-      figure: formatMeasurement({ value: -28.8, unit: 'C' }, METRIC),
+      name: COLDEST_NIGHT,
+      answer: [measured(formatMeasurement({ value: -28.8, unit: 'C' }, METRIC))],
     });
     expect(placeDetail(seasonWith(cell), TODAY, IMPERIAL).figures[0]).toEqual({
-      question: COLDEST_NIGHT,
-      figure: formatMeasurement({ value: -28.8, unit: 'C' }, IMPERIAL),
+      name: COLDEST_NIGHT,
+      answer: [measured(formatMeasurement({ value: -28.8, unit: 'C' }, IMPERIAL))],
     });
   });
 
@@ -92,13 +103,13 @@ describe('the figures', () => {
       TODAY,
       METRIC,
     );
-    const questions = detail.figures.map((row) => row.question);
+    const questions = detail.figures.map((row) => row.name);
 
     expect(questions).toContain(LAST_FROST);
     expect(questions).toContain(LATER_THAN_THAT);
     expect(questions).toContain(FIRST_FROST);
     expect(questions).toContain(EARLIER_THAN_THAT);
-    expect(detail.figures.filter((row) => row.figure === '31 March')).toHaveLength(0);
+    expect(detail.figures.filter((row) => answerOf(row) === '31 March')).toHaveLength(0);
   });
 
   it('places a percentile into the year being lived through, so a leap year moves it', () => {
@@ -106,9 +117,9 @@ describe('the figures', () => {
       last_spring_frost: { p10_day_of_year: 60, p50_day_of_year: 60, p90_day_of_year: 60 },
     };
     const figureOn = (today: string): string =>
-      placeDetail(seasonWith(cell), today, METRIC).figures.find(
-        (row) => row.question === LAST_FROST,
-      )?.figure ?? '';
+      answerOf(
+        placeDetail(seasonWith(cell), today, METRIC).figures.find((row) => row.name === LAST_FROST),
+      );
 
     expect(figureOn('2027-06-15')).toBe('1 March');
     expect(figureOn('2028-06-15')).toBe('29 February');
@@ -118,8 +129,8 @@ describe('the figures', () => {
     const detail = placeDetail(seasonWith({ growing_season_days: 176 }), TODAY, METRIC);
 
     expect(detail.figures).toContainEqual({
-      question: GROWING_SEASON,
-      figure: seasonDaysFigure(176),
+      name: GROWING_SEASON,
+      answer: [measured(seasonDaysFigure(176))],
     });
   });
 
@@ -128,8 +139,8 @@ describe('the figures', () => {
     const gate = formatMeasurement({ value: SOIL_TEMPERATURE_GATE_C, unit: 'C' }, IMPERIAL);
 
     expect(detail.figures).toContainEqual({
-      question: soilWarmEnoughLine(gate),
-      figure: '10 April',
+      name: soilWarmEnoughLine(gate),
+      answer: [measured('10 April')],
     });
   });
 
@@ -137,7 +148,7 @@ describe('the figures', () => {
     const detail = placeDetail(seasonWith({ soil_temp_10c_day_of_year: null }), TODAY, METRIC);
     const gate = formatMeasurement({ value: SOIL_TEMPERATURE_GATE_C, unit: 'C' }, METRIC);
 
-    expect(detail.figures.map((row) => row.question)).not.toContain(soilWarmEnoughLine(gate));
+    expect(detail.figures.map((row) => row.name)).not.toContain(soilWarmEnoughLine(gate));
   });
 });
 

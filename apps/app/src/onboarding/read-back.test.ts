@@ -2,18 +2,12 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import { defaultUnitPreferences } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
+import type { TableFigure } from '../figures';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { NO_ANSWERS, type OnboardingAnswers } from './answers';
 import { depthBands, figureOf, lengthBands } from './bands';
 import { DEEPER_THAN, GROWING_AREA, OVERHEAD, SHADED_FROM, SOIL_DEPTH, UNDER } from './copy';
-import {
-  containerNoun,
-  deepestRooting,
-  lengthIn,
-  readBackRows,
-  type ReadBack,
-  type ReadBackRow,
-} from './read-back';
+import { containerNoun, deepestRooting, lengthIn, readBackRows, type ReadBack } from './read-back';
 
 /**
  * What the product says back before it writes anything down.
@@ -28,7 +22,7 @@ import {
 const CATALOGUE: readonly CropRecord[] = Object.values(CROP_CATALOGUE);
 
 /** One row, so a row that stopped being drawn fails here by name. */
-function rowOf(read: ReadBack | null, name: string): ReadBackRow {
+function rowOf(read: ReadBack | null, name: string): TableFigure {
   const row = read?.rows.find((candidate) => candidate.name === name);
   if (row === undefined) throw new Error(`The read-back has no ${name} row.`);
   return row;
@@ -40,12 +34,12 @@ function valueOf(read: ReadBack | null, name: string): string {
 }
 
 /** Every run of a row, run together. */
-function said(row: ReadBackRow | undefined): string {
+function said(row: TableFigure | undefined): string {
   return (row?.answer ?? []).map((run) => run.text).join('');
 }
 
 /** Only the runs the row marks out as measurements. */
-function measuredIn(row: ReadBackRow | undefined): readonly string[] {
+function measuredIn(row: TableFigure | undefined): readonly string[] {
   return (row?.answer ?? []).filter((run) => run.measured).map((run) => run.text);
 }
 
@@ -138,7 +132,7 @@ describe('what the read-back has to say', () => {
 
   it('leaves the joiner and the word after the area unmarked', () => {
     const read = readBackRows(TWO_BEDS, METRIC, CATALOGUE);
-    const unmarked = (row: ReadBackRow): readonly string[] =>
+    const unmarked = (row: TableFigure): readonly string[] =>
       row.answer.filter((run) => !run.measured).map((run) => run.text);
     expect(unmarked(rowOf(read, 'Two raised beds'))).toEqual([' by ']);
     expect(unmarked(rowOf(read, GROWING_AREA))).toEqual([' each']);
