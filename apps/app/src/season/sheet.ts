@@ -22,6 +22,7 @@ import {
   shortWeekdayName,
 } from '../day/calendar';
 import { jobKey } from '../day/day';
+import { daysLeft } from '../day/window';
 import { placeOf, type Season } from '../day/season';
 import { completions, type AnswerLog } from '../record/answers';
 import {
@@ -327,18 +328,31 @@ function distantLabel(due: string, date: string): string {
 /**
  * When a job is wanted, in the sheet's own vocabulary.
  *
- * The ladder runs from the most definite answer to the least: a job that is
- * behind the gardener, then one the season keeps asking for and so has no
- * single date at all, then a day, then a week, then a part of a month. Each
- * step down is a step the product takes only because the one above it would be
- * a precision the data does not have.
+ * The ladder runs from the most definite answer to the least: a day, then a job
+ * the season keeps asking for and so has no single date at all, then a job
+ * behind the gardener, then a week, then a part of a month. Each step down is a
+ * step the product takes only because the one above it would be a precision the
+ * data does not have.
+ *
+ * **`Today` wins on the last day, and `Ongoing` takes every other day of a
+ * run.** The captain settled it on 21 August 2026. `Ongoing` says the job
+ * continues, which is the one thing that stops being true at midnight, so on
+ * the day it matters most it is both the less accurate word and the less useful
+ * one; and it is also the day the screen under this sheet says `Today is the
+ * last day` about the same job. A repeating job whose last day has already gone
+ * keeps `Ongoing`, because the season really does keep asking for it.
+ *
+ * How far ahead the job is comes from `daysLeft`, which is the same function
+ * the day's own window bar and status kicker count with, against the same
+ * `lastUsableDate` on the same occurrence. Counting it again here is what let
+ * the two screens name two different days for one job.
  */
-function whenLabel(job: Job, date: string): string {
+function whenLabel(job: Job, date: string, at: Date): string {
   if (job.done) return WHEN_DONE;
-  if (job.repeating) return WHEN_ONGOING;
-  const ahead = daysBetween(date, job.due) ?? 0;
-  if (ahead < 0) return WHEN_LATE;
+  const ahead = daysLeft(job.governing, at);
   if (ahead === 0) return WHEN_TODAY;
+  if (job.repeating) return WHEN_ONGOING;
+  if (ahead < 0) return WHEN_LATE;
   if (ahead < WEEKDAY_WITHIN_DAYS) return whenByWeekday(shortWeekdayName(job.due));
   return distantLabel(job.due, date);
 }
@@ -364,7 +378,7 @@ function dimmed(job: Job, date: string): boolean {
  * the whole season and everything else on the row is a fact about the job alone.
  */
 function rowOf(job: Job, date: string, at: Date, place: string | null): SeasonSheetRow {
-  const when = whenLabel(job, date);
+  const when = whenLabel(job, date, at);
   return {
     id: job.key,
     sentence: job.governing.headline,

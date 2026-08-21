@@ -125,6 +125,33 @@ describe('the when-label', () => {
     expect(allRows(sheetOf(season))[0]?.when).toBe('Ongoing');
   });
 
+  it("says Today rather than Ongoing on a repeating job's own last day", () => {
+    // The day screen over this sheet says `Today is the last day` about the
+    // same occurrence, and it reads the same `lastUsableDate` to say it.
+    const season = seasonOf([
+      day(MONDAY, [{ id: 'a', from: MONDAY, to: '2026-04-14', planting: 'p' }]),
+      day('2026-04-14', [{ id: 'b', from: '2026-04-14', to: '2026-04-15', planting: 'p' }]),
+    ]);
+    expect(allRows(sheetOf(season))[0]?.when).toBe('Today');
+  });
+
+  it('keeps Ongoing on every other day of the run', () => {
+    // The same job with a day still to go on the occurrence it speaks for.
+    const season = seasonOf([
+      day(MONDAY, [{ id: 'a', from: MONDAY, to: '2026-04-15', planting: 'p' }]),
+      day('2026-04-15', [{ id: 'b', from: '2026-04-15', to: '2026-04-16', planting: 'p' }]),
+    ]);
+    expect(allRows(sheetOf(season))[0]?.when).toBe('Ongoing');
+  });
+
+  it("keeps Ongoing once a repeating job's last day has gone, rather than Late", () => {
+    const season = seasonOf([
+      day('2026-04-09', [{ id: 'a', from: '2026-04-09', to: '2026-04-10', planting: 'p' }]),
+      day('2026-04-10', [{ id: 'b', from: '2026-04-10', to: '2026-04-11', planting: 'p' }]),
+    ]);
+    expect(allRows(sheetOf(season))[0]?.when).toBe('Ongoing');
+  });
+
   it('says Done once every occurrence has been answered', () => {
     expect(labelFor('2026-04-10', '2026-04-12', doneLog('job'))).toBe('Done');
   });
