@@ -2336,6 +2336,12 @@ Every entry now names the band or box its own sentence is about, with the seam m
 One entry is whole-picture, `signin`, because `repo` is a photograph of the old repository screen and carries no authority to judge anything against; `divergences.test.ts` fails on a second.
 `docs/visual-comparison-register-regions-2026-08-14.md` holds what each surface scores once judged.
 
+**A region whose app-side drawing moves with the clock can never be excused, and the window bar is one.**
+The task detail fixture pins the day, but `instantWithinDay` carries the phone's own time of day onto that day, so the notch on the window bar walks along its track from one local midnight to the next while the drawing's stands still.
+Two entries excused that band until 2026-08-22, and because `staleEntries` reports an entry the two sides now agree about, the run's exit code became a function of the hour it was taken at: the same commit and the same register exited 1 at 00:17 and 0 in the afternoon, and neither said anything about the app.
+The entries are gone and the band is judged; `divergences.ts` says where the figures were measured and why nothing may go back over it.
+Read a candidate region off both pictures at two different hours before writing an entry for it.
+
 **A band that stops at the edge of the picture has one seam and needs two.**
 `onboarding-plants` ran from the foot of its title to the foot of the frame until 2026-08-19, so the pair was judged on a sixth of itself and printed shape 1.000 over the chrome every onboarding screen draws.
 The crops are now excused between two measured rows, the first crop card and the strip the phone reserves at the foot, which is `HOME_BAR_STRIP` in `device.ts` and is the head strip's opposite number.
