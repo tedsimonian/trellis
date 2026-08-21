@@ -775,16 +775,33 @@ export const DISTINGUISHING_CLAUSE = {
  * seed back. Saying "you can sow it from" would read as an instruction for a
  * day four months off.
  *
- * It is deliberately the earliest day rather than a range. The window is a
- * fortnight or more wide and the soil gate can hold a sowing inside it, so the
- * far end is not a promise the product can keep, and the near end is exactly
- * what the gardener is waiting on.
+ * **It named the near end alone until 21 August 2026, on a premise two crops
+ * break.** The reasoning was that a window is a fortnight or more wide, so its
+ * far end describes a season rather than a fact a gardener could act on.
+ * Cantaloupe and watermelon in Minneapolis have three days: the safety anchor
+ * holds the opening to the ninth-in-ten frost on 3 May and the curated band
+ * closes on 5 May, and neither record states a late sowing to follow it.
+ * Finding 3 of MVP walkthrough 8 measured a whole season of that silence, and on
+ * a window that narrow the far end is the whole of what the gardener needed to
+ * know. So both days are named wherever a day is named at all.
  *
- * @param day - The day the sowing opens, already written as the day and month.
+ * **The second clause is about the year and not about the window the first names**,
+ * which is what lets one sentence carry a crop with two ways of starting. Basil
+ * in Minneapolis on 2 January opens under cover on 22 March and is still being
+ * sown outdoors on 3 July; a sentence naming the tray's own far end would have
+ * been true of a window and false about the crop.
+ *
+ * Neither date is a promise that a sowing will be offered: the soil gate can
+ * hold one inside its own window, which is exactly what happened to those two.
+ * Both are statements about when the product will take a sowing at all, and the
+ * far end is the harder of the two, because after it there is nothing.
+ *
+ * @param opensOn - The day the sowing opens, already written as the day and month.
+ * @param lastDay - The last day a sowing of it is taken this year, written the same way.
  * @returns The second sentence of the row's reason.
  */
-export function notSownUntilLine(day: string): string {
-  return `I will not sow it until ${day}.`;
+export function notSownUntilLine(opensOn: string, lastDay: string): string {
+  return `I will not sow it until ${opensOn}, and I will take no sowing after ${lastDay}.`;
 }
 
 /**
@@ -798,16 +815,16 @@ export function notSownUntilLine(day: string): string {
  *
  * @param maturity - What `maturityClause` returned.
  * @param distinguishing - One of `DISTINGUISHING_CLAUSE`, or null.
- * @param sownFrom - The day a sowing of it opens, or null where one is open today.
+ * @param sownWhen - What `notSownUntilLine` returned, or null where a sowing is open today.
  * @returns One sentence, or two where the sowing has not opened yet.
  */
 export function shortlistReason(
   maturity: string,
   distinguishing: string | null,
-  sownFrom: string | null,
+  sownWhen: string | null,
 ): string {
   const reason = distinguishing === null ? `${maturity}.` : `${maturity}, and ${distinguishing}.`;
-  return sownFrom === null ? reason : `${reason} ${notSownUntilLine(sownFrom)}`;
+  return sownWhen === null ? reason : `${reason} ${sownWhen}`;
 }
 
 /**
@@ -834,12 +851,27 @@ export function crowdedOutLine(taken: string): string {
  * crop, so a gardener reading the long list gets what the plant is before they
  * get why it is not on the short one.
  *
+ * **The long list says when as well, as of 21 August 2026.** A row that reached
+ * the shortlist already carried the sentence, because the escape route copies
+ * the shortlist's own reason onto it word for word; a row that never reached the
+ * shortlist was given this reason instead and it said nothing about the
+ * calendar. That is the half of the plant list a gardener hunting for one
+ * particular crop reads, and it is where cantaloupe and watermelon sit in a bed
+ * the courgette already covers. Finding 3 of MVP walkthrough 8 is what that
+ * silence cost.
+ *
  * @param maturity - What `maturityClause` returned.
  * @param leftOff - Why the crop is not on the shortlist.
- * @returns The row's reason, in two sentences.
+ * @param sownWhen - What `notSownUntilLine` returned, or null where a sowing is open today.
+ * @returns The row's reason, in two sentences, or three where a sowing is still ahead.
  */
-export function plantListReason(maturity: string, leftOff: string): string {
-  return `${maturity}. ${leftOff}`;
+export function plantListReason(
+  maturity: string,
+  leftOff: string,
+  sownWhen: string | null,
+): string {
+  const reason = `${maturity}. ${leftOff}`;
+  return sownWhen === null ? reason : `${reason} ${sownWhen}`;
 }
 
 /** What each purpose says the bed is for, in the middle of a sentence. */

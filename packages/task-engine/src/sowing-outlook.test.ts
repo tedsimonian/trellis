@@ -85,6 +85,13 @@ function opensIn(exposure: Exposure, slug: string, day: string): string | null {
   return outlook.opens === null ? null : formatIsoDate(outlook.opens);
 }
 
+/** The day that same sowing shuts, for a crop that is available. */
+function closesOn(slug: string, day: string): string | null {
+  const outlook = outlookOn(slug, day);
+  if (outlook.kind !== 'available') throw new Error(`${slug} is ${outlook.kind} on ${day}.`);
+  return outlook.closes === null ? null : formatIsoDate(outlook.closes);
+}
+
 /** The day the last real sowing of this crop closed, for a crop the year is out for. */
 function shutOn(slug: string, day: string): string {
   const outlook = outlookOn(slug, day);
@@ -445,6 +452,51 @@ describe('the day the next sowing opens', () => {
         crop.sowing.propagation_methods.includes('sow_indoor_transplant');
       if (stated) continue;
       expect(opensOn(crop.slug, '2027-06-01')).toBeNull();
+    }
+  });
+
+  it('carries the far end of the same window, which on two crops is three days off', () => {
+    // Finding 3 of MVP walkthrough 8. Cantaloupe and watermelon are both
+    // `very_tender`, so the safety anchor holds their opening to the ninth-in-ten
+    // frost on 3 May; their curated band is nought to two weeks after the average
+    // frost, so it closes on 5 May. Three days, and `late_sowing_habit: none` on
+    // both records means nothing follows it. The near end alone said none of
+    // that.
+    expect(opensOn('cantaloupe', '2027-03-01')).toBe('2027-05-03');
+    expect(closesOn('cantaloupe', '2027-03-01')).toBe('2027-05-05');
+    expect(opensOn('watermelon', '2027-03-01')).toBe('2027-05-03');
+    expect(closesOn('watermelon', '2027-03-01')).toBe('2027-05-05');
+  });
+
+  it('carries the far end on a crop whose window is open today, where the near end is nothing', () => {
+    // Radish on 1 April. Its band is open, so there is no day it is waiting for
+    // and the shortlist row says nothing extra; there is still a last day this
+    // year and this variant carries it, so a later reader that wants it has it.
+    // 30 August is the close of radish's late window rather than of the band it
+    // is standing in, which is the claim below.
+    expect(opensOn('radish', '2027-04-01')).toBeNull();
+    expect(closesOn('radish', '2027-04-01')).toBe('2027-08-30');
+  });
+
+  it('is the last of every way still ahead, not the far end of the one that opens first', () => {
+    // Basil on 2 January. Its tray opens on 22 March and shuts on 5 April; it is
+    // still sown outdoors until 3 July, and the late window is what says so. The
+    // two dates therefore come off two different ways, which is what makes the
+    // pair a claim about the year rather than about one window. A row reading
+    // 5 April would have been true of a window and false about the crop.
+    expect(opensOn('basil', '2027-01-02')).toBe('2027-03-22');
+    expect(closesOn('basil', '2027-01-02')).toBe('2027-07-03');
+  });
+
+  it('is nothing at either end on a crop whose record states no sowing to date', () => {
+    // The one case `opens` is null for a reason other than the window being open
+    // today, which is what `closes` is what tells the two apart by.
+    for (const crop of crops.values()) {
+      const stated =
+        crop.sowing.propagation_methods.includes('direct_sow') ||
+        crop.sowing.propagation_methods.includes('sow_indoor_transplant');
+      if (stated) continue;
+      expect(closesOn(crop.slug, '2027-06-01')).toBeNull();
     }
   });
 

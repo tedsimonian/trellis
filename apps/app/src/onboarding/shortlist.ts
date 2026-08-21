@@ -26,6 +26,7 @@ import {
   noSowingLeftLine,
   notEnoughSunLine,
   notIndoorsLine,
+  notSownUntilLine,
   notWhatThisBedIsForLine,
   plantListReason,
   runsPastSeasonLine,
@@ -74,9 +75,16 @@ import { depthSuffices } from './depth';
  * said nothing about the fact that nothing would be sown until 14 August, and a
  * hundred and ten days later it never had been. Narrowing the list instead would
  * hide a crop somebody may legitimately want to plan for and would make the
- * shortlist quieter the later in the year a gardener joins. `sowingOpensOn`
- * reads that date off the engine's own judgement, so the row and the held reason
- * on the Tasks screen cannot name two different days.
+ * shortlist quieter the later in the year a gardener joins. `sowingWindowFor`
+ * reads those dates off the engine's own judgement, so the row and the held
+ * reason on the Tasks screen cannot name two different days.
+ *
+ * **It says both ends of the window and it says them on the long list too**, as
+ * of 21 August 2026 and finding 3 of MVP walkthrough 8. Cantaloupe and
+ * watermelon have three days in a Minneapolis bed and sit on the long list,
+ * where the courgette covers their category; the near end alone would have
+ * described a season they do not have, and the row a gardener hunting for one
+ * particular crop reads said nothing about the calendar whatsoever.
  *
  * **A left-off reason that states how much of a bed one plant takes is retired
  * rather than pending.** The area a plant occupies needs the gap between rows as
@@ -356,26 +364,39 @@ function outlookFor(crop: CropRecord, facts: SpaceFacts): SowingOutlook {
 }
 
 /**
- * The day a sowing of this crop opens here, or null where one is open today.
+ * The row's sentence about when this crop is sown here, or null where one is
+ * open today.
  *
- * **The engine's own date, never a second one.** `sowingOutlookFor` reads it off
- * the same `SowWindow` the sowing rule is released from, so the day a shortlist
- * row names is the day `sowDirectHold` names in the held reason the gardener
- * reads on the Tasks screen weeks later. Working it out here from the record's
+ * **The engine's own dates, never a second reading of them.** `sowingOutlookFor`
+ * gives both: the day the next sowing opens and the last day one is taken here
+ * at all this year. They are `SowWindow`'s own, which is what `sowDirectHold`
+ * and `sowingIsOverReason` write into the held reasons the same gardener reads
+ * on the Tasks screen weeks later. Working either one out here from the record's
  * own offset would be the second answer this whole seam exists to prevent.
  *
- * A crop the calendar has run past has no such day: `struggleFor` has already
- * taken it off the shortlist and given it the calendar's own sentence, and this
- * is only ever asked of a crop that fits.
+ * **Nothing is said where a sowing is open today**, which the fifth walkthrough
+ * settled and this change leaves alone: the product is not holding the seed
+ * back, so there is nothing for it to explain, and a sentence on every row would
+ * be noise on the screen where the gardener chooses. Where a day is named at
+ * all, both are, because a crop with three days in the year has its whole story
+ * in the second one. `notSownUntilLine` says why in full.
+ *
+ * A crop the calendar has run past has neither: `struggleFor` has already taken
+ * it off the shortlist and given it the calendar's own sentence, and this is
+ * only ever asked of a crop that fits.
  *
  * @param crop - The curated record.
  * @param facts - The space, its cell, its exposure and the day being asked about.
- * @returns The day and month, or null where the crop can be sown today.
+ * @returns The row's sowing sentence, or null where the crop can be sown today.
  */
-function sowingOpensOn(crop: CropRecord, facts: SpaceFacts): string | null {
+function sowingWindowFor(crop: CropRecord, facts: SpaceFacts): string | null {
   const outlook = outlookFor(crop, facts);
-  if (outlook.kind !== 'available' || outlook.opens === null) return null;
-  return dayAndMonth(windowDateOf(outlook.opens));
+  if (outlook.kind !== 'available') return null;
+  if (outlook.opens === null || outlook.closes === null) return null;
+  return notSownUntilLine(
+    dayAndMonth(windowDateOf(outlook.opens)),
+    dayAndMonth(windowDateOf(outlook.closes)),
+  );
 }
 
 /** Whether the crop's record names this kind of container at all. */
@@ -684,7 +705,7 @@ function reasonsFor(offered: readonly CropRecord[], facts: SpaceFacts): readonly
         candidate.holds(crop, longest, sunniest),
     );
     if (rule !== undefined) spokenFor.add(rule.clause);
-    return shortlistReason(maturityOf(crop), rule?.clause ?? null, sowingOpensOn(crop, facts));
+    return shortlistReason(maturityOf(crop), rule?.clause ?? null, sowingWindowFor(crop, facts));
   });
 }
 
@@ -776,7 +797,7 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
   const reasons = reasonsFor(offeredCrops, facts);
   const offered = offeredCrops.map((crop, index) => ({
     crop,
-    reason: reasons[index] ?? shortlistReason(maturityOf(crop), null, sowingOpensOn(crop, facts)),
+    reason: reasons[index] ?? shortlistReason(maturityOf(crop), null, sowingWindowFor(crop, facts)),
     struggle: null,
   }));
 
@@ -784,7 +805,8 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
   const fits = fitting
     .map((crop) => ({
       crop,
-      reason: onTheShortlist.get(crop.slug) ?? leftOffReason(crop, offeredCrops, size, purpose),
+      reason:
+        onTheShortlist.get(crop.slug) ?? leftOffReason(crop, offeredCrops, size, purpose, facts),
       struggle: null,
     }))
     .sort(byName);
@@ -843,10 +865,21 @@ function emptyBecause(
  * onion. A crop of a category nothing on the list shares simply ran off the end
  * of a list the gardener's own week set the length of.
  *
+ * **And it says when the crop can be sown, like every other row that has a day
+ * to name.** A crop the shortlist offered carries its own reason onto this list
+ * word for word, so it brought the sowing sentence with it; a crop the shortlist
+ * never reached was given this reason instead and said nothing about the
+ * calendar at all. That is the row a gardener hunting for one particular crop
+ * reads, so it was the one place the product's own judgement about when it would
+ * sow never reached the person deciding. Finding 3 of MVP walkthrough 8 is the
+ * measurement: cantaloupe and watermelon sat here, in a bed the courgette
+ * already covers, with a three-day sowing window nothing mentioned.
+ *
  * @param crop - The crop that was left off.
  * @param offered - What the shortlist offered instead.
  * @param size - How long the band allowed the list to be.
  * @param purpose - What the gardener said the bed is for.
+ * @param facts - The space, its cell and the day being asked about.
  * @returns The row's reason, which the plant list draws.
  */
 function leftOffReason(
@@ -854,15 +887,36 @@ function leftOffReason(
   offered: readonly CropRecord[],
   size: number,
   purpose: SpacePurpose,
+  facts: SpaceFacts,
 ): string {
-  const maturity = maturityOf(crop);
+  const leftOff = leftOffClause(crop, offered, size, purpose);
+  return plantListReason(maturityOf(crop), leftOff, sowingWindowFor(crop, facts));
+}
+
+/**
+ * Which of the three left-off clauses this crop takes.
+ *
+ * Split out from the row above so that choosing the clause and writing the row
+ * are one job each, which is what keeps either of them inside the branch ceiling
+ * the gate holds this repository to.
+ *
+ * @param crop - The crop that was left off.
+ * @param offered - What the shortlist offered instead.
+ * @param size - How long the band allowed the list to be.
+ * @param purpose - What the gardener said the bed is for.
+ * @returns The clause, without the maturity sentence in front of it.
+ */
+function leftOffClause(
+  crop: CropRecord,
+  offered: readonly CropRecord[],
+  size: number,
+  purpose: SpacePurpose,
+): string {
   if (purpose === 'food' || purpose === 'flowers') {
-    if (!eligibleFor(purpose, crop)) {
-      return plantListReason(maturity, notWhatThisBedIsForLine(purpose));
-    }
+    if (!eligibleFor(purpose, crop)) return notWhatThisBedIsForLine(purpose);
   }
   const sameKind = offered.find((row) => row.crop_category === crop.crop_category);
   return sameKind === undefined
-    ? plantListReason(maturity, shortlistFullLine(size))
-    : plantListReason(maturity, crowdedOutLine(sameKind.common_name.toLowerCase()));
+    ? shortlistFullLine(size)
+    : crowdedOutLine(sameKind.common_name.toLowerCase());
 }

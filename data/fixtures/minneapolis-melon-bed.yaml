@@ -1,0 +1,73 @@
+# The garden finding 3 of MVP walkthrough 8 was measured in.
+#
+# One raised bed, deep enough for a melon, holding nothing but the two crops
+# that opened up when the depth bands reached twenty-four inches. Sixty-one
+# centimetres is what both records ask for, so nothing in a run against this
+# fixture turns on the container.
+#
+#   pnpm simulate:season --space fixtures/minneapolis-melon-bed.yaml \
+#     --recording 44.98_-93.26_2027-03-01.json --behaviour diligent
+#
+# That walk releases two acquisition cards and nothing else in 245 days.
+# `sow.direct` is generated on all 490 candidate days and held by a rule on
+# every one of them, and the engine is right every time: both crops are
+# `very_tender`, so the safety anchor holds their sowing window open from 3 May,
+# their curated band shuts it on 5 May, and on all three of those days the
+# archived soil sits near 10 C against the 18.3 C both records publish as their
+# germination minimum. Both mark `hardening_off_days` low, which silences the
+# tray, so the direct sowing is the only way in.
+#
+# It is kept because the silence rather than the arithmetic was the fault. See
+# `apps/app/src/onboarding/narrow-window.test.ts` for what the plant list now
+# says about a window three days wide.
+
+id: space-minneapolis-melon-bed
+name: Deep melon bed
+exposure: outdoor
+placement: backyard
+location:
+  label: Minneapolis, MN
+  latitude: 44.98
+  longitude: -93.26
+  timezone: America/Chicago
+  country: US
+  admin1: Minnesota
+  source: manual
+aspect_degrees: 180
+sun_hours_estimate: 8
+shade_level: light
+grow_light: none
+
+containers:
+  - id: deep-melon-bed
+    kind: raised_bed
+    label: the deep bed
+    depth_cm: 61
+    volume_l: 900
+    growing_medium: raised_bed_mix
+    quantity: 1
+
+plantings:
+  # Both chosen at onboarding and neither in the ground, which is what the flow
+  # writes: a planning gardener on 1 March has picked the crop and nothing else.
+  - id: planting-cantaloupe
+    container_id: deep-melon-bed
+    crop_slug: cantaloupe
+    cultivar: Hales Best
+    quantity: 2
+    source: seed
+    status: planned
+    current_stage_key: sown
+    stage_entered_on: '2027-03-01'
+    planting_year_index: 1
+
+  - id: planting-watermelon
+    container_id: deep-melon-bed
+    crop_slug: watermelon
+    cultivar: Sugar Baby
+    quantity: 2
+    source: seed
+    status: planned
+    current_stage_key: sown
+    stage_entered_on: '2027-03-01'
+    planting_year_index: 1

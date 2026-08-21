@@ -91,6 +91,11 @@ function unsownLettuce() {
   return [planting({ id: 'p1', crop_slug: 'lettuce' })];
 }
 
+/** The same again, for a crop whose record states no late sowing whatsoever. */
+function unsownCantaloupe() {
+  return [planting({ id: 'p1', crop_slug: 'cantaloupe' })];
+}
+
 /**
  * A soil warm enough for the crop, on the one day being generated for.
  *
@@ -217,6 +222,30 @@ describe('sow.direct in the late window', () => {
 
     expect(heldReason(generateCandidates(context))).toBe(
       'the last outdoor sowing of this crop that could still be picked before the frost on 2027-10-14 had to go in by 2027-08-30',
+    );
+  });
+
+  it('blames the record rather than the frost where the record is what shut the window', async () => {
+    // Finding 3 of MVP walkthrough 8. Cantaloupe's curated band shuts on 5 May
+    // in Minneapolis and `late_sowing_habit: none` means nothing follows it. Its
+    // own countback from the frost puts the last sowing that still matures on
+    // 2 July, eight weeks later, so the frost is not what ran out and a sentence
+    // naming it was false about this crop on every day from 6 May.
+    const context = await contextAt('2027-06-01', unsownCantaloupe(), {
+      forecast: forecastFrom(['2027-06-01'], [{ soil_temperature_c: 20 }]),
+    });
+
+    expect(heldReason(generateCandidates(context))).toBe(
+      "the last outdoor sowing window this crop's record states shut on 2027-05-05",
+    );
+
+    // And the date it names is the deadline the plant list names too, which is
+    // the whole discipline of this seam: `sowingIsShutFor` says "this crop has
+    // no second sowing" about the same crop on the same day.
+    const crop = crops.get('cantaloupe');
+    if (crop === undefined) throw new Error('The catalogue has no cantaloupe.');
+    expect(formatIsoDate(lastSowingThatMatures(crop, MINNEAPOLIS, 2027) ?? new Date(0))).toBe(
+      '2027-07-02',
     );
   });
 

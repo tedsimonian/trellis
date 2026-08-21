@@ -285,27 +285,34 @@ export function nextSowWindow(
 }
 
 /**
- * The last day this crop can be sown outdoors at all this year.
+ * The last outdoor sowing window this crop has this year.
  *
- * What the generator says when it has run out of window, so the reason a
+ * What the generator reads when it has run out of window, so the reason a
  * gardener's crop is not being offered names a date rather than a season.
+ *
+ * **The whole window rather than its closing day**, as of 21 August 2026,
+ * because the day alone does not say what shut it. `countedBackFromFrost` is the
+ * difference and it changes the sentence: a late window really did end where the
+ * frost left no time to reach picking, and a crop whose record states no late
+ * sowing simply ran out of the band its own sources publish. Cantaloupe is the
+ * second of those and was told the first: its band shuts on 5 May, its own frost
+ * countback allows a sowing to 2 July, and the held reason blamed a frost eight
+ * weeks after the real deadline.
  *
  * @param crop - The curated record.
  * @param climate - The cell being planned against, guard already applied.
  * @param year - The season being planned.
  * @param weeks - The record's own offset from the last frost, in weeks.
- * @returns The day the last window closed.
+ * @returns The last window, which is the curated band where the record has no other.
  */
-export function lastOutdoorSowingDay(
+export function lastOutdoorSowingWindow(
   crop: CropRecord,
   climate: ClimateCell,
   year: number,
   weeks: CuratedRange,
-): Date {
+): SowWindow {
   const windows = outdoorSowWindows(crop, climate, year, weeks);
-  return (
-    windows[windows.length - 1]?.closes ?? frostAnchoredWindow(crop, climate, year, weeks).closes
-  );
+  return windows[windows.length - 1] ?? frostAnchoredWindow(crop, climate, year, weeks);
 }
 
 /**
