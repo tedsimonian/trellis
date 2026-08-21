@@ -20,6 +20,7 @@ import {
   postPlantingEnded,
   postPlantingWatered,
   postSupplyMark,
+  postPlantingShadeUp,
   postPlantingSown,
   postPlantingStage,
   postSpaceName,
@@ -34,7 +35,7 @@ import { publishEdits } from './publish-edit';
  *
  * The edge, in the shape every other boundary in this app keeps: the rules are
  * `garden/edits.ts` and `garden/publish-edit.ts`, which are pure, and the real
- * device stores and the twelve real account calls are here.
+ * device stores and the thirteen real account calls are here.
  *
  * **The season is the trigger, because the season is where the answer lands.**
  * `use-season.tsx` folds every press into whatever React holds, so the settled
@@ -84,6 +85,7 @@ const STEPS = {
   setJobDone: postJobDone,
   setWatered: postPlantingWatered,
   setHardened: postHardeningProgress,
+  setShaded: postPlantingShadeUp,
   setEnded: postPlantingEnded,
 };
 

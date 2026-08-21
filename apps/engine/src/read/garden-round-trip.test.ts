@@ -4,7 +4,14 @@ import { rowsForCrop } from '@trellis/crop-publish';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { loadAuthShim, loadMigrations } from '@trellis/db';
 import { newGarden } from '@trellis/db/garden';
-import type { ClimateCell, Forecast, GardenSpace, Planting, SupplyKind } from '@trellis/domain';
+import {
+  lastUsableDate,
+  type ClimateCell,
+  type Forecast,
+  type GardenSpace,
+  type Planting,
+  type SupplyKind,
+} from '@trellis/domain';
 import { loadSpaceFile, loadValidatedCrops } from '@trellis/garden-loader';
 import { generateCandidates, oneTimeJobIsDone, supplyAcquiredBy } from '@trellis/task-engine';
 import { readRecording } from '@trellis/weather';
@@ -220,6 +227,54 @@ async function suppliesAskedFor(
     releasedThisWeek: 0,
   });
   return candidates.flatMap((candidate) => supplyAcquiredBy(candidate) ?? []);
+}
+
+/**
+ * Every plant a pass over this garden would ask the gardener to shade, and the
+ * day each card's own window runs to.
+ *
+ * The real generator over a garden read fresh out of the database, for the
+ * reason `suppliesAskedFor` above is: the defect this measures is not that a
+ * field arrives empty but that a gardener is asked to shade a bed they already
+ * shaded. `lastUsableDate` is the engine's own reading of the last day a window
+ * covers, so nothing here works a day out of an instant for itself.
+ */
+async function bedsAskedToBeShaded(
+  db: PGlite,
+  spaceId: string,
+  day: string,
+): Promise<readonly { readonly plantingId: string; readonly until: string }[]> {
+  const state = await readAsEngine(db, spaceId);
+  const { latitude, longitude } = state.space.location;
+  const { cell } = await readClimateCell(clientOver(db), latitude, longitude);
+  const { candidates } = generateCandidates({
+    at: new Date(`${day}${MIDDAY}`),
+    units: {
+      length: state.profile.length_unit_system,
+      temperature: state.profile.temperature_unit,
+    },
+    space: state.space,
+    crops: state.crops,
+    climate: cell,
+    forecast: await forecastFor(state.space, day),
+    timeBudget: state.profile.weekly_time_budget,
+    openTasks: [],
+    unanswered: [],
+    releasedToday: 0,
+    releasedThisWeek: 0,
+  });
+  return candidates
+    .filter((candidate) => candidate.family === 'heat.protect')
+    .flatMap((candidate) =>
+      candidate.planting_id === null
+        ? []
+        : [
+            {
+              plantingId: candidate.planting_id,
+              until: lastUsableDate(candidate),
+            },
+          ],
+    );
 }
 
 /**
@@ -501,6 +556,59 @@ describe('a garden written by create_garden', () => {
       // why the mark is per planting and per supply rather than per garden.
       const others = after.space.plantings.filter((row) => row.status !== 'planned');
       expect(others.map((row) => row.supply_marks)).toStrictEqual(others.map(() => []));
+    } finally {
+      await db.close();
+    }
+  });
+
+  it('carries the day the shade comes off, so the pass stops asking for it', async () => {
+    // The other half of `0032_what_the_shade_is_standing_until.sql`, and the
+    // half a scheduled pass needs most. `readOpenTasks` reads released tasks
+    // alone, so an answered cover card stops suppressing the moment it is
+    // answered: without a record on the plant the same bed is asked for again
+    // the next morning, and the morning after, for as long as the run stays in
+    // the forecast. The window that makes one card stand for a whole spell
+    // cannot reach this, because the card here is no longer open at all.
+    const db = await freshDatabase();
+    try {
+      const fixture = await fixtureFor('fixtures/minneapolis-app-seed.yaml');
+      const spaceId = await writeGarden(db, fixture);
+
+      // The committed recording beside that fixture holds a run of days above
+      // one crop's own onset, so a pass over this garden really does ask.
+      const asked = await bedsAskedToBeShaded(db, spaceId, THE_DAY_THE_PASS_RUNS);
+      expect(asked.length).toBeGreaterThan(0);
+
+      // The gardener answering the card, through the one function that may write
+      // this column. Their own role and their own row level security, so a day
+      // that could not be written would fail here rather than later. The day is
+      // the card's own last usable day and never the day they answered: the card
+      // names a spell and its window runs to the end of it.
+      await asGardener(db, GARDENER);
+      for (const bed of asked) {
+        await db.query(`SELECT set_planting_shade_up($1::uuid, $2::date);`, [
+          bed.plantingId,
+          bed.until,
+        ]);
+      }
+
+      // The whole of the point, and it is asserted before the field it rests on:
+      // a pass loading this garden fresh no longer asks for the same cloth.
+      expect(await bedsAskedToBeShaded(db, spaceId, THE_DAY_THE_PASS_RUNS)).toStrictEqual([]);
+
+      const after = await readAsEngine(db, spaceId);
+      for (const bed of asked) {
+        const shaded = after.space.plantings.find((row) => row.id === bed.plantingId);
+        if (shaded === undefined) throw new Error('The garden came back without that plant.');
+        expect(shaded.shade_up_until).toBe(bed.until);
+      }
+
+      // And only the plants the card named. One sheet covers one crop in one
+      // container, so a cloth over the radish says nothing about the basil in
+      // the bed beside it.
+      const named = new Set(asked.map((bed) => bed.plantingId));
+      const others = after.space.plantings.filter((row) => !named.has(row.id));
+      expect(others.map((row) => row.shade_up_until)).toStrictEqual(others.map(() => undefined));
     } finally {
       await db.close();
     }

@@ -2588,6 +2588,134 @@ async function probeWhatWasDoneOnTheDay(db: PGlite): Promise<ProbeResult[]> {
 }
 
 /**
+ * The day a probe says the shade over a bed comes off.
+ *
+ * Ahead of `now()` rather than behind it, which is what tells this field apart
+ * from every other date on a planting: the cloth is standing until then. The
+ * write therefore has no "cannot be after today" guard to probe, and these
+ * relative days are what say so out loud.
+ */
+const SHADE_UNTIL = "(now() + interval '4 days')::date";
+
+/** A nearer day, for the probe that the record only ever moves further out. */
+const SHADE_NEARER = "(now() + interval '1 day')::date";
+
+/** A further one, for the probe that a longer spell does replace the first. */
+const SHADE_FURTHER = "(now() + interval '9 days')::date";
+
+/**
+ * What the shade over a bed is standing until, which is the answer that stops a
+ * cover card coming back every morning.
+ *
+ * `ruleHeatProtect` asks a gardener to shade one crop in one container for a run
+ * of hot days, and until 21 August 2026 nothing recorded that they had, so a
+ * scheduled pass raised the card again the next morning and the morning after
+ * for as long as the run stayed in the forecast.
+ *
+ * What is proved here is the privilege model, which is the one every other
+ * per-person write in this schema keeps, and the two rules that are this
+ * write's own. That the record moves further out and never nearer, so a second
+ * handset holding a shorter spell cannot uncover a bed. And that a day in the
+ * future is accepted rather than refused, which is the opposite of every other
+ * date a gardener sends: this one says when the cloth comes off.
+ */
+async function probeShadeStanding(db: PGlite): Promise<ProbeResult[]> {
+  const { space, planting } = await theBedWithASeedIn(db);
+
+  await signedOut(db);
+  const anonymous = await probe(
+    db,
+    'set_planting_shade_up: no session at all',
+    'rejected',
+    `SELECT set_planting_shade_up('${planting}', ${SHADE_UNTIL});`,
+  );
+
+  await signIn(db, PROFILE_B);
+  const stranger = await probe(
+    db,
+    'set_planting_shade_up: a plant belonging to somebody else',
+    'rejected',
+    `SELECT set_planting_shade_up('${planting}', ${SHADE_UNTIL});`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const nowhere = await probe(
+    db,
+    'set_planting_shade_up: a plant nothing at all names',
+    'rejected',
+    `SELECT set_planting_shade_up('${NO_SUCH_ROW}', ${SHADE_UNTIL});`,
+  );
+  const direct = await probe(
+    db,
+    'plantings: the phone writes the day the shade comes off itself',
+    'rejected',
+    `UPDATE plantings SET shade_up_until = ${SHADE_UNTIL} WHERE id = '${planting}';`,
+  );
+  const said = await probe(
+    db,
+    'set_planting_shade_up: the gardener says the cloth is up until Friday',
+    'allowed',
+    `SELECT set_planting_shade_up('${planting}', ${SHADE_UNTIL});`,
+  );
+  const nearer = await probe(
+    db,
+    'set_planting_shade_up: a shorter spell arrives afterwards',
+    'allowed',
+    `SELECT set_planting_shade_up('${planting}', ${SHADE_NEARER});`,
+  );
+  const heldTheFurtherDay = await countRows(
+    db,
+    `SELECT (shade_up_until = ${SHADE_UNTIL})::int::text AS count
+       FROM plantings WHERE id = '${planting}';`,
+  );
+  const longer = await probe(
+    db,
+    'set_planting_shade_up: the heat runs on and the cloth stays up',
+    'allowed',
+    `SELECT set_planting_shade_up('${planting}', ${SHADE_FURTHER});`,
+  );
+  const movedOut = await countRows(
+    db,
+    `SELECT (shade_up_until = ${SHADE_FURTHER})::int::text AS count
+       FROM plantings WHERE id = '${planting}';`,
+  );
+
+  await signIn(db, PROFILE_B);
+  const strangerReads = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM plantings
+      WHERE id = '${planting}' AND shade_up_until IS NOT NULL;`,
+  );
+
+  await asOwner(db);
+  await db.exec(`UPDATE garden_spaces SET archived_at = now() WHERE id = '${space}';`);
+  await signIn(db, PROFILE_A);
+  const archived = await probe(
+    db,
+    'set_planting_shade_up: a plant in a bed they have put behind them',
+    'rejected',
+    `SELECT set_planting_shade_up('${planting}', ${SHADE_FURTHER});`,
+  );
+  await asOwner(db);
+  await db.exec(`UPDATE garden_spaces SET archived_at = NULL WHERE id = '${space}';`);
+  await db.exec(`UPDATE plantings SET shade_up_until = NULL WHERE id = '${planting}';`);
+
+  return [
+    anonymous,
+    stranger,
+    nowhere,
+    direct,
+    said,
+    nearer,
+    counted('plantings: the further day is the one that stands', 'allowed', heldTheFurtherDay),
+    longer,
+    counted('plantings: a longer spell does replace it', 'allowed', movedOut),
+    counted('plantings: a stranger reads how long the cloth is up', 'rejected', strangerReads),
+    archived,
+  ];
+}
+
+/**
  * What the gardener already has, which is the answer that closes a seed job.
  *
  * The acquisition family refuses to raise a job for a supply marked `have_it`,
@@ -3865,6 +3993,7 @@ export async function runProbes(): Promise<ProbeReport> {
       ...(await probeSupplyMarks(db)),
       ...(await probeJobsDone(db)),
       ...(await probeWhatWasDoneOnTheDay(db)),
+      ...(await probeShadeStanding(db)),
       ...(await probeGardenNaming(db)),
       ...(await probePlantingSown(db)),
       ...(await probePlantingCover(db)),

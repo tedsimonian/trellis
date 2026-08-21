@@ -25,7 +25,7 @@ import type {
  * module counts what moved as well as producing the new plan: the same decision
  * requires the gardener be told rather than have their plan quietly rewritten.
  *
- * A garden changing shape is one of the seven things that rebuild a plan. The
+ * A garden changing shape is one of the eight things that rebuild a plan. The
  * second is the weather moving on under it, which the captain settled on
  * 14 August 2026. The third is a seed going into the ground, which the captain
  * settled on 19 August 2026: a planting the gardener has just sown is `active`,
@@ -37,10 +37,12 @@ import type {
  * hardening-off run on every record that states one. The sixth is the gardener
  * finishing a job that only ever happens once, which takes it out of the plan
  * for the rest of the season. The seventh is the gardener watering a plant,
- * which is the day both watering rules count their cadence from. All seven are
- * the same replay, and they differ only in what the season says about itself
- * afterwards; `reforecastSeason`, `resownSeason`, `restockedSeason`,
- * `restagedSeason`, `reworkedSeason`, `resettledSeason` and `rewateredSeason` at
+ * which is the day both watering rules count their cadence from. The eighth is
+ * the gardener shading a bed, which is how long the heat rule stays quiet about
+ * it. All eight are the same replay, and they differ only in what the season
+ * says about itself afterwards; `reforecastSeason`, `resownSeason`,
+ * `restockedSeason`, `restagedSeason`, `reworkedSeason`, `resettledSeason`,
+ * `rewateredSeason` and `reshadedSeason` at
  * the foot of this file are the ones that say nothing.
  *
  * Everything here is pure. `use-season.tsx` holds the result;
@@ -505,5 +507,26 @@ export function resettledSeason(input: ReplanInput): WireSeededSeason {
  * @returns The season to store.
  */
 export function rewateredSeason(input: ReplanInput): WireSeededSeason {
+  return quietlyRebuilt(input);
+}
+
+/**
+ * The plan rebuilt around a bed the gardener has just shaded.
+ *
+ * The eighth rebuild, and the shape of it is the seventh's. `ruleHeatProtect`
+ * holds its card back while the shade over the crop in that container is still
+ * standing, and it reads `planting.shade_up_until`, so a cloth that reached the
+ * garden and not the plan would leave the gardener holding tomorrow's card for a
+ * bed they shaded this morning. That is exactly what the app did until 21 August
+ * 2026, when nothing wrote the field at all: one radish batch was handed
+ * eighteen of them over a month.
+ *
+ * The whole garden, the stored forecast and nothing said about it, for the three
+ * reasons `rewateredSeason` above gives.
+ *
+ * @param input - The stored season, every space, the crops, its own weather and today.
+ * @returns The season to store.
+ */
+export function reshadedSeason(input: ReplanInput): WireSeededSeason {
   return quietlyRebuilt(input);
 }

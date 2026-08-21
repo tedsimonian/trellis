@@ -238,6 +238,7 @@ Nothing reads it: the app opens on the Tasks tab, which is that list for a garde
 `task_notifications` and `notification_sends` are granted as of migration `0016`.
 `crop_corrections`, `planting_stage_events` and `enum_extensions` are not, and each needs a reader before its privilege model can be chosen.
 
-**Three planting columns, and they landed.**
+**Four planting columns, and they landed.**
 `last_watered_on`, `hardening_off_days_done` and `last_hardened_off_on` arrived on `plantings` with `0031_what_the_gardener_did_on_the_day.sql`.
 `src/read/space.ts` reads all three off the row, and `src/read/history.ts`, which built them out of the task history, is deleted as its own note said it would be.
+`shade_up_until` is the fourth, with `0032_what_the_shade_is_standing_until.sql`, and it is the one a pass needs most: `readOpenTasks` reads released tasks alone, so an answered cover card stops suppressing at once and a bed would be asked for again every morning of a hot spell.

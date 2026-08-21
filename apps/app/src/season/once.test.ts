@@ -151,10 +151,21 @@ describe('a radish bed sowing a succession, over the same recording', () => {
     // Counted per plant and never per garden. The chain sows a fresh batch every
     // time the gardener confirms the last one, and each batch is a plant of its
     // own that wants thinning once, so the count over the whole garden climbs
-    // with the chain and says nothing about the rule. Two cards to one batch is
-    // what the defect looks like here.
-    expect(mostToOnePlant(RADISH_WITHOUT, 'thin')).toBe(2);
+    // with the chain and says nothing about the rule.
+    //
+    // Both walks sit at one, and the walk without the bridge is the one that
+    // moved. It stood at two until 21 August 2026, when one batch of the
+    // thirteen was thinned on 9 May and again on 16 May. Grouping the two
+    // weather covers per bed changed the season this is counted on: a week with
+    // room in it confirms each sowing on the morning it is offered, so the chain
+    // now runs to fifteen even batches ten days apart and every one of them is
+    // thinned twelve days after it was sown. No batch is left standing at the
+    // thinning stage across two closed windows, so there is no second card here
+    // for the record to prevent. What the record is worth to a one-time job is
+    // measured on the staking above, where it still takes twenty-three cards to
+    // one.
     expect(mostToOnePlant(RADISH_WITH, 'thin')).toBe(1);
+    expect(mostToOnePlant(RADISH_WITHOUT, 'thin')).toBe(1);
   });
 
   it('records the thinning against each batch it was actually done to', () => {

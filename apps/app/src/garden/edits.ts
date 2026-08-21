@@ -55,8 +55,7 @@ import type {
  * `0028_what_the_gardener_already_has.sql`. See
  * `0030_a_job_done_once_stays_done.sql`.
  *
- * **What the gardener did on the day is the last of them, and it is two
- * answers.** The day a plant got water is what both watering rules hold the next
+ * **What the gardener did on the day is the eighth, and it is two answers.** The day a plant got water is what both watering rules hold the next
  * card back on, and how far a hardening-off run has come is what decides the
  * next day of it and the day the plants can go out. `season/watered.ts` and
  * `season/worked.ts` fold each into the season and all this module sees is what
@@ -64,6 +63,15 @@ import type {
  * reinstalled mid-season was asked to water everything on the first morning back
  * and to start a fortnight of hardening off again. See
  * `0031_what_the_gardener_did_on_the_day.sql`.
+ *
+ * **The day the shade over a bed is standing until is the last of them.** Shade
+ * cloth goes up before a hot run and stays up until the heat breaks, so the
+ * useful fact is how long it is up for rather than the day it went up, and
+ * `ruleHeatProtect` reads it back before it raises another card.
+ * `season/shaded.ts` folds the answer into the season and all this module sees
+ * is the day it left on the planting. Until it reached the account a scheduled
+ * pass asked the gardener to shade a bed they already shaded every morning of
+ * the spell. See `0032_what_the_shade_is_standing_until.sql`.
  *
  * **A change is a value that moved, never a value that appeared.** A bed or a
  * plant the app has not seen before was written whole by the flow that added it,
@@ -260,6 +268,29 @@ export type GardenEdit =
       readonly on: string;
     }
   | {
+      readonly kind: 'shaded';
+      /** The space the plant stands in, which is what names the row. */
+      readonly spaceId: string;
+      /** The one plant the card named, and never the whole bed under the cloth. */
+      readonly plantingId: string;
+      /**
+       * The last day the shade is standing, as `YYYY-MM-DD`.
+       *
+       * An until rather than an on, and the one date sent from here that is
+       * deliberately in the future: it is the answered card's own last usable
+       * day, which is the last day the forecast had this crop above its onset.
+       * The furthest day stands, because a spell already covered to Friday is
+       * not uncovered by a later answer about a card that only reached
+       * Wednesday.
+       *
+       * One plant and not the group, because `shadeStandingUntil` reads the day
+       * back across every plant of one crop in one container. So the bed under
+       * the cloth is covered by the one row the card named, and a batch sown
+       * into it a week later is covered without anything reaching forward.
+       */
+      readonly until: string;
+    }
+  | {
       readonly kind: 'stage';
       /** The space the plant stands in, which is what names the row. */
       readonly spaceId: string;
@@ -385,6 +416,19 @@ export interface PublishedAnswers extends GardenAnswers {
    */
   readonly hardened: Readonly<Record<string, number>>;
   /**
+   * The day the shade over each plant is known to be standing until.
+   *
+   * Never taken from the garden, only from a send that landed, for the reason
+   * the two above are not: a planting is written into the account with no shade
+   * over it, whichever flow wrote it, so the account holding a day is something
+   * only a send can establish.
+   *
+   * The furthest day stands rather than the first, which is `withShadeUp` in the
+   * domain and `set_planting_shade_up` in
+   * `0032_what_the_shade_is_standing_until.sql` keeping the one rule.
+   */
+  readonly shaded: Readonly<Record<string, string>>;
+  /**
    * Which of the three terminal values each plant is known to have ended at.
    *
    * Never taken from the garden, only from a send that landed, for the reason
@@ -442,6 +486,7 @@ export const NOTHING_PUBLISHED: PublishedAnswers = {
   jobsDone: {},
   watered: {},
   hardened: {},
+  shaded: {},
   endings: {},
 };
 
@@ -801,6 +846,36 @@ function hardeningOwed(
 }
 
 /**
+ * The day the shade over this plant is standing until, where the account is behind.
+ *
+ * Nothing for a plant with no shade over it, which is every plant until the
+ * gardener answers a cover card Done. `season/shaded.ts` is what puts the day on
+ * the plant, off the card's own last usable day.
+ *
+ * Never taken as read from the garden, for the reason a supply mark is not: a
+ * planting is written into the account with no shade over it, so the account
+ * holding a day is something only a send establishes.
+ *
+ * The day the account already holds owes nothing further, and any other day is
+ * owed. The device only ever moves this forward, so "any other day" is always a
+ * further one; `set_planting_shade_up` refuses a nearer one anyway.
+ *
+ * @param space - The space it stands in.
+ * @param planting - The plant the card named, which is where the day lives.
+ * @param known - What the account is known to hold.
+ * @returns The edit, or null.
+ */
+function shadedOwed(
+  space: GardenSpace,
+  planting: Planting,
+  known: PublishedAnswers,
+): GardenEdit | null {
+  const until = planting.shade_up_until;
+  if (until === undefined || known.shaded[planting.id] === until) return null;
+  return { kind: 'shaded', spaceId: space.id, plantingId: planting.id, until };
+}
+
+/**
  * The ending this plant owes the account, or nothing.
  *
  * Only a plant that is really over, which is one of the three terminal values
@@ -835,15 +910,16 @@ function endedOwed(
 /**
  * What one plant owes: the seed going in, where it went, how far it has got,
  * the count, what the gardener already has, each job that is finished for good,
- * the day it was last watered, and how far its hardening-off run has come.
+ * the day it was last watered, how far its hardening-off run has come, and how
+ * long the shade over it is standing.
  *
  * The seed first, because it is the thing that happened; where it went beside
  * it, because the same answer establishes both; the stage after them, because
  * the account refuses a stage on a plant it still holds as only chosen, so the
  * seed has to land first; and the count after that, because it is a correction
  * to a plant that is already there. What the gardener did on the day comes last
- * of the answers about a living plant, because each of the two is something they
- * did to a plant already standing where the four above say it is. Answers about
+ * of the answers about a living plant, because each of the three is something
+ * they did to a plant already standing where the four above say it is. Answers about
  * one plant reach the account in the order they are listed here, and the order
  * they are listed in is the order they happened in.
  *
@@ -866,6 +942,7 @@ function plantOwes(
     ...jobsDoneOwed(space, planting, known),
     wateredOwed(space, planting, known),
     hardeningOwed(space, planting, known),
+    shadedOwed(space, planting, known),
     // Last of all, because it is the last thing that happened to the plant and
     // because the account refuses an ending on a plant it still holds as only
     // chosen. Everything above it is true of a plant that has finished as much
@@ -876,7 +953,7 @@ function plantOwes(
 }
 
 /**
- * Whichever of the twelve a space owes, in the order a garden is read in.
+ * Whichever of the thirteen a space owes, in the order a garden is read in.
  *
  * What the gardener calls the bed first, then what they call each thing in it,
  * then what the bed is for, then the plants. The two names lead because they are
@@ -923,8 +1000,8 @@ type Recorded<K extends GardenEdit['kind']> = (
 /**
  * Where each kind of landed answer goes.
  *
- * Twelve one-line writes, each the same sentence with three words changed, so
- * they are a table rather than a twelve-armed switch. The mapped key is what
+ * Thirteen one-line writes, each the same sentence with three words changed, so
+ * they are a table rather than a thirteen-armed switch. The mapped key is what
  * keeps it exhaustive: a new kind of edit with no entry here fails to compile,
  * which is the job the switch's own exhaustive return was doing.
  */
@@ -966,6 +1043,10 @@ const RECORDED_BY_KIND: { readonly [K in GardenEdit['kind']]: Recorded<K> } = {
   hardened: (known, edit) => ({
     ...known,
     hardened: { ...known.hardened, [edit.plantingId]: edit.days },
+  }),
+  shaded: (known, edit) => ({
+    ...known,
+    shaded: { ...known.shaded, [edit.plantingId]: edit.until },
   }),
   ended: (known, edit) => ({
     ...known,
@@ -1065,6 +1146,10 @@ export function knownAfter(
     // says.
     watered: known.watered,
     hardened: known.hardened,
+    // And again, for the day the shade over a plant is standing until. A plant
+    // is written into the account with no shade over it, so the account holding
+    // a day is something only a send says.
+    shaded: known.shaded,
     // And again. A plant is written into the account `planned`, so the account
     // holding one as over is something only a send says.
     endings: known.endings,

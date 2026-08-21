@@ -24,6 +24,22 @@ export interface HeatRun {
   readonly days: number;
   /** The highest daily maximum inside the run, which is the figure the task states. */
   readonly peakTemperatureC: number;
+  /**
+   * The last day the forecast still has this crop above its onset, which is the
+   * day the spell ends on.
+   *
+   * The run is what makes the card fire and this is what it stands for. Shade
+   * cloth goes over a bed before the run starts and comes off when the heat
+   * breaks, so the job is one act over a stretch of days rather than one act a
+   * morning, and the card's window runs to here.
+   *
+   * **A cool day inside the stretch does not end it.** Nobody takes the cloth
+   * off for one mild Thursday and puts it back on Friday, so the spell is every
+   * day out to the last hot one the forecast can see rather than the end of the
+   * consecutive run that triggered it. Never earlier than the run's own last
+   * day, because the run is hot throughout by definition.
+   */
+  readonly lastHotDay: string;
 }
 
 /**
@@ -65,7 +81,33 @@ function runFrom(days: readonly ForecastDay[], start: number, heat: CropHeat): H
 
   const first = days[start];
   if (first === undefined) return null;
-  return { startsOn: first.date, days: length, peakTemperatureC: peak };
+  return {
+    startsOn: first.date,
+    days: length,
+    peakTemperatureC: peak,
+    lastHotDay: lastHotDayFrom(days, start, heat),
+  };
+}
+
+/**
+ * The last day from one position onward that is still at or above the onset.
+ *
+ * The spell's far end. It walks the whole remaining forecast rather than
+ * stopping at the first cool day, which is what lets one mild morning sit inside
+ * a spell instead of ending it.
+ *
+ * @param days - The forecast, already truncated to the trustworthy horizon.
+ * @param start - The position the run begins at, which is hot by definition.
+ * @param heat - The crop's curated heat group.
+ * @returns The date of the last hot day, never earlier than the run's own first.
+ */
+function lastHotDayFrom(days: readonly ForecastDay[], start: number, heat: CropHeat): string {
+  let last = days[start]?.date ?? '';
+  for (let index = start + 1; index < days.length; index += 1) {
+    const day = days[index];
+    if (day !== undefined && dayCounts(day, heat)) last = day.date;
+  }
+  return last;
 }
 
 /**

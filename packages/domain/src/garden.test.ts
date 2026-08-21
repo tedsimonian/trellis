@@ -7,6 +7,7 @@ import {
   mediaForContainer,
   uniformContainerKind,
   withJobDone,
+  withShadeUp,
   withWatering,
   type Planting,
 } from './garden.js';
@@ -328,6 +329,40 @@ describe('the day a plant was last watered', () => {
     // card on Saturday for work they did two days ago.
     const watered = withWatering(barePlanting(), '2027-07-15');
     expect(withWatering(watered, '2027-07-13')).toBe(watered);
+  });
+});
+
+/**
+ * The day the shade over a plant is standing until.
+ *
+ * The same rule as the watering above, on a field that answers the opposite
+ * question: a watering says how long it has been and this says how long the
+ * cloth is up for, so the number stored is the card's own last usable day.
+ */
+describe('the day the shade over a plant is up until', () => {
+  it('is absent on a plant nobody has shaded', () => {
+    expect(barePlanting().shade_up_until).toBeUndefined();
+  });
+
+  it('takes the last day the card that asked for it reached', () => {
+    expect(withShadeUp(barePlanting(), '2027-07-20').shade_up_until).toBe('2027-07-20');
+  });
+
+  it('moves forward when a longer spell is covered', () => {
+    const first = withShadeUp(barePlanting(), '2027-07-20');
+    expect(withShadeUp(first, '2027-07-24').shade_up_until).toBe('2027-07-24');
+  });
+
+  it('hands the same plant back for a day it already knows', () => {
+    const shaded = withShadeUp(barePlanting(), '2027-07-20');
+    expect(withShadeUp(shaded, '2027-07-20')).toBe(shaded);
+  });
+
+  it('refuses to be pulled backwards by a shorter spell answered later', () => {
+    // A spell already covered to the twenty-fourth is not uncovered by an answer
+    // about a card that only reached the twentieth.
+    const shaded = withShadeUp(barePlanting(), '2027-07-24');
+    expect(withShadeUp(shaded, '2027-07-20')).toBe(shaded);
   });
 
   it('refuses a day that is not a calendar date', () => {

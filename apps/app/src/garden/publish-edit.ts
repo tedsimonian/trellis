@@ -184,6 +184,28 @@ export type SetHardeningProgressCall = (
   on: string,
 ) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
 
+/**
+ * Tells `set_planting_shade_up` how long the shade over one plant is standing.
+ *
+ * The day and not the instant, for the reason `SetJobDoneCall` above takes one:
+ * `plantings.shade_up_until` is a `date` column, so the answered card's own last
+ * usable day travels as itself.
+ *
+ * **An until rather than an on**, and the one day sent from here that is
+ * deliberately in the future. Every other call on this road states a day
+ * something happened; this states the day the cloth comes off, which is what
+ * `ruleHeatProtect` needs to stay silent until then.
+ *
+ * Idempotent by nature: the settled day travels rather than the press, and the
+ * function only ever moves the record further out, so a request that timed out
+ * and landed anyway costs nothing and a later run carrying the same day costs
+ * nothing either; see `0032_what_the_shade_is_standing_until.sql`.
+ */
+export type SetPlantingShadeUpCall = (
+  plantingId: string,
+  until: string,
+) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
+
 /** Everything this needs from outside the app, and from the device. */
 export interface EditWriteSteps extends SpaceIdentitySteps {
   readonly setName: SetSpaceNameCall;
@@ -197,6 +219,7 @@ export interface EditWriteSteps extends SpaceIdentitySteps {
   readonly setJobDone: SetJobDoneCall;
   readonly setWatered: SetPlantingWateredCall;
   readonly setHardened: SetHardeningProgressCall;
+  readonly setShaded: SetPlantingShadeUpCall;
   readonly setEnded: EndPlantingCall;
   /**
    * Writes down that the account has caught up with what one thing is called.
@@ -329,12 +352,21 @@ async function sendPurpose(
   return landed(await steps.setPurpose(minted.space, purpose));
 }
 
-/** The nine answers that are about one plant rather than about the bed. */
+/** The ten answers that are about one plant rather than about the bed. */
 type PlantEdit = Extract<
   GardenEdit,
   {
     kind:
-      'count' | 'sown' | 'cover' | 'stage' | 'mark' | 'jobDone' | 'watered' | 'hardened' | 'ended';
+      | 'count'
+      | 'sown'
+      | 'cover'
+      | 'stage'
+      | 'mark'
+      | 'jobDone'
+      | 'watered'
+      | 'hardened'
+      | 'shaded'
+      | 'ended';
   }
 >;
 
@@ -355,18 +387,20 @@ type Carried<K extends PlantEdit['kind']> = (
 /**
  * Which call carries each answer about a plant.
  *
- * Nine one-line calls, each the same sentence with two words changed, so they
- * are a table rather than a nine-armed switch; `RECORDED_BY_KIND` in `edits.ts`
+ * Ten one-line calls, each the same sentence with two words changed, so they
+ * are a table rather than a ten-armed switch; `RECORDED_BY_KIND` in `edits.ts`
  * is the same shape for the same reason. The mapped key is what keeps it
  * exhaustive: a new kind of answer about a plant with no entry here fails to
  * compile, which is the job the switch's own exhaustive return was doing.
  *
- * **Three of them state a day and the rest state an instant.** `set_job_done`,
- * `set_planting_watered` and `set_hardening_progress` all write `date` columns,
- * so the gardener's own answer about which day the work happened travels as the
- * day they gave rather than as an instant something has to read a day back out
- * of. The three around them write `timestamptz`, and `instantFor` is the one
- * rule that turns a garden's calendar day into one.
+ * **Four of them state a day and the rest state an instant.** `set_job_done`,
+ * `set_planting_watered`, `set_hardening_progress` and `set_planting_shade_up`
+ * all write `date` columns, so the gardener's own answer about which day travels
+ * as the day rather than as an instant something has to read a day back out of.
+ * The three around them write `timestamptz`, and `instantFor` is the one rule
+ * that turns a garden's calendar day into one. The last of the four is the only
+ * one whose day is in the future, because the shade is standing until then
+ * rather than having gone up then.
  */
 const CARRIED_BY_KIND: { readonly [K in PlantEdit['kind']]: Carried<K> } = {
   count: (steps, planting, edit) => steps.setCount(planting, edit.count),
@@ -377,6 +411,7 @@ const CARRIED_BY_KIND: { readonly [K in PlantEdit['kind']]: Carried<K> } = {
   jobDone: (steps, planting, edit) => steps.setJobDone(planting, edit.templateId, edit.on),
   watered: (steps, planting, edit) => steps.setWatered(planting, edit.on),
   hardened: (steps, planting, edit) => steps.setHardened(planting, edit.days, edit.on),
+  shaded: (steps, planting, edit) => steps.setShaded(planting, edit.until),
   ended: (steps, planting, edit) => steps.setEnded(planting, edit.status, instantFor(edit.on)),
 };
 
@@ -393,7 +428,7 @@ function callFor(steps: EditWriteSteps, planting: string, edit: PlantEdit): Call
 /**
  * Sends whichever answer one plant owes, once the account can name the plant.
  *
- * The identity is looked up once for all nine, because a plant that nothing on
+ * The identity is looked up once for all ten, because a plant that nothing on
  * this handset can name owes none of them for the same reason.
  *
  * @param steps - The calls.
@@ -459,7 +494,7 @@ async function sendOne(
 }
 
 /**
- * Whichever of the twelve one answer is, once the bed it is about has a name.
+ * Whichever of the thirteen one answer is, once the bed it is about has a name.
  *
  * Split from `sendOne` so that neither carries the whole ladder: the one above
  * is what names the bed, and this is what one answer does with it.

@@ -16,6 +16,7 @@ import { silencingField } from './confidence.js';
 import type { GenerationContext } from './context.js';
 import { oneTimeJobIsDone } from './once.js';
 import { fundsJob } from './supply.js';
+import { jobSubjectKey } from './subject.js';
 import { TEMPLATES_BY_ID, type TaskTemplate } from './templates.js';
 
 /** Milliseconds in one hour, for checking a window against its family's bounds in hours. */
@@ -311,12 +312,21 @@ function rejectForSettled(context: GenerationContext, candidate: TaskCandidate):
 }
 
 /**
- * Duplicate suppression: one open task per template per planting per overlapping window.
+ * Duplicate suppression: one open task per template per subject per overlapping
+ * window.
  *
  * The template and not the family, on both halves of the check. For every
  * family with one template the two are the same test, and for `acquire` they
  * are not: seed and fill are two different jobs about the same planting on the
  * same day, and keying on the family would silently drop the second one.
+ *
+ * The subject and not the planting, because a job is not always about one plant.
+ * `jobSubjectKey` reads `JOB_SUBJECT_BY_FAMILY` and answers the plant for every
+ * family but the two weather interrupts, where it answers the crop in the
+ * container: one sheet of shade cloth is one job however many sowings of that
+ * crop are standing under it, and the plant the card happens to name can change
+ * as one batch finishes and the next comes up. Keying on the plant let that
+ * change raise a second card for cover that was already up.
  */
 function rejectForDuplicate(
   context: GenerationContext,
@@ -326,10 +336,13 @@ function rejectForDuplicate(
   const overlaps = (start: Date, end: Date): boolean =>
     candidate.window_start.getTime() < end.getTime() &&
     start.getTime() < candidate.window_end.getTime();
+  const subject = jobSubjectKey(context.space, candidate.planting_id, candidate.family);
+  const sameSubject = (plantingId: string | null): boolean =>
+    jobSubjectKey(context.space, plantingId, candidate.family) === subject;
 
   const openMatch = context.openTasks.find(
     (task) =>
-      task.planting_id === candidate.planting_id &&
+      sameSubject(task.planting_id) &&
       task.template_id === candidate.template_id &&
       overlaps(task.window_start, task.window_end),
   );
@@ -338,7 +351,7 @@ function rejectForDuplicate(
   }
   const acceptedMatch = accepted.find(
     (other) =>
-      other.planting_id === candidate.planting_id &&
+      sameSubject(other.planting_id) &&
       other.template_id === candidate.template_id &&
       overlaps(other.window_start, other.window_end),
   );

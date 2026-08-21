@@ -64,6 +64,8 @@ import {
 } from './dates.js';
 import { dateOfFirstAutumnFrost } from './frost-anchor.js';
 import { acquireRuleId } from './supply.js';
+import { coverGroupKey } from './subject.js';
+import { shadeStandingUntil } from './shade.js';
 import {
   hardeningChain,
   hardeningSchedule,
@@ -1849,13 +1851,57 @@ function facesTheNight(context: GenerationContext, item: ResolvedPlanting): bool
   return context.space.exposure === 'outdoor' && !isUnderCover(item.crop, item.planting);
 }
 
-/** Frost protection, gated on the crop's tolerance at its current stage. */
-function ruleFrostProtect(builder: Builder, item: ResolvedPlanting): void {
-  const { context } = builder;
-  const { crop, planting } = item;
-  if (!facesTheNight(context, item)) return;
-  if (toleratesFrostAtStage(crop, planting)) return;
-  coverFirstFrostyNight(builder, item);
+/**
+ * The plantings of one space, grouped as the two weather interrupts speak for
+ * them: one group per crop per container.
+ *
+ * `coverGroupKey` in `subject.ts` is the grouping rule and says why the crop is
+ * half of it. This is the forward reading of it; the validator reads the same
+ * rule backward when it decides whether a card is already open.
+ *
+ * @param items - Every planting paired with its crop record, in the space's own
+ *        order, which is what keeps the plant that speaks for a group stable.
+ * @returns One group per crop per container, in first-seen order.
+ */
+function coverGroups(items: readonly ResolvedPlanting[]): readonly (readonly ResolvedPlanting[])[] {
+  const groups = new Map<string, ResolvedPlanting[]>();
+  for (const item of items) {
+    const key = coverGroupKey(item.planting);
+    const group = groups.get(key) ?? [];
+    group.push(item);
+    groups.set(key, group);
+  }
+  return [...groups.values()];
+}
+
+/** True where this plant faces the night at a stage its record does not shrug off. */
+function needsFrostCover(context: GenerationContext, item: ResolvedPlanting): boolean {
+  return facesTheNight(context, item) && !toleratesFrostAtStage(item.crop, item.planting);
+}
+
+/**
+ * Frost protection: one card per crop in a container, not one per plant.
+ *
+ * The fleece is one sheet. Throwing it over a bed covers every radish standing
+ * in it, so nine plants under one cover is one job and the engine raised nine
+ * cards for it. `WITHHOLDING_COST_BY_FAMILY` in the domain recorded that as a
+ * grouping defect and named this as the fix.
+ *
+ * One card **per frosty night**, though, and that is unchanged: a night is what
+ * kills, the fleece comes off in the morning so the plants get light, and it
+ * goes back on the next evening. So the frost family groups across plants and
+ * never across nights. Heat is the other way round and `ruleHeatProtect` says
+ * why.
+ *
+ * The first plant of the group that needs covering speaks for it. Which one that
+ * is decides nothing the gardener sees except the stage the justification cites,
+ * because the card names the crop and the container rather than the plant.
+ */
+function ruleFrostProtect(builder: Builder, items: readonly ResolvedPlanting[]): void {
+  for (const group of coverGroups(items)) {
+    const speaker = group.find((item) => needsFrostCover(builder.context, item));
+    if (speaker !== undefined) coverFirstFrostyNight(builder, speaker);
+  }
 }
 
 /**
@@ -1991,51 +2037,136 @@ function pushFrostProtect(builder: Builder, item: ResolvedPlanting, day: Forecas
 }
 
 /**
- * Heat protection, gated on the crop's own curated heat group.
+ * The crop's heat group where this plant is standing in the outdoor forecast at
+ * a stage its own record puts at risk, and null otherwise.
+ *
+ * Three gates and each of them is a fact rather than a design choice. A crop
+ * with no curated heat group is silent, which is most of the set. A crop at a
+ * stage its own record does not name is silent too: a tomato seedling has no
+ * flowers to drop and telling it otherwise is the noise that gets an interrupt
+ * channel muted. And a greenhouse is excluded for the same reason the greenhouse
+ * condition rule refuses to derive an interior number from the outdoor forecast:
+ * a structure under a heat run is hotter than the air outside it by an amount
+ * nothing here knows.
+ */
+function heatAtRisk(context: GenerationContext, item: ResolvedPlanting): CropHeat | null {
+  if (!standsInTheForecast(context, item)) return null;
+  const { heat } = item.crop;
+  if (heat === null) return null;
+  return heat.stages_at_risk.includes(item.planting.current_stage_key) ? heat : null;
+}
+
+/** The plant that speaks for a group under a heat run, and the record it speaks from. */
+interface HeatSpeaker {
+  readonly item: ResolvedPlanting;
+  readonly heat: CropHeat;
+}
+
+/** The first plant of a group its own record puts at risk, or null where none is. */
+function heatSpeakerIn(
+  context: GenerationContext,
+  group: readonly ResolvedPlanting[],
+): HeatSpeaker | null {
+  for (const item of group) {
+    const heat = heatAtRisk(context, item);
+    if (heat !== null) return { item, heat };
+  }
+  return null;
+}
+
+/**
+ * Heat protection: one card per crop in a container, for the whole spell.
  *
  * The frost rule's opposite number, and deliberately built on the same parts:
  * the same forecast, the same urgency ladder, the same interrupt level at the
- * top of it, and one task per planting rather than one per hot day. Three
- * things differ, and each of them is a fact about heat rather than a design
- * choice.
+ * top of it, and now the same grouping. Two things still differ and both are
+ * facts about heat.
  *
  * The trigger is a run rather than a day, because one hot afternoon is not the
  * event. See `HEAT_RUN_DAYS`.
  *
- * The gate is the crop record rather than a tolerance band. A crop with no
- * curated heat group is silent, which is most of the set, and a crop at a stage
- * its own record does not put at risk is silent too. A tomato seedling has no
- * flowers to drop and telling it otherwise is the noise that gets an interrupt
- * channel muted.
- *
- * Greenhouses are excluded for the same reason the greenhouse condition rule
- * refuses to derive an interior number from the outdoor forecast. A structure
- * under a heat run is hotter than the air outside it by an amount nothing here
- * knows, so the outdoor maximum is not the number that plant is sitting at.
+ * And the card is one act over a stretch of days rather than one a morning.
+ * Fleece comes off at dawn and goes back on at dusk, so a frost card is per
+ * night; shade cloth goes up before the run and stays up until the heat breaks,
+ * so a heat card is per spell. `HeatRun.lastHotDay` is where the spell ends and
+ * the card's window runs to it. Before that the run was re-offered every morning
+ * it was still forecast: eighteen of the twenty-three cards one radish batch was
+ * ever handed were this one sentence, measured over the 2027 Minneapolis season
+ * on 21 August 2026.
  */
-function ruleHeatProtect(builder: Builder, item: ResolvedPlanting): void {
-  const { context } = builder;
-  const { crop, planting } = item;
-  if (!standsInTheForecast(context, item)) return;
+function ruleHeatProtect(builder: Builder, items: readonly ResolvedPlanting[]): void {
+  for (const group of coverGroups(items)) {
+    const speaker = heatSpeakerIn(builder.context, group);
+    if (speaker !== null) heatRunOver(builder, speaker, group);
+  }
+}
 
-  const { heat } = crop;
-  if (heat === null) return;
-  if (!heat.stages_at_risk.includes(planting.current_stage_key)) return;
+/**
+ * Why this group needs nothing said to it about the run it is facing, or null.
+ *
+ * The shade the gardener already put up, read across the whole group because the
+ * cloth is one sheet over one bed. `shade_up_until` in the domain carries the
+ * last day the card that asked for it reached, so this is exact rather than a
+ * guess at how long a cloth stays out.
+ */
+function shadeAlreadyUp(
+  context: GenerationContext,
+  group: readonly ResolvedPlanting[],
+): string | null {
+  const until = shadeStandingUntil(group.map((item) => item.planting));
+  if (until === null) return null;
+  return until < formatIsoDate(context.at)
+    ? null
+    : `the shade over these plants is already up until ${until}`;
+}
 
-  const run = firstHeatRun(context.forecast.days, heat);
+/** The run the group is facing, unless the shade for it is already standing. */
+function heatRunOver(
+  builder: Builder,
+  speaker: HeatSpeaker,
+  group: readonly ResolvedPlanting[],
+): void {
+  const run = firstHeatRun(builder.context.forecast.days, speaker.heat);
   if (run === null) return;
 
+  const standing = shadeAlreadyUp(builder.context, group);
+  if (standing !== null) {
+    hold(builder, 'heat.protect', speaker.item, standing);
+    return;
+  }
+  offerHeatProtect(builder, speaker, run);
+}
+
+/** The task, or a hold where the run is still too far out to put shade up for. */
+function offerHeatProtect(builder: Builder, speaker: HeatSpeaker, run: HeatRun): void {
+  const { context } = builder;
+  const { heat } = speaker;
   const daysAway = differenceInDays(context.at, parseIsoDate(run.startsOn));
   if (daysAway > HEAT_RUN_LOOKAHEAD_DAYS) {
     hold(
       builder,
       'heat.protect',
-      item,
+      speaker.item,
       `a run of ${String(run.days)} days at or above ${stated(context, heat.day_max_temp_c.min, 'C')} starts on ${run.startsOn}, which is ${String(daysAway)} days out and beyond the ${String(HEAT_RUN_LOOKAHEAD_DAYS)} day lookahead`,
     );
     return;
   }
-  pushHeatProtect(builder, item, heat, run, daysAway);
+  pushHeatProtect(builder, speaker.item, heat, run);
+}
+
+/**
+ * How many days the shade has to stay up for, counted from this pass's instant.
+ *
+ * To the end of the spell's last hot day rather than to the start of the run, so
+ * one card stands for the whole spell instead of one being raised each morning
+ * of it. The plus one is the whole of the closing day: a window that stopped at
+ * the last hot day's own midnight would take that day away from the gardener.
+ *
+ * `WINDOW_BOUNDS_BY_FAMILY` clamps the result, and its ceiling is the forecast
+ * horizon, so the window can never outlive the forecast behind it.
+ */
+function shadeDays(context: GenerationContext, run: HeatRun): number {
+  return Math.max(1, differenceInDays(context.at, parseIsoDate(run.lastHotDay)) + 1);
 }
 
 /** Emits the heat protection task for a run that is close enough to act on. */
@@ -2044,11 +2175,11 @@ function pushHeatProtect(
   item: ResolvedPlanting,
   heat: CropHeat,
   run: HeatRun,
-  daysAway: number,
 ): void {
   const { context } = builder;
   const { crop, planting } = item;
-  const bounds = windowFor('heat.protect', context.at, Math.max(1, daysAway));
+  const daysAway = differenceInDays(context.at, parseIsoDate(run.startsOn));
+  const bounds = windowFor('heat.protect', context.at, shadeDays(context, run));
 
   push(builder, {
     planting_id: planting.id,
@@ -2648,10 +2779,20 @@ function pushGreenhouseRead(builder: Builder, speaker: ResolvedPlanting): void {
   });
 }
 
+/**
+ * The rules that reason over a container rather than over one planting.
+ *
+ * The two weather interrupts, because the cover is one sheet over one bed. They
+ * run **before** the per-planting rules, which is where they have always sat in
+ * the order: a frost tonight outranks everything, and rule order is what breaks
+ * a tie when the cap binds. `SPACE_RULES` at the foot of this file is the other
+ * end of the same list and runs last, for the opposite reason.
+ */
+const CONTAINER_RULES: readonly ((builder: Builder, items: readonly ResolvedPlanting[]) => void)[] =
+  [ruleFrostProtect, ruleHeatProtect];
+
 /** Every rule, in the order they run. Order decides which candidate the cap drops last. */
 const RULES: readonly ((builder: Builder, item: ResolvedPlanting) => void)[] = [
-  ruleFrostProtect,
-  ruleHeatProtect,
   ruleSowDirect,
   ruleSowIndoor,
   ruleTransplant,
@@ -2862,6 +3003,7 @@ const SPACE_RULES: readonly ((builder: Builder, items: readonly ResolvedPlanting
 export function generateCandidates(context: GenerationContext): GenerationResult {
   const builder: Builder = { context, candidates: [], held: [] };
   const items = resolvePlantings(context);
+  for (const rule of CONTAINER_RULES) rule(builder, items);
   for (const item of items) {
     for (const rule of RULES) rule(builder, item);
   }

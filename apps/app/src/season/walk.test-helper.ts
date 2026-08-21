@@ -25,11 +25,13 @@ import {
   resownSeason,
   restagedSeason,
   restockedSeason,
+  reshadedSeason,
   rewateredSeason,
   reworkedSeason,
 } from './replan';
 import { stockingsFrom, withStockings } from './stocked';
 import { forecastStillReaches, sowingsFrom, withSowings } from './sown';
+import { shadingsFrom, withShadings } from './shaded';
 import { wateringsFrom, withWaterings } from './watered';
 import { withWorkDone, workDoneFrom } from './worked';
 
@@ -225,7 +227,8 @@ function bridging<T>(
 }
 
 /** What each bridge is called here, which is what a walk leaves out by name. */
-export type BridgeName = 'sowing' | 'stocking' | 'observation' | 'work' | 'settling' | 'watering';
+export type BridgeName =
+  'sowing' | 'stocking' | 'observation' | 'work' | 'settling' | 'watering' | 'shading';
 
 /**
  * Every bridge, in the order `app.tsx` mounts them.
@@ -241,6 +244,7 @@ const BRIDGES: readonly (readonly [BridgeName, Bridge])[] = [
   ['work', bridging(workDoneFrom, withWorkDone, reworkedSeason)],
   ['settling', bridging(oneTimeJobsFrom, withOneTimeJobs, resettledSeason)],
   ['watering', bridging(wateringsFrom, withWaterings, rewateredSeason)],
+  ['shading', bridging(shadingsFrom, withShadings, reshadedSeason)],
 ];
 
 /**

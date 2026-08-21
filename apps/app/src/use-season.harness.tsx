@@ -131,6 +131,11 @@ const HARNESS_HANDLE: SeasonHandle = {
     // nothing, so no plant is ever recorded as watered and no watering card
     // disappears part way through a capture.
   },
+  shade: () => {
+    // The same again, for a bed that has just been shaded. A run answers
+    // nothing, so no cloth is ever recorded as up and no cover card disappears
+    // part way through a capture.
+  },
   grow: () => {
     // Nothing, and this one matters most of the four: a stand-in season is
     // photographed at one fixed moment, so a plant crossing a stage part way

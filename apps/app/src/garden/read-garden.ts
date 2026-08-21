@@ -49,14 +49,16 @@ const READ_TIMEOUT_MS = 10_000;
  * the day is three plain columns rather than a table, because each is one fact
  * about the plant: the day it was last watered, which both watering rules hold
  * the next card back on, and how far its hardening-off run has got, which is
- * what dates the move into the ground. Nothing here is a column the read
- * policies do not already allow.
+ * what dates the move into the ground. The day the shade over a plant is
+ * standing until is a fourth of the same kind, and it is what stops a gardener
+ * being asked to shade a bed they already shaded every morning of a hot spell.
+ * Nothing here is a column the read policies do not already allow.
  */
 const GARDEN_COLUMNS = [
   'id,name,exposure,placement,purpose,aspect_degrees,sun_hours_estimate,shade_level,grow_light,created_at',
   'locations!inner(id,label,latitude,longitude,timezone,country,admin1,source,climate_cell_key)',
   'containers(id,kind,label,depth_cm,volume_l,growing_medium,quantity)',
-  'plantings(id,container_id,cultivar,quantity,source,status,current_stage_key,stage_entered_at,started_at,planting_year_index,raised_under_cover,last_watered_on,hardening_off_days_done,last_hardened_off_on,crops!inner(slug),planting_supply_marks(supply,mark),planting_jobs_done(template_id,done_on))',
+  'plantings(id,container_id,cultivar,quantity,source,status,current_stage_key,stage_entered_at,started_at,planting_year_index,raised_under_cover,last_watered_on,hardening_off_days_done,last_hardened_off_on,shade_up_until,crops!inner(slug),planting_supply_marks(supply,mark),planting_jobs_done(template_id,done_on))',
 ].join(',');
 
 /** The greenhouse columns, which are the ones the domain's own profile carries. */

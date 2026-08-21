@@ -395,6 +395,56 @@ describe('frost protection', () => {
       'beyond the 2 day lookahead',
     );
   });
+
+  it('raises one card for a bed, however many plants of the crop stand in it', async () => {
+    // Throwing the fleece over a bed covers every basil in it, which is one job
+    // and was one card per plant until 21 August 2026.
+    const plants = ['a', 'b', 'c'].map((label) =>
+      planting({
+        id: `basil-${label}`,
+        crop_slug: 'basil',
+        status: 'active',
+        current_stage_key: 'vegetative',
+      }),
+    );
+    const context = await contextAt('2027-04-15', plants, {
+      forecast: forecastFrom(APRIL_DATES, [
+        { frost_probability: 0.75, frost_band: 'high', temperature_min_c: -1 },
+      ]),
+    });
+    const { candidates } = generateCandidates(context);
+    const frost = candidates.filter((candidate) => candidate.family === 'frost.protect');
+
+    expect(frost).toHaveLength(1);
+    expect(frost[0]?.planting_id).toBe('basil-a');
+  });
+
+  it('keeps its per-night window, because the fleece comes off at dawn', async () => {
+    // Unlike the heat interrupt beside it. A night is what kills, the fleece
+    // comes off in the morning so the plants get light, and it goes back on the
+    // next evening, so two frosty nights are two cards.
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'basil',
+          status: 'active',
+          current_stage_key: 'vegetative',
+        }),
+      ],
+      {
+        forecast: forecastFrom(APRIL_DATES, [
+          { frost_probability: 0.75, frost_band: 'high', temperature_min_c: -1 },
+          { frost_probability: 0.75, frost_band: 'high', temperature_min_c: -1 },
+        ]),
+      },
+    );
+    const { candidates } = generateCandidates(context);
+    const frost = candidates.find((candidate) => candidate.family === 'frost.protect');
+
+    expect(frost?.window_end.toISOString()).toBe('2027-04-15T18:00:00.000Z');
+  });
 });
 
 describe('heat.protect', () => {
@@ -580,6 +630,146 @@ describe('heat.protect', () => {
     expect(held.find((item) => item.family === 'heat.protect')?.reason).toContain(
       'beyond the 3 day lookahead',
     );
+  });
+
+  it('raises one card for a bed, however many sowings of the crop stand in it', async () => {
+    // Three sowings of one radish crop under one sheet of shade cloth, which is
+    // one act. It was three cards until 21 August 2026.
+    const sowings = ['april', 'may', 'june'].map((label) =>
+      planting({
+        id: `radish-${label}`,
+        crop_slug: 'radish',
+        status: 'active',
+        current_stage_key: 'vegetative',
+      }),
+    );
+    const context = await contextAt('2027-04-15', sowings, { forecast: hotWeek([28, 30]) });
+    const { candidates } = generateCandidates(context);
+    const heat = candidates.filter((candidate) => candidate.family === 'heat.protect');
+
+    expect(heat).toHaveLength(1);
+    expect(heat[0]?.planting_id).toBe('radish-april');
+  });
+
+  it('raises one card per crop, because each states its own onset and its own harm', async () => {
+    // A bed holding radish and courgette is two cards and not one: radish bolts
+    // at 26.7 C and a courgette sets no fruit at 32.2 C, and no curated record
+    // stands behind a single sentence covering both.
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'radish',
+          crop_slug: 'radish',
+          status: 'active',
+          current_stage_key: 'vegetative',
+        }),
+        planting({
+          id: 'courgette',
+          crop_slug: 'courgette',
+          status: 'active',
+          current_stage_key: 'flowering',
+        }),
+      ],
+      { forecast: hotWeek([34, 35], [22, 22]) },
+    );
+    const { candidates } = generateCandidates(context);
+    const heat = candidates.filter((candidate) => candidate.family === 'heat.protect');
+
+    expect(heat.map((candidate) => candidate.template_id).sort()).toEqual([
+      'heat.protect.bolt',
+      'heat.protect.poor_fruit_set',
+    ]);
+  });
+
+  it('gives the card a window that runs to the end of the spell', async () => {
+    // Two hot days, one mild one, then two more hot: the cloth stays up for the
+    // whole of it rather than one card being raised each hot morning.
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'radish',
+          status: 'active',
+          current_stage_key: 'vegetative',
+        }),
+      ],
+      { forecast: hotWeek([28, 30, 15, 29, 28]) },
+    );
+    const { candidates } = generateCandidates(context);
+    const heat = candidates.find((candidate) => candidate.family === 'heat.protect');
+
+    // 2027-04-19 is the last hot day, and the window holds the whole of it.
+    expect(heat?.window_end.toISOString()).toBe('2027-04-20T00:00:00.000Z');
+  });
+
+  it('says nothing while the shade the gardener put up is still standing', async () => {
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'radish',
+          status: 'active',
+          current_stage_key: 'vegetative',
+          shade_up_until: '2027-04-16',
+        }),
+      ],
+      { forecast: hotWeek([28, 30]) },
+    );
+    const { candidates, held } = generateCandidates(context);
+
+    expect(candidates.some((candidate) => candidate.family === 'heat.protect')).toBe(false);
+    expect(held.find((item) => item.family === 'heat.protect')?.reason).toContain(
+      'already up until 2027-04-16',
+    );
+  });
+
+  it('asks again once the shade the gardener put up has come down', async () => {
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'radish',
+          status: 'active',
+          current_stage_key: 'vegetative',
+          shade_up_until: '2027-04-14',
+        }),
+      ],
+      { forecast: hotWeek([28, 30]) },
+    );
+    const { candidates } = generateCandidates(context);
+
+    expect(candidates.some((candidate) => candidate.family === 'heat.protect')).toBe(true);
+  });
+
+  it('says nothing to a batch sown under a cloth that is already up', async () => {
+    // The day is read across the crop's whole group in the container, so nothing
+    // has to reach forward and write to a planting that did not exist yet.
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'shaded',
+          crop_slug: 'radish',
+          status: 'active',
+          current_stage_key: 'vegetative',
+          shade_up_until: '2027-04-16',
+        }),
+        planting({
+          id: 'sown-under-it',
+          crop_slug: 'radish',
+          status: 'active',
+          current_stage_key: 'seedling',
+        }),
+      ],
+      { forecast: hotWeek([28, 30]) },
+    );
+    const { candidates } = generateCandidates(context);
+
+    expect(candidates.some((candidate) => candidate.family === 'heat.protect')).toBe(false);
   });
 
   it('says nothing under cover, because the outdoor maximum is not the interior one', async () => {

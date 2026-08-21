@@ -290,6 +290,12 @@ The count and the day are one answer and a check constraint says so, because a r
 Before them a gardener who reinstalled mid-season was asked to water everything on the first morning back and to start a fortnight of hardening off again; `garden/comes-back-after-a-reinstall.test.ts` counts the mornings a card is handed over, on the real migrations, either side of a reinstall.
 They are also what deleted `apps/engine/src/read/history.ts`, which built the same three fields out of `task_status_events` and said in its own note that the day the columns landed was the day it went.
 
+**What the shade over a bed is standing until is a fourth column, `plantings.shade_up_until`.**
+`0032_what_the_shade_is_standing_until.sql`, written only through `set_planting_shade_up`.
+The same argument as the three above, and one departure: it is an until rather than an on, so it is the one date on a planting that is deliberately in the future and the one write on this road with no "cannot be after today" guard.
+The furthest day wins, because a spell already covered to Friday is not uncovered by a later answer about a card that only reached Wednesday.
+`add_space` and `add_planting` are untouched, unlike in `0031`: shade goes up in answer to a card about a plant that already stands in a bed, so nothing can describe a planting that has some at the moment it is created.
+
 **`push_devices` is the one per-person table the phone cannot read.**
 A push token is an address rather than an identity: it belongs to an installation and not to a person, it rotates without warning, and anyone holding it can post a notification to that handset.
 So it is a table keyed on the token rather than a column on `profiles`, it is written only through `register_push_device`, which takes the profile from the session, and `authenticated` is granted nothing on it at all.
@@ -322,8 +328,8 @@ A planting that carries no key is written and simply not named, unlike a contain
 `garden/publish-planting.ts` writes down what each plant it sent turned out to be called, because that is the only moment it is ever said.
 `link-space.ts` deliberately guesses at none of them: it recognises a space by four columns nothing in the app can change, and a planting has no such set, since the count and the stage are both columns the gardener's own answers change.
 
-**Twelve answers about a garden can be changed after it is written, and every one of them reaches the account.**
-`apps/app/src/garden/edits.ts` holds the union and `garden/post-edit.ts` names the twelve calls; the four below are the first of them, `0025_what_a_gardener_calls_a_bed.sql` adds the two naming setters, `0026_what_a_plant_looks_like.sql` adds `advance_planting_stage`, `0028_what_the_gardener_already_has.sql` adds `set_supply_mark`, `0029_a_planting_can_end.sql` adds `end_planting`, `0030_a_job_done_once_stays_done.sql` adds `set_job_done`, and `0031_what_the_gardener_did_on_the_day.sql` adds the last two.
+**Thirteen answers about a garden can be changed after it is written, and every one of them reaches the account.**
+`apps/app/src/garden/edits.ts` holds the union and `garden/post-edit.ts` names the thirteen calls; the four below are the first of them, `0025_what_a_gardener_calls_a_bed.sql` adds the two naming setters, `0026_what_a_plant_looks_like.sql` adds `advance_planting_stage`, `0028_what_the_gardener_already_has.sql` adds `set_supply_mark`, `0029_a_planting_can_end.sql` adds `end_planting`, `0030_a_job_done_once_stays_done.sql` adds `set_job_done`, `0031_what_the_gardener_did_on_the_day.sql` adds two more, and `0032_what_the_shade_is_standing_until.sql` adds the last.
 `0022_changing_a_bed_and_its_plants.sql` holds `set_space_purpose` and `set_planting_quantity`: what a bed is for, and how many plants stand in one group.
 `0023_a_seed_in_the_ground.sql` holds `set_planting_sown`, which is the seed going in: the status and the two dates, and no stage, because the row is already parked on the first stage of its own spine and a stage parameter would let a caller claim a plant is fruiting.
 It is the first of two that had to be made idempotent rather than being so by nature: only a `planned` planting moves, so a phone that was out of signal can send again and a plant that has grown past `sown` is never pulled back to it.
@@ -1474,6 +1480,23 @@ The vine was a sixth until the design system drew a fruit for it, and the tuber 
 Both read the same forecast, the same urgency ladder and the same interrupt level at the top of it, and neither adds a notification channel.
 A heat task exists only where the crop record carries a `heat` group, and only at a stage that group names, so a crop that cannot bolt is never told it will.
 The group is absent rather than zeroed where no source publishes a temperature, which is why basil generates nothing.
+
+**A cover job speaks for a crop in a container, and never for one plant.**
+`JOB_SUBJECT_BY_FAMILY` in `packages/domain/src/constants.ts` is the table and `packages/task-engine/src/subject.ts` is the rule, read forward by `generateCandidates` to group the plantings and backward by `validateCandidates` to decide whether a card is already open.
+The cover is one sheet, so nine sowings of one crop in one bed are one job.
+The crop is half the key and that is a fact about the curated data: radish bolts at 26.7 C, courgette sets no fruit at 32.2 C and bush bean drops its flowers at 35 C, so one card for a mixed bed would have to state an onset, a consequence and a set of relief steps that no record stands behind.
+Nine crops sharing one structure are therefore still nine cards, which is why `WITHHOLDING_COST_BY_FAMILY` still says `the_plant_once_it_is_one_card` for both.
+
+**Frost is per night and heat is per spell, and the two windows say so.**
+Fleece comes off at dawn, so a frost card is raised again for the next frosty night.
+Shade cloth goes up before a hot run and stays up until the heat breaks, so one heat card stands for the whole spell: `HeatRun.lastHotDay` in `packages/task-engine/src/heat-run.ts` is where the spell ends, a cool day inside it does not end it, and the window runs to it under a ceiling of `FORECAST_HORIZON_DAYS` so it can never outlive the forecast behind it.
+
+**What the shade is standing until is a fact on the garden, because the three replay paths disagree about what open means.**
+`plantings.shade_up_until` is an until rather than an on, taken from the answered card's own last usable day, so nothing has to guess how long a cloth stays out.
+The app keeps a released card open until its window shuts whether or not it was answered, but `tools/simulate-season` counts a card open only while it is unanswered and `apps/engine` reads tasks still at `released`, so on both of those an answered card stops suppressing the moment it is answered.
+Measured on `minneapolis-raised-bed` on 21 August 2026: a diligent season asked for cover 78 times without the fact and 14 with it, the grouping and the window alone accounting for none of that difference.
+`packages/task-engine/src/shade.ts` is the fact and `apps/app/src/season/shaded.ts` is the phone's bridge to it.
+Its database home is `plantings.shade_up_until`, written only through `set_planting_shade_up`; see "The database".
 
 **Which crops face the night and which face the day are two different gates.**
 `facesTheNight` in `packages/task-engine/src/generate.ts` is frost's, and `standsInTheForecast` is heat's and the outdoor watering rule's.

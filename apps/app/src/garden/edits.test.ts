@@ -1,5 +1,6 @@
 import {
   withJobDone,
+  withShadeUp,
   withWatering,
   type GardenSpace,
   type SpacePurpose,
@@ -150,6 +151,15 @@ function watered(space: GardenSpace, plantingId: string, on: string): GardenSpac
   return moved(space, {
     plantings: space.plantings.map((planting) =>
       planting.id === plantingId ? withWatering(planting, on) : planting,
+    ),
+  });
+}
+
+/** The same bed with a cloth over one plant, as `season/shaded.ts` leaves it. */
+function shaded(space: GardenSpace, plantingId: string, until: string): GardenSpace {
+  return moved(space, {
+    plantings: space.plantings.map((planting) =>
+      planting.id === plantingId ? withShadeUp(planting, until) : planting,
     ),
   });
 }
@@ -810,6 +820,7 @@ describe('knownAfter', () => {
       jobsDone: {},
       watered: {},
       hardened: {},
+      shaded: {},
       endings: {},
     });
     expect(editsOwed([BED], known)).toStrictEqual([]);
@@ -862,5 +873,62 @@ describe('knownAfter', () => {
     const known = knownAfter([BED, second], told([BED]), []);
 
     expect(editsOwed([BED, second], known)).toStrictEqual([]);
+  });
+});
+
+describe('the day the shade over a bed comes off', () => {
+  it('is owed the moment the gardener answers a cover card', () => {
+    const changed = shaded(IN_THE_GROUND, 'space-1-radish', '2027-07-19');
+
+    expect(editsOwed([changed], toldIn())).toStrictEqual([
+      { kind: 'shaded', spaceId: 'space-1', plantingId: 'space-1-radish', until: '2027-07-19' },
+    ]);
+  });
+
+  it('says nothing about a plant with no shade over it', () => {
+    expect(
+      editsOwed([IN_THE_GROUND], NOTHING_PUBLISHED).filter((edit) => edit.kind === 'shaded'),
+    ).toStrictEqual([]);
+  });
+
+  it('is owed no longer once the send has landed', () => {
+    const changed = shaded(IN_THE_GROUND, 'space-1-radish', '2027-07-19');
+    const owed = editsOwed([changed], toldIn());
+
+    expect(editsOwed([changed], knownAfter([changed], toldIn(), owed))).toStrictEqual([]);
+  });
+
+  it('is still owed where the send did not land', () => {
+    const changed = shaded(IN_THE_GROUND, 'space-1-radish', '2027-07-19');
+
+    expect(
+      editsOwed([changed], knownAfter([changed], toldIn(), [])).map((edit) => edit.kind),
+    ).toStrictEqual(['shaded']);
+  });
+
+  it('is owed again when the heat runs on and the cloth stays up longer', () => {
+    // The same shape watering has and for the same reason: the field answers a
+    // question that can be asked again, so a further day is a new answer rather
+    // than a repeat of the first.
+    const first = shaded(IN_THE_GROUND, 'space-1-radish', '2027-07-19');
+    const landed = knownAfter([first], toldIn(), editsOwed([first], toldIn()));
+    const again = shaded(first, 'space-1-radish', '2027-07-24');
+
+    expect(editsOwed([again], landed)).toStrictEqual([
+      { kind: 'shaded', spaceId: 'space-1', plantingId: 'space-1-radish', until: '2027-07-24' },
+    ]);
+  });
+
+  it('covers the one plant the card named and never the one beside it', () => {
+    // One row carries the whole bed, because `shadeStandingUntil` reads the day
+    // back across every plant of one crop in one container. Sending the group
+    // would be sending the same fact several times.
+    const changed = shaded(IN_THE_GROUND, 'space-1-radish', '2027-07-19');
+
+    expect(
+      editsOwed([changed], toldIn())
+        .filter((edit) => edit.kind === 'shaded')
+        .map((edit) => edit.plantingId),
+    ).toStrictEqual(['space-1-radish']);
   });
 });
