@@ -21,6 +21,7 @@ import {
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   confirmationOpportunityDays,
+  plantingAfterAcquiring,
   plantingAfterCompletedTask,
   plantingAfterSowing,
   plantingAfterHarvest,
@@ -236,7 +237,7 @@ function applyAnswers(
     resolutions[index] = { ...entry, outcome: 'completed', actor: 'user', on: when.date };
     settleSubject(resolutions, entry.task, when.date);
     grown = afterALook(run, grown, entry.task, when.date);
-    grown = afterGettingIt(grown, entry);
+    grown = afterGettingIt(grown, entry, when.date);
     grown = afterDoingIt(run, grown, entry, when.date);
     grown = afterFinishingItForGood(grown, entry, when.date);
     grown = afterWatering(grown, entry, when.date);
@@ -518,33 +519,54 @@ function afterFinishingItForGood(
  * gardener and the real one mean the same thing by marking one job off: a crop's
  * seed is bought once, however many sowings of it are planned.
  *
+ * **Where the thing is the plant itself, the answer also starts the plant.** A
+ * plant somebody else raised is offered no sowing job, so nothing else in a
+ * whole season can carry it out of `planned`: before 22 August 2026 a run
+ * measured a bought courgette that was fetched on the day its hardening-off run
+ * opened and then stood chosen and untouched for 223 days. The move is the
+ * engine's `plantingAfterAcquiring`, which is the same one the device folds.
+ *
  * @param spaces - The garden as it stands.
  * @param entry - The ledger row of the job that was just answered.
+ * @param date - The day the gardener says they got it.
  * @returns The garden, with what the gardener now has written on it.
  */
-function afterGettingIt(spaces: readonly GardenSpace[], entry: Resolution): readonly GardenSpace[] {
+function afterGettingIt(
+  spaces: readonly GardenSpace[],
+  entry: Resolution,
+  date: string,
+): readonly GardenSpace[] {
   const supply = supplyAcquiredBy({ rule_id: entry.ruleId ?? '' });
   const plantingId = entry.task.planting_id;
   if (supply === null || plantingId === null) return spaces;
   return spaces.map((space) =>
-    space.id === entry.task.garden_space_id ? stocked(space, plantingId, supply) : space,
+    space.id === entry.task.garden_space_id ? stocked(space, plantingId, supply, date) : space,
   );
 }
 
 /**
- * One space, with the mark on every plant that one job spoke for.
+ * One space, with the mark on every plant that one job spoke for, and any bought
+ * plant among them in the garden.
  *
  * @param space - The space as it stands.
  * @param plantingId - The plant the job names.
  * @param supply - The kind of thing the gardener now has.
+ * @param date - The day they say it arrived.
  * @returns The space.
  */
-function stocked(space: GardenSpace, plantingId: string, supply: SupplyKind): GardenSpace {
+function stocked(
+  space: GardenSpace,
+  plantingId: string,
+  supply: SupplyKind,
+  date: string,
+): GardenSpace {
   const covered = new Set(plantingsCoveredBy(space, plantingId, supply).map((one) => one.id));
   return {
     ...space,
     plantings: space.plantings.map((planting) =>
-      covered.has(planting.id) ? withSupplyMark(planting, supply, 'have_it') : planting,
+      covered.has(planting.id)
+        ? plantingAfterAcquiring(withSupplyMark(planting, supply, 'have_it'), supply, date)
+        : planting,
     ),
   };
 }

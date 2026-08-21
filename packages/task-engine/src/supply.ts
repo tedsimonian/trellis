@@ -119,6 +119,86 @@ export function wantsSupply(planting: Planting, supply: SupplyKind): boolean {
 }
 
 /**
+ * Whether answering this job is what puts this plant in the garden.
+ *
+ * Exported because the move below is not the only reader: the device's own fold
+ * skips a plant whose mark already stands, and it has to keep a plant that mark
+ * has never started. Three facts, stated once: the job has to be about the
+ * plants themselves, the plant has to be one nobody has started, and its
+ * beginning has to be one a bought plant can have. `beginningWants` is the same
+ * reader `wantsSupply` and `plantingsCoveredBy` use, rather than a second
+ * spelling of what `plantings.source` means.
+ *
+ * The mark is deliberately not consulted, and that is what makes it safe for
+ * both readers. The fold writes the mark and this move in one pass, so a reading
+ * that refused a plant already marked would refuse it on the strength of the
+ * answer being folded; and a garden that carries the mark with the plant still
+ * chosen is one an older build wrote, which is exactly the garden this has to
+ * rescue.
+ *
+ * @param planting - The plant.
+ * @param supply - The kind of thing the answered job was about.
+ * @returns Whether this answer starts it.
+ */
+export function acquiringStarts(planting: Planting, supply: SupplyKind): boolean {
+  return supply === 'plant' && planting.status === 'planned' && beginningWants(planting, supply);
+}
+
+/**
+ * One plant, in the garden on the day the job that fetched it says it arrived.
+ *
+ * The bought half of the event `plantingAfterSowing` handles for a seed.
+ * `data/enums/planting_status.yaml` states the lifecycle in two halves: a
+ * planting is `planned` while the gardener has chosen a crop and a space and
+ * nothing is growing, and `active` once it is, which is the state sixteen of the
+ * nineteen rules are gated on. A seed crosses when its sowing job is answered.
+ * A plant somebody else raised is offered no sowing job at all, because both
+ * sowing rules are gated on `source === 'seed'`, so nothing crossed it: a
+ * gardener who went out and bought a courgette had bought a plant the product
+ * would never mention again. Measured at 223 days of silence on
+ * `data/fixtures/minneapolis-bought-plants.yaml`, with no card, no held reason
+ * and no rejection anywhere in it.
+ *
+ * **Getting the plants is what starts them, and this family's own dates already
+ * said so.** `plantNeeds` in `acquire.ts` dates the job against the day the
+ * hardening-off run opens rather than the day the plant goes into the ground,
+ * expressly so the gardener cannot buy a plant and set it straight out. And
+ * `FAMILIES_FUNDED_BY_SUPPLY` says what a bought plant pays for: `harden_off`
+ * and `transplant`, both of which are gated on `active`. So a plant standing in
+ * the gardener's yard and still `planned` is a plant the whole family was dated
+ * for and none of it can reach.
+ *
+ * **The stage is left exactly where it is**, which is where `startingStageFor`
+ * parked it. Sowing and germination have already happened to a bought plant and
+ * nothing in this product is going to ask the gardener to do them again, so what
+ * crosses is the status and the two dates and never the spelling of the key.
+ * `stage_entered_on` moves with `started_on` because the day the gardener chose
+ * the crop says nothing about the plant that arrived weeks later, and every
+ * `elapsed_days` gate down the rest of the spine counts from it.
+ *
+ * **It is derived rather than accumulated.** The status is the whole of the
+ * idempotence, exactly as it is for `plantingAfterSowing`: a plant that has
+ * already crossed is no longer `planned`, so replaying a whole answer log moves
+ * nothing twice.
+ *
+ * Both the device and the season simulator fold an answer through this, because
+ * two folds would be two answers to what bringing a plant home means.
+ *
+ * @param planting - The planting as it stands.
+ * @param supply - The kind of thing the answered job was about.
+ * @param on - The day the gardener says they got it, as `YYYY-MM-DD`.
+ * @returns The planting, in the garden, or exactly as it was.
+ */
+export function plantingAfterAcquiring(
+  planting: Planting,
+  supply: SupplyKind,
+  on: string,
+): Planting {
+  if (!acquiringStarts(planting, supply)) return planting;
+  return { ...planting, status: 'active', started_on: on, stage_entered_on: on };
+}
+
+/**
  * Every plant one acquisition job speaks for.
  *
  * The job names one plant, which is the one whose date it was worked out

@@ -3,7 +3,13 @@ import { describe, expect, it } from 'vitest';
 
 import type { GenerationContext } from './context.js';
 import { generateCandidates } from './generate.js';
-import { acquireRuleId, plantingsCoveredBy, supplyAcquiredBy, supplyGroupKey } from './supply.js';
+import {
+  acquireRuleId,
+  plantingAfterAcquiring,
+  plantingsCoveredBy,
+  supplyAcquiredBy,
+  supplyGroupKey,
+} from './supply.js';
 import { contextAt, planting } from './fixtures.test-helper.js';
 
 /**
@@ -22,6 +28,15 @@ import { contextAt, planting } from './fixtures.test-helper.js';
 
 /** The first day the radish seed job is offered. */
 const RADISH_LIST_OPENS = '2027-02-24';
+
+/**
+ * The day the gardener comes home with the plants.
+ *
+ * `data/fixtures/minneapolis-bought-plants.yaml`'s own day, which is the day the
+ * courgette's hardening-off run opens and therefore the day `plantNeeds` dates
+ * the job the gardener answered against.
+ */
+const COLLECTED_ON = '2027-04-19';
 
 /** Every acquisition candidate of one supply a pass produced. */
 function acquisitionsOf(context: GenerationContext, supply: string) {
@@ -172,5 +187,67 @@ describe('reading a supply back off a job', () => {
       (candidate) => candidate.family !== 'acquire',
     );
     expect(other === undefined ? null : supplyAcquiredBy(other)).toBeNull();
+  });
+});
+
+describe('the plant itself arriving', () => {
+  /** A bought courgette, chosen and not yet collected, which is where this begins. */
+  function bought(overrides: Partial<Planting> = {}): Planting {
+    return planting({
+      id: 'p1',
+      crop_slug: 'courgette',
+      source: 'seedling',
+      current_stage_key: 'seedling',
+      ...overrides,
+    });
+  }
+
+  it('puts the plant in the garden on the day the gardener says it came', () => {
+    // The 223 days of silence, in one assertion. A plant somebody else raised is
+    // offered no sowing job, so before this nothing anywhere carried it out of
+    // `planned` and every rule that could have spoken about it was gated shut.
+    const started = plantingAfterAcquiring(bought(), 'plant', COLLECTED_ON);
+
+    expect(started.status).toBe('active');
+    expect(started.started_on).toBe(COLLECTED_ON);
+  });
+
+  it('counts the rest of the spine from that day and not from the day it was chosen', () => {
+    // The plant arrived weeks after the gardener picked it out, so the day they
+    // picked it out says nothing about the plant. Every `elapsed_days` gate
+    // below the stage it stands on counts from `stage_entered_on`.
+    expect(plantingAfterAcquiring(bought(), 'plant', COLLECTED_ON).stage_entered_on).toBe(
+      COLLECTED_ON,
+    );
+  });
+
+  it('leaves the stage exactly where the beginning parked it', () => {
+    // Sowing and germination have already happened to a bought plant, so what
+    // crosses is the status and the two dates and never the spelling of the key.
+    expect(plantingAfterAcquiring(bought(), 'plant', COLLECTED_ON).current_stage_key).toBe(
+      'seedling',
+    );
+  });
+
+  it('moves nothing on the second reading of the same answer', () => {
+    // The status is the whole of the idempotence, exactly as it is for
+    // `plantingAfterSowing`, so a whole answer log can be replayed from the
+    // beginning without a plant starting twice on a later day.
+    const started = plantingAfterAcquiring(bought(), 'plant', COLLECTED_ON);
+    expect(plantingAfterAcquiring(started, 'plant', '2027-05-01')).toBe(started);
+  });
+
+  it('leaves a plant grown from seed alone, because nobody buys one', () => {
+    expect(plantingAfterAcquiring(bought({ source: 'seed' }), 'plant', COLLECTED_ON).status).toBe(
+      'planned',
+    );
+  });
+
+  it('leaves the plant where it is for every other thing the gardener gets', () => {
+    // A packet of seed, a bag of compost, a pot and a stake are all things that
+    // arrive without a plant arriving with them.
+    for (const supply of ['seed', 'growing_medium', 'container', 'support'] as const) {
+      expect(plantingAfterAcquiring(bought(), supply, COLLECTED_ON).status).toBe('planned');
+    }
   });
 });

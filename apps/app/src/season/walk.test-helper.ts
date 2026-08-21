@@ -5,6 +5,7 @@ import {
   forecastSchema,
   type Forecast,
   type GardenSpace,
+  type Planting,
   type PlantingStatus,
   type StageKey,
 } from '@trellis/domain';
@@ -113,12 +114,14 @@ const SEEDED_SPACE = SEEDED_SEASON.spaces[0];
  * @param cropSlug - Which of the seeded garden's crops stands in the bed.
  * @param stage - The stage it stands at, which is where its own spine carries on.
  * @param status - Whether it is only chosen, or already in the ground.
+ * @param source - Whether the gardener sows it or buys it as a plant.
  * @returns The plan, as the app would hold it.
  */
-export function aloneInABed(
+function oneBedPlanned(
   cropSlug: string,
   stage: StageKey,
   status: PlantingStatus,
+  source: Planting['source'],
 ): WireSeededSeason {
   if (SEEDED_SPACE === undefined) throw new Error('The seeded season holds no space.');
   const space: GardenSpace = {
@@ -142,7 +145,7 @@ export function aloneInABed(
         container_id: 'the-bed',
         crop_slug: cropSlug,
         quantity: PLANTS_IN_THE_BED,
-        source: 'seed',
+        source,
         status,
         current_stage_key: stage,
         stage_entered_on: FIRST_DAY,
@@ -172,6 +175,39 @@ export function aloneInABed(
     forecast: chosen.forecast,
     today: FIRST_DAY,
   });
+}
+
+/**
+ * One plant the gardener sows, alone in a bed, planned over the whole recording.
+ *
+ * @param cropSlug - Which of the seeded garden's crops stands in the bed.
+ * @param stage - The stage it stands at, which is where its own spine carries on.
+ * @param status - Whether it is only chosen, or already in the ground.
+ * @returns The plan, as the app would hold it.
+ */
+export function aloneInABed(
+  cropSlug: string,
+  stage: StageKey,
+  status: PlantingStatus,
+): WireSeededSeason {
+  return oneBedPlanned(cropSlug, stage, status, 'seed');
+}
+
+/**
+ * One plant somebody else raised, chosen and not yet collected, alone in a bed.
+ *
+ * The other beginning `plantings.source` names, and the one no sowing job is
+ * ever offered for. It stands at `seedling` because that is where
+ * `startingStageFor` parks a bought plant: sowing and germination have already
+ * happened to it. The plan is built from that source rather than restated on top
+ * of a plan built for a seed, because the plan is what decides which cards the
+ * bed is ever offered.
+ *
+ * @param cropSlug - Which of the seeded garden's crops stands in the bed.
+ * @returns The plan, as the app would hold it.
+ */
+export function boughtAloneInABed(cropSlug: string): WireSeededSeason {
+  return oneBedPlanned(cropSlug, 'seedling', 'planned', 'seedling');
 }
 
 /** The season as the app draws it, which is what every rule reads. */
