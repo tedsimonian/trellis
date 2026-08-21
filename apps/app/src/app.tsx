@@ -24,6 +24,7 @@ import { useObservedPlantings } from './season/use-observed';
 import { useSownPlantings } from './season/use-sown';
 import { useSettledJobs } from './season/use-once';
 import { useStockedSupplies } from './season/use-stocked';
+import { useWateredPlants } from './season/use-watered';
 import { useWorkedPlantings } from './season/use-worked';
 import { SystemBars } from './system-bars';
 import { ThemeProvider, useScheme, useThemed } from './theme';
@@ -314,6 +315,26 @@ function SettledJobs(): null {
 }
 
 /**
+ * The plants the gardener has just watered, wherever they answered.
+ *
+ * A component that draws nothing, for the reason `ForecastRefresh` is one: the
+ * question is about the app rather than about a screen. Watering is the largest
+ * family in the product and both its rules hold the next card back on the day
+ * the plant was last watered, so the answer has to reach the season wherever it
+ * was given or the same card is handed over the next morning. It was: a bush
+ * bean whose record asks for water every three days was asked on four
+ * consecutive mornings and answered all four.
+ *
+ * It sits after `SettledJobs` and reads the same two stores. See
+ * `season/use-watered.ts`, which is the wiring, and `season/watered.ts`, which
+ * is the rule.
+ */
+function WateredPlants(): null {
+  useWateredPlants();
+  return null;
+}
+
+/**
  * The plants growing on, wherever the gardener is.
  *
  * A component that draws nothing, for the reason `ForecastRefresh` is one: the
@@ -415,6 +436,7 @@ function SignedIn({ session }: { readonly session: Session }): React.JSX.Element
           <ObservedPlantings />
           <WorkedPlantings />
           <SettledJobs />
+          <WateredPlants />
           <GrowingPlants />
           <ForecastRefresh />
           <GardenCatchUp />

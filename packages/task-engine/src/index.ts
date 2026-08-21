@@ -10,6 +10,7 @@ export * from './once.js';
 export * from './planting-out.js';
 export * from './templates.js';
 export * from './verbs.js';
+export * from './watering.js';
 export * from './generate.js';
 export * from './replay.js';
 export * from './sowing-confidence.js';

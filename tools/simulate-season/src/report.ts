@@ -141,8 +141,9 @@ function whatIsNotMeasuredYet(): readonly string[] {
     "  the garden itself    every one of the gardener's answers reaches it. A question answered about a plant moves",
     '                       that plant on, a job asking them to get something marks the supply off, a finished job',
     '                       the plant was waiting on moves it or counts a day of its hardening-off run, a sowing',
-    '                       answered Done puts that planting in the ground, and a succession sowing answered Done',
-    '                       sows the next batch beside it. Time alone moves a plant as the days pass. So a family',
+    '                       answered Done puts that planting in the ground, a succession sowing answered Done sows',
+    '                       the next batch beside it, and a watering answered Done is the day both watering rules',
+    '                       count their cadence from. Time alone moves a plant as the days pass. So a family',
     '                       on the silent list below is a family this garden never asks for rather than one an',
     '                       unread answer held shut.',
   ];

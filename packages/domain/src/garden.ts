@@ -593,6 +593,37 @@ export function withJobDone(planting: Planting, templateId: string, on: string):
   };
 }
 
+/**
+ * The planting with the day it was last watered written on it.
+ *
+ * **The latest day wins, and it is the opposite of `withJobDone` above.** A
+ * stake going in is one act and the first answer is the true one, so a replayed
+ * log must not move the day it was recorded on. Watering is a thing that happens
+ * again: the field is the answer to "how long has it been", so a watering three
+ * days after the last one is a new answer to that question and it replaces the
+ * old one. Keeping the first would freeze the plant on the day it was first
+ * watered and hold every card back for the rest of the season, which is worse
+ * than the defect.
+ *
+ * Forward only, so an answer given late about a day already passed cannot pull
+ * the record backwards and hand the gardener a card they have already dealt
+ * with. That is the same guard `plantingAfterHardeningDay` makes and for the
+ * same reason: an answer log replayed in any order lands on one day.
+ *
+ * It is also what the server already derives. `historyFrom` in
+ * `apps/engine/src/read/history.ts` takes the greatest `effective_at` per
+ * planting over the watering families, which is this rule read off the database
+ * instead of off the device.
+ *
+ * @param planting - The planting the day sits on.
+ * @param on - The day the gardener says they watered, as a calendar date.
+ * @returns The planting, or the same one where it already knew a later day.
+ */
+export function withWatering(planting: Planting, on: string): Planting {
+  if (on <= (planting.last_watered_on ?? '')) return planting;
+  return { ...planting, last_watered_on: on };
+}
+
 export function withSupplyMark(
   planting: Planting,
   supply: SupplyKind,

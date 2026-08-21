@@ -1,3 +1,4 @@
+import { watersThePlant, type TaskFamily } from '@trellis/domain';
 import { TEMPLATES_BY_ID } from '@trellis/task-engine';
 import { z } from 'zod';
 
@@ -18,13 +19,17 @@ import { calendarDayIn } from '../timezone.js';
  * Deriving it is the rule this repository already states: read the value the
  * upstream system computed rather than substituting a constant. The day the
  * columns land, this file is what gets deleted.
+ *
+ * The phone does the same fold off its own answer log, through
+ * `plantingAfterWatering` in the engine and `season/watered.ts` in the app, and
+ * both sides read `WATERS_THE_PLANT_BY_FAMILY` in the domain rather than each
+ * carrying a list of the watering families. This file carried such a list until
+ * 21 August 2026, which is what made a fourth watering family a thing one side
+ * could be told about and the other could not.
  */
 
-/** The families whose completion means the planting was watered. */
-const WATERING_FAMILIES = new Set(['water.outdoor', 'water.indoor', 'water.greenhouse']);
-
 /** The family whose completion means one day of the hardening-off run was done. */
-const HARDENING_FAMILY = 'harden_off';
+const HARDENING_FAMILY: TaskFamily = 'harden_off';
 
 /** One completed task, with the day the gardener says the work happened. */
 const completedTaskSchema = z.object({
@@ -48,7 +53,15 @@ export interface PlantingHistory {
 /** One completed job, reduced to the three things the history is built from. */
 export interface Completion {
   readonly plantingId: string;
-  readonly family: string;
+  /**
+   * The family of the job, resolved through the template catalogue.
+   *
+   * The family rather than a bare string, so `watersThePlant` below can be the
+   * domain's own reader rather than a set of three strings kept here. A template
+   * the catalogue no longer holds produces no completion at all, which is the
+   * same soft reading `familyRecordedBy` in the engine takes of a renamed one.
+   */
+  readonly family: TaskFamily;
   readonly day: string;
 }
 
@@ -81,7 +94,7 @@ function completionFrom(
 /** The latest day per planting, over the completions a predicate accepts. */
 function latestDayBy(
   completions: readonly Completion[],
-  matches: (family: string) => boolean,
+  matches: (family: TaskFamily) => boolean,
 ): ReadonlyMap<string, string> {
   const latest = new Map<string, string>();
   for (const completion of completions.filter((row) => matches(row.family))) {
@@ -95,7 +108,7 @@ function latestDayBy(
 /** How many completions per planting, over the completions a predicate accepts. */
 function countBy(
   completions: readonly Completion[],
-  matches: (family: string) => boolean,
+  matches: (family: TaskFamily) => boolean,
 ): ReadonlyMap<string, number> {
   const counts = new Map<string, number>();
   for (const completion of completions.filter((row) => matches(row.family))) {
@@ -115,10 +128,9 @@ function countBy(
  * @returns What each planting has had done to it.
  */
 export function historyFrom(completions: readonly Completion[]): PlantingHistory {
-  const isWatering = (family: string): boolean => WATERING_FAMILIES.has(family);
-  const isHardening = (family: string): boolean => family === HARDENING_FAMILY;
+  const isHardening = (family: TaskFamily): boolean => family === HARDENING_FAMILY;
   return {
-    lastWateredOn: latestDayBy(completions, isWatering),
+    lastWateredOn: latestDayBy(completions, watersThePlant),
     hardeningOffDaysDone: countBy(completions, isHardening),
     lastHardenedOffOn: latestDayBy(completions, isHardening),
   };
