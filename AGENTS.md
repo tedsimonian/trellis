@@ -1499,10 +1499,23 @@ The group is absent rather than zeroed where no source publishes a temperature, 
 
 **A job whose act is one act over a bed speaks for a crop in a container, and never for one plant.**
 `JOB_SUBJECT_BY_FAMILY` in `packages/domain/src/constants.ts` is the table and `packages/task-engine/src/subject.ts` is the rule, read forward by `generateCandidates` to group the plantings and backward by `validateCandidates` to decide whether a card is already open.
-Four families answer `the_crop_in_the_container`: the two weather interrupts, because the cover is one sheet, and the three watering families, because the card states a depth of water over the container and the instruction under it says "give the bed about 1/2 in of water".
+Four families answer `the_crop_in_the_container`: the heat interrupt, because the cloth is one sheet, and the three watering families, because the card states a depth of water over the container and the instruction under it says "give the bed about 1/2 in of water".
 So nine sowings of one crop in one bed are one job, and two watering cards for one bed are not one card twice but a request for twice the water the record says the crop wants.
 The crop is half the key and that is a fact about the curated data: radish bolts at 26.7 C, courgette sets no fruit at 32.2 C and bush bean drops its flowers at 35 C, and the watering depth comes off each crop's own `water_mm_per_week` at the stage it is standing on, so one card for a mixed bed would have to state figures no record stands behind.
-Nine crops sharing one structure are therefore still nine cards, which is why `WITHHOLDING_COST_BY_FAMILY` still says `the_plant_once_it_is_one_card` for both interrupts.
+
+**The frost interrupt is one grain coarser than any of them: `the_container`, whatever crop is standing in it.**
+The sheet of fleece does not ask what is under it, and neither does the card: its four slots are the crop's name, the container's label, the night's frost probability and the night's low, so unlike heat and watering it states nothing curated about the crop at all.
+The record is the trigger rather than the sentence, through `frost_tolerance_at_stage`.
+So the card goes to the least frost-tolerant plant in the container that needs covering that night, read at the stage each is standing on, and it is that crop's own existing card rather than a merged one; a tie falls to the space's own planting order.
+**The container and not the structure over it**, because a greenhouse is not a cover: plan section 6.6 says a greenhouse never suppresses a frost warning and `frost.protect.cover_greenhouse` tells the gardener the glass counts for very little on the night it matters.
+A polytunnel over three beds is three sheets and three cards, and it is also the only boundary `container_label` can be filled from honestly.
+Measured over the 2027 Minneapolis season with a diligent gardener on 21 August 2026: `minneapolis-greenhouse` went from 82 frost cards to 41, `minneapolis-nine-crop-greenhouse` from 120 to 40 and `minneapolis-direct-sown` from 108 to 41, all uncapped, and `minneapolis-raised-bed` did not move at all.
+`WITHHOLDING_COST_BY_FAMILY` still says `the_plant_once_it_is_one_card` for both interrupts, and the third answer in that type holds the re-measurement that kept it there.
+
+**Frost needs no durable fact, and that is a property of its window rather than an oversight.**
+`shade_up_until` exists because a heat card stands for a whole spell and the rule fires again inside it, so something has to outlive the answer on the two replay paths where an answered card stops suppressing at once.
+A frost card's window is the one night it is about, so there is nothing to remember past the morning it was answered, which is also why `PUTS_SHADE_UP_BY_FAMILY` answers false for it.
+Measured on the season simulator, which counts a card open only while it is unanswered: every committed garden gets exactly one frost card a morning and none beyond, on all three budgets.
 
 **What decides whether a family groups is what its own card claims, not how alike two cards look.**
 A card whose body names the container as the thing the act is done to is one job over that container; a card that names the container as an address for a plant is not.

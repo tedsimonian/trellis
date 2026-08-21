@@ -631,37 +631,57 @@ export type WithholdingCost =
    */
   | 'the_plant'
   /**
-   * The plant, and the cap takes it anyway, because the family raises one card
-   * per plant for a single act.
+   * The plant, and the cap takes it anyway.
    *
-   * The honest answer for the two weather interrupts today. A frost night in a
-   * nine-plant polytunnel is one job - close the vents, throw the fleece over -
-   * and the engine raises nine cards for it, one per planting. Exempting that
-   * was measured on 20 August 2026: frost cards went from 58 to 281 over one
-   * season, the questions that move a plant along its spine fell from 11 to 1,
-   * and a garden that had picked from six of nine plants picked from none and
-   * lost two. So the cap stays on it and the loss stays real.
+   * The honest answer for the two weather interrupts, and the reason for it has
+   * changed twice. It was written on 20 August 2026 about a family that raised
+   * one card per plant for a single act: a frost night in a nine-plant polytunnel
+   * is one job, and the engine raised nine cards for it. Exempting that was
+   * measured the same day: frost cards went from 58 to 281 over one season, the
+   * questions that move a plant along its spine fell from 11 to 1, and a garden
+   * that had picked from six of nine plants picked from none and lost two.
    *
-   * **It is a grouping defect and not a cap decision**, and the fix is upstream:
-   * a job about a structure belongs to the space rather than to each plant under
-   * it. On the day one frost night is one card, this becomes `the_plant` and
-   * nothing else changes.
+   * **That was a grouping defect and not a cap decision**, and the note said so:
+   * a job about a structure belongs above the plant rather than to each plant
+   * under it, and on the day one frost night was one card this would become
+   * `the_plant` and nothing else would change.
    *
-   * Half of that arrived on 21 August 2026. `JOB_SUBJECT_BY_FAMILY` below now
-   * makes both weather interrupts one card per crop per container, so nine
-   * sowings of one crop in one bed are one job. Nine *crops* sharing one
-   * structure are still nine, because the card states the crop's own onset, what
-   * the weather does to it and what to do about it, and no curated record stands
-   * behind a single sentence covering all nine. So one frost night is not yet
-   * one card and this value stays.
+   * Half of that arrived on 21 August 2026. `JOB_SUBJECT_BY_FAMILY` below made
+   * both weather interrupts one card per crop per container, so nine sowings of
+   * one crop in one bed became one job. The note written that day said nine
+   * *crops* sharing one structure were still nine, "because the card states the
+   * crop's own onset, what the weather does to it and what to do about it, and
+   * no curated record stands behind a single sentence covering all nine".
    *
-   * The flip was measured rather than reasoned about. Setting both families to
-   * `the_plant` on `minneapolis-nine-crop-greenhouse` moved frost cards from 86
-   * to 111 in one season and cost no other family a card, and on
-   * `minneapolis-raised-bed` and `minneapolis-nine-crop-bed` it changed nothing
-   * at all. So the cap is no longer what holds the count down; the grouping is.
-   * What is left is a card that speaks for a structure rather than for a crop,
-   * and that is a design question rather than a table.
+   * **That was true of heat and it was never true of frost**, and the rest of
+   * 21 August 2026 is the answer to it. A heat card states the crop's own onset
+   * temperature, the disorder that crop gets and the relief steps for it, so it
+   * cannot speak for a second crop. A frost card states the crop's name, the
+   * container's label, the night's frost probability and the night's low, and
+   * the last three are the same figures for everything under the sheet. Nothing
+   * curated about frost reaches its prose at all: the record is the trigger, not
+   * the sentence. So `frost.protect` moved to `the_container` and the card is
+   * now written in the words of the least frost-tolerant plant in the container
+   * that needs covering that night. No sentence is merged; one existing curated
+   * card is chosen over the others, and it is the plant that would be lost
+   * first. `the_container` in `JobSubject` carries the argument in full,
+   * including why the container and not the structure over it.
+   *
+   * **So one frost night really is one card now, and this value still stays.**
+   * The promise above said the flip would follow and change nothing else. It was
+   * re-measured after the grouping landed, over a whole 2027 Minneapolis season
+   * with a diligent gardener, and it changes plenty. On `minneapolis-direct-sown`
+   * at thirty minutes a week, frost goes 15 to 44 and picking goes 130 down to
+   * 113; on `minneapolis-greenhouse` at the same band, frost goes 19 to 41 and
+   * watering goes 8 to 0. Uncapped it changes nothing anywhere, which is the
+   * point: the whole of the effect is the cap handing a week to one family.
+   *
+   * That is a smaller reason than the old one and it is a better one. The count
+   * is no longer wrong, so what is left is an ordinary question about a week of
+   * a gardener's time, and the answer is that a season of covering with no
+   * watering in it is not a season. `heat.protect` holds this value for the
+   * older reason, unchanged: it is still one card per crop per container, and
+   * `the_crop_in_the_container` says why it has to be.
    */
   | 'the_plant_once_it_is_one_card';
 
@@ -680,12 +700,14 @@ export const WITHHOLDING_COST_BY_FAMILY: Readonly<Record<TaskFamily, Withholding
   // choice. This is the other case.
   harden_off: 'the_plant',
   // One forecast night is what kills a tender plant and there is no second
-  // chance the next morning, so the cost really is the plant. See the third
-  // answer above for why the cap still takes it, and what was measured on the
-  // day the grouping landed.
+  // chance the next morning, so the cost really is the plant. It is one card a
+  // night for the whole container now rather than one per plant, and the cap
+  // still takes it: the third answer above holds the measurement that settled
+  // that, taken after the grouping rather than before it.
   'frost.protect': 'the_plant_once_it_is_one_card',
-  // The other end of the same temperature range, grouped the same way and for
-  // the same reason: shading a run of hot days is one act over a whole bed.
+  // The other end of the same temperature range. Shading a run of hot days is
+  // one act over a whole bed too, but the card states that crop's own figures,
+  // so it groups one grain finer and keeps this value for the older reason.
   'heat.protect': 'the_plant_once_it_is_one_card',
   // Everything below comes back tomorrow as the same job.
   //
@@ -793,12 +815,59 @@ export type JobSubject =
    * same shape one field along: the depth comes from the crop's own
    * `water_mm_per_week` at the stage it is standing on, and a bed of radish and
    * courgette has two answers to that and no third.
+   *
+   * Frost was one of these two until 21 August 2026, and the paragraph above is
+   * exactly why it no longer is. See `the_container` below.
    */
-  | 'the_crop_in_the_container';
+  | 'the_crop_in_the_container'
+  /**
+   * Every plant standing in one container, whatever crop it is.
+   *
+   * The frost interrupt, and it is one grain coarser than the two above because
+   * the sheet is coarser: fleece thrown over a bed lands on the radish and the
+   * basil alike, and it does not ask what is under it before it keeps the frost
+   * off. Both frost templates already say so in the words the gardener reads,
+   * "cover the {container_label} before dusk", so the act the card asks for was
+   * always scoped to the container while the card it was asked on was scoped to
+   * the crop.
+   *
+   * **The container and not the structure over it**, which is the choice this
+   * value records. A greenhouse is not a cover: plan section 6.6 says a
+   * greenhouse never suppresses a frost warning, and
+   * `frost.protect.cover_greenhouse` tells the gardener outright that the glass
+   * counts for very little on the night it matters and to fleece the container
+   * or bring the plants in. So a polytunnel over three beds is three sheets and
+   * three cards, and a cloche over one bed is one sheet and one card. The
+   * boundary follows the fleece rather than the roof, which is also the only
+   * boundary `container_label` can be filled from honestly: a card speaking for
+   * three beds would have to name them in one slot, and no template does.
+   *
+   * **Why the argument against `the_crop_in_the_container` does not reach here.**
+   * A heat card states the crop's own onset, what the heat does to that crop and
+   * the relief steps for it, and a watering card states that crop's own depth of
+   * water, so neither can speak for a second crop without a sentence no record
+   * stands behind. A frost card states none of those. Its four slots are the
+   * crop's name, the container's label, the night's frost probability and the
+   * night's low, and the last three are the same figures for everything under
+   * the sheet. The crop's record is the *trigger* rather than the sentence:
+   * `frost_tolerance_at_stage` decides whether this plant has to be covered at
+   * all, and nothing curated about frost reaches the card's prose.
+   *
+   * So the card is written in the words of the least frost-tolerant plant in the
+   * container that needs covering that night, and it is that crop's own existing
+   * card rather than a merged one. Nothing is averaged, blended or invented: one
+   * curated record is chosen instead of all of them being sent, and it is the
+   * plant that would be lost first.
+   */
+  | 'the_container';
 
 export const JOB_SUBJECT_BY_FAMILY: Readonly<Record<TaskFamily, JobSubject>> = {
-  // The two weather interrupts, and the reason the type above gives.
-  'frost.protect': 'the_crop_in_the_container',
+  // The two weather interrupts, and the two reasons the type above gives. They
+  // are not the same reason and so they are not the same grain: the fleece lands
+  // on everything in the bed and the card says nothing curated about the crop,
+  // and the shade cloth lands on everything in the bed but the card states that
+  // crop's own onset, consequence and relief steps.
+  'frost.protect': 'the_container',
   'heat.protect': 'the_crop_in_the_container',
   // The three waterings, and the same reason: the card states a depth over a
   // container, so one act over the bed is what it asks for however many sowings

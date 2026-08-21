@@ -1,6 +1,7 @@
 import {
   JOB_SUBJECT_BY_FAMILY,
   type GardenSpace,
+  type JobSubject,
   type Planting,
   type TaskFamily,
 } from '@trellis/domain';
@@ -8,12 +9,17 @@ import {
 /**
  * What one job is about, read from both ends.
  *
- * Most work is about one plant, and the generator raises it per planting. Four
+ * Most work is about one plant, and the generator raises it per planting. Five
  * families are not: a sheet of shade cloth over a bed shades every radish
  * standing in it, a fleece thrown over the same bed covers the lot, and a
  * watering can of water over that bed wets every seedling in it.
  * `JOB_SUBJECT_BY_FAMILY` in the domain is the one declaration of which families
  * are which, and this is the grouping that declaration implies.
+ *
+ * Three grains rather than two, from 21 August 2026. Shade and water stop at the
+ * crop because the card states that crop's own figures; fleece does not, because
+ * a frost card states the night's own figures and nothing curated about the crop
+ * at all. See `the_container` in the domain.
  *
  * Written once here and read from both directions, exactly as `supply.ts` is for
  * the acquisition family. The generator reads it forward, to hold a card back
@@ -43,11 +49,42 @@ export function cropInContainerKey(planting: Planting): string {
 }
 
 /**
+ * The key plantings sharing one job over a whole container share.
+ *
+ * The container alone, which is the frost interrupt and nothing else. The sheet
+ * of fleece lands on everything standing in the bed and keeps the frost off the
+ * lot of it, and the card that asks for it states the night's own probability
+ * and low rather than any figure read off a crop. See `JobSubject` in the
+ * domain, where the boundary between this and `cropInContainerKey` is argued.
+ *
+ * @param planting - The plant.
+ * @returns The key plantings sharing one act over a container share.
+ */
+export function containerKey(planting: Planting): string {
+  return planting.container_id;
+}
+
+/**
+ * The key each grain reads off the plant a job names.
+ *
+ * A table rather than a chain of comparisons, so a value added to `JobSubject`
+ * fails to typecheck here until somebody has said what key it folds on. That is
+ * the same argument the domain's own tables make about the family vocabulary.
+ */
+const KEY_BY_SUBJECT: Readonly<Record<JobSubject, (planting: Planting) => string>> = {
+  the_planting: (planting) => planting.id,
+  the_crop_in_the_container: cropInContainerKey,
+  the_container: containerKey,
+};
+
+/**
  * What one job is about, as a key two jobs of one template can be compared on.
  *
- * The plant for most families, and the crop in the container for the four whose
- * act is one act over a bed. A job with no plant behind it belongs to the space,
- * which is the same fallback the app's own `jobKey` takes.
+ * The plant for most families, the crop in the container for the three watering
+ * families and the heat interrupt, and the container itself for the frost
+ * interrupt. A job with no plant behind it belongs to the space, which is the
+ * same fallback the app's own `jobKey` takes; a job naming a plant this space
+ * does not hold answers with that plant, because there is no group to read.
  *
  * @param space - The space the job belongs to.
  * @param plantingId - The plant the job names, or null where it names none.
@@ -60,9 +97,9 @@ export function jobSubjectKey(
   family: TaskFamily,
 ): string {
   if (plantingId === null) return space.id;
-  if (JOB_SUBJECT_BY_FAMILY[family] === 'the_planting') return plantingId;
   const named = space.plantings.find((one) => one.id === plantingId);
-  return named === undefined ? plantingId : cropInContainerKey(named);
+  if (named === undefined) return plantingId;
+  return KEY_BY_SUBJECT[JOB_SUBJECT_BY_FAMILY[family]](named);
 }
 
 /**
