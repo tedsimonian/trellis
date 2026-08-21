@@ -419,6 +419,128 @@ describe('frost protection', () => {
     expect(frost[0]?.planting_id).toBe('basil-a');
   });
 
+  it('raises one card for a bed holding two crops, in the words of the more sensitive', async () => {
+    // The sheet does not ask what is under it. Basil is very tender and a cherry
+    // tomato is tender, so the card is basil's own card and the tomato beside it
+    // is covered by the same act. See `the_container` in the domain.
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'tomato',
+          crop_slug: 'cherry-tomato',
+          status: 'active',
+          current_stage_key: 'vegetative',
+        }),
+        planting({
+          id: 'basil',
+          crop_slug: 'basil',
+          status: 'active',
+          current_stage_key: 'vegetative',
+        }),
+      ],
+      {
+        forecast: forecastFrom(APRIL_DATES, [
+          { frost_probability: 0.75, frost_band: 'high', temperature_min_c: -1 },
+        ]),
+      },
+    );
+    const { candidates } = generateCandidates(context);
+    const frost = candidates.filter((candidate) => candidate.family === 'frost.protect');
+
+    expect(frost).toHaveLength(1);
+    expect(frost[0]?.planting_id).toBe('basil');
+    expect(frost[0]?.slot_values['plant_name']).toBe('basil');
+    // The card cites the record it speaks from and no other, so the sentence
+    // stays one a curated record stands behind.
+    expect(frost[0]?.justification.crop_fields).toEqual([
+      'stages.vegetative.frost_tolerance_at_stage',
+    ]);
+  });
+
+  it('reads how sensitive a plant is at the stage it is standing on', async () => {
+    // Broccoli is a hardy crop that is only half hardy while it is still under
+    // its seed leaves, so at `sown` it needs covering and is still the more
+    // tolerant of the two. The tomato speaks.
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'broccoli',
+          crop_slug: 'broccoli',
+          status: 'active',
+          current_stage_key: 'sown',
+        }),
+        planting({
+          id: 'tomato',
+          crop_slug: 'cherry-tomato',
+          status: 'active',
+          current_stage_key: 'vegetative',
+        }),
+      ],
+      {
+        forecast: forecastFrom(APRIL_DATES, [
+          { frost_probability: 0.75, frost_band: 'high', temperature_min_c: -1 },
+        ]),
+      },
+    );
+    const { candidates } = generateCandidates(context);
+    const frost = candidates.filter((candidate) => candidate.family === 'frost.protect');
+
+    expect(frost).toHaveLength(1);
+    expect(frost[0]?.planting_id).toBe('tomato');
+  });
+
+  it('raises a card for each container, because one sheet covers one bed', async () => {
+    // The boundary is the fleece rather than the roof: a second bed is a second
+    // sheet and a second card, and it is the only boundary `container_label`
+    // can be filled from.
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'in-the-bed',
+          crop_slug: 'basil',
+          status: 'active',
+          current_stage_key: 'vegetative',
+        }),
+        planting({
+          id: 'in-the-pot',
+          crop_slug: 'basil',
+          container_id: 'pot',
+          status: 'active',
+          current_stage_key: 'vegetative',
+        }),
+      ],
+      {
+        forecast: forecastFrom(APRIL_DATES, [
+          { frost_probability: 0.75, frost_band: 'high', temperature_min_c: -1 },
+        ]),
+      },
+    );
+    const twoContainers = {
+      ...context,
+      space: {
+        ...context.space,
+        containers: [
+          ...context.space.containers,
+          {
+            id: 'pot',
+            kind: 'pot' as const,
+            label: 'the pot by the door',
+            depth_cm: 30,
+            volume_l: 20,
+            quantity: 1,
+          },
+        ],
+      },
+    };
+    const { candidates } = generateCandidates(twoContainers);
+    const frost = candidates.filter((candidate) => candidate.family === 'frost.protect');
+
+    expect(frost.map((candidate) => candidate.planting_id)).toEqual(['in-the-bed', 'in-the-pot']);
+  });
+
   it('keeps its per-night window, because the fleece comes off at dawn', async () => {
     // Unlike the heat interrupt beside it. A night is what kills, the fleece
     // comes off in the morning so the plants get light, and it goes back on the

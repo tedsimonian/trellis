@@ -322,11 +322,18 @@ function rejectForSettled(context: GenerationContext, candidate: TaskCandidate):
  *
  * The subject and not the planting, because a job is not always about one plant.
  * `jobSubjectKey` reads `JOB_SUBJECT_BY_FAMILY` and answers the plant for every
- * family but four, where it answers the crop in the container. One sheet of
+ * family but five: the crop in the container for the heat interrupt and the
+ * three waterings, and the container alone for the frost interrupt. One sheet of
  * shade cloth is one job however many sowings of that crop are standing under
  * it, and the plant the card happens to name can change as one batch finishes
  * and the next comes up. Keying on the plant let that change raise a second card
  * for cover that was already up.
+ *
+ * The frost key is coarser still, because a sheet of fleece does not ask what is
+ * under it and the card states no figure read off a crop. The plant it names is
+ * the least frost-tolerant one in the container that needs covering, which can
+ * change from night to night as stages move, so keying on the plant would have
+ * raised a second card for a bed already under one sheet.
  *
  * The three watering families joined them on 21 August 2026, and this check is
  * what settles the morning. A watering card states a depth over a container, so

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { cropInContainerKey, jobSubjectKey, plantingsOfTheCropInTheContainer } from './subject.js';
+import {
+  containerKey,
+  cropInContainerKey,
+  jobSubjectKey,
+  plantingsOfTheCropInTheContainer,
+} from './subject.js';
 import { outdoorSpaceNamed, planting } from './fixtures.test-helper.js';
 
 /**
@@ -34,6 +39,16 @@ describe('the key plants sharing one job over a container share', () => {
   });
 });
 
+describe('the key plants sharing one job over a whole container share', () => {
+  it('is the container alone, whatever crop is standing in it', () => {
+    const [april, may, pot, basil] = garden().plantings;
+
+    expect(containerKey(april!)).toBe(containerKey(may!));
+    expect(containerKey(april!)).toBe(containerKey(basil!));
+    expect(containerKey(april!)).not.toBe(containerKey(pot!));
+  });
+});
+
 describe('what one job is about', () => {
   it('is the plant for a family that speaks for one plant', () => {
     const space = garden();
@@ -42,12 +57,11 @@ describe('what one job is about', () => {
     expect(jobSubjectKey(space, 'radish-may', 'harvest')).toBe('radish-may');
   });
 
-  it('is the crop in the container for the two weather interrupts and the three waterings', () => {
+  it('is the crop in the container for the heat interrupt and the three waterings', () => {
     const space = garden();
 
     for (const family of [
       'heat.protect',
-      'frost.protect',
       'water.outdoor',
       'water.indoor',
       'water.greenhouse',
@@ -58,7 +72,26 @@ describe('what one job is about', () => {
       expect(jobSubjectKey(space, 'radish-april', family)).not.toBe(
         jobSubjectKey(space, 'radish-pot', family),
       );
+      // The crop is half of the key, so the basil beside the radish is a
+      // second job. That is the line the frost interrupt does not draw.
+      expect(jobSubjectKey(space, 'radish-april', family)).not.toBe(
+        jobSubjectKey(space, 'basil', family),
+      );
     }
+  });
+
+  it('is the container alone for the frost interrupt, across crops', () => {
+    const space = garden();
+
+    expect(jobSubjectKey(space, 'radish-april', 'frost.protect')).toBe(
+      jobSubjectKey(space, 'radish-may', 'frost.protect'),
+    );
+    expect(jobSubjectKey(space, 'radish-april', 'frost.protect')).toBe(
+      jobSubjectKey(space, 'basil', 'frost.protect'),
+    );
+    expect(jobSubjectKey(space, 'radish-april', 'frost.protect')).not.toBe(
+      jobSubjectKey(space, 'radish-pot', 'frost.protect'),
+    );
   });
 
   it('is the space where the job names no plant at all', () => {

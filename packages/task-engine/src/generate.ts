@@ -1,6 +1,7 @@
 import {
   BASE_URGENCY_BY_FAMILY,
   FROST_BAND_LOOKAHEAD_DAYS,
+  FROST_TOLERANCE_VALUES,
   GROWING_MEDIUM_NAMES,
   HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C,
   HEAT_RUN_LOOKAHEAD_DAYS,
@@ -64,7 +65,7 @@ import {
 } from './dates.js';
 import { dateOfFirstAutumnFrost } from './frost-anchor.js';
 import { acquireRuleId } from './supply.js';
-import { cropInContainerKey, plantingsOfTheCropInTheContainer } from './subject.js';
+import { containerKey, cropInContainerKey, plantingsOfTheCropInTheContainer } from './subject.js';
 import { shadeStandingUntil } from './shade.js';
 import { lastWateredAcross } from './watering.js';
 import {
@@ -1878,21 +1879,27 @@ function facesTheNight(context: GenerationContext, item: ResolvedPlanting): bool
 }
 
 /**
- * The plantings of one space, grouped as the two weather interrupts speak for
- * them: one group per crop per container.
+ * The plantings of one space, grouped as one job of a family speaks for them.
  *
- * `cropInContainerKey` in `subject.ts` is the grouping rule and says why the
- * crop is half of it. This is the forward reading of it; the validator reads the
- * same rule backward when it decides whether a card is already open.
+ * `subject.ts` holds the two keys and says which family folds on which: the heat
+ * interrupt and the three waterings on the crop in the container, because each
+ * card states a figure read off that crop's own record, and the frost interrupt
+ * on the container alone, because a sheet of fleece does not ask what is under
+ * it. This is the forward reading of those keys; the validator reads the same
+ * ones backward when it decides whether a card is already open.
  *
  * @param items - Every planting paired with its crop record, in the space's own
  *        order, which is what keeps the plant that speaks for a group stable.
- * @returns One group per crop per container, in first-seen order.
+ * @param keyOf - The grain, which is one of the two keys `subject.ts` exports.
+ * @returns One group per key, in first-seen order.
  */
-function coverGroups(items: readonly ResolvedPlanting[]): readonly (readonly ResolvedPlanting[])[] {
+function groupedBy(
+  items: readonly ResolvedPlanting[],
+  keyOf: (planting: Planting) => string,
+): readonly (readonly ResolvedPlanting[])[] {
   const groups = new Map<string, ResolvedPlanting[]>();
   for (const item of items) {
-    const key = cropInContainerKey(item.planting);
+    const key = keyOf(item.planting);
     const group = groups.get(key) ?? [];
     group.push(item);
     groups.set(key, group);
@@ -1906,12 +1913,16 @@ function needsFrostCover(context: GenerationContext, item: ResolvedPlanting): bo
 }
 
 /**
- * Frost protection: one card per crop in a container, not one per plant.
+ * Frost protection: one card per container, not one per crop and not one per
+ * plant.
  *
- * The fleece is one sheet. Throwing it over a bed covers every radish standing
- * in it, so nine plants under one cover is one job and the engine raised nine
- * cards for it. `WITHHOLDING_COST_BY_FAMILY` in the domain recorded that as a
- * grouping defect and named this as the fix.
+ * The fleece is one sheet and it does not ask what is under it. Throwing it over
+ * a bed covers the radish and the basil alike, so everything standing in one
+ * container facing one frosty night is one job.
+ * `WITHHOLDING_COST_BY_FAMILY` in the domain recorded the per-plant version as a
+ * grouping defect; 21 August 2026 took it the rest of the way, past the crop and
+ * on to the container. `the_container` in `JobSubject` argues the boundary,
+ * including why the structure over the container is not it.
  *
  * One card **per frosty night**, though, and that is unchanged: a night is what
  * kills, the fleece comes off in the morning so the plants get light, and it
@@ -1919,15 +1930,44 @@ function needsFrostCover(context: GenerationContext, item: ResolvedPlanting): bo
  * never across nights. Heat is the other way round and `ruleHeatProtect` says
  * why.
  *
- * The first plant of the group that needs covering speaks for it. Which one that
- * is decides nothing the gardener sees except the stage the justification cites,
- * because the card names the crop and the container rather than the plant.
+ * The least frost-tolerant plant that needs covering speaks for the container.
+ * See `frostSpeakerIn`.
  */
 function ruleFrostProtect(builder: Builder, items: readonly ResolvedPlanting[]): void {
-  for (const group of coverGroups(items)) {
-    const speaker = group.find((item) => needsFrostCover(builder.context, item));
-    if (speaker !== undefined) coverFirstFrostyNight(builder, speaker);
+  for (const group of groupedBy(items, containerKey)) {
+    const speaker = frostSpeakerIn(builder.context, group);
+    if (speaker !== null) coverFirstFrostyNight(builder, speaker);
   }
+}
+
+/**
+ * The plant that speaks for a container facing a frosty night, or null where
+ * nothing in it needs covering.
+ *
+ * The least frost-tolerant of them, read at the stage each one is standing on,
+ * and that is the whole of the choice: the card is that crop's own existing card
+ * rather than a sentence merged out of several. Nothing is averaged and nothing
+ * is invented; one curated record is chosen and it is the plant that would be
+ * lost first, so the cover the card asks for is enough for everything beside it.
+ *
+ * `FROST_TOLERANCE_VALUES` runs from most to least tolerant, so the furthest
+ * along it wins. A tie is settled by the space's own planting order, which is
+ * what keeps the plant a container's card names stable from night to night.
+ */
+function frostSpeakerIn(
+  context: GenerationContext,
+  group: readonly ResolvedPlanting[],
+): ResolvedPlanting | null {
+  let speaker: ResolvedPlanting | null = null;
+  let sensitivity = -1;
+  for (const item of group) {
+    if (!needsFrostCover(context, item)) continue;
+    const rank = FROST_TOLERANCE_VALUES.indexOf(frostToleranceAtStage(item.crop, item.planting));
+    if (rank <= sensitivity) continue;
+    speaker = item;
+    sensitivity = rank;
+  }
+  return speaker;
 }
 
 /**
@@ -2121,7 +2161,7 @@ function heatSpeakerIn(
  * on 21 August 2026.
  */
 function ruleHeatProtect(builder: Builder, items: readonly ResolvedPlanting[]): void {
-  for (const group of coverGroups(items)) {
+  for (const group of groupedBy(items, cropInContainerKey)) {
     const speaker = heatSpeakerIn(builder.context, group);
     if (speaker !== null) heatRunOver(builder, speaker, group);
   }
