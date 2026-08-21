@@ -1,4 +1,4 @@
-import type { PGlite } from '@electric-sql/pglite';
+import { types, type PGlite } from '@electric-sql/pglite';
 
 import type { EngineClient } from '../supabase.js';
 
@@ -133,11 +133,22 @@ function asPostgrest(row: Record<string, unknown>): Record<string, unknown> {
   );
 }
 
+/**
+ * A `date` as PostgREST hands one over, which is the day and nothing else.
+ *
+ * PGlite parses a `date` into a `Date` at midnight UTC, and `asPostgrest` above
+ * would then render it as a whole instant. PostgREST sends `YYYY-MM-DD`, which
+ * is what a garden day is and what every `date` schema in this package states,
+ * so the parser is switched off for that one type rather than the instant being
+ * trimmed afterwards: a value that is a day never becomes an instant at all.
+ */
+const DAY_STAYS_A_DAY = { [types.DATE]: (value: string): string => value };
+
 /** Runs one request. */
 async function run(db: PGlite, request: Request): Promise<Answer> {
   const order = request.order === null ? '' : ` ORDER BY ${request.table}.${request.order}`;
   const sql = `SELECT ${await selectList(db, request)} FROM ${request.table}${whereClause(request)}${order}`;
-  const found = await db.query<Record<string, unknown>>(sql);
+  const found = await db.query<Record<string, unknown>>(sql, [], { parsers: DAY_STAYS_A_DAY });
   return { data: found.rows.map(asPostgrest), error: null };
 }
 

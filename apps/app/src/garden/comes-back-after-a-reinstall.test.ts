@@ -1,17 +1,29 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { createProbeDatabase } from '@trellis/db';
 import {
+  defaultUnitPreferences,
   jobDoneOn,
   readinessMarkFor,
+  watersThePlant,
   withJobDone,
   withSupplyMark,
+  withWatering,
   type ClimateCell,
   type Forecast,
   type GardenSpace,
   type Planting,
   type SpacePurpose,
+  type StageKey,
 } from '@trellis/domain';
-import { oneTimeJobIsDone } from '@trellis/task-engine';
+import {
+  generateCandidates,
+  hardeningChain,
+  oneTimeJobIsDone,
+  plantingAfterHardeningDay,
+  projectedPlantingOut,
+  validateCandidates,
+  type GenerationContext,
+} from '@trellis/task-engine';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { loadSeason } from '../day/season';
@@ -26,7 +38,13 @@ import {
 } from '../onboarding/publish';
 import { plantingFor } from './add-planting';
 import { settleHandset, type ClaimSteps } from './claim';
-import { editsOwed, knownAfter, NOTHING_PUBLISHED, type GardenEdit } from './edits';
+import {
+  editsOwed,
+  knownAfter,
+  NOTHING_PUBLISHED,
+  type GardenEdit,
+  type PublishedAnswers,
+} from './edits';
 import { curatedCrop, gardenSpaceOf } from './garden.test-helper';
 import {
   accountNamesIn,
@@ -45,8 +63,10 @@ import {
   type EditWriteSteps,
   type EndPlantingCall,
   type SetContainerLabelCall,
+  type SetHardeningProgressCall,
   type SetPlantingCountCall,
   type SetPlantingCoverCall,
+  type SetPlantingWateredCall,
   type SetJobDoneCall,
   type SetSupplyMarkCall,
   type SetPlantingSownCall,
@@ -83,7 +103,7 @@ import {
  * the garden which came back can be added to. Nothing here restates a rule any
  * of them holds.
  *
- * **Twelve blocks.** A phone that has never seen the garden. A gardener who has
+ * **Thirteen blocks.** A phone that has never seen the garden. A gardener who has
  * none. A phone that already holds it. A phone holding somebody else's. A read
  * that did not happen, which must never look like a gardener with no garden.
  * A whole bed described after setting up, which is the one a gardener adds
@@ -95,9 +115,13 @@ import {
  * it, because nothing knew it when the row was written. What the gardener
  * calls a bed, which is the one answer that moves a column the phone recognises
  * the bed by, so the older name has to travel with it. What they already have
- * for a plant. And a job that only ever happens once being finished, which
+ * for a plant. A job that only ever happens once being finished, which
  * nothing but a send can establish either and which is what stops a stake
- * settled on one handset being asked for again on the next.
+ * settled on one handset being asked for again on the next. And what the
+ * gardener did on the day, which is the day a plant got water and how far its
+ * hardening-off run has come: the two answers that are counted rather than
+ * settled, and the block that counts the mornings a card is handed over on
+ * either side of a reinstall rather than only reading the column back.
  *
  * The garden set up with no network at all is deliberately not here. That
  * garden never reached the database, so no read can find it, and catching it up
@@ -133,6 +157,42 @@ const THE_DAY_IT_WENT_IN = '2026-08-16';
 
 /** A day well before that, for the answer given about work already behind them. */
 const A_FORTNIGHT_BEFORE = '2026-08-02';
+
+/** The day the seed went in, for a plant that is up and growing by today. */
+const GROWING_SINCE = '2026-07-20';
+
+/** Where a plant that is up and growing stands, which is where radish wants water. */
+const GROWING_STAGE: StageKey = 'vegetative';
+
+/** The day before today, which is when the gardener says they watered. */
+const THE_DAY_IT_GOT_WATER = '2026-08-17';
+
+/**
+ * How many mornings a card is counted over.
+ *
+ * The whole of radish's own cadence, which is three days at every stage that
+ * wants water at all, so the run covers both the mornings a record holds the
+ * card back and the morning it is due again.
+ */
+const MORNINGS_COUNTED = 3;
+
+/** The two mornings the record covers, which is that cadence less the day it is due. */
+const MORNINGS_HELD = ['2026-08-18', '2026-08-19'];
+
+/** The morning the plant is due again, which is three days after it got water. */
+const THE_MORNING_IT_IS_DUE = '2026-08-20';
+
+/** One day, for stepping a morning at a time. */
+const MS_PER_DAY = 86_400_000;
+
+/** How many characters of an ISO instant are its calendar date. */
+const ISO_DATE_LENGTH = 10;
+
+/** How many days of the hardening-off run the gardener had done before the reinstall. */
+const DAYS_OF_THE_RUN_DONE = 4;
+
+/** The whole run, which is what every transplanted record states. */
+const A_FORTNIGHT = 14;
 
 /** A real derived cell and a real recorded forecast, taken off the seeded season. */
 const CELL: ClimateCell = loadSeason().climate;
@@ -290,6 +350,37 @@ function setJobDoneOver(db: ProbeDatabase): SetJobDoneCall {
   };
 }
 
+/**
+ * `set_planting_watered`, called the way the phone calls it.
+ *
+ * A `date`, like the call above it: the day the gardener says they watered
+ * travels as itself.
+ */
+function setWateredOver(db: ProbeDatabase): SetPlantingWateredCall {
+  return async (plantingId, on) => {
+    await db.query(`SELECT set_planting_watered($1::uuid, $2::date);`, [plantingId, on]);
+    return { error: null };
+  };
+}
+
+/**
+ * `set_hardening_progress`, called the way the phone calls it.
+ *
+ * The count that stands and the day it reached, together. The count is bound as
+ * text and cast, because the query layer binds every parameter as text and
+ * Postgres reads a number only once it is told to.
+ */
+function setHardenedOver(db: ProbeDatabase): SetHardeningProgressCall {
+  return async (plantingId, days, on) => {
+    await db.query(`SELECT set_hardening_progress($1::uuid, $2::text::smallint, $3::date);`, [
+      plantingId,
+      String(days),
+      on,
+    ]);
+    return { error: null };
+  };
+}
+
 /** `end_planting`, called the way the phone calls it. */
 function setEndedOver(db: ProbeDatabase): EndPlantingCall {
   return async (plantingId, status, endedAt) => {
@@ -366,6 +457,9 @@ const SPACES_SQL = `
                      'started_at', p.started_at,
                      'planting_year_index', p.planting_year_index,
                      'raised_under_cover', p.raised_under_cover,
+                     'last_watered_on', p.last_watered_on,
+                     'hardening_off_days_done', p.hardening_off_days_done,
+                     'last_hardened_off_on', p.last_hardened_off_on,
                      'crops', jsonb_build_object('slug', k.slug),
                      'planting_supply_marks',
                        coalesce((SELECT jsonb_agg(jsonb_build_object(
@@ -730,6 +824,8 @@ function unreachable(device: Device): EditWriteSteps {
     setCover: refused,
     setMark: refused,
     setJobDone: refused,
+    setWatered: refused,
+    setHardened: refused,
     setEnded: refused,
   };
 }
@@ -788,6 +884,8 @@ function editStepsOver(db: ProbeDatabase, device: Device): EditWriteSteps {
     setCover: setCoverOver(db),
     setMark: setMarkOver(db),
     setJobDone: setJobDoneOver(db),
+    setWatered: setWateredOver(db),
+    setHardened: setHardenedOver(db),
     setEnded: setEndedOver(db),
   };
 }
@@ -908,6 +1006,105 @@ async function settleJob(
     edits: owed,
   });
   return { held, sent };
+}
+
+/**
+ * The same bed once the seed went in and the plant is up and growing.
+ *
+ * Both answers below need one. A watering card is only ever offered for a plant
+ * in the ground, and `plantingAfterHardeningDay` refuses to count a day onto
+ * anything that is not `active`, so a bed of chosen-but-unsown plants is a
+ * garden neither answer can happen in.
+ *
+ * @param space - The bed as setting up wrote it.
+ * @returns The same bed with its plants growing.
+ */
+function growingIn(space: GardenSpace): GardenSpace {
+  return {
+    ...space,
+    plantings: space.plantings.map((one) => ({
+      ...one,
+      status: 'active' as const,
+      started_on: GROWING_SINCE,
+      current_stage_key: GROWING_STAGE,
+      stage_entered_on: GROWING_SINCE,
+    })),
+  };
+}
+
+/**
+ * Every morning the real engine hands this bed a watering card, over the run of
+ * days the crop's own cadence covers.
+ *
+ * The days rather than the cards, because the days are the claim: what the
+ * gardener is asked, and on which mornings. The context is assembled here rather
+ * than fetched, which is what `GenerationContext` is for: nothing is stood in
+ * for except the clock, which the engine takes as an argument everywhere by
+ * design. `watersThePlant` is the domain's own reader of which families these
+ * are, so a fourth watering family is counted here without this file being told
+ * about it.
+ *
+ * @param space - The bed, as the device or the read holds it.
+ * @param from - The first morning counted, as `YYYY-MM-DD`.
+ * @returns The mornings a card was handed over, in order.
+ */
+function wateringMorningsOver(space: GardenSpace, from: string): readonly string[] {
+  const asked: string[] = [];
+  for (let day = 0; day < MORNINGS_COUNTED; day += 1) {
+    const date = new Date(Date.parse(`${from}T00:00:00Z`) + day * MS_PER_DAY)
+      .toISOString()
+      .slice(0, ISO_DATE_LENGTH);
+    const context: GenerationContext = {
+      at: new Date(`${date}T09:00:00.000Z`),
+      units: defaultUnitPreferences('US'),
+      space,
+      crops: CROPS,
+      climate: CELL,
+      forecast: FORECAST,
+      timeBudget: TIME_BUDGET,
+      openTasks: [],
+      unanswered: [],
+      releasedToday: 0,
+      releasedThisWeek: 0,
+    };
+    const { validated } = validateCandidates(context, generateCandidates(context).candidates);
+    if (validated.some((candidate) => watersThePlant(candidate.family))) asked.push(date);
+  }
+  return asked;
+}
+
+/**
+ * The gardener answering, all the way to the account, whatever the answer was.
+ *
+ * The app's own modules and nothing else: `editsOwed` is what notices the
+ * account has not heard it and `publishEdits` is the send. It refuses a run the
+ * account did not take whole, because a case that silently sent nothing would
+ * pass a reinstall assertion for the wrong reason.
+ *
+ * @param device - The handset the answer is given on.
+ * @param before - The garden as the account already holds it.
+ * @param after - The garden with the answer folded in.
+ * @returns What reached the account, and what it is now known to hold.
+ */
+async function publishOwed(
+  device: Device,
+  before: readonly GardenSpace[],
+  after: readonly GardenSpace[],
+  known: PublishedAnswers,
+): Promise<{ readonly sent: readonly GardenEdit[]; readonly known: PublishedAnswers }> {
+  const owed = editsOwed(after, known);
+  const sent = await publishEdits(editStepsOver(db, device), {
+    spaces: [...after],
+    cellKey: CELL.cell_key,
+    edits: owed,
+  });
+  if (sent.length !== owed.length) {
+    throw new Error(
+      `The account took ${String(sent.length)} of ${String(owed.length)} answers: ` +
+        `${owed.map((edit) => edit.kind).join(', ')}.`,
+    );
+  }
+  return { sent, known: knownAfter([...before], known, sent) };
 }
 
 beforeAll(async () => {
@@ -1797,6 +1994,219 @@ describe('a job that only ever happens once', () => {
     expect(restored.plantings.map((held) => oneTimeJobIsDone(held, 'support'))).toStrictEqual([
       false,
     ]);
+  });
+});
+
+describe('what the gardener did on the day', () => {
+  beforeAll(async () => {
+    // Every garden the cases above wrote is put behind its gardener, for the
+    // reason the seeded ones were: none of it is this case's, and a
+    // whole-garden read finds every space a gardener owns.
+    await db.exec(`RESET ROLE;`);
+    await db.exec(`UPDATE garden_spaces SET archived_at = now() WHERE archived_at IS NULL;`);
+  });
+
+  it('does not ask for water again on the phone that reads the garden fresh', async () => {
+    // The gap `0031_what_the_gardener_did_on_the_day.sql` closes, and it is the
+    // same gap the two answers above closed. Both watering rules hold the next
+    // card back while the plant was watered fewer days ago than its own stage's
+    // cadence, and both read `last_watered_on`; a day kept only on the handset
+    // put the card back on the list the first morning after a reinstall,
+    // whatever the gardener had done the day before.
+    await signIn(db, gardenerA);
+    const chosen = spaceOf('space-watered', 'The bed that was watered yesterday');
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, chosen);
+
+    // The seed goes in and the plant grows, through the app's own publish rather
+    // than by writing rows: this is the road the Garden tab already walks.
+    const grown = growingIn(chosen);
+    const sown = await publishOwed(phone, [chosen], [grown], NOTHING_PUBLISHED);
+
+    // What the gardener is handed before they answer anything, which is the
+    // control: a card that never appears would prove nothing about a fix.
+    // Every morning of the crop's own cadence, because nothing has been said.
+    expect(wateringMorningsOver(grown, TODAY)).toStrictEqual([
+      ...MORNINGS_HELD,
+      THE_MORNING_IT_IS_DUE,
+    ]);
+
+    const drunk: GardenSpace = {
+      ...grown,
+      plantings: grown.plantings.map((one) => withWatering(one, THE_DAY_IT_GOT_WATER)),
+    };
+    const answered = await publishOwed(phone, [grown], [drunk], sown.known);
+    expect(answered.sent.map((edit) => edit.kind)).toStrictEqual(['watered']);
+
+    phone.reinstall();
+    expect(await settleHandset(phone.claim, gardenerA)).toBe('kept');
+    const restored = await restoredSpace(chosen.name);
+    expect(restored.plantings.map((held) => held.last_watered_on)).toStrictEqual([
+      THE_DAY_IT_GOT_WATER,
+    ]);
+
+    // The rules themselves, over the garden the read produced rather than over
+    // the one the answer was folded into. That is the whole defect: the fold is
+    // on the device and this garden has never been on one. The two mornings the
+    // cadence covers are silent, and the card comes back on the morning the
+    // plant is really due rather than never.
+    expect(wateringMorningsOver(restored, TODAY)).toStrictEqual([THE_MORNING_IT_IS_DUE]);
+  });
+
+  it('asks for water again when the answer never left the handset', async () => {
+    // The failure the send exists to stop, proved rather than described. The
+    // gardener waters with no signal at all: the fold stands on their own
+    // garden, so this handset holds the card back, and the account hears
+    // nothing. A second handset then loads the garden fresh, with no fold of its
+    // own anywhere in it, and is handed the card back the next morning.
+    await signIn(db, gardenerA);
+    const chosen = spaceOf('space-watered-offline', 'The bed watered with no signal');
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, chosen);
+
+    const grown = growingIn(chosen);
+    const sown = await publishOwed(phone, [chosen], [grown], NOTHING_PUBLISHED);
+
+    const drunk: GardenSpace = {
+      ...grown,
+      plantings: grown.plantings.map((one) => withWatering(one, THE_DAY_IT_GOT_WATER)),
+    };
+    const owed = editsOwed([drunk], sown.known);
+    expect(owed.map((edit) => edit.kind)).toStrictEqual(['watered']);
+    const sent = await publishEdits(unreachable(phone), {
+      spaces: [drunk],
+      cellKey: CELL.cell_key,
+      edits: owed,
+    });
+    expect(sent).toStrictEqual([]);
+
+    // The gardener's own garden keeps the answer whatever the network did, which
+    // is the decision this file holds: a send that did not land leaves the fold
+    // standing and the answer owed, so nobody is asked twice on the handset they
+    // answered on merely because they were out of signal.
+    expect(wateringMorningsOver(drunk, TODAY)).toStrictEqual([THE_MORNING_IT_IS_DUE]);
+
+    phone.reinstall();
+    expect(await settleHandset(phone.claim, gardenerA)).toBe('kept');
+    const restored = await restoredSpace(chosen.name);
+    expect(restored.plantings.map((one) => one.last_watered_on)).toStrictEqual([undefined]);
+    expect(wateringMorningsOver(restored, TODAY)).toStrictEqual([
+      ...MORNINGS_HELD,
+      THE_MORNING_IT_IS_DUE,
+    ]);
+  });
+
+  it('keeps the day the plant got water, not the day the read ran', async () => {
+    // A watering answered after its window has closed is asked which day it
+    // happened on, and that is the day the cadence has to be counted from. A
+    // read that handed back the day it heard would hold the next card for three
+    // days the plant never had.
+    await signIn(db, gardenerA);
+    const chosen = spaceOf('space-watered-late', 'The bed watered a fortnight ago');
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, chosen);
+
+    const grown = growingIn(chosen);
+    const sown = await publishOwed(phone, [chosen], [grown], NOTHING_PUBLISHED);
+    const drunk: GardenSpace = {
+      ...grown,
+      plantings: grown.plantings.map((one) => withWatering(one, A_FORTNIGHT_BEFORE)),
+    };
+    await publishOwed(phone, [grown], [drunk], sown.known);
+
+    phone.reinstall();
+    expect(await settleHandset(phone.claim, gardenerA)).toBe('kept');
+    const restored = await restoredSpace(chosen.name);
+    expect(restored.plantings.map((held) => held.last_watered_on)).toStrictEqual([
+      A_FORTNIGHT_BEFORE,
+    ]);
+    // And the card is still asked for every morning, because a fortnight is
+    // longer than any cadence this crop states. The day travelled; a hold the
+    // day does not earn did not come with it.
+    expect(wateringMorningsOver(restored, TODAY)).toStrictEqual([
+      ...MORNINGS_HELD,
+      THE_MORNING_IT_IS_DUE,
+    ]);
+  });
+
+  it('leaves a plant nobody has watered saying nothing', async () => {
+    // The other half, and it is what keeps every garden written before this
+    // column safe: null is a plant that has never been watered, which is the
+    // normal state on day one and is what `waterOutdoorHold` reads as "nobody
+    // has said" rather than as "watered long ago".
+    await signIn(db, gardenerA);
+    const chosen = spaceOf('space-unwatered', 'The bed nobody has watered');
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, chosen);
+
+    phone.reinstall();
+    expect(await settleHandset(phone.claim, gardenerA)).toBe('kept');
+    const restored = await restoredSpace(chosen.name);
+    expect(restored.plantings.map((held) => held.last_watered_on)).toStrictEqual([undefined]);
+  });
+
+  it('resumes a hardening-off run at the next day rather than restarting it', async () => {
+    // The second half of the same defect, and the more expensive one. The run is
+    // a graduated fortnight, `hardeningChain` reads the count and the day off
+    // the plant, and `plantOutDayFor` dates the move into the ground from what
+    // is left of it. A count that came back zero asked for the whole fortnight
+    // again and pushed planting out fourteen days later than the garden was.
+    await signIn(db, gardenerA);
+    const chosen = spaceOf('space-hardening', 'The bed part way through its run');
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, chosen);
+
+    const grown = growingIn(chosen);
+    const sown = await publishOwed(phone, [chosen], [grown], NOTHING_PUBLISHED);
+
+    // Four days of the run, one card a day, answered the way the gardener
+    // answers them: `plantingAfterHardeningDay` is the engine's own move and
+    // `season/worked.ts` is what calls it on the phone.
+    const days = ['2026-08-13', '2026-08-14', '2026-08-15', '2026-08-16'];
+    expect(days).toHaveLength(DAYS_OF_THE_RUN_DONE);
+    const partway: GardenSpace = {
+      ...grown,
+      plantings: grown.plantings.map((one) =>
+        days.reduce((carried, day) => plantingAfterHardeningDay(carried, day), one),
+      ),
+    };
+    const answered = await publishOwed(phone, [grown], [partway], sown.known);
+    expect(answered.sent.map((edit) => edit.kind)).toStrictEqual(['hardened']);
+
+    phone.reinstall();
+    expect(await settleHandset(phone.claim, gardenerA)).toBe('kept');
+    const restored = await restoredSpace(chosen.name);
+
+    // Neither restarted nor skipped ahead: the run stands exactly where the
+    // gardener left it, and the next card is day five of fourteen.
+    const chain = hardeningChain(restored.plantings);
+    expect(chain.daysDone).toBe(DAYS_OF_THE_RUN_DONE);
+    expect(chain.lastStepOn).toStrictEqual(new Date(`${days.at(-1) ?? ''}T00:00:00.000Z`));
+
+    // And the day the plants can go out moves by the days that are left rather
+    // than by the whole fortnight, which is the figure the card states.
+    const stepsLeft = A_FORTNIGHT - DAYS_OF_THE_RUN_DONE;
+    const at = new Date(`${TODAY}T00:00:00.000Z`);
+    expect(projectedPlantingOut(at, at, stepsLeft)).toStrictEqual(
+      new Date(Date.parse(`${TODAY}T00:00:00.000Z`) + stepsLeft * MS_PER_DAY),
+    );
+  });
+
+  it('leaves a run nobody has begun saying nothing', async () => {
+    // The other half again, and it is the pair the check constraint states: a
+    // run that has not begun is zero days done and no day at all, which is what
+    // every planting is written into the account as.
+    await signIn(db, gardenerA);
+    const chosen = spaceOf('space-unhardened', 'The bed whose run has not started');
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, chosen);
+
+    phone.reinstall();
+    expect(await settleHandset(phone.claim, gardenerA)).toBe('kept');
+    const restored = await restoredSpace(chosen.name);
+    expect(restored.plantings.map((held) => held.hardening_off_days_done)).toStrictEqual([0]);
+    expect(restored.plantings.map((held) => held.last_hardened_off_on)).toStrictEqual([undefined]);
+    expect(hardeningChain(restored.plantings).daysDone).toBe(0);
   });
 });
 

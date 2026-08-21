@@ -204,6 +204,18 @@ export interface PlantingColumns {
   readonly stage_entered_at: string;
   readonly planting_year_index: number;
   readonly status: string;
+  /**
+   * The day this planting was last watered, or null where nobody has said.
+   *
+   * A calendar day rather than an instant, because the column is a `date`: both
+   * watering rules count from a garden day, so there is no instant here for a
+   * timezone to move. The same is true of the day beside it below.
+   */
+  readonly last_watered_on: string | null;
+  /** How many days of the hardening-off run the gardener has confirmed. */
+  readonly hardening_off_days_done: number;
+  /** The day the most recent of them was confirmed, or null where none has been. */
+  readonly last_hardened_off_on: string | null;
 }
 
 /**
@@ -251,6 +263,9 @@ export function plantingColumns(planting: Planting, record: CropRecord): Plantin
     stage_entered_at: instantFor(planting.stage_entered_on),
     planting_year_index: planting.planting_year_index,
     status: planting.status,
+    last_watered_on: planting.last_watered_on ?? null,
+    hardening_off_days_done: planting.hardening_off_days_done,
+    last_hardened_off_on: planting.last_hardened_off_on ?? null,
   };
 }
 
@@ -614,10 +629,9 @@ export function newPlanting(input: NewPlantingInput): NewPlantingInSpace {
  * anything a test in either file could see. `garden.test.ts` round-trips one.
  *
  * `apps/engine/src/read/space.ts` reads the same tables and is deliberately not
- * this. It reads with the engine's own role rather than the gardener's, it
- * joins the task history for three fields no column holds yet, and it turns the
- * two planting timestamps into calendar days in the garden's own timezone with
- * `Intl`, which Hermes does not ship on every platform. The two agree on the
+ * this. It reads with the engine's own role rather than the gardener's, and it
+ * turns the two planting timestamps into calendar days in the garden's own
+ * timezone with `Intl`, which Hermes does not ship on every platform. The two agree on the
  * day because of the convention `MIDDAY_UTC` above states: a planting's day is
  * stamped at noon UTC, so the UTC date of the instant is the day that was
  * written, everywhere.
@@ -653,6 +667,18 @@ export const heldPlantingSchema = z.object({
   planting_year_index: z.number().int(),
   /** Null on every planting written before the column existed, which is an answer. */
   raised_under_cover: z.boolean().nullable(),
+  /**
+   * The day this plant was last watered, or null where it never has been.
+   *
+   * A `date` column, so it comes back as the `YYYY-MM-DD` the domain already
+   * states and nothing here converts it. The two planting timestamps above are
+   * `timestamptz` and do need `dayOf`; see `0031_what_the_gardener_did_on_the_day.sql`.
+   */
+  last_watered_on: z.string().nullable(),
+  /** How many days of the hardening-off run the gardener has confirmed. */
+  hardening_off_days_done: z.number().int(),
+  /** The day the most recent of them was confirmed, or null where none has been. */
+  last_hardened_off_on: z.string().nullable(),
   /**
    * The embedded `planting_supply_marks` rows, which PostgREST hands over as an
    * array.
@@ -838,24 +864,28 @@ function containerFrom(row: z.infer<typeof heldContainerSchema>): unknown {
 /**
  * One planting, as the domain states it.
  *
- * Three fields have no column to come back from. `hardening_off_days_done`,
- * `last_hardened_off_on` and `last_watered_on` are all things a gardener answers
- * on the day, and the slice that first writes a planting at run time is where
- * their columns arrive; `plantingSchema` says so on each of them. They take the
- * domain's own defaults here rather than being guessed at, which means a run of
- * hardening off starts again after a reinstall and says so.
+ * **Every field a planting carries comes back, and five of them arrived late.**
  *
- * `supply_marks` was the fourth until 20 August 2026. It has a table of its own
- * now, and it had to: the acquisition family refuses to raise a job for a supply
- * marked `have_it`, so a mark that did not come back would put every seed job
- * the gardener had already dealt with back on their list the day they signed in
- * on another handset.
+ * `supply_marks` was the first, on 20 August 2026, and it had to be: the
+ * acquisition family refuses to raise a job for a supply marked `have_it`, so a
+ * mark that did not come back would put every seed job the gardener had already
+ * dealt with back on their list the day they signed in on another handset.
  *
- * `jobs_done` was the fifth until 21 August 2026, and it came back for the same
- * reason: the validator refuses a candidate of a `once_per_planting` family the
- * plant already records, so a stake that did not come back would be asked for
- * again on the next handset and again after a reinstall. It gets the embedded
- * select `supply_marks` gets, and `done_on` is the day the work happened.
+ * `jobs_done` was the second, on 21 August, for the same reason: the validator
+ * refuses a candidate of a `once_per_planting` family the plant already records,
+ * so a stake that did not come back would be asked for again on the next handset
+ * and again after a reinstall. Each has a table of its own and an embedded
+ * select; `done_on` is the day the work happened.
+ *
+ * `last_watered_on`, `hardening_off_days_done` and `last_hardened_off_on` are
+ * the last three, and each is a column on the planting rather than a table,
+ * because each is one fact about the plant rather than an answer per key. Both
+ * watering rules read the first and hold the next card back until the stage
+ * cadence has passed, and `hardeningChain` reads the other two and decides both
+ * the next day of the run and the day the plants can go out. Until
+ * `0031_what_the_gardener_did_on_the_day.sql` there was no column to come back
+ * from: a gardener who reinstalled mid-season was asked to water everything on
+ * the first morning back, and a fortnight of hardening off started again.
  */
 function plantingFrom(row: z.infer<typeof heldPlantingSchema>): unknown {
   return {
@@ -868,9 +898,12 @@ function plantingFrom(row: z.infer<typeof heldPlantingSchema>): unknown {
     current_stage_key: row.current_stage_key,
     stage_entered_on: dayOf(row.stage_entered_at),
     planting_year_index: row.planting_year_index,
+    hardening_off_days_done: row.hardening_off_days_done,
     ...optional('cultivar', row.cultivar),
     ...optional('raised_under_cover', row.raised_under_cover),
     ...optional('started_on', row.started_at === null ? null : dayOf(row.started_at)),
+    ...optional('last_watered_on', row.last_watered_on),
+    ...optional('last_hardened_off_on', row.last_hardened_off_on),
     supply_marks: row.planting_supply_marks.map((held) => ({
       supply: held.supply,
       mark: held.mark,

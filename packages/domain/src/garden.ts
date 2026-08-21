@@ -460,11 +460,10 @@ export const plantingSchema = z.strictObject({
    *
    * Zero is the normal state and means the run has not begun.
    *
-   * Its database column arrives with the slice that first writes a planting at
-   * run time, which is where `last_watered_on` is waiting too. `supply_marks`
-   * left that queue on 20 August 2026, because the acquisition family reads it
-   * and a mark the handset lost put every job the gardener had closed back on
-   * their list; see `0028_what_the_gardener_already_has.sql`.
+   * `plantings.hardening_off_days_done` is where it lives, as of
+   * `0031_what_the_gardener_did_on_the_day.sql`, and the count and the day below
+   * it move together: a check constraint refuses one without the other, because
+   * a run that has begun and records no day could count the same day twice.
    */
   hardening_off_days_done: z.number().int().nonnegative().default(0),
   /**
@@ -483,6 +482,12 @@ export const plantingSchema = z.strictObject({
    * When this planting was last watered, as a calendar date. Absent means it
    * has never been watered, which for a sown-but-not-germinated planting is the
    * normal state on day one.
+   *
+   * `plantings.last_watered_on` is where it lives, as of
+   * `0031_what_the_gardener_did_on_the_day.sql`. Both watering rules hold the
+   * next card back on it and it had no column until that day, so a gardener who
+   * reinstalled mid-season was asked to water everything on the first morning
+   * back whatever they had done.
    */
   last_watered_on: z
     .string()
@@ -610,10 +615,10 @@ export function withJobDone(planting: Planting, templateId: string, on: string):
  * with. That is the same guard `plantingAfterHardeningDay` makes and for the
  * same reason: an answer log replayed in any order lands on one day.
  *
- * It is also what the server already derives. `historyFrom` in
- * `apps/engine/src/read/history.ts` takes the greatest `effective_at` per
- * planting over the watering families, which is this rule read off the database
- * instead of off the device.
+ * It is also the rule the account keeps. `set_planting_watered` in
+ * `0031_what_the_gardener_did_on_the_day.sql` moves `plantings.last_watered_on`
+ * forward and never back, so a handset that is behind cannot pull the record
+ * backwards on a garden another one has already answered for.
  *
  * @param planting - The planting the day sits on.
  * @param on - The day the gardener says they watered, as a calendar date.

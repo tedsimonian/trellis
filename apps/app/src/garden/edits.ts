@@ -45,8 +45,8 @@ import type {
  * into the season and all this module sees is the stage the planting stands on.
  * See `0026_what_a_plant_looks_like.sql`.
  *
- * A job that only ever happens once being finished is the last of them, and it
- * came by that same road again. Driving a stake in changes nothing a rule reads, so
+ * A job that only ever happens once being finished is the seventh, and it came
+ * by that same road again. Driving a stake in changes nothing a rule reads, so
  * the record on the plant is the only thing that stops the card coming back
  * every seven days; `season/once.ts` folds it into the season and all this
  * module sees is the row it left on the planting. Until it reached the account a
@@ -54,6 +54,16 @@ import type {
  * reinstall, which is the same defect a supply mark had before
  * `0028_what_the_gardener_already_has.sql`. See
  * `0030_a_job_done_once_stays_done.sql`.
+ *
+ * **What the gardener did on the day is the last of them, and it is two
+ * answers.** The day a plant got water is what both watering rules hold the next
+ * card back on, and how far a hardening-off run has come is what decides the
+ * next day of it and the day the plants can go out. `season/watered.ts` and
+ * `season/worked.ts` fold each into the season and all this module sees is what
+ * they left on the planting. Until they reached the account a gardener who
+ * reinstalled mid-season was asked to water everything on the first morning back
+ * and to start a fortnight of hardening off again. See
+ * `0031_what_the_gardener_did_on_the_day.sql`.
  *
  * **A change is a value that moved, never a value that appeared.** A bed or a
  * plant the app has not seen before was written whole by the flow that added it,
@@ -211,6 +221,45 @@ export type GardenEdit =
       readonly on: string;
     }
   | {
+      readonly kind: 'watered';
+      /** The space the plant stands in, which is what names the row. */
+      readonly spaceId: string;
+      /** The one plant that was watered, and never a group. */
+      readonly plantingId: string;
+      /**
+       * The day the plant got water, as `YYYY-MM-DD`.
+       *
+       * The gardener's own answer and never the day the request left, which is
+       * the same day `season/watered.ts` already folded into their own garden.
+       * The latest day stands, because the field answers "how long has it been".
+       */
+      readonly on: string;
+    }
+  | {
+      readonly kind: 'hardened';
+      /** The space the plant stands in, which is what names the row. */
+      readonly spaceId: string;
+      /** The one plant the run is about, and never a group. */
+      readonly plantingId: string;
+      /**
+       * How many days of the run the gardener has confirmed, in all.
+       *
+       * The count that stands rather than a day to add on. The device folds the
+       * whole answer log, so it knows the settled figure; sending an increment
+       * would leave the account a day behind for the rest of the run the first
+       * time one send did not land, with nothing able to notice.
+       */
+      readonly days: number;
+      /**
+       * The day the most recent of them was confirmed, as `YYYY-MM-DD`.
+       *
+       * Paired with the count, because a run that has begun and says no day
+       * could count the same day twice. `plantingAfterHardeningDay` writes both
+       * or neither, and the column pair says so.
+       */
+      readonly on: string;
+    }
+  | {
       readonly kind: 'stage';
       /** The space the plant stands in, which is what names the row. */
       readonly spaceId: string;
@@ -310,6 +359,32 @@ export interface PublishedAnswers extends GardenAnswers {
    */
   readonly jobsDone: Readonly<Record<string, string>>;
   /**
+   * The day each plant is known to have last been watered, where anything knows.
+   *
+   * Never taken from the garden, only from a send that landed, for the reason
+   * the marks above are not: a planting is written into the account watered on
+   * no day, whichever flow wrote it, so the account holding a day is something
+   * only a send can establish.
+   *
+   * The latest day stands rather than the first. Watering happens again, so a
+   * later answer replaces an earlier one on both sides; see `withWatering` in
+   * the domain and `set_planting_watered` in
+   * `0031_what_the_gardener_did_on_the_day.sql`.
+   */
+  readonly watered: Readonly<Record<string, string>>;
+  /**
+   * How many days of its hardening-off run each plant is known to have done.
+   *
+   * Never taken from the garden, only from a send that landed, for the reason
+   * the day above is not: every planting is written into the account with none
+   * of the run done, whichever flow wrote it.
+   *
+   * The count and not the day, because the count is what the send carries and
+   * what the account guards on. The two move together on the device, so a count
+   * the account already holds owes no day either.
+   */
+  readonly hardened: Readonly<Record<string, number>>;
+  /**
    * Which of the three terminal values each plant is known to have ended at.
    *
    * Never taken from the garden, only from a send that landed, for the reason
@@ -365,6 +440,8 @@ export const NOTHING_PUBLISHED: PublishedAnswers = {
   stages: {},
   marks: {},
   jobsDone: {},
+  watered: {},
+  hardened: {},
   endings: {},
 };
 
@@ -665,6 +742,65 @@ function jobsDoneOwed(
 }
 
 /**
+ * The day this plant was last watered, where the account has not heard it.
+ *
+ * Nothing for a plant that has never been watered, which is every plant until
+ * the gardener answers a watering card Done. `season/watered.ts` is what puts
+ * the day on the plant.
+ *
+ * Never taken as read from the garden, for the reason a supply mark is not: a
+ * planting is written into the account watered on no day, so the account holding
+ * one is something only a send establishes.
+ *
+ * The day the account already holds owes nothing further, and any other day is
+ * owed. The device only ever moves this forward, so "any other day" is always a
+ * later one; `set_planting_watered` refuses an earlier one anyway.
+ *
+ * @param space - The space it stands in.
+ * @param planting - The plant, which is the record the answer lives on.
+ * @param known - What the account is known to hold.
+ * @returns The edit, or null.
+ */
+function wateredOwed(
+  space: GardenSpace,
+  planting: Planting,
+  known: PublishedAnswers,
+): GardenEdit | null {
+  const on = planting.last_watered_on;
+  if (on === undefined || known.watered[planting.id] === on) return null;
+  return { kind: 'watered', spaceId: space.id, plantingId: planting.id, on };
+}
+
+/**
+ * How far this plant's hardening-off run has got, where the account is behind.
+ *
+ * Nothing for a run that has not begun, which is every plant until the gardener
+ * answers the first day of it. `season/worked.ts` is what counts a day onto the
+ * plant, through `plantingAfterHardeningDay`.
+ *
+ * The count is what is compared, because the count is what the send carries and
+ * what the account guards on. A plant carrying a count and no day is a pair the
+ * domain cannot write and the column pair refuses, so it is owed nothing rather
+ * than sent half an answer.
+ *
+ * @param space - The space it stands in.
+ * @param planting - The plant, which is the record the run lives on.
+ * @param known - What the account is known to hold.
+ * @returns The edit, or null.
+ */
+function hardeningOwed(
+  space: GardenSpace,
+  planting: Planting,
+  known: PublishedAnswers,
+): GardenEdit | null {
+  const days = planting.hardening_off_days_done;
+  const on = planting.last_hardened_off_on;
+  if (days === 0 || on === undefined) return null;
+  if (known.hardened[planting.id] === days) return null;
+  return { kind: 'hardened', spaceId: space.id, plantingId: planting.id, days, on };
+}
+
+/**
  * The ending this plant owes the account, or nothing.
  *
  * Only a plant that is really over, which is one of the three terminal values
@@ -698,16 +834,18 @@ function endedOwed(
 
 /**
  * What one plant owes: the seed going in, where it went, how far it has got,
- * the count, what the gardener already has, and each job that is finished for
- * good.
+ * the count, what the gardener already has, each job that is finished for good,
+ * the day it was last watered, and how far its hardening-off run has come.
  *
  * The seed first, because it is the thing that happened; where it went beside
  * it, because the same answer establishes both; the stage after them, because
  * the account refuses a stage on a plant it still holds as only chosen, so the
- * seed has to land first; and the count last, because it is a correction to a
- * plant that is already there. Answers about one plant reach the account in the
- * order they are listed here, and the order they are listed in is the order
- * they happened in.
+ * seed has to land first; and the count after that, because it is a correction
+ * to a plant that is already there. What the gardener did on the day comes last
+ * of the answers about a living plant, because each of the two is something they
+ * did to a plant already standing where the four above say it is. Answers about
+ * one plant reach the account in the order they are listed here, and the order
+ * they are listed in is the order they happened in.
  *
  * @param space - The space it stands in.
  * @param planting - The plant.
@@ -726,6 +864,8 @@ function plantOwes(
     countOwed(space, planting, known),
     ...marksOwed(space, planting, known),
     ...jobsDoneOwed(space, planting, known),
+    wateredOwed(space, planting, known),
+    hardeningOwed(space, planting, known),
     // Last of all, because it is the last thing that happened to the plant and
     // because the account refuses an ending on a plant it still holds as only
     // chosen. Everything above it is true of a plant that has finished as much
@@ -736,7 +876,7 @@ function plantOwes(
 }
 
 /**
- * Whichever of the ten a space owes, in the order a garden is read in.
+ * Whichever of the twelve a space owes, in the order a garden is read in.
  *
  * What the gardener calls the bed first, then what they call each thing in it,
  * then what the bed is for, then the plants. The two names lead because they are
@@ -783,8 +923,8 @@ type Recorded<K extends GardenEdit['kind']> = (
 /**
  * Where each kind of landed answer goes.
  *
- * Ten one-line writes, each the same sentence with three words changed, so
- * they are a table rather than a ten-armed switch. The mapped key is what
+ * Twelve one-line writes, each the same sentence with three words changed, so
+ * they are a table rather than a twelve-armed switch. The mapped key is what
  * keeps it exhaustive: a new kind of edit with no entry here fails to compile,
  * which is the job the switch's own exhaustive return was doing.
  */
@@ -818,6 +958,14 @@ const RECORDED_BY_KIND: { readonly [K in GardenEdit['kind']]: Recorded<K> } = {
       ...known.jobsDone,
       [jobDoneKey(edit.plantingId, edit.templateId)]: edit.on,
     },
+  }),
+  watered: (known, edit) => ({
+    ...known,
+    watered: { ...known.watered, [edit.plantingId]: edit.on },
+  }),
+  hardened: (known, edit) => ({
+    ...known,
+    hardened: { ...known.hardened, [edit.plantingId]: edit.days },
   }),
   ended: (known, edit) => ({
     ...known,
@@ -911,6 +1059,12 @@ export function knownAfter(
     // this one had no signal, which is the whole of why the gardener's own fold
     // is left standing whatever the network did.
     jobsDone: known.jobsDone,
+    // And again, for both of the answers a gardener gives standing over the
+    // plant. A plant is written into the account watered on no day and with none
+    // of its run done, so the account holding either is something only a send
+    // says.
+    watered: known.watered,
+    hardened: known.hardened,
     // And again. A plant is written into the account `planned`, so the account
     // holding one as over is something only a send says.
     endings: known.endings,

@@ -12,9 +12,11 @@ import type {
   AdvancePlantingStageCall,
   EndPlantingCall,
   SetContainerLabelCall,
+  SetHardeningProgressCall,
   SetPlantingCountCall,
   SetPlantingCoverCall,
   SetPlantingSownCall,
+  SetPlantingWateredCall,
   SetJobDoneCall,
   SetSpaceNameCall,
   SetSpacePurposeCall,
@@ -22,9 +24,9 @@ import type {
 } from './publish-edit';
 
 /**
- * The ten calls a change to a garden makes, against the real database.
+ * The twelve calls a change to a garden makes, against the real database.
  *
- * All ten are `SECURITY DEFINER` functions that take the profile from the
+ * All twelve are `SECURITY DEFINER` functions that take the profile from the
  * session, because the signed-in role holds no UPDATE privilege on
  * `garden_spaces`, `containers` or `plantings` at all. The phone therefore does not write a
  * row; it names one and the function decides, checking in the same statement
@@ -37,12 +39,12 @@ import type {
  * nothing that could drift from it; see
  * `0022_changing_a_bed_and_its_plants.sql`, `0023_a_seed_in_the_ground.sql`,
  * `0024_how_a_planting_was_started.sql`, `0025_what_a_gardener_calls_a_bed.sql`,
- * `0026_what_a_plant_looks_like.sql` and
- * `0030_a_job_done_once_stays_done.sql`.
+ * `0026_what_a_plant_looks_like.sql`, `0030_a_job_done_once_stays_done.sql` and
+ * `0031_what_the_gardener_did_on_the_day.sql`.
  */
 
 /**
- * How long any of the ten may take before it is abandoned.
+ * How long any of the twelve may take before it is abandoned.
  *
  * The same ten seconds the garden write, the plant write and the town lookup are
  * given, because all of them are one round trip to the same hosted service over
@@ -282,6 +284,62 @@ export const postJobDone: SetJobDoneCall = async (
       p_planting: plantingId,
       p_template: templateId,
       p_done_on: doneOn,
+    })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+/**
+ * Tells the account the day one plant last got water.
+ *
+ * The answer behind the largest family in the product. Both watering rules hold
+ * the next card back while the plant was watered fewer days ago than its own
+ * stage's cadence, and both read this one field; a day that stayed on the
+ * handset meant a gardener who reinstalled mid-season was asked to water
+ * everything on the first morning back, and the cadence restarted from there.
+ * See `0031_what_the_gardener_did_on_the_day.sql`.
+ *
+ * @param plantingId - The `plantings` row, by the identity the database minted.
+ * @param on - The day the plant got water, as `YYYY-MM-DD`.
+ * @returns Whatever Supabase said about it.
+ */
+export const postPlantingWatered: SetPlantingWateredCall = async (
+  plantingId: string,
+  on: string,
+) => {
+  const { error } = await supabase
+    .rpc('set_planting_watered', {
+      p_planting: plantingId,
+      p_on: on,
+    })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+/**
+ * Tells the account how far one plant's hardening-off run has got.
+ *
+ * The run is a graduated fortnight and every day of it earns the plant a little
+ * more conditioning. `hardeningChain` reads the count and the day off the plant,
+ * and `plantOutDayFor` dates the move into the ground from what is left; a count
+ * that stayed on the handset meant a reinstall asked for the whole fortnight
+ * again and pushed planting out a fortnight later than the garden really was.
+ *
+ * @param plantingId - The `plantings` row, by the identity the database minted.
+ * @param days - How many days of the run the gardener has confirmed, in all.
+ * @param on - The day the most recent of them was confirmed, as `YYYY-MM-DD`.
+ * @returns Whatever Supabase said about it.
+ */
+export const postHardeningProgress: SetHardeningProgressCall = async (
+  plantingId: string,
+  days: number,
+  on: string,
+) => {
+  const { error } = await supabase
+    .rpc('set_hardening_progress', {
+      p_planting: plantingId,
+      p_days: days,
+      p_on: on,
     })
     .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
   return { error };

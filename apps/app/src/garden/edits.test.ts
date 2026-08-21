@@ -1,4 +1,11 @@
-import { withJobDone, type GardenSpace, type SpacePurpose, type StageKey } from '@trellis/domain';
+import {
+  withJobDone,
+  withWatering,
+  type GardenSpace,
+  type SpacePurpose,
+  type StageKey,
+} from '@trellis/domain';
+import { plantingAfterHardeningDay } from '@trellis/task-engine';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -14,14 +21,21 @@ import { gardenSpaceOf } from './garden.test-helper';
  * What the account has not heard yet, which is the whole of what this module
  * decides.
  *
- * Four of the six answers are stored on the device the moment they are pressed
- * and the other two are derived from the answer log, so the question is never
- * "what did the gardener do" but "what has the account not been told". The cases
- * below are the ways that can happen: a value that moved, a value that appeared,
- * a value that could not be sent, a seed going into the ground, which is one of
- * the two answers no flow ever writes a row with, where that seed went, which is
- * the one answer that appears on a row the account already holds, and the stage
- * a plant is standing on, which is the other answer a send alone can establish.
+ * Some of the answers are stored on the device the moment they are pressed and
+ * the rest are derived from the answer log, so the question is never "what did
+ * the gardener do" but "what has the account not been told". The cases below are
+ * the ways that can happen: a value that moved, a value that appeared, a value
+ * that could not be sent, a seed going into the ground, which is one of the
+ * answers no flow ever writes a row with, where that seed went, which is the one
+ * answer that appears on a row the account already holds, the stage a plant is
+ * standing on, which is another answer a send alone can establish, and what the
+ * gardener did on the day, which is two more of them.
+ *
+ * **The last two are where the shapes divide.** A finished one-time job is the
+ * first answer and never moves; the day a plant was watered is the latest answer
+ * and moves every time; and how far a hardening-off run has come is a count that
+ * travels whole rather than a day at a time, so a send that never left is caught
+ * up by the next one rather than leaving the account permanently a day behind.
  */
 
 /** The day the gardener says they sowed, wherever a case puts a seed in. */
@@ -131,6 +145,24 @@ function settled(
   });
 }
 
+/** The same bed with one plant watered, as `season/watered.ts` leaves it. */
+function watered(space: GardenSpace, plantingId: string, on: string): GardenSpace {
+  return moved(space, {
+    plantings: space.plantings.map((planting) =>
+      planting.id === plantingId ? withWatering(planting, on) : planting,
+    ),
+  });
+}
+
+/** The same bed with one day of a run counted on, as `season/worked.ts` leaves it. */
+function hardened(space: GardenSpace, plantingId: string, on: string): GardenSpace {
+  return moved(space, {
+    plantings: space.plantings.map((planting) =>
+      planting.id === plantingId ? plantingAfterHardeningDay(planting, on) : planting,
+    ),
+  });
+}
+
 /**
  * What the account holds once it has been told everything this garden says.
  *
@@ -146,6 +178,21 @@ function told(spaces: readonly GardenSpace[]): PublishedAnswers {
 }
 
 const BED = bedOf('space-1', 'food');
+
+/**
+ * The same bed with its radish in the ground, which both answers below need.
+ *
+ * A watering card and a day of a hardening-off run are only ever offered for a
+ * plant that is growing, and `plantingAfterHardeningDay` refuses to count a day
+ * onto anything that is not `active`, so a bed of chosen-but-unsown plants would
+ * be a garden neither answer can happen in.
+ */
+const IN_THE_GROUND = sown(BED, 'space-1-radish', SOWN_ON);
+
+/** What the account holds once it has been told everything that bed says. */
+function toldIn(): PublishedAnswers {
+  return told([IN_THE_GROUND]);
+}
 
 describe('answersIn', () => {
   it('states what every space and every group says now', () => {
@@ -635,6 +682,122 @@ describe('a job that only ever happens once', () => {
   });
 });
 
+describe('the day a plant was last watered', () => {
+  it('is owed the moment the gardener answers a watering card', () => {
+    const changed = watered(IN_THE_GROUND, 'space-1-radish', '2027-05-12');
+
+    expect(editsOwed([changed], toldIn())).toStrictEqual([
+      { kind: 'watered', spaceId: 'space-1', plantingId: 'space-1-radish', on: '2027-05-12' },
+    ]);
+  });
+
+  it('says nothing about a plant that has never been watered', () => {
+    expect(
+      editsOwed([IN_THE_GROUND], NOTHING_PUBLISHED).filter((edit) => edit.kind === 'watered'),
+    ).toStrictEqual([]);
+  });
+
+  it('is owed no longer once the send has landed', () => {
+    const changed = watered(IN_THE_GROUND, 'space-1-radish', '2027-05-12');
+    const owed = editsOwed([changed], toldIn());
+
+    expect(editsOwed([changed], knownAfter([changed], toldIn(), owed))).toStrictEqual([]);
+  });
+
+  it('is still owed where the send did not land', () => {
+    // The whole of why this record is never seeded from the garden: a plant is
+    // written into the account watered on no day, so a phone with no signal
+    // keeps the answer owed and the next launch carries it.
+    const changed = watered(IN_THE_GROUND, 'space-1-radish', '2027-05-12');
+
+    expect(
+      editsOwed([changed], knownAfter([changed], toldIn(), [])).map((edit) => edit.kind),
+    ).toStrictEqual(['watered']);
+  });
+
+  it('is owed again the next time the plant is watered', () => {
+    // The one thing that tells this apart from a finished job. Watering happens
+    // again, so a later day is a new answer rather than a repeat of the first.
+    const first = watered(IN_THE_GROUND, 'space-1-radish', '2027-05-12');
+    const landed = knownAfter([first], toldIn(), editsOwed([first], toldIn()));
+    const again = watered(first, 'space-1-radish', '2027-05-16');
+
+    expect(editsOwed([again], landed)).toStrictEqual([
+      { kind: 'watered', spaceId: 'space-1', plantingId: 'space-1-radish', on: '2027-05-16' },
+    ]);
+  });
+
+  it('waters the one plant the answer was about and never the one beside it', () => {
+    const changed = watered(IN_THE_GROUND, 'space-1-radish', '2027-05-12');
+
+    expect(
+      editsOwed([changed], toldIn())
+        .filter((edit) => edit.kind === 'watered')
+        .map((edit) => edit.plantingId),
+    ).toStrictEqual(['space-1-radish']);
+  });
+});
+
+describe('how far a hardening-off run has come', () => {
+  it('is owed the count that stands and the day it reached', () => {
+    const changed = hardened(
+      hardened(IN_THE_GROUND, 'space-1-radish', '2027-05-11'),
+      'space-1-radish',
+      '2027-05-12',
+    );
+
+    expect(editsOwed([changed], toldIn())).toStrictEqual([
+      {
+        kind: 'hardened',
+        spaceId: 'space-1',
+        plantingId: 'space-1-radish',
+        days: 2,
+        on: '2027-05-12',
+      },
+    ]);
+  });
+
+  it('says nothing about a run that has not begun', () => {
+    expect(
+      editsOwed([IN_THE_GROUND], NOTHING_PUBLISHED).filter((edit) => edit.kind === 'hardened'),
+    ).toStrictEqual([]);
+  });
+
+  it('is owed no longer once the send has landed', () => {
+    const changed = hardened(IN_THE_GROUND, 'space-1-radish', '2027-05-12');
+    const owed = editsOwed([changed], toldIn());
+
+    expect(editsOwed([changed], knownAfter([changed], toldIn(), owed))).toStrictEqual([]);
+  });
+
+  it('is still owed where the send did not land', () => {
+    const changed = hardened(IN_THE_GROUND, 'space-1-radish', '2027-05-12');
+
+    expect(
+      editsOwed([changed], knownAfter([changed], toldIn(), [])).map((edit) => edit.kind),
+    ).toStrictEqual(['hardened']);
+  });
+
+  it('carries the whole count after a send that never left, rather than the day it missed', () => {
+    // The reason the count travels rather than an increment. Two days answered
+    // with no signal and one send that lands would leave the account a day
+    // behind for the rest of the run if a press were what travelled.
+    const first = hardened(IN_THE_GROUND, 'space-1-radish', '2027-05-11');
+    const second = hardened(first, 'space-1-radish', '2027-05-12');
+    const missed = knownAfter([first], toldIn(), []);
+
+    expect(editsOwed([second], missed)).toStrictEqual([
+      {
+        kind: 'hardened',
+        spaceId: 'space-1',
+        plantingId: 'space-1-radish',
+        days: 2,
+        on: '2027-05-12',
+      },
+    ]);
+  });
+});
+
 describe('knownAfter', () => {
   it('takes the answers of a garden it has never seen without sending them', () => {
     const known = knownAfter([BED], NOTHING_PUBLISHED, []);
@@ -645,6 +808,8 @@ describe('knownAfter', () => {
       stages: {},
       marks: {},
       jobsDone: {},
+      watered: {},
+      hardened: {},
       endings: {},
     });
     expect(editsOwed([BED], known)).toStrictEqual([]);

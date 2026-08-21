@@ -837,11 +837,11 @@ export const REPEAT_BY_FAMILY: Readonly<Record<TaskFamily, JobRepeat>> = {
  * Two readers, and that is what this exists for. `plantingAfterWatering` in the
  * engine writes `last_watered_on`, which is what `waterOutdoorHold` and
  * `ruleWaterGreenhouse` read before they raise another card; and
- * `apps/engine/src/read/history.ts` derives the same field on the server off
- * `task_status_events.effective_at`. Until 21 August 2026 the server carried its
- * own set of three strings and the app carried nothing at all, so a fourth
- * watering family would have been added to the enumeration, given a rule and a
- * template, and silently left out of both.
+ * `season/watered.ts` in the app reads it to decide which answered card is worth
+ * walking the garden for. Until 21 August 2026 the server carried its own set of
+ * three strings and the app carried nothing at all, so a fourth watering family
+ * would have been added to the enumeration, given a rule and a template, and
+ * silently left out of both.
  *
  * A total record and not a set, so it is the compile that refuses to forget one:
  * a value added to `data/enums/task_family.yaml` has to state whether it waters

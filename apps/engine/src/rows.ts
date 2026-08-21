@@ -112,6 +112,19 @@ export const plantingRowSchema = z.object({
   /** Null on every planting written before the column existed, which is an answer. */
   raised_under_cover: z.boolean().nullable(),
   /**
+   * The day this plant was last watered, or null where it never has been.
+   *
+   * A `date` column, so it arrives as the same `YYYY-MM-DD` the domain states
+   * and needs none of the timezone reasoning the two `timestamptz` columns above
+   * it do. Derived from the task history until
+   * `0031_what_the_gardener_did_on_the_day.sql` gave it a column of its own.
+   */
+  last_watered_on: daySchema.nullable(),
+  /** How many days of the hardening-off run the gardener has confirmed. */
+  hardening_off_days_done: z.number().int(),
+  /** The day the most recent of them was confirmed, or null where none has been. */
+  last_hardened_off_on: daySchema.nullable(),
+  /**
    * The embedded `planting_supply_marks` rows, which PostgREST hands over as an
    * array.
    *

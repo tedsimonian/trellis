@@ -45,14 +45,18 @@ const READ_TIMEOUT_MS = 10_000;
  * would ask for every packet of seed again. What has already been done to the
  * plant once and for all is the second of that pair, for the same reason: the
  * validator refuses a `once_per_planting` job the plant records, so a stake left
- * behind would be asked for again on the next handset. Nothing here is a column
- * the read policies do not already allow.
+ * behind would be asked for again on the next handset. What the gardener did on
+ * the day is three plain columns rather than a table, because each is one fact
+ * about the plant: the day it was last watered, which both watering rules hold
+ * the next card back on, and how far its hardening-off run has got, which is
+ * what dates the move into the ground. Nothing here is a column the read
+ * policies do not already allow.
  */
 const GARDEN_COLUMNS = [
   'id,name,exposure,placement,purpose,aspect_degrees,sun_hours_estimate,shade_level,grow_light,created_at',
   'locations!inner(id,label,latitude,longitude,timezone,country,admin1,source,climate_cell_key)',
   'containers(id,kind,label,depth_cm,volume_l,growing_medium,quantity)',
-  'plantings(id,container_id,cultivar,quantity,source,status,current_stage_key,stage_entered_at,started_at,planting_year_index,raised_under_cover,crops!inner(slug),planting_supply_marks(supply,mark),planting_jobs_done(template_id,done_on))',
+  'plantings(id,container_id,cultivar,quantity,source,status,current_stage_key,stage_entered_at,started_at,planting_year_index,raised_under_cover,last_watered_on,hardening_off_days_done,last_hardened_off_on,crops!inner(slug),planting_supply_marks(supply,mark),planting_jobs_done(template_id,done_on))',
 ].join(',');
 
 /** The greenhouse columns, which are the ones the domain's own profile carries. */

@@ -1155,6 +1155,11 @@ function probeGarden(lastFrostDoy: number): NewGarden {
         stage_entered_at: '2026-08-14T12:00:00Z',
         planting_year_index: 1,
         status: 'planned',
+        // The same as the plant added afterwards below: a garden the phone has
+        // only just described has watered nothing and begun no run.
+        last_watered_on: null,
+        hardening_off_days_done: 0,
+        last_hardened_off_on: null,
       },
     ],
   };
@@ -1340,6 +1345,11 @@ function probePlanting(space: string, container: string): NewPlantingInSpace {
     stage_entered_at: '2026-08-17T12:00:00Z',
     planting_year_index: 1,
     status: 'planned',
+    // Nothing has been done to it on any day yet, which is what a plant the
+    // gardener has only just chosen says about both answers.
+    last_watered_on: null,
+    hardening_off_days_done: 0,
+    last_hardened_off_on: null,
   };
 }
 
@@ -2383,6 +2393,197 @@ async function probeJobsDone(db: PGlite): Promise<ProbeResult[]> {
     counted('planting_jobs_done: the first day is the one that stands', 'allowed', keptTheFirstDay),
     counted('planting_jobs_done: a stranger reads it', 'rejected', strangerReads),
     archived,
+  ];
+}
+
+/**
+ * The day a probe says a plant got water.
+ *
+ * Relative to `now()` rather than a written date, for the reason `SOWN_ON` above
+ * is: both writes refuse a day that has not happened, so a fixed calendar date
+ * would start failing on the day the clock passed it and would meanwhile hide
+ * every refusal these probes are really about behind that one.
+ */
+const WATERED_ON = "(now() - interval '3 days')::date";
+
+/** An earlier day, for the probe that a record only ever moves forward. */
+const WATERED_EARLIER = "(now() - interval '10 days')::date";
+
+/** A later one, for the probe that a second answer does replace the first. */
+const WATERED_LATER = "(now() - interval '1 day')::date";
+
+/**
+ * What the gardener did on the day, and the two writes that keep it.
+ *
+ * Both watering rules hold the next card back on `plantings.last_watered_on`,
+ * and `hardeningChain` reads the count and the day beside it to decide the next
+ * day of a run and the day the plants can go out. All three lived and died on
+ * the handset until `0031_what_the_gardener_did_on_the_day.sql`, so a gardener
+ * who reinstalled mid-season was asked to water everything on the first morning
+ * back and to start a fortnight of hardening off again.
+ *
+ * What is proved here is the privilege model, which is the one every other
+ * per-person write in this schema keeps, and the one rule that is this pair's
+ * own: a record moves forward and never back. A day earlier than the one held
+ * changes nothing, and a count behind the one held changes nothing, so a second
+ * handset that is out of date cannot undo a garden the first one has answered
+ * for.
+ */
+async function probeWhatWasDoneOnTheDay(db: PGlite): Promise<ProbeResult[]> {
+  const { space, planting } = await theBedWithASeedIn(db);
+
+  await signedOut(db);
+  const anonymous = await probe(
+    db,
+    'set_planting_watered: no session at all',
+    'rejected',
+    `SELECT set_planting_watered('${planting}', ${WATERED_ON});`,
+  );
+
+  await signIn(db, PROFILE_B);
+  const stranger = await probe(
+    db,
+    'set_planting_watered: a plant belonging to somebody else',
+    'rejected',
+    `SELECT set_planting_watered('${planting}', ${WATERED_ON});`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const nowhere = await probe(
+    db,
+    'set_planting_watered: a plant nothing at all names',
+    'rejected',
+    `SELECT set_planting_watered('${NO_SUCH_ROW}', ${WATERED_ON});`,
+  );
+  const direct = await probe(
+    db,
+    'plantings: the phone writes the day itself',
+    'rejected',
+    `UPDATE plantings SET last_watered_on = ${WATERED_ON} WHERE id = '${planting}';`,
+  );
+  const tomorrow = await probe(
+    db,
+    'set_planting_watered: a day that has not happened',
+    'rejected',
+    `SELECT set_planting_watered('${planting}', (now() + interval '3 days')::date);`,
+  );
+  const said = await probe(
+    db,
+    'set_planting_watered: the gardener says they watered',
+    'allowed',
+    `SELECT set_planting_watered('${planting}', ${WATERED_ON});`,
+  );
+  const backwards = await probe(
+    db,
+    'set_planting_watered: an earlier day arrives afterwards',
+    'allowed',
+    `SELECT set_planting_watered('${planting}', ${WATERED_EARLIER});`,
+  );
+  const heldTheLaterDay = await countRows(
+    db,
+    `SELECT (last_watered_on = ${WATERED_ON})::int::text AS count
+       FROM plantings WHERE id = '${planting}';`,
+  );
+  const again = await probe(
+    db,
+    'set_planting_watered: the plant is watered again',
+    'allowed',
+    `SELECT set_planting_watered('${planting}', ${WATERED_LATER});`,
+  );
+  const movedForward = await countRows(
+    db,
+    `SELECT (last_watered_on = ${WATERED_LATER})::int::text AS count
+       FROM plantings WHERE id = '${planting}';`,
+  );
+
+  const noRun = await probe(
+    db,
+    'set_hardening_progress: a run that has not begun',
+    'rejected',
+    `SELECT set_hardening_progress('${planting}', 0::smallint, ${WATERED_ON});`,
+  );
+
+  // As the owning role, because the signed-in one holds no UPDATE on `plantings`
+  // at all and a refusal from the grant would say nothing about the constraint.
+  // The pair is what stops a day being counted twice, so it is worth proving
+  // that the table refuses half of it even to a caller that may write the table.
+  await asOwner(db);
+  const halfARun = await probe(
+    db,
+    'plantings: a count with no day it was counted on',
+    'rejected',
+    `UPDATE plantings SET hardening_off_days_done = 4 WHERE id = '${planting}';`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const counting = await probe(
+    db,
+    'set_hardening_progress: the gardener is four days in',
+    'allowed',
+    `SELECT set_hardening_progress('${planting}', 4::smallint, ${WATERED_ON});`,
+  );
+  const behind = await probe(
+    db,
+    'set_hardening_progress: a handset that is two days behind',
+    'allowed',
+    `SELECT set_hardening_progress('${planting}', 2::smallint, ${WATERED_EARLIER});`,
+  );
+  const keptTheRun = await countRows(
+    db,
+    `SELECT (hardening_off_days_done = 4 AND last_hardened_off_on = ${WATERED_ON})::int::text
+             AS count
+       FROM plantings WHERE id = '${planting}';`,
+  );
+
+  await signIn(db, PROFILE_B);
+  const strangerReads = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM plantings
+      WHERE id = '${planting}' AND last_watered_on IS NOT NULL;`,
+  );
+
+  await asOwner(db);
+  await db.exec(`UPDATE garden_spaces SET archived_at = now() WHERE id = '${space}';`);
+  await signIn(db, PROFILE_A);
+  const archived = await probe(
+    db,
+    'set_planting_watered: a plant in a bed they have put behind them',
+    'rejected',
+    `SELECT set_planting_watered('${planting}', ${WATERED_LATER});`,
+  );
+  const archivedRun = await probe(
+    db,
+    'set_hardening_progress: a plant in a bed they have put behind them',
+    'rejected',
+    `SELECT set_hardening_progress('${planting}', 9::smallint, ${WATERED_LATER});`,
+  );
+  await asOwner(db);
+  await db.exec(`UPDATE garden_spaces SET archived_at = NULL WHERE id = '${space}';`);
+  await db.exec(
+    `UPDATE plantings
+        SET last_watered_on = NULL, hardening_off_days_done = 0, last_hardened_off_on = NULL
+      WHERE id = '${planting}';`,
+  );
+
+  return [
+    anonymous,
+    stranger,
+    nowhere,
+    direct,
+    tomorrow,
+    said,
+    backwards,
+    counted('plantings: the later day is the one that stands', 'allowed', heldTheLaterDay),
+    again,
+    counted('plantings: a later watering does replace it', 'allowed', movedForward),
+    noRun,
+    halfARun,
+    counting,
+    behind,
+    counted('plantings: the run stays where the gardener left it', 'allowed', keptTheRun),
+    counted('plantings: a stranger reads what was done on the day', 'rejected', strangerReads),
+    archived,
+    archivedRun,
   ];
 }
 
@@ -3663,6 +3864,7 @@ export async function runProbes(): Promise<ProbeReport> {
       ...(await probeGardenEdits(db)),
       ...(await probeSupplyMarks(db)),
       ...(await probeJobsDone(db)),
+      ...(await probeWhatWasDoneOnTheDay(db)),
       ...(await probeGardenNaming(db)),
       ...(await probePlantingSown(db)),
       ...(await probePlantingCover(db)),

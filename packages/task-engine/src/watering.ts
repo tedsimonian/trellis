@@ -26,9 +26,8 @@ import { watersThePlant, withWatering, type Planting, type TaskFamily } from '@t
  * two different gardens.
  *
  * Which families count is `WATERS_THE_PLANT_BY_FAMILY` in the domain, read here
- * and by the server's own derivation in `apps/engine/src/read/history.ts`, so a
- * fourth watering family cannot be given a rule and a template and then be
- * forgotten by one of the two.
+ * and by `season/watered.ts` in the app, so a fourth watering family cannot be
+ * given a rule and a template and then be forgotten by one of the two.
  */
 
 /**
@@ -41,9 +40,9 @@ import { watersThePlant, withWatering, type Planting, type TaskFamily } from '@t
  * The day is the gardener's own answer and never the day they gave it. A card
  * answered late is asked which day the work happened on, and that is the day the
  * cadence has to be counted from: reading the day of the answer would make a
- * Thursday confession about Tuesday's watering hold Friday's card back.
- * `task_status_events.effective_at` is the same day on the server side, which is
- * what `historyFrom` derives from.
+ * Thursday confession about Tuesday's watering hold Friday's card back. That is
+ * the day `plantings.last_watered_on` holds, so the same day comes back on the
+ * next handset.
  *
  * @param planting - The plant as it stands.
  * @param family - The family of the job that was answered.
