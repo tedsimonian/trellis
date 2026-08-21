@@ -1121,6 +1121,13 @@ Purpose decides what is offered and the weekly time budget decides how many, and
 A crop the place cannot grow is never on either list: `struggleFor` checks season, then cover, then whether this space could start it at all, then container, then depth, then sun.
 A crop the product could build no sowing job for is on no list at all, and that check runs before every one of those; see the confidence entry under "Things that are load bearing".
 
+**"Grow it anyway" overrules eight of those nine refusals and is refused on the ninth.**
+`apps/app/src/onboarding/grow-anyway.ts` is the whole rule, and both flows call it, so setting a garden up and adding to one later answer a press the same way.
+Eight of the struggles are the app's judgement about a garden it has never seen and the gardener is entitled to a different one.
+`never_reaches_the_ground` is the app saying it has no curated route out of the tray, so there is nothing there to overrule, and honouring the press built a plan that cannot exist: a sweet pepper grown anyway in an open Minneapolis bed drew two jobs telling the gardener to buy seed and mix, then nothing at all for the remaining two hundred days.
+The refused press states the row's own reason under `CANNOT_PLAN_THIS_ONE` and replaces the control, because a refusal offers no retry.
+There is deliberately no second guard over the `acquire` family: the crop never enters the picks, so no planting exists for the engine to be asked about, and two rules for one decision is a place for them to disagree later.
+
 **The photo route is not built.**
 The prototype draws a camera and a screen that reads three facts off the picture, and the app has no image understanding, so those read-outs could only be synthesised.
 The four questions are the whole of step 3, which the design system's own card calls "the real path, not a fallback".

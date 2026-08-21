@@ -6,9 +6,10 @@ import { dayStartOf, deviceDateOf } from '../day/calendar';
 import { refusesPick } from '../entitlement/caps';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { togglePick, withPick, type AspectAnswer } from '../onboarding/answers';
+import { refusesGrowAnyway, type GrowAnyway } from '../onboarding/grow-anyway';
 import { COULD_NOT_FINISH } from '../onboarding/copy';
 import { forecastFor } from '../onboarding/season-for';
-import type { Shortlist } from '../onboarding/shortlist';
+import type { Shortlist, ShortlistRow } from '../onboarding/shortlist';
 import type { Phase } from '../onboarding/use-onboarding';
 import { useClock } from '../use-clock';
 import { useSeasonStore } from '../use-season';
@@ -56,8 +57,14 @@ export interface AddPlantingHandle {
   readonly today: string;
   /** Ticks or unticks one crop, unless the plan has no room for another. */
   readonly toggle: (slug: string) => void;
-  /** Says yes to a crop that will struggle, unless the plan has no room. */
-  readonly growAnyway: (slug: string) => void;
+  /**
+   * Says yes to a crop that will struggle, and answers what the press did.
+   *
+   * The row rather than the slug, because one of the nine struggles cannot be
+   * overruled at all. `onboarding/grow-anyway.ts` holds that rule for both
+   * flows, so setting a garden up and adding to one later refuse the same press.
+   */
+  readonly growAnyway: (row: ShortlistRow) => GrowAnyway;
   /** Opens or closes the screen behind the escape route. */
   readonly openPlants: (open: boolean) => void;
   /** Writes the plants and rebuilds the plan around them. */
@@ -175,10 +182,13 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
       if (refusesPick(picks, slug, roomLeft)) return;
       ticked(togglePick(picks, slug));
     },
-    growAnyway: (slug) => {
-      if (refusesPick(picks, slug, roomLeft)) return;
+    growAnyway: (row) => {
+      if (refusesGrowAnyway(row.struggle)) return 'no_route';
+      const slug = row.crop.slug;
+      if (refusesPick(picks, slug, roomLeft)) return 'no_room';
       ticked(withPick(picks, slug));
       setPlantsOpen(false);
+      return 'picked';
     },
     openPlants: setPlantsOpen,
     finish: () => {

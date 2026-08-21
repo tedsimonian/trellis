@@ -670,6 +670,26 @@ export function groupHeading(label: string, count: number): string {
 /** The control on a crop that does not fit, which never asks whether you are sure. */
 export const GROW_IT_ANYWAY = 'Grow it anyway';
 
+/**
+ * The heading over a press of that control the app cannot honour.
+ *
+ * Eight of the nine struggles are the app's opinion about a garden it has never
+ * seen, and the gardener may overrule every one of them. The ninth is the app
+ * saying it has no curated route from a tray into the ground, and there is
+ * nothing in that for a gardener to disagree with; see
+ * `onboarding/grow-anyway.ts`.
+ *
+ * The sentence under it is the row's own reason, taken from the card rather than
+ * written again here. A second sentence saying the same thing is a second
+ * sentence to keep true, and this one is already right and already in the
+ * gardener's own words.
+ *
+ * It says what the app cannot do and never says the gardener chose wrongly,
+ * which is the rule the two step-one failures and both missing-answer cards
+ * above are written to.
+ */
+export const CANNOT_PLAN_THIS_ONE = 'I cannot plan this one';
+
 /* ---------------------------------------------------------------------------
  * The reason on a row, which is what makes a shortlist a shortlist
  * ------------------------------------------------------------------------ */
