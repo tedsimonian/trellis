@@ -37,9 +37,10 @@ import { completions, type AnswerLog } from '../record/answers';
  *
  * And the day kept is the day the gardener says they watered rather than the day
  * they answered, which is the same reading every other fold in this folder takes
- * and the same day the server derives: `historyFrom` in
- * `apps/engine/src/read/history.ts` takes the greatest
- * `task_status_events.effective_at` per planting over the same families.
+ * and the same day `plantings.last_watered_on` holds: the answer travels to the
+ * account through `garden/edits.ts` as the day the gardener gave, and comes back
+ * as itself on the next handset. See
+ * `0031_what_the_gardener_did_on_the_day.sql`.
  *
  * Pure, and no React in it, which is the split every rule in this app keeps.
  * `season/use-watered.ts` is the wiring and `use-season.tsx` holds the result.

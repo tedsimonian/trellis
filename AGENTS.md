@@ -282,6 +282,14 @@ It is the reason an acquisition job closes at all across a sign-out, a reinstall
 The template rather than the family, because `0015` already settles that the family is derived from the template and never stored; the gate is still made on the family, in `oneTimeJobIsDone`.
 It parts from `set_supply_mark` in one place: the answer is `DO NOTHING` on conflict rather than `DO UPDATE`, because a supply mark is a state the gardener can take back and this is a fact about a day that has already happened.
 
+**What the gardener did on the day is three columns on `plantings`, not a table.**
+`0031_what_the_gardener_did_on_the_day.sql` adds `last_watered_on`, `hardening_off_days_done` and `last_hardened_off_on`, written through `set_planting_watered` and `set_hardening_progress`.
+Columns rather than tables, which is where this parts from the two above: a plant carries an answer per supply and per job, and both of those vocabularies grow, while a plant was last watered on one day and its run has got as far as one day.
+The count and the day are one answer and a check constraint says so, because a run that has begun and records no day could count the same day twice.
+**Both writes move forward and never back, and the count travels rather than an increment**: the device folds the whole answer log, so it states the settled figure, and a send that did not land leaves the account behind by nothing once the next one does.
+Before them a gardener who reinstalled mid-season was asked to water everything on the first morning back and to start a fortnight of hardening off again; `garden/comes-back-after-a-reinstall.test.ts` counts the mornings a card is handed over, on the real migrations, either side of a reinstall.
+They are also what deleted `apps/engine/src/read/history.ts`, which built the same three fields out of `task_status_events` and said in its own note that the day the columns landed was the day it went.
+
 **`push_devices` is the one per-person table the phone cannot read.**
 A push token is an address rather than an identity: it belongs to an installation and not to a person, it rotates without warning, and anyone holding it can post a notification to that handset.
 So it is a table keyed on the token rather than a column on `profiles`, it is written only through `register_push_device`, which takes the profile from the session, and `authenticated` is granted nothing on it at all.
@@ -314,8 +322,8 @@ A planting that carries no key is written and simply not named, unlike a contain
 `garden/publish-planting.ts` writes down what each plant it sent turned out to be called, because that is the only moment it is ever said.
 `link-space.ts` deliberately guesses at none of them: it recognises a space by four columns nothing in the app can change, and a planting has no such set, since the count and the stage are both columns the gardener's own answers change.
 
-**Eight answers about a garden can be changed after it is written, and every one of them reaches the account.**
-`apps/app/src/garden/edits.ts` holds the union and `garden/post-edit.ts` names the eight calls; the four below are the first of them, `0025_what_a_gardener_calls_a_bed.sql` adds the two naming setters, `0026_what_a_plant_looks_like.sql` adds `advance_planting_stage`, and `0028_what_the_gardener_already_has.sql` adds `set_supply_mark`.
+**Twelve answers about a garden can be changed after it is written, and every one of them reaches the account.**
+`apps/app/src/garden/edits.ts` holds the union and `garden/post-edit.ts` names the twelve calls; the four below are the first of them, `0025_what_a_gardener_calls_a_bed.sql` adds the two naming setters, `0026_what_a_plant_looks_like.sql` adds `advance_planting_stage`, `0028_what_the_gardener_already_has.sql` adds `set_supply_mark`, `0029_a_planting_can_end.sql` adds `end_planting`, `0030_a_job_done_once_stays_done.sql` adds `set_job_done`, and `0031_what_the_gardener_did_on_the_day.sql` adds the last two.
 `0022_changing_a_bed_and_its_plants.sql` holds `set_space_purpose` and `set_planting_quantity`: what a bed is for, and how many plants stand in one group.
 `0023_a_seed_in_the_ground.sql` holds `set_planting_sown`, which is the seed going in: the status and the two dates, and no stage, because the row is already parked on the first stage of its own spine and a stage parameter would let a caller claim a plant is fruiting.
 It is the first of two that had to be made idempotent rather than being so by nature: only a `planned` planting moves, so a phone that was out of signal can send again and a plant that has grown past `sown` is never pulled back to it.
@@ -370,7 +378,7 @@ Additive, like every migration here: the same signature and return type, no tabl
 
 **`packages/db/src/garden.ts` holds both directions, and each reader sits beside the writer it inverts.**
 Two files describing one set of columns would drift, and the drift would surface as a garden that came back subtly wrong rather than as anything either file could see.
-`apps/engine/src/read/space.ts` reads the same tables and is deliberately not this: it reads with the engine's role, joins the task history, and uses `Intl`, which Hermes does not ship everywhere.
+`apps/engine/src/read/space.ts` reads the same tables and is deliberately not this: it reads with the engine's role and uses `Intl`, which Hermes does not ship everywhere.
 The two agree on a planting's day because a planting is stamped at noon UTC, so the UTC date of the instant is the day that was written, everywhere.
 
 **The garden set up with no network at all is a different problem and is filed separately.**
@@ -798,7 +806,7 @@ Planting out is there rather than in the first group because the card is offered
 
 **A plant remembers the day it was watered, and which families count is one table both sides read.**
 `WATERS_THE_PLANT_BY_FAMILY` in `packages/domain/src/constants.ts` is a `Record<TaskFamily, boolean>` for the same reason `REPEAT_BY_FAMILY` is one: a value added to `data/enums/task_family.yaml` fails to typecheck until somebody has said whether it waters a plant.
-Three do today, and the two readers are `plantingAfterWatering` in `packages/task-engine/src/watering.ts`, which the phone and the season simulator both fold answers through, and `historyFrom` in `apps/engine/src/read/history.ts`, which derives the same field on the server off the greatest `task_status_events.effective_at`.
+Three do today, and the two readers are `plantingAfterWatering` in `packages/task-engine/src/watering.ts`, which the phone and the season simulator both fold answers through, and `season/watered.ts` in the app, which reads it to decide which answered card is worth walking the garden for.
 On the phone the write is `apps/app/src/season/watered.ts` with `use-watered.ts` as the wiring, the sixth bridge `app.tsx` mounts and the last of them.
 **The latest answer wins, which is the opposite of `once.ts`**: the field answers "how long has it been", so a later watering replaces the day rather than being refused, and `withWatering` in the domain moves forward only so an answer given late cannot pull it back.
 Before it, `waterOutdoorHold` and `ruleWaterGreenhouse` had both held on `last_watered_on` since they were written and nothing in the product ever wrote it, so the largest family in the catalogue had no "already done" check at all: a bush bean walked alone on the app's own path was handed 58 watering cards over four and a half months and 24 of them on the morning after one was answered, and an aubergine under glass was handed 214 with 207 of them the next morning.
@@ -2156,7 +2164,7 @@ Five things a drawn test needs to know:
 **The engine's readers are proved against the real migrations, not against a query written for the occasion.**
 `apps/engine/src/read/postgrest-over-pglite.test-helper.ts` is enough of PostgREST for `readSpaceState` and its neighbours to run unchanged over an in-process PostgreSQL, with their own select lists and their own Zod schemas at the boundary.
 `garden-round-trip.test.ts` is what it exists for: a garden written by `create_garden` as the signed-in role, read back as `trellis_app`, and compared with the garden that went in.
-Three fields of a planting cannot survive that trip and the test says so rather than comparing them away: `hardening_off_days_done`, `last_hardened_off_on` and `last_watered_on` have no columns at all, and the engine derives them from the task history.
+Nothing is compared away any more: `hardening_off_days_done`, `last_hardened_off_on` and `last_watered_on` were filtered out until 21 August 2026 because they had no column, and `0031_what_the_gardener_did_on_the_day.sql` gave each one.
 `jobs_done` and `supply_marks` were on that list until 21 August 2026 and are read back now, off `planting_jobs_done` and `planting_supply_marks`, which the last two cases in the file prove end to end: the gardener answers through `set_job_done` and `set_supply_mark` under their own row level security, the engine reads with its own role, and over the garden that read produced `oneTimeJobIsDone` declines the staking job and the real generator raises no acquisition job for the seed.
 
 ## The visual harness

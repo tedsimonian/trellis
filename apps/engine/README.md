@@ -238,6 +238,6 @@ Nothing reads it: the app opens on the Tasks tab, which is that list for a garde
 `task_notifications` and `notification_sends` are granted as of migration `0016`.
 `crop_corrections`, `planting_stage_events` and `enum_extensions` are not, and each needs a reader before its privilege model can be chosen.
 
-**Three planting columns.**
-`last_watered_on`, `hardening_off_days_done` and `last_hardened_off_on` have no column yet.
-`src/read/history.ts` derives all three from the day completed tasks were effective on, which is the same fact the columns will hold, and it is the file that gets deleted the day they land.
+**Three planting columns, and they landed.**
+`last_watered_on`, `hardening_off_days_done` and `last_hardened_off_on` arrived on `plantings` with `0031_what_the_gardener_did_on_the_day.sql`.
+`src/read/space.ts` reads all three off the row, and `src/read/history.ts`, which built them out of the task history, is deleted as its own note said it would be.

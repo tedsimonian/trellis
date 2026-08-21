@@ -239,29 +239,41 @@ function plantingKey(planting: Planting): string {
 }
 
 /**
- * The fields of a planting this reader does not read off the plantings row.
+ * One planting, whole.
  *
- * All three have no column at all and are derived from the task history, so a
- * new garden comes back saying nothing has been done to it whatever a committed
- * fixture happens to state. That is the read path being honest, and it is
- * asserted on its own below rather than compared away silently.
+ * Nothing is filtered out of it any more. Three fields were until 21 August
+ * 2026, because `hardening_off_days_done`, `last_hardened_off_on` and
+ * `last_watered_on` had no column at all and the engine built them out of the
+ * task history; `0031_what_the_gardener_did_on_the_day.sql` gave each one a
+ * column and this reader takes them off the row like everything else.
  *
- * Neither `supply_marks` nor `jobs_done` is on this list. Each has a table of
- * its own and each is now selected, `planting_supply_marks` as of 21 August 2026
+ * Neither `supply_marks` nor `jobs_done` was ever on that list. Each has a table
+ * of its own and each is selected, `planting_supply_marks` as of 21 August 2026
  * and `planting_jobs_done` the same day; the two cases at the foot of this file
  * are what prove it.
  */
-const DERIVED_FROM_HISTORY: readonly string[] = [
-  'hardening_off_days_done',
-  'last_hardened_off_on',
-  'last_watered_on',
-];
-
-/** One planting, less the fields no column holds. */
 function storedFields(planting: Planting): Record<string, unknown> {
-  return Object.fromEntries(
-    Object.entries(planting).filter(([field]) => !DERIVED_FROM_HISTORY.includes(field)),
-  );
+  return { ...planting };
+}
+
+/**
+ * One answer off every plant in a garden, in an order two gardens share.
+ *
+ * Sorted, because the engine reads plantings back in the order of the
+ * identities Postgres minted and the fixture states them in the order the
+ * gardener wrote them. Nothing here says which plant said what: `plantingKey`
+ * and `comparableGarden` above already prove each answer landed on the plant it
+ * belongs to, and this is the claim that the answers themselves survived.
+ *
+ * @param space - The garden, read back or as the fixture states it.
+ * @param answer - What to read off each plant.
+ * @returns The answers, sorted.
+ */
+function daysIn(
+  space: GardenSpace,
+  answer: (planting: Planting) => string | undefined,
+): readonly (string | undefined)[] {
+  return space.plantings.map(answer).sort();
 }
 
 /** Orders a list by a key, so two gardens can be compared item by item. */
@@ -311,23 +323,53 @@ describe('a garden written by create_garden', () => {
     }
   });
 
-  it('comes back saying nothing has been done to it yet', async () => {
+  it('comes back saying what the garden itself said had been done to it', async () => {
     const db = await freshDatabase();
     try {
       const fixture = await fixtureFor('fixtures/minneapolis-app-seed.yaml');
       const read = await roundTrip(db, fixture);
 
-      // The three fields with no column of their own, read off a task history
-      // that a garden written a moment ago cannot have.
+      // The day each plant was last watered, which this fixture states and
+      // which had no column to survive in until
+      // `0031_what_the_gardener_did_on_the_day.sql`. A garden that came back
+      // saying nothing had been watered would restart every cadence.
+      expect(daysIn(read, (planting) => planting.last_watered_on)).toStrictEqual(
+        daysIn(fixture.space, (planting) => planting.last_watered_on),
+      );
+
       for (const planting of read.plantings) {
+        // No run has begun in this garden, and the pair says so together: zero
+        // days done and no day at all, which is what the check constraint on
+        // the two columns states.
         expect(planting.hardening_off_days_done).toBe(0);
-        expect(planting.last_watered_on).toBeUndefined();
-        // These two do have tables, and both are empty because nothing has been
+        expect(planting.last_hardened_off_on).toBeUndefined();
+        // These two have tables, and both are empty because nothing has been
         // answered rather than because nothing is selected. The two cases below
         // are the same garden with a row in each.
         expect(planting.supply_marks).toStrictEqual([]);
         expect(planting.jobs_done).toStrictEqual([]);
       }
+    } finally {
+      await db.close();
+    }
+  });
+
+  it('brings a hardening-off run back part way through, which is where it left off', async () => {
+    // The gardener who started at a garden centre, whose two trays are six and
+    // three days into their runs. A run that came back at zero would ask for the
+    // whole fortnight again and push planting out a fortnight later than the
+    // garden really is; `hardeningChain` and `plantOutDayFor` read both fields.
+    const db = await freshDatabase();
+    try {
+      const fixture = await fixtureFor('fixtures/minneapolis-bought-plants.yaml');
+      const read = await roundTrip(db, fixture);
+
+      expect(daysIn(read, (planting) => String(planting.hardening_off_days_done))).toStrictEqual(
+        daysIn(fixture.space, (planting) => String(planting.hardening_off_days_done)),
+      );
+      expect(daysIn(read, (planting) => planting.last_hardened_off_on)).toStrictEqual(
+        daysIn(fixture.space, (planting) => planting.last_hardened_off_on),
+      );
     } finally {
       await db.close();
     }

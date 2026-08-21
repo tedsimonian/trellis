@@ -153,6 +153,37 @@ export type SetJobDoneCall = (
   doneOn: string,
 ) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
 
+/**
+ * Tells `set_planting_watered` the day one of the caller's plants got water.
+ *
+ * The day and not the instant, for the reason `SetJobDoneCall` above takes one:
+ * `plantings.last_watered_on` is a `date` column, so the calendar day the
+ * gardener answered for travels as itself.
+ *
+ * Idempotent by nature: the settled day travels rather than the press, and the
+ * function moves the record forward only, so a request that timed out and landed
+ * anyway costs nothing and a later run carrying the same day costs nothing
+ * either; see `0031_what_the_gardener_did_on_the_day.sql`.
+ */
+export type SetPlantingWateredCall = (
+  plantingId: string,
+  on: string,
+) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
+
+/**
+ * Tells `set_hardening_progress` how far one of the caller's runs has got.
+ *
+ * The count that stands and the day it reached, together, because the two are
+ * one answer: a run that has begun and says no day could count the same day
+ * twice. The count and not a day to add on, so a send that did not land leaves
+ * the account behind by nothing once the next one does.
+ */
+export type SetHardeningProgressCall = (
+  plantingId: string,
+  days: number,
+  on: string,
+) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
+
 /** Everything this needs from outside the app, and from the device. */
 export interface EditWriteSteps extends SpaceIdentitySteps {
   readonly setName: SetSpaceNameCall;
@@ -164,6 +195,8 @@ export interface EditWriteSteps extends SpaceIdentitySteps {
   readonly setCover: SetPlantingCoverCall;
   readonly setMark: SetSupplyMarkCall;
   readonly setJobDone: SetJobDoneCall;
+  readonly setWatered: SetPlantingWateredCall;
+  readonly setHardened: SetHardeningProgressCall;
   readonly setEnded: EndPlantingCall;
   /**
    * Writes down that the account has caught up with what one thing is called.
@@ -296,44 +329,71 @@ async function sendPurpose(
   return landed(await steps.setPurpose(minted.space, purpose));
 }
 
-/** The seven answers that are about one plant rather than about the bed. */
+/** The nine answers that are about one plant rather than about the bed. */
 type PlantEdit = Extract<
   GardenEdit,
-  { kind: 'count' | 'sown' | 'cover' | 'stage' | 'mark' | 'jobDone' | 'ended' }
+  {
+    kind:
+      'count' | 'sown' | 'cover' | 'stage' | 'mark' | 'jobDone' | 'watered' | 'hardened' | 'ended';
+  }
 >;
 
-/** Whichever call one plant's answer is carried by. */
-function callFor(
+/** Whatever one call answers with, which is the shape every Supabase response has. */
+type CallAnswer = PromiseLike<{ readonly error: { readonly message: string } | null }>;
+
+/**
+ * How one kind of answer about a plant is carried.
+ *
+ * @typeParam K - The kind of edit this call is for.
+ */
+type Carried<K extends PlantEdit['kind']> = (
   steps: EditWriteSteps,
   planting: string,
-  edit: PlantEdit,
-): PromiseLike<{ readonly error: { readonly message: string } | null }> {
-  switch (edit.kind) {
-    case 'count':
-      return steps.setCount(planting, edit.count);
-    case 'sown':
-      return steps.setSown(planting, instantFor(edit.on));
-    case 'cover':
-      return steps.setCover(planting, edit.raisedUnderCover);
-    case 'stage':
-      return steps.setStage(planting, edit.stageKey, instantFor(edit.on));
-    case 'mark':
-      return steps.setMark(planting, edit.supply, edit.mark);
-    case 'jobDone':
-      // The day itself, unlike the three around it: the column is a `date`, so
-      // the gardener's own answer about which day the work happened travels as
-      // the day they gave rather than as an instant something has to read a day
-      // back out of.
-      return steps.setJobDone(planting, edit.templateId, edit.on);
-    case 'ended':
-      return steps.setEnded(planting, edit.status, instantFor(edit.on));
-  }
+  edit: Extract<GardenEdit, { kind: K }>,
+) => CallAnswer;
+
+/**
+ * Which call carries each answer about a plant.
+ *
+ * Nine one-line calls, each the same sentence with two words changed, so they
+ * are a table rather than a nine-armed switch; `RECORDED_BY_KIND` in `edits.ts`
+ * is the same shape for the same reason. The mapped key is what keeps it
+ * exhaustive: a new kind of answer about a plant with no entry here fails to
+ * compile, which is the job the switch's own exhaustive return was doing.
+ *
+ * **Three of them state a day and the rest state an instant.** `set_job_done`,
+ * `set_planting_watered` and `set_hardening_progress` all write `date` columns,
+ * so the gardener's own answer about which day the work happened travels as the
+ * day they gave rather than as an instant something has to read a day back out
+ * of. The three around them write `timestamptz`, and `instantFor` is the one
+ * rule that turns a garden's calendar day into one.
+ */
+const CARRIED_BY_KIND: { readonly [K in PlantEdit['kind']]: Carried<K> } = {
+  count: (steps, planting, edit) => steps.setCount(planting, edit.count),
+  sown: (steps, planting, edit) => steps.setSown(planting, instantFor(edit.on)),
+  cover: (steps, planting, edit) => steps.setCover(planting, edit.raisedUnderCover),
+  stage: (steps, planting, edit) => steps.setStage(planting, edit.stageKey, instantFor(edit.on)),
+  mark: (steps, planting, edit) => steps.setMark(planting, edit.supply, edit.mark),
+  jobDone: (steps, planting, edit) => steps.setJobDone(planting, edit.templateId, edit.on),
+  watered: (steps, planting, edit) => steps.setWatered(planting, edit.on),
+  hardened: (steps, planting, edit) => steps.setHardened(planting, edit.days, edit.on),
+  ended: (steps, planting, edit) => steps.setEnded(planting, edit.status, instantFor(edit.on)),
+};
+
+/** Whichever call one plant's answer is carried by. */
+function callFor(steps: EditWriteSteps, planting: string, edit: PlantEdit): CallAnswer {
+  // The table is keyed on the edit's own discriminant, so the call and the
+  // answer handed to it always belong to the same kind. TypeScript cannot narrow
+  // a lookup and its argument together, and widening the parameter is the whole
+  // of what this says.
+  const carry = CARRIED_BY_KIND[edit.kind] as Carried<PlantEdit['kind']>;
+  return carry(steps, planting, edit);
 }
 
 /**
  * Sends whichever answer one plant owes, once the account can name the plant.
  *
- * The identity is looked up once for all seven, because a plant that nothing on
+ * The identity is looked up once for all nine, because a plant that nothing on
  * this handset can name owes none of them for the same reason.
  *
  * @param steps - The calls.
@@ -399,7 +459,7 @@ async function sendOne(
 }
 
 /**
- * Whichever of the ten one answer is, once the bed it is about has a name.
+ * Whichever of the twelve one answer is, once the bed it is about has a name.
  *
  * Split from `sendOne` so that neither carries the whole ladder: the one above
  * is what names the bed, and this is what one answer does with it.

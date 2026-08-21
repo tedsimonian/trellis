@@ -1,5 +1,5 @@
 import { cropRecordSchema, type CropRecord } from '@trellis/crop-schema/pure';
-import { gardenSpaceSchema, type GardenSpace, type Planting } from '@trellis/domain';
+import { gardenSpaceSchema, type GardenSpace } from '@trellis/domain';
 
 import {
   containerRowSchema,
@@ -19,7 +19,6 @@ import {
 } from '../rows.js';
 import { readOne, readRows, type EngineClient } from '../supabase.js';
 import { calendarDayIn } from '../timezone.js';
-import { readPlantingHistory, type PlantingHistory } from './history.js';
 
 /**
  * Context assembly, which is a pure read and nothing else.
@@ -59,18 +58,6 @@ function containerFrom(row: ContainerRow): Record<string, unknown> {
   };
 }
 
-/** The three fields a planting has no column for yet, read off the task history. */
-function historyFields(
-  plantingId: string,
-  history: PlantingHistory,
-): Pick<Planting, 'hardening_off_days_done'> & Record<string, unknown> {
-  return {
-    hardening_off_days_done: history.hardeningOffDaysDone.get(plantingId) ?? 0,
-    ...optional('last_hardened_off_on', history.lastHardenedOffOn.get(plantingId) ?? null),
-    ...optional('last_watered_on', history.lastWateredOn.get(plantingId) ?? null),
-  };
-}
-
 /**
  * Turns a planting row into the shape the domain states.
  *
@@ -81,7 +68,6 @@ function historyFields(
 function plantingFrom(
   row: PlantingRow,
   slugById: ReadonlyMap<string, string>,
-  history: PlantingHistory,
   timeZone: string,
 ): Record<string, unknown> {
   const slug = slugById.get(row.crop_id);
@@ -116,10 +102,17 @@ function plantingFrom(
       template_id: held.template_id,
       on: held.done_on,
     })),
+    // What the gardener did on the day, read back rather than derived. Both
+    // watering rules hold the next card back on the first, and `hardeningChain`
+    // reads the other two to decide the next day of the run and the day the
+    // plants can go out. All three were built out of the task history until
+    // `0031_what_the_gardener_did_on_the_day.sql` gave each a column.
+    hardening_off_days_done: row.hardening_off_days_done,
     ...optional('cultivar', row.cultivar),
     ...optional('raised_under_cover', row.raised_under_cover),
     ...optional('started_on', startedOn),
-    ...historyFields(row.id, history),
+    ...optional('last_watered_on', row.last_watered_on),
+    ...optional('last_hardened_off_on', row.last_hardened_off_on),
   };
 }
 
@@ -250,7 +243,7 @@ export async function readSpaceState(
       client
         .from('plantings')
         .select(
-          'id,container_id,crop_id,cultivar,quantity,source,status,current_stage_key,stage_entered_at,started_at,planting_year_index,raised_under_cover,planting_supply_marks(supply,mark),planting_jobs_done(template_id,done_on)',
+          'id,container_id,crop_id,cultivar,quantity,source,status,current_stage_key,stage_entered_at,started_at,planting_year_index,raised_under_cover,last_watered_on,hardening_off_days_done,last_hardened_off_on,planting_supply_marks(supply,mark),planting_jobs_done(template_id,done_on)',
         )
         .eq('garden_space_id', spaceId)
         .order('id'),
@@ -258,7 +251,6 @@ export async function readSpaceState(
   );
 
   const crops = await readCrops(client);
-  const history = await readPlantingHistory(client, spaceId, location.timezone);
   const greenhouse = await readGreenhouse(client, spaceId);
   const slugById = new Map(crops.map((crop) => [crop.id, crop.slug]));
 
@@ -280,9 +272,7 @@ export async function readSpaceState(
     shade_level: row.shade_level,
     grow_light: row.grow_light,
     containers: containers.map(containerFrom),
-    plantings: plantings.map((planting) =>
-      plantingFrom(planting, slugById, history, location.timezone),
-    ),
+    plantings: plantings.map((planting) => plantingFrom(planting, slugById, location.timezone)),
     ...optional('purpose', row.purpose),
     ...optional('aspect_degrees', row.aspect_degrees),
     ...greenhouse,

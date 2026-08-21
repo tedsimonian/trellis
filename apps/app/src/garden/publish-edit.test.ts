@@ -112,6 +112,21 @@ const JOB_DONE: Extract<GardenEdit, { kind: 'jobDone' }> = {
   on: '2027-05-11',
 };
 
+const WATERED: Extract<GardenEdit, { kind: 'watered' }> = {
+  kind: 'watered',
+  spaceId: SPACE.id,
+  plantingId: 'space-1-radish',
+  on: '2027-05-12',
+};
+
+const HARDENED: Extract<GardenEdit, { kind: 'hardened' }> = {
+  kind: 'hardened',
+  spaceId: SPACE.id,
+  plantingId: 'space-1-radish',
+  days: 4,
+  on: '2027-05-12',
+};
+
 /** What one run of the write did, so a test can read every part of it. */
 interface Run {
   readonly steps: EditWriteSteps;
@@ -135,6 +150,10 @@ interface Run {
   readonly marks: [string, string, string][];
   /** Every job the account was told is finished for good, in the order it was told. */
   readonly jobsDone: [string, string, string][];
+  /** Every plant the account was told the day it last got water, in that order. */
+  readonly waterings: [string, string][];
+  /** Every run the account was told how far it has come, in that order. */
+  readonly hardenings: [string, number, string][];
   /** Every plant the account was told is over, in the order it was told. */
   readonly endings: [string, string, string][];
   /** How many times the gardener's own spaces were asked for. */
@@ -165,6 +184,8 @@ function runOver(answers: Answers): Run {
   const stages: [string, string, string][] = [];
   const marks: [string, string, string][] = [];
   const jobsDone: [string, string, string][] = [];
+  const waterings: [string, string][] = [];
+  const hardenings: [string, number, string][] = [];
   const endings: [string, string, string][] = [];
   let ledger = answers.identities ?? NO_LEDGER;
   let reads = 0;
@@ -177,7 +198,9 @@ function runOver(answers: Answers): Run {
     covers.length +
     stages.length +
     marks.length +
-    jobsDone.length;
+    jobsDone.length +
+    waterings.length +
+    hardenings.length;
   const refuse = (): boolean => made() === answers.refuseAfter;
   return {
     names,
@@ -190,6 +213,8 @@ function runOver(answers: Answers): Run {
     stages,
     marks,
     jobsDone,
+    waterings,
+    hardenings,
     endings,
     reads: () => reads,
     steps: {
@@ -252,6 +277,16 @@ function runOver(answers: Answers): Run {
       setJobDone: (plantingId, templateId, doneOn) => {
         if (refuse()) return Promise.resolve({ error: { message: REFUSAL } });
         jobsDone.push([plantingId, templateId, doneOn]);
+        return Promise.resolve({ error: null });
+      },
+      setWatered: (plantingId, on) => {
+        if (refuse()) return Promise.resolve({ error: { message: REFUSAL } });
+        waterings.push([plantingId, on]);
+        return Promise.resolve({ error: null });
+      },
+      setHardened: (plantingId, days, on) => {
+        if (refuse()) return Promise.resolve({ error: { message: REFUSAL } });
+        hardenings.push([plantingId, days, on]);
         return Promise.resolve({ error: null });
       },
       setEnded: (plantingId, status, endedAt) => {
@@ -488,6 +523,50 @@ describe('publishEdits', () => {
     const run = runOver({ identities: LEDGER, refuseAfter: 0 });
 
     expect(await publishEdits(run.steps, request([JOB_DONE, FIRST_COUNT]))).toStrictEqual([]);
+    expect(run.counts).toStrictEqual([]);
+  });
+
+  it('tells the account the day a plant last got water', async () => {
+    // A `date` column too, for the reason the finished job above is one: the
+    // day the gardener says they watered travels as the day they gave.
+    const run = runOver({ identities: LEDGER });
+
+    const sent = await publishEdits(run.steps, request([WATERED]));
+
+    expect(sent).toStrictEqual([WATERED]);
+    expect(run.waterings).toStrictEqual([['0f5f4d4a-0000-4000-8000-000000000011', '2027-05-12']]);
+  });
+
+  it('tells the account how far a hardening-off run has come, as the count and the day', async () => {
+    // The count that stands and never a day to add on, which is the one thing
+    // that tells this call apart from every other on this road: a send that did
+    // not land leaves the account behind by nothing once the next one does.
+    const run = runOver({ identities: LEDGER });
+
+    const sent = await publishEdits(run.steps, request([HARDENED]));
+
+    expect(sent).toStrictEqual([HARDENED]);
+    expect(run.hardenings).toStrictEqual([
+      ['0f5f4d4a-0000-4000-8000-000000000011', 4, '2027-05-12'],
+    ]);
+  });
+
+  it('leaves both behind where nothing can name the plant, and sends the rest', async () => {
+    const run = runOver({
+      identities: withSpaceIdentity(NO_LEDGER, SPACE.id, { ...MINTED, plantings: undefined }),
+    });
+
+    const sent = await publishEdits(run.steps, request([WATERED, HARDENED, PURPOSE]));
+
+    expect(sent).toStrictEqual([PURPOSE]);
+    expect(run.waterings).toStrictEqual([]);
+    expect(run.hardenings).toStrictEqual([]);
+  });
+
+  it('stops at a refused watering, so the count behind it stays owed', async () => {
+    const run = runOver({ identities: LEDGER, refuseAfter: 0 });
+
+    expect(await publishEdits(run.steps, request([WATERED, FIRST_COUNT]))).toStrictEqual([]);
     expect(run.counts).toStrictEqual([]);
   });
 });
