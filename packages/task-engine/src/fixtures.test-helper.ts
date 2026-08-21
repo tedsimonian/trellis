@@ -29,9 +29,55 @@ import { heatReliefSteps, type TaskTemplate } from './templates.js';
  * a generator test against a made-up record proves the generator agrees with
  * the test author and nothing else.
  */
-export async function realCrops(): Promise<
-  ReadonlyMap<string, Awaited<ReturnType<typeof loadCropRecords>>['records'][number]>
-> {
+/**
+ * The curated catalogue, keyed by slug, as every helper here hands it over.
+ *
+ * Exported because `realCrops` returns it: a public signature naming a private
+ * type is a caller that cannot write the type of what it was handed.
+ */
+export type CropIndex = ReadonlyMap<
+  string,
+  Awaited<ReturnType<typeof loadCropRecords>>['records'][number]
+>;
+
+/**
+ * The catalogue, read from disk once for the life of the process.
+ *
+ * `data/crops` is thirty-five committed files that no test writes, so reading
+ * and validating them again per call was thirty-five parses to reach a map that
+ * could not have changed. `contextAt` awaits this on every context it builds,
+ * and the tests that walk a whole sowing window build one per day: `seedAcross`
+ * over the radish window is 188 of them, which is 6,580 parses to answer one
+ * question about one bed. That file timed out against the 120 s per-test
+ * ceiling on a loaded machine on 2026-08-22 and passed at 79 s on an idle one,
+ * which is a ceiling too tight for the work rather than a defect in it.
+ *
+ * The promise is held rather than the map, so concurrent callers share one read
+ * instead of racing several. Nothing mutates what comes back: the records are
+ * readonly and the map is handed out as a `ReadonlyMap`.
+ */
+let catalogue: Promise<CropIndex> | null = null;
+
+/**
+ * Every curated crop record, keyed by slug.
+ *
+ * @returns The catalogue.
+ */
+export async function realCrops(): Promise<CropIndex> {
+  catalogue ??= readCatalogue();
+  return catalogue;
+}
+
+/**
+ * The catalogue, actually read.
+ *
+ * Separate from the memo above so that the failure is thrown from the read
+ * rather than from whichever caller happened to be first, and so the memo is
+ * one line that a reader can see is a memo.
+ *
+ * @returns The catalogue.
+ */
+async function readCatalogue(): Promise<CropIndex> {
   const { records, failures } = await loadCropRecords(CROP_DIR);
   if (failures.length > 0)
     throw new Error(`Crop records failed to load: ${failures[0]?.problem ?? ''}`);
