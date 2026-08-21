@@ -4,14 +4,15 @@ import { rowsForCrop } from '@trellis/crop-publish';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { loadAuthShim, loadMigrations } from '@trellis/db';
 import { newGarden } from '@trellis/db/garden';
-import type { ClimateCell, GardenSpace, Planting } from '@trellis/domain';
+import type { ClimateCell, Forecast, GardenSpace, Planting, SupplyKind } from '@trellis/domain';
 import { loadSpaceFile, loadValidatedCrops } from '@trellis/garden-loader';
-import { oneTimeJobIsDone } from '@trellis/task-engine';
+import { generateCandidates, oneTimeJobIsDone, supplyAcquiredBy } from '@trellis/task-engine';
+import { readRecording } from '@trellis/weather';
 import { describe, expect, it } from 'vitest';
 
 import { clientOver } from './postgrest-over-pglite.test-helper.js';
 import { readClimateCell } from './climate.js';
-import { readOwnedSpaceIds, readSpaceState } from './space.js';
+import { readOwnedSpaceIds, readSpaceState, type SpaceState } from './space.js';
 
 /**
  * The seam, end to end: a garden written the way onboarding writes it, read
@@ -41,6 +42,25 @@ const THE_DAY_IT_WENT_IN = '2027-07-15';
 
 /** A second gardener, so a garden can be shown not to reach the wrong account. */
 const STRANGER = '11111111-2222-3333-4444-555555555555';
+
+/**
+ * The day a pass over the seeded garden runs.
+ *
+ * The first day of the committed recording beside that fixture, and it has to
+ * be: the generator plans against a forecast, and a garden whose weather sits
+ * in a different month from its plants is not a garden. `SEED.firstDay` in
+ * `tools/season-seed` is the same day for the same reason.
+ */
+const THE_DAY_THE_PASS_RUNS = '2026-08-18';
+
+/** Noon, so the day a pass runs on is the same day in every timezone it reads. */
+const MIDDAY = 'T12:00:00Z';
+
+/** The supply a seed job is about, as `supply_kind` declares it. */
+const SEED = 'seed';
+
+/** What the gardener says when they already hold one, as `readiness_mark` declares it. */
+const HAVE_IT = 'have_it';
 
 /**
  * The identity a published crop is given.
@@ -129,8 +149,8 @@ async function fixtureFor(file: string): Promise<Fixture> {
   };
 }
 
-/** Writes one garden as the gardener and hands back the space the engine sees. */
-async function roundTrip(db: PGlite, fixture: Fixture): Promise<GardenSpace> {
+/** Writes one garden as the gardener and hands back the identity Postgres gave it. */
+async function writeGarden(db: PGlite, fixture: Fixture): Promise<string> {
   await publish(db, [...fixture.crops.values()]);
   await asGardener(db, GARDENER);
   const document = JSON.stringify(newGarden(fixture));
@@ -142,11 +162,64 @@ async function roundTrip(db: PGlite, fixture: Fixture): Promise<GardenSpace> {
   );
   const spaceId = written.rows[0]?.id;
   if (spaceId === undefined) throw new Error('create_garden returned nothing.');
+  return spaceId;
+}
 
+/** Reads one garden the way a scheduled pass reads it, which is as the engine. */
+async function readAsEngine(db: PGlite, spaceId: string): Promise<SpaceState> {
   await asEngine(db);
   const state = await readSpaceState(clientOver(db), spaceId);
-  if (state === null) throw new Error('The engine could not find the garden it had just written.');
-  return state.space;
+  if (state === null) throw new Error('The engine could not find the garden it was asked for.');
+  return state;
+}
+
+/** Writes one garden as the gardener and hands back the space the engine sees. */
+async function roundTrip(db: PGlite, fixture: Fixture): Promise<GardenSpace> {
+  return (await readAsEngine(db, await writeGarden(db, fixture))).space;
+}
+
+/** The committed recording for a garden's own cell, which is its weather. */
+async function forecastFor(space: GardenSpace, day: string): Promise<Forecast> {
+  const key = climateCellKey(space.location.latitude, space.location.longitude);
+  const recording = await readRecording(key, day);
+  if (recording === null) throw new Error(`No weather recording for ${key} starting ${day}.`);
+  return recording;
+}
+
+/**
+ * Every kind of supply a pass over this garden would ask the gardener to get.
+ *
+ * The real generator over a garden read fresh out of the database, because the
+ * defect this measures is not that a field arrives empty but that a gardener is
+ * asked again for seed they have already said they hold. `supplyAcquiredBy` is
+ * the engine's own reader of which supply a job is about, so nothing here parses
+ * a rule identifier for itself.
+ */
+async function suppliesAskedFor(
+  db: PGlite,
+  spaceId: string,
+  day: string,
+): Promise<readonly SupplyKind[]> {
+  const state = await readAsEngine(db, spaceId);
+  const { latitude, longitude } = state.space.location;
+  const { cell } = await readClimateCell(clientOver(db), latitude, longitude);
+  const { candidates } = generateCandidates({
+    at: new Date(`${day}${MIDDAY}`),
+    units: {
+      length: state.profile.length_unit_system,
+      temperature: state.profile.temperature_unit,
+    },
+    space: state.space,
+    crops: state.crops,
+    climate: cell,
+    forecast: await forecastFor(state.space, day),
+    timeBudget: state.profile.weekly_time_budget,
+    openTasks: [],
+    unanswered: [],
+    releasedToday: 0,
+    releasedThisWeek: 0,
+  });
+  return candidates.flatMap((candidate) => supplyAcquiredBy(candidate) ?? []);
 }
 
 /**
@@ -168,23 +241,17 @@ function plantingKey(planting: Planting): string {
 /**
  * The fields of a planting this reader does not read off the plantings row.
  *
- * `hardening_off_days_done` and the two dates beside it have no column at all
- * and are derived from the task history. `supply_marks` does have one, in
- * `planting_supply_marks` since `0028_what_the_gardener_already_has.sql`, and
- * this reader does not select it yet; the phone's own reader in
- * `@trellis/db/garden` does.
+ * All three have no column at all and are derived from the task history, so a
+ * new garden comes back saying nothing has been done to it whatever a committed
+ * fixture happens to state. That is the read path being honest, and it is
+ * asserted on its own below rather than compared away silently.
  *
- * Either way a new garden comes back saying nothing has been done to it,
- * whatever a committed fixture happens to state. That is the read path being
- * honest, and it is asserted on its own below rather than compared away
- * silently.
- *
- * `jobs_done` is deliberately not on this list. It is read back off
- * `planting_jobs_done` as of 21 August 2026, and the case at the foot of this
- * file is what proves it.
+ * Neither `supply_marks` nor `jobs_done` is on this list. Each has a table of
+ * its own and each is now selected, `planting_supply_marks` as of 21 August 2026
+ * and `planting_jobs_done` the same day; the two cases at the foot of this file
+ * are what prove it.
  */
 const DERIVED_FROM_HISTORY: readonly string[] = [
-  'supply_marks',
   'hardening_off_days_done',
   'last_hardened_off_on',
   'last_watered_on',
@@ -253,12 +320,12 @@ describe('a garden written by create_garden', () => {
       // The three fields with no column of their own, read off a task history
       // that a garden written a moment ago cannot have.
       for (const planting of read.plantings) {
-        expect(planting.supply_marks).toStrictEqual([]);
         expect(planting.hardening_off_days_done).toBe(0);
         expect(planting.last_watered_on).toBeUndefined();
-        // This one does have a table, and it is empty because nothing has been
-        // answered rather than because nothing is selected. The case below is
-        // the same garden with a row in it.
+        // These two do have tables, and both are empty because nothing has been
+        // answered rather than because nothing is selected. The two cases below
+        // are the same garden with a row in each.
+        expect(planting.supply_marks).toStrictEqual([]);
         expect(planting.jobs_done).toStrictEqual([]);
       }
     } finally {
@@ -340,6 +407,58 @@ describe('a garden written by create_garden', () => {
       // planting rather than per crop.
       const others = again.space.plantings.filter((row) => row.id !== planting.id);
       expect(others.map((row) => row.jobs_done)).toStrictEqual(others.map(() => []));
+    } finally {
+      await db.close();
+    }
+  });
+
+  it('carries a supply the gardener already has, so the pass stops asking for it', async () => {
+    // `planting_supply_marks` arrived with `0028_what_the_gardener_already_has.sql`
+    // and this reader left the field at its empty default until 21 August 2026,
+    // so a scheduled pass planned against a garden in which the gardener owns
+    // nothing. `wantsSupply` refuses a plant marked `have_it`, and a mark the
+    // reader could not see put every packet of seed the gardener had already
+    // dealt with back on their list. The phone's own reader has always selected
+    // it, which is why this was only ever met through work the scheduler raised.
+    const db = await freshDatabase();
+    try {
+      const fixture = await fixtureFor('fixtures/minneapolis-app-seed.yaml');
+      const spaceId = await writeGarden(db, fixture);
+
+      // The seeded garden holds one sowing chosen and not yet in the ground, so
+      // a pass over it asks the gardener to get the seed for it.
+      expect(await suppliesAskedFor(db, spaceId, THE_DAY_THE_PASS_RUNS)).toContain(SEED);
+      const before = await readAsEngine(db, spaceId);
+      const planned = before.space.plantings.filter((row) => row.status === 'planned');
+      expect(planned.length).toBeGreaterThan(0);
+
+      // The gardener saying they have it, through the one function that may
+      // write this table. Their own role and their own row level security, so a
+      // mark that could not be written would fail here rather than later.
+      await asGardener(db, GARDENER);
+      for (const row of planned) {
+        await db.query(`SELECT set_supply_mark($1::uuid, $2::supply_kind, $3::readiness_mark);`, [
+          row.id,
+          SEED,
+          HAVE_IT,
+        ]);
+      }
+
+      // The whole of the point, and it is asserted before the field it rests on:
+      // a pass loading this garden fresh no longer asks for the seed.
+      expect(await suppliesAskedFor(db, spaceId, THE_DAY_THE_PASS_RUNS)).not.toContain(SEED);
+
+      const after = await readAsEngine(db, spaceId);
+      const marked = after.space.plantings.filter((row) => row.status === 'planned');
+      expect(marked.map((row) => row.supply_marks)).toStrictEqual(
+        marked.map(() => [{ supply: SEED, mark: HAVE_IT }]),
+      );
+
+      // And only the plants the gardener answered about. A packet of radish seed
+      // on the shelf says nothing whatever about the tomatoes beside it, which is
+      // why the mark is per planting and per supply rather than per garden.
+      const others = after.space.plantings.filter((row) => row.status !== 'planned');
+      expect(others.map((row) => row.supply_marks)).toStrictEqual(others.map(() => []));
     } finally {
       await db.close();
     }

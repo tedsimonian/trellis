@@ -100,12 +100,14 @@ function plantingFrom(
     current_stage_key: row.current_stage_key,
     stage_entered_on: calendarDayIn(timeZone, new Date(row.stage_entered_at)),
     planting_year_index: row.planting_year_index,
-    // `planting_supply_marks` holds these since
-    // `0028_what_the_gardener_already_has.sql` and this reader does not select
-    // them yet, so the mark reads as `not_said`, which is what the domain calls
-    // an unanswered supply. The phone's own reader in `@trellis/db/garden` does
-    // select them.
-    supply_marks: [],
+    // What the gardener has said about already owning each kind of supply, read
+    // back rather than assumed: `wantsSupply` refuses to raise an acquisition
+    // job for a plant marked `have_it`, and a mark a scheduled pass could not
+    // see asked them again for every packet of seed they had already dealt with.
+    supply_marks: row.planting_supply_marks.map((held) => ({
+      supply: held.supply,
+      mark: held.mark,
+    })),
     // The jobs that only ever happen once and are finished, read back rather
     // than derived: the validator refuses a `once_per_planting` candidate the
     // plant already records, and a stake the engine could not see would be
@@ -248,7 +250,7 @@ export async function readSpaceState(
       client
         .from('plantings')
         .select(
-          'id,container_id,crop_id,cultivar,quantity,source,status,current_stage_key,stage_entered_at,started_at,planting_year_index,raised_under_cover,planting_jobs_done(template_id,done_on)',
+          'id,container_id,crop_id,cultivar,quantity,source,status,current_stage_key,stage_entered_at,started_at,planting_year_index,raised_under_cover,planting_supply_marks(supply,mark),planting_jobs_done(template_id,done_on)',
         )
         .eq('garden_space_id', spaceId)
         .order('id'),

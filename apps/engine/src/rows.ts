@@ -13,10 +13,12 @@ import {
   locationSourceSchema,
   plantingSourceSchema,
   plantingStatusSchema,
+  readinessMarkSchema,
   shadeLevelSchema,
   spacePlacementSchema,
   spacePurposeSchema,
   stageKeySchema,
+  supplyKindSchema,
   taskStatusSchema,
   temperatureUnitSchema,
   unitSystemSchema,
@@ -109,6 +111,18 @@ export const plantingRowSchema = z.object({
   planting_year_index: z.number().int(),
   /** Null on every planting written before the column existed, which is an answer. */
   raised_under_cover: z.boolean().nullable(),
+  /**
+   * The embedded `planting_supply_marks` rows, which PostgREST hands over as an
+   * array.
+   *
+   * What the gardener has said about already owning each kind of supply for this
+   * plant. Empty on a plant nobody has said anything about, which is every plant
+   * until they mark one off or answer the job asking them to get it, so the
+   * array is empty rather than the field being missing.
+   */
+  planting_supply_marks: z
+    .array(z.object({ supply: supplyKindSchema, mark: readinessMarkSchema }))
+    .default([]),
   /**
    * The embedded `planting_jobs_done` rows, which PostgREST hands over as an
    * array.
