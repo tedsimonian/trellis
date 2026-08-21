@@ -1,0 +1,55 @@
+# One aubergine in one bed, which is where a one-time job was asked for most.
+#
+# The other half of finding 2 of MVP walkthrough 7, and the crop that took the
+# count highest: forty-nine `support` cards over one season, against the cherry
+# tomato's twenty-six. An aubergine stands at a stage that wants a stake for
+# longer, and nothing the gardener did about it changed that.
+#
+#   pnpm simulate:season --space fixtures/minneapolis-aubergine-alone.yaml \
+#     --recording 44.98_-93.26_2027-03-01.json --behaviour diligent \
+#     --time-budget hour_plus
+#
+# One card after `REPEAT_BY_FAMILY`. Walked alone for the reason the cherry
+# tomato is: with nothing else in the bed the volume cap never binds, so the
+# count is a property of the rule.
+#
+# `data/fixtures/minneapolis-cherry-tomato-alone.yaml` is the same garden with
+# the crop the walkthrough traced card by card.
+
+id: space-minneapolis-aubergine-alone
+name: Aubergine bed
+exposure: outdoor
+placement: backyard
+location:
+  label: Minneapolis, MN
+  latitude: 44.98
+  longitude: -93.26
+  timezone: America/Chicago
+  country: US
+  admin1: Minnesota
+  source: manual
+aspect_degrees: 180
+sun_hours_estimate: 7
+shade_level: light
+grow_light: none
+
+containers:
+  - id: aubergine-bed
+    kind: raised_bed
+    label: the aubergine bed
+    depth_cm: 40
+    volume_l: 900
+    growing_medium: raised_bed_mix
+    quantity: 1
+
+plantings:
+  - id: planting-aubergine
+    container_id: aubergine-bed
+    crop_slug: aubergine
+    cultivar: Black Beauty
+    quantity: 3
+    source: seed
+    status: planned
+    current_stage_key: sown
+    stage_entered_on: '2027-03-01'
+    planting_year_index: 1

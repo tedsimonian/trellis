@@ -82,6 +82,7 @@ Over the whole 2027 season under `hour_plus`, the raised bed alone releases 347 
 `data/fixtures/flagstaff-raised-bed.yaml` is the mountain garden: run it on the same date to see the terrain guard warn the gardener and move the sowing windows.
 `data/fixtures/minneapolis-succession-bed.yaml` is a bed holding one radish sowing with nothing chosen to follow it, which is the garden succession sowing exists for.
 `data/fixtures/minneapolis-nine-crop-bed.yaml` and `data/fixtures/minneapolis-nine-crop-greenhouse.yaml` are nine chosen crops in one space, outdoors and under glass, which is the garden the volume cap used to starve; walk them with `pnpm simulate:season --behaviour diligent --time-budget hour_plus`.
+`data/fixtures/minneapolis-cherry-tomato-alone.yaml` and `data/fixtures/minneapolis-aubergine-alone.yaml` are one plant in one bed, which is how a rule is counted with the volume cap out of the way: walked with the same two flags, staking was asked for twenty-six and forty-nine times over one season before `REPEAT_BY_FAMILY` and once after.
 `data/fixtures/minneapolis-bought-plants.yaml` is the gardener who started at a garden centre: run it on `--date 2027-04-27` to see the hardening-off run, and the three days one tray lost moving its planting-out date by exactly three days.
 `data/fixtures/minneapolis-direct-sown.yaml` holds the four crops that name both routes, sown where they will grow, and `data/fixtures/flagstaff-direct-sown.yaml` is the same four in the mountain garden; both are for `pnpm simulate:season` rather than for a single day, and they are what a change to the direct-sown spine is measured over.
 `--length metric|imperial` and `--temperature celsius|fahrenheit` state the gardener's two unit settings; both default from the space's country, so a Minneapolis garden reads imperial and Fahrenheit unless told otherwise.
@@ -274,6 +275,11 @@ A new client-writable thing is a new function of that shape, not a new grant.
 A table rather than five columns on `plantings`, because the supplies are a vocabulary that grows and a row per answer is what lets a sixth arrive without a migration to every plant.
 It is the reason an acquisition job closes at all across a sign-out, a reinstall and a second phone: the season on the device is a gardener key that sign-out clears, and the garden is read back from the account.
 `not_said` is storable and never written, because it is the absence of a row.
+
+**What the gardener has already done once is a table of its own, `planting_jobs_done`.**
+`0030_a_job_done_once_stays_done.sql`, keyed on the plant and the template together, written only through `set_job_done`.
+The template rather than the family, because `0015` already settles that the family is derived from the template and never stored; the gate is still made on the family, in `oneTimeJobIsDone`.
+It parts from `set_supply_mark` in one place: the answer is `DO NOTHING` on conflict rather than `DO UPDATE`, because a supply mark is a state the gardener can take back and this is a fact about a day that has already happened.
 
 **`push_devices` is the one per-person table the phone cannot read.**
 A push token is an address rather than an identity: it belongs to an installation and not to a person, it rotates without warning, and anyone holding it can post a notification to that handset.
@@ -771,6 +777,16 @@ Three states, and `not_said` counts as outstanding rather than as fine, because 
 It stopped being a second device-local store on 20 August 2026: the Garden tab kept its own map keyed per planting under its own device key, which no engine rule could read, so the acquisition job it was meant to close went on asking every morning.
 `apps/app/src/garden/marks.ts` is now only the tap's own cycle, and the tab writes `container` onto the planting through the season store.
 Its database home is `planting_supply_marks`, written through `set_supply_mark`; see "The database".
+
+**A job that only ever happens once stops coming back, and the family is what declares it.**
+`REPEAT_BY_FAMILY` in `packages/domain/src/constants.ts` is a `Record<TaskFamily, JobRepeat>`, so a value added to `data/enums/task_family.yaml` fails to typecheck until somebody has said which of three it is: `once_per_planting`, `once_and_already_settled`, or `as_often_as_it_applies`.
+Only the first is read anywhere.
+The gardener's answer is written on the planting as `jobs_done`, keyed on the template the job came from, read by `jobDoneOn` and written by `withJobDone` in `packages/domain/src/garden.ts` and by `plantingAfterOneTimeJob` in `packages/task-engine/src/once.ts`.
+`rejectForSettled` in the validator is the one gate, so no rule holds a copy of the rule and the next one-time family needs no new code at all.
+Its database home is `planting_jobs_done`, written through `set_job_done`; see "The database".
+Before it, `ruleSupport` handed a cherry tomato walked alone twenty-six staking cards over one recorded season and every one was answered Done.
+`once_and_already_settled` is the honest answer for a one-time act whose rule already reads a fact of its own: a sowing reads the status, an acquisition reads the supply mark, and planting out reads the stage.
+Planting out is there rather than in the first group because the card is offered from the frost-anchored date, which can fall before the plant's own stage gate opens, so an answer given then settles nothing.
 
 **The diary is one book for the whole garden, filed by date and never by bed or pot.**
 A plant that moves from a sill to a porch to a bed over one season would break a per-place diary into three, so the place is a line under each note and there is no per-plant view, no per-bed filter and nothing else that would turn one book into several.

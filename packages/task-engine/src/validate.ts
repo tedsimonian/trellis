@@ -14,6 +14,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import { silencingField } from './confidence.js';
 import type { GenerationContext } from './context.js';
+import { oneTimeJobIsDone } from './once.js';
 import { fundsJob } from './supply.js';
 import { TEMPLATES_BY_ID, type TaskTemplate } from './templates.js';
 
@@ -90,6 +91,7 @@ function reject(
     () => rejectForSafety(candidate, template),
     () => rejectForGreenhouseProvenance(candidate, crop),
     () => rejectForHeatProvenance(candidate, crop),
+    () => rejectForSettled(context, candidate),
     () => rejectForDuplicate(context, candidate, accepted),
     () => (unwithholdable.has(candidate) ? null : rejectForVolume(context, accepted)),
   ]);
@@ -282,6 +284,30 @@ function rejectForHeatProvenance(candidate: TaskCandidate, crop: CropRecord): st
     return 'the task states a peak below the onset it fired on';
   }
   return null;
+}
+
+/**
+ * A one-time job the gardener has already done is never offered again.
+ *
+ * The other half of duplicate suppression below, and the opposite question:
+ * that one asks whether the job is already on the list, and this asks whether it
+ * is already off it. Between them a job of a `once_per_planting` family is asked
+ * for once, stands until its window closes, and comes back only while nobody has
+ * said it happened.
+ *
+ * It runs before the volume cap on purpose. A candidate refused here has been
+ * settled rather than withheld, so it must not spend a place in the gardener's
+ * week on the way past.
+ *
+ * @param context - The assembled context, for the plantings in this space.
+ * @param candidate - The candidate being judged.
+ * @returns The reason to refuse it, or null.
+ */
+function rejectForSettled(context: GenerationContext, candidate: TaskCandidate): string | null {
+  const planting = context.space.plantings.find((row) => row.id === candidate.planting_id);
+  if (planting === undefined) return null;
+  if (!oneTimeJobIsDone(planting, candidate.family)) return null;
+  return `the gardener has already done the ${candidate.family} job for this planting, and it only happens once`;
 }
 
 /**

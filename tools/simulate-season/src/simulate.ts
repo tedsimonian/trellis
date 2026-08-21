@@ -25,6 +25,7 @@ import {
   plantingAfterHarvest,
   plantingAfterHardeningDay,
   plantingAfterObservation,
+  plantingAfterOneTimeJob,
   plantingsCoveredBy,
   plantingsHardeningOff,
   runDay,
@@ -234,6 +235,7 @@ function applyAnswers(
     grown = afterALook(run, grown, entry.task, when.date);
     grown = afterGettingIt(grown, entry);
     grown = afterDoingIt(run, grown, entry, when.date);
+    grown = afterFinishingItForGood(grown, entry, when.date);
   });
   return grown;
 }
@@ -375,6 +377,45 @@ function finishedWork(
   const sown = plantingAfterSowing(crop, planting, family, date);
   const moved = plantingAfterCompletedTask(crop, sown, family, date);
   return family === 'harvest' ? plantingAfterHarvest(crop, moved, 'the_usual') : moved;
+}
+
+/**
+ * The garden after the gardener finished a job that only ever happens once.
+ *
+ * The fourth of the answers that change the garden rather than the ledger, and
+ * the one that keeps a finished job finished. `REPEAT_BY_FAMILY` says which
+ * families those are and `plantingAfterOneTimeJob` is the engine's own move, so
+ * a repeating job folds through here and comes back untouched.
+ *
+ * Until it existed a cherry tomato walked alone was told to put a stake in
+ * twenty-six times over one season and answered Done twenty-six times, because
+ * `ruleSupport` fires on the stage and nothing the gardener could do changed the
+ * stage.
+ *
+ * @param spaces - The garden as it stands.
+ * @param entry - The ledger row of the job that was just answered.
+ * @param date - The day the work happened.
+ * @returns The garden, with the finished job written on the plant it was about.
+ */
+function afterFinishingItForGood(
+  spaces: readonly GardenSpace[],
+  entry: Resolution,
+  date: string,
+): readonly GardenSpace[] {
+  const plantingId = entry.task.planting_id;
+  if (plantingId === null) return spaces;
+  return spaces.map((space) =>
+    space.id === entry.task.garden_space_id
+      ? {
+          ...space,
+          plantings: space.plantings.map((one) =>
+            one.id === plantingId
+              ? plantingAfterOneTimeJob(one, entry.task.template_id, date)
+              : one,
+          ),
+        }
+      : space,
+  );
 }
 
 /**

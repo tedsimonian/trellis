@@ -6,6 +6,7 @@ export * from './end.js';
 export * from './frost-anchor.js';
 export * from './hardening.js';
 export * from './observe.js';
+export * from './once.js';
 export * from './templates.js';
 export * from './verbs.js';
 export * from './generate.js';

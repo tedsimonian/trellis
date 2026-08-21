@@ -1,0 +1,56 @@
+# One cherry tomato in one bed, which is the garden a one-time job was measured on.
+#
+# Finding 2 of MVP walkthrough 7: staking is a single physical act and the
+# gardener was asked to do it again every seven days for the rest of the season.
+# Walked alone so that nothing else competes for the volume cap, which is what
+# makes the count a property of the rule rather than of the day it landed on.
+#
+#   pnpm simulate:season --space fixtures/minneapolis-cherry-tomato-alone.yaml \
+#     --recording 44.98_-93.26_2027-03-01.json --behaviour diligent \
+#     --time-budget hour_plus
+#
+# Twenty-six `support` cards before `REPEAT_BY_FAMILY` and one after. The plant
+# is `planned` on the recording's own first day, so the whole spine runs inside
+# the two hundred and forty-five days: sown indoors, hardened off, planted out,
+# staked, pinched and picked.
+#
+# `data/fixtures/minneapolis-aubergine-alone.yaml` is the same garden with the
+# crop that took the count highest, at forty-nine.
+
+id: space-minneapolis-cherry-tomato-alone
+name: Cherry tomato bed
+exposure: outdoor
+placement: backyard
+location:
+  label: Minneapolis, MN
+  latitude: 44.98
+  longitude: -93.26
+  timezone: America/Chicago
+  country: US
+  admin1: Minnesota
+  source: manual
+aspect_degrees: 180
+sun_hours_estimate: 7
+shade_level: light
+grow_light: none
+
+containers:
+  - id: tomato-bed
+    kind: raised_bed
+    label: the tomato bed
+    depth_cm: 40
+    volume_l: 900
+    growing_medium: raised_bed_mix
+    quantity: 1
+
+plantings:
+  - id: planting-cherry-tomato
+    container_id: tomato-bed
+    crop_slug: cherry-tomato
+    cultivar: Sungold
+    quantity: 3
+    source: seed
+    status: planned
+    current_stage_key: sown
+    stage_entered_on: '2027-03-01'
+    planting_year_index: 1

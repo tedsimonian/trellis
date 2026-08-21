@@ -3,8 +3,11 @@ import { describe, expect, it } from 'vitest';
 import {
   containersNamed,
   gardenSpaceSchema,
+  jobDoneOn,
   mediaForContainer,
   uniformContainerKind,
+  withJobDone,
+  type Planting,
 } from './garden.js';
 
 /** A minimal outdoor space that parses, which every case below varies from. */
@@ -208,5 +211,81 @@ describe('the one kind a space is all of', () => {
 
   it('answers null for a space with nothing in it at all', () => {
     expect(uniformContainerKind([])).toBeNull();
+  });
+});
+
+/** A plant with nothing recorded about it, which is where every garden starts. */
+function barePlanting(): Planting {
+  return {
+    id: 'p-1',
+    container_id: 'bed',
+    crop_slug: 'cherry-tomato',
+    quantity: 1,
+    source: 'seed',
+    status: 'active',
+    current_stage_key: 'vegetative',
+    stage_entered_on: '2027-06-20',
+    planting_year_index: 1,
+    hardening_off_days_done: 0,
+    supply_marks: [],
+  };
+}
+
+describe('what the plant records about a job that only happens once', () => {
+  it('answers null for a plant that has never been told anything', () => {
+    // Absent and empty are the same answer, which is the whole reason the reader
+    // exists rather than the field being read directly.
+    expect(jobDoneOn(barePlanting(), 'support.stake')).toBeNull();
+    expect(jobDoneOn({ ...barePlanting(), jobs_done: [] }, 'support.stake')).toBeNull();
+  });
+
+  it('answers the day once the gardener has said it happened', () => {
+    expect(
+      jobDoneOn(withJobDone(barePlanting(), 'support.stake', '2027-07-15'), 'support.stake'),
+    ).toBe('2027-07-15');
+  });
+
+  it('says nothing about a job it was not told about', () => {
+    const staked = withJobDone(barePlanting(), 'support.stake', '2027-07-15');
+    expect(jobDoneOn(staked, 'thin.seedlings')).toBeNull();
+  });
+
+  it('keeps the first day when the same answer arrives twice', () => {
+    const once = withJobDone(barePlanting(), 'support.stake', '2027-07-15');
+    expect(withJobDone(once, 'support.stake', '2027-08-01')).toBe(once);
+  });
+
+  it('holds one row per job, so a second job joins the first', () => {
+    const both = withJobDone(
+      withJobDone(barePlanting(), 'support.stake', '2027-07-15'),
+      'thin.seedlings',
+      '2027-05-02',
+    );
+    expect(both.jobs_done).toStrictEqual([
+      { template_id: 'support.stake', on: '2027-07-15' },
+      { template_id: 'thin.seedlings', on: '2027-05-02' },
+    ]);
+  });
+
+  it('refuses a day that is not a calendar date', () => {
+    const space = outdoorSpace();
+    expect(() =>
+      gardenSpaceSchema.parse({
+        ...space,
+        containers: [
+          {
+            id: 'bed',
+            kind: 'raised_bed',
+            depth_cm: 30,
+            volume_l: 200,
+            growing_medium: 'raised_bed_mix',
+            quantity: 1,
+          },
+        ],
+        plantings: [
+          { ...barePlanting(), jobs_done: [{ template_id: 'support.stake', on: 'last Tuesday' }] },
+        ],
+      }),
+    ).toThrow();
   });
 });

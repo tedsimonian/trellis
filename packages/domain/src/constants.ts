@@ -709,6 +709,122 @@ export const WITHHOLDING_COST_BY_FAMILY: Readonly<Record<TaskFamily, Withholding
 };
 
 /**
+ * How often one job of a family may honestly be asked for about one plant.
+ *
+ * The second thing a family says about itself, beside what withholding it costs,
+ * and the two are different questions: that one is about a job the gardener did
+ * not get to, and this one is about a job they did.
+ *
+ * A rule stops firing only when answering it changes the garden in a way the
+ * rule itself reads. Sowing writes a status, observing writes a stage, hardening
+ * off counts a day, an acquisition writes a supply mark, and planting out moves
+ * the plant along its spine, so all five settle on their own. Staking writes
+ * nothing at all, so it never settled: a cherry tomato walked alone through one
+ * season was told to put a stake in twenty-six times and answered Done
+ * twenty-six times, measured 21 August 2026. Thinning has the same shape and was
+ * measured at fourteen cards over three thinnings in a nine-crop bed.
+ *
+ * Keyed on the family so that adding a value to `data/enums/task_family.yaml`
+ * fails to typecheck until somebody has said which of the three it is. That is
+ * what makes the next one-time family correct by construction rather than by
+ * somebody remembering to gate its rule.
+ */
+export type JobRepeat =
+  /**
+   * One physical act, and nothing else in the garden records that it happened.
+   *
+   * The stake is in, the row is thinned, the bed is cleared. So the day the
+   * gardener says the work happened is written on the planting itself, in
+   * `jobs_done`, and the validator refuses every later candidate of that family
+   * for that plant. This is the only value the record is read for.
+   */
+  | 'once_per_planting'
+  /**
+   * One physical act, and the garden already carries a fact that says so.
+   *
+   * A sowing writes `plantings.status`, planting out and potting on move the
+   * plant along its own spine, and an acquisition writes a supply mark. Each of
+   * those rules reads its own fact and stops, so a second record of the same
+   * thing would be a second answer to one question.
+   *
+   * The acquisition family is the clearest case for why this value exists rather
+   * than being folded into the one above. One plant can want a seed and a fill
+   * on the same morning, which is two jobs under one family, so the family is
+   * the wrong grain to settle it at; `supply_marks` settles it at the right one,
+   * a mark per kind of supply.
+   *
+   * Planting out is the case to watch. It is one act in the world and it is here
+   * rather than above because the card is offered from the frost-anchored date,
+   * which can fall before the plant's own stage gate has opened: an answer given
+   * then settles nothing, and the card coming back is what eventually moves the
+   * plant. Measured 21 August 2026 on a nine-crop polytunnel, where recording it
+   * as done stranded a cabbage at `seedling` for the rest of the season and lost
+   * its picking. The card being offered before the plant can use it is the defect
+   * underneath that, and it is not this change.
+   */
+  | 'once_and_already_settled'
+  /**
+   * A job the plant asks for again as often as its rule fires, which is most of
+   * them.
+   *
+   * A watering, a picking, a hot morning's venting and a frost night are each a
+   * new job every time the condition comes back, and a run of hardening-off days
+   * is a chain of them by design. Nothing here is settled by having been done.
+   */
+  | 'as_often_as_it_applies';
+
+export const REPEAT_BY_FAMILY: Readonly<Record<TaskFamily, JobRepeat>> = {
+  // The stake goes in once. This is the family the defect was found on.
+  support: 'once_per_planting',
+  // Surplus seedlings are pulled once and the bed is thinned. The card's own
+  // success criterion is a bed with room on every side, which is a state rather
+  // than a chore.
+  thin: 'once_per_planting',
+  // The plant is finished and the bed is cleared. Reserved, and no rule raises
+  // it yet.
+  end_of_life: 'once_per_planting',
+  // A seed goes in once, and a sown planting is no longer `planned`, which is
+  // what the two sowing rules read.
+  'sow.indoor': 'once_and_already_settled',
+  'sow.direct': 'once_and_already_settled',
+  // The move into a final position, and the move into a bigger pot before it.
+  // Each one enters the stage the record gates on it.
+  transplant: 'once_and_already_settled',
+  pot_on: 'once_and_already_settled',
+  // Getting hold of something, settled per kind of supply by `supply_marks`.
+  acquire: 'once_and_already_settled',
+  // Everything below is a new job every time its rule fires.
+  //
+  // The chain sows a fresh batch each time, anchored on the day the gardener
+  // last sowed, so settling it once would end the chain at its first link.
+  'sow.succession': 'as_often_as_it_applies',
+  // A graduated fortnight, one card a day by design. `hardening_off_days_done`
+  // is what counts it and what ends it.
+  harden_off: 'as_often_as_it_applies',
+  'water.outdoor': 'as_often_as_it_applies',
+  'water.indoor': 'as_often_as_it_applies',
+  'water.greenhouse': 'as_often_as_it_applies',
+  // Weather comes back. One frost night settles nothing about the next one.
+  'frost.protect': 'as_often_as_it_applies',
+  'heat.protect': 'as_often_as_it_applies',
+  // Side shoots keep coming and a pinched tip is replaced by the next one.
+  'prune.pinch': 'as_often_as_it_applies',
+  // Every flush of female flowers is its own job.
+  pollinate: 'as_often_as_it_applies',
+  'light.adjust': 'as_often_as_it_applies',
+  // Statements and questions about a house, which are as good as the day they
+  // are made. Venting is a daily job by design: fifty-six hot mornings in one
+  // polytunnel is fifty-six openings and closings, not one act repeated.
+  'greenhouse.condition': 'as_often_as_it_applies',
+  'greenhouse.vent': 'as_often_as_it_applies',
+  'greenhouse.read': 'as_often_as_it_applies',
+  // Picking repeats wherever the crop's own harvest method repeats.
+  harvest: 'as_often_as_it_applies',
+  // One question per gap in the record, so a second gap is a second question.
+  'observe.confirm': 'as_often_as_it_applies',
+};
+
+/**
  * How long "a week" is, for the budget below.
  *
  * A trailing seven days ending at the instant the pass runs, and not a calendar

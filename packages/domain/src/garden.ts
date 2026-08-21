@@ -375,6 +375,29 @@ export const supplyMarkSchema = z.strictObject({
 });
 export type SupplyMark = z.infer<typeof supplyMarkSchema>;
 
+/**
+ * One job that only ever happens once to a plant, and the day it happened.
+ *
+ * `REPEAT_BY_FAMILY` says which families those are. A rule of one of them stops
+ * firing when a row is here for it, which is the whole mechanism: until this
+ * existed, a job whose act wrote nothing on the garden came back on the same
+ * cadence for the rest of the season however many times it was answered.
+ *
+ * The template rather than the family, because that is the rule the schema
+ * already keeps: `tasks` stores the template it was written from and `familyOf`
+ * derives the family, so there is one definition of which family a job belongs
+ * to rather than two that can disagree. The reader below is where the derivation
+ * happens.
+ *
+ * The day is a calendar date and it is the day the work happened, which is the
+ * day a late completion asked the gardener for and not the instant we heard.
+ */
+export const jobDoneSchema = z.strictObject({
+  template_id: z.string().min(1),
+  on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+});
+export type JobDone = z.infer<typeof jobDoneSchema>;
+
 /** One plant or group of plants of a single crop, in one container. */
 export const plantingSchema = z.strictObject({
   id: z.string().min(1),
@@ -479,6 +502,24 @@ export const plantingSchema = z.strictObject({
    * have-or-need mark on the container spec card.
    */
   supply_marks: z.array(supplyMarkSchema).default([]),
+  /**
+   * The jobs that only ever happen once to this plant and have been done.
+   *
+   * One row per finished job, appended and never amended, which is the same
+   * append-only shape `task_status_events` keeps about the answer that produced
+   * it. Read by `oneTimeJobIsDone` in the task engine, which the validator
+   * consults before it releases a candidate of a `once_per_planting` family.
+   *
+   * **Absent rather than defaulted to an empty list**, unlike `supply_marks`
+   * beside it, and the difference is temporary. Nothing on the phone writes one
+   * yet: `plantings.jobs_done` arrives with the slice that first writes a
+   * planting at run time, alongside the column `last_watered_on` is still
+   * waiting for, and until then every garden the app builds carries no field
+   * here at all. Absent and empty mean the same thing, which is why the reader
+   * below collapses them, and the day the write lands this takes a default like
+   * its neighbour.
+   */
+  jobs_done: z.array(jobDoneSchema).optional(),
 });
 export type Planting = z.infer<typeof plantingSchema>;
 
@@ -514,6 +555,40 @@ export function readinessMarkFor(planting: Planting, supply: SupplyKind): Readin
  * @param mark - What the gardener said.
  * @returns The planting, or the same one where it already said that.
  */
+/**
+ * The day one job was done to one plant, or null where it has not been.
+ *
+ * The single reader of `jobs_done`, so nothing else has to know that an absent
+ * field and an empty list are the same answer.
+ *
+ * @param planting - The planting the record would sit on.
+ * @param templateId - The template the job was written from.
+ * @returns The calendar date, or null when the product has not been told.
+ */
+export function jobDoneOn(planting: Planting, templateId: string): string | null {
+  return planting.jobs_done?.find((row) => row.template_id === templateId)?.on ?? null;
+}
+
+/**
+ * The planting with one finished one-time job written on it.
+ *
+ * The writer beside the reader. A job already recorded hands the same planting
+ * back rather than restating the day, because the first time the work happened
+ * is the fact and a replayed answer log must not move it.
+ *
+ * @param planting - The planting the record sits on.
+ * @param templateId - The template the job was written from.
+ * @param on - The day the work happened, as a calendar date.
+ * @returns The planting, or the same one where the job was already recorded.
+ */
+export function withJobDone(planting: Planting, templateId: string, on: string): Planting {
+  if (jobDoneOn(planting, templateId) !== null) return planting;
+  return {
+    ...planting,
+    jobs_done: [...(planting.jobs_done ?? []), { template_id: templateId, on }],
+  };
+}
+
 export function withSupplyMark(
   planting: Planting,
   supply: SupplyKind,
