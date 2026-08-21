@@ -1,5 +1,6 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { ClimateCell, SpacePurpose, UnitPreferences } from '@trellis/domain';
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import {
@@ -15,6 +16,7 @@ import { PLANTING_ROOM_NOTE, roomHeading } from '../../entitlement/copy';
 import {
   ALREADY_TICKED,
   BEARING_CLAUSE,
+  CANNOT_PLAN_THIS_ONE,
   EVERYTHING_THAT_GROWS_HERE,
   FITS_YOUR_SEASON,
   GROW_IT_ANYWAY,
@@ -39,6 +41,7 @@ import {
 } from '../../onboarding/copy';
 import type { AspectAnswer } from '../../onboarding/answers';
 import { carriedTicks, plantListGroups } from '../../onboarding/chosen';
+import type { GrowAnyway } from '../../onboarding/grow-anyway';
 import { shortlistFrom } from '../../onboarding/facts';
 import type { Shortlist, ShortlistRow } from '../../onboarding/shortlist';
 import { seasonSpanFor, shortlistOpensOn } from '../../onboarding/span';
@@ -47,6 +50,7 @@ import { textStyle, useThemed } from '../../theme';
 import { useClock } from '../../use-clock';
 import { ChoiceButton, QuietButton } from '../../ui/controls';
 import { Card, CropPick, MissingAnswer, Question, type CardRule } from '../../ui/onboarding';
+import { FailureCard } from '../../ui/statements';
 
 /**
  * Step seven, and the screen behind it.
@@ -171,8 +175,13 @@ export interface NarrowingProps {
   readonly onToggle: (slug: string) => void;
   /** What the escape route opens. */
   readonly onOpenPlants: () => void;
-  /** What choosing a crop that will struggle does. */
-  readonly onGrowAnyway: (slug: string) => void;
+  /**
+   * What choosing a crop that will struggle does, and what that press did.
+   *
+   * The row rather than the slug, because one of the nine struggles is refused;
+   * see `onboarding/grow-anyway.ts`. The card draws the refusal off the answer.
+   */
+  readonly onGrowAnyway: (row: ShortlistRow) => GrowAnyway;
   /**
    * What is already growing here, drawn under the line, or nothing.
    *
@@ -528,6 +537,13 @@ function Pick({
  * struggle carries the one control the system gives it, and `growAnyway` is why
  * this is a card with something under the line rather than a row of text.
  *
+ * A press the app cannot honour replaces that control rather than sitting above
+ * it. A failure the app has to say normally goes over the control that failed,
+ * because that control is the retry the message offers; this one offers no
+ * retry, so leaving the button under it would be a second press asking the same
+ * question and getting the same answer. `NoticeStrip` draws the day's own
+ * refusal the same way, with nothing under it.
+ *
  * @param props.row - The crop and its reason.
  * @param props.rule - What the rule down the card's edge says about the group.
  * @param props.onGrowAnyway - What the control does, or null where there is none.
@@ -539,15 +555,26 @@ function PlantCard({
 }: {
   readonly row: ShortlistRow;
   readonly rule: CardRule | null;
-  readonly onGrowAnyway?: (() => void) | null;
+  readonly onGrowAnyway?: ((row: ShortlistRow) => GrowAnyway) | null;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const [refused, setRefused] = useState(false);
   return (
     <View style={styles.plant}>
       <Card body={row.reason} heading={row.crop.common_name} rule={rule}>
         {onGrowAnyway === null ? null : (
           <View style={styles.anyway}>
-            <ChoiceButton label={GROW_IT_ANYWAY} onPress={onGrowAnyway} />
+            {refused ? (
+              // The row's own sentence, not a second one written for this card.
+              <FailureCard heading={CANNOT_PLAN_THIS_ONE} sentence={row.reason} />
+            ) : (
+              <ChoiceButton
+                label={GROW_IT_ANYWAY}
+                onPress={() => {
+                  setRefused(onGrowAnyway(row) === 'no_route');
+                }}
+              />
+            )}
           </View>
         )}
       </Card>
@@ -620,13 +647,7 @@ export function PlantsBody(props: NarrowingProps): React.JSX.Element {
             {group.rows.map((row) => (
               <PlantCard
                 key={row.crop.slug}
-                onGrowAnyway={
-                  group.offersGrowing
-                    ? () => {
-                        props.onGrowAnyway(row.crop.slug);
-                      }
-                    : null
-                }
+                onGrowAnyway={group.offersGrowing ? props.onGrowAnyway : null}
                 row={row}
                 rule={group.rule}
               />

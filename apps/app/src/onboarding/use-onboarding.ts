@@ -29,6 +29,7 @@ import {
 } from './copy';
 import type { CarriedAnswers } from './carry-over';
 import { backFrom, firstCursor, nextAfter, TOWN_CURSOR, type Cursor } from './flow';
+import { refusesGrowAnyway, type GrowAnyway } from './grow-anyway';
 import { placeFromDevice, searchPlaces, type DeviceFix } from './geocode';
 import { postGarden, postSpace } from './post-garden';
 import {
@@ -40,6 +41,7 @@ import {
   type GardenWriteOutcome,
 } from './publish';
 import { climateFor, forecastFor, plannedSeason } from './season-for';
+import type { ShortlistRow } from './shortlist';
 import { isComplete, spaceFrom, type CompletedAnswers } from './space';
 import type { FlowKind } from './steps';
 
@@ -310,12 +312,17 @@ export interface OnboardingHandle {
   /**
    * Plants a crop that will struggle here, and closes the list.
    *
+   * Takes the row rather than the slug because the answer depends on how the
+   * crop does not fit: `grow-anyway.ts` refuses the one struggle the gardener
+   * has nothing to overrule. It answers what the press did, so the screen can
+   * say so; a control that silently does nothing is its own defect.
+   *
    * `scenario-plant-list.html` also has it file the reason in the diary on the
    * day it was chosen, "so when the frost takes it in October the diary already
    * says why". Onboarding writes no diary, so that half belongs to the diary and
    * is not invented here.
    */
-  readonly growAnyway: (slug: string) => void;
+  readonly growAnyway: (row: ShortlistRow) => GrowAnyway;
   /** Writes the garden and its first season, which ends the flow. */
   readonly finish: () => void;
 }
@@ -687,9 +694,12 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     openPlants: (open) => {
       dispatch({ type: 'plants', open });
     },
-    growAnyway: (slug) => {
-      if (refusesPick(state.answers.picks, slug, room.plantings)) return;
+    growAnyway: (row) => {
+      if (refusesGrowAnyway(row.struggle)) return 'no_route';
+      const slug = row.crop.slug;
+      if (refusesPick(state.answers.picks, slug, room.plantings)) return 'no_room';
       dispatch({ type: 'grow', slug });
+      return 'picked';
     },
     finish: () => {
       void finish();
