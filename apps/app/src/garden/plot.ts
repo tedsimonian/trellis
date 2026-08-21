@@ -913,6 +913,12 @@ function tallyOf(plants: readonly GlyphPlant[]): string | null {
     // A crop that is chosen and not yet in is counted apart from the same crop
     // standing in the soil: one caption reading "12 radish" over six plants and
     // six outlines would be the drawing and its own caption disagreeing.
+    //
+    // A plant whose sowing window has shut is still counted here as one still to
+    // plant, and deliberately: this line is a count by crop, which is the whole
+    // of what `garden-density.html` gives it, and the count has not changed. The
+    // chip beside it is where that state is stated, in the plant list's own
+    // words. See `garden/sowing-closed.ts`.
     const name = isInTheGround(plant.state) ? plant.cropName : tallyPlanned(plant.cropName);
     counts.set(name, (counts.get(name) ?? 0) + 1);
   }

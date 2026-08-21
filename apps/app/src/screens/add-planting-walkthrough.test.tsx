@@ -311,7 +311,7 @@ function openedOn(plantings: number) {
     timeBudget: 'thirty_minutes' as const,
     units: UNITS,
     roomLeft: null,
-    groups: plantGroups(space, season.crops),
+    groups: plantGroups(space, season.crops, season.climate, TODAY_DATE),
     onLeave: () => undefined,
   };
 }

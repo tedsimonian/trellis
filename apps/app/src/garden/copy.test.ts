@@ -1,10 +1,14 @@
+import { tokens } from '@trellis/design-tokens';
 import { containersNamed } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
+import { GROUP_STATES } from './group';
 import {
+  PAST_ITS_SOWING_WINDOW,
   containerCaption,
   indexSummary,
   notInThePicture,
+  plantChip,
   sceneCaptions,
   spaceAspect,
   spaceMeta,
@@ -210,5 +214,40 @@ describe('indexSummary', () => {
 
   it('says nothing at all where nothing is asking', () => {
     expect(indexSummary(0, 5)).toBeNull();
+  });
+});
+
+describe('the chip for a plant every way of sowing has run out for', () => {
+  it('says the words the design system published, and not a phrase coined here', () => {
+    // `scenario-plant-list.html` draws this label alone beside a crop name,
+    // which is the shape a chip is, and refuses "Too late to sow this year" by
+    // name for standing one row from "Too late to start this year".
+    expect(PAST_ITS_SOWING_WINDOW).toBe('Past its sowing window');
+  });
+
+  it('fits the cap the card holds all four of its refusal labels to', () => {
+    // Read off the token rather than restated, so moving the cap moves the gate.
+    expect(PAST_ITS_SOWING_WINDOW.length).toBeLessThanOrEqual(tokens.renderRule.kickerMaxChars);
+  });
+
+  it('carries it as the clause after the comma, like every other ending', () => {
+    expect(plantChip('Cantaloupe', 2, 'shut')).toBe('Cantaloupe, past its sowing window');
+  });
+
+  it('gives every state its own words, with none falling through to a count', () => {
+    // The one table that decides this is keyed on `GroupState`, so a seventh
+    // state cannot compile without an answer here. This is the other half of the
+    // guard: a table widened past its own annotation would answer a count of
+    // plants that are not there, and two states would come out identical.
+    const said = GROUP_STATES.map((state) => plantChip('Radish', 40, state));
+    expect(new Set(said).size).toBe(GROUP_STATES.length);
+    expect(said).toStrictEqual([
+      'Radish to plant',
+      'Radish sown',
+      'Radish 40',
+      'Radish, finished',
+      'Radish, no harvest',
+      'Radish, past its sowing window',
+    ]);
   });
 });

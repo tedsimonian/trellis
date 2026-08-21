@@ -801,6 +801,17 @@ The chips under the picture used to merge by crop and stop at two; a merge canno
 Folding `spent` into `growing` had a bed of ten plants the season was over for reading as ten plants growing, beside a picture of bare soil.
 `ENDING_BY_STATUS` in `group.ts` is exhaustive over `PlantingStatus`, so a status added to the catalogue fails to compile rather than quietly becoming growing.
 `plantTally` still counts a spent plant as planted, so the space summary and the container captions say nothing about an ending; that needs a third count and words the design system has not written.
+
+**A plant is over at both ends of its life, and the second ending never reaches `failed`.**
+A `planned` planting every sowing window has closed on can never become `active`, so `end.ts` cannot reach it and the chip read `Cantaloupe to plant` on 31 October: a cantaloupe in `data/fixtures/minneapolis-melon-bed.yaml` gets one card in 245 days and a kale in the nine-crop bed gets none.
+`apps/app/src/garden/sowing-closed.ts` is that judgement and it needed no wiring: `sowingOutlookFor` already answers `{ kind: 'shut', on }`, and the season already carries the curated records and the guarded cell on the device.
+It is a fact about a sowing, so it speaks only for a planting whose `source` is `seed`, which is the same gate both sowing rules keep.
+The chip says `Past its sowing window`, which is `scenario-plant-list.html`'s own published label at 22 characters against `renderRule.kickerMaxChars`; the card's other three refusals are not the chip's, because `shut` is one engine answer and that label is the only one of them that names the thing that shut.
+The whole chip is not held to that cap and never was: a batch suffix already takes `Cantaloupe, no harvest, sown 15 Apr` past it.
+
+**Two tables in `group.ts` and `copy.ts` are keyed on `GroupState`, and `GROUP_STATES` is the list behind the type.**
+`Record<GroupState, ...>` is what makes a seventh state fail to compile; the run-time list is what makes it fail a test even if somebody widens one of those annotations to get past the compiler.
+`MARK_BY_STATE` is the second of them and it moved a decision out of the drawing: `GroupGlyph` chose its icon with a run of `if`s on the state, so a new state took the container's leaf by falling through.
 **A shortlisted space draws no chip row at all**, per the captain's decision of 18 August 2026 and the rung `garden-scale.html` draws with nothing under the picture but the jobs and the panel of quiet containers: fifteen chips over five rows was most of a screen of scrolling on a fourteen container garden, and the picture above them had already stopped claiming to be the whole space.
 `garden/screen.ts` is where that is decided, so it is all of them or none of them and never a cap.
 The counted field is reached from a chip and from nowhere else, so it is out of reach on that rung until the design system draws a way to a group on a large space.
@@ -865,10 +876,16 @@ Nothing is generated at completion time and the figures are rendered in the gard
 `tasks` carries the two columns as of `0011_task_diary_copy.sql`, and they are nullable as of `0015`, for the one family that files nothing.
 
 **The design system's diary has six kinds of entry; four are drawn and one of those four is dormant.**
-The second voice is lit for one thing and one thing only: a planting the season left `failed`, which `data/enums/planting_status.yaml` itself says "the diary must carry why".
+The second voice is lit for two things, and both are read off the garden rather than off the answer log because nobody answered anything.
+The first is a planting the season left `failed`, which `data/enums/planting_status.yaml` itself says "the diary must carry why".
 `endingsOf` in `diary/book.ts` files it off the garden's own record rather than off the answer log, because nobody answers a plant dying, and it dates it the median first autumn frost read off the same climate cell `packages/task-engine/src/end.ts` read when it wrote the status, so the book and the plan cannot disagree about when a season stopped.
 It files nothing ahead of the day the book is opened on, because the garden's status and the app's clock are settled by two different hooks and a book stating a plant _would_ come to nothing would be a prediction.
 Its three sentences are in `diary/copy.ts` rather than in a template, which is the one entry that is: a plant coming to nothing was never a task, so no template can speak for it.
+
+The second is a plant whose sowing time ran out, which is the other end of the same silence and the larger one.
+`closingsOf` in `diary/book.ts` files it off `garden/sowing-closed.ts` and dates it the day the engine says the last window shut, which is a `SowWindow`'s own closing date and therefore the same day the sowing rules stop on.
+`scenario-plant-list.html` asks for exactly this entry on "Grow it anyway", so the chip and the entry are one promise and land together.
+Its own changed line is narrower than the ending's on purpose: the sowing stopped being planned, not the whole plan, because the plant is still in the garden.
 The two still dormant name the table they wait on: `CHANGED_RULES` wants a `diary_entries` row for a _job_ going wrong, and the first-of-the-year badge wants `planting_stage_events`.
 Neither can be lit from the answer log, so do not light one by inferring it; the constants that would fill them say why in full.
 The weather line and the photo plate are not built at all, because there is no observation history joined to this lane and nowhere to keep a photograph.

@@ -7,6 +7,7 @@ import {
   type GardenSpace,
   type LeafTone,
   type PlantArchetype,
+  type PlantingSource,
   type PlantingStatus,
   type SpacePurpose,
   type StageKey,
@@ -34,6 +35,15 @@ export const SEEDED_CROPS = loadSeason().crops;
 
 /** The seeded season's one space, which is the garden the app opens on. */
 export const SEEDED_SPACE = loadSeason().spaces[0];
+
+/**
+ * The seeded season's own climate cell, terrain guard already applied.
+ *
+ * Real derived data, for the same reason the crops above are. A hand-built cell
+ * would let a test decide when a sowing window shuts, which is the one thing
+ * `sowing-closed.ts` exists to take out of a caller's hands.
+ */
+export const SEEDED_CLIMATE = loadSeason().climate;
 
 /**
  * The record every hand-built crop below is a copy of.
@@ -114,6 +124,14 @@ export interface PlantingFixture {
   readonly quantity?: number;
   readonly status?: PlantingStatus;
   readonly stage?: StageKey;
+  /**
+   * Whether it began at a seed or at a bought plant.
+   *
+   * Seed unless a test says otherwise, because that is what almost every fixture
+   * here is. A test about a sowing window needs the other one: a gardener who
+   * bought plants is not waiting on a sowing at all.
+   */
+  readonly source?: PlantingSource;
   /** The day it went in, where a test is about telling two batches apart. */
   readonly startedOn?: string;
 }
@@ -205,32 +223,54 @@ export function gardenSpaceOf(spec: SpaceFixture): GardenSpace {
       growing_medium: mediumFor(container.kind ?? 'raised_bed'),
       quantity: container.quantity ?? 1,
     })),
-    plantings: (spec.plantings ?? []).map((planting) => ({
-      id: planting.id,
-      container_id: planting.container,
-      crop_slug: planting.crop,
-      quantity: planting.quantity ?? 1,
-      source: 'seed',
-      status: planting.status ?? 'active',
-      // A plant that is chosen and not yet in the ground stands on the first
-      // stage of its own spine, which `startingStageFor` parks it on and which
-      // is `sown` for everything here, since every fixture plant is a seed.
-      // Growing is the default because most of these fixtures are drawn.
-      current_stage_key:
-        planting.stage ?? ((planting.status ?? 'active') === 'planned' ? 'sown' : 'vegetative'),
-      stage_entered_on: '2027-04-14',
-      // Absent while the planting is still chosen rather than growing, because
-      // that is exactly what `planned` says in the other direction; see
-      // `plantingSchema`. A fixture that gave one a start date would be a
-      // planting the product cannot produce, and it would hide the reader that
-      // asks whether a seed has gone in.
-      started_on:
-        (planting.status ?? 'active') === 'planned'
-          ? undefined
-          : (planting.startedOn ?? '2027-03-19'),
-      planting_year_index: 1,
-    })),
+    plantings: (spec.plantings ?? []).map(plantingRowOf),
   });
+}
+
+/** The day every fixture planting entered whichever stage it is standing on. */
+const STAGE_ENTERED_ON = '2027-04-14';
+
+/** The day a fixture planting that is already in the ground went in. */
+const WENT_IN_ON = '2027-03-19';
+
+/** Whether a fixture planting is chosen rather than standing in the soil. */
+function isChosen(planting: PlantingFixture): boolean {
+  return (planting.status ?? 'active') === 'planned';
+}
+
+/**
+ * One planting, as the schema takes it.
+ *
+ * Lifted out of `gardenSpaceOf` because the fill-in for one field reads another
+ * field's own fill-in twice, so the whole object was one function as far as the
+ * complexity gate is concerned.
+ *
+ * @param planting - What the test said about it.
+ * @returns The row.
+ */
+function plantingRowOf(planting: PlantingFixture) {
+  const chosen = isChosen(planting);
+  return {
+    id: planting.id,
+    container_id: planting.container,
+    crop_slug: planting.crop,
+    quantity: planting.quantity ?? 1,
+    source: planting.source ?? 'seed',
+    status: planting.status ?? 'active',
+    // A plant that is chosen and not yet in the ground stands on the first
+    // stage of its own spine, which `startingStageFor` parks it on and which
+    // is `sown` for everything here, since every fixture plant is a seed.
+    // Growing is the default because most of these fixtures are drawn.
+    current_stage_key: planting.stage ?? (chosen ? 'sown' : 'vegetative'),
+    stage_entered_on: STAGE_ENTERED_ON,
+    // Absent while the planting is still chosen rather than growing, because
+    // that is exactly what `planned` says in the other direction; see
+    // `plantingSchema`. A fixture that gave one a start date would be a
+    // planting the product cannot produce, and it would hide the reader that
+    // asks whether a seed has gone in.
+    started_on: chosen ? undefined : (planting.startedOn ?? WENT_IN_ON),
+    planting_year_index: 1,
+  };
 }
 
 /**

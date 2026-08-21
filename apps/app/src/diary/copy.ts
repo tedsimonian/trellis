@@ -140,3 +140,61 @@ export function nothingCameOfNote(sownOn: string | null): string {
  * quietly dropping out of the plan.
  */
 export const STOPPED_PLANNING_WORK = 'We stopped planning work for it.';
+
+/**
+ * The headline of the entry that says a plant's sowing time ran out.
+ *
+ * **The second thing that ends a plant, and it ends one that never began.**
+ * `nothingCameOf` above speaks for a plant the first autumn frost caught short
+ * of a picking, which is a plant that was in the ground. This one speaks for a
+ * plant that never got into it: every window the product would have sown it in
+ * closed while it was still waiting, which is a fact about the calendar and the
+ * crop's own record rather than about anything anybody did or failed to do.
+ *
+ * **Nobody is blamed and nothing is called a failure.** `voice-rules.html` bans
+ * that word by name, and the melon this was measured on had a sowing window
+ * three days wide with the soil eight degrees under its own germination minimum
+ * on all three of them. So the subject is the time rather than the gardener, in
+ * the same register `nothingCameOf` uses: past tense, and no article in front of
+ * it.
+ *
+ * @param cropName - The crop's own name, as a gardener would say it.
+ * @returns The headline.
+ */
+export function sowingTimeRanOut(cropName: string): string {
+  return `Sowing time ran out for the ${cropName}`;
+}
+
+/**
+ * The note under that headline, which carries the reason the engine wrote.
+ *
+ * **The engine's own day, never a second reading of it.** `sowingOutlookFor` is
+ * what answers `shut`, and the day it names is a `SowWindow`'s own closing date,
+ * which is the same date the sowing rules stop on and the same one the plant
+ * list counts "it shut 46 days ago" from. Deriving it again here is how one
+ * garden would come to carry two different last days for one crop.
+ *
+ * **One figure and one fact, and no second figure invented to keep the shape.**
+ * The plant list's own card makes that rule for this refusal: there is a day the
+ * window shut and there is the plant still standing outside it, and nothing else
+ * about this is a number.
+ *
+ * @param on - The day the last sowing window shut, as `YYYY-MM-DD`.
+ * @returns The note.
+ */
+export function sowingTimeRanOutNote(on: string): string {
+  return `The last day it could have gone in was ${dayAndShortMonth(on)}, and it was still to plant.`;
+}
+
+/**
+ * The rule that changed, on that entry.
+ *
+ * A rule the product really changed, which is what the failure variant is for.
+ * `ruleSowDirect` and `ruleSowIndoor` both stop offering a sowing once every
+ * window a crop's record states has closed, so the day this entry is filed is
+ * the day the product stopped asking the gardener to sow it. It is narrower than
+ * `STOPPED_PLANNING_WORK` on purpose: the plant is still in the garden and the
+ * gardener may still do something with it next year, so claiming the whole plan
+ * went quiet would be a wider statement than the code makes.
+ */
+export const STOPPED_PLANNING_A_SOWING = 'We stopped planning a sowing for it.';

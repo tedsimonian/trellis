@@ -11,14 +11,18 @@ import { endOfTheGrowingSeason, synthesise } from '@trellis/task-engine';
 import { daysBetween, monthKey, monthName } from '../day/calendar';
 import { freezingFigures } from '../day/frost';
 import { candidatesById, placeOf, type Season } from '../day/season';
+import { sowingClosedOn } from '../garden/sowing-closed';
 import { completions, type AnswerLog, type Completion } from '../record/answers';
 import {
   NOTHING_FILED,
   NOTHING_WRITTEN,
+  STOPPED_PLANNING_A_SOWING,
   STOPPED_PLANNING_WORK,
   chapterCount,
   nothingCameOf,
   nothingCameOfNote,
+  sowingTimeRanOut,
+  sowingTimeRanOutNote,
 } from './copy';
 
 /**
@@ -39,13 +43,21 @@ import {
  * the numbers the task carried, rendered in whichever units the account is set
  * to.
  *
- * **The one entry no answer releases is a plant that came to nothing**, because
- * nobody did anything and there was no job to answer. It is filed off the
- * garden's own record instead: a planting the season left `failed` is a plant
- * the first autumn frost caught short of a picking, and
+ * **Two entries no answer releases**, because nobody did anything and there was
+ * no job to answer. Both are filed off the garden's own record instead.
+ *
+ * The first is a plant that came to nothing: a planting the season left `failed`
+ * is a plant the first autumn frost caught short of a picking, and
  * `data/enums/planting_status.yaml` says of that status that "the diary must
  * carry why". Until 2026-08-21 nothing did, on any screen: the Garden tab called
  * the plant one plant growing and the book said nothing about it at all.
+ *
+ * The second is a plant whose sowing time ran out, which is the other end of the
+ * same silence and the larger one. It never reaches `failed`, because it never
+ * reaches `active`, so the ending above can never speak for it: a cantaloupe in
+ * a Minneapolis raised bed gets one card in 245 days and a kale gets none.
+ * `closingsOf` is that half and `garden/sowing-closed.ts` is the judgement
+ * behind it.
  *
  * **The design system's diary draws six kinds of entry and this draws four of
  * them.** The record, the today mark and the failure entry are live; the
@@ -346,6 +358,78 @@ function endingsIn(space: GardenSpace, season: Season, on: string): readonly Boo
 }
 
 /**
+ * What the identifier of a closed sowing is built from.
+ *
+ * The same shape `ENDING_KEY` has and for the same reason: a crop's sowing time
+ * runs out once, so the pair is stable across every rebuild of the book, and the
+ * suffix keeps it out of both the task identifiers and the endings.
+ */
+const CLOSED_SOWING_KEY = ':sowing-time-ran-out';
+
+/**
+ * One plant whose every way of starting ran out, as the entry that says so.
+ *
+ * Null on a plant that still has a window ahead of it, on a bought plant, on one
+ * already in the ground, and on a crop the catalogue has no record for, which is
+ * the same refusal every other surface makes for the same reason.
+ *
+ * @param planting - The planting.
+ * @param space - The space it was going into, which is the line under the note.
+ * @param season - The season, for the curated record and the climate cell.
+ * @param today - The day the book ends on, in `YYYY-MM-DD` form.
+ * @returns The entry and the rule that changed, or null.
+ */
+function closingOf(
+  planting: Planting,
+  space: GardenSpace,
+  season: Season,
+  today: string,
+): BookEntry | null {
+  const crop = season.crops.get(planting.crop_slug);
+  const on = sowingClosedOn(planting, crop, season.climate, space.exposure, today);
+  if (crop === undefined || on === null) return null;
+  return {
+    entry: {
+      id: `${planting.id}${CLOSED_SOWING_KEY}`,
+      // The day the window shut, which is the day the product decided it rather
+      // than the day the book happened to be opened. `sowingOutlookFor` holds a
+      // window open on its own closing date, so this day is always behind today
+      // and the book never files anything ahead of itself.
+      date: on,
+      headline: sowingTimeRanOut(crop.common_name.toLowerCase()),
+      note: sowingTimeRanOutNote(on),
+      // No figure, so nothing to mark. The date is a calendar day rather than a
+      // measurement, and a sowing window carries no temperature of its own.
+      freezing: [],
+      place: space.name,
+      firstOfYear: false,
+    },
+    changed: STOPPED_PLANNING_A_SOWING,
+  };
+}
+
+/**
+ * Every plant whose sowing time ran out, as entries in the second voice.
+ *
+ * **Read off the garden and the calendar rather than off the answer log**, for
+ * the reason the endings above are: nobody answered anything, because there was
+ * never a job to answer. The engine has written the reason on every one of those
+ * days and thrown it away; this is the one surface besides the chip that says it
+ * out loud.
+ *
+ * @param season - The season, which carries the garden and its climate cell.
+ * @param today - The day the book ends on, in `YYYY-MM-DD` form.
+ * @returns One entry per plant the calendar shut the door on.
+ */
+function closingsOf(season: Season, today: string): readonly BookEntry[] {
+  return season.spaces.flatMap((space) =>
+    space.plantings
+      .map((planting) => closingOf(planting, space, season, today))
+      .filter((book): book is BookEntry => book !== null),
+  );
+}
+
+/**
  * One entry on its way into the lane, with the rule that changed beside it.
  *
  * The pair rather than the entry alone, because the two things that fill the
@@ -379,9 +463,10 @@ function rowFor(book: BookEntry): DiaryRow {
 /**
  * Every entry the book holds, oldest day first.
  *
- * Two sources and one lane. What the gardener answered, and what the season did
- * without being answered; both are dated facts about the same garden and the
- * design system's diary draws them as one run of entries.
+ * Three sources and one lane. What the gardener answered, what the season ended
+ * without being answered, and what the calendar shut the door on; all three are
+ * dated facts about the same garden and the design system's diary draws them as
+ * one run of entries.
  */
 function entriesOf(
   season: Season,
@@ -393,7 +478,8 @@ function entriesOf(
   const answered = completions(log)
     .map((completion) => entryFor(completion, candidates, season, units))
     .filter((book): book is BookEntry => book !== null);
-  return [...answered, ...endingsOf(season, today)].sort((left, right) =>
+  const unasked = [...endingsOf(season, today), ...closingsOf(season, today)];
+  return [...answered, ...unasked].sort((left, right) =>
     left.entry.date.localeCompare(right.entry.date),
   );
 }
