@@ -658,6 +658,13 @@ It is one function rather than a reporter, because nothing collects anything off
 There is no second list of what a template ought to show, because a second list drifts away from the first.
 The technique behind a figure and the reason a job is being asked for now are two closed disclosures that open in place, and both the day's card and this screen file an answer through `apps/app/src/day/use-answering.ts`, because the design system says they are one action.
 
+**Three surfaces state a figure in the design system's `table.data`, and exactly one component draws it.**
+`apps/app/src/ui/figures-table.tsx` is that component and `apps/app/src/figures.ts` is the row it takes: a name, and an answer as runs, where a run is either a measurement or the words standing around one.
+The task detail view, the place screen and onboarding's read-back all write that row, and none of them draws a table.
+The runs are what let one row say `1.5 m` **by** `0.6 m`, and the read-back had hand-rolled a second table until 2026-08-22 because the row could not say it: that copy drew no hairline under any row and halved the cell's padding, which made the card 55dp shorter than the drawing of it.
+The furniture is the class's own, `border.hairline` under every row and `space.xs` above and below each cell, and a caller holds no margin over the table because the first cell's own padding is the gap.
+How the table marks a measurement out, and whether the row name sits in primary or secondary ink, is an open question waiting on the captain; the point of one component is that the answer lands once.
+
 **One action, two labels: the day says `Done` and the detail view says the job's own words, as in `I have sown them`.**
 The captain settled it on 2026-08-17, decision `task-detail-primary-label`.
 `donePrimaryLabel` and `jobPrimaryLabel` in `apps/app/src/day/copy.ts` are the two, and the second reads the family's own claim out of `COMPLETION_WORDS_BY_FAMILY` in `packages/task-engine/src/verbs.ts`.
