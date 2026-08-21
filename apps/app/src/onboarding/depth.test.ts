@@ -93,6 +93,21 @@ function refusalFor(crop: CropRecord, depthCm: number, units: UnitPreferences) {
   return struggleFor(crop, bedOf(depthCm), (centimetres) => lengthIn(centimetres, units), 'a bed');
 }
 
+/** The rounding this comparison carried while twelve inches was the deepest boundary. */
+const HALF_A_CENTIMETRE = 0.5;
+
+/** One band of a table by position, so a table that changed shape fails loudly. */
+function bandAt(system: 'metric' | 'imperial', index: number) {
+  const band = depthBands(system)[index];
+  if (band === undefined) throw new Error(`No ${system} depth band at ${String(index)}.`);
+  return band;
+}
+
+/** The deepest band a gardener can answer with, which is the open one. */
+function deepestBandOf(system: 'metric' | 'imperial') {
+  return bandAt(system, depthBands(system).length - 1);
+}
+
 /** The depth refusal for one crop in a bed that deep, or null where there is none. */
 function depthRefusalFor(crop: CropRecord, depthCm: number, units: UnitPreferences): string | null {
   const struggle = refusalFor(crop, depthCm, units);
@@ -127,8 +142,12 @@ describe('a bed one unit short', () => {
     const imperial = depthRefusalFor(AUBERGINE, inchesDeep(11), IMPERIAL);
     expect(imperial).toBe('Not deep enough. It wants 12 in of soil and this one is 11 in.');
 
-    const metric = depthRefusalFor(AUBERGINE, 29.5, METRIC);
-    expect(metric).toBe('Not deep enough. It wants 31 cm of soil and this one is 30 cm.');
+    // A whole centimetre rather than half of one, because the metric table now
+    // restates twenty-four inches as sixty and that is the widest rounding the
+    // comparison has to carry. A bed of 29.5 is inside it and is not refused.
+    const metric = depthRefusalFor(AUBERGINE, 29, METRIC);
+    expect(metric).toBe('Not deep enough. It wants 31 cm of soil and this one is 29 cm.');
+    expect(depthRefusalFor(AUBERGINE, 29.5, METRIC)).toBeNull();
   });
 
   it('still refuses a bed that is genuinely half the depth', () => {
@@ -178,6 +197,50 @@ describe('a refusal that stands', () => {
       }
     }
     expect(seen.length).toBeGreaterThan(0);
+  });
+});
+
+describe('the deepest bed a gardener can now describe', () => {
+  it('grows the two crops that want twenty-four inches, in either unit system', () => {
+    // The catalogue's deepest rooting crops. The onboarding depth table stopped
+    // at twelve inches until 21 August 2026, so neither was reachable from any
+    // answer a gardener could give.
+    for (const slug of ['cantaloupe', 'watermelon']) {
+      const crop = recordFor(slug);
+      expect(crop.suitability.container_depth_min_cm).toBe(61);
+      expect(depthRefusalFor(crop, figureOf(deepestBandOf('imperial')), IMPERIAL)).toBeNull();
+      expect(depthRefusalFor(crop, figureOf(deepestBandOf('metric')), METRIC)).toBeNull();
+    }
+  });
+
+  it('still refuses them in the band below, which is the honest answer there', () => {
+    // Twelve to twenty-four inches is planned at eighteen, and eighteen inches
+    // of soil is not the two feet either crop asked for.
+    const twelveToTwentyFour = figureOf(bandAt('imperial', 3));
+    expect(depthRefusalFor(recordFor('cantaloupe'), twelveToTwentyFour, IMPERIAL)).toBe(
+      'Not deep enough. It wants 24 in of soil and this one is 18 in.',
+    );
+  });
+});
+
+describe('widening the rounding', () => {
+  it('changes exactly one comparison across every band figure and every crop', () => {
+    // The claim `depth.ts` makes for the new figure, held here rather than
+    // asserted in a comment. The one comparison it moves is the metric deepest
+    // band against a crop that wants 61 cm.
+    const moved: string[] = [];
+    for (const system of ['metric', 'imperial'] as const) {
+      for (const band of depthBands(system)) {
+        const depthCm = figureOf(band);
+        for (const [slug, crop] of Object.entries(CROP_CATALOGUE)) {
+          const wants = crop.suitability.container_depth_min_cm;
+          if (wants === undefined) continue;
+          if (depthSuffices(wants, depthCm) === depthCm >= wants - HALF_A_CENTIMETRE) continue;
+          moved.push(`${system} ${band.id} ${slug}`);
+        }
+      }
+    }
+    expect(moved).toEqual(['metric over-60cm cantaloupe', 'metric over-60cm watermelon']);
   });
 });
 

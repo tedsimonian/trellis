@@ -1712,8 +1712,20 @@ Storage keeps `profiles.length_unit_system` and `profiles.temperature_unit`; the
 Every `container_depth_min_cm` is a whole inch from an extension source held in centimetres to one decimal, so twelve inches is 30.5 and not 30.48, and `depthBands` restates those same boundaries again as whole inches in one table and whole centimetres in the other.
 Comparing the two figures as written refused a bed for being exactly the depth it was asked for, in both unit systems, and the sentence then read "it wants 12 in of soil and this one is 12 in".
 Equal has always passed and still does; `DEPTH_ROUNDING_CM` is what the rounding costs and says where it comes from.
+It is one centimetre rather than half of one because the metric table restates twenty-four inches as sixty against the record's 61, and `depth.test.ts` holds the claim that widening it moves exactly that one comparison across every band figure and every curated record.
 The other half of that fault is the sentence: `barelyTooShallowLine` in `onboarding/copy.ts` states the requirement once where both figures would be written the same, because a container depth is stated to the whole inch and two depths that really differ can read alike.
 `onboarding/depth.test.ts` holds both halves, and its last case walks every depth band against every curated record so a refusal onboarding can produce never states two figures that read the same.
+
+**A depth band boundary is a figure the curated catalogue decides something at, and the deepest band carries the deepest of them.**
+`DEPTH_BANDS` in `apps/app/src/onboarding/bands.ts` runs to twenty-four inches, which is the 61 cm the cantaloupe and the watermelon each state, so a gardener with a two-foot bed can say so.
+It stopped at twelve until 21 August 2026, so the deepest bed anybody could describe was planned as exactly twelve inches and both crops were refused in every band a gardener could pick.
+Adding a crop that roots deeper than the top boundary is the same job again: give the table the boundary, in both unit systems, and let `depthSuffices` carry whatever rounding the metric restatement costs.
+
+**An open band is planned at its floor and read back in the words the gardener pressed.**
+`figureOf` understates on purpose, because a bed reported shallower than it is costs a crop off the shortlist and one reported deeper costs a crop that does not fit.
+That makes the planning figure and the answer two different things on an open band alone, so `depthAnswer` in `onboarding/read-back.ts` says "Deeper than 24 in" rather than a flat 24 in, with the planning figure still marked out inside it.
+A band with two ends keeps stating its middle figure bare, which is the card's own rule and its own reason: showing the figure is what lets a gardener catch a band they misjudged.
+The size row still states a flat figure for a length band open at either end, which is the same fault one row up and is not fixed.
 
 **Frost is named in words, and every figure below freezing is marked.**
 Captain's decision, 9 August 2026, and it is both halves rather than either.
