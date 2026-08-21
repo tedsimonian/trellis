@@ -1,6 +1,7 @@
 import {
   defaultUnitPreferences,
   type Forecast,
+  type HeldNote,
   type Justification,
   type Task,
   type TaskCandidate,
@@ -10,7 +11,7 @@ import {
 } from '@trellis/domain';
 import { OBSERVATION_TEMPLATE_BY_STAGE, synthesise } from '@trellis/task-engine';
 
-import { loadSeason, type Season, type SeededDay } from './season';
+import { loadSeason, type Season } from './season';
 
 /**
  * Hand-built seasons, for the rules that must hold on any season rather than on
@@ -265,6 +266,26 @@ export function taskOf(spec: CandidateSpec, units: UnitPreferences = METRIC): Ta
 }
 
 /**
+ * One day of a hand-built season, in the shape a test states it in.
+ *
+ * The same idea as `CandidateSpec` above: a test says what it is about and the
+ * helper builds the shape the app reads. A day that held nothing back is by far
+ * the common case, so the held reasons default to none rather than being retyped
+ * on every fixture, and a test that is about one states its own.
+ *
+ * The default is a real value and not a stand-in: a hand-built day releases
+ * exactly the jobs the test names, so there is no rule behind it that declined.
+ */
+export interface DaySpec {
+  /** The day, in `YYYY-MM-DD` form. */
+  readonly date: string;
+  /** The jobs released into it. */
+  readonly released: readonly TaskCandidate[];
+  /** What a rule declined to ask for, from the closed vocabulary. None by default. */
+  readonly held?: readonly HeldNote[];
+}
+
+/**
  * A season with the given days on it, and a forecast that covers them.
  *
  * The spaces and the climate come from the seeded season, and `SEEDED_SPACE_ID`
@@ -281,11 +302,11 @@ export function taskOf(spec: CandidateSpec, units: UnitPreferences = METRIC): Ta
  * @param days - The days, each with the candidates released into it.
  * @returns The season.
  */
-export function seasonOf(days: readonly SeededDay[]): Season {
+export function seasonOf(days: readonly DaySpec[]): Season {
   const season = loadSeason();
   return {
     ...season,
-    days,
+    days: days.map((day) => ({ ...day, held: day.held ?? [] })),
     forecast: forecastOver(
       season,
       days.map((day) => day.date),

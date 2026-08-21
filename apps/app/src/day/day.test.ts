@@ -1,11 +1,18 @@
 import { tokens } from '@trellis/design-tokens';
+import type { HeldNote } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import type { AnswerLog } from '../record/answers';
 import { REST_REASON_NOTHING_CLOSING, THIS_MONTH, countedLine } from './copy';
 import { buildDay, jobsOn } from './day';
-import type { Season, SeededDay } from './season';
-import { METRIC, candidateOf, seasonOf, type CandidateSpec } from './season.test-helper';
+import type { Season } from './season';
+import {
+  METRIC,
+  candidateOf,
+  seasonOf,
+  type CandidateSpec,
+  type DaySpec,
+} from './season.test-helper';
 
 /** A gardener who has answered nothing yet, which is where most of these start. */
 const NOTHING_ANSWERED: AnswerLog = [];
@@ -551,7 +558,7 @@ function horizonEnd(phrase: string, shownDate: string): string {
 }
 
 /** A season that runs on into two later months, which is where a week-long claim breaks. */
-const LATER_MONTHS: readonly SeededDay[] = [
+const LATER_MONTHS: readonly DaySpec[] = [
   {
     date: '2026-08-09',
     released: [candidateOf({ id: 'job-today', from: '2026-08-09', to: '2026-08-20' })],
@@ -759,5 +766,125 @@ describe('why a quiet day is quiet', () => {
 
     expect(day?.tasks).toHaveLength(0);
     expect(day?.restReason).toBe(REST_REASON_NOTHING_CLOSING);
+  });
+});
+
+/** Rain the engine counted over some days ahead, held against one plant. */
+function rainHold(plantingId: string, forecastDays: number): HeldNote {
+  return {
+    planting_id: plantingId,
+    reason: { kind: 'rain_covers_watering', forecast_days: forecastDays },
+  };
+}
+
+/** A watering can that covered one plant, which is what vetoes the rain half. */
+function wateredHold(plantingId: string): HeldNote {
+  return {
+    planting_id: plantingId,
+    reason: { kind: 'watered_recently', days_ago: 1, cadence_days: 3 },
+  };
+}
+
+/** A quiet day with nothing closing inside the week, so only the rain half moves. */
+function quietDayHolding(held: readonly HeldNote[]): Season {
+  return seasonOf([{ date: '2026-08-09', released: [], held }]);
+}
+
+describe('the rain half of a quiet day', () => {
+  it('names the rain and the days it was counted over', () => {
+    const day = buildDay(
+      quietDayHolding([rainHold('planting-radish', 3)]),
+      '2026-08-09',
+      at('2026-08-09'),
+      METRIC,
+      NOTHING_ANSWERED,
+    );
+
+    expect(day?.restReason).toBe(
+      'Rain in the next three days covers the watering, and nothing has a window closing this week.',
+    );
+  });
+
+  it('names the day rather than counting it where the rain was counted over one', () => {
+    // `waterFacts` slices the forecast from the day being planned, so a one-day
+    // horizon is that day. Sweetcorn at harvest is the one curated stage that
+    // asks for it.
+    const day = buildDay(
+      quietDayHolding([rainHold('planting-sweetcorn', 1)]),
+      '2026-08-09',
+      at('2026-08-09'),
+      METRIC,
+      NOTHING_ANSWERED,
+    );
+
+    expect(day?.restReason).toBe(
+      'Rain today covers the watering, and nothing has a window closing this week.',
+    );
+  });
+
+  it('names the furthest horizon the day held, which is the one true of every plant', () => {
+    const day = buildDay(
+      quietDayHolding([rainHold('planting-radish', 2), rainHold('planting-corn', 5)]),
+      '2026-08-09',
+      at('2026-08-09'),
+      METRIC,
+      NOTHING_ANSWERED,
+    );
+
+    expect(day?.restReason).toContain('Rain in the next five days');
+  });
+
+  it('says nothing about rain where a watering can covered part of the answer', () => {
+    // "Rain covers the watering" is a claim about the watering, all of it, so a
+    // day where any plant was skipped for a different reason withholds the half
+    // rather than narrowing it.
+    const day = buildDay(
+      quietDayHolding([rainHold('planting-radish', 3), wateredHold('planting-lettuce')]),
+      '2026-08-09',
+      at('2026-08-09'),
+      METRIC,
+      NOTHING_ANSWERED,
+    );
+
+    expect(day?.restReason).toBe(REST_REASON_NOTHING_CLOSING);
+  });
+
+  it('says the rain half on its own where a window does close inside the week', () => {
+    const season = seasonOf([
+      { date: '2026-08-09', released: [], held: [rainHold('planting-radish', 3)] },
+      {
+        date: '2026-08-11',
+        released: [candidateOf({ id: 'job-stake', from: '2026-08-11', to: '2026-08-14' })],
+      },
+    ]);
+
+    const day = buildDay(season, '2026-08-09', at('2026-08-09'), METRIC, NOTHING_ANSWERED);
+
+    expect(day?.restReason).toBe('Rain in the next three days covers the watering.');
+  });
+
+  it('says nothing at all where the day holds neither half', () => {
+    const season = seasonOf([
+      { date: '2026-08-09', released: [], held: [wateredHold('planting-lettuce')] },
+      {
+        date: '2026-08-11',
+        released: [candidateOf({ id: 'job-stake', from: '2026-08-11', to: '2026-08-14' })],
+      },
+    ]);
+
+    expect(
+      buildDay(season, '2026-08-09', at('2026-08-09'), METRIC, NOTHING_ANSWERED)?.restReason,
+    ).toBeNull();
+  });
+
+  it('reads the day being shown rather than any other day of the season', () => {
+    const season = seasonOf([
+      { date: '2026-08-09', released: [] },
+      { date: '2026-08-10', released: [], held: [rainHold('planting-radish', 3)] },
+    ]);
+
+    expect(
+      buildDay(season, '2026-08-09', at('2026-08-09'), METRIC, NOTHING_ANSWERED)?.restReason,
+    ).toBe(REST_REASON_NOTHING_CLOSING);
   });
 });

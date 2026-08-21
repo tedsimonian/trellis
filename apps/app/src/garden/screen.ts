@@ -3,6 +3,7 @@ import {
   containersNamed,
   uniformContainerKind,
   type GardenSpace,
+  type HeldNote,
   type Task,
   type UnitPreferences,
 } from '@trellis/domain';
@@ -32,6 +33,7 @@ import { plantTally, plantsByContainer } from './planting';
 import { plotScene, type PlotScene } from './plot';
 import { gardenIndex, type GardenIndex, type SpaceTasks } from './rows';
 import { containerRung, spaceRung, type SpaceRung } from './scale';
+import { waitingToSow, type WaitingToSow } from './sowing-opens';
 import { containerSpecs, outstandingCount, type ContainerSpec } from './spec';
 import { nextDayByPlanting, nextDayBySpace } from './upcoming';
 
@@ -127,6 +129,18 @@ export interface SpaceView {
   readonly quietHeading: string | null;
   /** What that panel says under its heading, or null where there is no panel. */
   readonly quietSentence: string | null;
+  /**
+   * The crops here that are waiting on a sowing window, each with its two dates.
+   *
+   * Empty on a space whose drawing has become a shortlist, for the same reason
+   * `groups` is: the rung `garden-scale.html` draws with no chip row under the
+   * picture draws no roll call of any kind, and a list of sentences where the
+   * chips were told is the same wall of rows by another name.
+   *
+   * See `sowing-opens.ts`. It is the only thing on this screen that reads what
+   * the engine held back.
+   */
+  readonly waiting: readonly WaitingToSow[];
   /** One card per planting: what it needs to grow in, and whether they have it. */
   readonly specs: readonly ContainerSpec[];
   /** How many of those marks are not "have it". */
@@ -284,6 +298,13 @@ function spaceView(
     readonly units: UnitPreferences;
     /** When each planting will next want something, from the season ahead. */
     readonly nextByPlanting: ReadonlyMap<string, string>;
+    /**
+     * What the shown day decided not to ask for, in the closed vocabulary.
+     *
+     * The shown day and not today, so the sentences under the chips answer for
+     * the same day the picture and the jobs above them do.
+     */
+    readonly held: readonly HeldNote[];
   },
 ): SpaceView {
   const needs = needsByContainer(space, tasks, context.at);
@@ -310,6 +331,7 @@ function spaceView(
     scene: plotScene({ space, plants, asking }),
     needs,
     groups: shortlisted ? [] : plantGroups(space, garden.crops, garden.climate, context.shown),
+    waiting: shortlisted ? [] : waitingToSow(space, garden.crops, context.held),
     tasks,
     quiet,
     quietHeading: quiet.length === 0 ? null : quietContainersHeading(quiet.length),
@@ -408,6 +430,7 @@ export function gardenScreen(input: GardenInput): GardenScreen {
       shown,
       units: input.units,
       nextByPlanting: nextDayByPlanting(input.season, shown),
+      held: dayOf(input.season, shown)?.held ?? [],
     }),
     // Null means no row at all, and an empty list means the row with the add
     // card alone on it, which is what a garden of one space draws.

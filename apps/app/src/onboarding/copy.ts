@@ -809,11 +809,18 @@ export const DISTINGUISHING_CLAUSE = {
  * Both are statements about when the product will take a sowing at all, and the
  * far end is the harder of the two, because after it there is nothing.
  *
- * **Every row that draws it is a row a choice is made on.** The shortlist is one,
- * and the ticked group of the plant list is the other, because that group carries
- * the shortlist's own row across word for word. The fitting group of the plant
- * list is neither, and `plantListReason` says why it therefore says nothing about
- * the calendar.
+ * **Two rows draw it where a choice is being made, and one states it about a
+ * choice already made.** The shortlist is the first and the ticked group of the
+ * plant list is the second, because that group carries the shortlist's own row
+ * across word for word. The third is the Garden tab, from 22 August 2026: a crop
+ * the gardener has already chosen stands under a chip reading `to plant`, and
+ * this is what turns that promise into two dates. The fitting group of the plant
+ * list is none of the three, and `plantListReason` says why it therefore says
+ * nothing about the calendar.
+ *
+ * The Garden tab reads the engine's own held reason rather than working the
+ * window out again, which is what keeps the sentence identical on both surfaces.
+ * See `held/spoken.ts`, which is where every held sentence is written.
  *
  * @param opensOn - The day the sowing opens, already written as the day and month.
  * @param lastDay - The last day a sowing of it is taken this year, written the same way.

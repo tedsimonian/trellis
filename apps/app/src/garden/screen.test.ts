@@ -5,10 +5,11 @@ import {
   defaultUnitPreferences,
   uniformContainerKind,
   type GardenSpace,
+  type HeldNote,
 } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
-import { loadSeason } from '../day/season';
+import { loadSeason, type Season } from '../day/season';
 import { dayScreen } from '../day/state';
 import { REFERENCE_TRACK } from '../layout/widths.test-helper';
 import type { AnswerLog } from '../record/answers';
@@ -38,6 +39,22 @@ const CROPS = cropsOf([cropOf('radish', 'Radish', 'root')]);
 
 /** The two curated records the all-chosen garden at the foot of this file plants. */
 const TWO_CROPS = cropsOf([cropOf('radish', 'Radish', 'root'), cropOf('basil', 'Basil', 'herb')]);
+
+/**
+ * The seeded season with the shown day holding these reasons back.
+ *
+ * The one thing this tab reads off a held reason is the day the gardener is
+ * looking at, so the fixture puts them there and leaves the rest of the season
+ * exactly as the generator wrote it.
+ *
+ * @param held - What the day declined to ask for.
+ * @returns The season.
+ */
+function seasonHolding(held: readonly HeldNote[]): Season {
+  const [today, ...rest] = SEASON.days;
+  if (today === undefined) throw new Error('The seeded season has no day to hold anything on.');
+  return { ...SEASON, days: [{ ...today, held }, ...rest] };
+}
 
 /** A space with one bed and one thing growing in it. */
 function planted(id: string): GardenSpace {
@@ -75,12 +92,12 @@ function crowded(containers: number): GardenSpace {
 function screenOf(
   spaces: readonly GardenSpace[],
   crops: ReadonlyMap<string, CropRecord>,
-  open: Partial<Pick<GardenInput, 'openSpaceId' | 'atIndex' | 'log'>> = {},
+  open: Partial<Pick<GardenInput, 'openSpaceId' | 'atIndex' | 'log' | 'season'>> = {},
 ) {
   const garden: Garden = { spaces, crops, climate: SEASON.climate };
   return gardenScreen({
     garden,
-    season: SEASON,
+    season: open.season ?? SEASON,
     today: TODAY,
     clock: CLOCK,
     units: METRIC,
@@ -230,6 +247,45 @@ describe('gardenScreen', () => {
 
     expect(screen.space?.shortlist).not.toBeNull();
     expect(screen.space?.groups).toStrictEqual([]);
+  });
+
+  it('says when a chosen crop will be sown, from what the day held back', () => {
+    // The chip over it reads `Radish to plant`, which is a promise with no date
+    // in it. The two dates come off the wire rather than off a second reading of
+    // the sowing rule here. See `sowing-opens.ts`.
+    const screen = screenOf([planted('one')], CROPS, {
+      season: seasonHolding([
+        {
+          planting_id: 'one-planting',
+          reason: { kind: 'sowing_opens', opens_on: '2027-04-20', last_sowing_on: '2027-08-15' },
+        },
+      ]),
+    });
+
+    expect(screen.space?.waiting).toStrictEqual([
+      {
+        cropSlug: 'radish',
+        cropName: 'Radish',
+        sentence: 'I will not sow it until 20 April, and I will take no sowing after 15 August.',
+      },
+    ]);
+  });
+
+  it('draws no waiting line where the picture has become a shortlist', () => {
+    // The same rung that drops the roll call drops this with it: a list of
+    // sentences where the chips were told is the same wall of rows by another
+    // name.
+    const FIRST_COUNT_SHORTLISTED = 13;
+    const screen = screenOf([crowded(FIRST_COUNT_SHORTLISTED)], CROPS, {
+      season: seasonHolding([
+        {
+          planting_id: 'allotment-planting',
+          reason: { kind: 'sowing_opens', opens_on: '2027-04-20', last_sowing_on: '2027-08-15' },
+        },
+      ]),
+    });
+
+    expect(screen.space?.waiting).toStrictEqual([]);
   });
 });
 

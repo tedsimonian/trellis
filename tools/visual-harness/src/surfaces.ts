@@ -46,6 +46,19 @@ export type HarnessGarden =
    */
   | 'sowing'
   /**
+   * One bed holding one crop the calendar has not reached yet, so the Garden
+   * tab draws the sentence that says when it will be sown. Nothing in the app's
+   * own garden waits on a sowing. `harness-garden.ts` says why.
+   */
+  | 'waiting'
+  /**
+   * One bed the rain is about to water, on a day releasing nothing at all, so
+   * the Tasks screen draws the quiet day with both halves of its reason.
+   * Nothing in the app's own season holds a watering back for rain.
+   * `harness-garden.ts` says why.
+   */
+  | 'resting'
+  /**
    * One garden per status, each holding one job, so the day puts that job on
    * the stage on its own. `apps/app/src/garden/harness-garden.ts` says why
    * there are six of them rather than one garden of six jobs.
@@ -827,6 +840,19 @@ export const APP_SURFACES: readonly AppSurface[] = [
     fixtureGarden: 'status-unconfirmed',
   },
   {
+    name: 'day-resting',
+    summary: 'The day with nothing on it, saying why: rain ahead, and nothing closing.',
+    signedIn: true,
+    titledWhen: 'Tasks',
+    // The rain half, which is the half the app could not say until 22 August
+    // 2026 and the reason this surface exists. It is composed at run time from
+    // the fixture's own horizon, so the claim stops at the words `held/spoken.ts`
+    // holds as a literal.
+    drawnWhen: 'covers the watering',
+    steps: [],
+    fixtureGarden: 'resting',
+  },
+  {
     name: 'notice-replanned',
     summary: 'The day under the band that says the plan moved to fit a new space in.',
     signedIn: true,
@@ -955,6 +981,20 @@ export const APP_SURFACES: readonly AppSurface[] = [
     drawnWhen: GARDEN_ROW.backBeds,
     steps: ['Garden', GARDEN_ROW.backBeds],
     fixtureGarden: 'prototype',
+  },
+  {
+    name: 'garden-waiting',
+    summary: 'Garden, one crop chosen and waiting: the two dates its sowing is between.',
+    signedIn: true,
+    titledWhen: 'Garden',
+    // The sentence itself, which is the whole of what this surface is for. It
+    // is the crop shortlist's own line, said on the Garden tab about a crop
+    // already chosen, and `held/spoken.ts` is the one place either surface takes
+    // it from. The dates are the fixture's own, so the claim stops at the part
+    // `onboarding/copy.ts` holds as a literal.
+    drawnWhen: 'I will not sow it until',
+    steps: ['Garden'],
+    fixtureGarden: 'waiting',
   },
   {
     name: 'garden-count',

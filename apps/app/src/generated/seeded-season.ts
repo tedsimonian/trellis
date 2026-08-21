@@ -20,6 +20,7 @@ import type {
   ClimateCell,
   Forecast,
   GardenSpace,
+  HeldNote,
   TaskCandidate,
   WeeklyTimeBudget,
 } from '@trellis/domain';
@@ -89,6 +90,16 @@ export interface WireReplanAdded {
 export interface WireSeededDay {
   readonly date: string;
   readonly released: readonly WireCandidate[];
+  /**
+   * What the day decided not to ask for, filtered to the closed vocabulary.
+   *
+   * Never the engine's own sentence. A rule that declines writes a reason for a
+   * log, and those are uncapped, ungated, and in one family are the product
+   * admitting a curation hole. Only a value from the set `@trellis/domain`'s
+   * `held.ts` closes reaches a phone, and a hold with no such value is dropped
+   * rather than carried. See `SeededDay` in `packages/task-engine`.
+   */
+  readonly held: readonly HeldNote[];
 }
 
 /** The whole seeded season, as the generator wrote it down. */
@@ -2509,6 +2520,16 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [
+        {
+          planting_id: 'planting-radish-first',
+          reason: {
+            kind: 'watered_recently',
+            days_ago: 2,
+            cadence_days: 3,
+          },
+        },
+      ],
     },
     {
       date: '2026-08-19',
@@ -2601,6 +2622,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-08-20',
@@ -2666,6 +2688,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-08-21',
@@ -2707,6 +2730,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-08-22',
@@ -2748,6 +2772,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-08-23',
@@ -2812,6 +2837,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-08-24',
@@ -2849,6 +2875,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-08-25',
@@ -2912,6 +2939,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-08-26',
@@ -2949,6 +2977,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-08-27',
@@ -3037,6 +3066,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-08-28',
@@ -3094,6 +3124,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-08-29',
@@ -3155,6 +3186,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-08-30',
@@ -3228,6 +3260,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-08-31',
@@ -3259,6 +3292,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-09-01',
@@ -3347,10 +3381,12 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-09-02',
       released: [],
+      held: [],
     },
     {
       date: '2026-09-03',
@@ -3414,6 +3450,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-09-04',
@@ -3502,6 +3539,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-09-05',
@@ -3565,6 +3603,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-09-06',
@@ -3628,6 +3667,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-09-07',
@@ -3689,6 +3729,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-09-08',
@@ -3726,6 +3767,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-09-09',
@@ -3789,6 +3831,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-09-10',
@@ -3853,6 +3896,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-09-11',
@@ -3890,6 +3934,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-09-12',
@@ -3979,6 +4024,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-09-13',
@@ -4067,6 +4113,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-09-14',
@@ -4128,6 +4175,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-09-15',
@@ -4191,6 +4239,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-09-16',
@@ -4255,6 +4304,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-09-17',
@@ -4292,6 +4342,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-09-18',
@@ -4355,6 +4406,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-09-19',
@@ -4419,6 +4471,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-09-20',
@@ -4482,6 +4535,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-09-21',
@@ -4571,6 +4625,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-09-22',
@@ -4657,6 +4712,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-09-23',
@@ -4721,6 +4777,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-09-24',
@@ -4752,6 +4809,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-09-25',
@@ -4840,10 +4898,12 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-09-26',
       released: [],
+      held: [],
     },
     {
       date: '2026-09-27',
@@ -4907,6 +4967,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-09-28',
@@ -4970,6 +5031,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-09-29',
@@ -5033,6 +5095,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-09-30',
@@ -5121,6 +5184,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-10-01',
@@ -5182,6 +5246,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-10-02',
@@ -5219,6 +5284,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-10-03',
@@ -5282,6 +5348,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-10-04',
@@ -5346,6 +5413,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-10-05',
@@ -5383,6 +5451,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-10-06',
@@ -5472,6 +5541,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-10-07',
@@ -5560,6 +5630,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-10-08',
@@ -5621,6 +5692,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-10-09',
@@ -5684,6 +5756,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-10-10',
@@ -5748,6 +5821,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-10-11',
@@ -5785,6 +5859,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-10-12',
@@ -5848,6 +5923,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-10-13',
@@ -5912,6 +5988,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
     {
       date: '2026-10-14',
@@ -5944,6 +6021,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
+      held: [],
     },
   ],
 };

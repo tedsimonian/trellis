@@ -8,6 +8,7 @@ import {
   type ClimateCell,
   type Forecast,
   type GardenSpace,
+  type HeldNote,
   type JudgedCandidate,
   type Task,
   type TaskCandidate,
@@ -84,6 +85,28 @@ export interface SeededDay {
    * one bed, which is what the Tasks screen has always drawn.
    */
   readonly released: readonly TaskCandidate[];
+  /**
+   * What the day decided not to ask for, filtered to the closed vocabulary.
+   *
+   * **The engine's own sentences are not on here and must never be.** A rule
+   * that declines writes a reason for a log, and a sweep of every committed
+   * fixture counted 17,881 of them in at least 102 shapes: one whole family is
+   * the product admitting a curation hole, another is a fact about its own
+   * pacing, and none of them passes a copy cap or the two measurement gates. So
+   * a hold reaches a phone only through `HeldCandidate.note`, which is a value
+   * from the set `@trellis/domain`'s `held.ts` closes, and a hold with no note
+   * is dropped here rather than carried and ignored.
+   *
+   * Across every space, like `released`, and in generation order. Two rules can
+   * hold the same kind for one planting on one day, which a crop with both a
+   * tray and a bed sowing ahead of it does; the reader picks, because which of
+   * the two the gardener is waiting for is a question about a surface rather
+   * than about the plan.
+   *
+   * Nothing here changes what was released. It explains a wait; it does not
+   * create or remove work.
+   */
+  readonly held: readonly HeldNote[];
 }
 
 /** Everything the replay needs, assembled by the caller that did the reading. */
@@ -272,6 +295,24 @@ function unitsFor(spaces: readonly GardenSpace[]): UnitPreferences {
 }
 
 /**
+ * The holds a phone may be given, out of everything a day declined to raise.
+ *
+ * The whole of the filter, and it is one line because the decision was made
+ * where the rule declined rather than here: a hold carries a note when the
+ * closed vocabulary has a fact for it and null otherwise, so this drops the
+ * developer's sentence and keeps the value. Reading the sentence to work out
+ * what a hold meant is the thing this shape exists to make impossible.
+ *
+ * @param held - Every rule that declined in one space on one day.
+ * @returns The ones with a fact behind them, in generation order.
+ */
+function speakableHolds(held: readonly HeldCandidate[]): readonly HeldNote[] {
+  return held.flatMap((entry) =>
+    entry.note === null ? [] : [{ planting_id: entry.planting_id, reason: entry.note }],
+  );
+}
+
+/**
  * Runs the engine forward over every day of the season, in every space.
  *
  * @param input - The spaces, the crops, the guarded cell, the forecast, the band
@@ -287,6 +328,7 @@ export function replaySeason(input: SeasonInput): ReplayedSeason {
   for (const date of planningDays(input.climate, input.forecast)) {
     const at = parseIsoDate(date);
     const released: TaskCandidate[] = [];
+    const held: HeldNote[] = [];
     for (const space of input.spaces) {
       const outcome = runDay({
         at,
@@ -327,8 +369,9 @@ export function replaySeason(input: SeasonInput): ReplayedSeason {
       });
       ledger.push(...outcome.tasks);
       released.push(...outcome.released);
+      held.push(...speakableHolds(outcome.held));
     }
-    days.push({ date, released });
+    days.push({ date, released, held });
   }
 
   return { days, units };

@@ -59,6 +59,10 @@ export function wireOf(input: PlannedWire): WireSeededSeason {
         window_start: candidate.window_start.toISOString(),
         window_end: candidate.window_end.toISOString(),
       })),
+      // Straight across. Every date a held reason carries is already a calendar
+      // day, so there is nothing here for the wire to flatten or the reader to
+      // revive.
+      held: day.held,
     })),
   };
 }

@@ -398,11 +398,13 @@ export function weatherLine(day: ForecastDay, units: UnitPreferences): WeatherLi
 /**
  * A phrase as the thing it opens spells it.
  *
- * The one place this app changes the case of copy, and it exists because two
+ * The one place this app changes the case of copy, and it exists because three
  * surfaces state the same phrase in two positions: the counted line opens on a
- * number and the finished sentence carries the same word mid-clause, and the
- * You tab's daily-message row opens on an answer the card's failure card states
- * mid-sentence. Writing each phrase twice would be two strings to keep in step.
+ * number and the finished sentence carries the same word mid-clause, the You
+ * tab's daily-message row opens on an answer the card's failure card states
+ * mid-sentence, and either half of the quiet day's reason opens the sentence
+ * where the other half does not hold. Writing each phrase twice would be two
+ * strings to keep in step.
  *
  * @param phrase - The phrase, as a sentence carries it.
  * @returns The same phrase with a capital first letter.
@@ -497,27 +499,71 @@ const NOTHING_TODAY = 'Nothing today';
 export const REST_SENTENCE = 'Nothing needs you today.';
 
 /**
- * The line under it, which is the half of the card's reason the app can stand
- * behind.
+ * The second half of the quiet day's reason, as the joined sentence carries it.
+ *
+ * A lowercase clause with no stop, because the card writes it after a comma.
+ * `restReasonLine` is what capitalises whichever half opens the sentence, so
+ * this word is written once rather than once per position.
+ */
+export const NOTHING_CLOSING_CLAUSE = 'nothing has a window closing this week';
+
+/** How the card joins its two halves, comma and all. */
+const REST_REASON_JOIN = ', and ';
+
+/**
+ * The clauses of the quiet day's reason, made into the sentence the card draws.
  *
  * `scenario-quiet-day.html` calls this "the whole load-bearing sentence" and
  * writes it in two halves: "Monday's rain covered the watering, and nothing has
  * a window closing this week." The card is explicit that both halves are facts
- * the engine holds and that neither is generated, so the app states the half it
- * holds and says nothing where it holds nothing.
+ * the engine holds and that neither is generated, so the day states the halves
+ * it holds and says nothing where it holds nothing. That rule is what makes this
+ * a list rather than two booleans: one half, the other half, or both, and the
+ * card's own order decides which of them opens.
  *
- * **The rain half is not reachable today and must not be approximated.** It is a
- * measured rainfall behind a job the engine decided not to raise, and neither of
- * those survives into the app: `replaySeason` in `packages/task-engine` drops
- * `DayOutcome.held`, so the season the phone carries holds released candidates
- * and nothing about what was withheld or why, and the forecast it carries starts
- * on the day the season was built and so holds no weather that has already
- * happened. Inferring the sentence from the crop records instead would be a
- * second copy of the watering rule on the device, drifting away from the first.
- * Carrying the holds onto the wire is what would answer it, and that is a slice
- * rather than a line.
+ * **The rain half is said in the future tense**, which is the captain's decision
+ * of 22 August 2026 and the one place the app parts from the card's own words.
+ * The card writes a rainfall that fell on Monday; `waterFacts` sums the forecast
+ * from the day being planned, so the rain that stopped the watering has not
+ * fallen yet. Skipping today's watering because rain is due is itself a
+ * forward-looking decision, so the engine is right and the card's tense is
+ * wrong, and firstmate is correcting the card rather than the app matching it.
+ * `held/spoken.ts` writes that half and names the horizon it was counted over,
+ * because a sentence with no when in it leaves a gardener unable to tell a
+ * rainfall from a forecast, which is the ambiguity the tense was fixed to
+ * remove.
+ *
+ * @param clauses - The halves the day can stand behind, in the card's order.
+ * @returns The sentence, or null where the day holds neither half.
  */
-export const REST_REASON_NOTHING_CLOSING = 'Nothing has a window closing this week.';
+export function restReasonLine(clauses: readonly string[]): string | null {
+  const [first, ...rest] = clauses;
+  return first === undefined ? null : restSentenceOf(first, ...rest);
+}
+
+/**
+ * The same join, where at least one clause is known to exist.
+ *
+ * Split out so `restReasonLine` answers null in one place and this answers a
+ * string in one place, rather than one function doing both and every caller
+ * having to narrow a value it already knows.
+ *
+ * @param first - The clause that opens the sentence and takes the capital.
+ * @param rest - Every later clause, in the card's order.
+ * @returns The joined sentence, capitalised and stopped.
+ */
+function restSentenceOf(first: string, ...rest: readonly string[]): string {
+  return `${capitalised([first, ...rest].join(REST_REASON_JOIN))}.`;
+}
+
+/**
+ * The reason on a quiet day where the closing half is all the app holds.
+ *
+ * Derived from the clause rather than typed out, so the words a gardener reads
+ * on a day that also holds rain and on a day that does not are one string with
+ * one position's worth of case applied to it.
+ */
+export const REST_REASON_NOTHING_CLOSING = restSentenceOf(NOTHING_CLOSING_CLAUSE);
 
 /** The count line once a one-job day has been answered. */
 const NOTHING_LEFT_TODAY = 'Nothing left today';

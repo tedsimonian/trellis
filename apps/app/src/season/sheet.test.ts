@@ -2,8 +2,14 @@ import { tokens } from '@trellis/design-tokens';
 import { describe, expect, it } from 'vitest';
 
 import { addDays } from '../day/calendar';
-import { loadSeason, type Season, type SeededDay } from '../day/season';
-import { candidateOf, METRIC, seasonOf, type CandidateSpec } from '../day/season.test-helper';
+import { loadSeason, type Season } from '../day/season';
+import {
+  candidateOf,
+  METRIC,
+  seasonOf,
+  type CandidateSpec,
+  type DaySpec,
+} from '../day/season.test-helper';
 import { SEEDED_SPACE } from '../garden/garden.test-helper';
 import type { AnswerLog } from '../record/answers';
 import { secondBed, SECOND_BED } from './season.test-helper';
@@ -32,7 +38,7 @@ const NOTHING_ANSWERED: AnswerLog = [];
 const SEEDED_ZONE = loadSeason().climate.hardiness_zone;
 
 /** One day of a season, from the jobs released into it. */
-function day(date: string, specs: readonly CandidateSpec[]): SeededDay {
+function day(date: string, specs: readonly CandidateSpec[]): DaySpec {
   return { date, released: specs.map(candidateOf) };
 }
 
@@ -337,7 +343,7 @@ describe('where each job is', () => {
    * carry the same container labels, which is what a real garden of two beds
    * does as well, so this is also what fixes the line on the space's own name.
    */
-  function twoBeds(days: readonly SeededDay[]): Season {
+  function twoBeds(days: readonly DaySpec[]): Season {
     const season = seasonOf(days);
     return { ...season, spaces: [season.spaces[0], secondBed()] };
   }
@@ -372,7 +378,7 @@ describe('where each job is', () => {
     const spaceJob = { ...candidateOf(inBed('job', SECOND_BED, 'unused')), planting_id: null };
     const season: Season = {
       ...twoBeds([]),
-      days: [{ date: MONDAY, released: [spaceJob] }],
+      days: [{ date: MONDAY, released: [spaceJob], held: [] }],
     };
 
     expect(allRows(sheetOf(season))[0]?.place).toBe('The second bed');

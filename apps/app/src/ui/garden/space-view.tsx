@@ -299,6 +299,29 @@ function createStyles(scheme: ColorScheme) {
       ...PROSE_MEASURE,
       color: color('text.secondary', scheme),
     },
+    // One waiting crop: the name it is called by and the two dates under it.
+    waiting: {
+      gap: tokens.space.md,
+    },
+    // The same step `emptyHeading` above takes and stated separately rather than
+    // borrowed, because the space this heads is not an empty one and a style
+    // named for the other case is how the two start being changed together.
+    waitingName: {
+      ...textStyle('titleMedium'),
+      color: color('text.primary', scheme),
+    },
+    waitingRow: {
+      gap: tokens.space.xs,
+    },
+    // The same pair the shortlist row already draws, because it is the same
+    // statement: the crop at `titleMedium` over the reason at `bodyMedium`, and
+    // the reason is prose so it takes the measure every run of prose takes. See
+    // `CropPick` in `ui/onboarding.tsx`.
+    waitingWhy: {
+      ...textStyle('bodyMedium'),
+      ...PROSE_MEASURE,
+      color: color('text.secondary', scheme),
+    },
     tasks: {
       gap: tokens.space.sm,
     },
@@ -388,6 +411,38 @@ export function GroupsView({
     <View style={styles.chips}>
       {groups.map((group) => (
         <GroupChip group={group} key={group.plantingId} onOpen={onOpenGroup} />
+      ))}
+    </View>
+  );
+}
+
+/**
+ * The crops here a sowing window has not opened for yet, one line each.
+ *
+ * **The other half of what a chip cannot say.** A chosen plant's chip reads
+ * `Radish to plant`, which is a promise with no date in it, and PR 246 gave that
+ * promise an ending by turning the chip into the plant list's own refusal once
+ * the last window shut. This is the beginning: the two days the engine is
+ * waiting on, in the sentence the crop shortlist already says them in, so a
+ * gardener meets one fact twice rather than two facts.
+ *
+ * It is a statement and not a control. There is nothing behind a waiting crop to
+ * open, so it carries no mark, no rule and no surface of its own, which is the
+ * captain's decision of 12 August 2026 about a mark that promises a destination.
+ *
+ * The pair is the shortlist row's own, without the box and the season bar that
+ * make that row a choice. See `CropPick` in `ui/onboarding.tsx`.
+ */
+function WaitingView({ space }: { readonly space: SpaceView }): React.JSX.Element | null {
+  const styles = useThemed(THEMES);
+  if (space.waiting.length === 0) return null;
+  return (
+    <View style={styles.waiting}>
+      {space.waiting.map((crop) => (
+        <View key={crop.cropSlug} style={styles.waitingRow}>
+          <Text style={styles.waitingName}>{crop.cropName}</Text>
+          <Text style={styles.waitingWhy}>{crop.sentence}</Text>
+        </View>
       ))}
     </View>
   );
@@ -713,6 +768,13 @@ export function SpaceViewBody({
         */}
         <TaskList at={at} tasks={space.tasks} units={units} />
         <GroupsView groups={space.groups} onOpenGroup={onOpenGroup} />
+        {/*
+          Straight under the chips, because every sentence in it is about a chip
+          in the row above: the chip names the crop and says it is still to
+          plant, and the line under the row says when. Anything between the two
+          would be an answer separated from its question.
+        */}
+        <WaitingView space={space} />
         <HoldingView space={space} />
         {/*
           The way in to adding a plant, under the roll call of what is growing

@@ -1,11 +1,13 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   BASE_URGENCY_BY_FAMILY,
+  formatIsoDate,
   type ForecastDay,
+  type HeldNote,
   type StageKey,
   type TaskCandidate,
 } from '@trellis/domain';
-import { SOW_DIRECT_FIELDS } from '@trellis/task-engine';
+import { SOW_DIRECT_FIELDS, sowingOutlookFor } from '@trellis/task-engine';
 import { frostBandFor } from '@trellis/weather/pure';
 
 import { FROST_LOW_C, candidateOf, type CandidateSpec } from '../day/season.test-helper';
@@ -506,6 +508,8 @@ const SPACE_BY_PLANTING: ReadonlyMap<string, string> = new Map(
 function dayAhead(date: string, plantings: readonly string[]): SeededDay {
   return {
     date,
+    // Nothing declined here: this day is written to hold exactly what it names.
+    held: [],
     released: plantings.map((planting) =>
       candidateOf({
         id: `${planting}-${date}`,
@@ -593,7 +597,7 @@ export const HARNESS_SEASON: Season = {
   spaces: GARDEN_SPACES,
   crops: GARDEN_CROPS,
   days: [
-    { date: HARNESS_TODAY, released: OPEN_TODAY.map((spec) => candidateOf(spec)) },
+    { date: HARNESS_TODAY, released: OPEN_TODAY.map((spec) => candidateOf(spec)), held: [] },
     ...Object.entries(AHEAD).map(([date, plantings]) => dayAhead(date, plantings)),
   ],
 };
@@ -883,6 +887,7 @@ export function statusSeason(status: StatusFixture): Season {
             planting: `status-${status}-planting`,
           }),
         ],
+        held: [],
       },
     ],
   };
@@ -1121,5 +1126,216 @@ export const HARNESS_SOWING_SEASON: Season = {
   forecast: { ...loadSeason().forecast, days: [sowingWeather()] },
   spaces: SOWING_SPACES,
   crops: SOWING_CROPS,
-  days: [{ date: HARNESS_TODAY, released: [SOWING_JOB] }],
+  days: [{ date: HARNESS_TODAY, released: [SOWING_JOB], held: [] }],
+};
+
+/**
+ * The crop the waiting garden holds.
+ *
+ * Cantaloupe, because its whole window in this cell is three days: it opens on
+ * 3 May and the last sowing of the year is on 5 May. That is the case
+ * `notSownUntilLine` was widened for on 22 August 2026, so it is the case worth
+ * photographing rather than one where the far date is a formality.
+ */
+const CANTALOUPE = 'cantaloupe';
+
+/** The one bed the waiting garden holds. */
+const WAITING_BED = { id: 'waiting-bed', kind: 'raised_bed', label: 'the melon bed' } as const;
+
+/**
+ * The one space, holding one crop the gardener has chosen and cannot sow yet.
+ *
+ * `planned`, which is what a chosen plant is until it goes in, and it is what
+ * makes the chip read `Cantaloupe to plant`. The sentence under that chip is
+ * what this fixture exists to photograph.
+ */
+const WAITING_SPACE: SpaceFixture = {
+  id: 'waiting-space',
+  name: 'The melon bed',
+  containers: [WAITING_BED],
+  plantings: [
+    {
+      id: 'waiting-planting',
+      container: WAITING_BED.id,
+      crop: CANTALOUPE,
+      status: 'planned',
+    },
+  ],
+};
+
+/** That space, as the non-empty list a season and a garden both take. */
+const WAITING_SPACES: Spaces = [gardenSpaceOf(WAITING_SPACE)];
+
+/** The curated record behind the one crop it plants. */
+const WAITING_CROPS = curatedCropsIn(WAITING_SPACES);
+
+/**
+ * What the engine holds back on this day, derived rather than stated.
+ *
+ * `sowingOutlookFor` is the judgement `sowDirectHold` writes the two dates out
+ * of, so reading it here produces exactly the note a real run would produce and
+ * the picture cannot claim a window the data does not have. A refusal rather
+ * than a fallback, for the reason `curatedFigure` above is one: a fixture that
+ * quietly substituted a date would photograph a sentence no gardener could see.
+ *
+ * @returns The one held reason the day carries.
+ * @throws {Error} When the crop's sowing is not still ahead on the fixture's day.
+ */
+function waitingHold(): HeldNote {
+  const crop = curatedCrop(CANTALOUPE);
+  const outlook = sowingOutlookFor(crop, HARNESS_CLIMATE, HARNESS_CLOCK, 'outdoor');
+  if (outlook.kind !== 'available' || outlook.opens === null || outlook.closes === null) {
+    throw new Error(
+      `The ${CANTALOUPE} record no longer leaves a sowing ahead of ${HARNESS_TODAY}, so the waiting garden has nothing to say. Point the fixture at a crop that does.`,
+    );
+  }
+  return {
+    planting_id: 'waiting-planting',
+    reason: {
+      kind: 'sowing_opens',
+      opens_on: formatIsoDate(outlook.opens),
+      last_sowing_on: formatIsoDate(outlook.closes),
+    },
+  };
+}
+
+/** That garden, with the curated record behind the one crop it plants. */
+export const HARNESS_WAITING_GARDEN: Garden = {
+  spaces: WAITING_SPACES,
+  crops: WAITING_CROPS,
+  climate: HARNESS_CLIMATE,
+};
+
+/**
+ * The season behind it: one day, releasing nothing and holding one sowing back.
+ *
+ * Nothing is released, because the surface is about what the screen says when
+ * there is no job to show: a chip that reads `to plant` and, under it, the two
+ * dates the engine is waiting on.
+ */
+export const HARNESS_WAITING_SEASON: Season = {
+  ...loadSeason(),
+  spaces: WAITING_SPACES,
+  crops: WAITING_CROPS,
+  days: [{ date: HARNESS_TODAY, released: [], held: [waitingHold()] }],
+};
+/**
+ * The stage the resting garden's one radish stands on.
+ *
+ * `vegetative`, because it is a stage the curated record gives both a watering
+ * action and a `task_cadence_days`, which is what a rain hold is raised against.
+ */
+const RESTING_STAGE: StageKey = 'vegetative';
+
+/** The one bed the resting garden holds. */
+const RESTING_BED = { id: 'resting-bed', kind: 'raised_bed', label: 'the bed' } as const;
+
+/** The one space, holding one growing plant the rain is about to water. */
+const RESTING_SPACE: SpaceFixture = {
+  id: 'resting-space',
+  name: 'The back bed',
+  containers: [RESTING_BED],
+  plantings: [
+    {
+      id: 'resting-planting',
+      container: RESTING_BED.id,
+      crop: RADISH,
+      stage: RESTING_STAGE,
+    },
+  ],
+};
+
+/** That space, as the non-empty list a season and a garden both take. */
+const RESTING_SPACES: Spaces = [gardenSpaceOf(RESTING_SPACE)];
+
+/** The curated record behind the one crop it plants. */
+const RESTING_CROPS = curatedCropsIn(RESTING_SPACES);
+
+/**
+ * How much rain the resting day's forecast carries, in millimetres.
+ *
+ * Above `component-surfaces.html`'s own one-millimetre threshold, so the weather
+ * line at the top of the picture names the rain and the sentence at the bottom
+ * says what it covers. A picture whose header said nothing about rain under a
+ * sentence about rain would be arguing with itself.
+ */
+const RESTING_DAY_RAIN_MM = 6;
+
+/**
+ * The day's own weather in the resting garden.
+ *
+ * The same shape `statusWeather` takes and for the same reason: the seeded
+ * recording reaches nothing at `HARNESS_TODAY`, so a fixture that carried no day
+ * of its own would head itself with the offline band instead of the weather.
+ *
+ * @returns The forecast row for `HARNESS_TODAY`.
+ */
+function restingWeather(): ForecastDay {
+  return {
+    ...UNREAD_READINGS,
+    date: HARNESS_TODAY,
+    precipitation_mm: RESTING_DAY_RAIN_MM,
+    temperature_min_c: MILD_DAY_LOW_C,
+    temperature_max_c: MILD_DAY_HIGH_C,
+    // Null because nothing on this day is about the soil, and a fixture may not
+    // invent a reading its own screen never states.
+    soil_temperature_c: null,
+    // Null because a day carrying this much rain is not one the sky words were
+    // measured on, and the rain row of the weather line wins over the sky one
+    // anyway.
+    sunshine_fraction: null,
+    frost_probability: 0,
+    frost_band: frostBandFor(0, RESOLUTION),
+  };
+}
+
+/**
+ * What the engine holds back on this day, with the horizon read off the record.
+ *
+ * The cadence is the crop's own `task_cadence_days` at the stage the plant
+ * stands on, which is the figure `waterFacts` slices the forecast by, so the
+ * picture states a horizon a real run would state rather than one chosen here. A
+ * refusal rather than a fallback, for the reason `waitingHold` refuses: a
+ * fixture that quietly substituted a number would photograph a sentence no
+ * gardener could see.
+ *
+ * @returns The one held reason the day carries.
+ * @throws {Error} When the record stops stating a cadence at that stage.
+ */
+function restingHold(): HeldNote {
+  const stage = curatedCrop(RADISH).stages.find((entry) => entry.stage_key === RESTING_STAGE);
+  const cadence = stage?.task_cadence_days;
+  if (cadence === undefined) {
+    throw new Error(
+      `The ${RADISH} record no longer states a task_cadence_days at ${RESTING_STAGE}, so the resting garden has no horizon to name. Point the fixture at a stage that does.`,
+    );
+  }
+  return {
+    planting_id: 'resting-planting',
+    reason: { kind: 'rain_covers_watering', forecast_days: cadence },
+  };
+}
+
+/** That garden, with the curated record behind the one crop it plants. */
+export const HARNESS_RESTING_GARDEN: Garden = {
+  spaces: RESTING_SPACES,
+  crops: RESTING_CROPS,
+  climate: HARNESS_CLIMATE,
+};
+
+/**
+ * The season behind it: one day, releasing nothing and holding one watering back.
+ *
+ * Nothing is released anywhere in the season, so no window closes inside the
+ * week and both halves of the quiet day's reason are drawn. That whole sentence
+ * is what this fixture exists to photograph, and it is unreachable in the app's
+ * own season: the seeded recording is a week of August whose rain never covers
+ * what a crop needs, so it holds one watering back for a can and none for rain.
+ */
+export const HARNESS_RESTING_SEASON: Season = {
+  ...loadSeason(),
+  forecast: { ...loadSeason().forecast, days: [restingWeather()] },
+  spaces: RESTING_SPACES,
+  crops: RESTING_CROPS,
+  days: [{ date: HARNESS_TODAY, released: [], held: [restingHold()] }],
 };

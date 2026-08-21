@@ -822,6 +822,13 @@ It is a fact about a sowing, so it speaks only for a planting whose `source` is 
 The chip says `Past its sowing window`, which is `scenario-plant-list.html`'s own published label at 22 characters against `renderRule.kickerMaxChars`; the card's other three refusals are not the chip's, because `shut` is one engine answer and that label is the only one of them that names the thing that shut.
 The whole chip is not held to that cap and never was: a batch suffix already takes `Cantaloupe, no harvest, sown 15 Apr` past it.
 
+**The other end of that ending is a sentence under the chip row, and it is carried rather than derived.**
+`Cantaloupe to plant` is a promise with no date on either side of it, so from 22 August 2026 the space screen states the two days the engine is waiting on: "I will not sow it until 3 May, and I will take no sowing after 5 May", which is the crop shortlist's own line said about a crop already chosen.
+`apps/app/src/garden/sowing-opens.ts` decides it, one line per crop and never one per planting, and `WaitingView` in `ui/garden/space-view.tsx` draws it as the shortlist row's own pair without the box that makes that row a choice.
+It is a statement rather than a control, so it carries no mark and opens nothing.
+The two ends reach their dates differently on purpose: a shut window is a judgement about a crop and a cell, so the phone derives it, while the day a sowing opens is the sowing rule's own window counted back from a frost-guarded planting-out date through the crop's lead weeks, so it arrives on the wire as a held reason and a second reading of it on the device would be a second copy of the rule.
+A shortlisted space draws none of these, for the same reason it draws no chips.
+
 **Two tables in `group.ts` and `copy.ts` are keyed on `GroupState`, and `GROUP_STATES` is the list behind the type.**
 `Record<GroupState, ...>` is what makes an eighth state fail to compile; the run-time list is what makes it fail a test even if somebody widens one of those annotations to get past the compiler.
 `MARK_BY_STATE` is the second of them and it moved a decision out of the drawing: `GroupGlyph` chose its icon with a run of `if`s on the state, so a new state took the container's leaf by falling through.
@@ -1138,6 +1145,30 @@ The seeded space plants four of them, and the other thirty-one are there for onb
 
 **The artefact holds candidates, not tasks.**
 A candidate carries no language, so the app calls `synthesise(candidate, at, units)` on the device and a change to a unit setting re-renders every sentence from the source figures rather than from a stored one.
+
+**The wire carries what the day decided not to ask for, filtered to a closed vocabulary.**
+`SeededDay.held` is a list of `HeldNote`, and it is never the engine's own sentence.
+The engine writes a reason for every rule that declines and a sweep counted at least 102 distinct shapes across 13 families, all of them written for a log: no copy cap, no folk-measure gate, no unit-token gate, and one family that is the product admitting a curation hole.
+So `packages/domain/src/held.ts` closes a set of three facts, each a value with named figures and no prose in it, and `replaySeason` keeps only the holds that carry one.
+A hold with no entry in the set carries nothing at all, which is the same rule a crop field marked low confidence already gets: silence rather than a sentence.
+`docs/held-reasons.md` is the whole accounting, including which 53 of the 102 shapes map in, which 27 of those are drawn, and why the other 49 stay silent.
+
+**`apps/app/src/held/spoken.ts` is the one place a held reason becomes words**, and the gate over that table is the gate over every held sentence the product can say.
+`spoken.test.ts` walks `HELD_REASON_KINDS` through it and holds each entry to `renderRule.cardBodyMaxChars`, the folk-measure vocabulary, the unit-token vocabulary and the three words `voice-rules.html` bans, at the longest thing a gardener reads rather than at one example: the rain clause is never drawn alone, so it is measured inside the joined quiet-day line, at every horizon the curated catalogue can produce.
+Silence is an entry too: a kind the app says nothing about is written `null` with the reason beside it, so it is a decision on the record.
+`eslint.config.mjs` names the file in the folk-measure and hardcoded-unit lists beside the nine copy modules.
+
+**The quiet day's rain sentence is said in the future tense, and the design card's past tense is the half that is wrong.**
+`scenario-quiet-day.html` publishes "Monday's rain covered the watering, and nothing has a window closing this week", calls it the whole load-bearing sentence and says this half is a measured rainfall.
+The engine holds no measured rainfall: `waterFacts` sums the forecast from the day being planned, so what stopped the watering is rain that is forecast and still ahead of the gardener.
+The captain settled it on 22 August 2026 in the engine's favour, because skipping today's watering because rain is due is itself a forward-looking decision, and firstmate is correcting the card rather than the app matching it.
+So the app says "Rain in the next three days covers the watering, and nothing has a window closing this week", and the horizon is named for the same reason the tense was changed: without it a gardener cannot tell a rainfall from a forecast.
+**The horizon is read and never chosen**: the note carries the length of the forecast slice the engine really counted rain over rather than the cadence it asked for, so a day near the end of a recording never names days the forecast did not cover.
+That figure is one to seven across the whole catalogue, so `countWord` always spells it; one day names the day rather than counting it, which is the idiom `daysLeftSentence` already uses at the small end of the same file.
+Where a day holds several rain holds the sentence names the furthest horizon, because it is the only figure true of every plant one sentence speaks for.
+`watered_recently` is what stops it overclaiming: the engine checks the watering can before the rain, so a day carrying any `watered_recently` note is a day where rain is not the whole story and the half is withheld whole rather than narrowed.
+`restReasonLine` in `apps/app/src/day/copy.ts` is the one place the two halves are joined and the opening one is capitalised, and each is drawn alone where the other does not hold.
+**None of it is reachable in the app's own season**, because the seeded recording is a week of August whose rain never covers what a crop needs; `day-resting` in the visual harness is the only picture of it.
 
 **The wire carries the week the plan was built with and what the last rebuild moved.**
 `timeBudget` is on the season because rebuilding it has to spend the same week rather than a fresh one; `profiles.weekly_time_budget` is its real home and it lives here until the app writes that table at run time.
@@ -2398,6 +2429,10 @@ Only the Garden tab reaches that flow, and only from a garden a browser has neve
 `prototype` is the eight-space garden the design system's garden cards are drawn on.
 `crowded` is one space of twelve beds and `garden-crowded` is its only surface: the prototype's largest space holds fourteen containers of which three ask, so its drawing shortlists rather than re-packs and no other picture shows what the drawing does when everything a space holds has to fit one fixed box.
 Six `status-*` gardens each put one job under one status on the day, and `sowing` puts the one job the three surfaces behind a card are reached from.
+`waiting` is one bed holding one cantaloupe the calendar has not reached yet, and `garden-waiting` is its only surface: the seeded season is a week of August with everything already growing, so nothing in the app's own garden waits on a sowing and the sentence that says when one opens could not be photographed at all.
+Its two dates are read out of the same `sowingOutlookFor` judgement the engine writes them from rather than typed into the fixture, and the fixture throws rather than falls back if that crop ever stops having a sowing ahead of the harness's own day.
+`resting` is one bed the rain is about to water on a day releasing nothing at all, and `day-resting` is its only surface: the seeded recording's rain never covers what a crop needs, so the app's own season holds one watering back for a can and none for rain, and the whole of the quiet day's reason could not be photographed.
+Its horizon is read off the crop record's own watering cadence at the stage the plant stands on, and it throws the same way; `harness-garden.test.ts` sweeps the day it is drawn on hour by hour, exactly as it does for the six status fixtures.
 `SURFACES.md` counts them and says which surface stands on which.
 
 **The fixture garden plants what the prototype planted, out of the whole curated catalogue.**

@@ -6,10 +6,14 @@ import {
   HARNESS_CROWDED_GARDEN,
   HARNESS_CROWDED_SEASON,
   HARNESS_GARDEN,
+  HARNESS_RESTING_GARDEN,
+  HARNESS_RESTING_SEASON,
   HARNESS_SEASON,
   HARNESS_SOWING_GARDEN,
   HARNESS_SOWING_SEASON,
   HARNESS_TODAY,
+  HARNESS_WAITING_GARDEN,
+  HARNESS_WAITING_SEASON,
   STATUS_KEYS,
   statusGarden,
   statusSeason,
@@ -71,6 +75,29 @@ const CROWDED_GARDEN = 'crowded';
 const SOWING_GARDEN = 'sowing';
 
 /**
+ * The one bed holding one crop the calendar has not reached yet.
+ *
+ * The Garden tab's answer to a chip that reads `to plant`: the two dates the
+ * engine is waiting on, said under the chip. Nothing in the app's own garden is
+ * waiting on a sowing, because the seeded season is a week in August with
+ * everything already growing, so this is the only way that sentence can be
+ * photographed. See `harness-garden.ts`.
+ */
+const WAITING_GARDEN = 'waiting';
+
+/**
+ * The one bed the rain is about to water, on a day with nothing else on it.
+ *
+ * The Tasks screen's quiet day, drawing the whole of the reason
+ * `scenario-quiet-day.html` calls load-bearing: the rain half and the closing
+ * half joined. Nothing in the app's own season can draw it, because the seeded
+ * recording is a week of August whose rain never covers what a crop needs, so
+ * this is the only way that sentence can be photographed. See
+ * `harness-garden.ts`.
+ */
+const RESTING_GARDEN = 'resting';
+
+/**
  * What a status garden is called, which is the status prefixed.
  *
  * One garden per status rather than one garden of six jobs, because the day
@@ -85,7 +112,12 @@ const STATUS_PREFIX = 'status-';
  * Exported because `HarnessGarden` is built out of it, and a public union that
  * names a private half is a type a caller cannot write down.
  */
-export type PlainGarden = typeof PROTOTYPE_GARDEN | typeof CROWDED_GARDEN | typeof SOWING_GARDEN;
+export type PlainGarden =
+  | typeof PROTOTYPE_GARDEN
+  | typeof CROWDED_GARDEN
+  | typeof SOWING_GARDEN
+  | typeof WAITING_GARDEN
+  | typeof RESTING_GARDEN;
 
 /**
  * Which garden the harness is standing the app on.
@@ -102,7 +134,13 @@ export type HarnessGarden = PlainGarden | `status-${StatusFixture}`;
  * A list rather than a chain of comparisons, so a fourth one is a row here and
  * the recognising below stays one decision.
  */
-const PLAIN_GARDENS: readonly PlainGarden[] = [PROTOTYPE_GARDEN, CROWDED_GARDEN, SOWING_GARDEN];
+const PLAIN_GARDENS: readonly PlainGarden[] = [
+  PROTOTYPE_GARDEN,
+  CROWDED_GARDEN,
+  SOWING_GARDEN,
+  WAITING_GARDEN,
+  RESTING_GARDEN,
+];
 
 /** What each of them draws, and the season it is drawn against. */
 const PLAIN_FIXTURES: Readonly<
@@ -111,6 +149,8 @@ const PLAIN_FIXTURES: Readonly<
   [PROTOTYPE_GARDEN]: { garden: HARNESS_GARDEN, season: HARNESS_SEASON },
   [CROWDED_GARDEN]: { garden: HARNESS_CROWDED_GARDEN, season: HARNESS_CROWDED_SEASON },
   [SOWING_GARDEN]: { garden: HARNESS_SOWING_GARDEN, season: HARNESS_SOWING_SEASON },
+  [WAITING_GARDEN]: { garden: HARNESS_WAITING_GARDEN, season: HARNESS_WAITING_SEASON },
+  [RESTING_GARDEN]: { garden: HARNESS_RESTING_GARDEN, season: HARNESS_RESTING_SEASON },
 };
 
 /**
@@ -140,9 +180,10 @@ function statusAsked(name: string): StatusFixture | null {
  * Which fixture garden the harness asked for, or null for the app's own.
  *
  * `prototype` is the eight-space garden the design system draws, `crowded` is
- * the one space of twelve beds the re-packing needs, and `sowing` is the one
- * bed holding the one job the surfaces behind a card are reached from;
- * `harness-garden.ts` says what each is for. Anything else is nothing, so a
+ * the one space of twelve beds the re-packing needs, `sowing` is the one bed
+ * holding the one job the surfaces behind a card are reached from, `waiting` is
+ * the one bed whose crop the calendar has not reached yet, and `resting` is the
+ * one bed the rain is about to water; `harness-garden.ts` says what each is for. Anything else is nothing, so a
  * stale mark draws the real garden rather than a garden nobody chose.
  *
  * `localStorage` and not `AsyncStorage`, because this is answered during the

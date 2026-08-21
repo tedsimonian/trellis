@@ -151,6 +151,8 @@ const VIEW: SpaceView = {
   quiet: [],
   quietHeading: QUIET_HEADING,
   quietSentence: QUIET_SENTENCE,
+  // Nothing here is waiting on a sowing: every plant in this fixture is already in.
+  waiting: [],
   specs: [],
   outstanding: 0,
   empty: false,

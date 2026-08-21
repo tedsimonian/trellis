@@ -8,6 +8,7 @@ import { buildDay } from '../day/day';
 import { taskDetail } from '../day/detail';
 import { METRIC } from '../day/season.test-helper';
 import {
+  HARNESS_RESTING_SEASON,
   HARNESS_SOWING_SEASON,
   HARNESS_TODAY,
   SOWING_JOB_FILED,
@@ -163,6 +164,38 @@ describe('the sowing fixture the harness photographs', () => {
     const detail = detailAtNoon();
 
     expect(detail.figures.length).toBeGreaterThan(0);
+  });
+});
+
+/**
+ * The resting fixture, proved to draw a quiet day saying both halves of its
+ * reason, at every hour the harness might photograph it at.
+ *
+ * The same sweep and the same argument as the six above: `day-resting` waits on
+ * the rain half before the shutter, and a fixture that drew a job, or drew the
+ * closing half on its own, would cost a whole capture run to discover. The
+ * sentence is not restated here, because `held/spoken.ts` writes it and this is
+ * a claim about the fixture rather than about the words.
+ */
+describe('the resting fixture the harness photographs', () => {
+  it('puts nothing on the stage all day', () => {
+    const held = everyHourOfTheDay().map(
+      (at) => buildDay(HARNESS_RESTING_SEASON, HARNESS_TODAY, at, METRIC, [])?.tasks.length,
+    );
+
+    expect(new Set(held)).toEqual(new Set([0]));
+  });
+
+  it('says both halves of the reason all day, rain first', () => {
+    const said = everyHourOfTheDay().map(
+      (at) => buildDay(HARNESS_RESTING_SEASON, HARNESS_TODAY, at, METRIC, [])?.restReason,
+    );
+
+    expect(new Set(said)).toEqual(
+      new Set([
+        'Rain in the next three days covers the watering, and nothing has a window closing this week.',
+      ]),
+    );
   });
 });
 

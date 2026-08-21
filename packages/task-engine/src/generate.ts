@@ -27,6 +27,7 @@ import {
   type Planting,
   type SlotValue,
   type StageAction,
+  type HeldReason,
   type TaskCandidate,
   type TaskFamily,
   type Urgency,
@@ -64,6 +65,7 @@ import {
   type SowWindow,
 } from './dates.js';
 import { dateOfFirstAutumnFrost } from './frost-anchor.js';
+import { sowingOutlookFor } from './sowing-outlook.js';
 import { acquireRuleId } from './supply.js';
 import { containerKey, cropInContainerKey, plantingsOfTheCropInTheContainer } from './subject.js';
 import { shadeStandingUntil } from './shade.js';
@@ -174,7 +176,36 @@ export interface HeldCandidate {
   readonly family: TaskFamily;
   readonly crop_slug: string;
   readonly planting_id: string;
+  /**
+   * Why, in a sentence written for a log and read by a developer.
+   *
+   * Uncapped, ungated and free to say anything a rule knows, which is what it
+   * is for: `pnpm simulate` prints it and the sweeps that measure the product's
+   * silence count it. It is never carried to a phone. See `note`.
+   */
   readonly reason: string;
+  /**
+   * The one fact from the closed vocabulary a gardener may be told, or null.
+   *
+   * Null is the ordinary answer and the safe one. `@trellis/domain`'s `held.ts`
+   * holds the whole set and says why it is closed: a rule added tomorrow states
+   * nothing to anybody until somebody writes its entry, which is the same rule
+   * a crop field marked low confidence already lives under.
+   */
+  readonly note: HeldReason | null;
+}
+
+/**
+ * A rule's decision not to raise a job: the log's sentence, and what may be said.
+ *
+ * The two travel together because they are one decision made in one place. A
+ * rule that worked out its sentence in one branch and its note in another would
+ * have two ladders of gates to keep in step, and the note would drift onto the
+ * wrong branch the first time either moved.
+ */
+interface HoldDecision {
+  readonly reason: string;
+  readonly note: HeldReason | null;
 }
 
 /** What one generation pass produces. */
@@ -352,12 +383,19 @@ function push(
   });
 }
 
-function hold(builder: Builder, family: TaskFamily, item: ResolvedPlanting, reason: string): void {
+function hold(
+  builder: Builder,
+  family: TaskFamily,
+  item: ResolvedPlanting,
+  reason: string,
+  note: HeldReason | null = null,
+): void {
   builder.held.push({
     family,
     crop_slug: item.crop.slug,
     planting_id: item.planting.id,
     reason,
+    note,
   });
 }
 
@@ -374,6 +412,9 @@ function hold(builder: Builder, family: TaskFamily, item: ResolvedPlanting, reas
  * @param window - The frost-anchored window computed by the caller.
  * @param soil - Today's soil temperature in degrees Celsius, or null when unknown.
  * @param minimum - The crop's germination minimum, or undefined when unpublished.
+ * @param lastSowingOn - The last day a sowing of this crop is taken here this
+ *        year, or null where the record states none. Only the first gate uses
+ *        it, and only to say the second half of a sentence a phone may draw.
  * @returns The reason to hold, or null to go ahead.
  */
 function sowDirectHold(
@@ -381,17 +422,63 @@ function sowDirectHold(
   window: SowWindow,
   soil: number | null,
   minimum: number | undefined,
-): string | null {
+  lastSowingOn: string | null,
+): HoldDecision | null {
   if (differenceInDays(context.at, window.opens) > SOWING_LOOKAHEAD_DAYS) {
     const anchor = window.lateAnchored
       ? ', which is the date nine years in ten have finished frosting rather than the average'
       : '';
-    return `the outdoor sowing window opens on ${formatIsoDate(window.opens)}${anchor}`;
+    return {
+      reason: `the outdoor sowing window opens on ${formatIsoDate(window.opens)}${anchor}`,
+      note: sowingOpensNote(window.opens, lastSowingOn),
+    };
   }
   if (soil !== null && minimum !== undefined && soil < minimum) {
-    return `soil temperature ${stated(context, soil, 'C')} is below the ${stated(context, minimum, 'C')} minimum for this crop`;
+    // No note. The two figures are temperatures, and the design system publishes
+    // no sentence stating a soil temperature to a gardener, so this is a hold
+    // the phone stays silent about rather than one it explains.
+    return {
+      reason: `soil temperature ${stated(context, soil, 'C')} is below the ${stated(context, minimum, 'C')} minimum for this crop`,
+      note: null,
+    };
   }
   return null;
+}
+
+/**
+ * The sowing-is-still-ahead fact, or nothing where only half of it is known.
+ *
+ * Both days or neither. `notSownUntilLine` on the phone names the day a sowing
+ * opens and the last day one is taken, and a crop whose record states no last
+ * sowing has no second half for that sentence, so it says nothing at all rather
+ * than half of it.
+ *
+ * @param opens - The day the window this rule is waiting on opens.
+ * @param lastSowingOn - The last day a sowing is taken here this year, or null.
+ * @returns The closed-vocabulary fact, or null.
+ */
+function sowingOpensNote(opens: Date, lastSowingOn: string | null): HeldReason | null {
+  if (lastSowingOn === null) return null;
+  return { kind: 'sowing_opens', opens_on: formatIsoDate(opens), last_sowing_on: lastSowingOn };
+}
+
+/**
+ * The last day a sowing of this crop is taken in this space this year.
+ *
+ * Read off `sowingOutlookFor`, which is the one judgement about starting a crop
+ * in a place that the crop shortlist and the sowing rules already share. Working
+ * it out here from the record's own offset would be a second answer to a
+ * question this repository keeps one answer to, and the two would come to
+ * disagree about one crop on one day.
+ *
+ * @param context - The generation context, for the cell, the day and the space.
+ * @param crop - The curated record.
+ * @returns The day, as `YYYY-MM-DD`, or null where the record states no sowing.
+ */
+function lastSowingDayFor(context: GenerationContext, crop: CropRecord): string | null {
+  const outlook = sowingOutlookFor(crop, context.climate, context.at, context.space.exposure);
+  if (outlook.kind !== 'available' || outlook.closes === null) return null;
+  return formatIsoDate(outlook.closes);
 }
 
 /**
@@ -513,9 +600,15 @@ function ruleSowDirect(builder: Builder, item: ResolvedPlanting): void {
     minimum: crop.sowing.soil_temp_germination_min_c,
   };
 
-  const reason = sowDirectHold(context, facts.window, facts.soil, facts.minimum);
-  if (reason !== null) {
-    hold(builder, 'sow.direct', item, reason);
+  const held = sowDirectHold(
+    context,
+    facts.window,
+    facts.soil,
+    facts.minimum,
+    lastSowingDayFor(context, crop),
+  );
+  if (held !== null) {
+    hold(builder, 'sow.direct', item, held.reason, held.note);
     return;
   }
   pushSowDirect(builder, item, facts);
@@ -933,13 +1026,35 @@ function pushSowSuccession(builder: Builder, item: ResolvedPlanting, facts: Succ
   });
 }
 
-/** Why sowing under cover cannot happen today, or null when nothing is in the way. */
-function sowIndoorHold(context: GenerationContext, window: IndoorSowWindow): string | null {
+/**
+ * Why sowing under cover cannot happen today, or null when nothing is in the way.
+ *
+ * @param context - The generation context, which carries the clock.
+ * @param window - The window counted back from the day the plants go out.
+ * @param lastSowingOn - The last day a sowing of this crop is taken here this
+ *        year, or null where the record states none.
+ * @returns The reason to hold, or null to go ahead.
+ */
+function sowIndoorHold(
+  context: GenerationContext,
+  window: IndoorSowWindow,
+  lastSowingOn: string | null,
+): HoldDecision | null {
   if (context.at.getTime() > window.closes.getTime()) {
-    return `the indoor sowing window closed on ${formatIsoDate(window.closes)}, which is ${String(window.leadWeeks)} weeks before planting out on ${formatIsoDate(window.plantOut)}`;
+    // No note. A sowing window that has shut is the ending `sowing-closed.ts`
+    // already reads on the phone off the same judgement, and it draws it on the
+    // chip and files it in the diary. A second copy on the wire would be a
+    // second answer to one question.
+    return {
+      reason: `the indoor sowing window closed on ${formatIsoDate(window.closes)}, which is ${String(window.leadWeeks)} weeks before planting out on ${formatIsoDate(window.plantOut)}`,
+      note: null,
+    };
   }
   if (differenceInDays(context.at, window.opens) > SOWING_LOOKAHEAD_DAYS) {
-    return `the indoor sowing window opens on ${formatIsoDate(window.opens)}`;
+    return {
+      reason: `the indoor sowing window opens on ${formatIsoDate(window.opens)}`,
+      note: sowingOpensNote(window.opens, lastSowingOn),
+    };
   }
   return null;
 }
@@ -965,9 +1080,9 @@ function ruleSowIndoor(builder: Builder, item: ResolvedPlanting): void {
   const window = indoorSowWindow(crop, context.climate, context.at.getUTCFullYear());
   if (window === null) return;
 
-  const reason = sowIndoorHold(context, window);
-  if (reason !== null) {
-    hold(builder, 'sow.indoor', item, reason);
+  const held = sowIndoorHold(context, window, lastSowingDayFor(context, crop));
+  if (held !== null) {
+    hold(builder, 'sow.indoor', item, held.reason, held.note);
     return;
   }
 
@@ -1559,6 +1674,12 @@ interface WaterFacts {
   readonly needOverCadence: number;
   /** What the forecast offers over the same days. */
   readonly rainMm: number;
+  /**
+   * The forecast days that rain was really counted over.
+   *
+   * Shorter than the cadence where the forecast runs out first, which is why
+   * both halves of the rain hold state its length rather than the cadence.
+   */
   readonly horizon: readonly ForecastDay[];
 }
 
@@ -1623,13 +1744,24 @@ function waterOutdoorHold(
   context: GenerationContext,
   planting: Planting,
   facts: WaterFacts,
-): string | null {
+): HoldDecision | null {
   const since = daysSinceWatering(context, planting);
   if (since !== null && since < facts.cadence) {
-    return `these plants were watered ${String(since)} days ago and this stage wants water every ${String(facts.cadence)} days`;
+    return {
+      reason: `these plants were watered ${String(since)} days ago and this stage wants water every ${String(facts.cadence)} days`,
+      note: { kind: 'watered_recently', days_ago: since, cadence_days: facts.cadence },
+    };
   }
   if (facts.rainMm >= facts.needOverCadence) {
-    return `${stated(context, facts.rainMm, 'mm')} of rain is forecast over the next ${String(facts.cadence)} days, which covers the ${stated(context, facts.needOverCadence, 'mm')} this crop needs`;
+    return {
+      reason: `${stated(context, facts.rainMm, 'mm')} of rain is forecast over the next ${String(facts.horizon.length)} days, which covers the ${stated(context, facts.needOverCadence, 'mm')} this crop needs`,
+      // The days the rain was really counted over, which is the cadence where the
+      // forecast reaches that far and the rest of the forecast where it does not.
+      // Both halves of this hold say that figure rather than the cadence: the
+      // phone says it out loud, and naming a day the forecast never covered is
+      // the same fault as claiming rain that has not fallen.
+      note: { kind: 'rain_covers_watering', forecast_days: facts.horizon.length },
+    };
   }
   return null;
 }
@@ -1649,9 +1781,9 @@ function ruleWaterOutdoor(builder: Builder, item: ResolvedPlanting): void {
   const facts = waterFacts(context, crop, stage);
   if (facts === null) return;
 
-  const reason = waterOutdoorHold(context, planting, facts);
-  if (reason !== null) {
-    hold(builder, 'water.outdoor', item, reason);
+  const held = waterOutdoorHold(context, planting, facts);
+  if (held !== null) {
+    hold(builder, 'water.outdoor', item, held.reason, held.note);
     return;
   }
   pushWaterOutdoor(builder, item, facts);
@@ -2627,11 +2759,16 @@ function ruleWaterGreenhouse(builder: Builder, item: ResolvedPlanting): void {
 
   const since = daysSinceWatering(context, planting);
   if (since !== null && since < facts.cadence) {
+    // The same closed-vocabulary fact the outdoor rule carries, because it is
+    // the same fact: the last watering still covers this crop. Nothing draws it,
+    // and what it does is stop the day's rest reason claiming rain covered a
+    // watering that a can covered.
     hold(
       builder,
       'water.greenhouse',
       item,
       `these plants were watered ${String(since)} days ago and this stage wants water every ${String(facts.cadence)} days`,
+      { kind: 'watered_recently', days_ago: since, cadence_days: facts.cadence },
     );
     return;
   }
@@ -2978,6 +3115,12 @@ function ruleObserveStage(builder: Builder, items: readonly ResolvedPlanting[]):
       crop_slug: skipped.planting.crop_slug,
       planting_id: skipped.planting.id,
       reason: skipped.reason,
+      // Nothing from this family is in the closed vocabulary. Half of what it
+      // writes is the product's own pacing, "one question about a plant is
+      // enough for one morning", and the other half is how far a plant still
+      // has to grow, whose gardener-facing sentence belongs to the long-gap
+      // rest card the design system draws and this repository has not built.
+      note: null,
     });
   }
   const first = pass.due[0];
