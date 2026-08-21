@@ -96,8 +96,8 @@ describe('what the gardener said, in the shape the schema holds', () => {
   });
 
   it('takes a band that is open at the top at its boundary', () => {
-    const deepest = depthBands('metric')[3]?.id ?? '';
-    expect(build({ ...OUTDOOR, depthBandId: deepest }).containers[0]?.depth_cm).toBe(30);
+    const deepest = depthBands('metric')[4]?.id ?? '';
+    expect(build({ ...OUTDOOR, depthBandId: deepest }).containers[0]?.depth_cm).toBe(60);
   });
 
   it('gives a bed a volume and gives a pot none', () => {

@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { NO_ANSWERS, type OnboardingAnswers } from './answers';
-import { depthBands, lengthBands } from './bands';
-import { GROWING_AREA, OVERHEAD, SHADED_FROM, SOIL_DEPTH } from './copy';
+import { depthBands, figureOf, lengthBands } from './bands';
+import { DEEPER_THAN, GROWING_AREA, OVERHEAD, SHADED_FROM, SOIL_DEPTH, UNDER } from './copy';
 import {
   containerNoun,
   deepestRooting,
@@ -51,6 +51,12 @@ function measuredIn(row: ReadBackRow | undefined): readonly string[] {
 
 const METRIC = defaultUnitPreferences('DE');
 const IMPERIAL = defaultUnitPreferences('US');
+
+/** The deepest band a gardener can answer with, which is the one open at the top. */
+function deepestBand(system: 'metric' | 'imperial'): string {
+  const table = depthBands(system);
+  return table[table.length - 1]?.id ?? '';
+}
 
 /** A gardener with two raised beds, 1.5 m by 1 m, 25 cm deep, open on one side. */
 const TWO_BEDS: OnboardingAnswers = {
@@ -154,6 +160,61 @@ describe('what the read-back has to say', () => {
   });
 });
 
+describe('the depth row against what the gardener actually answered', () => {
+  it('says back the words on the deepest band rather than a flat figure', () => {
+    // Finding 6 of the walkthrough of 20 August 2026: somebody who answered
+    // "more than twelve inches" was told their soil was twelve inches.
+    const deep: OnboardingAnswers = { ...TWO_BEDS, depthBandId: deepestBand('metric') };
+    expect(valueOf(readBackRows(deep, METRIC, CATALOGUE), SOIL_DEPTH)).toBe(`${DEEPER_THAN} 60 cm`);
+    const imperial: OnboardingAnswers = { ...TWO_BEDS, depthBandId: deepestBand('imperial') };
+    expect(valueOf(readBackRows(imperial, IMPERIAL, CATALOGUE), SOIL_DEPTH)).toBe(
+      `${DEEPER_THAN} 24 in`,
+    );
+  });
+
+  it('says back the words on the shallowest band too, which is open at the bottom', () => {
+    const shallow: OnboardingAnswers = {
+      ...TWO_BEDS,
+      depthBandId: depthBands('imperial')[0]?.id ?? '',
+    };
+    expect(valueOf(readBackRows(shallow, IMPERIAL, CATALOGUE), SOIL_DEPTH)).toBe(`${UNDER} 4 in`);
+  });
+
+  it('marks the figure out and leaves the word in front of it alone', () => {
+    const deep: OnboardingAnswers = { ...TWO_BEDS, depthBandId: deepestBand('metric') };
+    const row = rowOf(readBackRows(deep, METRIC, CATALOGUE), SOIL_DEPTH);
+    expect(measuredIn(row)).toEqual(['60 cm']);
+    expect(row.answer.filter((run) => !run.measured).map((run) => run.text)).toEqual([
+      `${DEEPER_THAN} `,
+    ]);
+  });
+
+  it('states the figure alone on a band that has two ends', () => {
+    // The card's own rule, and its own reason: showing the figure is what lets a
+    // gardener catch a band they misjudged. Only an open band has no middle.
+    const middling: OnboardingAnswers = {
+      ...TWO_BEDS,
+      depthBandId: depthBands('imperial')[3]?.id ?? '',
+    };
+    expect(valueOf(readBackRows(middling, IMPERIAL, CATALOGUE), SOIL_DEPTH)).toBe('18 in');
+  });
+
+  it('states the same figure it plans with, on every band in both systems', () => {
+    // The two must agree: a row that read back one depth while the shortlist
+    // planned another is the defect this screen exists to catch.
+    for (const [system, units] of [
+      ['metric', METRIC],
+      ['imperial', IMPERIAL],
+    ] as const) {
+      for (const band of depthBands(system)) {
+        const answers: OnboardingAnswers = { ...TWO_BEDS, depthBandId: band.id };
+        const row = rowOf(readBackRows(answers, units, CATALOGUE), SOIL_DEPTH);
+        expect(measuredIn(row)).toEqual([lengthIn(figureOf(band), units)]);
+      }
+    }
+  });
+});
+
 describe('the line under the rows', () => {
   it('names the deepest curated crop, whichever record that turns out to be', () => {
     const deepest = deepestRooting(CATALOGUE);
@@ -180,10 +241,18 @@ describe('the line under the rows', () => {
   });
 
   it('says so plainly when everything fits', () => {
-    const deep: OnboardingAnswers = { ...TWO_BEDS, depthBandId: depthBands('metric')[3]?.id ?? '' };
-    const deepest = deepestRooting(CATALOGUE);
-    const fits = (deepest?.depthCm ?? 0) <= 30;
-    expect(readBackRows(deep, METRIC, CATALOGUE)?.depthLine.startsWith('Deep enough')).toBe(fits);
+    const deep: OnboardingAnswers = { ...TWO_BEDS, depthBandId: deepestBand('metric') };
+    expect(readBackRows(deep, METRIC, CATALOGUE)?.depthLine.startsWith('Deep enough')).toBe(true);
+  });
+
+  it('still states the shortfall in the band below the deepest one', () => {
+    // Thirty to sixty centimetres is planned at forty-five, which is short of
+    // the sixty-one the deepest rooting crop wants. The line has to say so.
+    const middling: OnboardingAnswers = {
+      ...TWO_BEDS,
+      depthBandId: depthBands('metric')[3]?.id ?? '',
+    };
+    expect(readBackRows(middling, METRIC, CATALOGUE)?.depthLine).toContain('shallow');
   });
 });
 

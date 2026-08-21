@@ -21,17 +21,26 @@
  *
  * Every curated `container_depth_min_cm` is a whole inch from an extension
  * source, held in centimetres to one decimal place: NC State's twelve inches is
- * 30.48 and the record says 30.5. Every depth it is checked against comes from
- * `depthBands`, which restates those same boundaries twice, as whole inches in
- * one table and whole centimetres in the other, so the same twelve inches is
- * 30.48 in one and 30 in the other.
+ * 30.48 and the record says 30.5, and its twenty-four inches is 60.96 and the
+ * record says 61. Every depth it is checked against comes from `depthBands`,
+ * which restates those same boundaries twice, as whole inches in one table and
+ * as figures a gardener can judge by eye in the other, so the same twelve inches
+ * is 30.48 in one table and 30 in the other, and the same twenty-four inches is
+ * 60.96 in one and 60 in the other.
  *
- * Rounding a figure onto a whole centimetre moves it by at most half of one,
- * which is the wider of the two roundings and therefore the whole of the gap.
- * Below it the two numbers are one decision point written twice; above it the
- * bed really is the shallower thing.
+ * The gap is therefore the widest of those roundings, which is the metric
+ * table's sixty against the record's 61 and is one centimetre. Below it the two
+ * numbers are one decision point written twice; above it the bed really is the
+ * shallower thing. It was half a centimetre while twelve inches was the deepest
+ * boundary either table carried, and a metric gardener describing a sixty
+ * centimetre bed was refused the two crops that want twenty-four inches while an
+ * imperial gardener describing the same bed was not.
+ *
+ * Across the whole curated catalogue and every figure the band tables can plan
+ * with, widening it from half a centimetre to one changes exactly that one
+ * comparison and no other; `depth.test.ts` holds that.
  */
-export const DEPTH_ROUNDING_CM = 0.5;
+export const DEPTH_ROUNDING_CM = 1;
 
 /**
  * Whether soil this deep answers what the crop asked for.

@@ -5,6 +5,7 @@ import {
   AREA_EACH,
   CONTAINER_PLURAL,
   CONTAINER_SINGULAR,
+  DEEPER_THAN,
   GROWING_AREA,
   OVERHEAD,
   OVERHEAD_VALUE,
@@ -12,6 +13,7 @@ import {
   SHADED_FROM_VALUE,
   SIZE_JOINER,
   SOIL_DEPTH,
+  UNDER,
   containerPhrase,
   deepEnoughLine,
   tooShallowLine,
@@ -23,6 +25,8 @@ import {
   figureOf,
   growingArea,
   lengthBands,
+  openEndOf,
+  type Band,
 } from './bands';
 import type { OnboardingAnswers } from './answers';
 import { depthSuffices } from './depth';
@@ -77,6 +81,31 @@ function measured(text: string): AnswerRun {
 /** The words around one, which it does not. */
 function words(text: string): AnswerRun {
   return { text, measured: false };
+}
+
+/**
+ * How deep the soil is, in the words the gardener answered in.
+ *
+ * A closed band is its middle figure and nothing else, which is the card's own
+ * rule and its own reason: "showing the figure is what lets them catch a band
+ * they misjudged". A band open at one end has no middle, so the figure the
+ * product plans with is the boundary itself, and a boundary printed bare is a
+ * claim the gardener never made. Somebody who pressed "Deeper than 24 in" is not
+ * told their soil is 24 in; they are told back what they pressed, with the
+ * planning figure still marked out inside it.
+ *
+ * The open end keeps the word from the control it was pressed on, so the row and
+ * the answer are the same sentence rather than two wordings of one.
+ *
+ * @param band - The depth band the gardener picked.
+ * @param units - The gardener's two settings.
+ * @returns The runs of the row's answer.
+ */
+function depthAnswer(band: Band, units: UnitPreferences): readonly AnswerRun[] {
+  const figure = measured(formatMeasurement(figureMeasurementOf(band), units));
+  const end = openEndOf(band);
+  if (end === null) return [figure];
+  return [words(`${end === 'low' ? UNDER : DEEPER_THAN} `), figure];
 }
 
 /**
@@ -170,10 +199,7 @@ export function readBackRows(
               measured(formatMeasurement(figureMeasurementOf(bed.width), units)),
             ],
     },
-    {
-      name: SOIL_DEPTH,
-      answer: [measured(formatMeasurement(figureMeasurementOf(depthBand), units))],
-    },
+    { name: SOIL_DEPTH, answer: depthAnswer(depthBand, units) },
   ];
   if (bed !== null) {
     const area = formatArea(growingArea(figureOf(bed.length), figureOf(bed.width), units), units);
