@@ -56,7 +56,10 @@ export type SowingOutlook =
    * A sowing is still ahead, or the record states none for a calendar to shut.
    *
    * Still ahead rather than open today: `opens` below is which of the two it
-   * is, and the whole of what the crop shortlist now says out loud.
+   * is, and `closes` beside it is the last day a sowing of this crop is taken
+   * here at all this year. The two together are what the crop shortlist says
+   * out loud, and the field's own note says why they are read off different
+   * ways.
    *
    * A crop with no sowing at all is not a crop the product is silent about: a
    * bought plant is a beginning too, and what the year does to it is the
@@ -87,6 +90,39 @@ export type SowingOutlook =
        * calendar has nothing to say about it here.
        */
       readonly opens: Date | null;
+      /**
+       * The last day a sowing of this crop is taken here this year, or null on a
+       * crop that states none.
+       *
+       * **The near end alone is half a window, and on two crops it is the half
+       * that says nothing.** `opens` was the whole of what this variant carried
+       * until 21 August 2026, on the reading that a window is a fortnight or
+       * more wide so its far end is a season rather than a fact. Cantaloupe and
+       * watermelon in Minneapolis break that reading: both are `very_tender`, so
+       * the safety anchor holds their opening to the ninth-in-ten frost on
+       * 3 May, and both state a curated band of nought to two weeks after the
+       * average frost, which closes on 5 May. Three days, and neither record
+       * states a late sowing to follow it. Finding 3 of MVP walkthrough 8
+       * measured what that costs: `sow.direct` held on all 490 candidate days of
+       * a 245 day walk and nothing said so.
+       *
+       * **The last of every way still ahead, and not the close of the way that
+       * `opens` names.** They are the same date only on a crop with one way left,
+       * which the melons are and basil is not: on 2 January in Minneapolis basil
+       * opens under cover on 22 March, and reading that window's own far end
+       * would say 5 April of a crop the product goes on sowing outdoors until
+       * 3 July. Both dates would have been true of a window and the pair would
+       * have been false about the year.
+       *
+       * Every date here is a `SowWindow`'s own, which is what the sowing rules
+       * open and stop on, so a row and a held reason cannot name two different
+       * days for one crop.
+       *
+       * Null exactly where the record states no sowing at all, which is the one
+       * case `opens` is null for a reason other than a sowing being open today.
+       * A reader wanting to tell those two apart reads this one.
+       */
+      readonly closes: Date | null;
     }
   /**
    * Every way still ahead this year is one a curated figure marked low.
@@ -271,6 +307,21 @@ function earliestOpening(ways: readonly SowingWay[]): Date | null {
 }
 
 /**
+ * The last day a sowing of any of these ways would still be taken.
+ *
+ * The last of them to close rather than the close of the first to open, which is
+ * the whole of what makes the pair a statement about the year rather than about
+ * one window. The field's own note says why.
+ *
+ * @param ways - The ways still ahead that a curated figure has not silenced.
+ * @returns The day, or null where there are none.
+ */
+function lastDayTaken(ways: readonly SowingWay[]): Date | null {
+  const last = latestOf(ways);
+  return last === null ? null : last.closes;
+}
+
+/**
  * The answer while some way of starting this crop is still ahead of today.
  *
  * **Any way, and not every way.** Sunflower marks its outdoor offset low, so no
@@ -285,14 +336,24 @@ function earliestOpening(ways: readonly SowingWay[]): Date | null {
  * finding 5. So the earliest real way ahead names its opening day, and only a
  * way that has already opened answers with nothing to say.
  *
+ * **The two dates are read off different ways and that is the point.** The
+ * earliest real way names the day the gardener is waiting for, and the last of
+ * them to close names the day after which nothing of this crop goes in at all.
+ * `closes` on the variant says why reading one way for both would be false.
+ *
  * @param ahead - The ways whose closing date has not passed.
  * @param at - The day being asked about.
  * @returns Available where one of them is real, silent where none is.
  */
 function whileSomethingIsAhead(ahead: readonly SowingWay[], at: Date): SowingOutlook {
-  const opens = earliestOpening(ahead.filter((way) => !way.silenced));
+  const real = ahead.filter((way) => !way.silenced);
+  const opens = earliestOpening(real);
   if (opens === null) return { kind: 'silenced' };
-  return { kind: 'available', opens: opens.getTime() > at.getTime() ? opens : null };
+  return {
+    kind: 'available',
+    opens: opens.getTime() > at.getTime() ? opens : null,
+    closes: lastDayTaken(real),
+  };
 }
 
 /**
@@ -354,7 +415,7 @@ export function sowingOutlookFor(
   exposure: Exposure,
 ): SowingOutlook {
   const stated = waysFor(crop, climate, at.getUTCFullYear());
-  if (stated.length === 0) return { kind: 'available', opens: null };
+  if (stated.length === 0) return { kind: 'available', opens: null, closes: null };
 
   const here = waysHere(stated, exposure);
   if (here.length === 0) return { kind: 'needs_outdoors' };

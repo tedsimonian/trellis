@@ -56,7 +56,7 @@ import {
   hardeningOffOpens,
   indoorSowWindow,
   type IndoorSowWindow,
-  lastOutdoorSowingDay,
+  lastOutdoorSowingWindow,
   lastSowingThatMatures,
   nextSowWindow,
   plantOutDate,
@@ -520,10 +520,25 @@ function ruleSowDirect(builder: Builder, item: ResolvedPlanting): void {
 /**
  * Why there is no sowing left for this crop this year.
  *
- * Two dates rather than one, because the gardener's next question is when it
- * would have had to go in, and the season's own last sowing day answers it. The
- * frost date is named beside it so the sentence says what the deadline was
- * about.
+ * Two sentences rather than one, because two different things shut a sowing
+ * window and only one of them is the frost. A late window really does end where
+ * the season leaves no time to reach picking, and naming the frost beside the
+ * date is what makes that sentence answer the gardener's next question. A crop
+ * that ran out of the curated band its own sources publish has no frost in the
+ * story at all, and naming one is a claim about the gardener's garden that is
+ * not true of it.
+ *
+ * **It named the frost either way until 21 August 2026, and on two crops that
+ * was false.** Cantaloupe and watermelon shut on 5 May in Minneapolis, which is
+ * the far end of their curated band; their own countback from the frost allows a
+ * sowing until 2 July, so the held reason blamed a frost eight weeks after the
+ * real deadline. `SowWindow.countedBackFromFrost` is which of the two shut it.
+ *
+ * The band's own sentence claims nothing beyond the record, because there are
+ * three ways to reach it and only one of them is the record stating no late
+ * sowing: a record with no span for a countback to work on has none either, and
+ * so does a crop whose countback lands inside the band. Saying "and no later
+ * sowing" would be true of the first and wrong about the other two.
  *
  * @param context - The generation context, which carries the clock and the climate.
  * @param crop - The curated record.
@@ -536,9 +551,13 @@ function sowingIsOverReason(
   weeks: CuratedRange,
 ): string {
   const year = context.at.getUTCFullYear();
-  const last = lastOutdoorSowingDay(crop, context.climate, year, weeks);
+  const last = lastOutdoorSowingWindow(crop, context.climate, year, weeks);
+  const closed = formatIsoDate(last.closes);
+  if (!last.countedBackFromFrost) {
+    return `the last outdoor sowing window this crop's record states shut on ${closed}`;
+  }
   const frost = dateOfFirstAutumnFrost(context.climate, year, crop.suitability.frost_tolerance);
-  return `the last outdoor sowing of this crop that could still be picked before the frost on ${formatIsoDate(frost)} had to go in by ${formatIsoDate(last)}`;
+  return `the last outdoor sowing of this crop that could still be picked before the frost on ${formatIsoDate(frost)} had to go in by ${closed}`;
 }
 
 /** Everything the direct sowing task is built from, once the gates have passed. */
@@ -750,7 +769,7 @@ function successionFacts(
   // `dates.ts` says why the band's far end is not where sowing stops, and the
   // same record field decides both, so the chain and the first sowing cannot
   // now disagree about which days of the year this crop may go in on.
-  const windowCloses = lastOutdoorSowingDay(crop, context.climate, year, weeks);
+  const windowCloses = lastOutdoorSowingWindow(crop, context.climate, year, weeks).closes;
   const frost = dateOfFirstAutumnFrost(context.climate, year, crop.suitability.frost_tolerance);
   return {
     sownOn,

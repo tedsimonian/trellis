@@ -23,6 +23,12 @@ import { shortlistFor, type Shortlist, type ShortlistRow, type SpaceFacts } from
  * The decision was to say the date and leave the offer alone, so these claims
  * are about what the row says rather than about what is on the list.
  *
+ * **The sentence names both ends of the window as of 21 August 2026.** It named
+ * the near end alone on the reading that a window is a fortnight or more wide;
+ * `narrow-window.test.ts` is the two crops that reading is false for, and
+ * `notSownUntilLine` carries the argument. Every claim here is unchanged in
+ * shape and gains a second date.
+ *
  * **Both places are real derived cells rather than invented ones**, because the
  * fault is a fact about a latitude: Seville's frost dates are what put basil's
  * two windows either side of March, and a cell typed in here could be given any
@@ -129,16 +135,20 @@ describe('a crop whose next sowing is months away', () => {
     // And the row now says the part that was missing. 14 August is the opening
     // of basil's late window in this cell, counted back from the first autumn
     // frost, and it is the same day `sowDirectHold` names in the held reason the
-    // same gardener reads on the Tasks screen.
-    expect(basil.reason).toContain(notSownUntilLine('14 August'));
+    // same gardener reads on the Tasks screen. 4 September is the last day any
+    // sowing of basil is taken here at all, which is where `sowingIsOverReason`
+    // stops.
+    expect(basil.reason).toContain(notSownUntilLine('14 August', '4 September'));
     expect(basil.reason).toBe(
-      'Six weeks from planting out to the first picking, and it wants the sunniest corner you have. I will not sow it until 14 August.',
+      'Six weeks from planting out to the first picking, and it wants the sunniest corner you have. I will not sow it until 14 August, and I will take no sowing after 4 September.',
     );
   });
 
   it('names the day on the mustard row, in Seoul on 15 April', () => {
     const mustard = rowFor(listIn(SEOUL_KEY, '2026-04-15', 'hour_plus').offered, 'mustard');
-    expect(mustard.reason).toBe('Ready in 40 to 60 days. I will not sow it until 8 August.');
+    expect(mustard.reason).toBe(
+      'Ready in 40 to 60 days. I will not sow it until 8 August, and I will take no sowing after 29 August.',
+    );
   });
 
   it('carries the same sentence onto the plant list, where the ticked rows are', () => {
