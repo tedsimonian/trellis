@@ -788,7 +788,9 @@ It settles the one plant the work was done to and never a group, which is where 
 The first answer is the one that stands, in the fold and in `set_job_done` alike, because it is a fact about a day that has already happened.
 Its database home is `planting_jobs_done`, written through `set_job_done`; see "The database".
 Both readers select it as an embedded array, `packages/db/src/garden.ts` for the phone and `apps/engine/src/read/space.ts` for a scheduled pass, so a garden loaded fresh carries what was recorded and `rejectForSettled` declines to raise the job again.
-Nothing in `apps/app` publishes one yet: `season/once.ts` folds the answer into the season the device holds and `garden/edits.ts` states no edit of that kind, so today the row can only arrive from a caller of `set_job_done`.
+The phone publishes it as the `jobDone` edit in `apps/app/src/garden/edits.ts`, carried by `publish-edit.ts` and `use-edits.ts` like every other change to a garden the gardener already has, so there is no second route beside the one the other bridges use.
+It is the one call in `post-edit.ts` that sends a calendar day rather than an instant, because `planting_jobs_done.done_on` is a `date`, and the day it sends is the day the gardener said the work happened rather than the day the request left.
+**A send that did not land leaves the device's own fold standing and the answer owed**, which is why `knownAfter` never seeds `jobsDone` from the garden: the gardener is never asked again on the handset they answered on merely because they were out of signal, and the next launch carries the answer rather than deciding it has already been carried.
 Before it, `ruleSupport` handed a cherry tomato walked alone twenty-six staking cards over one recorded season and every one was answered Done; on the app's own path over the same recording the count was twenty-two, and it is one.
 `once_and_already_settled` is the honest answer for a one-time act whose rule already reads a fact of its own: a sowing reads the status, an acquisition reads the supply mark, and planting out reads the stage.
 Planting out is there rather than in the first group because the card is offered from the frost-anchored date, which can fall before the plant's own stage gate opens, so an answer given then settles nothing.
@@ -854,6 +856,7 @@ The scheduler slice is what flips it.
 The gate in `use-outbox.ts` is therefore correct and stays: removing it would burn every answer as a terminal refusal.
 What a completion _means_ travels on its own instead.
 A seed going into the ground is a change to a `plantings` row, and the account has had a write path for those since `0022_changing_a_bed_and_its_plants.sql`, so it is a third `GardenEdit` in `apps/app/src/garden/edits.ts` carried by `publish-edit.ts` and `use-edits.ts`.
+Every later answer that means something about a garden arrived the same way, and there are ten kinds of edit now; a job that only ever happens once is the last of them.
 **A seed in the ground is the one answer `knownAfter` never takes as read**: every planting is written into the account `planned` whichever flow wrote it, so only a send can put one there, and a run that assumed otherwise would lose the answer of a gardener who pressed Done with no signal and then closed the app.
 It costs one request per plant in the ground on each launch, it writes nothing where the account already agrees, and it heals a garden the two copies had drifted apart on.
 

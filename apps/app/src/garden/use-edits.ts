@@ -13,6 +13,7 @@ import {
 } from './identity-store';
 import {
   postContainerLabel,
+  postJobDone,
   postPlantingCount,
   postPlantingCover,
   postPlantingEnded,
@@ -31,7 +32,7 @@ import { publishEdits } from './publish-edit';
  *
  * The edge, in the shape every other boundary in this app keeps: the rules are
  * `garden/edits.ts` and `garden/publish-edit.ts`, which are pure, and the real
- * device stores and the nine real account calls are here.
+ * device stores and the ten real account calls are here.
  *
  * **The season is the trigger, because the season is where the answer lands.**
  * `use-season.tsx` folds every press into whatever React holds, so the settled
@@ -78,6 +79,7 @@ const STEPS = {
   setStage: postPlantingStage,
   setCover: postPlantingCover,
   setMark: postSupplyMark,
+  setJobDone: postJobDone,
   setEnded: postPlantingEnded,
 };
 

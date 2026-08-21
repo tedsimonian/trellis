@@ -45,6 +45,16 @@ import type {
  * into the season and all this module sees is the stage the planting stands on.
  * See `0026_what_a_plant_looks_like.sql`.
  *
+ * A job that only ever happens once being finished is the last of them, and it
+ * came by that same road again. Driving a stake in changes nothing a rule reads, so
+ * the record on the plant is the only thing that stops the card coming back
+ * every seven days; `season/once.ts` folds it into the season and all this
+ * module sees is the row it left on the planting. Until it reached the account a
+ * stake settled on one handset was asked for again on the next and after a
+ * reinstall, which is the same defect a supply mark had before
+ * `0028_what_the_gardener_already_has.sql`. See
+ * `0030_a_job_done_once_stays_done.sql`.
+ *
  * **A change is a value that moved, never a value that appeared.** A bed or a
  * plant the app has not seen before was written whole by the flow that added it,
  * which is `add_space` or `add_planting`, so restating its answers here would be
@@ -178,6 +188,29 @@ export type GardenEdit =
       readonly mark: ReadinessMark;
     }
   | {
+      readonly kind: 'jobDone';
+      /** The space the plant stands in, which is what names the row. */
+      readonly spaceId: string;
+      /** The one plant the work was done to, and never a group. */
+      readonly plantingId: string;
+      /**
+       * The template the answered card was written from, which the record is keyed on.
+       *
+       * The template and not the family, because that is the rule the schema
+       * already keeps; `0030_a_job_done_once_stays_done.sql` says so in full.
+       */
+      readonly templateId: string;
+      /**
+       * The day the work happened, as `YYYY-MM-DD`.
+       *
+       * The gardener's own answer and never the day the request left, which is
+       * the same day `season/once.ts` already folded into their own garden. A
+       * job answered after its window has closed is asked which day the work
+       * happened on; see `day/completion.ts`.
+       */
+      readonly on: string;
+    }
+  | {
       readonly kind: 'stage';
       /** The space the plant stands in, which is what names the row. */
       readonly spaceId: string;
@@ -263,6 +296,20 @@ export interface PublishedAnswers extends GardenAnswers {
    */
   readonly marks: Readonly<Record<string, ReadinessMark>>;
   /**
+   * The day each finished one-time job is known to have been recorded on, keyed
+   * on the plant and the template together.
+   *
+   * Never taken from the garden, only from a send that landed, for the reason
+   * the marks above are not: a planting is written into the account with nothing
+   * said about any job, whichever flow wrote it, so the account holding one is
+   * something only a send can establish.
+   *
+   * An entry is the end of the matter for that job. The first answer about a day
+   * that has already happened is the true one, so nothing here is ever amended
+   * and `set_job_done` refuses a second claim with `ON CONFLICT DO NOTHING`.
+   */
+  readonly jobsDone: Readonly<Record<string, string>>;
+  /**
    * Which of the three terminal values each plant is known to have ended at.
    *
    * Never taken from the garden, only from a send that landed, for the reason
@@ -292,6 +339,22 @@ function markKey(plantingId: string, supply: SupplyKind): string {
   return `${plantingId}:${supply}`;
 }
 
+/**
+ * The key one finished job is recorded under, which is the plant and the template.
+ *
+ * A plant carries an answer per job, so a key of the plant alone would let a
+ * stake going in be read as a thinning already done. It is the template rather
+ * than the family for the reason the record itself is: `tasks` stores a template
+ * and `familyOf` derives the family from it.
+ *
+ * @param plantingId - The plant.
+ * @param templateId - The template the answered card was written from.
+ * @returns The key.
+ */
+function jobDoneKey(plantingId: string, templateId: string): string {
+  return `${plantingId}:${templateId}`;
+}
+
 /** Nothing known, which is what a run that has never seen the garden starts with. */
 export const NOTHING_PUBLISHED: PublishedAnswers = {
   names: {},
@@ -301,6 +364,7 @@ export const NOTHING_PUBLISHED: PublishedAnswers = {
   sown: {},
   stages: {},
   marks: {},
+  jobsDone: {},
   endings: {},
 };
 
@@ -562,6 +626,45 @@ function marksOwed(
 }
 
 /**
+ * Whatever this plant owes the account about a job that only ever happens once.
+ *
+ * One per job the plant records as finished, and none for a plant nothing has
+ * been done to, which is every plant until the gardener answers a staking or a
+ * thinning card Done. `season/once.ts` is what puts the record on the plant.
+ *
+ * Never taken as read from the garden, for the reason a supply mark is not: a
+ * planting is written into the account with nothing said about any job, so the
+ * account holding one is something only a send establishes.
+ *
+ * An entry the account already holds owes nothing further, whatever day it
+ * carries. The first answer about a day that has already happened is the true
+ * one, so there is no second send here to correct a first: `withJobDone` in the
+ * domain hands the same planting back and `set_job_done` does nothing.
+ *
+ * @param space - The space it stands in.
+ * @param planting - The plant, which is the record the answers live on.
+ * @param known - What the account is known to hold.
+ * @returns The edits, or nothing.
+ */
+function jobsDoneOwed(
+  space: GardenSpace,
+  planting: Planting,
+  known: PublishedAnswers,
+): readonly (GardenEdit | null)[] {
+  return planting.jobs_done.map((row) =>
+    known.jobsDone[jobDoneKey(planting.id, row.template_id)] !== undefined
+      ? null
+      : {
+          kind: 'jobDone' as const,
+          spaceId: space.id,
+          plantingId: planting.id,
+          templateId: row.template_id,
+          on: row.on,
+        },
+  );
+}
+
+/**
  * The ending this plant owes the account, or nothing.
  *
  * Only a plant that is really over, which is one of the three terminal values
@@ -595,7 +698,8 @@ function endedOwed(
 
 /**
  * What one plant owes: the seed going in, where it went, how far it has got,
- * and the count.
+ * the count, what the gardener already has, and each job that is finished for
+ * good.
  *
  * The seed first, because it is the thing that happened; where it went beside
  * it, because the same answer establishes both; the stage after them, because
@@ -621,6 +725,7 @@ function plantOwes(
     stageOwed(space, planting, known),
     countOwed(space, planting, known),
     ...marksOwed(space, planting, known),
+    ...jobsDoneOwed(space, planting, known),
     // Last of all, because it is the last thing that happened to the plant and
     // because the account refuses an ending on a plant it still holds as only
     // chosen. Everything above it is true of a plant that has finished as much
@@ -631,7 +736,7 @@ function plantOwes(
 }
 
 /**
- * Whichever of the six a space owes, in the order a garden is read in.
+ * Whichever of the ten a space owes, in the order a garden is read in.
  *
  * What the gardener calls the bed first, then what they call each thing in it,
  * then what the bed is for, then the plants. The two names lead because they are
@@ -678,8 +783,8 @@ type Recorded<K extends GardenEdit['kind']> = (
 /**
  * Where each kind of landed answer goes.
  *
- * Nine one-line writes, each the same sentence with three words changed, so
- * they are a table rather than a nine-armed switch. The mapped key is what
+ * Ten one-line writes, each the same sentence with three words changed, so
+ * they are a table rather than a ten-armed switch. The mapped key is what
  * keeps it exhaustive: a new kind of edit with no entry here fails to compile,
  * which is the job the switch's own exhaustive return was doing.
  */
@@ -706,6 +811,13 @@ const RECORDED_BY_KIND: { readonly [K in GardenEdit['kind']]: Recorded<K> } = {
   mark: (known, edit) => ({
     ...known,
     marks: { ...known.marks, [markKey(edit.plantingId, edit.supply)]: edit.mark },
+  }),
+  jobDone: (known, edit) => ({
+    ...known,
+    jobsDone: {
+      ...known.jobsDone,
+      [jobDoneKey(edit.plantingId, edit.templateId)]: edit.on,
+    },
   }),
   ended: (known, edit) => ({
     ...known,
@@ -793,6 +905,12 @@ export function knownAfter(
     // about any supply, so the account holding an answer about one is something
     // only a send says.
     marks: known.marks,
+    // The same again. A plant is written into the account with nothing said
+    // about any one-time job, so the account holding one is something only a
+    // send says. It is also what keeps the answer owed on the next launch when
+    // this one had no signal, which is the whole of why the gardener's own fold
+    // is left standing whatever the network did.
+    jobsDone: known.jobsDone,
     // And again. A plant is written into the account `planned`, so the account
     // holding one as over is something only a send says.
     endings: known.endings,

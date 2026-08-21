@@ -104,6 +104,14 @@ const COVER: Extract<GardenEdit, { kind: 'cover' }> = {
   raisedUnderCover: true,
 };
 
+const JOB_DONE: Extract<GardenEdit, { kind: 'jobDone' }> = {
+  kind: 'jobDone',
+  spaceId: SPACE.id,
+  plantingId: 'space-1-radish',
+  templateId: 'support.stake',
+  on: '2027-05-11',
+};
+
 /** What one run of the write did, so a test can read every part of it. */
 interface Run {
   readonly steps: EditWriteSteps;
@@ -125,6 +133,8 @@ interface Run {
   readonly stages: [string, string, string][];
   /** Every answer the account was told about what the gardener already has. */
   readonly marks: [string, string, string][];
+  /** Every job the account was told is finished for good, in the order it was told. */
+  readonly jobsDone: [string, string, string][];
   /** Every plant the account was told is over, in the order it was told. */
   readonly endings: [string, string, string][];
   /** How many times the gardener's own spaces were asked for. */
@@ -154,6 +164,7 @@ function runOver(answers: Answers): Run {
   const covers: [string, boolean][] = [];
   const stages: [string, string, string][] = [];
   const marks: [string, string, string][] = [];
+  const jobsDone: [string, string, string][] = [];
   const endings: [string, string, string][] = [];
   let ledger = answers.identities ?? NO_LEDGER;
   let reads = 0;
@@ -165,7 +176,8 @@ function runOver(answers: Answers): Run {
     sowings.length +
     covers.length +
     stages.length +
-    marks.length;
+    marks.length +
+    jobsDone.length;
   const refuse = (): boolean => made() === answers.refuseAfter;
   return {
     names,
@@ -177,6 +189,7 @@ function runOver(answers: Answers): Run {
     covers,
     stages,
     marks,
+    jobsDone,
     endings,
     reads: () => reads,
     steps: {
@@ -234,6 +247,11 @@ function runOver(answers: Answers): Run {
       setMark: (plantingId, supply, mark) => {
         if (refuse()) return Promise.resolve({ error: { message: REFUSAL } });
         marks.push([plantingId, supply, mark]);
+        return Promise.resolve({ error: null });
+      },
+      setJobDone: (plantingId, templateId, doneOn) => {
+        if (refuse()) return Promise.resolve({ error: { message: REFUSAL } });
+        jobsDone.push([plantingId, templateId, doneOn]);
         return Promise.resolve({ error: null });
       },
       setEnded: (plantingId, status, endedAt) => {
@@ -438,6 +456,38 @@ describe('publishEdits', () => {
     const run = runOver({ identities: LEDGER, refuseAfter: 0 });
 
     expect(await publishEdits(run.steps, request([COVER, FIRST_COUNT]))).toStrictEqual([]);
+    expect(run.counts).toStrictEqual([]);
+  });
+
+  it('tells the account a one-time job is finished, as the day the work happened', async () => {
+    // The day itself and not an instant, which is the one thing that tells this
+    // call apart from the three around it: `planting_jobs_done.done_on` is a
+    // `date`, so the gardener's own answer travels as the day they gave.
+    const run = runOver({ identities: LEDGER });
+
+    const sent = await publishEdits(run.steps, request([JOB_DONE]));
+
+    expect(sent).toStrictEqual([JOB_DONE]);
+    expect(run.jobsDone).toStrictEqual([
+      ['0f5f4d4a-0000-4000-8000-000000000011', 'support.stake', '2027-05-11'],
+    ]);
+  });
+
+  it('leaves a finished job behind where nothing can name the plant, and sends the rest', async () => {
+    const run = runOver({
+      identities: withSpaceIdentity(NO_LEDGER, SPACE.id, { ...MINTED, plantings: undefined }),
+    });
+
+    const sent = await publishEdits(run.steps, request([JOB_DONE, PURPOSE]));
+
+    expect(sent).toStrictEqual([PURPOSE]);
+    expect(run.jobsDone).toStrictEqual([]);
+  });
+
+  it('stops at a refused finished job, so the count behind it stays owed', async () => {
+    const run = runOver({ identities: LEDGER, refuseAfter: 0 });
+
+    expect(await publishEdits(run.steps, request([JOB_DONE, FIRST_COUNT]))).toStrictEqual([]);
     expect(run.counts).toStrictEqual([]);
   });
 });
