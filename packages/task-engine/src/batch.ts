@@ -122,7 +122,9 @@ export function batchPlantingId(spaceId: string, cropSlug: string, dueOn: string
  * `planting_year_index` is 1 rather than the year of the batch before it: this
  * batch was sown today, so it is in its first year whatever the plant beside it
  * is in. `supply_marks` is empty because an `active` planting wants no supplies;
- * `wantsSupply` in `supply.ts` is what reads that.
+ * `wantsSupply` in `supply.ts` is what reads that. `jobs_done` is empty for the
+ * plainest reason of all: this plant went in this morning and nothing has been
+ * done to it yet, least of all a job that only ever happens once.
  *
  * @param id - What this batch is known by, from `batchPlantingId`.
  * @param after - The batch this one follows on behind.
@@ -151,6 +153,7 @@ function batchFollowing(
     hardening_off_days_done: 0,
     planting_year_index: 1,
     supply_marks: [],
+    jobs_done: [],
   };
 }
 

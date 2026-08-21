@@ -153,6 +153,7 @@ function gardenOfOne(
     planting_year_index: 1,
     hardening_off_days_done: 0,
     supply_marks: [],
+    jobs_done: [],
     raised_under_cover: raisedUnderCover,
   };
   return { ...space, plantings: [only] };

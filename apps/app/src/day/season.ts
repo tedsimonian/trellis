@@ -502,8 +502,46 @@ function liftedSeason(stored: Readonly<Record<string, unknown>>): WireSeededSeas
     timeBudget: stored['timeBudget'] ?? null,
     replan: liftedReplan(stored['replan']),
   } as WireSeededSeason;
-  seasonFromWire(wire);
-  return wire;
+  const lifted = { ...wire, spaces: wire.spaces.map(liftedSpace) };
+  seasonFromWire(lifted);
+  return lifted;
+}
+
+/**
+ * One stored space, with the planting field that may be absent filled in.
+ *
+ * `jobs_done` arrived on 21 August 2026 and every garden written before that day
+ * carries no field at all, so it is lifted here for the reason `timeBudget` and
+ * `replan` are: a stored season is cast rather than parsed, so the schema's own
+ * default never runs over it and nothing downstream may be left guarding against
+ * an absence this seam can settle once.
+ *
+ * @param space - The space as it was stored.
+ * @returns The space, with every plant carrying the field.
+ */
+function liftedSpace(space: GardenSpace): GardenSpace {
+  return {
+    ...space,
+    plantings: space.plantings.map((planting) => ({
+      ...planting,
+      jobs_done: storedJobs(planting),
+    })),
+  };
+}
+
+/**
+ * What a stored plant holds under `jobs_done`, which may be nothing at all.
+ *
+ * The type says the field is always there, because every plant this product
+ * builds today carries it. A plant written to a device before 21 August 2026
+ * does not, and this is the one place that is true, so the absence is stated
+ * here as a cast rather than left for every reader downstream to guard against.
+ *
+ * @param planting - The plant as it was stored.
+ * @returns Its finished one-time jobs, or none.
+ */
+function storedJobs(planting: Planting): Planting['jobs_done'] {
+  return (planting as { jobs_done?: Planting['jobs_done'] }).jobs_done ?? [];
 }
 
 /**

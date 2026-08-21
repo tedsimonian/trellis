@@ -783,8 +783,12 @@ Its database home is `planting_supply_marks`, written through `set_supply_mark`;
 Only the first is read anywhere.
 The gardener's answer is written on the planting as `jobs_done`, keyed on the template the job came from, read by `jobDoneOn` and written by `withJobDone` in `packages/domain/src/garden.ts` and by `plantingAfterOneTimeJob` in `packages/task-engine/src/once.ts`.
 `rejectForSettled` in the validator is the one gate, so no rule holds a copy of the rule and the next one-time family needs no new code at all.
+On the phone the write is `apps/app/src/season/once.ts`, with `use-once.ts` as the wiring, beside `sown.ts`, `stocked.ts`, `observed.ts` and `worked.ts` and running off the same `useNewAnswers`.
+It settles the one plant the work was done to and never a group, which is where it parts from `stocked.ts`: a crop's seed is bought once for every sowing of it, and a stake is driven in next to one plant.
+The first answer is the one that stands, in the fold and in `set_job_done` alike, because it is a fact about a day that has already happened.
 Its database home is `planting_jobs_done`, written through `set_job_done`; see "The database".
-Before it, `ruleSupport` handed a cherry tomato walked alone twenty-six staking cards over one recorded season and every one was answered Done.
+Nothing reads that table back yet: `packages/db/src/garden.ts` and `apps/engine/src/read/space.ts` both leave `jobs_done` at its default, so a job recorded on one handset is offered again on another.
+Before it, `ruleSupport` handed a cherry tomato walked alone twenty-six staking cards over one recorded season and every one was answered Done; on the app's own path over the same recording the count was twenty-two, and it is one.
 `once_and_already_settled` is the honest answer for a one-time act whose rule already reads a fact of its own: a sowing reads the status, an acquisition reads the supply mark, and planting out reads the stage.
 Planting out is there rather than in the first group because the card is offered from the frost-anchored date, which can fall before the plant's own stage gate opens, so an answer given then settles nothing.
 

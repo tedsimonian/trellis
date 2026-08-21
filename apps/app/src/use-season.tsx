@@ -25,9 +25,11 @@ import { SEASON_KEY } from './device-keys';
 import type { WireSeededSeason } from './generated/seeded-season';
 import { withGrowth } from './season/grown';
 import { withObservations, type Observation } from './season/observed';
+import { withOneTimeJobs, type OneTimeJob } from './season/once';
 import {
   reforecastSeason,
   replannedSeason,
+  resettledSeason,
   resownSeason,
   restagedSeason,
   restockedSeason,
@@ -220,6 +222,24 @@ export interface SeasonHandle {
    * `season/use-worked.ts` is the only caller.
    */
   readonly work: (work: readonly WorkDone[], today: string) => void;
+  /**
+   * Records that a job which only ever happens once is finished, and rebuilds
+   * the plan without it.
+   *
+   * The one write in the product that can retire a card for the rest of the
+   * season. A stake goes in once and a bed is thinned once, and neither act
+   * moves the plant's stage, so `ruleSupport` and `ruleThin` fire on the same
+   * stage on the same cadence however many times the gardener answers them: a
+   * cherry tomato walked alone through the committed recording was handed
+   * twenty-two staking cards on this path. The engine has read `jobs_done` since
+   * 21 August 2026 and nothing wrote it; this is the answer reaching it.
+   *
+   * The same two steps `sow` takes, in the same order and for the same reasons.
+   * See `season/once.ts` and `resettledSeason`.
+   *
+   * `season/use-once.ts` is the only caller.
+   */
+  readonly settle: (jobs: readonly OneTimeJob[], today: string) => void;
   /**
    * Moves every plant to the stage the day has brought it to.
    *
@@ -478,6 +498,14 @@ export function SeasonProvider({
     setWire((current) => (current === null ? current : withWorked(current, done, today)));
   };
 
+  // Folded in the same way, and for the reason `stock` is: the jobs were read
+  // off the season this render was drawn with, so one an earlier tick already
+  // recorded has to be left alone here rather than re-recorded and re-planned.
+  // `withOneTimeJobs` is what hands the same season back. See `season/once.ts`.
+  const settle = (jobs: readonly OneTimeJob[], today: string): void => {
+    setWire((current) => (current === null ? current : withSettled(current, jobs, today)));
+  };
+
   // Folded in the same way, so a plant crossing a stage in the same tick a
   // gardener answers something keeps both. A day that moved nothing hands the
   // same season back, which is what stops a write firing every morning.
@@ -519,6 +547,7 @@ export function SeasonProvider({
         setSupplyMark,
         observe,
         work,
+        settle,
         grow,
         refreshForecast,
         sayPlanMoved,
@@ -717,6 +746,42 @@ function withWorked(
     spaces: moved.spaces,
     crops: new Map(Object.entries(moved.crops)),
     forecast: moved.forecast,
+    today,
+  });
+}
+
+/**
+ * The season with the jobs the gardener has finished for good written on it, and
+ * the plan rebuilt without them.
+ *
+ * The same two steps `withSown` takes, and the second is allowed to fail to
+ * happen for the same reason: a job the gardener has done is a fact about a day
+ * that has already happened and survives whatever else is true, while a rebuild
+ * needs weather reaching forward from today. A season whose forecast has run out
+ * therefore comes back with the record on the plant and its old plan still
+ * standing, and the next fresh forecast rebuilds around it.
+ *
+ * Nothing to do leaves the season exactly as it was, which is what stops a write
+ * and a rebuild firing on an answer that settled nothing. That is most answers:
+ * a watering and a picking are new jobs every time they are asked for.
+ *
+ * @param current - The season as it stands.
+ * @param jobs - What the answer log says is finished for good.
+ * @param today - Today, as the phone's own calendar states it.
+ * @returns The season to store.
+ */
+function withSettled(
+  current: WireSeededSeason,
+  jobs: readonly OneTimeJob[],
+  today: string,
+): WireSeededSeason {
+  const settled = withOneTimeJobs(current, jobs);
+  if (settled === current || !forecastStillReaches(settled, today)) return settled;
+  return resettledSeason({
+    wire: settled,
+    spaces: settled.spaces,
+    crops: new Map(Object.entries(settled.crops)),
+    forecast: settled.forecast,
     today,
   });
 }

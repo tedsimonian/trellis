@@ -22,6 +22,7 @@ import { useForecastRefresh } from './season/use-forecast-refresh';
 import { useGrowingPlants } from './season/use-growth';
 import { useObservedPlantings } from './season/use-observed';
 import { useSownPlantings } from './season/use-sown';
+import { useSettledJobs } from './season/use-once';
 import { useStockedSupplies } from './season/use-stocked';
 import { useWorkedPlantings } from './season/use-worked';
 import { SystemBars } from './system-bars';
@@ -290,6 +291,29 @@ function WorkedPlantings(): null {
 }
 
 /**
+ * The jobs the gardener has just finished for the last time, wherever they
+ * answered.
+ *
+ * A component that draws nothing, for the reason `ForecastRefresh` is one: the
+ * question is about the app rather than about a screen. Staking and thinning are
+ * single physical acts that move nothing on the plant, so their rules fire on
+ * the same stage on the same cadence until the season ends, and the answer is
+ * the only thing that can retire the card. It has to reach the season wherever
+ * it was given.
+ *
+ * It sits after `WorkedPlantings` because the two read one answer for two
+ * different facts and the plant's own position is the first of them: the work
+ * moves the plant, and then the job is filed as finished.
+ *
+ * See `season/use-once.ts`, which is the wiring, and `season/once.ts`, which is
+ * the rule.
+ */
+function SettledJobs(): null {
+  useSettledJobs();
+  return null;
+}
+
+/**
  * The plants growing on, wherever the gardener is.
  *
  * A component that draws nothing, for the reason `ForecastRefresh` is one: the
@@ -390,6 +414,7 @@ function SignedIn({ session }: { readonly session: Session }): React.JSX.Element
           <StockedSupplies />
           <ObservedPlantings />
           <WorkedPlantings />
+          <SettledJobs />
           <GrowingPlants />
           <ForecastRefresh />
           <GardenCatchUp />

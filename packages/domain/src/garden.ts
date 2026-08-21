@@ -510,16 +510,20 @@ export const plantingSchema = z.strictObject({
    * it. Read by `oneTimeJobIsDone` in the task engine, which the validator
    * consults before it releases a candidate of a `once_per_planting` family.
    *
-   * **Absent rather than defaulted to an empty list**, unlike `supply_marks`
-   * beside it, and the difference is temporary. Nothing on the phone writes one
-   * yet: `plantings.jobs_done` arrives with the slice that first writes a
-   * planting at run time, alongside the column `last_watered_on` is still
-   * waiting for, and until then every garden the app builds carries no field
-   * here at all. Absent and empty mean the same thing, which is why the reader
-   * below collapses them, and the day the write lands this takes a default like
-   * its neighbour.
+   * Empty is the normal state and means the plant has finished none of them,
+   * which is exactly what a plant nobody has answered anything about has done.
+   *
+   * Defaulted like `supply_marks` beside it, and the difference between them is
+   * gone. It was absent while nothing on the phone wrote one, so that every
+   * garden the app already held kept compiling and the seeded artefact stayed as
+   * it was; `season/once.ts` in the app is the write, so this is now a field
+   * every planting carries and no reader guards against its absence.
+   *
+   * A garden written to a device before that day carries no field at all, and
+   * `liftedSeason` in the app is where that is settled: a stored season is cast
+   * rather than parsed, so this default never runs over one.
    */
-  jobs_done: z.array(jobDoneSchema).optional(),
+  jobs_done: z.array(jobDoneSchema).default([]),
 });
 export type Planting = z.infer<typeof plantingSchema>;
 
@@ -566,7 +570,7 @@ export function readinessMarkFor(planting: Planting, supply: SupplyKind): Readin
  * @returns The calendar date, or null when the product has not been told.
  */
 export function jobDoneOn(planting: Planting, templateId: string): string | null {
-  return planting.jobs_done?.find((row) => row.template_id === templateId)?.on ?? null;
+  return planting.jobs_done.find((row) => row.template_id === templateId)?.on ?? null;
 }
 
 /**
@@ -585,7 +589,7 @@ export function withJobDone(planting: Planting, templateId: string, on: string):
   if (jobDoneOn(planting, templateId) !== null) return planting;
   return {
     ...planting,
-    jobs_done: [...(planting.jobs_done ?? []), { template_id: templateId, on }],
+    jobs_done: [...planting.jobs_done, { template_id: templateId, on }],
   };
 }
 

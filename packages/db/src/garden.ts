@@ -834,6 +834,12 @@ function containerFrom(row: z.infer<typeof heldContainerSchema>): unknown {
  * marked `have_it`, so a mark that did not come back would put every seed job
  * the gardener had already dealt with back on their list the day they signed in
  * on another handset.
+ *
+ * `jobs_done` is the one still missing, and it has exactly that shape.
+ * `planting_jobs_done` holds it and nothing selects it here, so the field takes
+ * the domain's own empty default and a stake recorded on one handset is asked
+ * for again on the next. It needs the same embedded select `supply_marks` gets,
+ * and it is not this change.
  */
 function plantingFrom(row: z.infer<typeof heldPlantingSchema>): unknown {
   return {

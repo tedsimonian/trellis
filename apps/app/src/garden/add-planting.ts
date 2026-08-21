@@ -297,6 +297,9 @@ export function plantingFor(input: NewPlantingInput): Planting | null {
     hardening_off_days_done: 0,
     planting_year_index: 1,
     supply_marks: [],
+    // Nothing has been done to a plant nobody has planted yet, which is the
+    // whole of what this field says about it. See `season/once.ts`.
+    jobs_done: [],
     ...raisedUnderCoverField(input.crop, source),
   };
 }

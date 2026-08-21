@@ -66,7 +66,7 @@ function familyRecordedBy(row: Pick<JobDone, 'template_id'>): TaskFamily | null 
  */
 export function oneTimeJobIsDone(planting: Planting, family: TaskFamily): boolean {
   if (REPEAT_BY_FAMILY[family] !== 'once_per_planting') return false;
-  return (planting.jobs_done ?? []).some((row) => familyRecordedBy(row) === family);
+  return planting.jobs_done.some((row) => familyRecordedBy(row) === family);
 }
 
 /**

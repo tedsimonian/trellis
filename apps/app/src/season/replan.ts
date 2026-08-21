@@ -34,10 +34,12 @@ import type {
  * its own spine and opens the work its new stage asks for. The fifth is the
  * gardener finishing a job the plant itself was waiting on, which is planting
  * out on the nine records that gate `vegetative` on it, and a day of a
- * hardening-off run on every record that states one. All five are the same
- * replay, and they differ only in what the season says about itself afterwards;
- * `reforecastSeason`, `resownSeason`, `restagedSeason` and `reworkedSeason` at
- * the foot of this file are the four that say nothing.
+ * hardening-off run on every record that states one. The sixth is the gardener
+ * finishing a job that only ever happens once, which takes it out of the plan
+ * for the rest of the season. All six are the same replay, and they differ only
+ * in what the season says about itself afterwards; `reforecastSeason`,
+ * `resownSeason`, `restagedSeason`, `reworkedSeason` and `resettledSeason` at
+ * the foot of this file are the five that say nothing.
  *
  * Everything here is pure. `use-season.tsx` holds the result;
  * `onboarding/use-onboarding.ts` fetches the forecast a new space plans
@@ -284,17 +286,17 @@ export function replannedSeason(input: GrownGardenInput): WireSeededSeason {
 }
 
 /**
- * The plan rebuilt with nothing said about it, which is what three of the four
+ * The plan rebuilt with nothing said about it, which is what five of the six
  * rebuilds are.
  *
  * The sentence the day says about a rebuild is written for something the
  * gardener added: "I have moved two jobs to fit your new space in." Weather
- * arriving is not something they did, and a seed going in and a plant growing on
- * are things they did that the sentence has no noun for, so all three leave the
- * last account of a rebuild exactly as it was rather than narrating a fresh count
- * under words that are not true of it. Writing a sentence for any of them is a
- * question for the design system, and this file must not answer it by inventing
- * one.
+ * arriving is not something they did, and a seed going in, a plant growing on
+ * and a job finished for good are things they did that the sentence has no noun
+ * for, so all of them leave the last account of a rebuild exactly as it was
+ * rather than narrating a fresh count under words that are not true of it.
+ * Writing a sentence for any of them is a question for the design system, and
+ * this file must not answer it by inventing one.
  *
  * @param input - The stored season, every space, the crops, the weather and today.
  * @returns The season to store, carrying whatever account of a rebuild it had.
@@ -438,5 +440,36 @@ export function restagedSeason(input: ReplanInput): WireSeededSeason {
  * @returns The season to store.
  */
 export function reworkedSeason(input: ReplanInput): WireSeededSeason {
+  return quietlyRebuilt(input);
+}
+
+/**
+ * The plan rebuilt around a job the gardener has just finished for good.
+ *
+ * The sixth rebuild, and the only one whose whole point is that a card goes
+ * away. A one-time job is offered again on every morning its rule fires, which
+ * for staking is one every seven days from the day the plant is tall enough
+ * until the season ends, so a record that reached the garden and not the plan
+ * would leave the gardener holding the card they have just dealt with on every
+ * one of those mornings. `oneTimeJobIsDone` in the engine is what reads the
+ * record, and this is what puts it in front of the engine.
+ *
+ * The whole garden, for the reason `resownSeason` is the whole garden: the hour
+ * a week is the gardener's rather than the bed's, so a job dropping out of the
+ * week has to be able to let work in another bed through.
+ *
+ * The stored forecast rather than a fresh one, and for the same reason again: a
+ * stake is driven in standing over the bed, which is where the signal is worst.
+ * `forecastStillReaches` in `season/sown.ts` is the guard, and it is the
+ * caller's to make.
+ *
+ * Nothing is said about it, for the reason `restagedSeason` says nothing: the
+ * plan-moved sentence is written for something the gardener added, and there is
+ * no card that writes one for a job that is finished.
+ *
+ * @param input - The stored season, every space, the crops, its own weather and today.
+ * @returns The season to store.
+ */
+export function resettledSeason(input: ReplanInput): WireSeededSeason {
   return quietlyRebuilt(input);
 }
