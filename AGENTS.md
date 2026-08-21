@@ -770,6 +770,11 @@ The plan counts plantings as records, because it asks how much garden there is, 
 This asks what a tap acts on, and the answer is the group.
 `group.test.ts` holds all three apart.
 The chips under the picture used to merge by crop and stop at two; a merge cannot say which sowing it is changing and a cap leaves a group unreachable, so they are now one per planting and uncapped.
+**A chip says how far along a plant is, and the ending is part of that.**
+`drawnStateOf` draws all three terminal statuses as `spent` on purpose and says the difference belongs in words rather than in a glyph, so `groupStateOf` reads the planting's own status and the chip says `finished` or `no harvest`; `voice-rules.html` bans the status's own word from anything a gardener reads.
+Folding `spent` into `growing` had a bed of ten plants the season was over for reading as ten plants growing, beside a picture of bare soil.
+`ENDING_BY_STATUS` in `group.ts` is exhaustive over `PlantingStatus`, so a status added to the catalogue fails to compile rather than quietly becoming growing.
+`plantTally` still counts a spent plant as planted, so the space summary and the container captions say nothing about an ending; that needs a third count and words the design system has not written.
 **A shortlisted space draws no chip row at all**, per the captain's decision of 18 August 2026 and the rung `garden-scale.html` draws with nothing under the picture but the jobs and the panel of quiet containers: fifteen chips over five rows was most of a screen of scrolling on a fourteen container garden, and the picture above them had already stopped claiming to be the whole space.
 `garden/screen.ts` is where that is decided, so it is all of them or none of them and never a cap.
 The counted field is reached from a chip and from nowhere else, so it is out of reach on that rung until the design system draws a way to a group on a large space.
@@ -833,8 +838,12 @@ Every template in `packages/task-engine/src/templates.ts` carries `diary_headlin
 Nothing is generated at completion time and the figures are rendered in the gardener's own units, so a change to a unit setting re-writes every entry from the source numbers.
 `tasks` carries the two columns as of `0011_task_diary_copy.sql`, and they are nullable as of `0015`, for the one family that files nothing.
 
-**The design system's diary has six kinds of entry; four are drawn and two of those four are dormant.**
-The failure entry and the first-of-the-year badge are built in `diary/book.ts` and `ui/diary-entry.tsx`, and each one names the table it is waiting on: `diary_entries` for the second voice, `planting_stage_events` for the badge.
+**The design system's diary has six kinds of entry; four are drawn and one of those four is dormant.**
+The second voice is lit for one thing and one thing only: a planting the season left `failed`, which `data/enums/planting_status.yaml` itself says "the diary must carry why".
+`endingsOf` in `diary/book.ts` files it off the garden's own record rather than off the answer log, because nobody answers a plant dying, and it dates it the median first autumn frost read off the same climate cell `packages/task-engine/src/end.ts` read when it wrote the status, so the book and the plan cannot disagree about when a season stopped.
+It files nothing ahead of the day the book is opened on, because the garden's status and the app's clock are settled by two different hooks and a book stating a plant _would_ come to nothing would be a prediction.
+Its three sentences are in `diary/copy.ts` rather than in a template, which is the one entry that is: a plant coming to nothing was never a task, so no template can speak for it.
+The two still dormant name the table they wait on: `CHANGED_RULES` wants a `diary_entries` row for a _job_ going wrong, and the first-of-the-year badge wants `planting_stage_events`.
 Neither can be lit from the answer log, so do not light one by inferring it; the constants that would fill them say why in full.
 The weather line and the photo plate are not built at all, because there is no observation history joined to this lane and nowhere to keep a photograph.
 
