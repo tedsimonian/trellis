@@ -682,6 +682,35 @@ const FINISHED = 'finished';
 const NO_HARVEST = 'no harvest';
 
 /**
+ * What the plant list calls a crop every way of sowing has run out for.
+ *
+ * **The design system's own label, not a phrase coined here.**
+ * `scenario-plant-list.html` publishes it as the third of its three calendar
+ * refusals and draws it alone beside a crop name, which is exactly the shape a
+ * chip is. Its own rule about them is that no two may open with the same words,
+ * and it refuses "Too late to sow this year" by name for standing one row from
+ * "Too late to start this year"; this one names the thing that shut instead, and
+ * it is the only one of the three that speaks about the crop rather than about
+ * the gardener's place or year.
+ *
+ * It measures 22 characters against `renderRule.kickerMaxChars`, which is what
+ * the card holds all four of its labels to. `copy.test.ts` measures it against
+ * the token rather than against that sentence, so moving the cap moves the gate.
+ */
+export const PAST_ITS_SOWING_WINDOW = 'Past its sowing window';
+
+/**
+ * The same label as the clause a chip carries, which is lower case.
+ *
+ * Derived rather than retyped, because two spellings of one published label is
+ * how a screen starts disagreeing with the card it came from. It follows a comma
+ * on the chip, exactly as `finished` and `no harvest` do, and a capital in the
+ * middle of `Cantaloupe, Past its sowing window` would read as two labels rather
+ * than one sentence.
+ */
+const PAST_ITS_SOWING_WINDOW_CLAUSE = PAST_ITS_SOWING_WINDOW.toLowerCase();
+
+/**
  * What the chip says in place of a count, by the state the plant is in.
  *
  * `growing` is the one state that says the number itself, so it is the one null
@@ -695,26 +724,33 @@ const INSTEAD_OF_A_COUNT: Readonly<Record<GroupState, string | null>> = {
   growing: null,
   finished: FINISHED,
   failed: NO_HARVEST,
+  shut: PAST_ITS_SOWING_WINDOW_CLAUSE,
 };
 
 /**
  * What a plant is, in the chip under the picture.
  *
- * Five forms, and which one is drawn is a fact about the bed rather than a
+ * Six forms, and which one is drawn is a fact about the bed rather than a
  * choice. A crop and a count once it is up. A crop and the word sown while it is
  * seed in the ground, because a count of seed is a claim about germination
  * nobody can make. A crop and the fact that it is still to plant while nothing
  * of it is in the ground at all, because a count of plants there would be a
  * claim about a bed nobody has touched.
  *
- * The last two are the ending, and they are here because a count is a claim
+ * The last three are the ending, and they are here because a count is a claim
  * about a bed too. A picked radish and a bush bean the season finished before
  * it cropped both read `Radish 40` and `Bush bean 1` until 2026-08-21, beside a
  * picture drawing bare soil where both of them stood.
  *
+ * **The third of them is a claim about the calendar and it was the loudest.**
+ * `to plant` is a promise, and a cantaloupe whose last sowing window shut on
+ * 5 May was still making it on 31 October. It carries the plant list's own
+ * refusal instead, because a gardener meeting that label at onboarding and again
+ * on their own bed is reading one fact twice rather than two facts.
+ *
  * @param cropName - The crop's own name.
  * @param count - How many plants of it there are.
- * @param state - Which of the five things the chip is saying.
+ * @param state - Which of the six things the chip is saying.
  * @returns The chip's label.
  */
 export function plantChip(cropName: string, count: number, state: GroupState): string {

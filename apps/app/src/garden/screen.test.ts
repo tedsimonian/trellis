@@ -77,7 +77,7 @@ function screenOf(
   crops: ReadonlyMap<string, CropRecord>,
   open: Partial<Pick<GardenInput, 'openSpaceId' | 'atIndex' | 'log'>> = {},
 ) {
-  const garden: Garden = { spaces, crops };
+  const garden: Garden = { spaces, crops, climate: SEASON.climate };
   return gardenScreen({
     garden,
     season: SEASON,

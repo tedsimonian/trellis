@@ -2,8 +2,16 @@ import { PLAN_ALLOWANCES } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { gardenCaps } from '../entitlement/caps';
-import { cropOf, cropsOf, gardenSpaceOf } from './garden.test-helper';
-import { GROUP_FLOOR, countAfterStep, groupNamed, plantGroups, stepIsSpent } from './group';
+import { SEEDED_CLIMATE, cropOf, cropsOf, curatedCrop, gardenSpaceOf } from './garden.test-helper';
+import {
+  GROUP_FLOOR,
+  GROUP_STATES,
+  countAfterStep,
+  groupNamed,
+  markOf,
+  plantGroups,
+  stepIsSpent,
+} from './group';
 
 /**
  * The group is what a tap acts on: one crop, in one container, sown on one day.
@@ -13,6 +21,16 @@ import { GROUP_FLOOR, countAfterStep, groupNamed, plantGroups, stepIsSpent } fro
  */
 
 const CROPS = cropsOf([cropOf('radish', 'Radish', 'root'), cropOf('basil', 'Basil', 'herb')]);
+
+/**
+ * The day these gardens are read on.
+ *
+ * Inside the seeded season, so nothing here is judged against a year the cell
+ * behind it has nothing to say about. None of the hand-built crops above states
+ * a sowing at all, so none of them can be shut on any day; `sowing-closed.test.ts`
+ * is where a crop that really can be is measured.
+ */
+const TODAY = '2027-04-15';
 
 describe('plantGroups', () => {
   it('gives every planting its own group, including two successions of one crop', () => {
@@ -24,10 +42,9 @@ describe('plantGroups', () => {
         { id: 'april', container: 'bed', crop: 'radish', quantity: 40 },
       ],
     });
-    expect(plantGroups(space, CROPS).map((group) => group.plantingId)).toStrictEqual([
-      'march',
-      'april',
-    ]);
+    expect(
+      plantGroups(space, CROPS, SEEDED_CLIMATE, TODAY).map((group) => group.plantingId),
+    ).toStrictEqual(['march', 'april']);
   });
 
   it('leaves no group out, however many the space holds', () => {
@@ -40,7 +57,7 @@ describe('plantGroups', () => {
         { id: 'c', container: 'bed', crop: 'radish' },
       ],
     });
-    expect(plantGroups(space, CROPS)).toHaveLength(3);
+    expect(plantGroups(space, CROPS, SEEDED_CLIMATE, TODAY)).toHaveLength(3);
   });
 
   it('says sown rather than a count while nothing of it is above ground', () => {
@@ -49,7 +66,7 @@ describe('plantGroups', () => {
       containers: [{ id: 'bed' }],
       plantings: [{ id: 'p', container: 'bed', crop: 'basil', quantity: 3, stage: 'sown' }],
     });
-    const group = plantGroups(space, CROPS)[0];
+    const group = plantGroups(space, CROPS, SEEDED_CLIMATE, TODAY)[0];
     expect(group?.label).toBe('Basil sown');
     expect(group?.state).toBe('sown');
     // The count is still the group's own, because the stepper is where the
@@ -65,7 +82,7 @@ describe('plantGroups', () => {
         { id: 'picked', container: 'bed', crop: 'radish', quantity: 40, status: 'harvested' },
       ],
     });
-    const group = plantGroups(space, CROPS)[0];
+    const group = plantGroups(space, CROPS, SEEDED_CLIMATE, TODAY)[0];
     // A count is a claim about a bed. The drawing already draws bare soil here,
     // and the chip read `Radish 40` beside it until 2026-08-21.
     expect(group?.label).toBe('Radish, finished');
@@ -81,7 +98,7 @@ describe('plantGroups', () => {
         { id: 'lost', container: 'bed', crop: 'radish', status: 'failed', stage: 'seedling' },
       ],
     });
-    const groups = plantGroups(space, CROPS);
+    const groups = plantGroups(space, CROPS, SEEDED_CLIMATE, TODAY);
     // `drawnStateOf` draws both spent on purpose, so the words are the only
     // place the difference can be said. `voice-rules.html` bans the status's
     // own word, so the chip states the outcome instead.
@@ -95,7 +112,7 @@ describe('plantGroups', () => {
       containers: [{ id: 'bed' }],
       plantings: [{ id: 'up', container: 'bed', crop: 'radish', quantity: 40 }],
     });
-    const group = plantGroups(space, CROPS)[0];
+    const group = plantGroups(space, CROPS, SEEDED_CLIMATE, TODAY)[0];
     expect(group?.label).toBe('Radish 40');
     expect(group?.state).toBe('growing');
   });
@@ -112,7 +129,9 @@ describe('plantGroups', () => {
         { id: 'in-the-pot', container: 'pot', crop: 'basil' },
       ],
     });
-    expect(plantGroups(space, CROPS).map((group) => group.form)).toStrictEqual(['bed', 'pot']);
+    expect(
+      plantGroups(space, CROPS, SEEDED_CLIMATE, TODAY).map((group) => group.form),
+    ).toStrictEqual(['bed', 'pot']);
   });
 
   it('draws no group for a crop nothing has curated, rather than failing the bed', () => {
@@ -124,7 +143,9 @@ describe('plantGroups', () => {
         { id: 'unknown', container: 'bed', crop: 'nothing-curated' },
       ],
     });
-    expect(plantGroups(space, CROPS).map((group) => group.plantingId)).toStrictEqual(['known']);
+    expect(
+      plantGroups(space, CROPS, SEEDED_CLIMATE, TODAY).map((group) => group.plantingId),
+    ).toStrictEqual(['known']);
   });
 
   it('says a crop the gardener has only chosen is still to plant', () => {
@@ -136,7 +157,7 @@ describe('plantGroups', () => {
       containers: [{ id: 'bed' }],
       plantings: [{ id: 'p', container: 'bed', crop: 'radish', status: 'planned' }],
     });
-    const group = plantGroups(space, CROPS)[0];
+    const group = plantGroups(space, CROPS, SEEDED_CLIMATE, TODAY)[0];
     expect(group?.label).toBe('Radish to plant');
     expect(group?.state).toBe('planned');
   });
@@ -149,7 +170,7 @@ describe('plantGroups', () => {
         { id: 'p', container: 'bed', crop: 'radish', status: 'planned', stage: 'vegetative' },
       ],
     });
-    expect(plantGroups(space, CROPS)[0]?.state).toBe('planned');
+    expect(plantGroups(space, CROPS, SEEDED_CLIMATE, TODAY)[0]?.state).toBe('planned');
   });
 
   it('counts only what is in the ground on a chip that states a count', () => {
@@ -163,9 +184,83 @@ describe('plantGroups', () => {
     });
     // Two sowings of one crop in one bed, so each chip names its own batch: the
     // day the first went in, and the ordinal for the one that has no day yet.
-    expect(plantGroups(space, CROPS).map((group) => group.label)).toStrictEqual([
-      'Radish 6, sown 19 Mar',
-      'Radish to plant, batch 2',
+    expect(
+      plantGroups(space, CROPS, SEEDED_CLIMATE, TODAY).map((group) => group.label),
+    ).toStrictEqual(['Radish 6, sown 19 Mar', 'Radish to plant, batch 2']);
+  });
+});
+
+describe('a chip for a plant the calendar has shut the door on', () => {
+  /** The two crops the silence was measured on, as their real curated records. */
+  const REAL = cropsOf([curatedCrop('cantaloupe'), curatedCrop('radish')]);
+
+  /** The deep bed of `data/fixtures/minneapolis-melon-bed.yaml`, at 61 cm. */
+  const MELON_BED = { id: 'deep-bed', depthCm: 61 } as const;
+
+  /** The day the Garden tab was measured saying `Cantaloupe to plant`. */
+  const HALLOWEEN = '2027-10-31';
+
+  /** A day inside the melon's own three-day window. */
+  const INSIDE_THE_WINDOW = '2027-05-04';
+
+  /** The bed both crops are chosen for and neither has gone into. */
+  const CHOSEN = gardenSpaceOf({
+    id: 'space',
+    containers: [MELON_BED],
+    plantings: [
+      { id: 'melon', container: MELON_BED.id, crop: 'cantaloupe', quantity: 2, status: 'planned' },
+      { id: 'radish', container: MELON_BED.id, crop: 'radish', quantity: 40, status: 'planned' },
+    ],
+  });
+
+  it('says the plant list’s own words rather than promising a planting', () => {
+    // The whole fault, in one assertion. The melon's last sowing window shut on
+    // 5 May and this chip read `Cantaloupe to plant` on 31 October.
+    expect(
+      plantGroups(CHOSEN, REAL, SEEDED_CLIMATE, HALLOWEEN).map((group) => group.label),
+    ).toStrictEqual(['Cantaloupe, past its sowing window', 'Radish, past its sowing window']);
+  });
+
+  it('goes on promising a planting while a window is still ahead of it', () => {
+    expect(
+      plantGroups(CHOSEN, REAL, SEEDED_CLIMATE, INSIDE_THE_WINDOW).map((group) => group.label),
+    ).toStrictEqual(['Cantaloupe to plant', 'Radish to plant']);
+  });
+
+  it('carries the planting site, because that is what the picture above it draws', () => {
+    const groups = plantGroups(CHOSEN, REAL, SEEDED_CLIMATE, HALLOWEEN);
+    expect(groups.map((group) => group.state)).toStrictEqual(['shut', 'shut']);
+    expect(groups.map((group) => group.mark)).toStrictEqual(['site', 'site']);
+  });
+});
+
+describe('the states a chip can be in', () => {
+  it('holds the six the chip draws, so a seventh has to be answered rather than added', () => {
+    // The type is derived from this list, and both tables that decide what a
+    // state says and what mark it carries are keyed on the type. Widening one of
+    // those annotations to get a seventh state past the compiler still fails
+    // here, which is the point of stating the list at run time as well.
+    expect([...GROUP_STATES]).toStrictEqual([
+      'planned',
+      'sown',
+      'growing',
+      'finished',
+      'failed',
+      'shut',
+    ]);
+  });
+
+  it('gives every one of them a mark, with none falling through to a leaf', () => {
+    // A table that stopped being keyed on the states would answer undefined for
+    // the state it had lost, which the compiler cannot see once somebody widens
+    // the annotation.
+    expect(GROUP_STATES.map(markOf)).toStrictEqual([
+      'site',
+      'seed',
+      'container',
+      'container',
+      'container',
+      'site',
     ]);
   });
 });
@@ -177,7 +272,7 @@ describe('groupNamed', () => {
       containers: [{ id: 'bed' }],
       plantings: [{ id: 'p', container: 'bed', crop: 'radish' }],
     });
-    const groups = plantGroups(space, CROPS);
+    const groups = plantGroups(space, CROPS, SEEDED_CLIMATE, TODAY);
     expect(groupNamed(groups, 'p')?.plantingId).toBe('p');
     expect(groupNamed(groups, 'gone')).toBeNull();
   });
@@ -221,7 +316,7 @@ describe('the three counts stay three counts', () => {
     const free = PLAN_ALLOWANCES.free;
     expect(gardenCaps([after], free).plantings).toStrictEqual(gardenCaps([before], free).plantings);
     // And the drawing does move, because that count asks a different question.
-    expect(plantGroups(after, CROPS)[0]?.count).toBe(40);
+    expect(plantGroups(after, CROPS, SEEDED_CLIMATE, TODAY)[0]?.count).toBe(40);
   });
 });
 
@@ -243,7 +338,9 @@ describe('a bed carrying several batches of one crop', () => {
       })),
     });
 
-    expect(plantGroups(space, CROPS).map((group) => group.label)).toStrictEqual([
+    expect(
+      plantGroups(space, CROPS, SEEDED_CLIMATE, TODAY).map((group) => group.label),
+    ).toStrictEqual([
       'Radish 6, sown 15 Apr',
       'Radish 6, sown 15 May',
       'Radish 6, sown 10 Jun',
@@ -263,9 +360,8 @@ describe('a bed carrying several batches of one crop', () => {
 
     // One radish in the bed and one in the pot are two places rather than two
     // batches, so neither chip is qualified.
-    expect(plantGroups(space, CROPS).map((group) => group.label)).toStrictEqual([
-      'Radish 6',
-      'Radish 2',
-    ]);
+    expect(
+      plantGroups(space, CROPS, SEEDED_CLIMATE, TODAY).map((group) => group.label),
+    ).toStrictEqual(['Radish 6', 'Radish 2']);
   });
 });

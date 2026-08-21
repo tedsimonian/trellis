@@ -1,5 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { GardenSpace } from '@trellis/domain';
+import type { ClimateCell, GardenSpace } from '@trellis/domain';
 
 import type { Season } from '../day/season';
 
@@ -23,6 +23,16 @@ export interface Garden {
   readonly spaces: readonly GardenSpace[];
   /** The curated record behind every crop planted in any of them, keyed by slug. */
   readonly crops: ReadonlyMap<string, CropRecord>;
+  /**
+   * The cell the whole garden is planned against, terrain guard already applied.
+   *
+   * One cell for every space, because a garden is a place: the spaces a gardener
+   * adds are the beds and pots at one address, and the season carries a single
+   * derived cell for it. It is here because the chip under the picture states one
+   * fact the bed cannot answer on its own, which is whether the calendar has run
+   * past a plant that is still waiting to go in. See `sowing-closed.ts`.
+   */
+  readonly climate: ClimateCell;
 }
 
 /**
@@ -32,7 +42,7 @@ export interface Garden {
  * @returns The spaces and the records their plantings were curated from.
  */
 export function gardenOf(season: Season): Garden {
-  return { spaces: season.spaces, crops: season.crops };
+  return { spaces: season.spaces, crops: season.crops, climate: season.climate };
 }
 
 /**

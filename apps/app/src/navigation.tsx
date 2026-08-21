@@ -13,6 +13,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAccount } from './account';
+import { deviceDateOf } from './day/calendar';
 import { BACK, TAB_LABELS } from './day/copy';
 import {
   gardenCaps,
@@ -55,6 +56,7 @@ import { TaskDetailScreen } from './screens/task-detail-screen';
 import { TasksScreen } from './screens/tasks-screen';
 import { YouScreen } from './screens/you-screen';
 import { textStyle, useScheme, useThemed } from './theme';
+import { useClock } from './use-clock';
 import { useSeason, useSeasonStore } from './use-season';
 import { DiaryIcon, GardenIcon, TasksIcon, YouIcon } from './ui/icons';
 import { Pressable } from './ui/pressable';
@@ -642,6 +644,9 @@ function AddPlantingRoute({
 }: NativeStackScreenProps<GardenStackParamList, 'AddPlanting'>): React.JSX.Element {
   const { units } = useAccount();
   const season = useSeason();
+  // The app's one clock, as every other surface reads it. The chip row this
+  // screen carries states one fact about the calendar, so it needs the day.
+  const today = deviceDateOf(useClock());
   const caps = gardenCaps(season.spaces, CURRENT_ALLOWANCES);
   const held = heldFromAddingAPlant(caps);
   const space = season.spaces.find((held_) => held_.id === route.params.spaceId);
@@ -673,7 +678,7 @@ function AddPlantingRoute({
   return (
     <AddPlantingScreen
       climate={season.climate}
-      groups={plantGroups(space, season.crops)}
+      groups={plantGroups(space, season.crops, season.climate, today)}
       onLeave={back}
       roomLeft={caps.plantings.left}
       space={space}

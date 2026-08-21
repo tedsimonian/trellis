@@ -82,6 +82,7 @@ const GROUPS: readonly PlantGroup[] = [
     label: 'Beetroot to plant',
     state: 'planned',
     form: 'bed',
+    mark: 'site',
   },
   {
     plantingId: 'sown',
@@ -91,6 +92,7 @@ const GROUPS: readonly PlantGroup[] = [
     label: '6 carrots',
     state: 'sown',
     form: 'bed',
+    mark: 'seed',
   },
   {
     plantingId: 'bed',
@@ -100,6 +102,7 @@ const GROUPS: readonly PlantGroup[] = [
     label: '4 lettuce',
     state: 'growing',
     form: 'bed',
+    mark: 'container',
   },
   {
     plantingId: 'pot',
@@ -109,6 +112,7 @@ const GROUPS: readonly PlantGroup[] = [
     label: '2 tomatoes',
     state: 'growing',
     form: 'pot',
+    mark: 'container',
   },
 ];
 

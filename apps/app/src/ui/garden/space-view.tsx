@@ -122,6 +122,11 @@ const CHIP_HIT_SLOP = { bottom: CHIP_REACH, top: CHIP_REACH } as const;
  * is there; it carries the same planting site the picture above it draws, so one
  * mark says one thing on both surfaces. See `planting-site.tsx`.
  *
+ * **Which of the three a state takes is decided in `garden/group.ts`**, and this
+ * reads the answer off the group. It chose with a run of `if`s on the state
+ * until 2026-08-21, so a state added to that module got the container's leaf by
+ * falling through rather than by anybody deciding it should.
+ *
  * It draws the glyph rather than answering which component draws it, because a
  * component chosen inside a render is a component built inside a render, and its
  * state would be thrown away on every pass.
@@ -136,8 +141,8 @@ function GroupGlyph({
   readonly group: PlantGroup;
   readonly ink: string;
 }): React.JSX.Element {
-  if (group.state === 'planned') return <PlantingSiteIcon color={ink} size={CHIP_ICON_SIZE} />;
-  if (group.state === 'sown') return <SeedIcon color={ink} size={CHIP_ICON_SIZE} />;
+  if (group.mark === 'site') return <PlantingSiteIcon color={ink} size={CHIP_ICON_SIZE} />;
+  if (group.mark === 'seed') return <SeedIcon color={ink} size={CHIP_ICON_SIZE} />;
   if (group.form === 'pot') return <PotIcon color={ink} size={CHIP_ICON_SIZE} />;
   return <LeafIcon color={ink} size={CHIP_ICON_SIZE} />;
 }

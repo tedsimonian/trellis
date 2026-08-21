@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  STOPPED_PLANNING_A_SOWING,
   STOPPED_PLANNING_WORK,
   chapterCount,
   nothingCameOf,
   nothingCameOfNote,
   seasonProgressLine,
+  sowingTimeRanOut,
+  sowingTimeRanOutNote,
 } from './copy';
 
 describe('the line under the diary’s title', () => {
@@ -50,5 +53,33 @@ describe('the entry that says a plant came to nothing', () => {
       'It went in on 6 Jul and the season ended before there was anything to pick.',
     );
     expect(nothingCameOfNote(null)).toBe('The season ended before there was anything to pick.');
+  });
+});
+
+describe('the entry that says a plant’s sowing time ran out', () => {
+  it('states the outcome and never uses the words the voice rules ban', () => {
+    const banned = /\b(?:error|invalid|failed)\b/iu;
+
+    for (const line of [
+      sowingTimeRanOut('cantaloupe'),
+      sowingTimeRanOutNote('2027-05-05'),
+      STOPPED_PLANNING_A_SOWING,
+    ]) {
+      expect(line).not.toMatch(banned);
+    }
+  });
+
+  it('blames the calendar rather than the gardener, and names the engine’s own day', () => {
+    expect(sowingTimeRanOut('cantaloupe')).toBe('Sowing time ran out for the cantaloupe');
+    expect(sowingTimeRanOutNote('2027-05-05')).toBe(
+      'The last day it could have gone in was 5 May, and it was still to plant.',
+    );
+  });
+
+  it('claims only the rule the code really changed, which is narrower than the ending’s', () => {
+    // The plant is still in the garden and the gardener may do something with it
+    // next year, so the sowing is what stopped rather than the whole plan.
+    expect(STOPPED_PLANNING_A_SOWING).toBe('We stopped planning a sowing for it.');
+    expect(STOPPED_PLANNING_A_SOWING).not.toBe(STOPPED_PLANNING_WORK);
   });
 });

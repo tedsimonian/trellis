@@ -556,6 +556,17 @@ const GARDEN_SPACES = ((): Spaces => {
 const GARDEN_CROPS = curatedCropsIn(GARDEN_SPACES);
 
 /**
+ * The cell every garden in this file is planned against.
+ *
+ * The seeded season's own, which is real derived data for a real place. Every
+ * garden here stands in for the same gardener at the same address, so one cell
+ * is the honest shape: a hand-built one would let this file decide when a sowing
+ * window shuts, and the chip that states it would then be photographed against a
+ * calendar nobody derived.
+ */
+const HARNESS_CLIMATE = loadSeason().climate;
+
+/**
  * The garden the harness draws.
  *
  * The crop records come out of the whole curated catalogue, narrowed to what
@@ -564,6 +575,7 @@ const GARDEN_CROPS = curatedCropsIn(GARDEN_SPACES);
 export const HARNESS_GARDEN: Garden = {
   spaces: GARDEN_SPACES,
   crops: GARDEN_CROPS,
+  climate: HARNESS_CLIMATE,
 };
 
 /**
@@ -653,6 +665,7 @@ const CROWDED_CROP_RECORDS = curatedCropsIn(CROWDED_SPACES);
 export const HARNESS_CROWDED_GARDEN: Garden = {
   spaces: CROWDED_SPACES,
   crops: CROWDED_CROP_RECORDS,
+  climate: HARNESS_CLIMATE,
 };
 
 /**
@@ -794,7 +807,7 @@ export const STATUS_KICKERS: Readonly<Record<StatusFixture, string>> = {
  */
 export function statusGarden(status: StatusFixture): Garden {
   const spaces = statusSpaces(status);
-  return { spaces, crops: curatedCropsIn(spaces) };
+  return { spaces, crops: curatedCropsIn(spaces), climate: HARNESS_CLIMATE };
 }
 
 /** That garden's one space, as the non-empty list a season and a garden both take. */
@@ -1099,6 +1112,7 @@ function sowingWeather(): ForecastDay {
 export const HARNESS_SOWING_GARDEN: Garden = {
   spaces: SOWING_SPACES,
   crops: SOWING_CROPS,
+  climate: HARNESS_CLIMATE,
 };
 
 /** The season behind it: one day, holding that one job. */

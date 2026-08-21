@@ -271,6 +271,16 @@ function spaceView(
   tasks: readonly Task[],
   context: {
     readonly at: Date;
+    /**
+     * The day the screen is speaking about, in `YYYY-MM-DD` form.
+     *
+     * The shown day rather than the real one, which is the same day `at` is an
+     * instant within, so the picture, the jobs and the chips under them all
+     * answer for one day. They part only on a season the calendar has already
+     * run off the end of, and `shownDate` says why the screen stays on the last
+     * day it can honestly speak about.
+     */
+    readonly shown: string;
     readonly units: UnitPreferences;
     /** When each planting will next want something, from the season ahead. */
     readonly nextByPlanting: ReadonlyMap<string, string>;
@@ -299,7 +309,7 @@ function spaceView(
     askingCount: shortlisted ? askingOfAll(asking.size, containers) : null,
     scene: plotScene({ space, plants, asking }),
     needs,
-    groups: shortlisted ? [] : plantGroups(space, garden.crops),
+    groups: shortlisted ? [] : plantGroups(space, garden.crops, garden.climate, context.shown),
     tasks,
     quiet,
     quietHeading: quiet.length === 0 ? null : quietContainersHeading(quiet.length),
@@ -395,6 +405,7 @@ export function gardenScreen(input: GardenInput): GardenScreen {
     index: null,
     space: spaceView(open, input.garden, tasksIn(jobs, open), {
       at,
+      shown,
       units: input.units,
       nextByPlanting: nextDayByPlanting(input.season, shown),
     }),
