@@ -1,4 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
+import { tokens } from '@trellis/design-tokens';
 import {
   containerCount,
   containersNamed,
@@ -8,8 +9,19 @@ import {
 } from '@trellis/domain';
 
 import { dayAndShortMonth } from '../day/calendar';
+import { drawnTextWidth } from '../layout/text-advance';
 import { needOf, needsByContainer, outranks, pressureRank, type Need } from './attention';
-import { indexSummary, nextOn, plantingsCounted, sentenceCase, shortlistMeta } from './copy';
+import {
+  andList,
+  cropsNotNamed,
+  indexSummary,
+  nextOn,
+  plantingsCounted,
+  sentenceCase,
+  shortlistMeta,
+  NOTHING_DATED,
+  TALLY_JOINER,
+} from './copy';
 import { plantsByContainer } from './planting';
 import { plotScene, type PlotScene } from './plot';
 import { containerRung } from './scale';
@@ -87,29 +99,158 @@ function cropsIn(space: GardenSpace, crops: ReadonlyMap<string, CropRecord>): re
  * rows fit: the front border grows one crop and is still counted, at `Open
  * ground · 9 plantings`.
  *
- * The row height is what the cap is really for. A subtitle is one line on every
- * row that card draws, and an eleven-crop allotment spelled out took the app's
- * row from one line to five and pushed the whole screen down under it.
+ * It is a cap on how much a row is willing to say, and never a claim that what
+ * it says will fit. `tailFor` is the second half of the same rule and it is the
+ * half about width.
  */
 const NAMED_PLANTINGS_MAX = 3;
+
+/**
+ * The drawing at the head of a row, in dp.
+ *
+ * `garden-scale.html` draws `.index .sp .thumb` 56 wide. The width is the
+ * system's own and has no token, in the same way the window bar's track height
+ * had none. `ui/garden/space-index.tsx` reads it from here rather than stating
+ * it a second time, because it is now half of an arithmetic as well as a box:
+ * what the drawing takes is width the line under the name does not get.
+ */
+export const INDEX_THUMBNAIL_WIDTH = 56;
+
+/**
+ * How wide the status pill is inside its own edge, in dp.
+ *
+ * `.index .sp .need` is `padding: 4px 10px`. The vertical half is the spacing
+ * scale's 2xs step; the horizontal half falls between its xs and sm steps, so it
+ * is stated rather than moved onto a step the system did not draw. The drawing
+ * reads it from here for the same reason the thumbnail's width is here.
+ */
+export const INDEX_PILL_PADDING_X = 10;
+
+/**
+ * How many gaps stand between the three parts of a row.
+ *
+ * The drawing, the words and whatever the row carries on its right are one row
+ * with a single `gap` between its children, so there are two of them.
+ */
+const INDEX_ROW_GAPS = 2;
+
+/** The step the line under a space's name is drawn at, which the drawing takes too. */
+const META_STEP = 'bodyMedium';
+
+/**
+ * How wide the thing on the right of a row is drawn, in dp.
+ *
+ * A status pill on a row that is asking and a date on one that is not, which are
+ * two different steps and two different shapes. It is worked out per row rather
+ * than once for the screen, because the widest of them and the narrowest differ
+ * by more than a crop name is wide.
+ *
+ * @param need - What the space is asking for, or null where it is asking for nothing.
+ * @param next - When it next wants something, in words, or null where it has no date.
+ * @returns The width in dp.
+ */
+function trailingWidth(need: Need | null, next: string | null): number {
+  if (need === null) return drawnTextWidth(next ?? NOTHING_DATED, 'counted');
+  return drawnTextWidth(need.word, 'label') + INDEX_PILL_PADDING_X * 2;
+}
+
+/**
+ * How much room the line under a space's name has, in dp.
+ *
+ * The row less the drawing, the two gaps and whatever stands on its right. The
+ * words are the one part of the row that gives: the drawing is a fixed box and
+ * the pill never shrinks, so this is what is left.
+ *
+ * @param trackWidth - The container the index is drawn in, in dp.
+ * @param trailing - How wide the thing on the row's right is, in dp.
+ * @returns The room the line has, in dp.
+ */
+function metaTrack(trackWidth: number, trailing: number): number {
+  return trackWidth - INDEX_THUMBNAIL_WIDTH - tokens.space.sm * INDEX_ROW_GAPS - trailing;
+}
+
+/** One whole line, from the head of it and whichever tail is being tried. */
+function lineOf(head: string, tail: string): string {
+  return `${head} · ${tail}`;
+}
+
+/** Whether a whole line stands inside the room the row has for it. */
+function fits(head: string, tail: string, track: number): boolean {
+  return drawnTextWidth(lineOf(head, tail), META_STEP) <= track;
+}
+
+/**
+ * The crops a row names, and a count of the ones it could not.
+ *
+ * **It names what fits whole and counts the rest.** The captain settled it on
+ * 21 August 2026, after the Back beds row read `4 containers · lettuce, radish,
+ * ch…`: a crop name cut in half is the app inventing an abbreviation the curated
+ * catalogue does not hold, and a bare count throws away the naming a gardener
+ * scans this screen for. So the longest list that fits is the one drawn, and
+ * whatever is left of the list is counted at the end of it.
+ *
+ * The count is of crops and not of plantings, because it is the last item of a
+ * list of crops. A complete list keeps the card's own commas and takes no `and`
+ * at all, which is what `garden-scale.html` draws: `2 beds · lettuce, radish,
+ * carrots`.
+ *
+ * @param planted - Every crop in the space, in the order they were planted.
+ * @param head - What the line already says, which is the containers.
+ * @param track - How much room the line has, in dp.
+ * @returns The tail, or null where not even one name fits.
+ */
+function namedTail(planted: readonly string[], head: string, track: number): string | null {
+  for (let named = planted.length; named >= 1; named -= 1) {
+    const tail =
+      named === planted.length
+        ? planted.join(TALLY_JOINER)
+        : andList([...planted.slice(0, named), cropsNotNamed(planted.length - named)]);
+    if (fits(head, tail, track)) return tail;
+  }
+  return null;
+}
+
+/**
+ * The rung under the names: how many plantings there are.
+ *
+ * Null where even that does not fit, which leaves the row saying what its
+ * containers are and nothing else. That is a window narrower than any phone the
+ * design system draws, and it is still a row rather than a truncation.
+ *
+ * @param space - The space.
+ * @param head - What the line already says.
+ * @param track - How much room the line has, in dp.
+ * @returns The tail, or null where the row can only carry its containers.
+ */
+function countedTail(space: GardenSpace, head: string, track: number): string | null {
+  const counted = plantingsCounted(space.plantings.length);
+  return fits(head, counted, track) ? counted : null;
+}
 
 /**
  * What a row says is in a space, after the containers it is in.
  *
  * Named while a space holds few enough plantings to name, and counted once it
- * does not, which is the ladder the card's own rows walk.
+ * does not, which is the ladder the card's own rows walk. Width is the second
+ * reason to take the rung below: a row that would have named three crops names
+ * as many of them as fit and counts the rest.
  *
  * @param space - The space.
  * @param crops - The curated records, keyed by slug.
- * @returns The tail of the line, or null where nothing is planted at all.
+ * @param head - What the line already says, which is the containers.
+ * @param track - How much room the line has, in dp.
+ * @returns The tail of the line, or null where nothing is planted or nothing fits.
  */
-function heldIn(space: GardenSpace, crops: ReadonlyMap<string, CropRecord>): string | null {
+function tailFor(
+  space: GardenSpace,
+  crops: ReadonlyMap<string, CropRecord>,
+  head: string,
+  track: number,
+): string | null {
   const planted = cropsIn(space, crops);
   if (planted.length === 0) return null;
-  if (space.plantings.length > NAMED_PLANTINGS_MAX) {
-    return plantingsCounted(space.plantings.length);
-  }
-  return planted.join(', ');
+  if (space.plantings.length > NAMED_PLANTINGS_MAX) return countedTail(space, head, track);
+  return namedTail(planted, head, track) ?? countedTail(space, head, track);
 }
 
 /**
@@ -131,19 +272,22 @@ function heldIn(space: GardenSpace, crops: ReadonlyMap<string, CropRecord>): str
  * @param space - The space.
  * @param crops - The curated records, keyed by slug.
  * @param asking - How many of its containers want something today.
+ * @param track - How much room the line has, in dp.
  * @returns The line under the space's name.
  */
 function metaOf(
   space: GardenSpace,
   crops: ReadonlyMap<string, CropRecord>,
   asking: number,
+  track: number,
 ): string {
   const held = containersNamed(uniformContainerKind(space.containers), containerCount(space));
   if (asking > 0 && containerRung(containerCount(space)) === 'asking') {
     return shortlistMeta(held, asking);
   }
-  const tail = heldIn(space, crops);
-  return tail === null ? sentenceCase(held) : `${sentenceCase(held)} · ${tail}`;
+  const head = sentenceCase(held);
+  const tail = tailFor(space, crops, head, track);
+  return tail === null ? head : lineOf(head, tail);
 }
 
 /** The most pressing thing a space is asking for, or null where it is asking for nothing. */
@@ -156,13 +300,21 @@ function needIn(tasks: readonly Task[], at: Date): Need | null {
   return held;
 }
 
-/** One space's row. */
+/**
+ * One space's row.
+ *
+ * The word on the right is worked out before the line under the name, because
+ * that word is what decides how much room the line has. See `metaTrack`.
+ */
 function rowOf(
   entry: SpaceTasks,
   crops: ReadonlyMap<string, CropRecord>,
   at: Date,
   nextDate: string | null,
+  trackWidth: number,
 ): SpaceRow {
+  const need = needIn(entry.tasks, at);
+  const next = nextDate === null ? null : nextOn(dayAndShortMonth(nextDate));
   return {
     spaceId: entry.space.id,
     name: entry.space.name,
@@ -172,9 +324,14 @@ function rowOf(
       asking: NOTHING_ASKING,
       drawnAs: 'thumbnail',
     }),
-    meta: metaOf(entry.space, crops, needsByContainer(entry.space, entry.tasks, at).size),
-    need: needIn(entry.tasks, at),
-    next: nextDate === null ? null : nextOn(dayAndShortMonth(nextDate)),
+    meta: metaOf(
+      entry.space,
+      crops,
+      needsByContainer(entry.space, entry.tasks, at).size,
+      metaTrack(trackWidth, trailingWidth(need, next)),
+    ),
+    need,
+    next,
     nextDate,
   };
 }
@@ -205,6 +362,9 @@ function compareQuiet(left: SpaceRow, right: SpaceRow): number {
  * @param crops - The curated records, keyed by slug.
  * @param at - The instant the rows are being drawn at.
  * @param nextDates - When each space will next want something, from the season ahead.
+ * @param trackWidth - The container the index is drawn in, in dp, which is what
+ *        decides how much of a space a row can name. `useContainerWidth` is
+ *        where it comes from, and it moves when the window does.
  * @returns The two groups and the sentence under them.
  */
 export function gardenIndex(
@@ -212,9 +372,10 @@ export function gardenIndex(
   crops: ReadonlyMap<string, CropRecord>,
   at: Date,
   nextDates: ReadonlyMap<string, string>,
+  trackWidth: number,
 ): GardenIndex {
   const rows = spaces.map((entry) =>
-    rowOf(entry, crops, at, nextDates.get(entry.space.id) ?? null),
+    rowOf(entry, crops, at, nextDates.get(entry.space.id) ?? null, trackWidth),
   );
   const asking = rows.filter((row) => row.need !== null).sort(compareAsking);
   const quiet = rows.filter((row) => row.need === null).sort(compareQuiet);

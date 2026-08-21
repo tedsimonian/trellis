@@ -10,7 +10,12 @@ import {
   NOTHING_DATED,
   gardenMeta,
 } from '../../garden/copy';
-import type { GardenIndex, SpaceRow } from '../../garden/rows';
+import {
+  INDEX_PILL_PADDING_X,
+  INDEX_THUMBNAIL_WIDTH,
+  type GardenIndex,
+  type SpaceRow,
+} from '../../garden/rows';
 import { textStyle, useScheme, useThemed } from '../../theme';
 import { AppBar, UpPill } from '../app-bar';
 import { ContentBlock } from '../block';
@@ -66,29 +71,20 @@ const SURFACE_ROLE: Readonly<Record<StatusRole, Parameters<typeof color>[0]>> = 
 /**
  * The box the drawing at the head of a row sits in.
  *
- * `garden-scale.html` draws `.index .sp .thumb` 56 wide. The width is the
- * system's own and has no token, in the same way the window bar's track height
- * has none.
+ * Its width is `INDEX_THUMBNAIL_WIDTH`, which is stated in `garden/rows.ts`
+ * because the rule there has to spend it: width the drawing takes is width the
+ * line under the name does not get, and two copies of one figure would let the
+ * two halves disagree about how much room that line has.
  *
- * The radius is not the app's to choose: the same rule names `var(--radius-sm)`,
- * so it is a token rather than the 8 an earlier reading of the card took off a
- * drawn corner.
+ * The radius is not the app's to choose: the card's own rule names
+ * `var(--radius-sm)`, so it is a token rather than the 8 an earlier reading of
+ * the card took off a drawn corner.
  *
  * The height is not stated at all. Every box that holds a drawing is one shape,
  * `layout.drawnBoxAspect`, and the 44 the card drew was that shape guessed by
  * eye. The width is the column this thumbnail sits in and the height follows it.
  */
-const THUMBNAIL_WIDTH = 56;
-const THUMBNAIL_HEIGHT = THUMBNAIL_WIDTH / tokens.layout.drawnBoxAspect;
-
-/**
- * How wide the status pill is inside its own edge.
- *
- * `.index .sp .need` is `padding: 4px 10px`. The vertical half is the spacing
- * scale's 2xs step; the horizontal half falls between its xs and sm steps, so it
- * is stated rather than moved onto a step the system did not draw.
- */
-const PILL_PADDING_X = 10;
+const THUMBNAIL_HEIGHT = INDEX_THUMBNAIL_WIDTH / tokens.layout.drawnBoxAspect;
 
 /**
  * The weight a quiet space's name is set in.
@@ -145,7 +141,7 @@ function createStyles(scheme: ColorScheme) {
       borderRadius: tokens.radius.pill,
       flexShrink: 0,
       justifyContent: 'center',
-      paddingHorizontal: PILL_PADDING_X,
+      paddingHorizontal: INDEX_PILL_PADDING_X,
       paddingVertical: tokens.space['2xs'],
     },
     needWord: {
@@ -260,7 +256,7 @@ function SpaceRowView({
         height={THUMBNAIL_HEIGHT}
         scene={row.scene}
         style={styles.thumb}
-        width={THUMBNAIL_WIDTH}
+        width={INDEX_THUMBNAIL_WIDTH}
       />
       <View style={styles.rowBody}>
         <Text style={[styles.spaceName, quiet && styles.spaceNameQuiet]}>{row.name}</Text>

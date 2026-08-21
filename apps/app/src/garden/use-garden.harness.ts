@@ -15,6 +15,7 @@ import {
   statusSeason,
   type StatusFixture,
 } from './harness-garden';
+import { useContainerWidth } from '../layout/use-width';
 import { gardenScreen } from './screen';
 import { useGarden as useRealGarden, type GardenHandle } from './use-garden.ts';
 import type { Season } from '../day/season';
@@ -216,6 +217,7 @@ function useFixtureGarden(units: UnitPreferences, which: HarnessGarden): GardenH
   const [atIndex, setAtIndex] = useState(false);
   const [counting, setCounting] = useState<string | null>(null);
 
+  const trackWidth = useContainerWidth();
   const garden = harnessGardenFor(which);
   const season = harnessSeasonFor(which);
   const plantings = garden.spaces.reduce((total, space) => total + space.plantings.length, 0);
@@ -233,6 +235,9 @@ function useFixtureGarden(units: UnitPreferences, which: HarnessGarden): GardenH
       // garden the design system's own cards are drawn on, and every job on it
       // is still asking; an answer log here would be a state no card states.
       log: [],
+      // The real reading, so a photograph of the index is a photograph of what
+      // the phone the harness is imitating would actually name.
+      trackWidth,
     }),
     plantings,
     open: (spaceId: string) => {

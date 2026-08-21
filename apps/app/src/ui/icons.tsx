@@ -507,22 +507,30 @@ export function PlusIcon({ size, color }: IconProps): React.JSX.Element {
 }
 
 /**
- * The set's own `close`, which the counted field draws for one fewer.
+ * The set's own `minus`, which is the plus with its upright taken off.
  *
- * `foundations-iconography.html` publishes `close` and publishes no `minus`, and
- * the counting panel on `component-inputs.html` therefore draws this glyph on
- * its decrement target beside `plus` on its increment. The card is drawn exactly
- * as it stands; that the set has no minus is raised in
- * `docs/design-requests/2026-08-13-counted-groups.md` rather than answered here
- * by drawing a glyph the system does not publish.
+ * `foundations-iconography.html` publishes it beside `plus`, and the counting
+ * panel on `component-inputs.html` draws it on the decrement target. It was
+ * raised as the one gap in the set the app could not work around in
+ * `docs/design-requests/2026-08-13-counted-groups.md`, and the captain answered
+ * it on 21 August 2026.
  *
- * The heavier stroke, which is the weight the set gives both this and the plus.
+ * **It is the plus's own horizontal bar and nothing else.** Same view box, same
+ * ends, same weight: a minus drawn to any other length or cap would be a second
+ * glyph pretending to be one half of a pair, and the pair is the whole point of
+ * the control.
+ *
+ * The decrement drew the set's `close` until that answer, because a cross was
+ * the nearest thing the set published. This file holds the glyphs the app
+ * draws rather than a mirror of the published set, so that component went with
+ * the answer: the set still publishes `close`, and the first surface that shuts
+ * itself with a control brings it back from the card in one line.
  */
-export function CloseIcon({ size, color }: IconProps): React.JSX.Element {
+export function MinusIcon({ size, color }: IconProps): React.JSX.Element {
   return (
     <Svg height={size} viewBox={VIEW_BOX} width={size}>
       <Path
-        d="M6 6l12 12M18 6L6 18"
+        d="M4.6 12h14.8"
         fill="none"
         stroke={color}
         strokeLinecap="round"

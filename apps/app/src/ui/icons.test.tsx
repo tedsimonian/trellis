@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { ThemeProvider } from '../theme';
 import { drawn, holdDown, styleOf, type Drawn } from './drawn.test-helper';
-import { CheckIcon, RingedCheck, SeasonButton, TasksIcon } from './icons';
+import { CheckIcon, MinusIcon, PlusIcon, RingedCheck, SeasonButton, TasksIcon } from './icons';
 
 /**
  * The ringed season control, proved against the day bar the system draws it in.
@@ -145,6 +145,32 @@ describe.each(SCHEMES)('the season control, in %s', (scheme) => {
 });
 
 /**
+ * Every path an icon drew, read off the rendered tree.
+ *
+ * @param element - The drawn icon, or a branch of it.
+ * @returns The `d` of every path under it.
+ */
+function pathsOf(element: Drawn): readonly unknown[] {
+  const here = element.props['d'] === undefined ? [] : [element.props['d']];
+  return element.children.reduce<readonly unknown[]>(
+    (found, child) =>
+      typeof child === 'string' ? found : [...found, ...pathsOf(drawn(child, 'a shape'))],
+    here,
+  );
+}
+
+/**
+ * Draws one icon on its own and reads its paths.
+ *
+ * @param icon - The icon to draw.
+ * @returns The `d` of every path in it.
+ */
+async function pathsIn(icon: React.JSX.Element): Promise<readonly unknown[]> {
+  const view = await render(icon);
+  return pathsOf(drawn(view.root, 'an icon'));
+}
+
+/**
  * The one tick this product draws.
  *
  * Until 17 August 2026 the Tasks tab drew a second path of its own, stroked at
@@ -160,32 +186,6 @@ describe('the tick', () => {
 
   /** The retired second path, held here so a return of it is a failure. */
   const RETIRED = 'M4.6 12.7l4.6 4.6L19.3 7.2';
-
-  /**
-   * Every path an icon drew, read off the rendered tree.
-   *
-   * @param element - The drawn icon, or a branch of it.
-   * @returns The `d` of every path under it.
-   */
-  function pathsOf(element: Drawn): readonly unknown[] {
-    const here = element.props['d'] === undefined ? [] : [element.props['d']];
-    return element.children.reduce<readonly unknown[]>(
-      (found, child) =>
-        typeof child === 'string' ? found : [...found, ...pathsOf(drawn(child, 'a shape'))],
-      here,
-    );
-  }
-
-  /**
-   * Draws one icon on its own and reads its paths.
-   *
-   * @param icon - The icon to draw.
-   * @returns The `d` of every path in it.
-   */
-  async function pathsIn(icon: React.JSX.Element): Promise<readonly unknown[]> {
-    const view = await render(icon);
-    return pathsOf(drawn(view.root, 'an icon'));
-  }
 
   it('is the canonical one on the Tasks tab, and never the retired second path', async () => {
     const paths = await pathsIn(
@@ -205,5 +205,69 @@ describe('the tick', () => {
     expect(await pathsIn(<RingedCheck color={color('text.primary', 'light')} />)).toStrictEqual([
       CANONICAL,
     ]);
+  });
+});
+
+/**
+ * The counted field's two targets, which have to be a pair.
+ *
+ * The decrement drew the set's `close` until 21 August 2026, because the set
+ * published no minus. A cross beside a plus reads as "delete this" beside "add
+ * one", which is not the offer a stepper makes. The gap was raised in
+ * `docs/design-requests/2026-08-13-counted-groups.md` and the captain answered
+ * it on 21 August 2026 by giving the set a `minus`.
+ *
+ * A minus that is not exactly the plus's own bar is a second glyph pretending to
+ * be one half of a pair, which is the same defect the tick above had and is not
+ * something a gardener could name. So the two are stated here as one upright and
+ * one bar, and each glyph is held to the parts it is made of.
+ *
+ * `CloseIcon` went with the answer. `icons.tsx` holds the glyphs this app draws
+ * rather than a mirror of the published set, and nothing in the app shuts a
+ * surface with a control: every dismissal is a scrim or a back control. The set
+ * still publishes `close`, so the first surface that needs one brings the
+ * component back from the card.
+ */
+describe('the counted field’s pair', () => {
+  /** The upright of the plus, in the icon box's own units. */
+  const UPRIGHT = 'M12 4.6v14.8';
+
+  /** The bar the plus and the minus share, and the whole of the minus. */
+  const BAR = 'M4.6 12h14.8';
+
+  /**
+   * The cross the decrement used to draw, held here so it can never take it back.
+   *
+   * The set still publishes `close`; this app no longer draws it anywhere, so
+   * the glyph went with the answer rather than sitting in `icons.tsx` waiting
+   * for a caller. That is what makes this constant worth keeping: it is the
+   * only remaining record of the path the stepper must never return to.
+   */
+  const CROSS = 'M6 6l12 12M18 6L6 18';
+
+  /** The ink both targets are stroked in. The pair is about shape, not colour. */
+  const INK = color('text.primary', 'light');
+
+  it('draws the plus as the upright and the bar together', async () => {
+    expect(await pathsIn(<PlusIcon color={INK} size={tokens.icon.size.md} />)).toStrictEqual([
+      `${UPRIGHT}${BAR}`,
+    ]);
+  });
+
+  it('draws the minus as that same bar, and nothing else', async () => {
+    const paths = await pathsIn(<MinusIcon color={INK} size={tokens.icon.size.md} />);
+
+    expect(paths).toStrictEqual([BAR]);
+    expect(paths).not.toContain(CROSS);
+  });
+
+  it('strokes both halves of the pair at the same weight', async () => {
+    // The set gives both halves the heavier stroke, so a pair drawn at two
+    // weights would be visible before it was explicable.
+    const view = await render(<MinusIcon color={INK} size={tokens.icon.size.md} />);
+    const bar = drawn(drawn(view.root, 'the minus').children[0], 'the bar');
+
+    expect(bar.props['strokeWidth']).toBe(tokens.icon.strokeHeavy);
+    expect(bar.props['strokeLinecap']).toBe('round');
   });
 });

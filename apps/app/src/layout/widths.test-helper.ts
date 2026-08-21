@@ -1,3 +1,5 @@
+import { containerWidth } from './width';
+
 /**
  * The four widths every surface in this product is checked at.
  *
@@ -23,3 +25,14 @@ export const UNFOLDED_PORTRAIT = 707;
 
 /** The same panel rotated, which is the widest window the app is checked at. */
 export const UNFOLDED_LANDSCAPE = 823;
+
+/**
+ * The container a surface is drawn in on the reference phone, in dp.
+ *
+ * Derived rather than stated, because it is the four widths above put through
+ * the rule in `width.ts` rather than a fifth figure of its own. Three tests
+ * hand it to a rule that has to know how much room it has: the garden index
+ * names as many of a space's crops as fit on a row, and a row is this wide on
+ * the phone every design card was drawn at.
+ */
+export const REFERENCE_TRACK = containerWidth(REFERENCE_PHONE);

@@ -556,6 +556,15 @@ Every figure above is a row of the table in `apps/app/src/layout/width.test.ts`.
 The narrowest supported width is 360; check every surface there as well as at 412.
 **`screens-at-every-width.html` still states the old capped column** and the design system's own screen-size card says so; treat that card as stale until it is redrawn.
 
+**A surface that has to decide what it can say measures the text before it writes it, and never counts characters.**
+`apps/app/src/layout/text-advance.ts` is the face's own advance for each character at each step of the type scale, so `drawnTextWidth(line, step)` answers while a surface is still deciding, which is what React Native cannot do because it measures only after it has laid out.
+A character count cannot tell `mm` from `il` and both of those really are in a crop name.
+It answers for the text steps alone and the type is what holds that: the display steps are the bundled serif, and the platform sans is Roboto on Android, which is the face the advances were read from and the face the visual harness pins.
+The answer is an upper bound rather than an exact figure, so a caller asking "does this fit" is never told yes about a line that does not.
+iOS draws San Francisco and is deferred, so that face's advances are the first thing a surface deciding this on an iPhone will need beside these.
+**Measuring a face in a browser needs `document.fonts.load` awaited and `document.fonts.check` asserted before a single width is read**, because waiting on `document.fonts.ready` alone measures whatever the machine has installed and returns plausible figures that are about a tenth wrong.
+Two rounds of these measurements were thrown away for that on 21 August 2026, and `text-advance.test.ts` says so where the specimens are.
+
 **The rail is the bottom bar in the other arrangement, not a second component.**
 `component-navigation-rail.html`, drawn by `TabBar` in `navigation.tsx`: the same four destinations, the same glyphs and the same mark, with only the axis they run along different and the mark read onto the trailing edge instead of the top.
 `tabBarPosition` and the arrangement `TabBar` draws both come from one `useNavigationRail()` reading, so the navigator and the bar cannot disagree.
@@ -666,6 +675,13 @@ A watering job re-issued every morning is one row, not seven, and the occurrence
 Yesterday's closed window says nothing about where the job stands today, and reading the earliest outstanding one instead painted every ongoing job rust on the day the app was opened.
 `day/day.ts` exports the `jobKey` both the sheet and the counted line fold on, because two definitions of one job would make the two numbers disagree for a reason nobody could see.
 
+**Today wins over Ongoing on a repeating job's own last day.**
+The captain settled it on 21 August 2026: a job the season keeps asking for reads `Ongoing` on every day of its run except the last one, where the day screen already says today is the last day, so the sheet has to agree rather than contradict it.
+`whenLabel` in `apps/app/src/season/sheet.ts` therefore counts the days left before it asks whether the job repeats, and it counts them with `daysLeft` from `apps/app/src/day/window.ts`, which is the derivation the kicker, the window bar and the ordering already share.
+Both screens had always read the same field; what differed was the reference for today, because the sheet counted from its own date and the day screen counts from the instant.
+Those are the same day in production and they are not the same reading, and a second derivation is two screens free to disagree about which day is the last one.
+A run whose last day has already gone stays `Ongoing` rather than turning `Late`, because the season really does keep asking for it.
+
 **The one timeline spans every space, and where a job is is a line under its headline.**
 The captain settled both halves on 13 August 2026, and the losing options are kept in `docs/design-requests/2026-08-13-cross-space-timeline.md`.
 The sheet gets no filter and keeps exactly one control, which is the scrim, so narrowing to one space stays the Garden tab's job.
@@ -735,6 +751,14 @@ Containers run 1 to 6 at full size, 7 to 12 scaled, and 13 upward become a short
 The carousel's card is derived from the container rather than fixed, so "exactly four cards fit the row" stays true at every width instead of only on the phone the system drew: 79dp on the reference phone, 66 at the floor and 132.75 on the captain's unfolded panel.
 The drawing inside it is that whole width, because the card spends nothing on padding: a 79dp card that inset its own thumbnail had 63dp left for words the design system draws on one line.
 **The seeded garden has one space, so the app itself only ever draws the bottom rung today.** Every rung above it is covered by `screen.test.ts` and `scale.test.ts` against hand-built gardens.
+
+**A garden index row names what fits whole and then counts the rest, and no crop name is ever cut in half.**
+The captain settled it on 21 August 2026, after a row read `4 containers · lettuce, radish, ch…`.
+Shortening a crop name would invent an abbreviation the curated catalogue does not hold, and dropping to a bare count throws the naming away, so `Back beds` reads `4 containers · lettuce and 2 more`.
+`tailFor` in `apps/app/src/garden/rows.ts` is that ladder and it steps down rather than truncating: every crop named, then a named list closed with `and n more`, then `3 plantings`, then the head on its own.
+The count is of crops not named and never of plantings, it is a figure the row already holds rather than an estimate, and `cropsNotNamed` in `garden/copy.ts` writes it through the same `and` list builder the rest of that file uses.
+What fits is measured against the row's own track rather than against a character cap: `gardenIndex` takes a `trackWidth`, which `use-garden.ts` reads once with `useContainerWidth`, and the row subtracts its thumbnail, its two gaps and whichever of the status pill or the next date it draws on the right.
+`numberOfLines={1}` stays on the row, because naming what fits is what stops the ellipsis and not a licence to take the guard off.
 
 **A plant glyph has a floor, and the picture stops shrinking when it reaches it.**
 `renderRule.plotGlyphMinSize` is 12 scene units, and `apps/app/src/garden/plot.ts` applies it in two places because one is not enough.

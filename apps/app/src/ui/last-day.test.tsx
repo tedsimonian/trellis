@@ -7,6 +7,7 @@ import { WINDOW_CLOSED } from '../day/copy';
 import { METRIC, taskOf } from '../day/season.test-helper';
 import { gardenSpaceOf } from '../garden/garden.test-helper';
 import { gardenIndex } from '../garden/rows';
+import { REFERENCE_TRACK } from '../layout/widths.test-helper';
 import { ThemeProvider } from '../theme';
 import { DayPickerSheet } from './day-picker';
 import { SpaceIndex } from './garden/space-index';
@@ -125,6 +126,7 @@ describe('the last day a job can be done on', () => {
       NO_CROPS,
       AT,
       NO_NEXT_DATES,
+      REFERENCE_TRACK,
     );
 
     await render(

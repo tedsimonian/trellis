@@ -31,6 +31,17 @@ If the system would rather the count were reached another way, this is the item 
 
 ## 2. The icon set publishes no minus, so the decrement draws `close`
 
+**Answered 21 August 2026, and the answer was route 1: the icon set gains a `minus`.**
+`foundations-iconography.html` publishes the glyph and the counting panel on `component-inputs.html` draws it on the decrement target.
+`MinusIcon` in `apps/app/src/ui/icons.tsx` is that glyph and `apps/app/src/ui/counted-field.tsx` draws it, so the two targets are a pair again.
+It is the plus's own horizontal bar and nothing else: the same view box, the same round ends and the same `icon.strokeHeavy`, because a minus drawn to any other length would be a second glyph pretending to be one half of a pair.
+`CloseIcon` went with the answer, on the captain's call of 21 August 2026.
+`apps/app/src/ui/icons.tsx` holds the glyphs this app draws rather than a mirror of the whole published set, and nothing in it asserts otherwise, so a glyph the app no longer draws does not sit there waiting for a caller.
+The decrement was its only one, because every dismissal the app has is a scrim or a back control.
+The set still publishes `close`, so the first surface that shuts itself with a control brings the component back from the card in one line.
+What holds the answer instead is `apps/app/src/ui/icons.test.tsx`, which states the pair as one upright and one bar and keeps the cross's own path as the path the stepper must never return to.
+What follows is the request as it was raised, kept because it records what the app drew before the glyph existed and why.
+
 The counting panel's own markup is `<use href="#i-close"/>` on the left target and `<use href="#i-plus"/>` on the right.
 There is no `i-minus` anywhere in the set.
 
