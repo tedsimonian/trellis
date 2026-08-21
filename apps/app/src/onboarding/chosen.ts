@@ -47,9 +47,19 @@ export interface PlantListGroups {
  * plant-list card asks that a ticked crop keep "the same sentence the shortlist
  * gave. Never reworded, or it reads as a different crop", and since 22 August
  * 2026 the two rows differ: `shortlistFor` drops the sowing sentence from the
- * fitting group, where nothing can be ticked, and keeps it on the offered row.
- * A ticked crop is one the product will sow, so the wait is real and the row
- * that states it is the one to carry across.
+ * fitting group and keeps it on the offered row. A ticked crop is one the
+ * product will sow, so the wait is real and the row that states it is the one to
+ * carry across.
+ *
+ * **That only reaches a crop the shortlist offered, and as of 21 August 2026 it
+ * is no longer the only crop that can be ticked.** The fitting group carries a
+ * control now, so a crop that was never offered can be ticked off the long list
+ * and arrives here with the fitting row's own words, which say nothing about
+ * when it will be sown. Both melons are the case that costs something; see
+ * `leftOffReason` in `shortlist.ts`, where the sentence was dropped, and
+ * `docs/design-requests/2026-08-21-a-fitting-crop-a-gardener-can-take.md`, which
+ * is where the question is filed. Nothing is inferred here in the meantime: a
+ * sentence this module invented would be a second wording to keep true.
  *
  * @param shortlist - The narrowing.
  * @returns Every row, each crop once.

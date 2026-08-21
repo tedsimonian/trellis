@@ -6,7 +6,7 @@ import { dayStartOf, deviceDateOf } from '../day/calendar';
 import { refusesPick } from '../entitlement/caps';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { togglePick, withPick, type AspectAnswer } from '../onboarding/answers';
-import { refusesGrowAnyway, type GrowAnyway } from '../onboarding/grow-anyway';
+import { refusesGrowAnyway, type GrowOutcome } from '../onboarding/grow-anyway';
 import { COULD_NOT_FINISH } from '../onboarding/copy';
 import { forecastFor } from '../onboarding/season-for';
 import type { Shortlist, ShortlistRow } from '../onboarding/shortlist';
@@ -58,13 +58,15 @@ export interface AddPlantingHandle {
   /** Ticks or unticks one crop, unless the plan has no room for another. */
   readonly toggle: (slug: string) => void;
   /**
-   * Says yes to a crop that will struggle, and answers what the press did.
+   * Says yes to a crop off the plant list, and answers what the press did.
    *
-   * The row rather than the slug, because one of the nine struggles cannot be
-   * overruled at all. `onboarding/grow-anyway.ts` holds that rule for both
-   * flows, so setting a garden up and adding to one later refuse the same press.
+   * One act for both of the list's groups, the same as setting up; see
+   * `PlantCard` in `screens/onboarding/crops.tsx`. The row rather than the slug,
+   * because one of the nine struggles cannot be overruled at all.
+   * `onboarding/grow-anyway.ts` holds that rule for both flows, so setting a
+   * garden up and adding to one later refuse the same press.
    */
-  readonly growAnyway: (row: ShortlistRow) => GrowAnyway;
+  readonly grow: (row: ShortlistRow) => GrowOutcome;
   /** Opens or closes the screen behind the escape route. */
   readonly openPlants: (open: boolean) => void;
   /** Writes the plants and rebuilds the plan around them. */
@@ -182,7 +184,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
       if (refusesPick(picks, slug, roomLeft)) return;
       ticked(togglePick(picks, slug));
     },
-    growAnyway: (row) => {
+    grow: (row) => {
       if (refusesGrowAnyway(row.struggle)) return 'no_route';
       const slug = row.crop.slug;
       if (refusesPick(picks, slug, roomLeft)) return 'no_room';

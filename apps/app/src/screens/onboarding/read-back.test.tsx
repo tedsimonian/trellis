@@ -94,7 +94,7 @@ function flowOnTheReadBack(): OnboardingHandle {
     takeMatch: vi.fn(),
     toggle: vi.fn(),
     openPlants: vi.fn(),
-    growAnyway: vi.fn(),
+    grow: vi.fn(),
     finish: vi.fn(),
   };
 }

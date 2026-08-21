@@ -905,11 +905,24 @@ function emptyBecause(
  * **And it says nothing about when the crop would be sown.** It said both ends
  * of the window for one day, on 21 August 2026, so that the row a gardener
  * hunting for one particular crop reads would carry the product's own judgement
- * about the calendar; finding 2 of the ninth walkthrough took it back off. This
- * row carries no tick and the shortlist did not offer the crop, so a date here
- * is a plan with no way for either party to take it up. `plantListReason` holds
- * the argument, and the sentence stands where a choice is made: on the shortlist,
- * and on the ticked rows the plant list carries across from it word for word.
+ * about the calendar; finding 2 of the ninth walkthrough took it back off,
+ * because this row carried no tick and the shortlist did not offer the crop, so
+ * a date on it was a plan with no way for either party to take it up.
+ * `plantListReason` holds the argument, and the sentence stands where a choice
+ * is made: on the shortlist, and on the ticked rows the plant list carries
+ * across from it word for word.
+ *
+ * **Half of that argument stopped being true later the same day**, when the
+ * captain gave the fitting group a control; see `PlantCard` in
+ * `screens/onboarding/crops.tsx`. The row does carry a way to take the crop now,
+ * and the crop it costs most on is the melon: cantaloupe and watermelon are
+ * `very_tender`, so their one outdoor sowing opens on the ninth-in-ten frost and
+ * shuts three days later, and a gardener who takes one gets two acquisition
+ * cards and nothing else all season. Putting the sentence back is a decision
+ * about wording that a design audit owns rather than one to make here, so it is
+ * filed in
+ * `docs/design-requests/2026-08-21-a-fitting-crop-a-gardener-can-take.md` and
+ * this row is unchanged.
  *
  * @param crop - The crop that was left off.
  * @param offered - What the shortlist offered instead.

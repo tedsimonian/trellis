@@ -1146,6 +1146,13 @@ Eight of the struggles are the app's judgement about a garden it has never seen 
 The refused press states the row's own reason under `CANNOT_PLAN_THIS_ONE` and replaces the control, because a refusal offers no retry.
 There is deliberately no second guard over the `acquire` family: the crop never enters the picks, so no planting exists for the engine to be asked about, and two rules for one decision is a place for them to disagree later.
 
+**Both of the plant list's groups carry a control, and the word on it is the only difference between them.**
+`GROW_IT` on a crop that fits and `GROW_IT_ANYWAY` on one that will struggle, drawn by `PlantCard` in `apps/app/src/screens/onboarding/crops.tsx`, which records the captain's decision of 21 August 2026 and the counter-argument it answers.
+Until then only the struggling group had one, so a gardener could insist on a crop the app says will fail and could not reach a cucumber it says will thrive.
+One act behind both, `flow.grow(row)`, because the refusal is a property of the row rather than of the group and a crop that fits has no struggle to refuse.
+The list is still not a tick box: a crop is taken one row at a time by a named control under the line, and the shortlist stays the screen in front of it.
+The presentation is a design audit's; `docs/design-requests/2026-08-21-a-fitting-crop-a-gardener-can-take.md` stages it, along with two things the reach exposed rather than caused.
+
 **The photo route is not built.**
 The prototype draws a camera and a screen that reads three facts off the picture, and the app has no image understanding, so those read-outs could only be synthesised.
 The four questions are the whole of step 3, which the design system's own card calls "the real path, not a fallback".

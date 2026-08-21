@@ -8,7 +8,7 @@ import { loadSeason } from '../../day/season';
 import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
 import { NO_ANSWERS, type OnboardingAnswers } from '../../onboarding/answers';
 import { depthBands, lengthBands } from '../../onboarding/bands';
-import { CANNOT_PLAN_THIS_ONE, GROW_IT_ANYWAY } from '../../onboarding/copy';
+import { CANNOT_PLAN_THIS_ONE, GROW_IT, GROW_IT_ANYWAY } from '../../onboarding/copy';
 import { plantListGroups } from '../../onboarding/chosen';
 import { shortlistFrom } from '../../onboarding/facts';
 import type { Shortlist } from '../../onboarding/shortlist';
@@ -18,14 +18,25 @@ import { SeededSeasonProvider } from '../../use-season.test-helper';
 import { PlantsBody } from './crops';
 
 /**
- * What pressing "Grow it anyway" actually does, on the screen and in the flow.
+ * What a press on the plant list actually does, on the screen and in the flow.
  *
- * `onboarding/grow-anyway.ts` holds the rule and `grow-anyway.test.ts` proves
- * it against the real narrowing. What no pure module can prove is the half that
- * was wrong: a rule that refuses a press is worth nothing if the control still
- * writes the pick, and a refusal nobody draws is a button that silently does
- * nothing, which is its own defect. So this presses the real control, on the
- * real rows, through the real flow.
+ * Both of the list's presses, because both are one act and one mount fixture
+ * reaches them: `GROW_IT_ANYWAY` on a crop that will struggle here, and
+ * `GROW_IT` on one that fits.
+ *
+ * `onboarding/grow-anyway.ts` holds the refusal rule and `grow-anyway.test.ts`
+ * proves it against the real narrowing. What no pure module can prove is the
+ * half that was wrong: a rule that refuses a press is worth nothing if the
+ * control still writes the pick, and a refusal nobody draws is a button that
+ * silently does nothing, which is its own defect. So this presses the real
+ * control, on the real rows, through the real flow.
+ *
+ * **Whether a row has a control at all is the same kind of claim**, and it is
+ * the one the tenth walkthrough found false: the fitting group carried none, so
+ * a gardener could insist on a crop the app says will fail and could not reach a
+ * cucumber it says will thrive. A pure module can say which group a crop is in
+ * and cannot say whether the gardener can press it. See `PlantCard` in
+ * `crops.tsx` for what the captain settled on 21 August 2026.
  *
  * It is one drawn test and it earns its place on that ground alone, the same
  * ground `use-onboarding.test.tsx` earns its own on.
@@ -102,8 +113,9 @@ function narrowing(): Shortlist {
  * is taken out of the count as well: two rows away from the page's real order is
  * a test that presses the wrong crop and still passes.
  *
- * Nothing is ticked at any point in this file, so the group is read against no
- * picks. A tick moves a crop into the first group, where no control is offered.
+ * The group is read against no picks, because no test that presses this control
+ * ticks anything first. A tick moves a crop into the first group, where no
+ * control is offered at all.
  *
  * @param slug - The crop.
  * @param refused - Crops whose control the refusal has already replaced.
@@ -132,7 +144,7 @@ function Probe(): React.JSX.Element {
       <PlantsBody
         aspect="south"
         climate={MINNEAPOLIS}
-        onGrowAnyway={flow.growAnyway}
+        onGrow={flow.grow}
         onOpenPlants={() => undefined}
         onToggle={flow.toggle}
         picks={flow.state.answers.picks}
@@ -155,6 +167,80 @@ async function drawProbe(): Promise<void> {
     </ThemeProvider>,
   );
 }
+
+/**
+ * Presses this crop's own "Grow it", on the page as it now stands.
+ *
+ * The same arithmetic the struggling control's helper does, against the other
+ * group: the fitting group is drawn in the narrowing's own order, every row in
+ * it carries one control, so the row's place in the group is the control's place
+ * on the page. What is already taken has to come out of the count, because a
+ * taken crop leaves this group for the first one; that is `plantListGroups`'
+ * own rule and passing the picks in is how this helper reads it rather than
+ * restating it.
+ *
+ * @param slug - The crop.
+ * @param taken - Crops already pressed, which have left this group.
+ */
+async function pressGrowIt(slug: string, taken: readonly string[] = []): Promise<void> {
+  const { fits } = plantListGroups(narrowing(), taken);
+  const index = fits.findIndex((row) => row.crop.slug === slug);
+  if (index < 0) throw new Error(`${slug} has no control on this page.`);
+  const control = screen.getAllByText(GROW_IT)[index];
+  if (control === undefined) throw new Error(`No control is drawn at ${String(index)}.`);
+  await fireEvent.press(control);
+}
+
+describe('a crop on the list of what fits, which the shortlist left off', () => {
+  it('carries a control of its own, one per fitting row', async () => {
+    await drawProbe();
+
+    // Every row of the group, and not one more. The fitting group is where the
+    // crops a gardener came looking for are, and before 21 August 2026 it drew
+    // no control at all while the struggling group drew one on every row.
+    expect(screen.getAllByText(GROW_IT)).toHaveLength(narrowing().fits.length);
+  });
+
+  it('does not take the struggling group word, which would say there is something to overrule', async () => {
+    await drawProbe();
+
+    // The struggling word stays on the struggling group and reaches no further.
+    // A crop that fits has already been judged to suit the place, so "anyway"
+    // on it would put an argument in front of a press that has none. The two
+    // words are the only difference between the two presses, so this is the one
+    // assertion that can tell them apart on the page.
+    expect(screen.queryAllByText(GROW_IT_ANYWAY)).toHaveLength(narrowing().struggles.length);
+  });
+
+  it('is in the picks after one press, and offers no refusal', async () => {
+    await drawProbe();
+
+    await pressGrowIt('cucumber');
+
+    expect(screen.getByTestId(PICKS)).toHaveTextContent('cucumber');
+    // A fitting row has no struggle, so the one refusal this screen can draw is
+    // unreachable from it; see `refusesGrowAnyway`.
+    expect(screen.queryByText(CANNOT_PLAN_THIS_ONE)).toBeNull();
+  });
+
+  it('leaves the fitting group once it is taken, so the control cannot be pressed twice', async () => {
+    await drawProbe();
+    const before = screen.getAllByText(GROW_IT).length;
+
+    await pressGrowIt('cucumber');
+
+    expect(screen.getAllByText(GROW_IT)).toHaveLength(before - 1);
+  });
+
+  it('takes a second crop after the first, so one press closes nothing', async () => {
+    await drawProbe();
+
+    await pressGrowIt('cucumber');
+    await pressGrowIt('lettuce', ['cucumber']);
+
+    expect(screen.getByTestId(PICKS)).toHaveTextContent('cucumber lettuce');
+  });
+});
 
 describe('pressing Grow it anyway on a crop with no route out of the tray', () => {
   it('says so, in the words the row already used, and ticks nothing', async () => {

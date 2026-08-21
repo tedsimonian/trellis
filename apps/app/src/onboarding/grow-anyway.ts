@@ -22,6 +22,11 @@ import type { Struggle, StruggleKind } from './shortlist';
  * and the screen says so with the sentence the row already carries. The table
  * below is a `Record` over every kind rather than one comparison, so a tenth
  * struggle cannot be added without somebody deciding which of the two it is.
+ *
+ * The outcome type is here as well and is the wider of the two things this file
+ * holds: since 21 August 2026 the fitting group carries a control too, and both
+ * presses answer it. Only this rule can produce `no_route`, which is why the
+ * type sits beside it, and a crop that fits has no struggle for it to read.
  */
 
 /** Whether the gardener may overrule this refusal, one answer per kind. */
@@ -42,8 +47,15 @@ const CAN_BE_OVERRULED: Readonly<Record<StruggleKind, boolean>> = {
   never_reaches_the_ground: false,
 };
 
-/** What a press did, which is one of three things and only one of them a pick. */
-export type GrowAnyway =
+/**
+ * What a press on the plant list did, which is one of three and only one a pick.
+ *
+ * Shared by both of the list's groups since 21 August 2026, because both draw
+ * one act: the gardener saying they want this crop. Only a struggling row can
+ * ever answer `no_route`, because only a struggling row has a struggle to
+ * refuse.
+ */
+export type GrowOutcome =
   /** The crop is in the picks now. */
   | 'picked'
   /** Refused: there is no route from the tray to the ground to plan. */

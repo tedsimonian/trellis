@@ -29,7 +29,7 @@ import {
 } from './copy';
 import type { CarriedAnswers } from './carry-over';
 import { backFrom, firstCursor, nextAfter, TOWN_CURSOR, type Cursor } from './flow';
-import { refusesGrowAnyway, type GrowAnyway } from './grow-anyway';
+import { refusesGrowAnyway, type GrowOutcome } from './grow-anyway';
 import { placeFromDevice, searchPlaces, type DeviceFix } from './geocode';
 import { postGarden, postSpace } from './post-garden';
 import {
@@ -310,19 +310,25 @@ export interface OnboardingHandle {
   /** Opens or closes the escape route behind the shortlist. */
   readonly openPlants: (open: boolean) => void;
   /**
-   * Plants a crop that will struggle here, and closes the list.
+   * Plants a crop taken off the plant list, and closes the list.
+   *
+   * One act for both of the list's groups, because it is one act: the gardener
+   * saying they want this crop. Only the words on the control differ, and the
+   * screen picks those; see `PlantCard` in `screens/onboarding/crops.tsx` for
+   * why the fitting group has a control at all as of 21 August 2026.
    *
    * Takes the row rather than the slug because the answer depends on how the
    * crop does not fit: `grow-anyway.ts` refuses the one struggle the gardener
-   * has nothing to overrule. It answers what the press did, so the screen can
-   * say so; a control that silently does nothing is its own defect.
+   * has nothing to overrule, and a crop that fits has no struggle to refuse. It
+   * answers what the press did, so the screen can say so; a control that
+   * silently does nothing is its own defect.
    *
    * `scenario-plant-list.html` also has it file the reason in the diary on the
    * day it was chosen, "so when the frost takes it in October the diary already
    * says why". Onboarding writes no diary, so that half belongs to the diary and
    * is not invented here.
    */
-  readonly growAnyway: (row: ShortlistRow) => GrowAnyway;
+  readonly grow: (row: ShortlistRow) => GrowOutcome;
   /** Writes the garden and its first season, which ends the flow. */
   readonly finish: () => void;
 }
@@ -694,7 +700,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     openPlants: (open) => {
       dispatch({ type: 'plants', open });
     },
-    growAnyway: (row) => {
+    grow: (row) => {
       if (refusesGrowAnyway(row.struggle)) return 'no_route';
       const slug = row.crop.slug;
       if (refusesPick(state.answers.picks, slug, room.plantings)) return 'no_room';

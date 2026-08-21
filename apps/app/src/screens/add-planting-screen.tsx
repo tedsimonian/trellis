@@ -116,7 +116,7 @@ function narrowingFrom(flow: AddPlantingHandle, props: AddPlantingScreenProps): 
     onOpenPlants: () => {
       flow.openPlants(true);
     },
-    onGrowAnyway: flow.growAnyway,
+    onGrow: flow.grow,
     growing: <GroupsView groups={props.groups} onOpenGroup={null} />,
   };
 }
