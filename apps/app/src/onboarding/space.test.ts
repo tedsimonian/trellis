@@ -241,18 +241,41 @@ describe('where a planting of each crop was raised', () => {
     expect(raisedUnderCoverFor(CROP_CATALOGUE['broccoli'], 'seed')).toBeUndefined();
   });
 
-  it('leaves exactly four crops for the gardener to answer, and they are the four', () => {
+  it('leaves exactly sixteen crops for the gardener to answer, and they are the sixteen', () => {
     // Derived from the curated records rather than restated, so a record that
-    // gains or loses a propagation method fails here and says which. These four
-    // are the whole of the gap `0024_how_a_planting_was_started.sql` closes, and
-    // the sowing job the gardener answers is what closes it for them.
+    // gains or loses a propagation method fails here and says which. These are
+    // the whole of the gap `0024_how_a_planting_was_started.sql` closes, and the
+    // sowing job the gardener answers is what closes it for them.
+    //
+    // Four when this was written. Twelve more joined on 21 August 2026, when
+    // finding 1 of MVP walkthrough 7 gave every record that raises a plant under
+    // cover a stage entered by a completed planting-out job: each of the twelve
+    // publishes a direct sowing beside the tray, so each is now a crop the
+    // record cannot settle on the gardener's behalf.
     const unanswered = Object.values(CROP_CATALOGUE)
       .filter(isEverPlantedOut)
       .filter((crop) => raisedUnderCoverFor(crop, 'seed') === undefined)
       .map((crop) => crop.slug)
       .sort();
 
-    expect(unanswered).toStrictEqual(['basil', 'broccoli', 'cabbage', 'cauliflower']);
+    expect(unanswered).toStrictEqual([
+      'basil',
+      'broccoli',
+      'cabbage',
+      'calendula',
+      'cantaloupe',
+      'cauliflower',
+      'cosmos',
+      'courgette',
+      'cucumber',
+      'marigold',
+      'mustard',
+      'nasturtium',
+      'squash',
+      'sunflower',
+      'watermelon',
+      'zinnia',
+    ]);
   });
 
   it('is on every planting onboarding writes for a crop the record settles', () => {

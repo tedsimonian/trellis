@@ -1028,6 +1028,57 @@ function checkDirectSownRoute(record: CropRecord, push: Push): void {
   }
 }
 
+/**
+ * A crop raised under cover has to reach the ground.
+ *
+ * The mirror of the rule above, and finding 1 of MVP walkthrough 7 is what it
+ * refuses. Eleven of the thirty-five records stated `sow_indoor_transplant`,
+ * listed `harden_off` among a stage's actions and stated a fortnight of it, and
+ * then gated every stage after `seedling` on a look or a count of days. So the
+ * record asked for a fortnight of hardening off and gave the move into the
+ * ground nothing to satisfy: `stageBeforePlantingOut` in the task engine finds
+ * the stage entered by a completed `transplant` and finds nothing, `isUnderCover`
+ * is false for every planting of that crop, and no planting-out job can be
+ * offered. Courgette is on the four-crop shortlist a Minneapolis gardener is
+ * offered in April, so six of its cards named the day the plant would go in the
+ * ground, the run stopped at day four when the stage question carried the plant
+ * off `seedling`, and the season handed over thirty pickings from a plant the
+ * record still said was in a tray.
+ *
+ * Two checks, and the second is what makes the first reachable.
+ *
+ * A stage entered by a completed `transplant` is what planting out means to
+ * this engine. Without one the plant never leaves the tray.
+ *
+ * A stage that asks for `harden_off` is what makes the run offerable, and
+ * `transplantHold` will not set a soft plant out without it. `ruleHardenOff`
+ * reads the stage a planting stands at, so a record stating a hardening-off
+ * period that no stage asks for holds the plants on a run they can never earn a
+ * day of. Mustard was that record.
+ *
+ * Both are asked of every record that states `sow_indoor_transplant`, because
+ * that method is the tray and the move together, and
+ * `checkPropagationCompleteness` already refuses one that states no
+ * hardening-off period at all.
+ */
+function checkPlantingOutRoute(record: CropRecord, push: Push): void {
+  if (!record.sowing.propagation_methods.includes('sow_indoor_transplant')) return;
+  if (!record.stages.some((stage) => underCoverOnlyGate(stage.entry_condition))) {
+    push(
+      'planting-out-route',
+      'stages',
+      'The crop is raised under cover and no stage is entered by a completed transplant, so the plant can never be planted out and would be picked from while the record still says it is in a tray.',
+    );
+  }
+  if (!record.stages.some((stage) => stage.actions.includes('harden_off'))) {
+    push(
+      'planting-out-route',
+      'stages',
+      'The crop is raised under cover and no stage asks for hardening off, so no day of the run can ever be offered and the planting out that waits on it is held for the whole season.',
+    );
+  }
+}
+
 /** Whether this condition is a job only a plant raised under cover is offered. */
 function underCoverOnlyGate(condition: CropStage['entry_condition']): boolean {
   return (
@@ -1390,6 +1441,7 @@ const RECORD_RULES: readonly ((record: CropRecord, push: Push) => void)[] = [
   checkSupportPath,
   checkPropagationCompleteness,
   checkDirectSownRoute,
+  checkPlantingOutRoute,
   checkSuccessionPath,
   checkLateSowingPath,
   checkFrostSafety,

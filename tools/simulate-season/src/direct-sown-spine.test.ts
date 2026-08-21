@@ -103,10 +103,23 @@ function positionOf(crop: CropRecord, stageKey: StageKey): number {
   return crop.stages.findIndex((stage) => stage.stage_key === stageKey);
 }
 
-/** The question the record puts to a plant that was sown where it will grow. */
+/**
+ * The question the record puts to a plant that was sown where it will grow, or
+ * empty where the second condition is a stretch of time rather than a look.
+ *
+ * Both kinds are real. Nine of the sixteen records ask the gardener what the
+ * plant looks like and seven count days from the stage before, so a claim about
+ * the question asks only the nine that have one; the claim that no raised work
+ * is offered is made of all sixteen.
+ */
 function directSownPrompt(crop: CropRecord): string {
   const condition = crop.stages[waitingIndex(crop)]?.entry_condition_direct_sown;
   return condition?.kind === 'user_observation' ? condition.prompt : '';
+}
+
+/** The records above whose second condition is a question rather than a count. */
+function askedRoutes(): readonly CropRecord[] {
+  return BOTH_ROUTES.filter((crop) => directSownPrompt(crop).length > 0);
 }
 
 /**
@@ -157,12 +170,30 @@ function reached(result: SeasonResult, crop: CropRecord): number {
 }
 
 describe('a crop that names both routes', () => {
-  it('is the four the pull request named, and no others', () => {
+  it('is the sixteen the catalogue names, and no others', () => {
+    // Four when this was written, and twelve more on 21 August 2026: finding 1
+    // of MVP walkthrough 7 found eleven records that hardened a plant off and
+    // then gated its next stage on a look or a count of days, so the run had
+    // nothing to lead to, and a twelfth that stated a hardening-off period no
+    // stage asked for. Every one of the twelve publishes both routes, so every
+    // one of them needed the second condition this file is about.
     expect(BOTH_ROUTES.map((crop) => crop.slug)).toStrictEqual([
       'basil',
       'broccoli',
       'cabbage',
+      'calendula',
+      'cantaloupe',
       'cauliflower',
+      'cosmos',
+      'courgette',
+      'cucumber',
+      'marigold',
+      'mustard',
+      'nasturtium',
+      'squash',
+      'sunflower',
+      'watermelon',
+      'zinnia',
     ]);
   });
 
@@ -173,8 +204,10 @@ describe('a crop that names both routes', () => {
           stage.entry_condition.kind === 'task_completed' &&
           stage.entry_condition.family === 'transplant',
       );
+      const alternative = crop.stages[waitingIndex(crop)]?.entry_condition_direct_sown;
+
       expect([crop.slug, gated.length]).toStrictEqual([crop.slug, 1]);
-      expect([crop.slug, directSownPrompt(crop).length > 0]).toStrictEqual([crop.slug, true]);
+      expect([crop.slug, alternative?.kind ?? 'missing']).not.toStrictEqual([crop.slug, 'missing']);
     }
   });
 });
@@ -193,18 +226,25 @@ describe('sown where it will grow', () => {
     }
   });
 
-  it('is asked the record s own question instead of being told to plant it out', () => {
+  it('is never told to plant it out or to harden it off', () => {
     for (const crop of BOTH_ROUTES) {
       const result = seasonIn(gardenOfOne(bed, crop, false));
-      const asked = result.resolutions.filter((entry) =>
-        entry.task.card_body.includes(directSownPrompt(crop)),
-      );
       const raisedWork = result.resolutions.filter(
         (entry) => entry.family === 'transplant' || entry.family === 'harden_off',
       );
 
-      expect([crop.slug, asked.length]).toStrictEqual([crop.slug, 1]);
       expect([crop.slug, raisedWork.length]).toStrictEqual([crop.slug, 0]);
+    }
+  });
+
+  it('is asked the record s own question, where the second condition is one', () => {
+    for (const crop of askedRoutes()) {
+      const result = seasonIn(gardenOfOne(bed, crop, false));
+      const asked = result.resolutions.filter((entry) =>
+        entry.task.card_body.includes(directSownPrompt(crop)),
+      );
+
+      expect([crop.slug, asked.length]).toStrictEqual([crop.slug, 1]);
     }
   });
 
@@ -242,7 +282,7 @@ describe('raised under cover', () => {
   });
 
   it('is never asked the question the second condition carries', () => {
-    for (const crop of BOTH_ROUTES) {
+    for (const crop of askedRoutes()) {
       const result = seasonIn(gardenOfOne(greenhouse, crop, true));
       const asked = result.resolutions.filter((entry) =>
         entry.task.card_body.includes(directSownPrompt(crop)),

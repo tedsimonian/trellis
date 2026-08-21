@@ -50,6 +50,7 @@ import { confirmationsDue, type ConfirmationRequest } from './confirm.js';
 import { consistencyFaultPhraseAtStage, ripenessDetail } from './crop-copy.js';
 import { resolvePlantings, type GenerationContext, type ResolvedPlanting } from './context.js';
 import { observationsDue, type ObservationRequest } from './observe.js';
+import { hardensOffIn, plantOutFields, reachesTheGround } from './planting-out.js';
 import { wasRaisedUnderCover } from './stage.js';
 import {
   hardeningOffOpens,
@@ -444,7 +445,7 @@ function standsInAFinalPosition(context: GenerationContext, planting: Planting):
  * @returns Whether the hardening-off run means anything in this space.
  */
 function hardensOffHere(context: GenerationContext): boolean {
-  return context.space.exposure === 'outdoor';
+  return hardensOffIn(context.space.exposure);
 }
 
 /**
@@ -923,6 +924,12 @@ function ruleSowIndoor(builder: Builder, item: ResolvedPlanting): void {
   // told to sow tomato seed under cover.
   if (planting.source !== 'seed') return;
   if (!crop.sowing.propagation_methods.includes('sow_indoor_transplant')) return;
+  // A sowing under cover is a promise to plant out, and the card says so:
+  // "These go outside in about 9 weeks". Where a curated figure the move itself
+  // rests on is marked low, the move can never be offered, so the promise must
+  // not be made either. Silent rather than held, because that is what marking a
+  // figure low asks for everywhere else. See `planting-out.ts`.
+  if (!reachesTheGround(crop, context.space.exposure)) return;
 
   const window = indoorSowWindow(crop, context.climate, context.at.getUTCFullYear());
   if (window === null) return;
@@ -1361,12 +1368,45 @@ function transplantHold(
   planting: Planting,
   plantOut: Date,
 ): string | null {
+  const notGrown = notYetGrownHold(crop, planting);
+  if (notGrown !== null) return notGrown;
   const reason = hardeningRunHold(context, crop, planting);
   if (reason !== null) return reason;
   if (context.at.getTime() < plantOut.getTime()) {
     return `the plants go out on ${formatIsoDate(plantOut)}, once the frosts have finished`;
   }
   return null;
+}
+
+/**
+ * Why these plants are not far enough along to move, or null.
+ *
+ * The plant's own position, and it is the first thing asked because it is the
+ * most basic fact about it: a seed that went into a tray a week ago is not a
+ * plant that can be set out however finished the frosts are.
+ *
+ * **The card used to be offered on the frost date alone.** `isUnderCover` is
+ * true anywhere at or before the stage a raised plant waits at, which is right
+ * for the three weather rules that read it, because a tray is indoors from the
+ * day the seed goes in. It is not right for this one. Answering a planting-out
+ * job asks `plantingAfterCompletedTask` to move the plant, and that reads what
+ * the plant is really waiting on: a plant still waiting to germinate is waiting
+ * on a look and not on this job, so the answer moved nothing, the card was spent,
+ * and the plant stood where it was for the rest of the season. Measured on a
+ * cabbage on 21 August 2026.
+ *
+ * The frost date is anchored to the year and the plant's own progress is not, so
+ * the two really can arrive in that order: a crop sown late, or one whose
+ * gardener has not answered a stage question yet, reaches the frost date while
+ * still short of the stage its record says a plant waits at.
+ *
+ * A record that names no planting-out stage never reaches here, because
+ * `ruleTransplant` has already asked `isUnderCover`.
+ */
+function notYetGrownHold(crop: CropRecord, planting: Planting): string | null {
+  const waiting = stageBeforePlantingOut(crop);
+  if (waiting === undefined || planting.current_stage_key === waiting.stage_key) return null;
+  return `the plants are still at ${planting.current_stage_key} and a plant goes into the ground from ${waiting.stage_key}`;
 }
 
 /** How much of the run is still to do, or null where it is done or never asked for. */
@@ -1398,6 +1438,11 @@ function hardeningRunHold(
  * would put a figure behind the task that had no part in producing it. That
  * matters beyond tidiness, because a citation is what `validateCandidates`
  * checks a crop record's confidence against.
+ *
+ * Both lists live in `planting-out.ts`, which is where `sowingOutlookFor` reads
+ * them to answer whether this job could ever be built for a crop at all. Two
+ * copies of them would be two answers to that question, which is the fault
+ * `sowing-confidence.ts` was written to close at the other end of the spine.
  */
 interface TransplantCopy {
   readonly templateId: string;
@@ -1411,17 +1456,13 @@ function transplantCopyFor(context: GenerationContext, plantOut: Date): Transpla
   if (!hardensOffHere(context)) {
     return {
       templateId: 'transplant.plant_out_greenhouse',
-      cropFields: ['sowing.transplant_weeks_relative_to_last_frost', 'sowing.spacing_in_row_cm'],
+      cropFields: plantOutFields(false),
       precondition: frostHasPassed,
     };
   }
   return {
     templateId: 'transplant.plant_out',
-    cropFields: [
-      'sowing.transplant_weeks_relative_to_last_frost',
-      'sowing.hardening_off_days',
-      'sowing.spacing_in_row_cm',
-    ],
+    cropFields: plantOutFields(true),
     precondition: `the hardening-off run is finished and ${frostHasPassed}`,
   };
 }

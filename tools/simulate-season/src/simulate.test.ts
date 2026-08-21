@@ -97,6 +97,30 @@ beforeAll(async () => {
 });
 
 /**
+ * A whole season in a greenhouse holding one raised plant of one crop.
+ *
+ * One crop per garden, because the two claims below are about every crop that
+ * waits on a planting-out job and a garden holding twenty-one of them measures
+ * the volume cap instead: a bed of that many plants cannot be handed every job
+ * every one of them is due, which is a recorded finding of its own and not this
+ * one. `direct-sown-spine.test.ts` walks its own claims the same way.
+ *
+ * @param crop - The crop the garden holds.
+ * @returns The finished run.
+ */
+function seasonOfOne(crop: CropRecord) {
+  const only = greenhouseOfTransplantedCrops.plantings.filter(
+    (planting) => planting.crop_slug === crop.slug,
+  );
+  return simulateSeason({
+    ...base,
+    spaces: [{ ...greenhouseOfTransplantedCrops, plantings: only }],
+    behaviour: 'diligent',
+    seed: 'trellis',
+  });
+}
+
+/**
  * The stage a crop's record says a plant waits at to be planted out.
  *
  * The same reading `stageBeforePlantingOut` makes in the generator.
@@ -396,27 +420,24 @@ describe('the whole season', () => {
     // job and nothing read one, so a whole simulated season released that job
     // every morning of its window, had it answered every morning, and left every
     // one of those nine plants at the stage before `vegetative` in October.
+    // Twenty-one records gate it now: finding 1 of walkthrough 7 found twelve
+    // more that were raised under cover and had no gate to meet.
     //
-    // Under glass rather than in the open bed, because two of the nine mark
-    // `sowing.hardening_off_days` low confidence and the outdoor planting-out
-    // template cites it, so the validator silences the job for them. That is the
-    // confidence gate working, and it is a fact about the curated records rather
-    // than about this rule.
-    const result = simulateSeason({
-      ...base,
-      spaces: [greenhouseOfTransplantedCrops],
-      behaviour: 'diligent',
-      seed: 'trellis',
-    });
-    const after = result.spaces.flatMap((space) => space.plantings);
-
-    expect(GATED_ON_A_TRANSPLANT).toHaveLength(9);
-    expect(after).toHaveLength(GATED_ON_A_TRANSPLANT.length);
-    for (const planting of after) {
-      const spine = base.crops.get(planting.crop_slug)?.stages ?? [];
-      const at = spine.findIndex((stage) => stage.stage_key === planting.current_stage_key);
+    // Under glass rather than in the open bed, because four of the twenty-one
+    // mark `sowing.hardening_off_days` low confidence and the outdoor
+    // planting-out template cites it, so the validator silences the job for
+    // them. That is the confidence gate working, and it is a fact about the
+    // curated records rather than about this rule.
+    expect(GATED_ON_A_TRANSPLANT).toHaveLength(21);
+    for (const crop of GATED_ON_A_TRANSPLANT) {
+      const after = seasonOfOne(crop).spaces.flatMap((space) => space.plantings);
+      const only = after[0];
+      const spine = crop.stages;
+      const at = spine.findIndex((stage) => stage.stage_key === only?.current_stage_key);
       const vegetative = spine.findIndex((stage) => stage.stage_key === 'vegetative');
-      expect([planting.crop_slug, at >= vegetative]).toStrictEqual([planting.crop_slug, true]);
+
+      expect([crop.slug, after.length]).toStrictEqual([crop.slug, 1]);
+      expect([crop.slug, at >= vegetative]).toStrictEqual([crop.slug, true]);
     }
   });
 
@@ -424,17 +445,14 @@ describe('the whole season', () => {
     // The visible half of the same defect. A candidate is keyed on the day it
     // was generated, so a job that settles nothing comes back with a new
     // identity the next morning for as long as its window stands.
-    const result = simulateSeason({
-      ...base,
-      spaces: [greenhouseOfTransplantedCrops],
-      behaviour: 'diligent',
-      seed: 'trellis',
-    });
-    const plantedOut = result.resolutions.filter((entry) => entry.family === 'transplant');
+    expect(GATED_ON_A_TRANSPLANT).toHaveLength(21);
+    for (const crop of GATED_ON_A_TRANSPLANT) {
+      const plantedOut = seasonOfOne(crop).resolutions.filter(
+        (entry) => entry.family === 'transplant',
+      );
 
-    expect(GATED_ON_A_TRANSPLANT).toHaveLength(9);
-    expect(plantedOut.length).toBe(GATED_ON_A_TRANSPLANT.length);
-    expect(new Set(plantedOut.map((entry) => entry.task.planting_id)).size).toBe(plantedOut.length);
+      expect([crop.slug, plantedOut.length]).toStrictEqual([crop.slug, 1]);
+    }
   });
 
   it('leaves the garden standing where the gardener says it stands', () => {

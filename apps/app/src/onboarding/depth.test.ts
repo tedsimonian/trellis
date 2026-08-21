@@ -31,8 +31,18 @@ function recordFor(slug: string): CropRecord {
   return crop;
 }
 
-/** The crop the walkthrough named: twelve inches, held as 30.5 centimetres. */
-const SWEET_PEPPER = recordFor('sweet-pepper');
+/**
+ * Twelve inches, held as 30.5 centimetres, which is the depth the walkthrough
+ * named.
+ *
+ * The walkthrough's own crop was sweet pepper and it is no longer the vehicle.
+ * Its record marks `sowing.hardening_off_days` low, so an outdoor space now
+ * refuses it one row above the container: the product cannot carry it from the
+ * tray into the ground, which no bed can fix. Aubergine states the same depth
+ * to the same figure and reaches the ground, so every sentence below is the one
+ * the walkthrough read.
+ */
+const AUBERGINE = recordFor('aubergine');
 
 /** Six inches, held as 15.2, which is what the metric 10 to 20 cm band lands on. */
 const LETTUCE = recordFor('lettuce');
@@ -91,18 +101,18 @@ function depthRefusalFor(crop: CropRecord, depthCm: number, units: UnitPreferenc
 
 describe('a bed of exactly the wanted depth', () => {
   it('is not refused, in either unit system', () => {
-    const wants = SWEET_PEPPER.suitability.container_depth_min_cm;
+    const wants = AUBERGINE.suitability.container_depth_min_cm;
     expect(wants).toBe(30.5);
-    expect(depthRefusalFor(SWEET_PEPPER, 30.5, IMPERIAL)).toBeNull();
-    expect(depthRefusalFor(SWEET_PEPPER, 30.5, METRIC)).toBeNull();
+    expect(depthRefusalFor(AUBERGINE, 30.5, IMPERIAL)).toBeNull();
+    expect(depthRefusalFor(AUBERGINE, 30.5, METRIC)).toBeNull();
   });
 
   it('is not refused when the two figures are the same twelve inches written twice', () => {
     // The walkthrough's own bed: twelve inches, which the imperial depth band
     // states exactly and the metric one states as thirty centimetres. The crop
     // wants the same twelve inches, held as 30.5 by the record's own rounding.
-    expect(depthRefusalFor(SWEET_PEPPER, inchesDeep(12), IMPERIAL)).toBeNull();
-    expect(depthRefusalFor(SWEET_PEPPER, 30, METRIC)).toBeNull();
+    expect(depthRefusalFor(AUBERGINE, inchesDeep(12), IMPERIAL)).toBeNull();
+    expect(depthRefusalFor(AUBERGINE, 30, METRIC)).toBeNull();
   });
 
   it('is not refused where the metric band rounds six inches down to fifteen', () => {
@@ -114,18 +124,18 @@ describe('a bed of exactly the wanted depth', () => {
 
 describe('a bed one unit short', () => {
   it('still refuses, and the two figures differ', () => {
-    const imperial = depthRefusalFor(SWEET_PEPPER, inchesDeep(11), IMPERIAL);
+    const imperial = depthRefusalFor(AUBERGINE, inchesDeep(11), IMPERIAL);
     expect(imperial).toBe('Not deep enough. It wants 12 in of soil and this one is 11 in.');
 
-    const metric = depthRefusalFor(SWEET_PEPPER, 29.5, METRIC);
+    const metric = depthRefusalFor(AUBERGINE, 29.5, METRIC);
     expect(metric).toBe('Not deep enough. It wants 31 cm of soil and this one is 30 cm.');
   });
 
   it('still refuses a bed that is genuinely half the depth', () => {
-    expect(depthRefusalFor(SWEET_PEPPER, inchesDeep(6), IMPERIAL)).toBe(
+    expect(depthRefusalFor(AUBERGINE, inchesDeep(6), IMPERIAL)).toBe(
       'Not deep enough. It wants 12 in of soil and this one is 6 in.',
     );
-    expect(depthRefusalFor(SWEET_PEPPER, 15, METRIC)).toBe(
+    expect(depthRefusalFor(AUBERGINE, 15, METRIC)).toBe(
       'Not deep enough. It wants 31 cm of soil and this one is 15 cm.',
     );
   });
@@ -133,8 +143,8 @@ describe('a bed one unit short', () => {
 
 describe('a comfortably deep bed', () => {
   it('refuses nothing on depth, in either unit system', () => {
-    expect(depthRefusalFor(SWEET_PEPPER, 60, IMPERIAL)).toBeNull();
-    expect(depthRefusalFor(SWEET_PEPPER, 60, METRIC)).toBeNull();
+    expect(depthRefusalFor(AUBERGINE, 60, IMPERIAL)).toBeNull();
+    expect(depthRefusalFor(AUBERGINE, 60, METRIC)).toBeNull();
     expect(depthRefusalFor(LETTUCE, 60, IMPERIAL)).toBeNull();
     expect(depthRefusalFor(LETTUCE, 60, METRIC)).toBeNull();
   });
@@ -144,7 +154,7 @@ describe('a refusal that stands', () => {
   it('states the requirement once where both figures would read the same', () => {
     // Over a centimetre short, so the refusal is real, and still written "12 in"
     // on both sides because a container depth is stated to the whole inch.
-    const reason = depthRefusalFor(SWEET_PEPPER, 29.4, IMPERIAL);
+    const reason = depthRefusalFor(AUBERGINE, 29.4, IMPERIAL);
     expect(reason).toBe(
       'Not deep enough. It wants 12 in of soil, and this one is just short of that.',
     );

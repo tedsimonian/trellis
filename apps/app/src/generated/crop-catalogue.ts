@@ -3120,7 +3120,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   calendula: {
     slug: 'calendula',
-    version: 2,
+    version: 3,
     common_name: 'Calendula',
     scientific_name: 'Calendula officinalis',
     crop_family: 'asteraceae',
@@ -3542,6 +3542,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       {
         stage_key: 'vegetative',
         entry_condition: {
+          kind: 'task_completed',
+          family: 'transplant',
+        },
+        entry_condition_direct_sown: {
           kind: 'elapsed_days',
           days: 7,
         },
@@ -3632,11 +3636,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-08-21',
   },
   cantaloupe: {
     slug: 'cantaloupe',
-    version: 1,
+    version: 2,
     common_name: 'Cantaloupe',
     scientific_name: 'Cucumis melo',
     crop_family: 'cucurbit',
@@ -4040,6 +4044,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       {
         stage_key: 'vegetative',
         entry_condition: {
+          kind: 'task_completed',
+          family: 'transplant',
+        },
+        entry_condition_direct_sown: {
           kind: 'user_observation',
           prompt: 'Has the plant started running, with vines reaching away from the crown?',
         },
@@ -4158,7 +4166,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-08-21',
   },
   carrot: {
     slug: 'carrot',
@@ -6506,7 +6514,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   cosmos: {
     slug: 'cosmos',
-    version: 2,
+    version: 3,
     common_name: 'Cosmos',
     scientific_name: 'Cosmos bipinnatus',
     crop_family: 'asteraceae',
@@ -6967,6 +6975,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       {
         stage_key: 'vegetative',
         entry_condition: {
+          kind: 'task_completed',
+          family: 'transplant',
+        },
+        entry_condition_direct_sown: {
           kind: 'elapsed_days',
           days: 14,
         },
@@ -7046,11 +7058,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-08-21',
   },
   courgette: {
     slug: 'courgette',
-    version: 2,
+    version: 3,
     common_name: 'Courgette',
     scientific_name: 'Cucurbita pepo',
     gbif_usage_key: 2874508,
@@ -7611,6 +7623,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       {
         stage_key: 'vegetative',
         entry_condition: {
+          kind: 'task_completed',
+          family: 'transplant',
+        },
+        entry_condition_direct_sown: {
           kind: 'user_observation',
           prompt: 'Has the plant made a low bush of large leaves on thick stalks?',
         },
@@ -7718,11 +7734,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-09',
+    last_reviewed: '2026-08-21',
   },
   cucumber: {
     slug: 'cucumber',
-    version: 2,
+    version: 3,
     common_name: 'Cucumber',
     scientific_name: 'Cucumis sativus',
     gbif_usage_key: 2874569,
@@ -8280,6 +8296,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       {
         stage_key: 'vegetative',
         entry_condition: {
+          kind: 'task_completed',
+          family: 'transplant',
+        },
+        entry_condition_direct_sown: {
           kind: 'user_observation',
           prompt: 'Has the plant sent out a long trailing stem that is starting to climb or run?',
         },
@@ -8387,7 +8407,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-09',
+    last_reviewed: '2026-08-21',
   },
   kale: {
     slug: 'kale',
@@ -9794,7 +9814,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   marigold: {
     slug: 'marigold',
-    version: 2,
+    version: 3,
     common_name: 'French marigold',
     scientific_name: 'Tagetes patula',
     crop_family: 'asteraceae',
@@ -10324,6 +10344,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       {
         stage_key: 'vegetative',
         entry_condition: {
+          kind: 'task_completed',
+          family: 'transplant',
+        },
+        entry_condition_direct_sown: {
           kind: 'elapsed_days',
           days: 10,
         },
@@ -10436,11 +10460,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-08-21',
   },
   mustard: {
     slug: 'mustard',
-    version: 1,
+    version: 2,
     common_name: 'Mustard',
     scientific_name: 'Brassica juncea',
     crop_family: 'brassica',
@@ -10802,13 +10826,17 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         water_mm_per_week: 25.4,
         frost_tolerance_at_stage: 'hardy',
         task_cadence_days: 4,
-        actions: ['water', 'thin'],
+        actions: ['water', 'thin', 'harden_off'],
         recurring: false,
         year_index: 1,
       },
       {
         stage_key: 'vegetative',
         entry_condition: {
+          kind: 'task_completed',
+          family: 'transplant',
+        },
+        entry_condition_direct_sown: {
           kind: 'elapsed_days',
           days: 12,
         },
@@ -10881,11 +10909,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-08-21',
   },
   nasturtium: {
     slug: 'nasturtium',
-    version: 2,
+    version: 3,
     common_name: 'Nasturtium',
     scientific_name: 'Tropaeolum majus',
     crop_family: 'other',
@@ -11367,6 +11395,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       {
         stage_key: 'vegetative',
         entry_condition: {
+          kind: 'task_completed',
+          family: 'transplant',
+        },
+        entry_condition_direct_sown: {
           kind: 'elapsed_days',
           days: 14,
         },
@@ -11454,7 +11486,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-13',
+    last_reviewed: '2026-08-21',
   },
   parsnip: {
     slug: 'parsnip',
@@ -13953,7 +13985,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   squash: {
     slug: 'squash',
-    version: 2,
+    version: 3,
     common_name: 'Winter squash',
     scientific_name: 'Cucurbita maxima',
     gbif_usage_key: 2874515,
@@ -14545,6 +14577,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       {
         stage_key: 'vegetative',
         entry_condition: {
+          kind: 'task_completed',
+          family: 'transplant',
+        },
+        entry_condition_direct_sown: {
           kind: 'user_observation',
           prompt: 'Has the plant sent out long trailing stems running away from the crown?',
         },
@@ -14652,11 +14688,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-09',
+    last_reviewed: '2026-08-21',
   },
   sunflower: {
     slug: 'sunflower',
-    version: 2,
+    version: 3,
     common_name: 'Sunflower',
     scientific_name: 'Helianthus annuus',
     crop_family: 'asteraceae',
@@ -15083,6 +15119,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       {
         stage_key: 'vegetative',
         entry_condition: {
+          kind: 'task_completed',
+          family: 'transplant',
+        },
+        entry_condition_direct_sown: {
           kind: 'elapsed_days',
           days: 14,
         },
@@ -15173,7 +15213,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-08-21',
   },
   'sweet-pea': {
     slug: 'sweet-pea',
@@ -17699,7 +17739,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   watermelon: {
     slug: 'watermelon',
-    version: 1,
+    version: 2,
     common_name: 'Watermelon',
     scientific_name: 'Citrullus lanatus',
     crop_family: 'cucurbit',
@@ -18105,6 +18145,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       {
         stage_key: 'vegetative',
         entry_condition: {
+          kind: 'task_completed',
+          family: 'transplant',
+        },
+        entry_condition_direct_sown: {
           kind: 'user_observation',
           prompt: 'Has the plant started running, with vines reaching away from the crown?',
         },
@@ -18223,11 +18267,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-08-21',
   },
   zinnia: {
     slug: 'zinnia',
-    version: 2,
+    version: 3,
     common_name: 'Zinnia',
     scientific_name: 'Zinnia elegans',
     crop_family: 'asteraceae',
@@ -18684,6 +18728,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       {
         stage_key: 'vegetative',
         entry_condition: {
+          kind: 'task_completed',
+          family: 'transplant',
+        },
+        entry_condition_direct_sown: {
           kind: 'elapsed_days',
           days: 14,
         },
@@ -18774,6 +18822,6 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-08-21',
   },
 };

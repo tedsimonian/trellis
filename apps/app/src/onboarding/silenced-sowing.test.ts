@@ -365,6 +365,56 @@ describe('a crop that is only ever raised under cover', () => {
   });
 });
 
+describe('a crop the product raises under cover and can never move into the ground', () => {
+  it('is refused an open bed on the day its own window is widest open', () => {
+    // Finding 3 of MVP walkthrough 7. Sweet pepper's record marks
+    // `sowing.hardening_off_days` low, the outdoor planting-out job cites that
+    // field, and the validator silences it: the plants can be raised in an open
+    // garden and can never be moved into it. The crop was offered anyway, sown
+    // on 1 March, and produced nothing at all after 30 March.
+    //
+    // On 10 February, which is inside its own sowing window, so the refusal is
+    // about the record rather than about the calendar.
+    expect(couldGrowIn(INDOOR_WINDOW_OPEN)).not.toContain('sweet-pepper');
+    expect(sowingsReleasedFor('sweet-pepper', INDOOR_WINDOW_OPEN)).toStrictEqual([]);
+  });
+
+  it('is still drawn, with the reason the record gives', () => {
+    // The bar kale set, and the whole of what the finding asked for. Off the
+    // list of what could grow is not off the screen: the crop keeps its row
+    // among the struggles and the sentence says plainly why.
+    const row = generousListOn(INDOOR_WINDOW_OPEN).struggles.find(
+      (candidate) => candidate.crop.slug === 'sweet-pepper',
+    );
+
+    expect(row?.struggle?.kind).toBe('never_reaches_the_ground');
+    expect(row?.reason).toBe(
+      'No way to plant it out. It has to be started under cover and moved outside, and I have nothing I would stand behind on how to make that move.',
+    );
+  });
+
+  it('opens on words no other refusal on the same list opens on', () => {
+    // The plant-list card's own rule: a gardener reads two refusals a row apart,
+    // so no two may open the same way.
+    const openings = generousListOn(INDOOR_WINDOW_OPEN).struggles.map(
+      (row) => row.reason.split('.')[0] ?? '',
+    );
+    const mine = openings.filter((opening) => opening === 'No way to plant it out');
+
+    expect(mine).toHaveLength(1);
+  });
+
+  it('keeps the sowing it can still finish, where the record states one', () => {
+    // Cantaloupe and watermelon mark the same field low and publish a direct
+    // sowing beside the tray, so only the tray is refused: a seed sown where it
+    // will grow is already in the ground. Both stay on the list of what could
+    // grow, dated on the window they can actually complete.
+    for (const slug of ['cantaloupe', 'watermelon']) {
+      expect(couldGrowIn(INDOOR_WINDOW_OPEN)).toContain(slug);
+    }
+  });
+});
+
 describe('a crop whose only real window is the one under cover', () => {
   it('keeps its place while that window is open', () => {
     // Sunflower marks its outdoor offset low, so the confidence gate takes its

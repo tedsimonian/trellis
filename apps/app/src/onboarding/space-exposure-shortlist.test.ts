@@ -281,10 +281,26 @@ describe('a greenhouse bed', () => {
     // same day; before it, a greenhouse offered 20, 4, 0 and 0 crops against the
     // open bed's 33, 28, 22 and 5.
     for (const today of DAYS) {
-      expect(couldGrowIn('greenhouse', today).slice().sort()).toStrictEqual(
-        couldGrowIn('outdoor', today).slice().sort(),
+      const glass = couldGrowIn('greenhouse', today);
+
+      expect(couldGrowIn('outdoor', today).filter((slug) => !glass.includes(slug))).toStrictEqual(
+        [],
       );
     }
+  });
+
+  it('is offered the one crop only a roof can finish', () => {
+    // Finding 3 of MVP walkthrough 7, from the other side. Sweet pepper marks
+    // `sowing.hardening_off_days` low, so an open bed can raise it and can never
+    // move it into the ground and refuses it outright. Under glass no day of the
+    // run is asked for at all, so the crop is whole, and the two lists part by
+    // exactly this one row.
+    const glass = couldGrowIn('greenhouse', '2027-02-10');
+    const open = couldGrowIn('outdoor', '2027-02-10');
+
+    expect(glass).toContain('sweet-pepper');
+    expect(open).not.toContain('sweet-pepper');
+    expect(glass.filter((slug) => !open.includes(slug))).toStrictEqual(['sweet-pepper']);
   });
 
   it('really is sown radish in June, which is the work it had none of', () => {
@@ -378,9 +394,15 @@ describe('an outdoor bed', () => {
     // citation behind it, and all three are on this bed now; the counts were
     // 31, 25, 19 and 5 before it, and the case below is what proves the three
     // that joined are real rather than merely listed.
+    //
+    // Thirty-two on 10 February since 21 August 2026, because sweet pepper is
+    // refused an open bed outright: the product can raise it and can never move
+    // it into the ground there, so it goes to the struggles with a reason on it
+    // rather than onto a list of what this bed can grow. That is finding 3 of
+    // MVP walkthrough 7 and the block above measures the row it moved to.
     const counts = DAYS.map((today) => couldGrowIn('outdoor', today).length);
 
-    expect(counts).toStrictEqual([33, 28, 22, 5]);
+    expect(counts).toStrictEqual([32, 28, 22, 5]);
   });
 
   it('still builds a sowing for every crop on it', () => {

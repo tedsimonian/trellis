@@ -3,6 +3,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import { silencingField } from './confidence.js';
 import { indoorSowWindow, outdoorSowWindows } from './dates.js';
+import { reachesTheGround } from './planting-out.js';
 import { SOW_INDOOR_FIELDS, sowDirectFields } from './sowing-confidence.js';
 
 /**
@@ -130,7 +131,26 @@ export type SowingOutlook =
    * enumeration reserves `indoor_viable: 'yes'` for, a microgreen or a chive
    * sown on a sill and never moved.
    */
-  | { readonly kind: 'needs_outdoors' };
+  | { readonly kind: 'needs_outdoors' }
+  /**
+   * The only ways this space could take raise the plant under cover, and the
+   * product could never carry it from there into the ground.
+   *
+   * A fact about the record and the roof together, so it reads the same on every
+   * day of the year and the plant list draws it beside the container and the sun
+   * rather than beside the calendar. Sowing under cover is a promise to plant
+   * out, said in the card's own words, and a promise the product cannot keep is
+   * worse than an offer it never made: finding 3 of MVP walkthrough 7 is a sweet
+   * pepper sown on 1 March that produced nothing at all after 30 March.
+   *
+   * **It gets a sentence rather than the silence a low figure usually buys.**
+   * The two are different states and the plant list draws them differently. A
+   * crop `silenced` is one the product may have something true to say about next
+   * month, because a window shuts and another opens; this one reads the same in
+   * March and in August, and a gardener who went looking for peppers deserves to
+   * be told rather than to find the row missing.
+   */
+  | { readonly kind: 'never_reaches_the_ground' };
 
 /** One way of starting this crop here this year, and what became of it. */
 interface SowingWay {
@@ -276,6 +296,29 @@ function whileSomethingIsAhead(ahead: readonly SowingWay[], at: Date): SowingOut
 }
 
 /**
+ * The ways whose plants could really reach the ground here.
+ *
+ * A seed sown where it will grow is already in the ground, so only the tray is
+ * ever in question, and the answer is the same for every crop the record raises
+ * that way. Cantaloupe and watermelon are the case: both mark their
+ * hardening-off period low and both publish a direct sowing, so dropping the
+ * tray leaves a real route into the season rather than nothing.
+ *
+ * @param crop - The curated record.
+ * @param ways - The ways this space could take.
+ * @param exposure - What the space is exposed to.
+ * @returns The ways left, which is all of them wherever the move can be made.
+ */
+function waysReachingTheGround(
+  crop: CropRecord,
+  ways: readonly SowingWay[],
+  exposure: Exposure,
+): readonly SowingWay[] {
+  if (reachesTheGround(crop, exposure)) return ways;
+  return ways.filter((way) => !way.underCover);
+}
+
+/**
  * What the product can still do about starting this crop here, on this day.
  *
  * **The year running out and a figure marked low are two different silences and
@@ -313,8 +356,11 @@ export function sowingOutlookFor(
   const stated = waysFor(crop, climate, at.getUTCFullYear());
   if (stated.length === 0) return { kind: 'available', opens: null };
 
-  const ways = waysHere(stated, exposure);
-  if (ways.length === 0) return { kind: 'needs_outdoors' };
+  const here = waysHere(stated, exposure);
+  if (here.length === 0) return { kind: 'needs_outdoors' };
+
+  const ways = waysReachingTheGround(crop, here, exposure);
+  if (ways.length === 0) return { kind: 'never_reaches_the_ground' };
 
   const ahead = ways.filter((way) => way.closes.getTime() >= at.getTime());
   if (ahead.length > 0) return whileSomethingIsAhead(ahead, at);
