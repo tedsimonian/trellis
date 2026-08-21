@@ -126,6 +126,11 @@ const HARNESS_HANDLE: SeasonHandle = {
     // nothing, so no stake is ever recorded as driven in and no card is retired
     // part way through a capture.
   },
+  water: () => {
+    // The same again, for a plant that has just been watered. A run answers
+    // nothing, so no plant is ever recorded as watered and no watering card
+    // disappears part way through a capture.
+  },
   grow: () => {
     // Nothing, and this one matters most of the four: a stand-in season is
     // photographed at one fixed moment, so a plant crossing a stage part way

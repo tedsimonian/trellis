@@ -26,6 +26,7 @@ import {
   plantingAfterHardeningDay,
   plantingAfterObservation,
   plantingAfterOneTimeJob,
+  plantingAfterWatering,
   plantingsCoveredBy,
   plantingsHardeningOff,
   runDay,
@@ -236,8 +237,73 @@ function applyAnswers(
     grown = afterGettingIt(grown, entry);
     grown = afterDoingIt(run, grown, entry, when.date);
     grown = afterFinishingItForGood(grown, entry, when.date);
+    grown = afterWatering(grown, entry, when.date);
   });
   return grown;
+}
+
+/**
+ * The garden after the gardener watered a plant.
+ *
+ * The fifth of the answers that change the garden rather than the ledger, and
+ * the last to arrive. Both watering rules hold their card back while the plant
+ * was watered fewer days ago than its own stage's `task_cadence_days`, and both
+ * read `planting.last_watered_on`; nothing here wrote it, so the hold could only
+ * ever fire off whatever opening value a space fixture happened to carry and
+ * never off anything the scripted gardener did.
+ *
+ * `plantingAfterWatering` is the engine's own move, reading
+ * `WATERS_THE_PLANT_BY_FAMILY` in the domain, so a job of any other family folds
+ * through here and comes back untouched, and the phone's own bridge in
+ * `apps/app/src/season/watered.ts` means exactly the same thing by a watering.
+ *
+ * The one plant the card names and never a group, which is what
+ * `onThePlantNamed` below is: two beans in one bed are two plants with two cans
+ * of water. A supply job is the opposite and settles every plant sharing a crop.
+ *
+ * @param spaces - The garden as it stands.
+ * @param entry - The ledger row of the job that was just answered.
+ * @param date - The day the water went on.
+ * @returns The garden, with the day written on the plant it was about.
+ */
+function afterWatering(
+  spaces: readonly GardenSpace[],
+  entry: Resolution,
+  date: string,
+): readonly GardenSpace[] {
+  return onThePlantNamed(spaces, entry, (one) => plantingAfterWatering(one, entry.family, date));
+}
+
+/**
+ * The garden with one move applied to the single plant a card named.
+ *
+ * The shape two of the answers above share and nothing else does: a job that
+ * settles the one plant it speaks for rather than the group it belongs to.
+ * Watering is that, and so is a job finished for good, for the same reason: two
+ * beans in one bed are two plants with two cans of water and two stakes. A
+ * supply job is the opposite and goes through `plantingsCoveredBy`, and a day of
+ * a hardening-off run is the opposite and goes through `plantingsHardeningOff`.
+ *
+ * @param spaces - The garden as it stands.
+ * @param entry - The ledger row of the job that was just answered.
+ * @param move - What the answer does to that one plant.
+ * @returns The garden, with the move applied where the card named a plant.
+ */
+function onThePlantNamed(
+  spaces: readonly GardenSpace[],
+  entry: Resolution,
+  move: (planting: GardenSpace['plantings'][number]) => GardenSpace['plantings'][number],
+): readonly GardenSpace[] {
+  const plantingId = entry.task.planting_id;
+  if (plantingId === null) return spaces;
+  return spaces.map((space) =>
+    space.id === entry.task.garden_space_id
+      ? {
+          ...space,
+          plantings: space.plantings.map((one) => (one.id === plantingId ? move(one) : one)),
+        }
+      : space,
+  );
 }
 
 /**
@@ -402,19 +468,8 @@ function afterFinishingItForGood(
   entry: Resolution,
   date: string,
 ): readonly GardenSpace[] {
-  const plantingId = entry.task.planting_id;
-  if (plantingId === null) return spaces;
-  return spaces.map((space) =>
-    space.id === entry.task.garden_space_id
-      ? {
-          ...space,
-          plantings: space.plantings.map((one) =>
-            one.id === plantingId
-              ? plantingAfterOneTimeJob(one, entry.task.template_id, date)
-              : one,
-          ),
-        }
-      : space,
+  return onThePlantNamed(spaces, entry, (one) =>
+    plantingAfterOneTimeJob(one, entry.task.template_id, date),
   );
 }
 

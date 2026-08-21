@@ -33,10 +33,12 @@ import {
   resownSeason,
   restagedSeason,
   restockedSeason,
+  rewateredSeason,
   reworkedSeason,
 } from './season/replan';
 import { withStockings, type Stocking } from './season/stocked';
 import { forecastStillReaches, withSowings, type Sown } from './season/sown';
+import { withWaterings, type Watering } from './season/watered';
 import { withWorkDone, type WorkDone } from './season/worked';
 
 /**
@@ -240,6 +242,22 @@ export interface SeasonHandle {
    * `season/use-once.ts` is the only caller.
    */
   readonly settle: (jobs: readonly OneTimeJob[], today: string) => void;
+  /**
+   * Records the day a plant was watered, and rebuilds the plan around it.
+   *
+   * The one write behind the largest family in the product. Both watering rules
+   * hold their card back while the plant was watered fewer days ago than its own
+   * stage's `task_cadence_days`, and both read `planting.last_watered_on`;
+   * nothing in the app wrote it until 21 August 2026, so a bush bean whose record
+   * asks for water every three days was handed a card on four consecutive
+   * mornings and answered all four.
+   *
+   * The same two steps `sow` takes, in the same order and for the same reasons.
+   * See `season/watered.ts` and `rewateredSeason`.
+   *
+   * `season/use-watered.ts` is the only caller.
+   */
+  readonly water: (waterings: readonly Watering[], today: string) => void;
   /**
    * Moves every plant to the stage the day has brought it to.
    *
@@ -506,6 +524,16 @@ export function SeasonProvider({
     setWire((current) => (current === null ? current : withSettled(current, jobs, today)));
   };
 
+  // Folded in the same way, and for the reason `settle` is: the waterings were
+  // read off the season this render was drawn with, so a plant an earlier tick
+  // already recorded has to be left alone here rather than re-recorded and
+  // re-planned. `withWaterings` is what hands the same season back, because
+  // `withWatering` in the domain only ever moves the day forward. See
+  // `season/watered.ts`.
+  const water = (waterings: readonly Watering[], today: string): void => {
+    setWire((current) => (current === null ? current : withWatered(current, waterings, today)));
+  };
+
   // Folded in the same way, so a plant crossing a stage in the same tick a
   // gardener answers something keeps both. A day that moved nothing hands the
   // same season back, which is what stops a write firing every morning.
@@ -548,6 +576,7 @@ export function SeasonProvider({
         observe,
         work,
         settle,
+        water,
         grow,
         refreshForecast,
         sayPlanMoved,
@@ -782,6 +811,43 @@ function withSettled(
     spaces: settled.spaces,
     crops: new Map(Object.entries(settled.crops)),
     forecast: settled.forecast,
+    today,
+  });
+}
+
+/**
+ * The season with the day each plant was last watered on it, and the plan
+ * rebuilt around it.
+ *
+ * The same two steps `withSown` takes, and the second is allowed to fail to
+ * happen for the same reason: a plant having been watered is a fact about a day
+ * that has already happened and survives whatever else is true, while a rebuild
+ * needs weather reaching forward from today. A season whose forecast has run out
+ * therefore comes back with the day on the plant and its old plan still
+ * standing, and the next fresh forecast rebuilds around it.
+ *
+ * Nothing to do leaves the season exactly as it was, which is what stops a write
+ * and a rebuild firing on an answer that changed nothing. That is every answer
+ * except a watering, and it is also a watering the plant already knew a later
+ * day than.
+ *
+ * @param current - The season as it stands.
+ * @param waterings - What the answer log says the gardener watered.
+ * @param today - Today, as the phone's own calendar states it.
+ * @returns The season to store.
+ */
+function withWatered(
+  current: WireSeededSeason,
+  waterings: readonly Watering[],
+  today: string,
+): WireSeededSeason {
+  const watered = withWaterings(current, waterings);
+  if (watered === current || !forecastStillReaches(watered, today)) return watered;
+  return rewateredSeason({
+    wire: watered,
+    spaces: watered.spaces,
+    crops: new Map(Object.entries(watered.crops)),
+    forecast: watered.forecast,
     today,
   });
 }

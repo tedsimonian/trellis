@@ -792,6 +792,18 @@ Before it, `ruleSupport` handed a cherry tomato walked alone twenty-six staking 
 `once_and_already_settled` is the honest answer for a one-time act whose rule already reads a fact of its own: a sowing reads the status, an acquisition reads the supply mark, and planting out reads the stage.
 Planting out is there rather than in the first group because the card is offered from the frost-anchored date, which can fall before the plant's own stage gate opens, so an answer given then settles nothing.
 
+**A plant remembers the day it was watered, and which families count is one table both sides read.**
+`WATERS_THE_PLANT_BY_FAMILY` in `packages/domain/src/constants.ts` is a `Record<TaskFamily, boolean>` for the same reason `REPEAT_BY_FAMILY` is one: a value added to `data/enums/task_family.yaml` fails to typecheck until somebody has said whether it waters a plant.
+Three do today, and the two readers are `plantingAfterWatering` in `packages/task-engine/src/watering.ts`, which the phone and the season simulator both fold answers through, and `historyFrom` in `apps/engine/src/read/history.ts`, which derives the same field on the server off the greatest `task_status_events.effective_at`.
+On the phone the write is `apps/app/src/season/watered.ts` with `use-watered.ts` as the wiring, the sixth bridge `app.tsx` mounts and the last of them.
+**The latest answer wins, which is the opposite of `once.ts`**: the field answers "how long has it been", so a later watering replaces the day rather than being refused, and `withWatering` in the domain moves forward only so an answer given late cannot pull it back.
+Before it, `waterOutdoorHold` and `ruleWaterGreenhouse` had both held on `last_watered_on` since they were written and nothing in the product ever wrote it, so the largest family in the catalogue had no "already done" check at all: a bush bean walked alone on the app's own path was handed 58 watering cards over four and a half months and 24 of them on the morning after one was answered, and an aubergine under glass was handed 214 with 207 of them the next morning.
+Of the 204 curated stages that state `task_cadence_days`, exactly one states a single day.
+
+**`season/walk.test-helper.ts` is how a bridge is proved to be worth something.**
+It walks the committed 245 day recording twice with a diligent gardener, once with every bridge `app.tsx` mounts and once with the one under test taken out, so a count that moves between the two moved because of that bridge.
+Adding a bridge changes the other walks' numbers, which is correct and is why they are stated with the date they were measured: a card that stops coming back gives its place in the week to the work behind it.
+
 **The diary is one book for the whole garden, filed by date and never by bed or pot.**
 A plant that moves from a sill to a porch to a bed over one season would break a per-place diary into three, so the place is a line under each note and there is no per-plant view, no per-bed filter and nothing else that would turn one book into several.
 It draws that line on every entry, unlike the season sheet, because the diary card makes the place one of the four parts an entry is built from.

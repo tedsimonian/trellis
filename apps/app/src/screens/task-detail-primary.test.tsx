@@ -172,6 +172,7 @@ function handleFor(season: Season): SeasonHandle {
     observe: refuse,
     work: refuse,
     settle: refuse,
+    water: refuse,
     grow: refuse,
     refreshForecast: refuse,
     // Not refused: the day this test draws has no rebuilt plan behind it, so

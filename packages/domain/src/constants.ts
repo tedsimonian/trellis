@@ -825,6 +825,74 @@ export const REPEAT_BY_FAMILY: Readonly<Record<TaskFamily, JobRepeat>> = {
 };
 
 /**
+ * Which families mean the plant got water, which is the one declaration of it.
+ *
+ * Three of them today, and the number is the reason this is a table over the
+ * whole vocabulary rather than a list of three strings. `water.outdoor` waters a
+ * bed the rain can also reach, `water.greenhouse` waters what is under glass
+ * where rain never lands, and `water.indoor` waters a tray on a sill. Each one
+ * exists because the thing that can satisfy it is different, and a fourth will
+ * arrive for the same kind of reason.
+ *
+ * Two readers, and that is what this exists for. `plantingAfterWatering` in the
+ * engine writes `last_watered_on`, which is what `waterOutdoorHold` and
+ * `ruleWaterGreenhouse` read before they raise another card; and
+ * `apps/engine/src/read/history.ts` derives the same field on the server off
+ * `task_status_events.effective_at`. Until 21 August 2026 the server carried its
+ * own set of three strings and the app carried nothing at all, so a fourth
+ * watering family would have been added to the enumeration, given a rule and a
+ * template, and silently left out of both.
+ *
+ * A total record and not a set, so it is the compile that refuses to forget one:
+ * a value added to `data/enums/task_family.yaml` has to state whether it waters
+ * a plant before `pnpm typecheck` passes. That is the same argument
+ * `REPEAT_BY_FAMILY` above makes, and it is the only argument that holds: a set
+ * of the three that do is a set nobody is forced to revisit.
+ */
+export const WATERS_THE_PLANT_BY_FAMILY: Readonly<Record<TaskFamily, boolean>> = {
+  'water.outdoor': true,
+  'water.indoor': true,
+  'water.greenhouse': true,
+  // Everything else. A few of them involve a watering can in practice, and none
+  // of them is the job of watering: a gardener settling a transplant in has
+  // watered it, and answering that card is a statement about the move rather
+  // than about the plant's next drink. Reading it as one would let the plant go
+  // a whole cadence dry on the strength of a splash.
+  'sow.indoor': false,
+  'sow.direct': false,
+  'sow.succession': false,
+  pot_on: false,
+  harden_off: false,
+  transplant: false,
+  'frost.protect': false,
+  'heat.protect': false,
+  thin: false,
+  support: false,
+  'prune.pinch': false,
+  pollinate: false,
+  'light.adjust': false,
+  'greenhouse.condition': false,
+  'greenhouse.vent': false,
+  'greenhouse.read': false,
+  harvest: false,
+  acquire: false,
+  'observe.confirm': false,
+  end_of_life: false,
+};
+
+/**
+ * Whether finishing a job of this family means the plant was watered.
+ *
+ * The reader beside the table, so nothing outside this file indexes it by hand.
+ *
+ * @param family - The family of the job that was answered.
+ * @returns True where the answer is the plant getting water.
+ */
+export function watersThePlant(family: TaskFamily): boolean {
+  return WATERS_THE_PLANT_BY_FAMILY[family];
+}
+
+/**
  * How long "a week" is, for the budget below.
  *
  * A trailing seven days ending at the instant the pass runs, and not a calendar

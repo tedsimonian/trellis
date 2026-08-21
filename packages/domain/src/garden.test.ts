@@ -7,6 +7,7 @@ import {
   mediaForContainer,
   uniformContainerKind,
   withJobDone,
+  withWatering,
   type Planting,
 } from './garden.js';
 
@@ -286,6 +287,65 @@ describe('what the plant records about a job that only happens once', () => {
         plantings: [
           { ...barePlanting(), jobs_done: [{ template_id: 'support.stake', on: 'last Tuesday' }] },
         ],
+      }),
+    ).toThrow();
+  });
+});
+
+/**
+ * The day a plant was last watered, which is the day both watering rules count
+ * their cadence from.
+ *
+ * The opposite rule to the one above and the reason the two writers are
+ * separate: a stake going in is one act and keeps its first day, a watering is a
+ * thing that happens again and keeps its latest.
+ */
+describe('the day a plant was last watered', () => {
+  it('is absent on a plant nobody has watered', () => {
+    expect(barePlanting().last_watered_on).toBeUndefined();
+  });
+
+  it('takes the day the gardener says they watered', () => {
+    expect(withWatering(barePlanting(), '2027-07-15').last_watered_on).toBe('2027-07-15');
+  });
+
+  it('moves forward when the plant is watered again', () => {
+    const first = withWatering(barePlanting(), '2027-07-15');
+    expect(withWatering(first, '2027-07-18').last_watered_on).toBe('2027-07-18');
+  });
+
+  it('hands the same plant back for a day it already knows', () => {
+    // Object identity, because the fold above it stops a rebuild and a device
+    // write on exactly this answer. Replaying a season of waterings must cost
+    // one comparison each and not one replan each.
+    const watered = withWatering(barePlanting(), '2027-07-15');
+    expect(withWatering(watered, '2027-07-15')).toBe(watered);
+  });
+
+  it('refuses to be pulled backwards by an answer given late', () => {
+    // "I watered it on Tuesday", said on Friday, about a plant already watered
+    // on Thursday. Moving the record back to Tuesday would hand the gardener a
+    // card on Saturday for work they did two days ago.
+    const watered = withWatering(barePlanting(), '2027-07-15');
+    expect(withWatering(watered, '2027-07-13')).toBe(watered);
+  });
+
+  it('refuses a day that is not a calendar date', () => {
+    const space = outdoorSpace();
+    expect(() =>
+      gardenSpaceSchema.parse({
+        ...space,
+        containers: [
+          {
+            id: 'bed',
+            kind: 'raised_bed',
+            depth_cm: 30,
+            volume_l: 200,
+            growing_medium: 'raised_bed_mix',
+            quantity: 1,
+          },
+        ],
+        plantings: [{ ...barePlanting(), last_watered_on: 'Tuesday' }],
       }),
     ).toThrow();
   });
