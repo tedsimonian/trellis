@@ -103,7 +103,12 @@ export const SHIPPED_ENUMS: ShippedEnums = {
   heat_stress_response: ['bolt', 'flower_drop', 'poor_fruit_set'],
   humidity_band: ['dry', 'moderate', 'humid', 'avoid_high'],
   indoor_viable: ['no', 'yes', 'yes_with_grow_light'],
-  late_sowing_habit: ['counted_back_from_frost', 'none', 'not_curated'],
+  late_sowing_habit: [
+    'counted_back_from_frost',
+    'overwinters_from_autumn_sowing',
+    'none',
+    'not_curated',
+  ],
   leaf_tone: ['leaf1', 'leaf2', 'leaf3', 'leaf4'],
   lifecycle: [
     'annual',

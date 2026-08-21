@@ -400,9 +400,19 @@ describe('an outdoor bed', () => {
     // it into the ground there, so it goes to the struggles with a reason on it
     // rather than onto a list of what this bed can grow. That is finding 3 of
     // MVP walkthrough 7 and the block above measures the row it moved to.
+    //
+    // One more on each of the last three days since 22 August 2026, and it is
+    // sweet pea on every one of them. The catalogue now carries the autumn
+    // sowing that crop really has, so it is no longer silent from the day its
+    // spring band shuts; the counts were 32, 28, 22 and 5 before it, and the
+    // case below is what proves the crop that joined is real rather than
+    // merely listed.
     const counts = DAYS.map((today) => couldGrowIn('outdoor', today).length);
 
-    expect(counts).toStrictEqual([32, 28, 22, 5]);
+    expect(counts).toStrictEqual([32, 29, 23, 6]);
+    for (const today of ['2027-04-15', '2027-06-01', '2026-08-13']) {
+      expect(couldGrowIn('outdoor', today), today).toContain('sweet-pea');
+    }
   });
 
   it('still builds a sowing for every crop on it', () => {

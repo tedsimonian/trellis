@@ -25,6 +25,30 @@ values:
       percentile the frost band is already read at. Both figures are curated
       already, so the record states that the rule applies here rather than
       restating a number it can read.
+  - value: overwinters_from_autumn_sowing
+    considered_instead: counted_back_from_frost
+    why_not: >-
+      That value dates a late sowing so the crop still reaches picking before
+      the first autumn frost. An autumn sowing that overwinters is the opposite
+      claim: the seed goes in around the frost on purpose, stands through the
+      cold, and is picked the following year. Counting the record's own days to
+      maturity back from the frost puts the window in May and June, beside or
+      inside the crop's own spring band, so the product either says nothing or
+      offers a spring sowing under an autumn name. `none` fails in the other
+      direction: three extension services publish this sowing by name, so
+      refusing it would have the product contradict its own sources.
+    rationale: >-
+      There is a late sowing, it goes in in autumn, and what it is sown for is
+      the following spring. Iowa State names the cool season annuals a fall
+      planting takes and says what is planted in fall "can be left in the
+      ground through the winter months"; Clemson marks the annuals that "can be
+      sown as seed in the fall"; Georgia lists Annuals to Sow in Fall. Not one
+      of the three dates that sowing off days to maturity, because maturity is
+      not what it is racing. What has to happen before the winter is emergence,
+      so the window closes on the last day the seed can still come up before
+      the first autumn frost, which is the record's own
+      `sowing.germination_days` counted back from it. The days to maturity are
+      not read at all, which is the whole difference from the value above.
   - value: none
     rationale: >-
       There is no late sowing. Either the crop is never sown outdoors at all, so

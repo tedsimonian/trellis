@@ -1,6 +1,6 @@
 import { fieldConfidence, type CropRecord } from '@trellis/crop-schema/pure';
 
-import type { SowWindow } from './dates.js';
+import type { SowWindow, SowWindowDating } from './dates.js';
 
 /**
  * The curated fields a sowing rests on.
@@ -52,12 +52,20 @@ const MATURITY_SPAN_FIELD = `sowing.${MATURITY_SPAN_KEY}`;
  * simply states three figures instead of four, which is what the detail view's
  * own gate already allows for a figure a record does not publish.
  *
+ * **An overwintering autumn sowing neither dates itself from the span nor states
+ * it**, so it takes the same silence the band does. It is dated from the
+ * record's germination period instead, because what an autumn sowing races is
+ * emergence and not maturity, and the span it does not read is a span about a
+ * harvest in the following year. `lastSowingThatEmergesBeforeFrost` in
+ * `dates.ts` is the arithmetic and `LATE_SOW_FIELDS_BY_DATING` below is the
+ * citation that goes with it.
+ *
  * @param crop - The curated record.
  * @param window - The window the sowing falls in.
  * @returns True when the job either dates itself from the span or states it.
  */
 function citesTheSpan(crop: CropRecord, window: SowWindow): boolean {
-  if (window.countedBackFromFrost) return true;
+  if (window.dating === 'matures_before_frost') return true;
   if (crop.sowing.days_to_maturity_basis !== 'sowing') return false;
   return fieldConfidence(crop.sowing, MATURITY_SPAN_KEY) !== 'low';
 }
@@ -99,7 +107,7 @@ export function sowDirectFields(crop: CropRecord, window: SowWindow): readonly s
   return [
     ...SOW_DIRECT_FIELDS,
     ...(citesTheSpan(crop, window) ? [MATURITY_SPAN_FIELD] : []),
-    ...(window.countedBackFromFrost ? LATE_SOW_FIELDS : []),
+    ...LATE_SOW_FIELDS_BY_DATING[window.dating],
   ];
 }
 
@@ -138,6 +146,33 @@ export const SOW_DIRECT_FIELDS: readonly string[] = [
  * and a late sowing cite it twice.
  */
 const LATE_SOW_FIELDS: readonly string[] = ['sowing.late_sowing_habit', 'sowing.succession_habit'];
+
+/**
+ * The field an overwintering autumn sowing is dated from.
+ *
+ * The seed has to be up before the winter rather than picked before the frost,
+ * so the germination period is what the window's far end is counted back from
+ * and it is cited for the same reason days to maturity is cited on the countback
+ * beside it: a rule cites the fields it really used. The detail view draws no row
+ * for it, because a row is a question the design system has written and this
+ * figure has none; a path it does not draw is still a citation and still what the
+ * confidence gate reads.
+ */
+const EMERGENCE_FIELD = 'sowing.germination_days';
+
+/**
+ * What each kind of window rests on beyond the four figures every sowing states.
+ *
+ * Keyed on `SowWindowDating` rather than switched on, so a fourth way of dating
+ * a window cannot be added without an entry here. That is the same
+ * exhaustiveness the enumeration catalogue buys everywhere else: a window dated
+ * from a figure nothing cites would be a task resting on a claim no record made.
+ */
+const LATE_SOW_FIELDS_BY_DATING: Record<SowWindowDating, readonly string[]> = {
+  curated_band: [],
+  matures_before_frost: LATE_SOW_FIELDS,
+  overwinters: [...LATE_SOW_FIELDS, EMERGENCE_FIELD],
+};
 
 /**
  * The curated fields a sowing under cover rests on.

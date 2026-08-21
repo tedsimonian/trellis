@@ -494,7 +494,12 @@ export const indoorViableSchema = z.enum(INDOOR_VIABLE_VALUES);
  * belongs instead, because when a crop may be sown is agronomic advice and a beginner given the
  * wrong one loses their first crop.
  */
-export const LATE_SOWING_HABIT_VALUES = ['counted_back_from_frost', 'none', 'not_curated'] as const;
+export const LATE_SOWING_HABIT_VALUES = [
+  'counted_back_from_frost',
+  'overwinters_from_autumn_sowing',
+  'none',
+  'not_curated',
+] as const;
 
 export type LateSowingHabit = (typeof LATE_SOWING_HABIT_VALUES)[number];
 
@@ -2292,6 +2297,12 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         value: 'counted_back_from_frost',
         rationale:
           'There is a late sowing, and it is dated by counting the record\'s own `sowing.days_to_maturity` back from the first autumn frost the crop\'s frost tolerance selects. That is the rule the consulted fall gardening publications state and it is the whole of it: Iowa State says "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date", and adds that a tender crop needs longer because it will not stand a light frost, which is the percentile the frost band is already read at. Both figures are curated already, so the record states that the rule applies here rather than restating a number it can read.',
+        reserved: null,
+      },
+      {
+        value: 'overwinters_from_autumn_sowing',
+        rationale:
+          'There is a late sowing, it goes in in autumn, and what it is sown for is the following spring. Iowa State names the cool season annuals a fall planting takes and says what is planted in fall "can be left in the ground through the winter months"; Clemson marks the annuals that "can be sown as seed in the fall"; Georgia lists Annuals to Sow in Fall. Not one of the three dates that sowing off days to maturity, because maturity is not what it is racing. What has to happen before the winter is emergence, so the window closes on the last day the seed can still come up before the first autumn frost, which is the record\'s own `sowing.germination_days` counted back from it. The days to maturity are not read at all, which is the whole difference from the value above.',
         reserved: null,
       },
       {

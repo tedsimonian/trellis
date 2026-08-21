@@ -3,8 +3,9 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
-import { lastSowingThatMatures, nextSowWindow } from './dates.js';
+import { lastSowingThatMatures, nextSowWindow, outdoorSowWindows } from './dates.js';
 import { generateCandidates, type GenerationResult } from './generate.js';
+import { sowDirectFields } from './sowing-confidence.js';
 import { validateCandidates } from './validate.js';
 import {
   MINNEAPOLIS,
@@ -60,7 +61,7 @@ function overlaps(crop: CropRecord): boolean {
   const spring = nextSowWindow(crop, MINNEAPOLIS, new Date('2027-01-01T00:00:00.000Z'), band);
   if (spring === null) return false;
   const late = nextSowWindow(crop, MINNEAPOLIS, addDays(spring.closes, 1), band);
-  if (late?.countedBackFromFrost !== true) return false;
+  if (late === null || late.dating === 'curated_band') return false;
   return late.opens.getTime() < spring.closes.getTime();
 }
 
@@ -406,6 +407,70 @@ describe('which crops have a late sowing at all', () => {
     expect(
       nextSowWindow(zinnia, MINNEAPOLIS, new Date('2027-07-01T00:00:00.000Z'), bandOf(zinnia)),
     ).not.toBeNull();
+  });
+});
+
+describe('a crop whose autumn sowing overwinters', () => {
+  it('is given an autumn window, dated by emergence rather than by picking', () => {
+    // Sweet pea, and the first record in the catalogue to answer
+    // `overwinters_from_autumn_sowing`. Three extension services publish an
+    // autumn sowing for this crop and all three describe plants left in the
+    // ground through the winter, so the sowing is not racing the frost to a
+    // harvest: it is racing it to a seedling.
+    //
+    // The window that gave is 2 to 23 September in Minneapolis, which is
+    // Cornell's slow end of germination, 21 days, counted back from the first
+    // autumn frost on 14 October. Iowa State dates the same fall planting for
+    // this group to mid to late September in Iowa, which is the check on it.
+    //
+    // Before the vocabulary could hold the claim the record read `not_curated`
+    // and the engine counted 120 days to bloom back from that frost instead,
+    // which put the "late" window at 26 May to 16 June: a spring sowing under
+    // an autumn name, dated off a figure written for the Arizona low desert.
+    const sweetPea = crops.get('sweet-pea');
+    if (sweetPea === undefined) throw new Error('The curated set has no sweet pea.');
+    const windows = outdoorSowWindows(sweetPea, MINNEAPOLIS, 2027, bandOf(sweetPea));
+
+    expect(
+      windows.map((window) => `${formatIsoDate(window.opens)}..${formatIsoDate(window.closes)}`),
+    ).toStrictEqual(['2027-03-24..2027-03-31', '2027-09-02..2027-09-23']);
+    expect(windows.at(-1)?.dating).toBe('overwinters');
+  });
+
+  it('rests on the germination period and never on the days to maturity', () => {
+    // The mechanism behind the sowing rather than its dates. `validateCandidates`
+    // refuses a candidate citing a field the record marks low, and sweet pea
+    // marks its days to maturity low and still does, so this window can only
+    // exist because it is dated from a different figure. A rule cites what it
+    // used, so the citation is where that is provable.
+    const sweetPea = crops.get('sweet-pea');
+    if (sweetPea === undefined) throw new Error('The curated set has no sweet pea.');
+    const late = nextSowWindow(
+      sweetPea,
+      MINNEAPOLIS,
+      new Date('2027-09-10T00:00:00.000Z'),
+      bandOf(sweetPea),
+    );
+    if (late === null) throw new Error('Sweet pea has no sowing window left on 10 September.');
+    const fields = sowDirectFields(sweetPea, late);
+
+    expect(fields).toContain('sowing.germination_days');
+    expect(fields).toContain('sowing.late_sowing_habit');
+    expect(fields).not.toContain('sowing.days_to_maturity');
+  });
+
+  it('goes back to the countback the moment the record stops claiming it', () => {
+    // The same record with one field changed and nothing else, which is how the
+    // rest of this file proves the engine reads the catalogue rather than
+    // deciding for itself. `not_curated` is what sweet pea said until 22 August
+    // 2026, and it is the derivation the enumeration keeps visible.
+    const sweetPea = crops.get('sweet-pea');
+    if (sweetPea === undefined) throw new Error('The curated set has no sweet pea.');
+    const derived = withHabit(sweetPea, 'not_curated');
+    const windows = outdoorSowWindows(derived, MINNEAPOLIS, 2027, bandOf(derived));
+
+    expect(formatIsoDate(windows.at(-1)?.closes ?? new Date(0))).toBe('2027-06-16');
+    expect(windows.at(-1)?.dating).toBe('matures_before_frost');
   });
 });
 

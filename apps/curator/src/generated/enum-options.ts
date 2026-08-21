@@ -1191,6 +1191,13 @@ export const ENUM_OPTIONS: Readonly<Record<string, EnumOptionGroup>> = {
         reserved: null,
       },
       {
+        value: 'overwinters_from_autumn_sowing',
+        label: 'overwinters_from_autumn_sowing',
+        rationale:
+          'There is a late sowing, it goes in in autumn, and what it is sown for is the following spring. Iowa State names the cool season annuals a fall planting takes and says what is planted in fall "can be left in the ground through the winter months"; Clemson marks the annuals that "can be sown as seed in the fall"; Georgia lists Annuals to Sow in Fall. Not one of the three dates that sowing off days to maturity, because maturity is not what it is racing. What has to happen before the winter is emergence, so the window closes on the last day the seed can still come up before the first autumn frost, which is the record\'s own `sowing.germination_days` counted back from it. The days to maturity are not read at all, which is the whole difference from the value above.',
+        reserved: null,
+      },
+      {
         value: 'none',
         label: 'none',
         rationale:

@@ -44,6 +44,36 @@ const SOW_DIRECT_CARD_MAX_DAYS = WINDOW_BOUNDS_BY_FAMILY['sow.direct'].maxHours 
  * not sow on.
  */
 
+/**
+ * Which figure dated a sowing window.
+ *
+ * Every reader of a window branches on this and on nothing else, because the
+ * three are dated from three different curated figures and therefore rest on
+ * three different claims. It replaced a `countedBackFromFrost` boolean on
+ * 22 August 2026, when the third answer arrived: two of these are late windows
+ * anchored on the first autumn frost, so a boolean saying "counted back from the
+ * frost" could no longer tell them apart.
+ */
+export type SowWindowDating =
+  /** The record's own offset from the last spring frost, which is the curated band. */
+  | 'curated_band'
+  /**
+   * The record's own days to maturity, counted back from the first autumn frost.
+   *
+   * The late window of a crop whose second sowing is meant to be picked in the
+   * same year it goes in. It is dated by the span, so it cites it whatever the
+   * record says about its confidence.
+   */
+  | 'matures_before_frost'
+  /**
+   * The record's own germination period, counted back from the first autumn frost.
+   *
+   * The late window of a crop whose autumn sowing overwinters. What it races is
+   * emergence rather than maturity, so the days to maturity are not read at all
+   * and a record marking them low does not silence it.
+   */
+  | 'overwinters';
+
 /** One outdoor sowing window, and which of the two ends of the year it came from. */
 export interface SowWindow {
   readonly opens: Date;
@@ -51,15 +81,16 @@ export interface SowWindow {
   /** True when the safety asymmetry moved the opening date to the ninth-in-ten frost date. */
   readonly lateAnchored: boolean;
   /**
-   * True for the late window, which is dated from the first autumn frost.
+   * Which figure dated this window, which is what every other reader branches on.
    *
    * Not the same claim as `lateAnchored` above, which is about the spring end of
    * the year: that one says the opening of the curated band was held back to the
    * ninetieth percentile last frost, and it is false on every window this one is
-   * true for. This one says which window a sowing falls in, and the justification
-   * reads it so a late sowing cites the record's own claim that it has one.
+   * a late answer for. This one says which window a sowing falls in, and the
+   * justification reads it so a late sowing cites the record's own claim that it
+   * has one.
    */
-  readonly countedBackFromFrost: boolean;
+  readonly dating: SowWindowDating;
 }
 
 /**
@@ -88,7 +119,7 @@ function frostAnchoredWindow(
     opens: dateFromLastFrost(climate, year, weeks.min, tolerance),
     closes: dateFromLastFrost(climate, year, weeks.max, tolerance),
     lateAnchored: usedLateFrostAnchor(climate, year, weeks.min, tolerance),
-    countedBackFromFrost: false,
+    dating: 'curated_band',
   };
 }
 
@@ -187,10 +218,85 @@ export function outdoorSowWindows(
   weeks: CuratedRange,
 ): readonly SowWindow[] {
   const spring = frostAnchoredWindow(crop, climate, year, weeks);
-  if (crop.sowing.late_sowing_habit === 'none') return [spring];
-  const last = lastSowingThatMatures(crop, climate, year);
-  if (last === null || last.getTime() <= spring.closes.getTime()) return [spring];
-  return [spring, lateWindowEndingOn(crop, spring, last)];
+  const late = lastLateSowing(crop, climate, year);
+  if (late === null || late.on.getTime() <= spring.closes.getTime()) return [spring];
+  return [spring, lateWindowEndingOn(crop, spring, late)];
+}
+
+/** The last day a late sowing of this crop goes in, and which figure said so. */
+interface LateSowingEnd {
+  readonly on: Date;
+  readonly dating: SowWindowDating;
+}
+
+/**
+ * The end of the crop's late window, or null where the record states none.
+ *
+ * The one place `sowing.late_sowing_habit` is turned into a date, so the two
+ * habits that claim a late sowing cannot come to be dated in two different files.
+ * They are dated from different figures because they are different claims:
+ *
+ * - `counted_back_from_frost` is a sowing meant to be picked in the year it goes
+ *   in, so what shuts it is the last day the crop still reaches picking.
+ * - `overwinters_from_autumn_sowing` is a sowing meant to stand through the
+ *   winter, so maturity is not what it is racing and reading days to maturity
+ *   would date it by the wrong thing. `lastSowingThatEmergesBeforeFrost` is the
+ *   figure it is dated by instead, and the enumeration's own rationale is where
+ *   the three publications behind that reading are named.
+ *
+ * A record that has not been curated for the field at all keeps the countback,
+ * which is the fallback the enumeration's `not_curated` value exists to make
+ * visible.
+ *
+ * @param crop - The curated record.
+ * @param climate - The cell being planned against, guard already applied.
+ * @param year - The season being planned.
+ * @returns The end of the late window, or null where the record supports none.
+ */
+function lastLateSowing(
+  crop: CropRecord,
+  climate: ClimateCell,
+  year: number,
+): LateSowingEnd | null {
+  const habit = crop.sowing.late_sowing_habit;
+  if (habit === 'none') return null;
+  if (habit === 'overwinters_from_autumn_sowing') {
+    return { on: lastSowingThatEmergesBeforeFrost(crop, climate, year), dating: 'overwinters' };
+  }
+  const matures = lastSowingThatMatures(crop, climate, year);
+  return matures === null ? null : { on: matures, dating: 'matures_before_frost' };
+}
+
+/**
+ * The last day an overwintering sowing can go in and still come up before winter.
+ *
+ * **Emergence rather than maturity, which is the whole of what this habit
+ * changes.** An autumn sowing that overwinters is not racing the frost to a
+ * harvest; it is racing it to a seedling, and every source behind the value says
+ * so by describing plants left in the ground through the winter. So the figure
+ * counted back is the record's own germination period, taken at its slow end
+ * because a seed sown into cooling soil is the slow case, and the anchor is the
+ * same first autumn frost every other late date is read off. The crop's own
+ * frost tolerance still selects the percentile, so a crop a frost kills is
+ * planned against the early end of the band here exactly as it is everywhere.
+ *
+ * The record's `sowing.days_to_maturity` is not read at all, which is what lets
+ * this window exist on a record that marks that figure low. A window dated off a
+ * figure the curator will not stand behind is what `sowing-confidence.ts`
+ * silences, and this one is not dated off it.
+ *
+ * @param crop - The curated record.
+ * @param climate - The cell being planned against, guard already applied.
+ * @param year - The season being planned.
+ * @returns The day, which every record supports because the schema requires the figure.
+ */
+function lastSowingThatEmergesBeforeFrost(
+  crop: CropRecord,
+  climate: ClimateCell,
+  year: number,
+): Date {
+  const frost = dateOfFirstAutumnFrost(climate, year, crop.suitability.frost_tolerance);
+  return addDays(frost, -crop.sowing.germination_days.max);
 }
 
 /**
@@ -205,17 +311,17 @@ export function outdoorSowWindows(
  *
  * @param crop - The curated record, which says how often this crop is sown.
  * @param spring - The curated band for the same crop and year.
- * @param last - The last day a sowing still reaches picking.
+ * @param late - The last day a late sowing goes in, and which figure said so.
  * @returns The late window.
  */
-function lateWindowEndingOn(crop: CropRecord, spring: SowWindow, last: Date): SowWindow {
+function lateWindowEndingOn(crop: CropRecord, spring: SowWindow, late: LateSowingEnd): SowWindow {
   return {
-    opens: lateWindowOpens(crop, spring, last),
-    closes: last,
+    opens: lateWindowOpens(crop, spring, late.on),
+    closes: late.on,
     // The safety asymmetry is a spring anchor. Nothing about a date counted back
     // from the autumn frost was moved by it.
     lateAnchored: false,
-    countedBackFromFrost: true,
+    dating: late.dating,
   };
 }
 
@@ -291,10 +397,11 @@ export function nextSowWindow(
  * gardener's crop is not being offered names a date rather than a season.
  *
  * **The whole window rather than its closing day**, as of 21 August 2026,
- * because the day alone does not say what shut it. `countedBackFromFrost` is the
+ * because the day alone does not say what shut it. `SowWindow.dating` is the
  * difference and it changes the sentence: a late window really did end where the
- * frost left no time to reach picking, and a crop whose record states no late
- * sowing simply ran out of the band its own sources publish. Cantaloupe is the
+ * frost left no time to reach picking, an overwintering one ended where the seed
+ * could no longer come up before the cold, and a crop whose record states no
+ * late sowing simply ran out of the band its own sources publish. Cantaloupe is the
  * second of those and was told the first: its band shuts on 5 May, its own frost
  * countback allows a sowing to 2 July, and the held reason blamed a frost eight
  * weeks after the real deadline.
