@@ -121,16 +121,38 @@ const DIARY_TITLE_FOOT = 68;
 const TASK_DETAIL_INSTRUCTION_TOP = 164;
 
 /**
- * The window bar's own fill, on the task detail screen.
+ * **There is no entry over the window bar's fill, and there must not be one.**
  *
- * The bar is in the same place on both sides and its two hairlines agree to the
- * pixel, so only what is painted between them is excused. Measured on
- * 2026-08-14 in both palettes: the hairlines are rows 127 and 140 and both
- * sides draw them in `border.hairline`, which leaves the twelve rows between
- * them. The track itself is `layout.windowBarTrack`, which is those twelve rows
- * and the two hairlines.
+ * Two were here until 2026-08-22, one on each of the two task detail surfaces,
+ * excusing rows 128 to 140 between the bar's two hairlines. They were written
+ * when the sowing fixture landed and they said something true: the fixture
+ * opens an eight-day window and the drawing a fifteen-day one, so the notch
+ * stands at a different share along the track.
+ *
+ * What they could not say is that the app's share is not a fixed drawing. The
+ * fixture pins the day to `HARNESS_TODAY`, but `instantWithinDay` in
+ * `apps/app/src/day/calendar.ts` carries the phone's own time of day onto that
+ * day, so the notch walks along the track through the local day: measured on
+ * this fixture, the share runs 0.125 just after local midnight to 0.245 just
+ * before the next one, and it crosses the drawing's own 0.133 at about 01:35.
+ * Read off the captures of 2026-08-22, the track is x 20 to 390 and the
+ * drawing's notch is fixed at x 73, so the app's stands anywhere from x 66 to
+ * x 111 depending on the hour the shutter goes.
+ *
+ * That made the whole run's exit code a function of the clock. `staleEntries`
+ * in `compare.ts` reports an entry that excuses a region the two sides now
+ * agree about, and in the small hours these two regions did agree: the same
+ * commit and the same register exited 1 at 00:17 here and 0 on the afternoon
+ * run of 21 August, and neither outcome said anything about the app. The guard
+ * was doing exactly what it is documented to do, so the entries are what had to
+ * go.
+ *
+ * Both sides draw one growth-green track between two hairlines that agree to
+ * the pixel, which is what the sowing fixture landed for, and what is left is a
+ * notch a few pixels apart. That is now judged with the rest of the picture
+ * rather than excused; the register printed the band as one percent of it. An
+ * entry put back over this band would arm the same clock again.
  */
-const WINDOW_BAR_FILL = band(128, 140);
 
 /**
  * The first row below the shortlist's own title.
@@ -321,21 +343,9 @@ export const DIVERGENCES: readonly Divergence[] = [
     authority: { pullRequest: SOWING_FIXTURE_PULL_REQUEST },
   },
   {
-    surface: 'task-detail',
-    says: 'The bar between its two hairlines is one growth-green track on both sides, with the notch at a different place along it: the fixture opens an eight-day window and stands two days into it, and the drawing opens a fifteen-day one and stands two days into that. So the hatch behind the notch is a different length and the solid part ahead of it is too, which is the bar saying what each side asked it to say.',
-    region: WINDOW_BAR_FILL,
-    authority: { pullRequest: SOWING_FIXTURE_PULL_REQUEST },
-  },
-  {
     surface: 'task-detail-expanded',
     says: "The same screen with both disclosures open, so the same sentence covers it: each side writes its own instruction, its own three or four figures and its own two answers, and the app's stand a row higher for the figure it does not publish.",
     region: band(TASK_DETAIL_INSTRUCTION_TOP, DEVICE_HEIGHT),
-    authority: { pullRequest: SOWING_FIXTURE_PULL_REQUEST },
-  },
-  {
-    surface: 'task-detail-expanded',
-    says: 'The same window bar, with the notch at a different place along it for the same reason: the two windows are eight days and fifteen.',
-    region: WINDOW_BAR_FILL,
     authority: { pullRequest: SOWING_FIXTURE_PULL_REQUEST },
   },
   {
