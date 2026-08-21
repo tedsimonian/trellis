@@ -322,11 +322,21 @@ function rejectForSettled(context: GenerationContext, candidate: TaskCandidate):
  *
  * The subject and not the planting, because a job is not always about one plant.
  * `jobSubjectKey` reads `JOB_SUBJECT_BY_FAMILY` and answers the plant for every
- * family but the two weather interrupts, where it answers the crop in the
- * container: one sheet of shade cloth is one job however many sowings of that
- * crop are standing under it, and the plant the card happens to name can change
- * as one batch finishes and the next comes up. Keying on the plant let that
- * change raise a second card for cover that was already up.
+ * family but four, where it answers the crop in the container. One sheet of
+ * shade cloth is one job however many sowings of that crop are standing under
+ * it, and the plant the card happens to name can change as one batch finishes
+ * and the next comes up. Keying on the plant let that change raise a second card
+ * for cover that was already up.
+ *
+ * The three watering families joined them on 21 August 2026, and this check is
+ * what settles the morning. A watering card states a depth over a container, so
+ * two sowings of radish in one raised bed both due on one morning are one act
+ * and the engine raised a card for each: identical in headline and body, on
+ * three mornings of a thirty-minute season and seven of an hour-plus one. The
+ * second is refused here rather than never generated, because the depth is read
+ * off the speaker's own stage and there is no group-level figure to build; what
+ * the group decides is whether the bed is already wet, and `daysSinceWatering`
+ * in the generator is that half.
  */
 function rejectForDuplicate(
   context: GenerationContext,

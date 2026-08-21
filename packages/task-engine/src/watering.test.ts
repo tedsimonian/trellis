@@ -11,7 +11,7 @@ import type { GenerationContext } from './context.js';
 import { contextAt, planting } from './fixtures.test-helper.js';
 import { generateCandidates } from './generate.js';
 import { validateCandidates } from './validate.js';
-import { plantingAfterWatering } from './watering.js';
+import { lastWateredAcross, plantingAfterWatering } from './watering.js';
 
 /**
  * A plant that has just been watered, and the card that does not come back.
@@ -129,6 +129,36 @@ describe('what the plant records about a watering', () => {
   });
 });
 
+describe('the day the water last went over a bed', () => {
+  it('is the most recent day any plant of the group carries', () => {
+    // The latest and not the earliest, because the question the hold asks is
+    // how long it has been. `shadeStandingUntil` takes the furthest day one
+    // field along, for the same reason.
+    expect(
+      lastWateredAcross([
+        thirstyTomato({ id: 'a', last_watered_on: FOUR_DAYS_AGO }),
+        thirstyTomato({ id: 'b', last_watered_on: YESTERDAY }),
+      ]),
+    ).toBe(YESTERDAY);
+  });
+
+  it('reads past a plant nobody has said anything about', () => {
+    // A batch sown into the bed after it was watered carries no day of its own
+    // and must not pull the group's answer back to nothing.
+    expect(
+      lastWateredAcross([
+        thirstyTomato({ id: 'a' }),
+        thirstyTomato({ id: 'b', last_watered_on: YESTERDAY }),
+      ]),
+    ).toBe(YESTERDAY);
+  });
+
+  it('is null where nobody has said anything at all', () => {
+    expect(lastWateredAcross([thirstyTomato()])).toBeNull();
+    expect(lastWateredAcross([])).toBeNull();
+  });
+});
+
 describe('a plant the gardener has just watered', () => {
   it('is asked for water while nobody has said anything', async () => {
     const context = await contextAt(MIDSUMMER, [thirstyTomato()]);
@@ -158,19 +188,42 @@ describe('a plant the gardener has just watered', () => {
     expect(water?.reason).toContain(`every ${String(TOMATO_CADENCE_DAYS)} days`);
   });
 
-  it('says nothing about the plant beside it', async () => {
-    // The record sits on the planting, so one watered tomato settles nothing
-    // about the second one in the same bed. Read off what the rule generated
-    // rather than off what was released, because the per-day cap binds on a bed
-    // carrying two tomatoes and would refuse the second job for a reason of its
-    // own. That is the same reading `once.test.ts` takes of the same shape.
+  it('settles the plant beside it, because the water went over the bed', async () => {
+    // The answer is written to the plant the card named and read back across
+    // every plant of that crop in that container, which is `lastWateredAcross`.
+    // Reading the named plant alone is what would hand the bed a card for the
+    // second sowing the morning after it was watered for the first. Read off
+    // what the rule generated rather than off what was released, because the
+    // per-day cap binds on a bed carrying two tomatoes and would refuse a job
+    // for a reason of its own. That is the same reading `once.test.ts` takes of
+    // the same shape.
     const watered = plantingAfterWatering(thirstyTomato(), 'water.outdoor', YESTERDAY);
     const context = await contextAt(MIDSUMMER, [watered, thirstyTomato({ id: 'p-tomato-2' })]);
     const { candidates, held } = generateCandidates(context);
-    expect(
-      candidates.filter((one) => one.family === 'water.outdoor').map((one) => one.planting_id),
-    ).toStrictEqual(['p-tomato-2']);
-    expect(held.filter((one) => one.family === 'water.outdoor')).toHaveLength(1);
+    expect(candidates.filter((one) => one.family === 'water.outdoor')).toStrictEqual([]);
+    expect(held.filter((one) => one.family === 'water.outdoor')).toHaveLength(2);
+  });
+
+  it('is one card over the bed and never one for each plant standing in it', async () => {
+    // Walkthrough 10's finding 2. Two sowings of radish in one raised bed were
+    // handed two cards identical in headline and body on the same morning: the
+    // card states a depth of water over the container, so doing it once covers
+    // both and a second card asks for twice what the record says the crop
+    // wants. The second is refused as the job the first already is, before the
+    // caps are consulted, so it costs the day nothing.
+    const context = await contextAt(MIDSUMMER, [
+      thirstyTomato(),
+      thirstyTomato({ id: 'p-tomato-2' }),
+    ]);
+    const { candidates } = generateCandidates(context);
+    const water = validateCandidates(context, candidates).judged.filter(
+      (one) => one.candidate.family === 'water.outdoor',
+    );
+
+    expect(water.filter((one) => one.status === 'validated')).toHaveLength(1);
+    expect(water.find((one) => one.status === 'rejected')?.reason).toContain(
+      'already produced a water.outdoor task',
+    );
   });
 
   it('leaves the picking alone, because picking is not watering', async () => {

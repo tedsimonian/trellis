@@ -64,8 +64,9 @@ import {
 } from './dates.js';
 import { dateOfFirstAutumnFrost } from './frost-anchor.js';
 import { acquireRuleId } from './supply.js';
-import { coverGroupKey } from './subject.js';
+import { cropInContainerKey, plantingsOfTheCropInTheContainer } from './subject.js';
 import { shadeStandingUntil } from './shade.js';
+import { lastWateredAcross } from './watering.js';
 import {
   hardeningChain,
   hardeningSchedule,
@@ -1576,22 +1577,47 @@ function waterFacts(
 }
 
 /**
+ * How long since the water last went over this crop in this container, or null
+ * where nobody has said.
+ *
+ * The group and not the one plant the rule is walking, because a watering card
+ * asks for a depth of water over a container and answering it wets every plant
+ * of that crop standing in it. `lastWateredAcross` is that reading and
+ * `JOB_SUBJECT_BY_FAMILY` is what says the job has that grain; the answer is
+ * written to the plant the card named and read back across the whole group,
+ * which is the shape `shadeStandingUntil` already takes one field along.
+ *
+ * Reading the named plant alone is what let a bed holding two sowings of radish
+ * be handed a second card for the sowing the first card did not name. Two
+ * identical cards on one morning is how it showed up first; a card every morning
+ * is what it would have become the moment either of them was grouped without the
+ * other.
+ *
+ * @param context - The assembled context, for the space and the day.
+ * @param planting - Any plant of the group, which is what names it.
+ * @returns Whole days since the last watering anyone recorded, or null.
+ */
+function daysSinceWatering(context: GenerationContext, planting: Planting): number | null {
+  const on = lastWateredAcross(plantingsOfTheCropInTheContainer(context.space, planting.id));
+  if (on === null) return null;
+  return differenceInDays(parseIsoDate(on), context.at);
+}
+
+/**
  * Why watering is not wanted today, or null when it is.
  *
- * Two answers, and rain is the second because the first is about this planting
- * and the second is about the week. Rain auto-satisfies rather than cancels,
- * per plan 5.4.
+ * Two answers, and rain is the second because the first is about this bed and
+ * the second is about the week. Rain auto-satisfies rather than cancels, per
+ * plan 5.4.
  */
 function waterOutdoorHold(
   context: GenerationContext,
   planting: Planting,
   facts: WaterFacts,
 ): string | null {
-  if (planting.last_watered_on !== undefined) {
-    const since = differenceInDays(parseIsoDate(planting.last_watered_on), context.at);
-    if (since < facts.cadence) {
-      return `it was watered ${String(since)} days ago and this stage wants water every ${String(facts.cadence)} days`;
-    }
+  const since = daysSinceWatering(context, planting);
+  if (since !== null && since < facts.cadence) {
+    return `these plants were watered ${String(since)} days ago and this stage wants water every ${String(facts.cadence)} days`;
   }
   if (facts.rainMm >= facts.needOverCadence) {
     return `${stated(context, facts.rainMm, 'mm')} of rain is forecast over the next ${String(facts.cadence)} days, which covers the ${stated(context, facts.needOverCadence, 'mm')} this crop needs`;
@@ -1855,9 +1881,9 @@ function facesTheNight(context: GenerationContext, item: ResolvedPlanting): bool
  * The plantings of one space, grouped as the two weather interrupts speak for
  * them: one group per crop per container.
  *
- * `coverGroupKey` in `subject.ts` is the grouping rule and says why the crop is
- * half of it. This is the forward reading of it; the validator reads the same
- * rule backward when it decides whether a card is already open.
+ * `cropInContainerKey` in `subject.ts` is the grouping rule and says why the
+ * crop is half of it. This is the forward reading of it; the validator reads the
+ * same rule backward when it decides whether a card is already open.
  *
  * @param items - Every planting paired with its crop record, in the space's own
  *        order, which is what keeps the plant that speaks for a group stable.
@@ -1866,7 +1892,7 @@ function facesTheNight(context: GenerationContext, item: ResolvedPlanting): bool
 function coverGroups(items: readonly ResolvedPlanting[]): readonly (readonly ResolvedPlanting[])[] {
   const groups = new Map<string, ResolvedPlanting[]>();
   for (const item of items) {
-    const key = coverGroupKey(item.planting);
+    const key = cropInContainerKey(item.planting);
     const group = groups.get(key) ?? [];
     group.push(item);
     groups.set(key, group);
@@ -2557,17 +2583,11 @@ function ruleWaterGreenhouse(builder: Builder, item: ResolvedPlanting): void {
       builder,
       'water.greenhouse',
       item,
-      `it was watered ${String(since)} days ago and this stage wants water every ${String(facts.cadence)} days`,
+      `these plants were watered ${String(since)} days ago and this stage wants water every ${String(facts.cadence)} days`,
     );
     return;
   }
   pushWaterGreenhouse(builder, item, facts);
-}
-
-/** How long since this planting was last watered, or null when nobody has said. */
-function daysSinceWatering(context: GenerationContext, planting: Planting): number | null {
-  if (planting.last_watered_on === undefined) return null;
-  return differenceInDays(parseIsoDate(planting.last_watered_on), context.at);
 }
 
 /** Emits the under-glass watering task, which states no interior figure. */

@@ -57,3 +57,29 @@ export function plantingAfterWatering(
   if (!watersThePlant(family)) return planting;
   return withWatering(planting, on);
 }
+
+/**
+ * The day the water last went over a group of plants, or null where nobody has
+ * said.
+ *
+ * Read across the whole group rather than off one plant, because the water is
+ * one soaking of one bed and `JOB_SUBJECT_BY_FAMILY` says so. That is also what
+ * lets the answer be written to the one plant the card named: a batch sown into
+ * the same bed a week later reads the bed's own last watering without anything
+ * having had to reach forward and write to it.
+ *
+ * The latest day rather than the earliest, because the question the hold asks is
+ * how long it has been. The exact twin of `shadeStandingUntil` beside it, which
+ * takes the furthest day for the same reason one field along.
+ *
+ * @param plantings - Every plant of one crop in one container.
+ * @returns The most recent day any of them was watered, or null.
+ */
+export function lastWateredAcross(plantings: readonly Planting[]): string | null {
+  let latest: string | null = null;
+  for (const planting of plantings) {
+    const on = planting.last_watered_on;
+    if (on !== undefined && (latest === null || on > latest)) latest = on;
+  }
+  return latest;
+}

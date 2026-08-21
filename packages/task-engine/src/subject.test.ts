@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { coverGroupKey, jobSubjectKey, plantingsUnderOneCover } from './subject.js';
+import { cropInContainerKey, jobSubjectKey, plantingsOfTheCropInTheContainer } from './subject.js';
 import { outdoorSpaceNamed, planting } from './fixtures.test-helper.js';
 
 /**
@@ -24,13 +24,13 @@ function garden() {
   ]);
 }
 
-describe('the key plants under one cover share', () => {
+describe('the key plants sharing one job over a container share', () => {
   it('is the container and the crop together', () => {
     const [april, may, pot, basil] = garden().plantings;
 
-    expect(coverGroupKey(april!)).toBe(coverGroupKey(may!));
-    expect(coverGroupKey(april!)).not.toBe(coverGroupKey(pot!));
-    expect(coverGroupKey(april!)).not.toBe(coverGroupKey(basil!));
+    expect(cropInContainerKey(april!)).toBe(cropInContainerKey(may!));
+    expect(cropInContainerKey(april!)).not.toBe(cropInContainerKey(pot!));
+    expect(cropInContainerKey(april!)).not.toBe(cropInContainerKey(basil!));
   });
 });
 
@@ -38,14 +38,20 @@ describe('what one job is about', () => {
   it('is the plant for a family that speaks for one plant', () => {
     const space = garden();
 
-    expect(jobSubjectKey(space, 'radish-april', 'water.outdoor')).toBe('radish-april');
-    expect(jobSubjectKey(space, 'radish-may', 'water.outdoor')).toBe('radish-may');
+    expect(jobSubjectKey(space, 'radish-april', 'harvest')).toBe('radish-april');
+    expect(jobSubjectKey(space, 'radish-may', 'harvest')).toBe('radish-may');
   });
 
-  it('is the crop in the container for the two weather interrupts', () => {
+  it('is the crop in the container for the two weather interrupts and the three waterings', () => {
     const space = garden();
 
-    for (const family of ['heat.protect', 'frost.protect'] as const) {
+    for (const family of [
+      'heat.protect',
+      'frost.protect',
+      'water.outdoor',
+      'water.indoor',
+      'water.greenhouse',
+    ] as const) {
       expect(jobSubjectKey(space, 'radish-april', family)).toBe(
         jobSubjectKey(space, 'radish-may', family),
       );
@@ -68,14 +74,14 @@ describe('what one job is about', () => {
   });
 });
 
-describe('every plant one cover job speaks for', () => {
+describe('every plant one job over a container speaks for', () => {
   it('is every plant of that crop in that container', () => {
-    const covered = plantingsUnderOneCover(garden(), 'radish-april').map((one) => one.id);
+    const covered = plantingsOfTheCropInTheContainer(garden(), 'radish-april').map((one) => one.id);
 
     expect(covered).toEqual(['radish-april', 'radish-may']);
   });
 
   it('is nothing at all where the space does not hold the plant named', () => {
-    expect(plantingsUnderOneCover(garden(), 'gone')).toEqual([]);
+    expect(plantingsOfTheCropInTheContainer(garden(), 'gone')).toEqual([]);
   });
 });

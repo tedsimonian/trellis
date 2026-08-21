@@ -25,6 +25,14 @@ import { completions, type AnswerLog } from '../record/answers';
  * crops the shortlist offers a Minneapolis gardener on an hour-plus week, 41 of
  * 297 cards were this.
  *
+ * **Written to the one plant the card named, and read back across the bed.**
+ * A watering card asks for a depth of water over a container, so it speaks for
+ * every plant of that crop standing in it; `lastWateredAcross` in the engine is
+ * the reading and `JOB_SUBJECT_BY_FAMILY` is what says the job has that grain.
+ * Writing the named plant is enough, and a batch sown into the same bed a week
+ * later reads what the bed already carries without anything reaching forward.
+ * That is the shape `season/shaded.ts` beside this one already takes.
+ *
  * **Two differences from `season/once.ts`, which is otherwise this file's
  * twin.**
  *
@@ -50,7 +58,7 @@ import { completions, type AnswerLog } from '../record/answers';
 export interface Watering {
   /** The space the plant stands in, which is what the fold walks. */
   readonly spaceId: string;
-  /** The one plant that was watered, and never a group. */
+  /** The one plant the card named, and never the whole bed it spoke for. */
   readonly plantingId: string;
   /**
    * Which kind of watering it was, carried rather than assumed.
