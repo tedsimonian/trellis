@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
+import type { Season } from '../day/season';
 import { METRIC, candidateOf, seasonOf } from '../day/season.test-helper';
-import { SEEDED_SPACE } from '../garden/garden.test-helper';
+import { SEEDED_SPACE, gardenSpaceOf } from '../garden/garden.test-helper';
 import { SECOND_BED, secondBed } from '../season/season.test-helper';
 import { stamp, type AnswerLog } from '../record/answers';
-import { bookChrome, bookRows, type DiaryEntry, type DiaryRow } from './book';
+import {
+  bookChrome,
+  bookRows,
+  type DiaryEntry,
+  type DiaryFailureEntry,
+  type DiaryRow,
+} from './book';
 
 /**
  * One book for the whole garden, filed by date.
@@ -202,16 +209,17 @@ describe('the book', () => {
   });
 });
 
-describe('the two rows the book cannot fill yet', () => {
+describe('the rows the book cannot fill yet', () => {
   /** Both entries the season can produce, which is every entry there is. */
   const BOTH = [done('job-basil', '2026-07-31'), done('job-tomato', '2026-08-11')];
 
   it('writes every answered job as a record and never in the second voice', () => {
     const rows = bookRows(SEASON, BOTH, '2026-08-12', METRIC);
 
-    // The failure entry needs two things this build has neither of: a
-    // `diary_entries` row saying an assumption was made, and a template written
-    // in that voice carrying the rule that changed. See `CHANGED_RULES`.
+    // A job going wrong is still unrecorded: it needs a `diary_entries` row
+    // saying an assumption was made, and a template written in that voice
+    // carrying the rule that changed. See `CHANGED_RULES`. A plant coming to
+    // nothing is a different fact and is filed below.
     expect(rows.filter((row) => row.kind === 'failure')).toEqual([]);
     expect(entriesOf(rows)).toHaveLength(BOTH.length);
   });
@@ -222,6 +230,100 @@ describe('the two rows the book cannot fill yet', () => {
     // `planting_stage_events` is what decides one, and the app carries a stage
     // snapshot rather than the transitions. See `FIRSTS_OF_THE_YEAR`.
     expect(entriesOf(rows).map((entry) => entry.firstOfYear)).toEqual([false, false]);
+  });
+});
+
+/**
+ * A bed the season ended twice over: one plant picked, one that came to nothing.
+ *
+ * Both are terminal and the drawing draws them identically, which is the whole
+ * reason the book has to tell them apart. Neither of them is a job, so no answer
+ * in the log can release either.
+ */
+const ENDED_BED = gardenSpaceOf({
+  id: 'space-ended',
+  name: 'The long bed',
+  containers: [{ id: 'bed' }],
+  plantings: [
+    {
+      id: 'picked',
+      container: 'bed',
+      crop: 'radish',
+      status: 'harvested',
+      stage: 'harvest',
+      startedOn: '2026-08-20',
+    },
+    {
+      id: 'came-to-nothing',
+      container: 'bed',
+      crop: 'basil',
+      status: 'failed',
+      stage: 'seedling',
+      startedOn: '2026-09-01',
+    },
+  ],
+});
+
+/** The same season, standing on that bed rather than on the seeded one. */
+const ENDED: Season = { ...SEASON, spaces: [ENDED_BED] };
+
+/** The second-voice rows a book holds, which is what every test below counts. */
+function failuresOf(rows: readonly DiaryRow[]): readonly DiaryFailureEntry[] {
+  return rows.filter((row) => row.kind === 'failure').map((row) => row.entry);
+}
+
+describe('a plant that came to nothing', () => {
+  /** After the median first autumn frost, which is the day the season ends. */
+  const AFTERWARDS = '2026-10-20';
+
+  it('files one entry for it, and none for the plant that was picked', () => {
+    const failures = failuresOf(bookRows(ENDED, [], AFTERWARDS, METRIC));
+
+    expect(failures).toHaveLength(1);
+    expect(failures[0]?.id).toContain('came-to-nothing');
+  });
+
+  it('says what happened, why, and what the product changed', () => {
+    const entry = failuresOf(bookRows(ENDED, [], AFTERWARDS, METRIC))[0];
+
+    // The three parts the design system's failure card is made of, and the
+    // place line every other entry in the lane carries.
+    expect(entry?.headline).toBe('Nothing came of the basil');
+    expect(entry?.note).toBe(
+      'It went in on 1 Sep and the season ended before there was anything to pick.',
+    );
+    expect(entry?.changed).toBe('We stopped planning work for it.');
+    expect(entry?.place).toBe('The long bed');
+  });
+
+  it('dates it the day the season ended rather than the day the book is opened', () => {
+    // Two different days to open the book on, and one date on the entry. The
+    // day comes from the climate cell the plan was built against, which is the
+    // same reading `end.ts` took when it wrote the status.
+    const early = failuresOf(bookRows(ENDED, [], AFTERWARDS, METRIC))[0];
+    const late = failuresOf(bookRows(ENDED, [], '2026-12-25', METRIC))[0];
+
+    expect(early?.date).toBe(late?.date);
+    expect(early?.date).not.toBe(AFTERWARDS);
+    expect(early?.date.localeCompare(AFTERWARDS)).toBeLessThan(0);
+  });
+
+  it('files nothing ahead of the day the book is opened on', () => {
+    // The garden's status and the app's clock are settled by two different
+    // hooks, so a garden that has run past the day being drawn is reachable.
+    // A book that stated it would come to nothing would be a prediction.
+    expect(failuresOf(bookRows(ENDED, [], '2026-08-12', METRIC))).toEqual([]);
+  });
+
+  it('stands in the one dated lane, in date order, beside the answered jobs', () => {
+    const rows = bookRows(ENDED, [done('job-basil', '2026-07-31')], AFTERWARDS, METRIC);
+    const dated = rows.flatMap((row) =>
+      row.kind === 'entry' || row.kind === 'failure' ? [row.entry.id] : [],
+    );
+
+    expect(dated).toEqual(['job-basil', 'came-to-nothing:came-to-nothing']);
+    // The answered job is still an ordinary record; only the ending is not.
+    expect(entriesOf(rows).map((entry) => entry.id)).toEqual(['job-basil']);
   });
 });
 

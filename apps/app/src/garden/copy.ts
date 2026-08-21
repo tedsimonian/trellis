@@ -642,21 +642,63 @@ export function tallyPlanned(cropName: string): string {
 }
 
 /**
+ * What the chip calls a plant whose season is over and that gave a harvest.
+ *
+ * The catalogue's own word for the status: `harvested` is "finished and taken".
+ * It says what happened to the plant and nothing about how the gardener did.
+ */
+const FINISHED = 'finished';
+
+/**
+ * What it calls one whose season is over and that never gave one.
+ *
+ * `data/enums/planting_status.yaml` calls that status "died or never produced"
+ * and says the diary must carry why; this is the shorter half of the same fact,
+ * on the row where a gardener goes looking for the plant. It states the outcome
+ * rather than naming the plant a failure, and `voice-rules.html` bans that word
+ * outright.
+ */
+const NO_HARVEST = 'no harvest';
+
+/**
+ * What the chip says in place of a count, by the state the plant is in.
+ *
+ * `growing` is the one state that says the number itself, so it is the one null
+ * here. Exhaustive over `GroupState`, so a state added to `group.ts` has to be
+ * given words rather than falling through to a count of plants that are not
+ * there.
+ */
+const INSTEAD_OF_A_COUNT: Readonly<Record<GroupState, string | null>> = {
+  planned: null,
+  sown: null,
+  growing: null,
+  finished: FINISHED,
+  failed: NO_HARVEST,
+};
+
+/**
  * What a plant is, in the chip under the picture.
  *
- * Three forms, and which one is drawn is a fact about the bed rather than a
+ * Five forms, and which one is drawn is a fact about the bed rather than a
  * choice. A crop and a count once it is up. A crop and the word sown while it is
  * seed in the ground, because a count of seed is a claim about germination
  * nobody can make. A crop and the fact that it is still to plant while nothing
  * of it is in the ground at all, because a count of plants there would be a
  * claim about a bed nobody has touched.
  *
+ * The last two are the ending, and they are here because a count is a claim
+ * about a bed too. A picked radish and a bush bean the season finished before
+ * it cropped both read `Radish 40` and `Bush bean 1` until 2026-08-21, beside a
+ * picture drawing bare soil where both of them stood.
+ *
  * @param cropName - The crop's own name.
  * @param count - How many plants of it there are.
- * @param state - Which of the three things the chip is saying.
+ * @param state - Which of the five things the chip is saying.
  * @returns The chip's label.
  */
 export function plantChip(cropName: string, count: number, state: GroupState): string {
+  const ending = INSTEAD_OF_A_COUNT[state];
+  if (ending !== null) return `${cropName}, ${ending}`;
   if (state === 'planned') return tallyPlanned(cropName);
   return state === 'sown' ? `${cropName} sown` : `${cropName} ${String(count)}`;
 }
