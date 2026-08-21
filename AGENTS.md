@@ -1481,11 +1481,23 @@ Both read the same forecast, the same urgency ladder and the same interrupt leve
 A heat task exists only where the crop record carries a `heat` group, and only at a stage that group names, so a crop that cannot bolt is never told it will.
 The group is absent rather than zeroed where no source publishes a temperature, which is why basil generates nothing.
 
-**A cover job speaks for a crop in a container, and never for one plant.**
+**A job whose act is one act over a bed speaks for a crop in a container, and never for one plant.**
 `JOB_SUBJECT_BY_FAMILY` in `packages/domain/src/constants.ts` is the table and `packages/task-engine/src/subject.ts` is the rule, read forward by `generateCandidates` to group the plantings and backward by `validateCandidates` to decide whether a card is already open.
-The cover is one sheet, so nine sowings of one crop in one bed are one job.
-The crop is half the key and that is a fact about the curated data: radish bolts at 26.7 C, courgette sets no fruit at 32.2 C and bush bean drops its flowers at 35 C, so one card for a mixed bed would have to state an onset, a consequence and a set of relief steps that no record stands behind.
-Nine crops sharing one structure are therefore still nine cards, which is why `WITHHOLDING_COST_BY_FAMILY` still says `the_plant_once_it_is_one_card` for both.
+Four families answer `the_crop_in_the_container`: the two weather interrupts, because the cover is one sheet, and the three watering families, because the card states a depth of water over the container and the instruction under it says "give the bed about 1/2 in of water".
+So nine sowings of one crop in one bed are one job, and two watering cards for one bed are not one card twice but a request for twice the water the record says the crop wants.
+The crop is half the key and that is a fact about the curated data: radish bolts at 26.7 C, courgette sets no fruit at 32.2 C and bush bean drops its flowers at 35 C, and the watering depth comes off each crop's own `water_mm_per_week` at the stage it is standing on, so one card for a mixed bed would have to state figures no record stands behind.
+Nine crops sharing one structure are therefore still nine cards, which is why `WITHHOLDING_COST_BY_FAMILY` still says `the_plant_once_it_is_one_card` for both interrupts.
+
+**What decides whether a family groups is what its own card claims, not how alike two cards look.**
+A card whose body names the container as the thing the act is done to is one job over that container; a card that names the container as an address for a plant is not.
+That is why watering groups and harvesting does not, though both name a bed: `water.outdoor.dry_spell` says "about 1/2 in of water over the one raised bed" and `harvest.pick` says "the bush bean in the one raised bed is ready".
+A harvest answer can also end a plant, and "that was the last of it" is a claim about one sowing, so a grouped harvest card would end a sowing the gardener never mentioned.
+Two identical "Harvest the bush bean" cards on one morning are therefore left standing, and the fix for those is the succession chain rather than this table.
+
+**Which plant a grouped job's answer is written to, and which plants read it back, are two different questions.**
+The answer is written to the one plant the card named, and the engine reads it back across the whole group: `shadeStandingUntil` takes the furthest day and `lastWateredAcross` takes the most recent, both in `packages/task-engine`.
+That is what lets a batch sown into the same bed a week later be covered by the cloth already up and wet from the watering already done, with nothing having had to reach forward and write to it.
+Reading the named plant alone is what turned two identical watering cards on one morning into a watering card every morning the moment either half was grouped without the other.
 
 **Frost is per night and heat is per spell, and the two windows say so.**
 Fleece comes off at dawn, so a frost card is raised again for the next frosty night.

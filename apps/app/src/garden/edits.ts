@@ -232,7 +232,7 @@ export type GardenEdit =
       readonly kind: 'watered';
       /** The space the plant stands in, which is what names the row. */
       readonly spaceId: string;
-      /** The one plant that was watered, and never a group. */
+      /** The one plant the card named, and never the whole bed it spoke for. */
       readonly plantingId: string;
       /**
        * The day the plant got water, as `YYYY-MM-DD`.
@@ -240,6 +240,11 @@ export type GardenEdit =
        * The gardener's own answer and never the day the request left, which is
        * the same day `season/watered.ts` already folded into their own garden.
        * The latest day stands, because the field answers "how long has it been".
+       *
+       * One plant and not the group, because `lastWateredAcross` reads the day
+       * back across every plant of one crop in one container. So the bed the
+       * water went over is covered by the one row the card named, and a batch
+       * sown into it a week later is covered without anything reaching forward.
        */
       readonly on: string;
     }
