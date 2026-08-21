@@ -163,10 +163,10 @@ const EMERGENCE_FIELD = 'sowing.germination_days';
 /**
  * What each kind of window rests on beyond the four figures every sowing states.
  *
- * A record whose fields are keyed on `SowWindowDating` cannot gain a fourth
- * dating without an entry here, which is the same exhaustiveness the enumeration
- * catalogue buys everywhere else: a new way of dating a window with no citation
- * behind it would be a task resting on a figure nothing recorded.
+ * Keyed on `SowWindowDating` rather than switched on, so a fourth way of dating
+ * a window cannot be added without an entry here. That is the same
+ * exhaustiveness the enumeration catalogue buys everywhere else: a window dated
+ * from a figure nothing cites would be a task resting on a claim no record made.
  */
 const LATE_SOW_FIELDS_BY_DATING: Record<SowWindowDating, readonly string[]> = {
   curated_band: [],

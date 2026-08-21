@@ -524,7 +524,40 @@ function outOfYearFor(
   outlook: SowingOutlook,
   facts: SpaceFacts,
 ): Struggle | null {
-  return sowingIsShutFor(crop, outlook, facts) ?? tooLateFor(crop, facts);
+  const shut = sowingIsShutFor(crop, outlook, facts);
+  if (shut !== null) return shut;
+  if (aSowingIsStillAhead(outlook)) return null;
+  return tooLateFor(crop, facts);
+}
+
+/**
+ * Whether the outlook still names a sowing this crop has ahead of it here.
+ *
+ * **The countback below may not contradict the outlook, and until 22 August 2026
+ * one crop could make it.** `tooLateFor` asks whether the crop still reaches
+ * picking before the frost, which is the right question for every late sowing
+ * meant to be picked in the year it goes in and the wrong one for a sowing that
+ * goes in around the frost on purpose and is picked the following year. Sweet
+ * pea in Minneapolis runs that countback down on 16 June and is offered an
+ * autumn sowing until 23 September, so it would have sat on the struggle list
+ * saying "too late to start this year" while the sowing rule was releasing it a
+ * job. That disagreement between the shortlist and the engine is the one this
+ * module's own doc says has already cost three faults.
+ *
+ * So the outlook is asked first and it is the authority. Nothing else changes:
+ * on every other crop the last dated way ahead closes on the same day the
+ * countback runs out, so the two already agreed and this only makes the order
+ * explicit.
+ *
+ * `closes` rather than the variant alone, because a record that states no sowing
+ * whatsoever is also `available` and has no date on it; the calendar has nothing
+ * to say about that crop and this is not the line that decides so.
+ *
+ * @param outlook - What the product can still do about starting this crop here.
+ * @returns True where a dated sowing has not passed yet.
+ */
+function aSowingIsStillAhead(outlook: SowingOutlook): boolean {
+  return outlook.kind === 'available' && outlook.closes !== null;
 }
 
 /**
@@ -583,25 +616,15 @@ function sowingIsShutFor(
 /**
  * A crop the year has run down past, counted off its own span and the frost.
  *
- * **A crop whose autumn sowing overwinters is not one this can speak for.** The
- * countback measures whether the crop still reaches picking before the frost,
- * and that is the wrong race for a sowing that goes in around the frost on
- * purpose and is picked the following year: sweet pea in Minneapolis runs its
- * countback down on 16 June and is offered an autumn sowing until 23 September.
- * Saying "too late this year" over an open window would put the crop on the
- * struggle list while the sowing rule was offering it a job, which is the one
- * disagreement `sowingOutlookFor` exists to keep out of this screen.
- *
- * Nothing else here needs the same guard, because on every other crop the open
- * window and this countback stop on the same day: the late window's own far end
- * is `lastSowingThatMatures`.
+ * Asked only once the outlook has agreed there is nothing ahead, because this
+ * countback measures one thing and the outlook measures the year. `outOfYearFor`
+ * is where that order is kept.
  *
  * @param crop - The curated record.
  * @param facts - The space, its cell and the day being asked about.
  * @returns The struggle, or null where there is still time.
  */
 function tooLateFor(crop: CropRecord, facts: SpaceFacts): Struggle | null {
-  if (crop.sowing.late_sowing_habit === 'overwinters_from_autumn_sowing') return null;
   const year = facts.today.getUTCFullYear();
   const last = lastSowingThatMatures(crop, facts.climate, year);
   const needs = daysFromSowingToHarvest(crop);

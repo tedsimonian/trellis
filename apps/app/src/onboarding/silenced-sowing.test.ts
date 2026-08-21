@@ -234,21 +234,25 @@ function familiesReleasedFor(slug: string, at: string): readonly string[] {
 
 describe('a crop the product could never build a sowing for', () => {
   it('is on none of the three lists while it is silent', () => {
-    // Sweet pea, and it is the only crop left in this state. Its late window
-    // rests on a days-to-bloom figure only Arizona publishes, for a low-desert
-    // autumn sowing that carries a whole cool season a temperate spring sowing
-    // does not have, so the record still marks the field low and the curation of
-    // 20 August found nothing that would settle it. Nothing is drawn about the
-    // crop at all: not offered, not on the list of what fits, and not on the
-    // list of what struggles, because every refusal that list can write would be
-    // about the place or the year and this is about neither.
-    expect(shownIn(MAY)).not.toContain('sweet-pea');
+    // Nasturtium. Its band shut on 3 May and the only window left this year is
+    // the derived one, which is dated by a days-to-maturity figure the record
+    // marks low, so the validator would refuse every job built from it. Nothing
+    // is drawn about the crop at all: not offered, not on the list of what
+    // fits, and not on the list of what struggles, because every refusal that
+    // list can write would be about the place or the year and this is about
+    // neither.
+    //
+    // Sweet pea stood here until 22 August 2026, when the catalogue gained a
+    // value for the autumn sowing it really has. Its days-to-bloom figure is
+    // still marked low and still dates nothing; what changed is that the crop's
+    // late window is no longer dated from it.
+    expect(shownIn(MAY)).not.toContain('nasturtium');
   });
 
   it('is one the engine really does release nothing for', () => {
     // The other half of the same claim, made against the engine rather than
-    // against the record. Planting a sweet pea in May produces no sowing job.
-    expect(sowingsReleasedFor('sweet-pea', MAY)).toStrictEqual([]);
+    // against the record. Planting a nasturtium in May produces no sowing job.
+    expect(sowingsReleasedFor('nasturtium', MAY)).toStrictEqual([]);
   });
 });
 
@@ -447,14 +451,27 @@ describe('every crop the plant list says could grow', () => {
 });
 
 describe('the seeded bed in August', () => {
-  it('offers one crop fewer than it did, and it is the spring onion', () => {
-    // The cost of the narrowing, stated. Before this the bed's own answers put
-    // six crops on the list of what fits and offered four of them, one of which
-    // was the spring onion the walkthrough found released no sowing across the
-    // whole 57-day season.
+  it('lists exactly the crops a sowing job is really built for', () => {
+    // The cost of the narrowing, stated, and what came back afterwards. Before
+    // 20 August 2026 the bed's own answers put six crops on the list of what
+    // fits and offered four of them, one of which was the spring onion the
+    // walkthrough found released no sowing across the whole 57-day season; the
+    // narrowing took it off and left five.
+    //
+    // Sweet pea is the sixth as of 22 August 2026, and it is on the list on its
+    // own account rather than as a widening: its autumn sowing opens on
+    // 2 September in this cell, and the claim above proves the engine really
+    // does build a job for every crop this list names.
     const fits = seededBedOn(AUGUST).fits.map((row) => row.crop.slug);
 
-    expect(fits).toStrictEqual(['calendula', 'kohlrabi', 'mustard', 'radish', 'spinach']);
+    expect(fits).toStrictEqual([
+      'calendula',
+      'kohlrabi',
+      'mustard',
+      'radish',
+      'spinach',
+      'sweet-pea',
+    ]);
   });
 
   it('offers only crops a sowing job really is built for', () => {

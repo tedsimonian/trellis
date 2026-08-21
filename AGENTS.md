@@ -1669,6 +1669,13 @@ It stops at the earlier of the last day the record lets the crop be sown outdoor
 The first of those two is `lastOutdoorSowingDay`, so a chain reads the same windows a first sowing does; bounding it on the curated band instead stopped every chain in the catalogue months early, which is the other half of what 20 August 2026 fixed.
 `sow.succession` sits at urgency 2 and runs last in the rule list, so the volume cap drops it before anything with a deadline.
 
+**When a crop may be sown late is the record's claim, and each claim is dated from a different figure.**
+`sowing.late_sowing_habit` carries it, `lastLateSowing` in `packages/task-engine/src/dates.ts` is the one place it becomes a date, and `SowWindow.dating` is what every other reader branches on.
+`counted_back_from_frost` is a sowing meant to be picked in the year it goes in, so it is dated by the record's days to maturity counted back from the first autumn frost.
+`overwinters_from_autumn_sowing` is a sowing meant to stand through the winter, so what it races is emergence rather than maturity and it is dated by the record's germination period instead; sweet pea is the first record to answer it.
+`none` states there is no late sowing and `not_curated` keeps the derivation visible.
+A rule cites the fields it used, so the two habits cite different paths in `packages/task-engine/src/sowing-confidence.ts`, which is why a record marking one figure low silences one late window and not the other.
+
 **A crop can begin at a seed or at a bought plant, and the beginning is a property of the planting.**
 `plantings.source` says which, and `seedling` means somebody else raised it: no sowing task at either end, an `acquire` task for the plants themselves, and a stage spine that starts at `seedling`.
 `isUnderCover` in `packages/task-engine/src/generate.ts` is the single reader of "not planted out yet", derived from the record's own spine rather than from the stage name, and three weather rules consult it: rain does not land on a tray indoors and a frost does not reach one.
