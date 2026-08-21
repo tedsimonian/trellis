@@ -52,6 +52,13 @@ export type HarnessGarden =
    */
   | 'waiting'
   /**
+   * One bed the rain is about to water, on a day releasing nothing at all, so
+   * the Tasks screen draws the quiet day with both halves of its reason.
+   * Nothing in the app's own season holds a watering back for rain.
+   * `harness-garden.ts` says why.
+   */
+  | 'resting'
+  /**
    * One garden per status, each holding one job, so the day puts that job on
    * the stage on its own. `apps/app/src/garden/harness-garden.ts` says why
    * there are six of them rather than one garden of six jobs.
@@ -831,6 +838,19 @@ export const APP_SURFACES: readonly AppSurface[] = [
     drawnWhen: 'Nothing written down',
     steps: [],
     fixtureGarden: 'status-unconfirmed',
+  },
+  {
+    name: 'day-resting',
+    summary: 'The day with nothing on it, saying why: rain ahead, and nothing closing.',
+    signedIn: true,
+    titledWhen: 'Tasks',
+    // The rain half, which is the half the app could not say until 22 August
+    // 2026 and the reason this surface exists. It is composed at run time from
+    // the fixture's own horizon, so the claim stops at the words `held/spoken.ts`
+    // holds as a literal.
+    drawnWhen: 'covers the watering',
+    steps: [],
+    fixtureGarden: 'resting',
   },
   {
     name: 'notice-replanned',

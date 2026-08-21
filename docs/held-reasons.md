@@ -43,7 +43,7 @@ It carries a closed set of facts instead, each one a value with named figures an
 Three kinds:
 
 - **`sowing_opens`** carries the day the next sowing opens and the last day one is taken this year.
-- **`rain_covers_watering`** carries the horizon the rain was counted over, which is the stage's own watering cadence.
+- **`rain_covers_watering`** carries the horizon the rain was counted over, which is the days of forecast the engine really read.
 - **`watered_recently`** carries how long since the water last went over the crop, and how often that stage wants it.
 
 A hold with no entry in that set carries nothing at all.
@@ -52,14 +52,14 @@ That is the same rule the product already applies to a crop field marked low con
 ### How much of the 102 maps in
 
 **53 of the 102 shapes map into the vocabulary, covering 4,285 of the 17,881 entries.**
-**Three of those 53 shapes are drawn on a phone today**, covering 1,185 entries.
+**27 of those 53 shapes are drawn on a phone**, covering 2,569 entries.
 
-| Kind                   |                                               Shapes | Entries | Drawn today               |
-| ---------------------- | ---------------------------------------------------: | ------: | ------------------------- |
-| `sowing_opens`         |             3 (2 in `sow.direct`, 1 in `sow.indoor`) |    1185 | Yes, on the Garden tab    |
-| `rain_covers_watering` |                          24 (all in `water.outdoor`) |    1384 | No, see the open question |
-| `watered_recently`     | 26 (16 in `water.outdoor`, 10 in `water.greenhouse`) |    1716 | No, and never by design   |
-| Nothing                |                                                   49 |   13596 | No                        |
+| Kind                   |                                               Shapes | Entries | Drawn                   |
+| ---------------------- | ---------------------------------------------------: | ------: | ----------------------- |
+| `sowing_opens`         |             3 (2 in `sow.direct`, 1 in `sow.indoor`) |    1185 | Yes, on the Garden tab  |
+| `rain_covers_watering` |                          24 (all in `water.outdoor`) |    1384 | Yes, on the quiet day   |
+| `watered_recently`     | 26 (16 in `water.outdoor`, 10 in `water.greenhouse`) |    1716 | No, and never by design |
+| Nothing                |                                                   49 |   13596 | No                      |
 
 `sowing_opens` is written only where the crop's record also states a last sowing for the year.
 Both dates or neither, because the sentence names both ends and half of it is not a sentence.
@@ -99,8 +99,11 @@ The two ends reach their dates differently, and deliberately.
 A shut window is a judgement about a crop and a cell, so the phone derives it through `sowingOutlookFor` with nothing plumbed.
 The day a sowing opens is the sowing rule's own window: `ruleSowIndoor` counts it back from a frost-guarded planting-out date through the crop's lead weeks, and a second reading of that on the device would be a second copy of the rule.
 
-**The quiet day's rest reason** is the surface the rain half was carried for, and it is not drawn.
-The open question below says why.
+**The quiet day.**
+A day with nothing on it now states the whole of the reason the design system calls load-bearing: "Rain in the next three days covers the watering, and nothing has a window closing this week."
+`restReasonLine` in `apps/app/src/day/copy.ts` is the one place the halves are joined, and `restReasonFor` in `day/day.ts` decides which of them the day can stand behind.
+Each half is drawn on its own where the other does not hold, so a day with rain ahead and a window closing this week says the rain half alone, and a day with neither says nothing at all.
+The tense and the horizon are the section below.
 
 ## The gate
 
@@ -111,7 +114,8 @@ It now passes four, in `apps/app/src/held/spoken.test.ts`.
    The compiler enforces it through `satisfies`, and the test enforces it again against `HELD_REASON_KINDS` at run time, because a table annotated more loosely later would still have to face the test.
    Silence is an entry too: a kind the app says nothing about is written as `null` with the reason beside it.
 2. **The card body's cap**, `renderRule.cardBodyMaxChars`, read from `@trellis/design-tokens` and never restated, so moving it in the design system moves the gate.
-   Measured at the sentence's longest possible rendering rather than at one example: a sentence naming two days is longest when both are the longest day and month there is.
+   Measured at what a gardener really reads rather than at one example: a sentence naming two days is built at the longest day and month there is, and the rain clause is measured inside the quiet day's joined line, at every horizon the curated catalogue can produce.
+   Those horizons are read off `CROP_CATALOGUE` rather than written down, so a record curated to want water less often re-runs the gate at its own figure instead of leaving the longest sentence unmeasured.
 3. **The folk-measure and hardcoded-unit vocabularies**, through the same two functions the crop schema runs over curated prose.
    Amendments A5 and A6 apply to a held sentence exactly as they apply to a task.
 4. **The three words `voice-rules.html` bans**, because a held reason is the agent explaining something that did not happen.
@@ -121,28 +125,48 @@ That is why `rain_covers_watering` carries the horizon in days and not the depth
 
 The ESLint half is the file list in `eslint.config.mjs` that carries `NO_FOLK_MEASURES` and `NO_HARDCODED_UNITS`.
 `apps/app/src/held/spoken.ts` is on it, beside the nine copy modules that were already there.
+It is on the visual harness's own list of copy modules too, in `tools/visual-harness/src/surfaces.test.ts`, because a surface recognised by a held sentence is recognised by a line this file holds.
 
-## The open question: the quiet day's rain sentence
+## The quiet day's rain sentence, and why it is in the future tense
 
 `scenario-quiet-day.html` publishes one sentence for a day with nothing on it: "Monday's rain covered the watering, and nothing has a window closing this week."
 The card calls it "the whole load-bearing sentence" and says both halves are facts the engine holds, naming this one **a measured rainfall**.
 
 The engine holds no such fact.
-`waterFacts` sums the rain over `forecast.days.slice(0, cadence)` counted from the day being planned, so what stopped the watering is rain that is **forecast** and still ahead of the gardener rather than rain that fell on Monday.
-Saying the published sentence off that fact would tell somebody it had already rained on a day it had not.
+`waterFacts` sums the rain over the forecast counted from the day being planned, so what stopped the watering is rain that is **forecast** and still ahead of the gardener rather than rain that fell on Monday.
 
-So `rain_covers_watering` is carried and not drawn, and `restReason` still states only its second half.
-Writing a forward-looking sentence here instead would be coining product copy on the most common day in the product, which is a decision for the design system rather than for this branch.
+**The captain settled it on 22 August 2026 in the engine's favour, and firstmate is correcting the card.**
+Skipping today's watering because rain is due is itself a forward-looking decision, so the engine is right and the card's past tense is wrong.
+The horizon is named for the same reason the tense was changed: without it a gardener cannot tell a rainfall from a forecast, which is the ambiguity being removed rather than moved.
+Neither kind leaves the vocabulary, because `rain_covers_watering` and `watered_recently` are the forward and backward halves of one question and the pair is correct.
 
-Three ways out, for whoever settles it:
+**The horizon is read, never chosen.**
+`waterFacts` slices the forecast by the stage's own `task_cadence_days`, and the note carries the length of that slice rather than the cadence it asked for, so a day near the end of a recording names the days the engine really read instead of days the forecast never covered.
+The rule's own log sentence names the same figure, so the line a maintainer reads in a terminal and the line a gardener reads on a phone cannot disagree about the window.
+Across the whole curated catalogue that figure is one to seven, so `countWord` always spells it and the sentence never shows a numeral.
 
-1. Publish a forward-looking sentence in the design system, naming the horizon: "Rain in the next three days covers the watering, and nothing has a window closing this week." The horizon is already on the wire.
-2. Publish it without the horizon: "Rain covers the watering, and nothing has a window closing this week." Shortest change, and it keeps the card's own shape.
-3. Leave it carried and never drawn, and take `rain_covers_watering` out of the vocabulary along with `watered_recently`, which exists only to guard it.
+**Where a day holds several rain holds, the sentence names the furthest horizon.**
+It is the only figure true of every plant one sentence speaks for: each of them had its rain inside its own horizon, so each of them had it inside the longest.
 
-`watered_recently` is what stops whichever sentence wins from overclaiming.
+**Two values read differently, and neither is special-cased away.**
+
+A one-day horizon names the day rather than counting it: "Rain today covers the watering."
+"In the next one days" is not English, and "in the next one day" is not what anybody says, so the clause takes the idiom `daysLeftSentence` already uses at the small end of the same file, which writes today and tomorrow rather than nought and one.
+`forecast.days.slice(0, 1)` is the day being planned, so today is the honest word for it.
+Exactly one curated stage asks for it, sweetcorn at harvest.
+
+A seven-day horizon reads as a weaker claim than the others, and that is left standing rather than fixed.
+`FORECAST_HORIZON_DAYS` is seven, so "rain in the next seven days covers the watering" can be leaning on rain forecast at the very edge of what the forecast reaches, which is the least reliable day in it.
+Six curated stages ask for it.
+Narrowing the sentence at that value would be the app second-guessing a decision the engine already made on the same figures; if a seven-day rain forecast is not good enough to skip a watering, the fix is in the rule rather than in the words describing it.
+
+**`watered_recently` is what stops the sentence overclaiming.**
 A watering held because a can covered it is not a watering held because the rain did, and the engine checks the can first, so a day carrying any `watered_recently` note is a day where rain is not the whole story.
-The rain half may be said only on a day that carries a `rain_covers_watering` note and no `watered_recently` note.
+The rain half is said only on a day that carries a `rain_covers_watering` note and no `watered_recently` note.
+It is withheld whole rather than narrowed, because "rain covers the watering" is a claim about the watering, all of it.
+
+**None of it is reachable in the app's own season**, which is why `day-resting` exists in the visual harness.
+The seeded recording is a week of August whose rain never covers what a crop needs: it holds one watering back for a can and none for rain.
 
 ## What a server-side held reason will need
 

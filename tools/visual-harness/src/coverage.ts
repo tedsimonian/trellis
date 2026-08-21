@@ -153,6 +153,11 @@ export const WITHOUT_COUNTERPART: readonly Uncounterparted[] = [
   },
   {
     side: 'app',
+    surface: 'day-resting',
+    why: "The day with nothing on it. `scenario-quiet-day.html` draws it and the prototype's own state machine has no quiet day, so there is nothing of the same name to judge it against.",
+  },
+  {
+    side: 'app',
     surface: 'notice-replanned',
     why: "The quiet strip. `scenario-add-space.html` draws all five of its states and the prototype's state machine has none of them.",
   },

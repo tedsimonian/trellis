@@ -1,15 +1,18 @@
 import { tokens } from '@trellis/design-tokens';
 import {
   taskWindowState,
+  type HeldNote,
+  type RainCoversWateringReason,
   type Task,
   type TaskCandidate,
   type UnitPreferences,
 } from '@trellis/domain';
 import { synthesise } from '@trellis/task-engine';
 
+import { HELD_SENTENCE } from '../held/spoken';
 import { answersOn, settledBefore, type AnswerLog } from '../record/answers';
 import { dayBounds, monthAfter, monthKey } from './calendar';
-import { REST_REASON_NOTHING_CLOSING, THIS_MONTH, beforeMonth } from './copy';
+import { NOTHING_CLOSING_CLAUSE, THIS_MONTH, beforeMonth, restReasonLine } from './copy';
 import { dayOf, lastDate, type Season, type SeededDay } from './season';
 import { daysLeft } from './window';
 
@@ -311,22 +314,60 @@ function anythingClosingThisWeek(season: Season, date: string): boolean {
 }
 
 /**
+ * The rain half of the quiet day's reason, or null where the day cannot say it.
+ *
+ * Two rules, and the second is what stops the sentence overclaiming. A day
+ * carrying any `watered_recently` note is a day where a can covered part of the
+ * watering, and "rain covers the watering" is a claim about the watering, all of
+ * it, so the half is withheld rather than narrowed. That is the same direction
+ * the closing half is already withheld in: silent beats untrue.
+ *
+ * The largest horizon of the day's rain holds and never the first or the
+ * smallest, because it is the only figure true of every plant the one sentence
+ * speaks for: each of them had its rain inside its own horizon, so each of them
+ * had it inside the longest.
+ *
+ * @param held - Every held reason the day carried, across every space.
+ * @returns The clause, or null where rain is not the whole story.
+ */
+function rainClauseFor(held: readonly HeldNote[]): string | null {
+  if (held.some((note) => note.reason.kind === 'watered_recently')) return null;
+  const rain = held.flatMap((note) =>
+    note.reason.kind === 'rain_covers_watering' ? [note.reason] : [],
+  );
+  const furthest = rain.reduce<RainCoversWateringReason | null>(
+    (widest, reason) =>
+      widest !== null && widest.forecast_days >= reason.forecast_days ? widest : reason,
+    null,
+  );
+  return furthest === null ? null : HELD_SENTENCE.rain_covers_watering(furthest);
+}
+
+/**
  * Why nothing is needed, for a day with nothing on it.
  *
  * `scenario-quiet-day.html` puts three things under the ringed check and this is
  * the middle one: the sentence, the reason, and the next dated thing. A quiet day
  * that does not justify itself is the failure the card is written against.
  *
- * Null where the season has a window closing inside the week, because the
- * sentence would then be false. That is exactly the case the next dated thing
- * already names, so the screen still says which day the season is waiting on.
+ * Two halves, and the day states each one it can stand behind. The closing half
+ * is dropped where the season has a window closing inside the week, because the
+ * sentence would then be false, and that is exactly the case the next dated thing
+ * already names. The rain half is dropped where the day held no rain or where a
+ * watering can is part of the answer. A day that can stand behind neither says
+ * nothing at all.
  *
  * @param season - The season the day is read out of.
  * @param date - The day being shown, in `YYYY-MM-DD` form.
+ * @param held - Every held reason that day carried, across every space.
  * @returns The reason, or null where the app holds none it can state.
  */
-function restReasonFor(season: Season, date: string): string | null {
-  return anythingClosingThisWeek(season, date) ? null : REST_REASON_NOTHING_CLOSING;
+function restReasonFor(season: Season, date: string, held: readonly HeldNote[]): string | null {
+  const rain = rainClauseFor(held);
+  return restReasonLine([
+    ...(rain === null ? [] : [rain]),
+    ...(anythingClosingThisWeek(season, date) ? [] : [NOTHING_CLOSING_CLAUSE]),
+  ]);
 }
 
 /** A day of the season, ready for the screen to draw. */
@@ -373,7 +414,8 @@ export function buildDay(
   units: UnitPreferences,
   log: AnswerLog,
 ): DayStack | null {
-  if (dayOf(season, date) === null) return null;
+  const day = dayOf(season, date);
+  if (day === null) return null;
   const ordered = orderedStack(season, date, at, units, log);
   const tasks = ordered.slice(0, tokens.renderRule.dayMaxCards);
   return {
@@ -382,6 +424,6 @@ export function buildDay(
     heldBack: heldBackCount(season, date, tasks, ordered.slice(tokens.renderRule.dayMaxCards)),
     heldBackHorizon: heldBackHorizon(season, date),
     next: nextThing(season, date, units, log),
-    restReason: restReasonFor(season, date),
+    restReason: restReasonFor(season, date, day.held),
   };
 }

@@ -53,6 +53,10 @@ const DRAWN_SOURCES = [
   // for the reason the six above have one: `eslint.config.mjs` names it in the
   // folk-measure and hardcoded-unit gates.
   'apps/app/src/entitlement/copy.ts',
+  // What the app says about a job the engine decided not to raise. Its own file
+  // for the same reason, and it is where the quiet day's rain half is written
+  // rather than in `day/copy.ts`, which only joins the halves.
+  'apps/app/src/held/spoken.ts',
   'apps/app/src/generated/seeded-season.ts',
   'apps/app/src/garden/harness-garden.ts',
   // The task engine's own templates. The diary's headlines and notes are

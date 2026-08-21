@@ -1674,6 +1674,12 @@ interface WaterFacts {
   readonly needOverCadence: number;
   /** What the forecast offers over the same days. */
   readonly rainMm: number;
+  /**
+   * The forecast days that rain was really counted over.
+   *
+   * Shorter than the cadence where the forecast runs out first, which is why
+   * both halves of the rain hold state its length rather than the cadence.
+   */
   readonly horizon: readonly ForecastDay[];
 }
 
@@ -1748,8 +1754,13 @@ function waterOutdoorHold(
   }
   if (facts.rainMm >= facts.needOverCadence) {
     return {
-      reason: `${stated(context, facts.rainMm, 'mm')} of rain is forecast over the next ${String(facts.cadence)} days, which covers the ${stated(context, facts.needOverCadence, 'mm')} this crop needs`,
-      note: { kind: 'rain_covers_watering', forecast_days: facts.cadence },
+      reason: `${stated(context, facts.rainMm, 'mm')} of rain is forecast over the next ${String(facts.horizon.length)} days, which covers the ${stated(context, facts.needOverCadence, 'mm')} this crop needs`,
+      // The days the rain was really counted over, which is the cadence where the
+      // forecast reaches that far and the rest of the forecast where it does not.
+      // Both halves of this hold say that figure rather than the cadence: the
+      // phone says it out loud, and naming a day the forecast never covered is
+      // the same fault as claiming rain that has not fallen.
+      note: { kind: 'rain_covers_watering', forecast_days: facts.horizon.length },
     };
   }
   return null;

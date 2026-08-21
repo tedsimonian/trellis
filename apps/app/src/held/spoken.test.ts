@@ -3,6 +3,8 @@ import { tokens } from '@trellis/design-tokens';
 import { HELD_REASON_KINDS, type HeldReasonKind } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
+import { NOTHING_CLOSING_CLAUSE, restReasonLine } from '../day/copy';
+import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { HELD_SENTENCE, LONGEST_DAY_AND_MONTH } from './spoken';
 
 /**
@@ -12,7 +14,7 @@ import { HELD_SENTENCE, LONGEST_DAY_AND_MONTH } from './spoken';
  * **Held prose passed no gate at all until 22 August 2026**, because none of it
  * had ever left a terminal: the engine writes a reason for every rule that
  * declines, a sweep counted at least 102 distinct shapes across 13 families, and
- * every one of them went to a developer's log. This is the change that puts one
+ * every one of them went to a developer's log. This is the change that puts them
  * on a phone, so this is where that stops being fine.
  *
  * Four checks, and the first is the one that makes the other three complete.
@@ -34,9 +36,12 @@ import { HELD_SENTENCE, LONGEST_DAY_AND_MONTH } from './spoken';
  * 4. The three words `voice-rules.html` bans from anything the agent says about
  *    something not happening.
  *
- * **Measured at the longest rendering rather than at one example.** A sentence
- * with two dates in it is longest when both dates are the longest day and month
- * there is, so the gate builds that rather than picking a date and hoping.
+ * **Measured at what a gardener actually reads, and at every value of it rather
+ * than at one example.** A sentence with two dates in it is longest when both
+ * are the longest day and month there is, so the gate builds that. The rain
+ * clause is never drawn alone, so the gate measures it inside the quiet day's
+ * joined line, and it measures every horizon the curated catalogue can produce
+ * rather than reasoning about which count word is the longest.
  */
 
 /** The card body's cap, which is the nearest length the design system states. */
@@ -54,18 +59,69 @@ const BANNED_WORDS = /\b(?:error|invalid|failed)\b/iu;
 const LONGEST_ISO_DAY = '2027-09-30';
 
 /**
- * Every sentence this table can produce, at its longest.
+ * The shortest horizon a rain hold can carry, which is the day being planned.
  *
- * One entry per kind that says anything at all. A kind whose entry is null says
- * nothing, and the first test is what holds that to a decision rather than an
- * omission.
+ * `waterFacts` slices the forecast from that day, and a hold needs rain in the
+ * slice, so the slice is never empty.
  */
-const LONGEST: Readonly<Partial<Record<HeldReasonKind, string>>> = {
-  sowing_opens: HELD_SENTENCE.sowing_opens({
-    kind: 'sowing_opens',
-    opens_on: LONGEST_ISO_DAY,
-    last_sowing_on: LONGEST_ISO_DAY,
-  }),
+const SHORTEST_RAIN_HORIZON = 1;
+
+/**
+ * Every watering cadence the curated catalogue states, which is every horizon a
+ * rain hold can carry.
+ *
+ * Read rather than written down, because the horizon is `min(cadence, forecast
+ * length)`, so the largest cadence in the catalogue is the largest figure the
+ * sentence can ever name. A record curated to want water less often than any
+ * record does today re-runs this gate at its new figure instead of leaving the
+ * longest sentence unmeasured.
+ */
+const CURATED_CADENCES: readonly number[] = Object.values(CROP_CATALOGUE).flatMap((crop) =>
+  crop.stages.flatMap((stage) =>
+    stage.task_cadence_days === undefined ? [] : [stage.task_cadence_days],
+  ),
+);
+
+/** Every horizon the rain clause can be asked for, from one to the deepest cadence. */
+const RAIN_HORIZONS: readonly number[] = Array.from(
+  { length: Math.max(...CURATED_CADENCES) },
+  (_unused, index) => SHORTEST_RAIN_HORIZON + index,
+);
+
+/**
+ * The rain clause at one horizon, inside the line the quiet day really draws.
+ *
+ * Both halves, because both is the longest the line ever gets and the rain half
+ * is the one that opens it.
+ *
+ * @param days - How many forecast days the rain was counted over.
+ * @returns The whole sentence a gardener reads on that day.
+ */
+function rainLineOf(days: number): string {
+  const line = restReasonLine([
+    HELD_SENTENCE.rain_covers_watering({ kind: 'rain_covers_watering', forecast_days: days }),
+    NOTHING_CLOSING_CLAUSE,
+  ]);
+  if (line === null) throw new Error('the quiet day drew no line from two clauses');
+  return line;
+}
+
+/**
+ * Everything this table can put in front of a gardener, keyed by kind.
+ *
+ * One entry per kind that says anything at all, and every rendering of it that a
+ * curated record can produce. A kind whose entry is null says nothing, and the
+ * first test is what holds that to a decision rather than an omission.
+ */
+const RENDERINGS: Readonly<Partial<Record<HeldReasonKind, readonly string[]>>> = {
+  sowing_opens: [
+    HELD_SENTENCE.sowing_opens({
+      kind: 'sowing_opens',
+      opens_on: LONGEST_ISO_DAY,
+      last_sowing_on: LONGEST_ISO_DAY,
+    }),
+  ],
+  rain_covers_watering: RAIN_HORIZONS.map(rainLineOf),
 };
 
 describe('the closed vocabulary', () => {
@@ -77,22 +133,32 @@ describe('the closed vocabulary', () => {
 
   it('says nothing at all for a kind the design system publishes no sentence for', () => {
     // Silence is the same rule the product already applies to a crop field
-    // marked low confidence, and `spoken.ts` records why beside each null.
-    expect(HELD_SENTENCE.rain_covers_watering).toBeNull();
+    // marked low confidence, and `spoken.ts` records why beside the null.
     expect(HELD_SENTENCE.watered_recently).toBeNull();
   });
 
-  it('builds a longest rendering for every kind that says anything', () => {
+  it('renders every kind that says anything, at every value it can be asked for', () => {
     const speaking = Object.entries(HELD_SENTENCE)
       .filter(([, entry]) => entry !== null)
       .map(([kind]) => kind);
 
-    expect(Object.keys(LONGEST).toSorted()).toStrictEqual(speaking.toSorted());
+    expect(Object.keys(RENDERINGS).toSorted()).toStrictEqual(speaking.toSorted());
+  });
+
+  it('measures the rain clause at every cadence the catalogue curates', () => {
+    // The claim the gate rests on: the horizons swept are the horizons a real
+    // garden can produce. Today that is one to seven, and sweetcorn at harvest
+    // is the only stage that asks for one.
+    expect(RAIN_HORIZONS).toStrictEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(rainLineOf(1)).toContain('Rain today');
+    expect(rainLineOf(3)).toContain('Rain in the next three days');
   });
 });
 
 describe('every held sentence', () => {
-  const sentences = Object.entries(LONGEST);
+  const sentences = Object.entries(RENDERINGS).flatMap(([kind, drawn]) =>
+    drawn.map((sentence, index) => [`${kind} ${String(index)}`, sentence] as const),
+  );
 
   it.each(sentences)('%s fits the card body the design system draws', (_kind, sentence) => {
     expect(sentence.length).toBeLessThanOrEqual(CARD_BODY_MAX_CHARS);
@@ -107,7 +173,7 @@ describe('every held sentence', () => {
     // the fact alone and takes no unit preferences: a figure with a unit on it
     // has to go through `formatMeasurement`, so a sentence that could carry one
     // could not be a plain string at all. Nothing in this vocabulary carries a
-    // measurement, and a day count is not one.
+    // measurement, and a count of days is not one.
     expect(findHardcodedUnit(sentence)).toBeNull();
   });
 
@@ -119,6 +185,6 @@ describe('every held sentence', () => {
     // The one thing `LONGEST_DAY_AND_MONTH` asserts about itself: that it is
     // what `dayAndMonth` really writes for that day. A drifted constant would
     // quietly measure the cap against a shorter sentence than a gardener sees.
-    expect(LONGEST.sowing_opens).toContain(LONGEST_DAY_AND_MONTH);
+    expect(RENDERINGS.sowing_opens?.[0]).toContain(LONGEST_DAY_AND_MONTH);
   });
 });

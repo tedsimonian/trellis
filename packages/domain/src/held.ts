@@ -24,13 +24,23 @@
  * - `sowing_opens` is the two dates the crop shortlist already states on a row
  *   a gardener chooses from, which the captain settled on 20 August 2026.
  * - `rain_covers_watering` is the first half of the quiet day's rest reason,
- *   which `scenario-quiet-day.html` calls "the whole load-bearing sentence" and
- *   draws as "Monday's rain covered the watering".
+ *   which `scenario-quiet-day.html` calls "the whole load-bearing sentence".
  * - `watered_recently` is the other reason a watering job is not asked for, and
  *   the design system has published no sentence for it. It is carried and never
- *   drawn, because it is what stops the rain sentence overclaiming: the rain
- *   half may only be said on a day where rain is the whole of why the watering
- *   was not asked for. See `apps/app/src/day/held.ts`.
+ *   drawn, because it is what stops the rain half overclaiming: that half may
+ *   only be said on a day where rain is the whole of why the watering was not
+ *   asked for. `restReasonFor` in `apps/app/src/day/day.ts` is the reader.
+ *
+ * **The rain half is said in the future tense, and the card's past tense is the
+ * half that is wrong.** The card's specimen is "Monday's rain covered the
+ * watering", which is a measured rainfall, and the engine holds no such thing:
+ * `waterFacts` sums the forecast from the day being planned, so the rain that
+ * stopped the watering is still ahead of the gardener. Skipping today's watering
+ * because rain is due is a forward-looking decision, and this pair is the two
+ * directions of it: `rain_covers_watering` is the forecast ahead and
+ * `watered_recently` is the can behind. The captain settled it on 22 August
+ * 2026, and firstmate is correcting the card's wording to match rather than the
+ * app matching the card.
  *
  * Every date here is a calendar day in `YYYY-MM-DD` form, in the garden's own
  * timezone, which is the form the rest of the wire already speaks and the form
@@ -79,14 +89,26 @@ export interface SowingOpensReason {
  * Rain in the forecast covers what this crop needs, so no watering is asked for.
  *
  * The horizon and not the depth. A rainfall is a measurement, so stating it
- * would put a length through the unit layer on a sentence the design system
- * draws with no figure in it at all: the card's own specimen is "Monday's rain
- * covered the watering". The horizon is a count of days, which is not a unit
- * setting, and it is what makes the sentence say when.
+ * would put a length through the unit layer, and the horizon is a count of days,
+ * which is not a unit setting. The horizon is also the half that makes the
+ * sentence honest: the rain is forecast rather than fallen, so a sentence that
+ * did not say when would leave a gardener unable to tell the two apart.
  */
 export interface RainCoversWateringReason {
   readonly kind: 'rain_covers_watering';
-  /** How many days ahead the rain was counted over, which is the stage's own cadence. */
+  /**
+   * How many forecast days the rain was counted over, counting from the day
+   * being planned.
+   *
+   * The days the engine really read, which is the stage's own
+   * `task_cadence_days` where the forecast reaches that far and the rest of the
+   * forecast where it does not. The phone says this figure out loud, so naming
+   * the cadence instead would name days the forecast never covered.
+   *
+   * At least one whenever this fact exists, because a hold needs the counted
+   * rain to meet a need that is always above zero, and no curated record states
+   * a water figure of zero.
+   */
   readonly forecast_days: number;
 }
 
