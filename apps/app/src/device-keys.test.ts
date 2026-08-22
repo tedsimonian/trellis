@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import * as registry from './device-keys';
 import {
   ANSWER_LOG_KEY,
+  BRIGHT_LIGHT_KEY,
   DEVICE_KEYS,
   GARDEN_IDENTITIES_KEY,
   GARDENER_KEYS,
@@ -202,6 +203,7 @@ describe('the registry against the app source', () => {
     expect(
       [
         ANSWER_LOG_KEY,
+        BRIGHT_LIGHT_KEY,
         GARDEN_IDENTITIES_KEY,
         MEASURED_CELLS_KEY,
         OUTBOX_KEY,
@@ -224,7 +226,10 @@ describe('forgetGardenerState', () => {
       held.delete(key);
     });
 
-    expect([...held]).toStrictEqual([THEME_CHOICE_KEY]);
+    // The two handset keys, and only those: what palette the gardener asked for
+    // and whether the light may overrule them are both facts about this phone
+    // rather than about whoever is signed in on it.
+    expect([...held].sort()).toStrictEqual([BRIGHT_LIGHT_KEY, THEME_CHOICE_KEY].sort());
   });
 
   it('carries the keys the walkthrough of 2026-08-17 found surviving', () => {

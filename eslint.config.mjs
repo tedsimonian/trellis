@@ -593,8 +593,10 @@ export default tseslint.config(
     // first surface anybody sees promises, every sentence the seven steps
     // between that surface and a garden say, what the agent says when a
     // gardener reaches what their plan holds, the frame the notices screen puts
-    // around the terms it quotes, and every sentence the product says about a
-    // job the engine decided not to raise.
+    // around the terms it quotes, every sentence the product says about a job
+    // the engine decided not to raise, and what the phone's own notification
+    // list calls each of the three channels, which is prose the product writes
+    // and a screen it does not draw.
     files: [
       'apps/app/src/day/copy.ts',
       'apps/app/src/diary/copy.ts',
@@ -602,6 +604,7 @@ export default tseslint.config(
       'apps/app/src/garden/copy.ts',
       'apps/app/src/held/spoken.ts',
       'apps/app/src/notices/copy.ts',
+      'apps/app/src/notify/copy.ts',
       'apps/app/src/onboarding/copy.ts',
       'apps/app/src/season/copy.ts',
       'apps/app/src/sign-in/copy.ts',

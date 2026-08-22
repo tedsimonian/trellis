@@ -1,3 +1,5 @@
+import type { WeeklyTimeBudget } from '@trellis/domain';
+
 import { countWord, countWordCapitalised } from '../day/copy';
 import type { WireReplanAdded } from '../generated/seeded-season';
 
@@ -514,9 +516,38 @@ export const TIME_BODY =
   // eslint-disable-next-line no-restricted-syntax
   'This sets how many jobs I hand you in a week. It does not decide what you can grow.';
 
-export const TEN_MINUTES = 'About 10 minutes a week';
-export const THIRTY_MINUTES = 'About 30 minutes a week';
-export const HOUR_PLUS = 'An hour a week or more';
+/**
+ * The three bands, folded into the table below rather than exported one by one.
+ *
+ * They were three exports until 22 August 2026, when the settings screen behind
+ * the You tab's weekly-time-budget row was built and both surfaces moved onto
+ * the table. Nothing reads a band by name any more: a screen offering the three
+ * maps the vocabulary and reads its words out, so a fourth band arrives in one
+ * place.
+ */
+const TEN_MINUTES = 'About 10 minutes a week';
+const THIRTY_MINUTES = 'About 30 minutes a week';
+const HOUR_PLUS = 'An hour a week or more';
+
+/**
+ * The three bands as one table, in the order the vocabulary declares them.
+ *
+ * A `Record` over the enumeration, so a fourth band fails to compile until it
+ * has been given words. The order is `WEEKLY_TIME_BUDGET_VALUES`, which the
+ * catalogue states is low to high, and that is the order both surfaces draw
+ * them in.
+ *
+ * Two surfaces read it and neither writes a second list: step 6 of setting up,
+ * and the screen the weekly-time-budget row on the You tab opens.
+ * `component-surfaces.html` says that screen is step 6 "with the step counter
+ * taken off and the answer that stands today marked... Nothing is written
+ * twice, and there is no second wording to keep in step."
+ */
+export const TIME_BUDGET_ANSWER: Readonly<Record<WeeklyTimeBudget, string>> = {
+  ten_minutes: TEN_MINUTES,
+  thirty_minutes: THIRTY_MINUTES,
+  hour_plus: HOUR_PLUS,
+};
 
 /** The line that keeps the smallest band from reading as the poor one. */
 export const TIME_NOTE = 'Ten minutes a week still grows radishes. It grows fewer of them.';

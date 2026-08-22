@@ -2,6 +2,7 @@ import { NOTIFICATION_CHANNELS } from '@trellis/domain';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { PermissionState } from './asking';
+import { CHANNEL_COPY } from './copy';
 import { channelsToCreate, registerThisPhone, type RegistrationCalls } from './register';
 
 /**
@@ -112,6 +113,19 @@ describe('the channels this app creates', () => {
     expect(channelsToCreate().map((channel) => channel.id)).toStrictEqual(
       Object.keys(NOTIFICATION_CHANNELS),
     );
+  });
+
+  it('names every channel in words, so the phone’s own list is a choice anybody can make', () => {
+    // The list of categories under this app's name is the only per-kind control
+    // the product has, and the design system leaves it to the phone rather than
+    // drawing one. Until 22 August 2026 every row in it carried the raw
+    // identifier, so the choice on offer was between `digest.quiet`,
+    // `digest.active` and `frost.interrupt`.
+    for (const channel of channelsToCreate()) {
+      expect(channel.name).toBe(CHANNEL_COPY[channel.id].name);
+      expect(channel.description).toBe(CHANNEL_COPY[channel.id].description);
+      expect(channel.name).not.toContain(channel.id);
+    }
   });
 
   it('gives the frost interrupt a channel of its own, louder than either digest', () => {

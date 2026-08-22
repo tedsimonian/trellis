@@ -1,12 +1,11 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import type { WeeklyTimeBudget } from '@trellis/domain';
+import { WEEKLY_TIME_BUDGET_VALUES } from '@trellis/domain';
 import { StyleSheet, View } from 'react-native';
 
 import {
   BEARING_LETTER,
   BEARING_MEANING,
   BEARING_NAME,
-  HOUR_PLUS,
   HOW_MUCH_TIME,
   NEXT,
   NOT_SURE_WHICH_WAY,
@@ -14,9 +13,8 @@ import {
   PURPOSE_BODY_SETTING_UP,
   PURPOSE_NOTE,
   STAND_WITH_YOUR_BACK,
-  TEN_MINUTES,
-  THIRTY_MINUTES,
   TIME_BODY,
+  TIME_BUDGET_ANSWER,
   TIME_NOTE,
   WHAT_IS_THIS_BED_FOR,
   WHICH_WAY_DOES_IT_FACE,
@@ -55,13 +53,6 @@ function createStyles(scheme: ColorScheme) {
 
 /** Both palettes, built once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
-
-/** The three bands, in the order the prototype draws them. */
-const TIME_CHOICES = [
-  { value: 'ten_minutes', label: TEN_MINUTES },
-  { value: 'thirty_minutes', label: THIRTY_MINUTES },
-  { value: 'hour_plus', label: HOUR_PLUS },
-] as const;
 
 /**
  * Step 4: which way does it face.
@@ -173,16 +164,16 @@ export function TimeScreen({ flow }: { readonly flow: OnboardingHandle }): React
       <ClockIcon color={color('status.rest.base', scheme)} size={tokens.icon.size.xl} />
       <Question above="glyph" body={TIME_BODY} title={HOW_MUCH_TIME} />
       <View style={styles.answers}>
-        {TIME_CHOICES.map(({ value, label }) => (
+        {WEEKLY_TIME_BUDGET_VALUES.map((band) => (
           <ChoiceButton
-            key={value}
-            label={label}
+            key={band}
+            label={TIME_BUDGET_ANSWER[band]}
             onPress={() => {
-              flow.choose({ timeBudget: value satisfies WeeklyTimeBudget });
+              flow.choose({ timeBudget: band });
             }}
             // Leading, as `scenario-onboarding.html` draws step 6, which draws no glyph and is leading all the same.
             leading
-            selected={flow.state.answers.timeBudget === value}
+            selected={flow.state.answers.timeBudget === band}
           />
         ))}
       </View>

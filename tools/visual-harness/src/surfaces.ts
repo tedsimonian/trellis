@@ -222,6 +222,22 @@ export interface AppSurface {
   readonly reachAt?: 'on' | 'off';
 
   /**
+   * What the account says the gardener's week holds, where this surface is
+   * about it.
+   *
+   * The vocabulary's own three values, so a surface and the answer it stands on
+   * are one word rather than two kept in step by hand.
+   * `apps/app/src/you/time-budget-account.harness.ts` answers the column, for
+   * the reason the reach stand-in answers its two: the session the harness seeds
+   * is a stub the real project would refuse, and a live read would leave the
+   * third row of `Your garden` off every picture of the tab.
+   *
+   * A surface that leaves it off gets the lowest band, which is what a fresh
+   * account holds.
+   */
+  readonly timeBudgetAt?: 'ten_minutes' | 'thirty_minutes' | 'hour_plus';
+
+  /**
    * Whether the phone will let anything through, where this surface is about
    * that.
    *
@@ -589,8 +605,24 @@ const CONTINUE_WITH_GOOGLE = 'Continue with Google';
 /** The account row on the You tab, which is what opens the account screen. */
 const ACCOUNT_ROW = 'Account';
 
-/** The notices row on the same tab, which is what opens the notices screen. */
+/**
+ * The notices row, which is on the account screen and no longer on the You tab.
+ *
+ * It was a row on that tab until 22 August 2026, under a group called `The app`.
+ * The four groups the list has now are sorted by what an answer changes, and a
+ * licence document answers nothing, so it reads under the build it is a
+ * property of instead.
+ */
 const NOTICES_ROW = 'Notices';
+
+/**
+ * The weekly time budget row on the You tab, which is what opens its screen.
+ *
+ * The row states the band rather than naming a setting, which is the tab's own
+ * rule, so what it is called is the answer the account holds. The surfaces below
+ * name that answer through `timeBudgetAt`, so the two cannot disagree.
+ */
+const TIME_BUDGET_ROW = 'About 30 minutes a week';
 
 /**
  * What the notices screen says above its list, which nothing else draws.
@@ -1085,8 +1117,17 @@ export const APP_SURFACES: readonly AppSurface[] = [
     name: 'you',
     summary: 'The You tab.',
     signedIn: true,
+    // No band named, so the stand-in answers the lowest one, which is what a
+    // fresh account holds and what the real account answers on a phone. Naming
+    // one would take this surface off the device route, and the whole list is
+    // what it photographs rather than any one row's answer.
     titledWhen: 'You',
-    drawnWhen: 'The app',
+    // The sentence under the newest row, which waits on the account and is
+    // therefore the last thing on the list to be drawn. The two group headings
+    // that wait on a read are both above it, and the one below waits on nothing.
+    // It was the heading `The app` until 22 August 2026, when that group was
+    // split into what an answer changes and what it is about.
+    drawnWhen: 'How many jobs I hand you in a week',
     steps: ['You'],
   },
   {
@@ -1145,6 +1186,20 @@ export const APP_SURFACES: readonly AppSurface[] = [
     steps: ['You', ZONE_ROW, 'Where these numbers come from'],
   },
   {
+    name: 'time-budget',
+    summary: 'How much time the gardener\u2019s week holds, one step behind the You tab.',
+    signedIn: true,
+    timeBudgetAt: 'thirty_minutes',
+    // The screen is registered as `Time` in the You stack, and the browser title
+    // is the innermost focused route.
+    titledWhen: 'Time',
+    // The question, which is the heading and which setting up's step 6 asks in
+    // the same words. The two are photographed side by side and are meant to be
+    // the same screen with the counter taken off.
+    drawnWhen: 'How much time do you have?',
+    steps: ['You', TIME_BUDGET_ROW],
+  },
+  {
     name: 'daily-message',
     summary: 'What the product sends and when, one step behind the You tab.',
     signedIn: true,
@@ -1187,7 +1242,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // browser title is what tells a picture of it from the list beneath.
     titledWhen: 'Notices',
     drawnWhen: NOTICES_LEAD,
-    steps: ['You', NOTICES_ROW],
+    steps: ['You', ACCOUNT_ROW, NOTICES_ROW],
   },
   {
     name: 'account',

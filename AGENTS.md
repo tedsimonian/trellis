@@ -622,6 +622,23 @@ The tick replaced the glyph until 2026-08-12, under a firstmate call taken while
 Both drawings are an outline and a tick, which is the part colour alone can never satisfy.
 `ui/purpose-choices.test.tsx` reads the marks off the rendered tree in both palettes so the older drawing cannot come back quietly.
 
+**The You tab sorts its rows by what an answer changes, in four groups.**
+`component-surfaces.html` states the question and the four tests: under `Your garden` the answer changes what the product plans, under `How I reach you` it changes what leaves the server, under `How I show it` it changes only how a stored figure is drawn and never what is stored or planned, and under `Your account` it is about the account rather than about the garden.
+There were three until 22 August 2026 and the third was called `The app`, which grouped by neither subject nor consequence: no question asked of a new setting would have kept a row out of it, and the notices had already landed there.
+`apps/app/src/screens/you-screen.tsx` draws them and `apps/app/src/you/copy.ts` names them.
+A group whose rows all wait on one read is drawn whole or not at all, because a heading over nothing reads as a screen that failed to load; `Your garden` is the exception and says why in the code, since its first two rows come off a season already on the device.
+
+**A licence document answers nothing, so the notices left that list.**
+They are read on the Account screen, under the block that names the build they are a property of, which is why `NoticesRoute` in `navigation.tsx` goes back to `Account` rather than to `You`.
+`component-sign-out.html` leaves that screen open to growing, and this is the first thing it grew.
+
+**Two rows the card had always drawn were built with the regrouping**, so the list was reordered once rather than twice.
+The weekly time budget is the third row under `Your garden`: it opens setting up's step 6 with the counter taken off, in `apps/app/src/screens/time-budget-screen.tsx`, and every string on it is imported from `onboarding/copy.ts` rather than written again.
+`set_time_budget` in `0034_a_week_can_be_changed.sql` is the write, through `apps/app/src/you/use-time-budget.ts`, which rolls the band back when the account refuses it for the reason the daily message does.
+Until then `create_garden` was the only writer and the answer given at setting up was the answer a gardener had for good.
+Bright light is the second row under `How I show it`, and `foundations-dark-theme.html` owns it: `apps/app/src/bright-light.ts` is the pure half, `apps/app/src/ambient-scheme.ts`'s `allowedOverride` is what the answer gates, and it gates the override rather than the sensor, so saying yes again is settled by the light the gardener is standing in.
+The one-time band that card also draws, said on the day the first time the light overrules somebody, is **not built**; it is a slot on the day's band stack and a stored date that moves one way, and it is queued work rather than a decision.
+
 **Signing out lives on the Account screen, one press behind the You tab's last row.**
 `apps/app/src/screens/account-screen.tsx`, pushed over You by the stack in `navigation.tsx`, per `component-sign-out.html`.
 It is the outlined control and not the quiet one: signing out is a way out of the product rather than a way out of a screen, and it must not wear the smallest control in the set.
@@ -643,7 +660,7 @@ Anything other than `granted` is the refused state and nothing branches on `canA
 It changes three surfaces: the refused notice and the way out of it on the daily-message screen, the promise sentence over the hours, and a third thing for the You tab's row to say.
 
 **Every key the app writes on the device is declared in `apps/app/src/device-keys.ts`, with an owner.**
-A `gardener` key holds something one person told the product and is cleared by the third act of `performSignOut`; a `handset` key describes this phone and survives, which today is the theme choice alone.
+A `gardener` key holds something one person told the product and is cleared by the third act of `performSignOut`; a `handset` key describes this phone and survives, which today is the theme choice and the bright-light answer beside it.
 The two unit settings are gardener keys, because they are `profiles.length_unit_system` and `profiles.temperature_unit` kept on the device until the slice that writes them at run time exists.
 A store takes its key from that module rather than naming one, and `device-keys.test.ts` reads the app's own source to prove it: a key literal anywhere else, or an `AsyncStorage` call passing something the registry has not classified, fails the build.
 Until the app can read a garden back out of the database, leaving a gardener key behind shows the next person to sign in the last person's garden and never offers them onboarding.
@@ -973,6 +990,13 @@ It never asks inside the window, because asking would make being on time cost mo
 Nothing draws anything: the platform raises its own dialog, the reason in front of it is the completed job, and a gardener who declines has simply declined.
 A phone with no permission, no network or no project id all end the same way, which is no address on file and nothing sent, and there is no screen anywhere that reports it.
 
+**The phone's own notification list is the only per-kind control there is, so the three channels are named in words.**
+`scenario-notifications.html` gives the frost interrupt a channel of its own so it "can be kept while the digest is muted", and draws no in-app switch for it, because Android already draws one under this app's name.
+That delegation only works if those rows read as words, and every one of them carried the raw identifier until 22 August 2026: the choice on offer was between `digest.quiet`, `digest.active` and `frost.interrupt`.
+`apps/app/src/notify/copy.ts` is the name and the sentence under it for each, in the same gardener prose gate `you/copy.ts` sits in, and `channelsToCreate()` joins them to the behaviour the shared table in `@trellis/domain` holds.
+The two digest channels are named as a pair on purpose, because they are one message on two kinds of day, and the frost one repeats the promise the daily-message screen already makes rather than writing a second one.
+Nothing of this reaches an iPhone, which has no channels at all.
+
 **The screen that switches the daily message off is open, and one constant is what is left of the question.**
 `DAILY_MESSAGE_SCREEN` in `apps/app/src/you/message-entry.ts` has been true since 2026-08-18, which is when `screens-daily-message.html` landed and the screen was rebuilt to it.
 The chevron follows the same answer, because `ui/pick-row.tsx` draws the mark from the handler rather than from a prop, so the row and the screen can never disagree about whether the destination exists.
@@ -1113,7 +1137,8 @@ Run it after changing any of them, and run it before the first `preview` or `pro
 **The app carries a notices screen, and `docs/licensing.md` is why.**
 Two faces are bundled under the Open Font Licence, which asks for the copyright notice and the licence to travel with the file; Google's mark is drawn under branding rules that app verification checks; and Open-Meteo asks for attribution wherever its numbers are shown.
 Until 19 August 2026 an installed build carried all four and stated none of them, and the document named that as a gate on any public release.
-`apps/app/src/screens/notices-screen.tsx` is the surface, one press behind the **Notices** row in the You tab's _The app_ group, and `apps/app/src/notices/` is the decisions half.
+`apps/app/src/screens/notices-screen.tsx` is the surface, one press behind the **Notices** row on the Account screen, and `apps/app/src/notices/` is the decisions half.
+It was a row on the You tab until 22 August 2026; see "The You tab sorts its rows by what an answer changes".
 
 **The list is generated and must never be typed.**
 `pnpm notices:generate` writes `apps/app/src/generated/notices.ts` and `pnpm notices:check` refuses a copy the sources would not produce today; both are `tools/notices`.
@@ -2303,9 +2328,10 @@ An explicit Light or Dark therefore survives untouched, and never falls back to 
 A literal cross fade would mean drawing the whole app twice for a fifth of a second, so instead one overlay in the colour the app is moving to covers the old palette over the first half of `theme.switchDuration`, the palette swaps underneath while nobody can see through it, and the overlay clears over the second half.
 That is also why `useScheme()` lags `useTheme().scheme` for 100 ms, and why the memoised per-scheme stylesheets matter: the frame where every row restyles happens behind the cover.
 
-**Two parts of the theme card are still deliberately not built**, because each needs the design system rather than a local choice.
-The one-time notice the first time the light overrides a setting, and the switch that turns that behaviour off.
-The sensor sampling interval in `ambient-light.ts` is likewise a local number: the system states no sampling rate, and the constant says what it was reasoned from.
+**One part of the theme card is still not built**: the one-time band said on the day the first time the light overrules a setting.
+It is a slot on the day's band stack and a stored value that moves one way, never to told and back, and the card writes its sentence out.
+The switch that turns the behaviour off is the **Bright light** row, built on 22 August 2026; see "Two rows the card had always drawn".
+The sensor sampling interval in `ambient-light.ts` is a local number: the system states no sampling rate, and the constant says what it was reasoned from.
 
 ## Motion
 
