@@ -605,7 +605,8 @@ It is a package rather than part of the tool because nothing under `tools/` may 
 **The mark is dimmed in the dark palette and never repainted, so it carries no dark ink of its own.**
 `DARK_SCENE_OPACITY` in `packages/app-mark/src/geometry.ts` is the whole of the difference between the two splash marks, and `AppMark` applies that same figure as the drawing's own opacity.
 So a request to give the mark a themed colour is a request for a second drawing, and the answer is the opacity that is already there.
-`foundations-app-mark.html` agrees: its construction guides and its swatch labels are ink on fixed grounds rather than on the canvas, which is why they are literals and not roles.
+`foundations-app-mark.html` agrees, and says so in a rule of its own: its construction guides and its swatch labels are ink on a fixed ground rather than on the canvas, so they carry `--mark-guide-ink` and `--mark-swatch-ink`, which are single-valued and never redeclared for dark.
+The light value equals `text.primary` by coincidence, and pointing them at that role would draw them `#f1eadf` on that same pale paper.
 
 **A control that is mid-act draws its working state and is never greyed out.**
 `working` on `PrimaryButton` and `OutlineButton` in `apps/app/src/ui/controls.tsx`: the label becomes a verb the caller supplies, the surface steps one place along its own ramp, and three static pips stand after the label.
