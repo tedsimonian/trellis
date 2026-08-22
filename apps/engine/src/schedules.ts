@@ -58,13 +58,31 @@ import { loadEngineEnv } from './env.js';
 const STOOD_DOWN_ENVIRONMENTS: readonly string[] = ['production', 'preview'];
 
 /**
+ * What one of the platform's two variables names, where it names anything.
+ *
+ * A value present and blank is the same fact as an absent one: nothing named
+ * this deployment. Reading a blank as the name `''` instead would carry it past
+ * a stand-down list that holds real names only, so a preview whose target
+ * arrived empty would register both crons and then lose the whole route to the
+ * refusal below.
+ *
+ * @param source - The environment to read.
+ * @param variable - Which of the two to read.
+ * @returns The name it carries, or undefined where it carries none.
+ */
+function namedIn(source: NodeJS.ProcessEnv, variable: string): string | undefined {
+  const named = source[variable]?.trim();
+  return named === '' ? undefined : named;
+}
+
+/**
  * The environment this deployment is running in, as the platform names it.
  *
  * @param source - The environment to read.
- * @returns The name, or undefined where nothing was deployed at all.
+ * @returns The name, or undefined where neither variable named one.
  */
 function deployedEnvironment(source: NodeJS.ProcessEnv): string | undefined {
-  return source['VERCEL_TARGET_ENV'] ?? source['VERCEL_ENV'];
+  return namedIn(source, 'VERCEL_TARGET_ENV') ?? namedIn(source, 'VERCEL_ENV');
 }
 
 /**
@@ -131,12 +149,14 @@ export function hourlySchedulesRunIn(source: NodeJS.ProcessEnv = process.env): b
  * refuses the registration with the same reason its first run would have died
  * of, at the one moment a person is looking: the deploy. Reading them is the
  * check rather than reading the environment's name a second time, because a name
- * can be wrong in ways this file cannot see. A project with *Automatically
- * expose System Environment Variables* switched off hands the deployment nothing
- * to read and it looks exactly like a developer's laptop, and a custom
- * environment created next year carries a name nobody here has heard of. Both
- * of those reach this with the crons in hand and no credentials behind them, and
- * both of them stop here.
+ * can be wrong in ways this file cannot see: a custom environment created next
+ * year carries a name nobody here has heard of, and *Automatically expose System
+ * Environment Variables* switched off leaves a deployment naming itself nothing
+ * at all, so it looks exactly like a developer's laptop. What stops here is
+ * whichever of those arrives holding no credentials behind the crons it would
+ * register, which is the preview case. That is not all of them, and the list
+ * above is where the exposure-off case is walked environment by environment,
+ * including the one this check cannot speak for.
  *
  * It throws where the handler is built rather than inside a request, so there is
  * no state in which the sync succeeds and the work does not.

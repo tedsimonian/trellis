@@ -40,6 +40,23 @@ const DEVELOP_LANE: NodeJS.ProcessEnv = { VERCEL_ENV: 'preview', VERCEL_TARGET_E
 /** A preview from before `VERCEL_TARGET_ENV` existed, or with it unexposed. */
 const PREVIEW_UNNAMED: NodeJS.ProcessEnv = { VERCEL_ENV: 'preview' };
 
+/**
+ * A pull request's deployment whose target name arrived present and blank.
+ *
+ * The platform either names a deployment or sets nothing, so a blank is the same
+ * fact as an absent one and has to fall back to `VERCEL_ENV` exactly as an
+ * absent one does. Taken as the name `''` it matches no stand-down name, so this
+ * preview would register both crons and then lose the whole route to the
+ * refusal, serving neither cron nor `forecastChanged`.
+ */
+const PREVIEW_BLANK_TARGET: NodeJS.ProcessEnv = { VERCEL_ENV: 'preview', VERCEL_TARGET_ENV: '' };
+
+/** The same, with a target that carries whitespace rather than nothing at all. */
+const PREVIEW_SPACED_TARGET: NodeJS.ProcessEnv = {
+  VERCEL_ENV: 'preview',
+  VERCEL_TARGET_ENV: '   ',
+};
+
 /** What `vercel dev` sets, which is none of the deployed environments. */
 const VERCEL_DEV: NodeJS.ProcessEnv = {
   VERCEL_ENV: 'development',
@@ -113,6 +130,8 @@ describe('hourlySchedulesRunIn', () => {
   it('stands a pull request down, named or not', () => {
     expect(hourlySchedulesRunIn(PREVIEW)).toBe(false);
     expect(hourlySchedulesRunIn(PREVIEW_UNNAMED)).toBe(false);
+    expect(hourlySchedulesRunIn(PREVIEW_BLANK_TARGET)).toBe(false);
+    expect(hourlySchedulesRunIn(PREVIEW_SPACED_TARGET)).toBe(false);
   });
 
   it('leaves the develop lane and a developer machine running', () => {
@@ -157,6 +176,8 @@ describe('engineFunctionsFor', () => {
     expect(cronsServedIn(PRODUCTION)).toEqual([]);
     expect(cronsServedIn(PREVIEW)).toEqual([]);
     expect(cronsServedIn(PREVIEW_UNNAMED)).toEqual([]);
+    expect(cronsServedIn(PREVIEW_BLANK_TARGET)).toEqual([]);
+    expect(cronsServedIn(PREVIEW_SPACED_TARGET)).toEqual([]);
   });
 
   it('hands the develop lane and a developer machine both hourly crons', () => {
@@ -174,5 +195,6 @@ describe('engineFunctionsFor', () => {
   it('keeps the event-driven pass where the crons stop, because it is not a schedule', () => {
     expect(idsServedIn(PRODUCTION)).toEqual(['forecast-changed']);
     expect(idsServedIn(PREVIEW)).toEqual(['forecast-changed']);
+    expect(idsServedIn(PREVIEW_BLANK_TARGET)).toEqual(['forecast-changed']);
   });
 });
