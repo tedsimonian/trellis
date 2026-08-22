@@ -297,6 +297,24 @@ const SEASON_SHEET_FOOT = DEVICE_HEIGHT;
  * `DEVICE_HEIGHT` reached for want of a seam.
  * `docs/visual-comparison-shortlist-and-sheet-seams-2026-08-19.md` is that run.
  *
+ * **Every entry that could have been read off a picture carrying a false offline
+ * band was re-measured on 2026-08-22.** Until that day the app's reachability
+ * probe could not leave a page served from localhost, so the Tasks screen and the
+ * Diary carried "No signal here" on every capture the harness took. Four entries
+ * stood on such a picture, `tasks`, `diary`, `diary-filed` and `season-sheet`,
+ * and the two task detail ones were read again with them because both are
+ * reached by pressing a card on a Tasks screen the band had moved.
+ *
+ * Not one of them changed. No seam moved, no sentence stopped being true and no
+ * region became stale: on `tasks` the first row that moved is 184 against seams
+ * at 34 and 728, on both diary entries it is 135 against seams at 68 and 728,
+ * and `season-sheet` did not move by a pixel because the sheet is drawn over the
+ * band. So the band was inside the excused region wherever it was drawn at all,
+ * and no entry was ever judging on it. What it was hiding is a different
+ * question, and the answer is in
+ * `docs/visual-comparison-offline-band-2026-08-22.md`, which holds the before and
+ * after of all twelve readings.
+ *
  * The share each entry takes out of the judgement is printed on every run, so a
  * reader always sees how much of the app is not being looked at.
  */

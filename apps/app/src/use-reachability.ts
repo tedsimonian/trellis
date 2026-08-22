@@ -3,47 +3,29 @@ import { useSyncExternalStore } from 'react';
 import { schedule, watchForeground } from './device-signals';
 import { env } from './env';
 import type { Reachability } from './notice';
+import { probeHost } from './probe-host';
 import { createReachabilityWatch, type ReachabilitySource } from './reachability';
 
 /**
  * The phone half of the reachability watch: the real request, the real
  * foreground signal and the real timer.
  *
- * The rule this file holds is in `reachability.ts` and is tested there. This is
- * the edge, in the same shape `use-clock.ts` is the edge for the clock: platform
- * calls, no decisions.
+ * The rule this file holds is in `reachability.ts` and is tested there, and the
+ * request itself is in `probe-host.ts`. This is the edge, in the same shape
+ * `use-clock.ts` is the edge for the clock: platform calls, no decisions. The
+ * one thing it decides is which host is asked, and that is the one thing the
+ * visual harness's stand-in beside it answers differently.
  */
-
-/**
- * How long to wait for an answer, in milliseconds.
- *
- * Short, because this decides whether one line of text appears and the screen
- * behind it is already drawn from what the app had. Waiting longer would only
- * make a bad connection look like a working one for longer.
- */
-const PROBE_TIMEOUT_MS = 4000;
-
-/**
- * Asks whether the app's own host answers.
- *
- * @returns Whether there is signal.
- */
-async function probeReachability(): Promise<Reachability> {
-  try {
-    await fetch(env.EXPO_PUBLIC_SUPABASE_URL, {
-      method: 'HEAD',
-      signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
-    });
-    return 'reachable';
-  } catch {
-    return 'unreachable';
-  }
-}
 
 // The same two platform calls the clock takes, for the same reason: the gardener
 // who has walked back up the garden is holding a phone that has just come back
-// to the foreground.
-const deviceSource: ReachabilitySource = { probe: probeReachability, watchForeground, schedule };
+// to the foreground. The host asked is the one the app already talks to, because
+// a probe of somewhere else would be a claim about somebody else's network.
+const deviceSource: ReachabilitySource = {
+  probe: () => probeHost(env.EXPO_PUBLIC_SUPABASE_URL),
+  watchForeground,
+  schedule,
+};
 
 /**
  * The app's one reachability watch.
