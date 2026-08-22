@@ -1444,13 +1444,18 @@ One condition answers both.
 `accountCarriesUnits` in `apps/app/src/unit-preferences-account.ts` calls the write path with a null half: the function raises on that before it reaches its UPDATE, which `probeUnitPreferences` holds against the real migrations, so a schema that carries it refuses and a schema that does not answers `PGRST202`.
 The answer is held beside the account's own in `use-unit-preferences.ts` and never on the device, because it is a fact about the schema the app is talking to now and a stale yes is the split brain this whole slice removes.
 **A missing function may be degraded on and a network failure may not**: the first is deterministic, detectable and a statement about the schema, and the second says nothing about where the answer belongs, so `schemaHasNoUnitWritePath` matches that one code and a refused connection, a timeout and an expired session all keep the failure card.
+**Only an answer that came back may answer it at all**, which is `askingWasAnswered` and is read before the code is: the client is built without `throwOnError`, so a dropped request comes back as a reply of its own at status 0 carrying an empty code, and reading the code alone reported a write path nothing had seen.
+That is the same defect through the other door, because the row is then read and the un-migrated project's two column defaults are drawn over a gardener who has been reading imperial since their first screen; it now raises and the account is simply out of reach.
+`apps/app/src/unit-preferences-account.test.ts` holds the edge over the shapes the client really answers with.
 The condition is the schema itself, so the day `0034` lands the degradation is inert by construction, with nothing to delete and nobody to remember it.
 
 **A press is never dropped in silence, and the three ways it used to be are worth knowing.**
 `apps/app/src/use-unit-preferences.ts` sends a press whether or not the account could be read, because a press is unambiguously the gardener's own answer while a seed onto an account nobody could read would write over a choice the phone has not seen; a send that does not land ends on `FailureCard` with the rows back where the account, or failing that this handset's copy, still has them.
 The rejection handler reads `answered` rather than the absence of a held answer, because a change refused while the account still says nothing has no held answer either and was being written off as a seed nobody asked for.
-And a write that lands is recorded even when a later press has superseded it, so a row changed and changed straight back inside one round trip is corrected rather than leaving the account holding the discarded value for the next launch to draw.
-Serialising these writes behind one boundary is the better answer and is filed as `trellis-account-setting-writes-need-one-boundary`, covering this store and `you/use-reach.ts` together.
+And a write that lands is recorded even when a later press has superseded it, so one row changed and changed straight back inside one round trip is corrected rather than leaving the account holding the discarded value for the next launch to draw.
+**That is the case that is closed, and it is closed because the second press owes nothing, so no second write ever starts.**
+Two different rows pressed in separate ticks do start one while the first is still in the air, and the recording settles them only where the answers come back in the order the account applied them.
+Serialising these writes behind one boundary is what closes that, and it is filed as `trellis-account-setting-writes-need-one-boundary`, covering this store and `you/use-reach.ts` together.
 
 **A gardener's weekly time budget is the one input that changes how much work they get.**
 `profiles.weekly_time_budget` is the band onboarding step 6 asks for, `WEEKLY_RELEASE_CAP_BY_TIME_BUDGET` in `packages/domain/src/constants.ts` is the only place it becomes a number, and `rejectForVolume` in `packages/task-engine/src/validate.ts` is the only gate that reads it.

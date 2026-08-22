@@ -98,11 +98,17 @@ The function raises on a null half before it reaches its UPDATE, which `probeUni
 A schema that carries the function refuses; a schema that does not answers `PGRST202`.
 It is asked once a launch, held beside the account's own answer and written to no device key, because it is a fact about the schema the app is talking to now and a stale yes is the split brain this slice exists to remove.
 
+**Only an answer that came back may answer it at all.**
+The Supabase client is built without `throwOnError`, so it does not reject on a dropped request: it catches the transport failure and answers a reply of its own at status 0, carrying an error whose code is the empty string.
+Reading the code alone therefore took a question the server never received for one it declined, and reported a write path nothing had seen.
+That is this whole defect back through the other door, and it needs one dropped request rather than an un-run migration: the row is then read, and on an un-migrated project what it answers is the two column defaults rather than anybody's choice, so a gardener in the United States is converted to metric and Celsius and their device copy is rewritten to match.
+So `askingWasAnswered` is read before the code is, and a reply that carries no code raises, which puts the account out of reach and leaves the copy standing.
+
 **A missing function may be degraded on and a network failure may not.**
 That is not a softening of the earlier decision that a press which failed to reach the network must show the failure card rather than keep a provisional value; it is the same distinction stated from the other side.
 A network failure is temporary and undetectable from the response, so degrading on it would be a guess.
 A missing function is deterministic, detectable and a statement about the schema rather than about the connection.
-So `schemaHasNoUnitWritePath` matches that one code and nothing else, and a refused connection, a timeout and an expired session all keep the failure card, the roll-back and `saveFailed`.
+So `schemaHasNoUnitWritePath` matches that one code and nothing else, and a refused connection, a timeout, an expired session and a question that could not be put at all keep the failure card, the roll-back and `saveFailed`.
 
 **Nothing has to be removed when `0034` lands.**
 The condition is the schema itself, so the day the migration is applied `accountCarriesUnits` answers yes and every branch below it goes cold on its own.
@@ -144,9 +150,10 @@ Beside it:
 - `packages/db/src/probes.ts` gains `probeUnitPreferences`, run by `pnpm db:verify`: the anonymous caller is refused, a call answering nothing is refused, the phone cannot write the column directly, a stranger's call leaves the row alone, and a fresh account says nothing.
 - `apps/app/src/use-unit-preferences.test.tsx` covers the store: the seed onto an account that has said nothing, an account that could not be reached being left alone, an account that already holds an answer being drawn rather than overwritten, a change going up, a failed change going back, and a press that beat the account's own read not being overruled by it.
   It covers the three silent presses too, each driven the way a gardener reaches it: a press with the account out of reach ending on the card with nothing written to the device, a press refused while the account still says nothing setting the card after a seed that failed quietly before it, and one row pressed twice inside one round trip ending with the account holding what the gardener settled on.
-  It covers the account having nowhere to put the answer too: the device becomes the answer and both rows go on working, the account's own row is never read and never drawn over the copy, and a network failure is told apart from it and still ends on the card.
+  It covers the account having nowhere to put the answer too: the device becomes the answer and both rows go on working, the account's own row is never read and never drawn over the copy, and both ways of failing to reach the account are told apart from it, a refused write still ending on the card and a dropped asking call leaving the copy standing with the row unread.
 - `packages/domain/src/units.test.ts` covers `unitPreferencesOf`, including each half falling back independently.
-- `apps/app/src/unit-preferences.test.ts` covers reading the account row, including the half-answered row, and `schemaHasNoUnitWritePath`, which is held to the one code and never to the message.
+- `apps/app/src/unit-preferences.test.ts` covers reading the account row, including the half-answered row, and the two rules the asking call rests on: `schemaHasNoUnitWritePath`, held to the one code and never to the message, and `askingWasAnswered`, held to refuse a reply the client wrote itself.
+- `apps/app/src/unit-preferences-account.test.ts` covers the edge over the shapes the Supabase client really answers with: a dropped request and a gateway's own page both raise, `PGRST202` says the account has nowhere to put the units, and the function's own refusal of the null half says it does.
 - `apps/app/src/screens/you-screen.test.tsx` and `apps/app/src/you/copy.test.ts` cover the failure card and its sentence.
 
 `pnpm shots app --surface you` in both palettes comes back byte-identical to the checked-in baseline, so the screen at rest is unchanged.
@@ -183,11 +190,15 @@ The rejection handler read the absence of a held answer as "this was a seed nobo
 So a change the gardener made failed with no card and no roll-back, and the next launch reverted it.
 It now reads `answered`, which is the signal that actually tells a press from a seed, and the roll-back alone is gated on there being something held to go back to.
 
-**A row changed and changed straight back inside one round trip.**
+**One row changed and changed straight back inside one round trip.**
 Both vocabularies hold two values, so that is two taps on one row.
 The first write was already in flight and its result was thrown away, so the account kept the discarded answer while the screen showed the settled one, and the next launch drew the account's over the gardener.
 A write that lands is now recorded whether or not a later press superseded it, so the store sees the account disagreeing with the screen and writes the answer that stands.
-Serialising these writes behind one boundary is the better answer and is filed on its own as `trellis-account-setting-writes-need-one-boundary`, covering this store and `you/use-reach.ts` together, because that hole predates this branch.
+
+**That one row is what is closed, and two rows pressed in separate ticks is not.**
+The same-row case is closed because the second press leaves nothing owed, so a second write never starts and only one is ever in the air.
+Pressing Measurements and then Temperature moves the answer to a third value, which is still owed, so a second write does start while the first is in flight; the recording settles them whenever the answers come back in the order the account applied them, and does not where the two are applied out of order and answered in the order they were sent.
+Serialising these writes behind one boundary is what closes that, and it is filed on its own as `trellis-account-setting-writes-need-one-boundary`, covering this store and `you/use-reach.ts` together, because that hole predates this branch.
 
 ## Siblings on the same screen
 

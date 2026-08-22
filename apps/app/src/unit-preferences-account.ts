@@ -3,6 +3,7 @@ import type { TemperatureUnit, UnitPreferences } from '@trellis/domain';
 import { supabase } from './supabase';
 import {
   accountUnitPreferencesFrom,
+  askingWasAnswered,
   schemaHasNoUnitWritePath,
   UNIT_COLUMNS,
 } from './unit-preferences';
@@ -28,6 +29,12 @@ import {
 const ASKING_TEMPERATURE: TemperatureUnit = 'celsius';
 
 /**
+ * What a question the server never answered is reported as, where the client
+ * left no message of its own to carry.
+ */
+const COULD_NOT_ASK = 'The account could not be asked whether it holds the units.';
+
+/**
  * Whether the account has anywhere to put the two units.
  *
  * **This is the one condition the whole store turns on.** Migration 0034 is
@@ -44,21 +51,30 @@ const ASKING_TEMPERATURE: TemperatureUnit = 'celsius';
  * answers are told apart deterministically: a schema that carries it refuses,
  * and a schema that does not answers `PGRST202`.
  *
- * Only that one code degrades. A refused connection, a timeout and an expired
- * session are statements about the network or the session rather than about the
- * schema, so they raise here and the store treats them as an account it could
- * not reach, which draws the device copy and writes nothing.
+ * **Only an answer that came back may answer this at all**, which is why the
+ * reply is asked whether the server replied before it is asked what it said.
+ * This client is built without `throwOnError`, so a dropped request comes back
+ * as a reply of its own carrying no code, and reading the code alone would
+ * report a write path that may not be there. On an un-migrated project that is
+ * the whole defect back again: the row is then read, and its two column defaults
+ * are drawn over a gardener who has been reading imperial since their first
+ * screen.
+ *
+ * So a question that could not be put raises, along with a refused connection, a
+ * timeout and an expired session. All four are statements about the network or
+ * the session rather than about the schema, and the store treats them as an
+ * account it could not reach, which draws the device copy and writes nothing.
  *
  * @returns True where the account carries the write path.
  * @throws {Error} When the question could not be put at all.
  */
 export async function accountCarriesUnits(): Promise<boolean> {
-  const { error } = await supabase.rpc('set_unit_preferences', {
+  const reply = await supabase.rpc('set_unit_preferences', {
     p_length: null,
     p_temperature: ASKING_TEMPERATURE,
   });
-  if (schemaHasNoUnitWritePath(error)) return false;
-  return true;
+  if (!askingWasAnswered(reply)) throw new Error(reply.error?.message ?? COULD_NOT_ASK);
+  return !schemaHasNoUnitWritePath(reply.error);
 }
 
 /**

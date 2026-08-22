@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   accountUnitPreferencesFrom,
+  askingWasAnswered,
   deviceUnitPreferences,
   regionFromLocale,
   schemaHasNoUnitWritePath,
@@ -138,5 +139,27 @@ describe('schemaHasNoUnitWritePath', () => {
         message: 'Could not find the function public.set_unit_preferences',
       } as { code: string }),
     ).toBe(false);
+  });
+});
+
+describe('askingWasAnswered', () => {
+  it('says no for a request the client answered itself', () => {
+    // The Supabase client is built without `throwOnError`, so it catches a
+    // dropped request and answers a reply of its own at status 0. Nothing in it
+    // came from the server, so nothing in it can say what the schema holds.
+    expect(askingWasAnswered({ error: { code: '' }, status: 0 })).toBe(false);
+  });
+
+  it('says no for an answer carrying no code, whatever its status', () => {
+    // A body PostgREST did not write, such as a proxy's own page, parses as
+    // nothing and is reported as a message with no code beside it.
+    expect(askingWasAnswered({ error: { code: '' }, status: 502 })).toBe(false);
+    expect(askingWasAnswered({ error: {}, status: 502 })).toBe(false);
+  });
+
+  it('says yes for anything PostgREST itself answered, refusal included', () => {
+    expect(askingWasAnswered({ error: { code: 'PGRST202' }, status: 404 })).toBe(true);
+    expect(askingWasAnswered({ error: { code: 'P0001' }, status: 400 })).toBe(true);
+    expect(askingWasAnswered({ error: null, status: 204 })).toBe(true);
   });
 });

@@ -287,14 +287,20 @@ export function useUnitPreferences(): UnitPreferencesHandle {
     writeUnitPreferences(sent).then(
       () => {
         // The account holds this now, whether or not it is still what the
-        // screen shows, and recording it either way is what corrects a second
-        // press made inside one round trip: the effect then sees the account
+        // screen shows, and recording it either way is what corrects one row
+        // pressed twice inside one round trip: the effect then sees the account
         // disagreeing with the screen and writes the settled answer up. Losing
         // it instead left the account holding the value the gardener discarded,
-        // and the next launch drew that over them. Serialising these writes
-        // behind one boundary is the better answer and is filed on its own as
-        // `trellis-account-setting-writes-need-one-boundary`, covering this
-        // store and `you/use-reach.ts` together.
+        // and the next launch drew that over them.
+        //
+        // One row pressed twice is the whole of what this closes, and it is
+        // closed because the second press owes nothing, so no second write ever
+        // starts. Two different rows pressed in separate ticks do start one
+        // while the first is still in the air, and this recording settles them
+        // only where the answers come back in the order the account applied
+        // them. Serialising the writes is what closes that, and it is filed on
+        // its own as `trellis-account-setting-writes-need-one-boundary`,
+        // covering this store and `you/use-reach.ts` together.
         setAnswer(sent);
         if (!current) return;
         if (copied.current === null || !sameUnits(copied.current, sent)) {

@@ -144,6 +144,43 @@ export function schemaHasNoUnitWritePath(error: { readonly code?: string } | nul
 }
 
 /**
+ * The status supabase-js reports for a request that never reached the server.
+ *
+ * Its own figure rather than a chosen one. This client is built without
+ * `throwOnError`, so `PostgrestBuilder.then` catches a dropped request and
+ * answers a reply of its own at this status, carrying an error whose code is the
+ * empty string, instead of rejecting.
+ */
+const NEVER_REACHED_THE_SERVER = 0;
+
+/** Whatever the asking call answered with, which is a reply either way. */
+export interface AskingReply {
+  readonly error: { readonly code?: string } | null;
+  readonly status: number;
+}
+
+/**
+ * Whether the server answered the asking call at all.
+ *
+ * Read before the code is, because only an answer that came back can say
+ * anything about the schema. A dropped request is answered rather than raised by
+ * this client, and its error carries no code, so a caller reading the code alone
+ * would take a question the server never received for one it declined and would
+ * report a write path that may not be there.
+ *
+ * A body PostgREST did not write, such as a proxy's own gateway page, carries no
+ * code either and gets the same answer: whatever replied is not the thing being
+ * asked.
+ *
+ * @param reply - What the client answered with.
+ * @returns True where PostgREST itself replied.
+ */
+export function askingWasAnswered(reply: AskingReply): boolean {
+  if (reply.status === NEVER_REACHED_THE_SERVER) return false;
+  return reply.error === null || (reply.error.code ?? '') !== '';
+}
+
+/**
  * The gardener's choice, read out of whatever the profile row arrived as.
  *
  * Both halves or neither. A row holding one and not the other cannot be written

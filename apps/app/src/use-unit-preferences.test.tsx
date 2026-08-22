@@ -89,8 +89,11 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
  *
  * The three calls and nothing else. `unit-preferences-account.ts` is the wiring
  * around a Supabase client, so standing one up here would need a project to talk
- * to; the one rule it does hold, which PostgREST answer means the schema has no
- * write path, is proved in `unit-preferences.test.ts` where it lives.
+ * to. What each of those calls makes of a real reply is proved in
+ * `unit-preferences-account.test.ts`, over the shapes the client itself answers
+ * with, and the two rules under it in `unit-preferences.test.ts` where they
+ * live: which PostgREST answer means the schema has no write path, and which
+ * ones are not the server answering at all.
  */
 const account = {
   carriesUnits: vi.fn<() => Promise<boolean>>(),
@@ -496,6 +499,26 @@ describe('an account with nowhere to put the two units', () => {
     });
     expect(account.write).toHaveBeenCalledWith(PRESSED);
     expect(screen.getByTestId(LENGTH)).toHaveTextContent('imperial');
+    expect(storage.setItem).not.toHaveBeenCalled();
+  });
+
+  it('is not what a question the server never answered means either', async () => {
+    // The two are one launch apart on a flaky link, and the second is the one
+    // that used to convert the gardener: the asking call was dropped, the read
+    // that followed it landed, and what it answered was the un-migrated
+    // project's own column defaults rather than anybody's choice.
+    // `unit-preferences-account.test.ts` holds the edge that now raises here.
+    account.carriesUnits.mockRejectedValue(new Error('no signal'));
+    account.read.mockResolvedValue({ length: 'metric', temperature: 'celsius' });
+
+    await open('imperial');
+    await waitFor(() => {
+      expect(account.carriesUnits).toHaveBeenCalled();
+    });
+
+    expect(account.read).not.toHaveBeenCalled();
+    expect(screen.getByTestId(LENGTH)).toHaveTextContent('imperial');
+    expect(screen.getByTestId(TEMPERATURE)).toHaveTextContent('fahrenheit');
     expect(storage.setItem).not.toHaveBeenCalled();
   });
 });
