@@ -27,6 +27,20 @@ import { loadEngineEnv } from './env.js';
  * Falling back to `VERCEL_ENV` where the platform sets no target is the safe
  * direction of the two, because a preview that stopped naming itself would
  * still be stood down.
+ *
+ * That fallback leaves one silent direction open, and it is the only one this
+ * condition introduces. Both of these are Vercel system environment variables,
+ * so where the platform stops setting `VERCEL_TARGET_ENV` while it still sets
+ * `VERCEL_ENV`, the `develop` lane reads `preview` and is stood down with it.
+ * Nothing reports that: `refuseUnrunnableSchedules` below returns early because
+ * there is no cron left to check, the deploy stays green, and the hourly pass
+ * and the daily digest simply stop. That is the opposite direction to the
+ * failure this was written to fix and it is exactly as quiet. Where neither
+ * variable reaches the deployment it reads nothing at all, keeps its crons, and
+ * is refused out loud instead, which is the check below rather than this one.
+ * The fallback stays this way round even so, because a preview that stopped
+ * naming itself has to stay stood down, and the cost of the other direction was
+ * about eleven thousand failed calls a day.
  */
 const STOOD_DOWN_ENVIRONMENTS: readonly string[] = ['production', 'preview'];
 
@@ -106,12 +120,10 @@ export function hourlySchedulesRunIn(source: NodeJS.ProcessEnv = process.env): b
  * check rather than reading the environment's name a second time, because a name
  * can be wrong in ways this file cannot see. A project with *Automatically
  * expose System Environment Variables* switched off hands the deployment nothing
- * to read and it looks exactly like a developer's laptop; a custom environment
- * created next year carries a name nobody here has heard of; and a `vercel
- * --prod` run from somebody's checkout is a production deployment that the
- * project's own settings never described. Every one of those reaches this with
- * the crons in hand and no credentials behind them, and every one of them stops
- * here.
+ * to read and it looks exactly like a developer's laptop, and a custom
+ * environment created next year carries a name nobody here has heard of. Both
+ * of those reach this with the crons in hand and no credentials behind them, and
+ * both of them stop here.
  *
  * It throws where the handler is built rather than inside a request, so there is
  * no state in which the sync succeeds and the work does not.

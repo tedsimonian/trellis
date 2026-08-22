@@ -59,6 +59,15 @@ That is what the first version of this condition got wrong.
 `VERCEL_TARGET_ENV` carries the custom environment's own name, so the lane reads `develop` there and a pull request reads `preview`.
 Measured against the real project on 2026-08-22: a push to `develop` is aliased `trellis-engine-env-develop-*` and a pull request is aliased `trellis-engine-git-*`.
 
+**Reading the pair rests on one platform setting, and the fallback between them has one silent direction.**
+`VERCEL_ENV` and `VERCEL_TARGET_ENV` are both Vercel system environment variables, so a project with _Automatically expose System Environment Variables_ switched off hands the deployment nothing to read.
+The setting is on, checked against `autoExposeSystemEnvs` on the Vercel project on 2026-08-19.
+Where neither variable reaches a deployment it reads nothing at all, keeps its crons, and is refused out loud by the credentials check below.
+Where `VERCEL_TARGET_ENV` stops reaching it and `VERCEL_ENV` still does, the `develop` lane reads `preview` and is stood down with it, and nothing reports that at all: `refuseUnrunnableSchedules` returns early because there is no cron left to check, the deploy stays green, and the hourly pass and the daily digest simply stop.
+That is the opposite direction to the failure this was written to fix and it is exactly as quiet, and it is the one silent direction the condition introduces.
+Nothing in this repository can catch its absence, which is why it is written down here.
+The fallback stays this way round even so, because a preview that stopped naming itself has to stay stood down, and the cost of the other direction was about eleven thousand failed calls a day.
+
 **The condition names what stops rather than what carries on, and preview does not break that.**
 The argument for naming the stopped environments is that a list of the ones that carry on stands a machine down the day it gains a name nobody added, and that a deployment saying nothing about itself should keep running, because that direction cannot silence a developer's own machine by accident.
 Preview is not a name that was forgotten.
@@ -74,7 +83,7 @@ Turning production back on is deleting one name from the list, and the day to do
 `refuseUnrunnableSchedules` in `src/schedules.ts`, called from `src/handler.ts` before the handler is built.
 Inngest learns a function list once and then fires against the URL it learned for as long as that app lives, so a cron registered by a deployment that cannot serve it does not fail once, it fails every hour for ever in an environment nobody is watching.
 The check is the credentials the pass itself needs, so a deployment holding none is refused with the same reason its first run would have died of, at the one moment a person is looking, which is the deploy.
-It reads the credentials rather than the environment's name a second time, because a name can be wrong in ways this repository cannot see: a project with _Automatically expose System Environment Variables_ switched off hands the deployment nothing to read and it then looks exactly like a laptop, a custom environment created next year carries a name nobody here has heard of, and a `vercel --prod` run from somebody's checkout is a production deployment the project's own settings never described.
+It reads the credentials rather than the environment's name a second time, because a name can be wrong in ways this repository cannot see: a project with _Automatically expose System Environment Variables_ switched off hands the deployment nothing to read and it then looks exactly like a laptop, and a custom environment created next year carries a name nobody here has heard of.
 
 **Merging the condition does not unregister the apps that already hold the crons.**
 Inngest fires against what it was last told, so a pull request that redeploys syncs the shorter list and stops, and a branch nobody touches again keeps its two crons until its app is archived in Inngest by hand.
