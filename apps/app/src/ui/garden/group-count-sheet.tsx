@@ -1,7 +1,7 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { ONE_FEWER, ONE_MORE } from '../../garden/copy';
+import { CLOSE_AND_KEEP_THE_COUNT, ONE_FEWER, ONE_MORE } from '../../garden/copy';
 import { GROUP_STEP, stepIsSpent, type PlantGroup } from '../../garden/group';
 import { HOW_MANY_OF_THEM } from '../../onboarding/copy';
 import { textStyle, useThemed } from '../../theme';
@@ -64,7 +64,7 @@ export function GroupCountSheet({
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
-    <SheetSurface onDismiss={onDismiss}>
+    <SheetSurface dismissLabel={CLOSE_AND_KEEP_THE_COUNT} onDismiss={onDismiss}>
       <Text style={styles.heading}>{HOW_MANY_OF_THEM}</Text>
       <View style={styles.field}>
         <CountedField

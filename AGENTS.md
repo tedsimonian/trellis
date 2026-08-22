@@ -702,6 +702,11 @@ Every threshold behind that ladder is a named constant carrying the design-syste
 `ui/season-sheet.tsx` draws what it returns and decides nothing.
 The scrim is how the sheet goes away, because a button on the sheet would compete with the answers on it, and `season-sheet.test.tsx` counts the controls so a helpful addition later cannot reverse that quietly.
 
+**So every scrim carries a name, because it is the only way off the sheet it covers.**
+`SheetSurface` in `apps/app/src/ui/sheet.tsx` takes `dismissLabel` as a required prop, so a sheet built on it cannot be added unlabelled, and the season sheet draws its own scrim and states one beside it.
+Each name says what pressing it does rather than what it is, and each is written locally and marked as an extension, because the design system states the scrim and publishes no name for it.
+`docs/design-requests/2026-08-22-naming-the-scrim.md` holds the three wordings, why one shared string is wrong on two of the three sheets, and what the system is being asked to settle.
+
 **A row of the sheet speaks for the occurrence the gardener can still act on.**
 A watering job re-issued every morning is one row, not seven, and the occurrence it speaks for is the earliest one that is neither answered nor past its own window.
 Yesterday's closed window says nothing about where the job stands today, and reading the earliest outstanding one instead painted every ongoing job rust on the day the app was opened.

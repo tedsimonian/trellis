@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { describe, expect, it, vi } from 'vitest';
 import { tokens, type ColorScheme } from '@trellis/design-tokens';
 
 import { completionPicker } from '../day/completion';
+import { CLOSE_WITHOUT_ANSWERING } from '../day/copy';
 import { taskOf } from '../day/season.test-helper';
 import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../theme';
 import { styleOf } from './drawn.test-helper';
@@ -70,5 +71,22 @@ describe('the list of days a late completion is filed from', () => {
       fontSize: tokens.type.scale.displayHeader.size,
       lineHeight: tokens.type.scale.displayHeader.lineHeight,
     });
+  });
+
+  it('names the scrim by what pressing it does, because it is the only way off', async () => {
+    const picker = completionPicker(LATE_JOB, TODAY);
+    const dismissed = vi.fn();
+    await render(
+      <ThemeProvider>
+        <DayPickerSheet onDismiss={dismissed} onPick={() => undefined} picker={picker} />
+      </ThemeProvider>,
+    );
+
+    // The sheet has no close control by design, so the scrim is the whole of
+    // the way out and a screen reader has nothing but this name to go on.
+    const scrim = screen.getByRole('button', { name: CLOSE_WITHOUT_ANSWERING });
+    await fireEvent.press(scrim);
+
+    expect(dismissed).toHaveBeenCalledTimes(1);
   });
 });

@@ -417,6 +417,29 @@ describe('the space whose drawing has become a shortlist', () => {
       expect(holdsShape(row, 'Svg')).toBe(true);
     }
   });
+
+  it('folds the panel shut again on a second press', async () => {
+    // The heading is a disclosure, so it has to fold both ways. What a screen
+    // reader is told about it is read off the same press, because the expanded
+    // state is the only thing on the control that says which way it will go.
+    await drawTheSpace('light', SHORTLISTED);
+    const heading = screen.getByRole('button', { name: QUIET_HEADING });
+    const oneQuietContainer = QUIET[0];
+    if (oneQuietContainer === undefined) {
+      throw new Error('the shortlisted space states quiet containers, so it states one.');
+    }
+
+    expect(heading.props['accessibilityState']).toMatchObject({ expanded: false });
+    expect(screen.queryByText(oneQuietContainer.label)).toBeNull();
+
+    await userEvent.press(heading);
+    expect(heading.props['accessibilityState']).toMatchObject({ expanded: true });
+    expect(screen.getByText(oneQuietContainer.label)).toBeTruthy();
+
+    await userEvent.press(heading);
+    expect(heading.props['accessibilityState']).toMatchObject({ expanded: false });
+    expect(screen.queryByText(oneQuietContainer.label)).toBeNull();
+  });
 });
 
 describe.each(SCHEMES)('a group chip as the control on its group, in %s', (scheme) => {

@@ -11,9 +11,9 @@ import {
   holdEveryAnimation,
   type HeldAnimation,
 } from '../motion.test-helper';
+import { CLOSE_THE_SEASON } from '../season/copy';
 import type { SeasonSheet } from '../season/sheet';
 import { ThemeProvider } from '../theme';
-import { drawn } from './drawn.test-helper';
 import { SEASON_SHEET_ID, SeasonSheetView } from './season-sheet';
 
 /**
@@ -85,7 +85,7 @@ function controls(): readonly ReturnType<typeof screen.getByRole>[] {
 
 /** Presses the scrim, which is the only control the sheet has. */
 async function pressTheScrim(): Promise<void> {
-  const scrim = drawn(controls()[0], 'scrim');
+  const scrim = screen.getByRole('button', { name: CLOSE_THE_SEASON });
   await act(async () => {
     await fireEvent.press(scrim);
   });
@@ -119,6 +119,14 @@ describe('the season sheet', () => {
     await drawTheSheet(() => undefined);
 
     expect(controls()).toHaveLength(1);
+  });
+
+  it('names the scrim by what pressing it does, because it is the only way off', async () => {
+    await drawTheSheet(() => undefined);
+
+    // Named rather than counted: a screen reader reads the name and the sheet
+    // carries no close control, so an unnamed scrim leaves nothing to press.
+    expect(screen.getByRole('button', { name: CLOSE_THE_SEASON })).toBeTruthy();
   });
 
   it('leaves on the leaving curve when the scrim is pressed', async () => {

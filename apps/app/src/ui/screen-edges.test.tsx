@@ -163,7 +163,7 @@ describe.each(NAVIGATION_MODES)('under $name', ({ inset }) => {
 
   it('a bottom sheet keeps its own gap clear of it', async () => {
     const padding = await paddingUnder(
-      <SheetSurface onDismiss={() => undefined}>
+      <SheetSurface dismissLabel="Close" onDismiss={() => undefined}>
         <Text>Which day did you water it?</Text>
       </SheetSurface>,
       SHEET_SURFACE_ID,

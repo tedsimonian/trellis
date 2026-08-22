@@ -258,7 +258,7 @@ function SpecCard({
         expanded={open}
         label={open ? HIDE_THE_REASON : spec.reasonLabel}
         onPress={() => {
-          setOpen(!open);
+          setOpen((current) => !current);
         }}
       />
 
