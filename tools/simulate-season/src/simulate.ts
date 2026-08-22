@@ -756,6 +756,7 @@ export function simulateSeason(run: SeasonRun): SeasonResult {
     for (const space of spaces) {
       const outcome = runDay({
         at,
+        today: date,
         units: run.units,
         space,
         crops: run.crops,

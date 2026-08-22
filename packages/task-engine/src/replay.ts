@@ -332,6 +332,9 @@ export function replaySeason(input: SeasonInput): ReplayedSeason {
     for (const space of input.spaces) {
       const outcome = runDay({
         at,
+        // The day being planned, which a replay reaches its instant from rather
+        // than the other way round: `at` is that day's own UTC midnight.
+        today: date,
         units,
         // Grown into the day being planned. The pass walks a whole season and a
         // plant does not stand still for it: until this ran, every planting was
@@ -380,6 +383,11 @@ export function replaySeason(input: SeasonInput): ReplayedSeason {
 /** Everything one day of the pass needs. The caller holds the state between days. */
 export interface DayInput {
   readonly at: Date;
+  /**
+   * The calendar day that instant falls on, where the garden is. See
+   * `GenerationContext.today`, which this is handed straight to.
+   */
+  readonly today: string;
   readonly units: UnitPreferences;
   readonly space: GardenSpace;
   readonly crops: ReadonlyMap<string, CropRecord>;

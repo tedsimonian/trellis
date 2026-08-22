@@ -107,7 +107,7 @@ describe('the status kicker over the headline', () => {
     // bolts. The word is what the icon set says has to be there.
     const heat = taskOf({ id: 'job-heat', from: '2026-08-09', to: '2026-08-13', weather: true });
 
-    expect(statusKicker(heat, at('2026-08-09')).phrase).toBe('Heat before Wednesday');
+    expect(statusKicker(heat, at('2026-08-09')).phrase).toBe('Heat, up to Wednesday');
   });
 
   it('gives a routine job the whole of its window rather than a deadline', () => {
@@ -142,7 +142,7 @@ describe('the status kicker over the headline', () => {
     // heat. A weather job holds its word to the end and the weekday goes.
     const heat = taskOf({ id: 'job-heat', from: '2026-08-09', to: '2026-08-13', weather: true });
 
-    expect(statusKicker(heat, at('2026-08-11')).phrase).toBe('Heat before Wednesday');
+    expect(statusKicker(heat, at('2026-08-11')).phrase).toBe('Heat, up to Wednesday');
     expect(statusKicker(heat, at('2026-08-12')).phrase).toBe('Heat, last day for it');
   });
 

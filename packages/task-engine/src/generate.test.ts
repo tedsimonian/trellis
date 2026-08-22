@@ -343,6 +343,38 @@ describe('frost protection', () => {
     expect(frost?.slot_values['frost_probability_percent']).toBe(75);
   });
 
+  it('counts the nights from the day the garden is having, not the UTC date', async () => {
+    // Five in the Seoul morning is the previous day in UTC. Counted from that,
+    // a frost falling before dawn is a night away: the card would call tonight
+    // tomorrow night, the window would run a whole day past the night it is
+    // about, and a frost at the far edge of its band would slip past the
+    // lookahead gate.
+    const seoulMorning = new Date('2027-04-15T20:00:00.000Z');
+    const context = await contextAt(
+      '2027-04-16',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'basil',
+          status: 'active',
+          current_stage_key: 'vegetative',
+        }),
+      ],
+      {
+        at: seoulMorning,
+        forecast: forecastFrom(APRIL_DATES, [
+          {},
+          { frost_probability: 0.75, frost_band: 'high', temperature_min_c: -1 },
+        ]),
+      },
+    );
+    const { candidates } = generateCandidates(context);
+    const frost = candidates.find((candidate) => candidate.family === 'frost.protect');
+
+    expect(frost?.slot_values['frost_night']).toBe('tonight');
+    expect(frost?.window_end.toISOString()).toBe('2027-04-16T18:00:00.000Z');
+  });
+
   it('never fires for a hardy crop, whatever the forecast says', async () => {
     const context = await contextAt(
       '2027-04-15',

@@ -1085,6 +1085,7 @@ function wateringMorningsOver(space: GardenSpace, from: string): readonly string
       .slice(0, ISO_DATE_LENGTH);
     const context: GenerationContext = {
       at: new Date(`${date}T09:00:00.000Z`),
+      today: date,
       units: defaultUnitPreferences('US'),
       space,
       crops: CROPS,

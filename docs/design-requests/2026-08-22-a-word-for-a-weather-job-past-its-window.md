@@ -92,14 +92,17 @@ The consequence is the one the status line card is most emphatic about.
 The flake is left to carry the whole difference between frost and heat, and the card states in as many words that the words must name the weather wherever a glyph draws it.
 
 **Fixed on both halves.**
-The window fix above makes `Frost before {weekday}` reachable and true while a day remains, which is most of a frost card's life.
+The window fix above makes the weekday branch reachable and true while a day remains, which is most of a frost card's life.
 For the night itself the captain settled a new pair on 22 August 2026, `Frost, last day for it` and `Heat, last day for it`, which is the same `{Weather}, ...` construction the passed line uses, so the three weather lines read as one family.
 `deadlineKicker` tests the weather before either last-day shape, so neither of those two can be written over a weather job at all.
 Both new shapes are inside the derived cap in `apps/app/src/day/kicker-cap.test-helper.ts`, which is 27 characters rather than the 31 `renderRule.kickerMaxChars` publishes.
 
+Reaching the weekday branch then showed that the branch itself was wrong about time, because the day it names is the last usable one and `before` reads exclusively.
+The captain settled that on the same day as `{Weather}, up to {weekday}`, and `2026-08-22-a-weather-deadline-that-reads-inclusively.md` is the request staged for it.
+
 **Neither of the two is photographed, and that is a gap rather than an oversight.**
 The visual harness holds one status garden per status, which `StatusFixture` states as a closed union so that a seventh status cannot be added without a garden to photograph it in, and the last day of a weather job is the same status at a different slack rather than a status of its own.
-So `day-frost` draws `Frost before Saturday` and `day-heat` draws `Heat before Saturday`, which is the pairing that isolates the word from the glyph, and nothing draws the last-day pair.
+So `day-frost` draws `Frost, up to Saturday` and `day-heat` draws `Heat, up to Saturday`, which is the pairing that isolates the word from the glyph, and nothing draws the last-day pair.
 They were measured instead against a replica of the card's own 235.00dp box on the pinned Roboto, at 164.63dp and 155.84dp, and `Still open, closed today` at 188.47dp was read off the rendered app in both palettes on the same box, so the two narrower shapes sit inside a width the app has been seen to draw on one row.
 Giving them a picture means a plain fixture garden rather than a status one, and that is worth doing beside the `Passed` work rather than on its own.
 

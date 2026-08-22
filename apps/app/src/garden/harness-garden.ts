@@ -879,8 +879,8 @@ export const STATUS_KICKERS: Readonly<Record<StatusFixture, string>> = {
   // late one is always a job that ran out during today. The counted shape
   // beside it is for a list of cards, which the app does not yet draw.
   late: 'Still open, closed today',
-  frost: 'Frost before Saturday',
-  heat: 'Heat before Saturday',
+  frost: 'Frost, up to Saturday',
+  heat: 'Heat, up to Saturday',
   closing: 'Tomorrow is the last day',
   routine: 'Any day up to Wednesday',
   unconfirmed: 'Nothing written down',

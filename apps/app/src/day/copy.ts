@@ -180,14 +180,14 @@ export const TOMORROW_IS_THE_LAST_DAY = 'Tomorrow is the last day';
 /**
  * The kicker over a card that is not late: when the job runs out.
  *
- * Five shapes, all of them the design system's own. Weather is stated as a day
- * to be ahead of while a day remains, and as the last day for it once none does,
- * and either way it is named in words, because frost and heat share one hue
- * and a glyph cannot carry the difference between them: "Before Thursday" left
- * the flake and the flame to say which, and the icon set allows a glyph to
- * replace a word only for back, close and camera. Naming the weather also puts
- * the warning somewhere a converted figure cannot lose it, since minus two
- * reads as 28 to a Fahrenheit gardener and 28 carries no alarm at all.
+ * Five shapes. Weather is stated as a span up to the day it falls on while a
+ * day remains, and as the last day for it once none does, and either way it is
+ * named in words, because frost and heat share one hue and a glyph cannot carry
+ * the difference between them: "Before Thursday" left the flake and the flame to
+ * say which, and the icon set allows a glyph to replace a word only for back,
+ * close and camera. Naming the weather also puts the warning somewhere a
+ * converted figure cannot lose it, since minus two reads as 28 to a Fahrenheit
+ * gardener and 28 carries no alarm at all.
  *
  * Everything else is stated as a span, because a routine job can be done on any
  * day of its window and stating a single day would invent a deadline the
@@ -206,9 +206,23 @@ export const TOMORROW_IS_THE_LAST_DAY = 'Tomorrow is the last day';
  * one family. Read off the card as well as counted, on the pinned Roboto and in
  * the 235.00dp box at the container floor: the frost shape measures 164.63dp
  * and the heat one 155.84, against the 218.28 the widest sentence in the set
- * takes. Naming the weekday on a weather job the day before its deadline is the
- * other half of the same decision, and `Frost before Wednesday` measures 187.45
- * there.
+ * takes.
+ *
+ * **An extension to the design system, marked as one.** The system publishes
+ * `{Weather} before {weekday}` for the days before the deadline, and that day is
+ * `lastUsableDate`, which is the last day the job can still be done: on a frost
+ * card it is the night of the frost itself, so the kicker read `Frost before
+ * Saturday` over a headline reading `Cover the tomato on Saturday night`. The
+ * shape was unreachable for a frost card until the window was corrected on 22
+ * August 2026, which is why it survived. Making the fact fit the words was
+ * rejected outright, because naming a later day than the frost is the worse of
+ * the two errors by a long way, so the captain settled the words instead:
+ * `{Weather}, up to {weekday}`, which is the `{Weather}, {when}` family the last
+ * day already uses carrying the inclusive sense the span one row down states in
+ * the design system's own words. `Frost, up to Wednesday` is the widest of them
+ * at 22 characters and 178.77dp of the same box.
+ * `docs/design-requests/2026-08-22-a-weather-deadline-that-reads-inclusively.md`
+ * is what the system is asked to settle.
  *
  * **The long span reads "within" rather than "in the next".** The captain
  * settled it on 15 August 2026: "Any time in the next {n} weeks" reached 32
@@ -226,7 +240,7 @@ export const TOMORROW_IS_THE_LAST_DAY = 'Tomorrow is the last day';
  */
 export function deadlineKicker(days: number, day: string, weather: string | null): string {
   if (weather !== null)
-    return days <= 0 ? `${weather}, last day for it` : `${weather} before ${day}`;
+    return days <= 0 ? `${weather}, last day for it` : `${weather}, up to ${day}`;
   if (days <= 0) return TODAY_IS_THE_LAST_DAY;
   if (days === 1) return TOMORROW_IS_THE_LAST_DAY;
   if (days >= WEEKS_FROM_DAYS) {

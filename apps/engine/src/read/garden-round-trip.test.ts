@@ -214,6 +214,7 @@ async function suppliesAskedFor(
   const { cell } = await readClimateCell(clientOver(db), latitude, longitude);
   const { candidates } = generateCandidates({
     at: new Date(`${day}${MIDDAY}`),
+    today: day,
     units: unitPreferencesOf(state.profile.length_unit_system, state.profile.temperature_unit),
     space: state.space,
     crops: state.crops,
@@ -248,6 +249,7 @@ async function bedsAskedToBeShaded(
   const { cell } = await readClimateCell(clientOver(db), latitude, longitude);
   const { candidates } = generateCandidates({
     at: new Date(`${day}${MIDDAY}`),
+    today: day,
     units: unitPreferencesOf(state.profile.length_unit_system, state.profile.temperature_unit),
     space: state.space,
     crops: state.crops,

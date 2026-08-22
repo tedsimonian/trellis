@@ -216,6 +216,7 @@ let releasedThisWeek = 0;
 for (const space of spaces) {
   const outcome = runDay({
     at,
+    today: dateArgument,
     units,
     space,
     crops,

@@ -232,9 +232,12 @@ interface InterruptContext {
   /**
    * The garden's own timezone, not the gardener's.
    *
-   * Quiet hours do not hold the interrupt back, so this decides only which
-   * calendar day the frost night is compared against, and that is a fact about
-   * the bed rather than about its owner.
+   * Which night the frost falls on is a fact about the bed rather than about its
+   * owner, and the composer reads it off the forecast's own timezone, which is
+   * this one. It is carried here as well because `deliver` names a recipient,
+   * and it changes nothing there: quiet hours do not hold this channel and it
+   * spends no daily budget, so neither of the two things a recipient's timezone
+   * decides applies to it.
    */
   readonly timeZone: string;
 }

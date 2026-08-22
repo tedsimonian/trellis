@@ -279,8 +279,22 @@ describe('the kicker over a card', () => {
   it('names the weather that closes the window, and the day', () => {
     // Frost and heat share one hue, so the words are the only thing that can
     // say which. "Before Thursday" left that to the glyph.
-    expect(deadlineKicker(3, 'Thursday', 'Frost')).toBe('Frost before Thursday');
-    expect(deadlineKicker(3, 'Wednesday', 'Heat')).toBe('Heat before Wednesday');
+    expect(deadlineKicker(3, 'Thursday', 'Frost')).toBe('Frost, up to Thursday');
+    expect(deadlineKicker(3, 'Wednesday', 'Heat')).toBe('Heat, up to Wednesday');
+  });
+
+  it('reads the weather day inclusively, because that day is the frost itself', () => {
+    // `lastUsableDate` is the last day the job can still be done, and on a frost
+    // card it is the night of the frost. "Frost before Saturday" therefore sat
+    // over a headline reading "Cover the tomato on Saturday night".
+    const weathers = ['Frost', 'Heat'];
+    const slacks = [1, 2, 3, 5, 13];
+    const written = weathers.flatMap((weather) =>
+      slacks.map((days) => deadlineKicker(days, 'Saturday', weather)),
+    );
+
+    expect(written.filter((phrase) => phrase.includes(' before '))).toEqual([]);
+    expect(new Set(written)).toEqual(new Set(['Frost, up to Saturday', 'Heat, up to Saturday']));
   });
 
   it('states a routine window as a span rather than as a deadline', () => {
@@ -301,7 +315,7 @@ describe('the kicker over a card', () => {
   });
 
   it('still names the weekday on a weather job while a day remains', () => {
-    expect(deadlineKicker(1, 'Thursday', 'Frost')).toBe('Frost before Thursday');
+    expect(deadlineKicker(1, 'Thursday', 'Frost')).toBe('Frost, up to Thursday');
   });
 
   it('names weeks once a weekday would be ambiguous', () => {

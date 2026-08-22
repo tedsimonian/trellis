@@ -239,9 +239,25 @@ function stated(context: GenerationContext, value: number, unit: MeasurementUnit
   return formatMeasurement({ value, unit }, context.units);
 }
 
-function forecastFor(context: GenerationContext, date: Date): ForecastDay | undefined {
-  const iso = formatIsoDate(date);
-  return context.forecast.days.find((day) => day.date === iso);
+/**
+ * The forecast row for the day the pass is standing on, or nothing where the
+ * forecast does not reach it.
+ *
+ * Found by `context.today`, which is the garden's own calendar day, rather than
+ * by the UTC date of the pass instant. The two are the same date in every
+ * replay, because a replay runs each day at that day's own UTC midnight, and
+ * they are different dates for a real pass far enough from UTC: a Seoul pass at
+ * five in the morning would read the row for yesterday.
+ *
+ * `candidateId` below is deliberately not moved onto it. That one is an
+ * identity rather than a reading of the calendar, and re-keying it would mint a
+ * fresh candidate for every job in every live garden on the day it shipped.
+ *
+ * @param context - The generation context.
+ * @returns Today's forecast row, or undefined.
+ */
+function todaysForecast(context: GenerationContext): ForecastDay | undefined {
+  return context.forecast.days.find((day) => day.date === context.today);
 }
 
 function weatherRowKey(context: GenerationContext, date: string): string {
@@ -637,7 +653,7 @@ function ruleSowDirect(builder: Builder, item: ResolvedPlanting): void {
     return;
   }
 
-  const today = forecastFor(context, context.at);
+  const today = todaysForecast(context);
   const facts: SowDirectFacts = {
     window,
     today,
@@ -1348,7 +1364,7 @@ function hardeningHold(context: GenerationContext, facts: HardeningFacts): strin
  * matters is frost.
  */
 function hardeningWeatherHold(context: GenerationContext, step: HardeningStep): string | null {
-  const today = forecastFor(context, context.at);
+  const today = todaysForecast(context);
   if (today === undefined) return null;
   if (step.phase === 'overnight') {
     return PROTECTIVE_FROST_BANDS.includes(today.frost_band)
@@ -1454,7 +1470,7 @@ function pushHardenOff(
     justification: {
       crop_fields: ['sowing.hardening_off_days', 'sowing.transplant_weeks_relative_to_last_frost'],
       crop_version: crop.version,
-      weather_rows: [weatherRowKey(context, formatIsoDate(context.at))],
+      weather_rows: [weatherRowKey(context, context.today)],
       observations: [],
       precondition: copy.precondition,
     },
@@ -2300,12 +2316,18 @@ export function frostToleranceAtStage(crop: CropRecord, planting: Planting): Fro
  * band's lookahead through, and the card would have called tomorrow night
  * tonight.
  *
- * @param context - The generation context, which carries the pass's own instant.
+ * Counted from `context.today` rather than from the UTC date of the instant, so
+ * that this and `apps/engine/src/notify/interrupt.ts` count the same nights.
+ * Both are the garden's own calendar day, and until 22 August 2026 this one was
+ * not: a garden nine hours from UTC had the generator and the notifier naming
+ * two different nights for one frost.
+ *
+ * @param context - The generation context, which carries the pass's own day.
  * @param day - The forecast day the frost falls on.
  * @returns Whole calendar days from the pass to that night.
  */
 function nightsUntil(context: GenerationContext, day: ForecastDay): number {
-  return differenceInDays(parseIsoDate(formatIsoDate(context.at)), parseIsoDate(day.date));
+  return differenceInDays(parseIsoDate(context.today), parseIsoDate(day.date));
 }
 
 /**
@@ -2448,9 +2470,7 @@ function shadeAlreadyUp(
 ): string | null {
   const until = shadeStandingUntil(group.map((item) => item.planting));
   if (until === null) return null;
-  return until < formatIsoDate(context.at)
-    ? null
-    : `the shade over these plants is already up until ${until}`;
+  return until < context.today ? null : `the shade over these plants is already up until ${until}`;
 }
 
 /** The run the group is facing, unless the shade for it is already standing. */

@@ -1813,13 +1813,26 @@ The group is absent rather than zeroed where no source publishes a temperature, 
 
 **A weather job's window ends on the weather, and the card names the night.**
 `pushFrostProtect` runs the window from the pass to `FROST_COVER_BY_HOUR` into the night the frost falls on, which is dusk on that day, so the event is the window's own final day and the closing hatch sits on it; that is what `timeline-window-bar.html` draws and what `apps/app/src/day/window.ts` already read.
-Measured from the pass instead, which is what it did until 22 August 2026, the window was 18 hours whatever night the frost was on, and the frost can be up to three nights out under `FROST_BAND_LOOKAHEAD_DAYS`: the hatch was drawn on today, `Frost before {weekday}` was arithmetically unreachable, and the headline told the gardener to cover the plants tonight about a frost on Thursday.
-`frostNightPhrase` in `packages/task-engine/src/frost-night.ts` is the one place the count of nights becomes words, as `tonight`, `tomorrow night` or `on Thursday night`, and both frost templates carry it as the `frost_night` slot.
+Measured from the pass instead, which is what it did until 22 August 2026, the window was 18 hours whatever night the frost was on, and the frost can be up to three nights out under `FROST_BAND_LOOKAHEAD_DAYS`: the hatch was drawn on today, the weekday shape of the kicker was arithmetically unreachable, and the headline told the gardener to cover the plants tonight about a frost on Thursday.
+`frostNightPhrase` in `packages/task-engine/src/frost-night.ts` is the one place the count of nights becomes words, as `tonight`, `tomorrow night` or `on Thursday night`; both frost templates carry it as the `frost_night` slot and `frostTitle` in `apps/engine/src/notify/copy.ts` reads it too, so a push cannot call one night something the card under it does not.
 One card per frost follows from the same change, because `rejectForDuplicate` keys on an overlapping window and three 18-hour windows on three days never overlapped.
+
+**The nights are counted on the garden's own calendar, and `GenerationContext.today` is what holds it.**
+A forecast day is keyed on the date where the bed is standing, so counting from the UTC date of the pass instant is a different date for half the world at five in the morning: a Seoul pass runs at 20:00 UTC the day before, and a frost that night counted as a night away.
+`context.today` is supplied by the edge that already knows the timezone, because `Intl` is what turns an instant into a garden's own day and Hermes does not ship it everywhere; `apps/engine/src/pipeline/assemble.ts` reads it off `calendarDayIn` and every replay hands over the date it is walking.
+`todaysForecast`, the frost night count and the shade-already-up check all read it, and `apps/engine/src/notify/interrupt.ts` counts the same nights the same way, which is what stops the card and the push naming two different nights for one frost.
+`candidateId` is deliberately left on the UTC date, because that one is an identity rather than a reading of the calendar and re-keying it would mint a fresh candidate for every job in every live garden.
+
+**The frost interrupt speaks on the night of the frost, and on no other night.**
+`task_notifications` is keyed on the task and the channel, so `record_notification` grants one task's claim on this channel exactly once, and a frost task now spans every night of the warning rather than one: sending on the pass that raised it left the frost night itself silent, which is what `deliver.ts` exempts the channel from quiet hours for.
+`INTERRUPT_ON_THE_NIGHT` in `apps/engine/src/notify/interrupt.ts` is that gate, and the early notice is not lost with it, because the card is on the day screen from the morning the task is raised.
+
 `docs/design-requests/2026-08-22-a-word-for-a-weather-job-past-its-window.md` holds the measurements, the seventh status the design system now publishes for a weather job past its window, and the six files the app changes once firstmate pushes the cards.
 
-**A weather job keeps its word on the last day, and a late card on the day always closed today.**
+**A weather job keeps its word on the last day, reads inclusively before it, and a late card on the day always closed today.**
 `deadlineKicker` tests the weather before either last-day shape, so a frost or heat card at nought slack says `Frost, last day for it` or `Heat, last day for it` rather than `Today is the last day`: the two last-day shapes carry no weather at all, and `component-status-line.html` is emphatic that a glyph may never be left carrying the difference between frost and heat.
+While a day remains it says `Frost, up to Saturday`, which is an extension marked as one on the function that writes it and staged in `docs/design-requests/2026-08-22-a-weather-deadline-that-reads-inclusively.md`.
+The system's own `{Weather} before {weekday}` names `lastUsableDate`, which is the last day the job can still be done and on a frost card is the night of the frost, so `Frost before Saturday` sat over a headline reading `Cover the tomato on Saturday night`; the fact is right and the word `before` was wrong, because naming a later day than the frost is the worse of the two errors by a long way.
 `daysPastSentence` answers `Still open, closed today` at nought days and counts days only from one.
 That nought is the only case the day screen can reach, because `coversDay` keeps a card only while its window still touches the day being drawn, so a job whose window closed yesterday is gone by this morning; the counted shape is kept for a list of cards, which the app does not draw yet.
 All three shapes were read off a replica of the card's own box on the pinned Roboto as well as counted, and the figures are in `apps/app/src/day/copy.ts` beside each one.
@@ -2200,7 +2213,7 @@ The derivation is two figures and the captain settled it on 18 August 2026: `lay
 The longest sentence the product writes is 27 characters and measures 218.28dp, which is 16.72dp inside that box, so the cap is the copy rather than a margin over it.
 `renderRule.kickerMaxChars` publishes 31, which is more than the box holds, and the gate treats the token as a ceiling to sit under rather than the figure to meet; correcting the design system's own card is firstmate's.
 Measure a new shape rather than counting it, against the Roboto file the visual harness pins: a count is the cheap test and the rendered card is the real one.
-`deadlineKicker` used to write "Before {weekday}" where weather closes the window, and the system's own two shapes are "Frost before {weekday}" and "Heat before {weekday}", because frost and heat share one hue and a glyph cannot carry the difference between them.
+`deadlineKicker` used to write "Before {weekday}" where weather closes the window, and it now names the weather, because frost and heat share one hue and a glyph cannot carry the difference between them.
 `WEATHER_TAGS` holds both words and `statusKicker` passes the word rather than a boolean, so a new weather family is a word in that record and nothing else.
 
 **A status is one decision, and the hue, the glyph and the words are all read from it.**

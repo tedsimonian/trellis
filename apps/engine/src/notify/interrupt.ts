@@ -1,5 +1,7 @@
 import {
   NOTIFICATION_POLICY,
+  differenceInDays,
+  parseIsoDate,
   taskWindowState,
   type Forecast,
   type ForecastDay,
@@ -8,7 +10,7 @@ import {
 } from '@trellis/domain';
 import { PROTECTIVE_FROST_BANDS, familyOf } from '@trellis/task-engine';
 
-import { calendarDayIn, weekdayOfDate } from '../timezone.js';
+import { calendarDayIn } from '../timezone.js';
 import { bodyIfItFits, frostTitle, nightLow } from './copy.js';
 import type { Notification } from './message.js';
 import { firstBy } from './order.js';
@@ -25,6 +27,11 @@ import { firstBy } from './order.js';
  * unless the pass has left an open frost job behind it. Cancel the job and the
  * interrupt goes with it, because the pass that cancels is the pass that would
  * otherwise have raised one.
+ *
+ * **It speaks on the night of the frost and on no other night.** A frost task
+ * now spans every night of the warning, and one task is claimed on this channel
+ * exactly once, so the pass that raises the task is not the pass that should
+ * spend the claim. See `INTERRUPT_ON_THE_NIGHT`.
  */
 
 /** What the interrupt needs to know about one space. */
@@ -80,24 +87,53 @@ function byNearerEnd(left: Task, right: Task): number {
 }
 
 /**
+ * How many nights ahead the frost falls, counted on the garden's own calendar.
+ *
+ * The garden's own timezone and never the engine's: a forecast day is keyed on
+ * the calendar date where the bed is standing, and the UTC date of the pass
+ * instant is a different date for half the world at five in the morning.
+ * `packages/task-engine/src/generate.ts` counts the same nights the same way off
+ * `context.today`, which is what stops the card and the push naming two
+ * different nights for one frost.
+ *
+ * @param forecast - The forecast the pass planned against, which carries the timezone.
+ * @param at - The instant the pass ran at.
+ * @param night - The forecast day the frost falls on.
+ * @returns Whole calendar days from now to that night.
+ */
+function nightsUntil(forecast: Forecast, at: Date, night: ForecastDay): number {
+  return differenceInDays(
+    parseIsoDate(calendarDayIn(forecast.timezone, at)),
+    parseIsoDate(night.date),
+  );
+}
+
+/**
+ * How many nights away a frost has to be for the interrupt to speak.
+ *
+ * None. The one breakthrough a frost gets is on the night of the frost, which
+ * is what `deliver.ts` already assumes when it exempts this channel from quiet
+ * hours on the stated grounds of "a frost that is tonight".
+ *
+ * It became a decision on 22 August 2026, when the frost window was corrected to
+ * close on the frosty night. A task now spans every night of the warning rather
+ * than one, `task_notifications` is keyed on the task and the channel, and
+ * `record_notification` grants that claim exactly once, so the interrupt landed
+ * on the first morning of a cold snap and the frost night itself was silent. The
+ * early warning is not lost with it: the card is on the day screen from the
+ * morning the task is raised, which is where the two or three nights of notice
+ * this product promises actually live.
+ */
+const INTERRUPT_ON_THE_NIGHT = 0;
+
+/**
  * The title, which is the one sentence the interrupt writes for itself.
  *
- * Tonight where the frost night is the garden's own today, and the weekday
- * otherwise. Both shapes are the design system's: the scenario card writes
- * "Frost tonight, low of -1" and the prototype's lock screen writes "Frost on
- * Thursday night". The high band reaches two days ahead, so both happen.
+ * The night's own name comes from `frostNightPhrase` through `frostTitle`, so
+ * the title and the task headline under it cannot call one night two things.
  */
-function titleFor(
-  night: ForecastDay,
-  forecast: Forecast,
-  at: Date,
-  units: UnitPreferences,
-): string {
-  const tonight = night.date === calendarDayIn(forecast.timezone, at);
-  return frostTitle(
-    nightLow(night.temperature_min_c, units),
-    tonight ? null : weekdayOfDate(night.date),
-  );
+function titleFor(night: ForecastDay, nightsAway: number, units: UnitPreferences): string {
+  return frostTitle(nightLow(night.temperature_min_c, units), nightsAway, parseIsoDate(night.date));
 }
 
 /**
@@ -109,6 +145,12 @@ function titleFor(
  * claiming only the named one would let the second raise its own warning on the
  * next pass, about the same night, which is three pushes for one frost.
  *
+ * The two gates in it answer different questions and both have to hold. Whether
+ * there is anything to shout about is `isBreakingThrough`, and whether tonight
+ * is the night to shout is `INTERRUPT_ON_THE_NIGHT`. A frost three nights out
+ * with an open card is the ordinary case for both: the card says so on the day
+ * screen and nothing breaks through until the evening it matters.
+ *
  * @param input - The space's open work, the forecast, the instant and the units.
  * @returns The message, or null where nothing is owed.
  */
@@ -118,7 +160,10 @@ export function composeFrostInterrupt(input: InterruptInput): Notification | nul
   const named = firstBy(breaking, byNearerEnd);
   if (night === null || named === null) return null;
 
-  const title = titleFor(night, input.forecast, input.at, input.units);
+  const nightsAway = nightsUntil(input.forecast, input.at, night);
+  if (nightsAway > INTERRUPT_ON_THE_NIGHT) return null;
+
+  const title = titleFor(night, nightsAway, input.units);
   return {
     channel: 'frost.interrupt',
     title,

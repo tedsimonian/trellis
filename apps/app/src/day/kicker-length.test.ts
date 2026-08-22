@@ -150,8 +150,8 @@ describe('every status kicker fits the room the card has for it', () => {
     expect(swept).toContain('Nothing written down');
     expect(swept).toContain('Still open, 2 days past');
     expect(swept).toContain('Still open, closed today');
-    expect(swept).toContain('Frost before Thursday');
-    expect(swept).toContain('Heat before Wednesday');
+    expect(swept).toContain('Frost, up to Thursday');
+    expect(swept).toContain('Heat, up to Wednesday');
     expect(swept).toContain('Frost, last day for it');
     expect(swept).toContain('Heat, last day for it');
     expect(swept).toContain('Tomorrow is the last day');
