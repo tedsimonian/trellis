@@ -1373,7 +1373,8 @@ Everything drawn reads the first, because a window bar, a status hue and a kicke
 `useAnswering` reads the second, and it is the only reader: `asksWhen` decides whether a job answered now has to be asked which day it happened on.
 Deriving both from the shown day is the defect fixed here on 22 August 2026: a job whose window closed in October 2027 still looked open on 20 April 2028, so nobody was asked and pressing Done wrote a diary entry dated 20 April 2028 for an act that did not happen.
 `apps/app/src/screens/came-back-next-season-walkthrough.test.tsx` is the walkthrough that holds it, and `day/state.test.ts` holds the two instants apart.
-**On a return morning the header, the weather line, the kicker and the window bar still speak for the stale day while the footer speaks for now**, which is a seam rather than a finished screen: what a return morning should show is a product decision that is still open, and it is recorded in the scout report on the abandoned-space return.
+**On a return morning the header, the weather line, the kicker, the window bar and the season sheet still speak for the stale day while the footer speaks for now**, which is a seam rather than a finished screen: what a return morning should show is a product decision that is still open, and it is recorded in the scout report on the abandoned-space return.
+The sheet is one of them because `apps/app/src/day/use-day.ts` builds it with `at: screen.at` and `date: screen.date`, so `whenLabel` in `season/sheet.ts` reads `Today` for every job of the shown day, and the gardener reaches it from the day's own control.
 
 **The forecast is fetched again on the two events that clock reads on, and the plan is rebuilt with it.**
 The captain settled it on 14 August 2026: the forecast used to be fetched once, at the end of onboarding, so after seven days the weather line emptied and the plan ran on for two more months against weather nobody had checked.

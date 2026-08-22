@@ -72,6 +72,14 @@ export interface DayScreen {
    * are statements about the day on the screen. This decides one thing only:
    * whether answering has to ask when the work happened. See
    * `day/completion.ts`.
+   *
+   * So on a return morning the header, the weather line, the kicker, the window
+   * bar and the season sheet all still speak for the stale day while the footer
+   * speaks for now. The sheet is in that list because `day/use-day.ts` builds it
+   * with `at: screen.at` and `date: screen.date`, so `whenLabel` in
+   * `season/sheet.ts` reads `Today` for every job of the shown day, and the
+   * gardener reaches it from the day's own control. What a return morning should
+   * show is a product decision that is still open.
    */
   readonly answeringAt: Date;
   /** The weather for that day, or null where the recording says nothing. */
