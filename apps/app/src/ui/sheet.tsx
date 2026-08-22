@@ -118,13 +118,20 @@ export function SheetGrab(): React.JSX.Element {
  *
  * @param props.onDismiss - What the scrim and the phone's own back gesture both
  *        do, which is to close the sheet and change nothing.
+ * @param props.dismissLabel - What pressing the scrim does, said in the caller's
+ *        own words. The scrim is the only way off a sheet that carries no close
+ *        control, so a gardener who cannot see the sheet edge has this sentence
+ *        and nothing else. The caller states it because only the caller knows
+ *        what is being left unanswered.
  * @param props.children - What the sheet holds, under its handle.
  */
 export function SheetSurface({
   onDismiss,
+  dismissLabel,
   children,
 }: {
   readonly onDismiss: () => void;
+  readonly dismissLabel: string;
   readonly children: React.ReactNode;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
@@ -137,7 +144,12 @@ export function SheetSurface({
   return (
     <Modal animationType="slide" onRequestClose={onDismiss} transparent visible>
       <View style={[styles.surface, { paddingLeft: railInset }]}>
-        <Pressable accessibilityRole="button" onPress={onDismiss} style={styles.scrim}>
+        <Pressable
+          accessibilityLabel={dismissLabel}
+          accessibilityRole="button"
+          onPress={onDismiss}
+          style={styles.scrim}
+        >
           <View style={styles.scrimFill} />
         </Pressable>
         <View style={[styles.sheet, { paddingBottom: footPadding }]} testID={SHEET_SURFACE_ID}>

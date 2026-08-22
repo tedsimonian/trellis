@@ -13,6 +13,7 @@ import {
 import { STATUS_BASE_ROLE, type StatusRole } from '../day/card';
 import { useRailInset } from '../layout/use-width';
 import { ARRIVING, LEAVING, motionDuration } from '../motion';
+import { CLOSE_THE_SEASON } from '../season/copy';
 import type { SeasonSheet, SeasonSheetGroup, SeasonSheetRow } from '../season/sheet';
 import { textStyle, useThemed } from '../theme';
 import { useReducedMotion } from '../use-reduced-motion';
@@ -417,7 +418,12 @@ export function SeasonSheetView({
   return (
     <Modal animationType="none" onRequestClose={leave} transparent visible>
       <View style={[styles.surface, { paddingLeft: railInset }]}>
-        <Pressable accessibilityRole="button" onPress={leave} style={styles.scrim}>
+        <Pressable
+          accessibilityLabel={CLOSE_THE_SEASON}
+          accessibilityRole="button"
+          onPress={leave}
+          style={styles.scrim}
+        >
           <Animated.View
             style={[
               styles.scrimFill,
