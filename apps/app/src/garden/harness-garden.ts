@@ -1075,10 +1075,11 @@ const SOWING_SOIL_MIN_C = curatedFigure(
  * What the soil reads on the day the fixture is drawn.
  *
  * The bottom of the crop's own curated germination optimum, rather than a
- * temperature chosen to look plausible. It is the figure the reason behind the
- * job quotes against the minimum above, so a fixture that stated a colder soil
- * would have the app explain that the ground is warm enough while the two
- * numbers said it was not.
+ * temperature chosen to look plausible, so the day the picture is taken on is a
+ * day the soil gate really would let this sowing through. The card itself never
+ * states it: `sowDirectCopy` in the engine fills the crop record's own minimum
+ * and no reading at all, so a fixture that put one in a slot would be
+ * photographing a card the generator does not build.
  */
 const SOWING_DAY_SOIL_C = curatedFigure(
   'sowing.soil_temp_germination_optimal_c',
@@ -1135,7 +1136,6 @@ const SOWING_JOB: TaskCandidate = {
     container_label: SOWING_BED.label,
     sow_depth: SOWING_DEPTH_MM,
     spacing: SOWING_SPACING_CM,
-    soil_temp: SOWING_DAY_SOIL_C,
     soil_temp_min: SOWING_SOIL_MIN_C,
   },
   urgency: BASE_URGENCY_BY_FAMILY['sow.direct'],

@@ -1679,8 +1679,16 @@ Captain's decision, 18 August 2026: accept the silence rather than wait on a cur
 Every figure a task states comes from a curated crop record with three citations behind it.
 Nothing averages two sources, and nothing substitutes a constant for a value that exists in the data.
 **Absent is not zero either, and a slot left out is the way to say so.**
-`sowDirectSlots` wrote `soil ?? 0`, and `renderedSlots` hands every measurement slot to the clause writer as text a sentence may state, so an approved sowing job could have told a gardener the soil was at freezing.
-Where a figure is genuinely absent the template that would state it is not the template to use: `sow.direct.open_window_unread` is the same job with the two soil slots and the sentence that compares them removed, the way `greenhouse.condition.hold_band_unread` is the same job in a house with no thermometer.
+The direct sowing card wrote `soil ?? 0`, and `renderedSlots` hands every measurement slot to the clause writer as text a sentence may state, so an approved sowing job could have told a gardener the soil was at freezing.
+Where a figure is genuinely absent the template that would state it is not the template to use: `sow.direct.open_window_unread` is the same job with the germination minimum and the half-sentence that states it removed, the way `greenhouse.condition.hold_band_unread` is the same job in a house with no thermometer.
+
+**A job's template identifier may not depend on anything that varies day to day, because that is what its identity is keyed on.**
+`rejectForDuplicate` in `packages/task-engine/src/validate.ts` refuses a candidate only where an open task carries the same `template_id` over the same subject in an overlapping window.
+So a template chosen from the forecast makes one job look like two: the card already open stops matching, and the gardener gets a second identical card for the same planting.
+`sow.direct` is `weather_dependent: false`, so revalidation never stands either of them down and the extra one spends a slot of the weekly cap for the rest of its window.
+`sowDirectCopy` in `generate.ts` is where that invariant is written down: it reads the crop record and nothing else, and it returns the template and its slots together so the two cannot drift into a candidate whose required slots it does not fill.
+That is why the sowing card states the crop's own `soil_temp_germination_min_c` and never the day's soil reading: the reading is what varies, Open-Meteo serves it as null whenever it likes, and a week of forecast cannot cover a season of plan.
+The soil gate is untouched and still reads the day, and a day with no reading still stands aside rather than refusing, which is what lets a plan reach past the forecast horizon at all.
 Most fields resolve against a pool the existing records already cite: Utah State's per-crop pages and its water table, Clemson HGIC 1256's planting chart, NC State handbook chapters 16 and 18, Colorado State GardenNotes 720 for the hardiness classes and frost-relative sowing windows, and UC's germination temperature and days-to-emergence tables.
 Read the emergence table at the two ends of the crop's own optimum band and carry both cells rather than interpolating between them.
 Where no source names the crop, say so in a `conflicts` note and mark the field low rather than borrowing a figure from the crop next to it.

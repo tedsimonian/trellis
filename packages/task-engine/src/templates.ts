@@ -374,18 +374,20 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'sow.direct.open_window',
     family: 'sow.direct',
-    required_slots: [
-      'plant_name',
-      'container_label',
-      'sow_depth',
-      'spacing',
-      'soil_temp',
-      'soil_temp_min',
-    ],
+    // The crop's own germination minimum and never the day's soil reading. The
+    // reading is the volatile figure: the forecast serves it as null whenever
+    // the vendor likes and covers a week where a plan covers a season, so a card
+    // that stated it had a shape that followed the vendor. It was stated until
+    // 23 August 2026, first from `soil ?? 0`, which put a nought degrees nobody
+    // published in front of the clause writer, and then from a second template
+    // chosen by the day, which broke the duplicate rule that keys a job's
+    // identity on `template_id`. The soil gate still reads the day and still
+    // refuses a morning measurably too cold; `sowDirectCopy` in `generate.ts`
+    // holds the whole argument.
+    required_slots: ['plant_name', 'container_label', 'sow_depth', 'spacing', 'soil_temp_min'],
     measurement_slots: {
       sow_depth: MILLIMETRES,
       spacing: CENTIMETRES,
-      soil_temp: TEMPERATURE,
       soil_temp_min: TEMPERATURE,
     },
     headline: 'Sow {plant_name} outdoors',
@@ -406,20 +408,21 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     safety_critical: false,
     fallback_clauses: {
       connective_weather_clause:
-        'The ground is warm enough now, at {soil_temp} against the {soil_temp_min} this crop needs.',
+        'This is the stretch of the year this crop goes in outdoors, and it wants the ground at {soil_temp_min}.',
     },
   },
   {
     id: 'sow.direct.open_window_unread',
     family: 'sow.direct',
-    // The same job as `sow.direct.open_window`, on a day with no soil reading
-    // to state. The forecast serves `soil_temperature_0_to_7cm_mean` as null for
-    // a cell the archive does not cover, and a crop record may publish no
-    // germination minimum either; with either figure missing the comparison the
-    // other template's clause makes cannot be made. It used to be made anyway,
-    // from `soil ?? 0`, which put a nought degrees the source never published in
-    // front of the clause writer. So the difference between the two templates is
-    // the two slots and the one sentence that states them, and nothing else.
+    // The same job as `sow.direct.open_window`, for a crop whose record
+    // publishes no germination minimum. Eight of the thirty-five do not, so the
+    // sentence the other template falls back to has no figure to state. It
+    // stated one anyway, from `minimum ?? 0`, which put a nought degrees the
+    // record never published in front of the clause writer. So the difference
+    // between the two templates is the one slot and the half-sentence that
+    // states it, and nothing else. Which of the two a crop takes is fixed by its
+    // record and never by the day; `sowDirectCopy` in `generate.ts` says why
+    // that has to hold.
     required_slots: ['plant_name', 'container_label', 'sow_depth', 'spacing'],
     measurement_slots: {
       sow_depth: MILLIMETRES,
