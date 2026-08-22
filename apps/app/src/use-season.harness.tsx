@@ -1,5 +1,6 @@
 import { loadSeason, type Season } from './day/season';
-import { harnessGardenAsked, harnessSeasonFor } from './garden/use-garden.harness.ts';
+import { harnessGardenAsked } from './garden/harness-garden-asked';
+import { harnessSeasonFor } from './garden/use-garden.harness.ts';
 import {
   SeasonProvider as RealProvider,
   useSeason as useRealSeason,

@@ -116,11 +116,12 @@ Each also carries the weather for the day it is drawn on, as of 18 August 2026.
 The season these gardens are cut from is the seeded one, whose recording reaches nothing at the fixture's own date, so every one of the six used to head itself with the offline band rather than with the weather and none of them could photograph the day bar at all.
 The frost garden takes the same forecast low its own card is written from, and the other five take an ordinary April day carrying a sunshine share, so `day-frost` is the bar's second row and `day-routine` is its one row.
 
-**All six still head themselves with a band, and it is the stale-weather one now.**
-Measured on 22 August 2026, once `use-reachability.harness.ts` stopped every picture claiming to be offline.
-The fixture pins its season to `HARNESS_TODAY`, which is 15 April 2027, and the app reads the real clock for what day it is, so the notice compares a forecast eight months ahead against today and says the weather has not been checked since.
-It is the same class of fault the offline band was, in the same place, and it is not this stand-in's to fix: the cure is to make the clock the app reads agree with the fixture it is standing on, which moves `diary-filed`, both task detail pairs and the register entry that says the diary files against the real date.
-None of the six is judged against anything, so the comparison neither sees this nor is affected by it; a reviewer reading one of the six pictures is.
+**None of the six heads itself with a band any more, as of 23 August 2026.**
+Until then all six carried the stale-weather one, for the same reason all six had carried the offline one before it: the fixture pins its season to `HARNESS_TODAY`, which is 15 April 2027, the app read the real clock for what day it is, and the notice correctly reported that a forecast eight months ahead had not been checked since.
+The app was right and the picture was wrong, which is exactly what the offline band was.
+`apps/app/src/use-clock.harness.ts` is the cure and it states nothing: a surface that names a fixture garden reads `HARNESS_CLOCK`, which is the instant that garden is already drawn at, and a surface that names none keeps the real clock, so a genuinely stale forecast still draws the band.
+`notice-stale` is the control, because it asks for that band by name through `notice.harness.ts` and stands on no fixture; it still draws it, on the real date.
+`docs/visual-comparison-fixture-clock-2026-08-23.md` holds the before and after.
 
 The three daily-message surfaces are reached by pressing the row, which the shipped app now lets a gardener press.
 `screens-daily-message.html` governs the screen behind it as of 17 August 2026, so `apps/app/src/you/message-entry.ts` no longer holds it back and there is no stand-in for the row at all.
